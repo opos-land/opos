@@ -418,7 +418,10 @@ code, for one edition
 
 OPOS's public image matters as much as its features.
 
-- **No AI-generated graphics**: images, logos and icons come from a designer or a licensed icon set.
+- **No AI-generated public image**: a logo, a promotional graphic, an illustration or other brand
+  imagery comes from a designer or a licensed source, never from a generative model; icons come
+  from a licensed icon set. The rule covers what the public sees, not the design work
+  ([0106](adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
 - **No template look**: screens follow the team's own design, not a component library's defaults.
 - **Designed by the team**: the team designs the interface itself and builds every screen to that
   design, with real copy; no screen is a placeholder waiting for the designer, who joins at the
@@ -531,8 +534,8 @@ interface language.
   its reports and its takedown by the admin
 - Account deletion; a privacy policy and the platform's terms linked from registration
 - File uploads, as far as a feature's spec asks for them
-- A portal for phone browsers; an interface the team designed itself, with no AI-generated
-  graphics
+- A portal for phone browsers; an interface the team designed itself, with no logo or promotional
+  graphic a generative model made
 - Demo data; hosting and Supabase in the EU, with backups and a Dev environment
 
 **Beyond the MVP:**

@@ -58,7 +58,8 @@ test('each application the skill names pins the CLI and has a components.json', 
   }
 })
 
-// No graphics enter the repository but a designer's (AGENTS.md).
+// The skill is vendored for its instructions alone: the upstream's logos and other images are
+// left out.
 test('the vendored skill carries no images', () => {
   const files = readdirSync(join(root, skillDir), { recursive: true, encoding: 'utf8' })
   assert.deepEqual(

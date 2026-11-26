@@ -283,11 +283,14 @@ imports or sets a secret
 [infra](infra/README.md); after a change there, `mise run infra:check`, and `mise run
 infra:images` when it touches the images.
 
-**No AI-generated graphics.** Never generate images, illustrations, logos or icons, and never add
-them to the repository: they come from the designer or a licensed icon set
-([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image)). A test fixture a tool draws from
-code, such as a small image with a place written into it, is no graphic and may be added; an image
-a generative model made never is.
+**No AI-generated public image.** Never generate a logo, a promotional graphic, an illustration
+or other brand imagery for the product: they come from the designer or a licensed source, and
+icons from a licensed icon set ([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image),
+[0106](docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
+The design work is free of the rule: a mock-up a generative model made to explore or compare a
+look is working material. Working material is never shipped: an image a generative model made
+enters neither the product nor the repository. A test fixture a tool draws from code, such as a
+small image with a place written into it, is no graphic and may be added.
 
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end

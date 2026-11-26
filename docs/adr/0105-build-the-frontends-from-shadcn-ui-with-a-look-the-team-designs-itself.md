@@ -21,9 +21,9 @@ the team expects what it settles to keep changing while the screens are built.
 
 - The team designs the interface itself, and every screen is built to that design, with real
   copy. None is left as a placeholder for the designer.
-- The designer joins at the end, to a product that is already designed. The graphics stay theirs:
-  images, illustrations, logos and icons come from the designer or a licensed icon set, never from
-  a generative model.
+- The designer joins at the end, to a product that is already designed. The public image stays
+  theirs: logos, promotional graphics and other brand imagery come from the designer
+  ([0106](0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
 - The design is the team's to change. Its direction and its values are held by the code and are no
   part of this record: the palette, the fonts, the sizes, the shadcn/ui style, the icon set,
   whether the applications share one look. A change of them needs no record.
@@ -55,9 +55,6 @@ The rules are in [ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends) and
   sizes, spacing and states are classes, not tokens: such a design could change colors, radius and
   fonts and nothing else, and the portal's controls would stay at the height the library gives
   them where a phone needs a larger target.
-- **Graphics from a generative model, now that the team designs.** Designing the interface is
-  work in code and tokens. An image, a logo or an icon is the designer's, and one a model made is
-  what the rule on the public image keeps out.
 
 ## Consequences
 

@@ -9,9 +9,8 @@
  * The team's own look (docs/PRODUCT.md, Design and public image): a star atlas. The light theme is
  * its desk edition, ultramarine ink on white paper; the dark theme its field edition, chalk and
  * yellow on night blue. Components read only these tokens. The fonts are served from the
- * application's own origin (docs/ARCHITECTURE.md, Frontends): Commissioner carries the interface
- * and, in its flared cut, the headings; JetBrains Mono and Source Serif 4 stay as the mono and the
- * serif.
+ * application's own origin (docs/ARCHITECTURE.md, Frontends): Commissioner carries the interface;
+ * JetBrains Mono and Source Serif 4 stay as the mono and the serif.
  *
  * Every pair of tokens that carries text keeps 4.5:1 in both themes. Links and buttons share one
  * ultramarine, as light as white text on a button's hover allows; the yellow is a mark's color and
@@ -23,7 +22,6 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-heading--font-variation-settings: 'FLAR' 100, 'VOLM' 100;
   --font-sans: 'Commissioner Variable', sans-serif;
   --font-serif: 'Source Serif 4 Variable', serif;
   --font-mono: 'JetBrains Mono Variable', monospace;
@@ -69,7 +67,7 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 0.75);
+  --radius-4xl: calc(var(--radius) * 2.6);
   --shadow-2xs: 0 1px 0 0 oklch(0.21 0.045 268 / 0.06);
   --shadow-xs: 0 1px 2px 0 oklch(0.21 0.045 268 / 0.08);
   --shadow-sm: 0 1px 2px 0 oklch(0.21 0.045 268 / 0.08), 0 1px 3px -1px oklch(0.21 0.045 268 / 0.1);
@@ -107,7 +105,7 @@
   --chart-3: oklch(0.68 0.11 200);
   --chart-4: oklch(0.6 0.2 350);
   --chart-5: oklch(0.7 0.05 265);
-  --radius: 0.25rem;
+  --radius: 0.625rem;
   --sidebar: oklch(0.4 0.17 268);
   --sidebar-foreground: oklch(0.95 0.02 268);
   --sidebar-primary: oklch(0.86 0.16 92);
@@ -206,12 +204,8 @@
   html {
     @apply font-sans;
   }
-  /* A heading speaks in the flared cut, as `font-heading` does. */
-  h1,
-  h2,
-  h3 {
-    font-variation-settings:
-      'FLAR' 100,
-      'VOLM' 100;
+  /* A card lifts off the paper with a soft shadow beside its hairline. */
+  [data-slot='card'] {
+    @apply shadow-md;
   }
 }

@@ -419,10 +419,10 @@ code, for one edition
 OPOS's public image matters as much as its features.
 
 - **No AI-generated graphics**: images, logos and icons come from a designer or a licensed icon set.
-- **No template look**: screens follow the designer's designs, not a component library's defaults.
-- **Honest placeholders**: until a design exists, the component library with a published tweakcn
-  theme, its text kept readable, and real copy
-  ([0090](adr/0090-build-the-frontends-from-shadcn-ui-with-tweakcns-amber-minimal-theme-until-a-design-exists.md)).
+- **No template look**: screens follow the team's own design, not a component library's defaults.
+- **Designed by the team**: the team designs the interface itself and builds every screen to that
+  design, with real copy; no screen is a placeholder waiting for the designer, who joins at the
+  end ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)).
 - **Every screen names itself** in the browser tab: the screen, then its edition or convention.
 - **The shop is for everyone**: its pages and the buyer's pages meet WCAG 2.1 AA, and the whole
   checkout works on a screen 360 px wide
@@ -531,7 +531,8 @@ interface language.
   its reports and its takedown by the admin
 - Account deletion; a privacy policy and the platform's terms linked from registration
 - File uploads, as far as a feature's spec asks for them
-- A portal for phone browsers; the designer's interface, with no AI-generated graphics
+- A portal for phone browsers; an interface the team designed itself, with no AI-generated
+  graphics
 - Demo data; hosting and Supabase in the EU, with backups and a Dev environment
 
 **Beyond the MVP:**

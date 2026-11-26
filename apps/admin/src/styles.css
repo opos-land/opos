@@ -7,7 +7,7 @@
 @import '@fontsource-variable/source-serif-4';
 
 /*
- * tweakcn's Twitter theme under shadcn/ui's names, until the designer's tokens replace it
+ * tweakcn's Twitter theme under shadcn/ui's names, until the team's own design replaces it
  * (docs/PRODUCT.md, Design and public image). Components read only these tokens. The fonts are
  * served from the application's own origin (docs/ARCHITECTURE.md, Frontends); JetBrains Mono and
  * Source Serif 4 stand in for the theme's Menlo and Georgia, which no package carries.

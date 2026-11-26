@@ -284,17 +284,23 @@ imports or sets a secret
 infra:images` when it touches the images.
 
 **No AI-generated graphics.** Never generate images, illustrations, logos or icons, and never add
-them to the repository. Where no design exists yet, use shadcn/ui's components with the
-placeholder theme of `src/styles.css` and real copy
-([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image)); it is not a finished look. A test
-fixture a tool draws from code, such as a small image with a place written into it, is no graphic
-and may be added; an image a generative model made never is.
+them to the repository: they come from the designer or a licensed icon set
+([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image)). A test fixture a tool draws from
+code, such as a small image with a place written into it, is no graphic and may be added; an image
+a generative model made never is.
+
+**The team designs the interface itself.** Every screen is built to the team's design, with real
+copy: none is left as a placeholder for the designer, who joins at the end
+([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
+through them and brings no palette, font or radius of its own. The team is still settling that
+design and changes it there and in the components, with no decision record.
 
 **Screens are built from shadcn/ui** in each application's `src/shared/ui`
 ([frontends](docs/ARCHITECTURE.md#frontends)). A component comes from the CLI the application pins,
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
-`npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes and its own texts
-moved into Lingui macros; the look changes through the tokens of `src/styles.css`. The `shadcn`
+`npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
+moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
+changes through the tokens of `src/styles.css` first. The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
 [.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.

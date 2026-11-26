@@ -1,6 +1,6 @@
 # 0090. Build the frontends from shadcn/ui, with tweakcn's Amber Minimal theme until a design exists
 
-- Status: Accepted
+- Status: Superseded by [0105](0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)
 - Date: 2026-11-24
 
 ## Context

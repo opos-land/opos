@@ -14,6 +14,7 @@ export function useConventionTime(timeZone: string) {
 
   return {
     day: (iso: string) => formatDateTime(new Date(iso), locale, timeZone, { dateStyle: 'full' }),
+    hour: (iso: string) => formatDateTime(new Date(iso), locale, timeZone, { timeStyle: 'short' }),
     hours: (start: string, end: string) => span({ timeStyle: 'short' }, start, end),
     /** The full date with the hours, naming each date once. */
     when: (start: string, end: string) =>

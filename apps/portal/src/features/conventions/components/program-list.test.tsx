@@ -1,0 +1,200 @@
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
+import { ORPCError } from '@orpc/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ProgramList } from './program-list'
+
+const api = vi.hoisted(() => {
+  const session: { status: string; account: object | null } = { status: 'ready', account: {} }
+  return { like: vi.fn(), unlike: vi.fn(), liked: vi.fn(), session }
+})
+
+vi.mock('../../../shared/lib/session', () => ({
+  useSession: (select: (state: typeof api.session) => unknown) => select(api.session),
+}))
+vi.mock('../../schedule', () => ({
+  scheduleOptions: () => ({ queryKey: ['schedule'], queryFn: api.liked }),
+}))
+vi.mock('../api/conventions', () => ({
+  likeOptions: () => ({ mutationFn: api.like }),
+  unlikeOptions: () => ({ mutationFn: api.unlike }),
+  publicKey: () => ['public'],
+}))
+
+const item = (id: string, startsAt: string, likeCount = 0) => ({
+  id,
+  title: `Item ${id}`,
+  description: null,
+  startsAt,
+  endsAt: new Date(new Date(startsAt).getTime() + 90 * 60_000).toISOString(),
+  speakers: [],
+  likeCount,
+})
+
+const items = [
+  item('one', '2027-06-01T08:00:00.000Z', 3),
+  item('two', '2027-06-01T09:00:00.000Z'),
+  item('three', '2027-06-01T10:00:00.000Z'),
+]
+
+const view = (props: { ended?: boolean } = {}) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <I18nProvider i18n={i18n}>
+        <MemoryRouter initialEntries={['/conventions/a/2027/program']}>
+          <ProgramList
+            items={items}
+            timeZone="Europe/Warsaw"
+            editionPath="/conventions/a/2027"
+            tenantSlug="a"
+            editionId="edition-1"
+            ended={props.ended ?? false}
+          />
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  )
+
+/** The row of the list that holds the item of this title. */
+const row = (title: string) => screen.getByRole('link', { name: title }).closest('li')!
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+beforeEach(() => {
+  api.session.status = 'ready'
+  api.session.account = {}
+  api.like.mockReset().mockResolvedValue(undefined)
+  api.unlike.mockReset().mockResolvedValue(undefined)
+  api.liked.mockReset().mockResolvedValue([])
+})
+
+afterEach(cleanup)
+
+describe('ProgramList', () => {
+  it("shows each item with its hours in the convention's zone, its page and its likes", () => {
+    view()
+
+    const one = within(row('Item one'))
+    expect(one.getByText('10:00 AM')).toBeDefined()
+    expect(one.getByText('11:30 AM')).toBeDefined()
+    expect(one.getByRole('link', { name: 'Item one' }).getAttribute('href')).toBe(
+      '/conventions/a/2027/program/one',
+    )
+    expect(one.getByText('3 likes')).toBeDefined()
+  })
+
+  it('likes an item from the list', async () => {
+    const user = userEvent.setup()
+    view()
+
+    await user.click(await within(row('Item two')).findByRole('button', { name: 'Like' }))
+
+    expect(api.like.mock.calls[0]?.[0]).toEqual({
+      params: { editionId: 'edition-1', programItemId: 'two' },
+    })
+  })
+
+  it('takes a like away from the list', async () => {
+    const user = userEvent.setup()
+    api.liked.mockResolvedValue([{ id: 'two' }])
+    view()
+
+    await user.click(
+      await within(row('Item two')).findByRole('button', { name: 'Remove the like' }),
+    )
+
+    expect(api.unlike.mock.calls[0]?.[0]).toEqual({
+      params: { editionId: 'edition-1', programItemId: 'two' },
+    })
+    expect(within(row('Item one')).getByRole('button', { name: 'Like' })).toBeDefined()
+  })
+
+  it('marks the stretch of the day between the first liked item and the last', async () => {
+    api.liked.mockResolvedValue([{ id: 'one' }, { id: 'three' }])
+    view()
+
+    await within(row('Item one')).findByRole('button', { name: 'Remove the like' })
+    expect(
+      ['Item one', 'Item two', 'Item three'].map((title) => row(title).getAttribute('data-plan')),
+    ).toEqual(['from', 'through', 'to'])
+  })
+
+  it('sends a signed-out visitor to sign in, and back to the programme', () => {
+    api.session.account = null
+    view()
+
+    const link = within(row('Item one')).getByRole('link', { name: 'Sign in to like this item' })
+    expect(link.getAttribute('href')).toBe(
+      `/login?redirect=${encodeURIComponent('/conventions/a/2027/program')}`,
+    )
+    expect(api.liked).not.toHaveBeenCalled()
+  })
+
+  it('leads a session waiting for its code to the code screen, not to sign-in', () => {
+    api.session.status = 'mfa-required'
+    api.session.account = null
+    view()
+
+    const link = within(row('Item one')).getByRole('link', {
+      name: 'Finish signing in to like this item',
+    })
+    expect(link.getAttribute('href')).toBe(
+      `/auth/mfa?redirect=${encodeURIComponent('/conventions/a/2027/program')}`,
+    )
+  })
+
+  it('offers no new like once the edition has ended, and still lets a like go', async () => {
+    api.liked.mockResolvedValue([{ id: 'two' }])
+    view({ ended: true })
+
+    expect(
+      await within(row('Item two')).findByRole('button', { name: 'Remove the like' }),
+    ).toBeDefined()
+    expect(within(row('Item one')).queryByRole('button')).toBeNull()
+  })
+
+  it('asks a signed-out visitor nothing once the edition has ended', () => {
+    api.session.account = null
+    view({ ended: true })
+
+    expect(screen.queryByRole('link', { name: 'Sign in to like this item' })).toBeNull()
+  })
+
+  it('says once that the likes could not be read, and keeps the programme', async () => {
+    api.liked.mockRejectedValue(new ORPCError('server.error', { status: 500 }))
+    view()
+
+    expect(await screen.findAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Item one' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Like' })).toBeNull()
+  })
+
+  it('says when there is no programme yet', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <MemoryRouter>
+            <ProgramList
+              items={[]}
+              timeZone="Europe/Warsaw"
+              editionPath="/conventions/a/2027"
+              tenantSlug="a"
+              editionId="edition-1"
+              ended={false}
+            />
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('There is no programme yet.')).toBeDefined()
+  })
+})

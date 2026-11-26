@@ -13,6 +13,17 @@ vi.mock('../api/conventions', () => ({
   conventionOptions: () => ({ queryKey: ['convention'], queryFn: api.convention }),
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
   programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
+  likeOptions: () => ({ mutationFn: vi.fn() }),
+  unlikeOptions: () => ({ mutationFn: vi.fn() }),
+  publicKey: () => ['public'],
+}))
+// A visitor, signed out: the list offers the way to sign in and asks for no schedule.
+vi.mock('../../../shared/lib/session', () => ({
+  useSession: (select: (state: { status: string; account: null }) => unknown) =>
+    select({ status: 'ready', account: null }),
+}))
+vi.mock('../../schedule', () => ({
+  scheduleOptions: () => ({ queryKey: ['schedule'], queryFn: vi.fn() }),
 }))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
@@ -90,6 +101,10 @@ describe('EditionProgramPage', () => {
     const link = screen.getByRole('link', { name: 'Item late' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/program/late')
     expect(screen.getByText('2 likes')).toBeDefined()
+    // The list holds the edition's likes: a visitor is led to sign in, and back to this page.
+    expect(
+      screen.getByRole('link', { name: 'Sign in to like this item' }).getAttribute('href'),
+    ).toBe(`/login?redirect=${encodeURIComponent('/conventions/convention-a/2027/program')}`)
   })
 
   it("leads back to the edition's page", async () => {

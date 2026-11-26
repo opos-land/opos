@@ -610,6 +610,7 @@ msgid "Finish signing in"
 msgstr "Finish signing in"
 
 #: src/features/conventions/components/like-button.tsx
+#: src/features/conventions/components/like-heart.tsx
 msgid "Finish signing in to like this item"
 msgstr "Finish signing in to like this item"
 
@@ -758,6 +759,7 @@ msgid "Light"
 msgstr "Light"
 
 #: src/features/conventions/components/like-button.tsx
+#: src/features/conventions/components/like-heart.tsx
 msgid "Like"
 msgstr "Like"
 
@@ -1103,6 +1105,7 @@ msgid "Remove the code"
 msgstr "Remove the code"
 
 #: src/features/conventions/components/like-button.tsx
+#: src/features/conventions/components/like-heart.tsx
 msgid "Remove the like"
 msgstr "Remove the like"
 
@@ -1251,6 +1254,7 @@ msgid "Sign in"
 msgstr "Sign in"
 
 #: src/features/conventions/components/like-button.tsx
+#: src/features/conventions/components/like-heart.tsx
 msgid "Sign in to like this item"
 msgstr "Sign in to like this item"
 

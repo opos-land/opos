@@ -43,6 +43,9 @@ export function EditionProgramPage() {
           items={items.data}
           timeZone={convention.data.timezone}
           editionPath={editionPath}
+          tenantSlug={tenantSlug}
+          editionId={edition.data.id}
+          ended={new Date(edition.data.endsAt) <= new Date()}
         />
       )}
     </Page>

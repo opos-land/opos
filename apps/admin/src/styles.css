@@ -161,7 +161,8 @@
 
 /*
  * The chart's furniture. `plate-grid` lays the lines of a coordinate grid over a plate;
- * `scale-day` draws one day of a graduated scale: six ticks, the middle one long.
+ * `scale-day` draws one day of a graduated scale: six ticks, the middle one long; `scale-hours`
+ * the scale that runs down a day's programme.
  */
 @utility plate-grid {
   background-image:
@@ -186,6 +187,13 @@
         transparent 1px calc(100% / 6)
       )
       0 0 / 100% 0.3rem no-repeat;
+}
+
+@utility scale-hours {
+  background:
+    linear-gradient(var(--input), var(--input)) 50% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--input) 0 1px, transparent 1px 0.5rem) 50% 0 / 0.45rem
+      100% no-repeat;
 }
 
 @layer base {

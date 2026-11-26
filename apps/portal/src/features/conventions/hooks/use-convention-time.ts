@@ -19,5 +19,16 @@ export function useConventionTime(timeZone: string) {
     when: (start: string, end: string) =>
       span({ dateStyle: 'full', timeStyle: 'short' }, start, end),
     dates: (start: string, end: string) => span({ dateStyle: 'medium' }, start, end),
+    /**
+     * A calendar day of the convention, `YYYY-MM-DD`, as a scale names it: the short weekday and
+     * the day's number. The day is already the convention's, so it is read as it stands.
+     */
+    scaleDay: (day: string) => {
+      const at = new Date(`${day}T12:00:00Z`)
+      return {
+        weekday: formatDateTime(at, locale, 'UTC', { weekday: 'short' }),
+        number: formatDateTime(at, locale, 'UTC', { day: 'numeric' }),
+      }
+    },
   }
 }

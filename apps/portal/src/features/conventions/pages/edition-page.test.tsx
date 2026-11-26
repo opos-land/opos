@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
@@ -60,7 +60,10 @@ beforeEach(() => {
   api.edition.mockReset().mockResolvedValue(edition())
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('EditionPage', () => {
   it('names the edition, and the convention with a link to its page', async () => {
@@ -96,6 +99,45 @@ describe('EditionPage', () => {
     expect(screen.getByText('Congress Hall')).toBeDefined()
     expect(screen.getByText('1 Main St')).toBeDefined()
     expect(screen.getByText('Poznań')).toBeDefined()
+  })
+
+  it("lays the edition's days on a scale, in the convention's time zone", async () => {
+    view()
+
+    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
+    expect(
+      within(scale)
+        .getAllByRole('listitem')
+        .map((day) => day.textContent),
+    ).toEqual(['Tue 1', 'Wed 2', 'Thu 3'])
+    expect(scale.querySelector('[aria-current]')).toBeNull()
+  })
+
+  it("marks today on the scale while the edition runs, by the convention's clock", async () => {
+    // Half past ten in the evening in UTC is already the second of June in Warsaw.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-06-01T22:30:00Z'))
+    view()
+
+    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
+    const today = within(scale).getAllByRole('listitem')[1]!
+    expect(today.getAttribute('aria-current')).toBe('date')
+    expect(today.textContent).toBe('Wed 2 today')
+  })
+
+  it('names only the first day, the last and today on the scale of a long edition', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-06-04T10:00:00Z'))
+    api.edition.mockResolvedValue(edition({ endsAt: '2027-06-09T18:00:00.000Z' }))
+    view()
+
+    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
+    const days = within(scale).getAllByRole('listitem')
+    expect(days).toHaveLength(9)
+    // Every day is in the list for a screen reader; the scale shows the names of three.
+    expect(
+      days.filter((day) => !day.querySelector('.sr-only > span')).map((day) => day.textContent),
+    ).toEqual(['Tue 1', 'Fri 4 today', 'Wed 9'])
   })
 
   it('shows the parts of the venue it has, and nothing of a place when it has none', async () => {

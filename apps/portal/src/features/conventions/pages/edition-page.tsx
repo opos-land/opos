@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, linkClass, LoadingView, NotFoundView, Page } from '../../../shared/ui'
+import { ErrorMessage, linkClass, LoadingView, NotFoundView } from '../../../shared/ui'
 import { conventionOptions, editionOptions } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
-import { EditionSummary } from '../components/edition-summary'
+import { EditionPlate } from '../components/edition-plate'
 
 /**
- * One published edition, past or coming: its convention with the logo, when and where it takes
- * place, and the way on to its programme.
+ * One published edition, past or coming: a plate with when and where it takes place and the way
+ * on to its programme and its shop, then its convention with the logo.
  */
 export function EditionPage() {
   const { tenantSlug = '', editionSlug = '' } = useParams()
@@ -25,18 +25,18 @@ export function EditionPage() {
   if (convention.isPending || edition.isPending) return <LoadingView />
 
   return (
-    <Page title={edition.data.name}>
+    <section className="flex flex-col gap-6 pb-6">
+      <EditionPlate
+        edition={edition.data}
+        timeZone={convention.data.timezone}
+        editionPath={`${base}/${editionSlug}`}
+      />
       <p className="flex items-center gap-3">
         <ConventionLogo tenantSlug={tenantSlug} logo={convention.data.logo} variant="large" />
         <Link to={base} className={linkClass}>
           {convention.data.name}
         </Link>
       </p>
-      <EditionSummary
-        edition={edition.data}
-        timeZone={convention.data.timezone}
-        editionPath={`${base}/${editionSlug}`}
-      />
-    </Page>
+    </section>
   )
 }

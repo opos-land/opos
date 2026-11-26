@@ -185,6 +185,9 @@ describe('styles.css', () => {
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],
+      ['plate-foreground', 'plate'],
+      ['highlight', 'plate'],
+      ['highlight-foreground', 'highlight'],
     ]
     const short: string[] = []
     for (const [theme, tokens] of Object.entries(themes)) {

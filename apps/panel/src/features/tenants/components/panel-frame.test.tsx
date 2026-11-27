@@ -56,6 +56,14 @@ describe('PanelFrame', () => {
     expect(screen.getAllByRole('button', { name: 'Toggle Sidebar' })).toHaveLength(2)
   })
 
+  // Beside the sidebar the page is a flex item: left at its content's width, a wide table would
+  // push the whole page past the window instead of scrolling in its own box.
+  it('lets the page be narrower than what it holds', () => {
+    view()
+
+    expect(screen.getByRole('main').className).toMatch(/(^|\s)min-w-0(\s|$)/)
+  })
+
   it('offers the theme toggle and the language switcher in the bar above the page', () => {
     view()
 

@@ -56,7 +56,7 @@ export function LikeHeart({
         size="icon-lg"
         aria-label={t`Remove the like`}
         disabled={unlike.isPending}
-        className={cn(control, 'text-primary hover:text-primary')}
+        className={cn(control, 'text-mark hover:text-mark')}
         onClick={() => unlike.mutate({ params })}
       >
         <HeartIcon aria-hidden="true" className="size-5 fill-current" />

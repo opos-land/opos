@@ -27,7 +27,7 @@ export function EditionScale({
       className="grid auto-cols-fr grid-flow-col pt-3 text-xs"
     >
       {days.map(({ day, today }, index) => {
-        const { weekday, number } = time.scaleDay(day)
+        const { weekday, number } = time.shortDay(day)
         const name = (
           <>
             <span>{weekday}</span> <span className="font-semibold">{number}</span>

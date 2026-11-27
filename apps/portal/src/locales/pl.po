@@ -451,6 +451,7 @@ msgid "Database backups contain personal data. They are encrypted and kept under
 msgstr "Kopie zapasowe bazy danych zawierają dane osobowe. Są szyfrowane i przechowywane na tych samych zasadach co same dane."
 
 #: src/features/conventions/components/edition-scale.tsx
+#: src/features/conventions/components/program-day-tabs.tsx
 msgid "Days of the edition"
 msgstr "Dni edycji"
 
@@ -1546,6 +1547,7 @@ msgid "To run your account and sign you in; to let conventions sell you tickets,
 msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
 
 #: src/features/conventions/components/edition-scale.tsx
+#: src/features/conventions/components/program-day-tabs.tsx
 msgid "today"
 msgstr "dzisiaj"
 

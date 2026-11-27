@@ -83,8 +83,7 @@ describe('ProgramList', () => {
     view()
 
     const one = within(row('Item one'))
-    expect(one.getByText('10:00 AM')).toBeDefined()
-    expect(one.getByText('11:30 AM')).toBeDefined()
+    expect(one.getByText(/^10:00\s–\s11:30\sAM$/)).toBeDefined()
     expect(one.getByRole('link', { name: 'Item one' }).getAttribute('href')).toBe(
       '/conventions/a/2027/program/one',
     )
@@ -117,14 +116,14 @@ describe('ProgramList', () => {
     expect(within(row('Item one')).getByRole('button', { name: 'Like' })).toBeDefined()
   })
 
-  it('marks the stretch of the day between the first liked item and the last', async () => {
+  it('sets the items the account likes apart from the rest', async () => {
     api.liked.mockResolvedValue([{ id: 'one' }, { id: 'three' }])
     view()
 
     await within(row('Item one')).findByRole('button', { name: 'Remove the like' })
     expect(
-      ['Item one', 'Item two', 'Item three'].map((title) => row(title).getAttribute('data-plan')),
-    ).toEqual(['from', 'through', 'to'])
+      ['Item one', 'Item two', 'Item three'].map((title) => row(title).hasAttribute('data-liked')),
+    ).toEqual([true, false, true])
   })
 
   it('sends a signed-out visitor to sign in, and back to the programme', () => {

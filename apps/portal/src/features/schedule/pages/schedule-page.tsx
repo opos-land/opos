@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, linkClass, LoadingView, Page } from '../../../shared/ui'
+import { ErrorMessage, LoadingView, Page } from '../../../shared/ui'
 import { scheduleOptions } from '../api/schedule'
 import { scheduleDays } from '../model/schedule-days'
 
@@ -33,7 +33,7 @@ export function SchedulePage() {
                 dateStyle: 'full',
               })}
             </h2>
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2.5">
               {items.map((item) => {
                 const tenantName = item.tenant.name
                 const editionName = item.edition.name
@@ -42,15 +42,20 @@ export function SchedulePage() {
                   timeZone: item.tenant.timezone,
                 }).formatRange(new Date(item.startsAt), new Date(item.endsAt))
                 return (
-                  <li key={item.id} className="flex flex-col gap-1 border-t pt-3">
-                    <span className="text-muted-foreground text-sm">{hours}</span>
+                  <li
+                    key={item.id}
+                    className="bg-card flex flex-col items-start gap-1.5 rounded-xl border px-3.5 py-3"
+                  >
+                    <span className="bg-secondary text-secondary-foreground rounded-full px-2.5 py-0.5 text-[0.8125rem] font-bold tabular-nums">
+                      {hours}
+                    </span>
                     <Link
                       to={`/conventions/${item.tenant.slug}/${item.edition.slug}/program/${item.id}`}
-                      className={linkClass}
+                      className="text-base leading-snug font-bold text-balance underline-offset-4 hover:underline"
                     >
                       {item.title}
                     </Link>
-                    <span className="text-sm">
+                    <span className="text-muted-foreground text-sm">
                       <Trans>
                         {tenantName}, {editionName}
                       </Trans>

@@ -27,11 +27,11 @@ export function Layout() {
       {account && <AccountTheme />}
       <MfaGate />
       <header className="border-b">
-        <nav className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3">
+        <nav className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
           <Link to="/" className="text-lg font-semibold tracking-wide">
             <Trans>OPOS</Trans>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4">
             {status !== 'loading' &&
               (account ? (
                 <>
@@ -56,7 +56,7 @@ export function Layout() {
                   <Trans>Sign in</Trans>
                 </Link>
               ))}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <LanguageSwitcher />
               <ThemeToggle />
             </div>

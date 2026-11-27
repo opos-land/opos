@@ -315,7 +315,7 @@ export function OrdersPage() {
             <TableBody>
               {orders.data.orders.map((order) => (
                 <LinkRow key={order.id} to={`${base}/orders/${order.id}`}>
-                  <TableCell className="font-mono">
+                  <TableCell className="font-semibold tabular-nums">
                     <RowLink to={`${base}/orders/${order.id}`}>{order.number}</RowLink>
                   </TableCell>
                   <TableCell>

@@ -224,7 +224,7 @@ function HandOuts({ handOuts, orders }: { handOuts: ScannerDetail['handOuts']; o
             <TableBody>
               {handOuts.latest.map((order) => (
                 <LinkRow key={order.orderId} to={`${orders}/${order.orderId}`}>
-                  <TableCell className="font-mono">
+                  <TableCell className="font-semibold tabular-nums">
                     <RowLink to={`${orders}/${order.orderId}`}>{order.number}</RowLink>
                   </TableCell>
                   <TableCell>{order.holderName || '—'}</TableCell>

@@ -92,65 +92,42 @@ describe('EditionPage', () => {
     expect(image.getAttribute('alt')).toBe('')
   })
 
+  it('opens on the dates and the place in short', async () => {
+    view()
+
+    const plate = (
+      await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
+    ).closest('header')!
+    expect(within(plate).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
+    expect(within(plate).getByText('Congress Hall, Poznań')).toBeDefined()
+  })
+
   it("says when the edition takes place, in the convention's time zone, and where", async () => {
     view()
 
-    expect(await screen.findByText('Jun 1 – 3, 2027')).toBeDefined()
-    expect(screen.getByText('Congress Hall')).toBeDefined()
-    expect(screen.getByText('1 Main St')).toBeDefined()
-    expect(screen.getByText('Poznań')).toBeDefined()
-  })
-
-  it("lays the edition's days on a scale, in the convention's time zone", async () => {
-    view()
-
-    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
-    expect(
-      within(scale)
-        .getAllByRole('listitem')
-        .map((day) => day.textContent),
-    ).toEqual(['Tue 1', 'Wed 2', 'Thu 3'])
-    expect(scale.querySelector('[aria-current]')).toBeNull()
-  })
-
-  it("marks today on the scale while the edition runs, by the convention's clock", async () => {
-    // Half past ten in the evening in UTC is already the second of June in Warsaw.
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-06-01T22:30:00Z'))
-    view()
-
-    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
-    const today = within(scale).getAllByRole('listitem')[1]!
-    expect(today.getAttribute('aria-current')).toBe('date')
-    expect(today.textContent).toBe('Wed 2 today')
-  })
-
-  it('names only the first day, the last and today on the scale of a long edition', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2027-06-04T10:00:00Z'))
-    api.edition.mockResolvedValue(edition({ endsAt: '2027-06-09T18:00:00.000Z' }))
-    view()
-
-    const scale = await screen.findByRole('list', { name: 'Days of the edition' })
-    const days = within(scale).getAllByRole('listitem')
-    expect(days).toHaveLength(9)
-    // Every day is in the list for a screen reader; the scale shows the names of three.
-    expect(
-      days.filter((day) => !day.querySelector('.sr-only > span')).map((day) => day.textContent),
-    ).toEqual(['Tue 1', 'Fri 4 today', 'Wed 9'])
+    const when = (await screen.findByText('When')).nextElementSibling!
+    expect(when.textContent).toMatch(/^Tuesday, June 1\s–\sThursday, June 3, 2027$/)
+    const where = screen.getByText('Where').nextElementSibling!
+    expect([...where.querySelectorAll('span')].map((line) => line.textContent)).toEqual([
+      'Congress Hall',
+      '1 Main St',
+      'Poznań',
+    ])
   })
 
   it('shows the parts of the venue it has, and nothing of a place when it has none', async () => {
     api.edition.mockResolvedValue(edition({ venueName: null, venueAddress: null }))
     const { unmount } = view()
-    expect(await screen.findByText('Poznań')).toBeDefined()
-    expect(screen.getByText('Where')).toBeDefined()
+    const where = (await screen.findByText('Where')).nextElementSibling!
+    expect(where.textContent).toBe('Poznań')
     unmount()
 
     api.edition.mockResolvedValue(edition({ venueName: null, venueAddress: null, venueCity: null }))
     view()
-    await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
+    const heading = await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
     expect(screen.queryByText('Where')).toBeNull()
+    // The plate names the dates alone.
+    expect(heading.closest('header')!.textContent).not.toContain('·')
   })
 
   it("links the edition's programme, on a page of its own", async () => {

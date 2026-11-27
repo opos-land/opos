@@ -450,7 +450,6 @@ msgstr "Dark theme"
 msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 msgstr "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 
-#: src/features/conventions/components/edition-scale.tsx
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "Days of the edition"
 msgstr "Days of the edition"
@@ -644,8 +643,8 @@ msgstr "Go to sign-in"
 msgid "Go to the home page"
 msgstr "Go to the home page"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 #: src/features/shop/pages/result-page.tsx
 msgid "Go to the shop"
 msgstr "Go to the shop"
@@ -1197,8 +1196,8 @@ msgstr "Scan the QR code with an authenticator app, or type the secret into it. 
 msgid "Secret: <0>{secret}</0>"
 msgstr "Secret: <0>{secret}</0>"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "See the programme"
 msgstr "See the programme"
 
@@ -1546,7 +1545,6 @@ msgstr "Ticket holder’s name or nickname (optional)"
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 msgstr "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 
-#: src/features/conventions/components/edition-scale.tsx
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "today"
 msgstr "today"
@@ -1737,8 +1735,8 @@ msgstr "What you show of yourself to everyone, once you publish it."
 msgid "What your profile holds"
 msgstr "What your profile holds"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "When"
 msgstr "When"
 
@@ -1750,8 +1748,8 @@ msgstr "When you buy tickets: the email address, first name and last name given 
 msgid "When you help organize a convention: your membership in its team and your permissions."
 msgstr "When you help organize a convention: your membership in its team and your permissions."
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "Where"
 msgstr "Where"
 

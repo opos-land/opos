@@ -450,7 +450,6 @@ msgstr "Ciemny motyw"
 msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 msgstr "Kopie zapasowe bazy danych zawierają dane osobowe. Są szyfrowane i przechowywane na tych samych zasadach co same dane."
 
-#: src/features/conventions/components/edition-scale.tsx
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "Days of the edition"
 msgstr "Dni edycji"
@@ -644,8 +643,8 @@ msgstr "Przejdź do logowania"
 msgid "Go to the home page"
 msgstr "Przejdź na stronę główną"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 #: src/features/shop/pages/result-page.tsx
 msgid "Go to the shop"
 msgstr "Przejdź do sklepu"
@@ -1197,8 +1196,8 @@ msgstr "Zeskanuj kod QR aplikacją uwierzytelniającą albo wpisz do niej sekret
 msgid "Secret: <0>{secret}</0>"
 msgstr "Sekret: <0>{secret}</0>"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "See the programme"
 msgstr "Zobacz program"
 
@@ -1546,7 +1545,6 @@ msgstr "Imię i nazwisko albo pseudonim posiadacza akredytacji (opcjonalnie)"
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
 
-#: src/features/conventions/components/edition-scale.tsx
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "today"
 msgstr "dzisiaj"
@@ -1737,8 +1735,8 @@ msgstr "To, co pokazujesz o sobie wszystkim, gdy opublikujesz profil."
 msgid "What your profile holds"
 msgstr "Zawartość profilu"
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "When"
 msgstr "Kiedy"
 
@@ -1750,8 +1748,8 @@ msgstr "Gdy kupujesz akredytacje: adres e-mail, imię i nazwisko podane w zamów
 msgid "When you help organize a convention: your membership in its team and your permissions."
 msgstr "Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia."
 
-#: src/features/conventions/components/edition-plate.tsx
 #: src/features/conventions/components/edition-summary.tsx
+#: src/features/conventions/pages/edition-page.tsx
 msgid "Where"
 msgstr "Gdzie"
 

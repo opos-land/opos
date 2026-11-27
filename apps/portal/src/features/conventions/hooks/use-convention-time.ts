@@ -20,6 +20,9 @@ export function useConventionTime(timeZone: string) {
     when: (start: string, end: string) =>
       span({ dateStyle: 'full', timeStyle: 'short' }, start, end),
     dates: (start: string, end: string) => span({ dateStyle: 'medium' }, start, end),
+    /** The dates with their weekdays, naming the month and the year once where they repeat. */
+    days: (start: string, end: string) =>
+      span({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, start, end),
     /**
      * A calendar day of the convention, `YYYY-MM-DD`, as a tab names it: the short weekday and
      * the day's number. The day is already the convention's, so it is read as it stands.

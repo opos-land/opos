@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
-    "@fontsource-variable/commissioner": "catalog:",
+    "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@fontsource-variable/source-serif-4": "catalog:",
     "@hookform/resolvers": "^5.9.2",

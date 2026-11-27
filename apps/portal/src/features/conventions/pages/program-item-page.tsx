@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, linkClass, LoadingView, NotFoundView, Page } from '../../../shared/ui'
+import { ErrorMessage, LoadingView, NotFoundView, Page, plateLinkClass } from '../../../shared/ui'
 import { conventionOptions, editionOptions, programItemOptions } from '../api/conventions'
 import { LikeButton } from '../components/like-button'
 import { SpeakerNames } from '../components/speaker-names'
@@ -30,12 +30,12 @@ export function ProgramItemPage() {
     <Page
       title={title}
       lead={<span className="block first-letter:uppercase">{time.when(startsAt, endsAt)}</span>}
-    >
-      <p>
-        <Link to={`/conventions/${tenantSlug}/${editionSlug}/program`} className={linkClass}>
+      back={
+        <Link to={`/conventions/${tenantSlug}/${editionSlug}/program`} className={plateLinkClass}>
           <Trans>The whole programme</Trans>
         </Link>
-      </p>
+      }
+    >
       {description && <p className="whitespace-pre-line">{description}</p>}
       {count > 0 && (
         <p>

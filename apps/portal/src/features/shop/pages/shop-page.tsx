@@ -14,6 +14,7 @@ import {
   LoadingView,
   NotFoundView,
   Page,
+  plateLinkClass,
   Section,
 } from '../../../shared/ui'
 import { offerOptions } from '../api/shop'
@@ -68,12 +69,14 @@ export function ShopPage() {
   const checkout = (ticketType: string) => `${base}/shop/checkout?ticketType=${ticketType}`
 
   return (
-    <Page title={<Trans>Shop</Trans>}>
-      <p>
-        <Link to={base} className={linkClass}>
+    <Page
+      title={<Trans>Shop</Trans>}
+      back={
+        <Link to={base} className={plateLinkClass}>
           <Trans>Back to the edition</Trans>
         </Link>
-      </p>
+      }
+    >
       {!selling && (
         <Alert>
           <AlertDescription>

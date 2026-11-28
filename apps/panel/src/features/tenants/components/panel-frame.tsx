@@ -8,7 +8,6 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarInset,
-  SidebarRail,
   SidebarTrigger,
   useSidebar,
 } from '../../../shared/ui'
@@ -20,7 +19,8 @@ import { ThemeToggle } from '../../theme'
  * The frame of every signed-in page, shadcn/ui's `sidebar-07` block: the sidebar, collapsing to
  * icons, with the switcher at its head, the menu of the area and the account at its foot; beside
  * it the page, under a bar that toggles the sidebar, says where the page stands and switches the
- * theme. Whether the
+ * theme. The bar's button alone toggles the sidebar: its edge has no rail, whose cursor would
+ * offer to resize it. Whether the
  * sidebar is open lives in the `SidebarProvider` above, so it survives a change of area.
  */
 export function PanelFrame({
@@ -46,7 +46,6 @@ export function PanelFrame({
         <SidebarFooter>
           <NavUser />
         </SidebarFooter>
-        <SidebarRail />
       </Sidebar>
       {/* A wide table scrolls in its own box: it never widens the page beside the sidebar. */}
       <SidebarInset className="min-w-0">

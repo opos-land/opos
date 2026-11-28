@@ -52,8 +52,10 @@ describe('PanelFrame', () => {
     expect(screen.getByRole('link', { name: 'the second page' })).toBeDefined()
     expect(screen.getByText('the account')).toBeDefined()
     expect(screen.getByText('the page')).toBeDefined()
-    // The bar's button and the rail on the sidebar's edge.
-    expect(screen.getAllByRole('button', { name: 'Toggle Sidebar' })).toHaveLength(2)
+    // The bar's button alone toggles it: the sidebar's edge is no rail that would, nor shows a
+    // cursor that says so.
+    expect(screen.getAllByRole('button', { name: 'Toggle Sidebar' })).toHaveLength(1)
+    expect(document.querySelector('[data-slot="sidebar-rail"]')).toBeNull()
   })
 
   // Beside the sidebar the page is a flex item: left at its content's width, a wide table would

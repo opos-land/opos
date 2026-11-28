@@ -477,10 +477,6 @@ msgstr "Zapłacona kwota"
 msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
 msgstr "Dodatek to coś, co kupujący może wziąć razem z akredytacją: miejsce w sali noclegowej, warsztat malowania figurek, kolacja z gośćmi albo miejsce na parkingu. Bez akredytacji się go nie kupi, a rodzaj akredytacji oferuje tylko te dodatki, które dla niego wybierzesz."
 
-#: src/features/catalog/pages/add-ons-page.tsx
-#~ msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on may be unlimited, have a set number of places, such as 30 seats at a workshop, or count heads only: then it reserves nothing and tells you, for example, how many people will sleep in the sleeping room. Its price may be zero."
-#~ msgstr "Dodatek to coś, co kupujący może wziąć razem z akredytacją: miejsce w sali noclegowej, warsztat malowania figurek, kolacja z gośćmi albo miejsce na parkingu. Bez akredytacji się go nie kupi, a rodzaj akredytacji oferuje tylko te dodatki, które dla niego wybierzesz. Dodatek może nie mieć limitu, mieć określoną liczbę miejsc, na przykład 30 miejsc na warsztacie, albo tylko liczyć chętnych: wtedy niczego nie rezerwuje, a mówi ci na przykład, ile osób będzie spać w sali noclegowej. Może też być bezpłatny."
-
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "An adult from the age of"
 msgstr "Dorosły: od ilu lat"
@@ -1885,14 +1881,6 @@ msgid "Merchandise by variant"
 msgstr "Gadżety według wariantów"
 
 #: src/features/catalog/pages/merchandise-page.tsx
-#~ msgid "Merchandise is picked up at the edition: the shop promises no shipping. A ticket type offers the items you choose for it."
-#~ msgstr "Gadżety odbiera się podczas edycji: sklep nie obiecuje wysyłki. Rodzaj akredytacji oferuje te gadżety, które dla niego wybierzesz."
-
-#: src/features/catalog/pages/merchandise-page.tsx
-#~ msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt, each with its own stock. It sells with a ticket, each ticket type offering the items you choose for it, and on its own once you turn orders of merchandise alone on below."
-#~ msgstr "Gadżety to rzeczy, które edycja sprzedaje na pamiątkę: koszulka, kubek, przypinka, torba albo książka konwentowa. Kupujący odbiera je na edycji; nic nie jest wysyłane. Gadżet może mieć warianty, na przykład rozmiary i kolory koszulki, każdy z własnym stanem. Sprzedaje się go razem z akredytacją, a każdy rodzaj akredytacji oferuje te gadżety, które dla niego wybierzesz; osobno dopiero wtedy, gdy niżej włączysz zamówienia samych gadżetów."
-
-#: src/features/catalog/pages/merchandise-page.tsx
 msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
 msgstr "Gadżety to rzeczy, które edycja sprzedaje na pamiątkę: koszulka, kubek, przypinka, torba albo książka konwentowa. Kupujący odbiera je na edycji; nic nie jest wysyłane. Gadżet może mieć warianty, na przykład rozmiary i kolory koszulki."
 
@@ -2289,10 +2277,6 @@ msgctxt "a custom field"
 msgid "Optional"
 msgstr "Opcjonalna"
 
-#: src/features/catalog/pages/add-ons-page.tsx
-#~ msgid "Optional extras a buyer takes with a ticket, such as a workshop or a place in the sleeping room. A ticket type offers the add-ons you choose for it."
-#~ msgstr "Opcjonalne dodatki, które kupujący bierze razem z akredytacją, na przykład warsztat albo miejsce w sali noclegowej. Rodzaj akredytacji oferuje te dodatki, które dla niego wybierzesz."
-
 #: src/features/team/components/invite-form.tsx
 msgid "Optional, in the convention's time zone, {zone}."
 msgstr "Opcjonalnie, w strefie czasowej konwentu, {zone}."
@@ -2653,8 +2637,8 @@ msgid "Published"
 msgstr "Opublikowano"
 
 #: src/features/editions/components/edition-form.tsx
-msgid "Puts the edition on the map of the portal's home page. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
-msgstr "Umieszcza edycję na mapie na stronie głównej portalu. Wklej szerokość i długość geograficzną tak, jak pokazuje je mapa, na przykład 52.4064, 16.9252."
+msgid "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
+msgstr "Umieszcza edycję na mapach portalu: na stronie głównej i na stronie edycji. Wklej szerokość i długość geograficzną tak, jak pokazuje je mapa, na przykład 52.4064, 16.9252."
 
 #: src/features/orders/pages/order-page.tsx
 #: src/features/scanner/pages/scanner-page.tsx
@@ -3836,10 +3820,6 @@ msgstr "Konto u dostawcy płatności zostało podłączone."
 msgid "The payment provider account is disconnected."
 msgstr "Konto u dostawcy płatności zostało odłączone."
 
-#: src/features/shop/pages/edition-shop-page.tsx
-#~ msgid "The payment provider is set for the whole convention, not for one edition, in its shop settings."
-#~ msgstr "Dostawcę płatności ustawia się dla całego konwentu, a nie dla jednej edycji, w ustawieniach sklepu konwentu."
-
 #: src/features/orders/model/labels.ts
 msgid "The payment took too long."
 msgstr "Płatność trwała zbyt długo."
@@ -4202,13 +4182,6 @@ msgstr "Posiadacze akredytacji według przedziałów wiekowych"
 #: src/features/sales/pages/sales-page.tsx
 msgid "Ticket holders of the sold tickets"
 msgstr "Posiadacze sprzedanych akredytacji"
-
-#: src/features/catalog/pages/custom-field-page.tsx
-#: src/features/catalog/pages/new-custom-field-page.tsx
-#: src/features/catalog/pages/ticket-holders-page.tsx
-#: src/features/editions/components/edition-layout.tsx
-#~ msgid "Ticket holders’ data"
-#~ msgstr "Dane posiadaczy akredytacji"
 
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/orders-page.tsx

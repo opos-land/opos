@@ -161,7 +161,9 @@ describe('EditionSettingsPage', () => {
     const field = screen.getByLabelText<HTMLInputElement>('Coordinates')
     expect(field.value).toBe('52.4064, 16.9252')
     expect(field.getAttribute('aria-describedby')).toBe(
-      screen.getByText(/^Puts the edition on the map of the portal's home page\./).id,
+      screen.getByText(
+        /^Puts the edition on the portal's maps: its home page's and the edition's own\./,
+      ).id,
     )
     fireEvent.change(field, { target: { value: '50.0755, 14.4378' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

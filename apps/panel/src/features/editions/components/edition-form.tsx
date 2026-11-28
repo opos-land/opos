@@ -94,7 +94,7 @@ export function EditionForm({
         </FormField>
         <FormField
           label={t`Coordinates`}
-          hint={t`Puts the edition on the map of the portal's home page. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252.`}
+          hint={t`Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252.`}
           error={
             errors.venuePoint &&
             t`Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180.`

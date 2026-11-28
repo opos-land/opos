@@ -125,6 +125,8 @@ export class GlobalDbService {
         startsAt: editions.startsAt,
         endsAt: editions.endsAt,
         venueCity: editions.venueCity,
+        venueLatitude: editions.venueLatitude,
+        venueLongitude: editions.venueLongitude,
         tenant: { slug: tenants.slug, name: tenants.name, timezone: tenants.timezone },
         logo: {
           fileId: tenantLogos.fileId,

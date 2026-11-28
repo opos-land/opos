@@ -31,6 +31,8 @@ interface Row {
   startsAt: string
   endsAt: string
   venueCity: string | null
+  venueLatitude: number | null
+  venueLongitude: number | null
   tenant: { slug: string; name: string; timezone: string; logo: object | null }
 }
 
@@ -98,7 +100,12 @@ describe('the list of editions', () => {
     const logo = await addLogo(t.id, 400, 200)
     const startsAt = fromNow(30 * DAY)
     const endsAt = fromNow(32 * DAY)
-    const edition = await published(t, { startsAt, endsAt, venueCity: 'Poznań' })
+    const edition = await published(t, {
+      startsAt,
+      endsAt,
+      venueCity: 'Poznań',
+      venuePoint: { latitude: 52.4064, longitude: 16.9252 },
+    })
 
     const [row] = of(t, await all('coming'))
 
@@ -109,6 +116,8 @@ describe('the list of editions', () => {
       startsAt,
       endsAt,
       venueCity: 'Poznań',
+      venueLatitude: 52.4064,
+      venueLongitude: 16.9252,
       tenant: {
         slug: t.slug,
         name: `Tenant ${t.slug}`,
@@ -119,13 +128,18 @@ describe('the list of editions', () => {
     expect(Object.keys(row!).sort()).toEqual(Object.keys(listedEditionSchema.shape).sort())
   })
 
-  it('answers a convention with no logo and an edition with no city as having none', async () => {
+  it('answers a convention with no logo and an edition with no city and no point as having none', async () => {
     const t = await tenantWithHead()
     await published(t, { startsAt: fromNow(DAY), endsAt: fromNow(2 * DAY) })
 
     const [row] = of(t, await all('coming'))
 
-    expect(row).toMatchObject({ venueCity: null, tenant: { logo: null } })
+    expect(row).toMatchObject({
+      venueCity: null,
+      venueLatitude: null,
+      venueLongitude: null,
+      tenant: { logo: null },
+    })
   })
 
   it('leaves out an unpublished edition, lists it once published and drops it once taken back', async () => {

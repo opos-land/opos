@@ -23,6 +23,7 @@ import {
 import { EditionForm } from '../components/edition-form'
 import { EditionStatus } from '../components/edition-status'
 import { useEditionBySlug } from '../hooks/use-editions'
+import { formatVenuePoint } from '../model/edition-form'
 
 /**
  * The edition's settings: its data, activation, publication and deletion. Reading needs
@@ -100,6 +101,7 @@ export function EditionSettingsPage() {
             venueName: edition.venueName ?? '',
             venueAddress: edition.venueAddress ?? '',
             venueCity: edition.venueCity ?? '',
+            venuePoint: formatVenuePoint(edition),
           }}
           disabled={!canWrite}
           pending={update.isPending}

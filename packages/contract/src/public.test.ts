@@ -74,6 +74,8 @@ describe('the public schemas', () => {
       'startsAt',
       'venueAddress',
       'venueCity',
+      'venueLatitude',
+      'venueLongitude',
       'venueName',
     ])
   })
@@ -93,6 +95,8 @@ describe('the public schemas', () => {
       'startsAt',
       'tenant',
       'venueCity',
+      'venueLatitude',
+      'venueLongitude',
     ])
     expect(Object.keys(listedEditionSchema.shape.tenant.shape).sort()).toEqual([
       'logo',

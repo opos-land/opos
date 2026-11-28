@@ -59,6 +59,12 @@ export const suspend = (tenantId: string) => suspendTenant(db, tenantId)
 /** Restores a suspended tenant. */
 export const restore = (tenantId: string) => restoreTenant(db, tenantId)
 
+/** The point of a venue on a map, in degrees. */
+interface VenuePoint {
+  latitude: number
+  longitude: number
+}
+
 export async function addEdition(
   tenantId: string,
   values: {
@@ -70,27 +76,32 @@ export async function addEdition(
     startsAt?: string
     endsAt?: string
     venueCity?: string
+    venuePoint?: VenuePoint
   } = {},
 ) {
   const slug = values.slug ?? randomUUID().slice(0, 8)
   const rows = await db.execute<{ id: string }>(sql`
-    insert into editions (tenant_id, slug, name, starts_at, ends_at, is_published, is_active, venue_city)
+    insert into editions (tenant_id, slug, name, starts_at, ends_at, is_published, is_active,
+      venue_city, venue_latitude, venue_longitude)
     values (${tenantId}, ${slug}, ${values.name ?? slug}, ${values.startsAt ?? '2027-06-01'},
       ${values.endsAt ?? '2027-06-03'}, ${values.isPublished ?? false}, ${values.isActive ?? false},
-      ${values.venueCity ?? null})
+      ${values.venueCity ?? null}, ${values.venuePoint?.latitude ?? null},
+      ${values.venuePoint?.longitude ?? null})
     returning id
   `)
   return rows[0]!.id
 }
 
-/** Sets the venue of an edition, as its settings do. */
+/** Sets the venue of an edition, as its settings do; with no point, the venue has none. */
 export const setVenue = (
   editionId: string,
-  venue: { name: string; address: string; city: string },
+  venue: { name: string; address: string; city: string; point?: VenuePoint },
 ) =>
   db.execute(sql`
     update editions
-    set venue_name = ${venue.name}, venue_address = ${venue.address}, venue_city = ${venue.city}
+    set venue_name = ${venue.name}, venue_address = ${venue.address}, venue_city = ${venue.city},
+      venue_latitude = ${venue.point?.latitude ?? null},
+      venue_longitude = ${venue.point?.longitude ?? null}
     where id = ${editionId}
   `)
 
@@ -1207,7 +1218,7 @@ export async function tenantState(tenantId: string) {
   )
   const editions = await db.execute(sql`
     select id, slug, name, starts_at, ends_at, is_active, is_published,
-      venue_name, venue_address, venue_city
+      venue_name, venue_address, venue_city, venue_latitude, venue_longitude
     from editions where tenant_id = ${tenantId} order by id
   `)
   const logos = await db.execute(

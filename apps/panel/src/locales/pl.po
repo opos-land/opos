@@ -836,6 +836,10 @@ msgstr "Ustawienia konwentu"
 msgid "Conventions"
 msgstr "Konwenty"
 
+#: src/features/editions/components/edition-form.tsx
+msgid "Coordinates"
+msgstr "Współrzędne"
+
 #: src/features/shop/model/providers.ts
 msgid "CRC key"
 msgstr "Klucz CRC"
@@ -1339,6 +1343,10 @@ msgstr "Wpisz kod z aplikacji uwierzytelniającej, aby dokończyć logowanie."
 #: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Podaj datę i godzinę zakończenia."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
+msgstr "Podaj szerokość, a po niej długość geograficzną, oddzielone przecinkiem, na przykład 52.4064, 16.9252. Szerokość mieści się między -90 a 90, a długość między -180 a 180."
 
 #: src/features/account/components/two-factor-card.tsx
 #: src/features/auth/pages/mfa-page.tsx
@@ -2608,6 +2616,10 @@ msgstr "Opublikowana"
 msgctxt "a document"
 msgid "Published"
 msgstr "Opublikowano"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Puts the edition on the map of the portal's home page. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
+msgstr "Umieszcza edycję na mapie na stronie głównej portalu. Wklej szerokość i długość geograficzną tak, jak pokazuje je mapa, na przykład 52.4064, 16.9252."
 
 #: src/features/orders/pages/order-page.tsx
 #: src/features/scanner/pages/scanner-page.tsx

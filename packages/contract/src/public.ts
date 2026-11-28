@@ -36,6 +36,8 @@ export const publicEditionSchema = z.object({
   venueName: z.string().nullable(),
   venueAddress: z.string().nullable(),
   venueCity: z.string().nullable(),
+  venueLatitude: z.number().nullable(),
+  venueLongitude: z.number().nullable(),
 })
 
 export type PublicEdition = z.infer<typeof publicEditionSchema>
@@ -52,6 +54,8 @@ export const listedEditionSchema = z.object({
   startsAt: timestamp,
   endsAt: timestamp,
   venueCity: z.string().nullable(),
+  venueLatitude: z.number().nullable(),
+  venueLongitude: z.number().nullable(),
   tenant: z.object({
     slug: z.string(),
     name: z.string(),

@@ -17,13 +17,20 @@ const columns = {
   venueName: editions.venueName,
   venueAddress: editions.venueAddress,
   venueCity: editions.venueCity,
+  venueLatitude: editions.venueLatitude,
+  venueLongitude: editions.venueLongitude,
 }
 
-/** The venue as a request gives it: a part left out stays as it is, null clears it. */
+/**
+ * The venue as a request gives it: a part left out stays as it is, null clears it. The two
+ * coordinates of its point come together or not at all, which the contract sees to.
+ */
 interface Venue {
   venueName?: string | null
   venueAddress?: string | null
   venueCity?: string | null
+  venueLatitude?: number | null
+  venueLongitude?: number | null
 }
 
 type Row = Omit<Edition, 'startsAt' | 'endsAt'> & { startsAt: Date; endsAt: Date }
@@ -101,6 +108,8 @@ export class EditionsRepository {
         venueName: values.venueName,
         venueAddress: values.venueAddress,
         venueCity: values.venueCity,
+        venueLatitude: values.venueLatitude,
+        venueLongitude: values.venueLongitude,
         tenantId: this.context.tenant().id,
       })
       .returning(columns)

@@ -60,6 +60,8 @@ const edition = (slug: string, name: string): Edition => ({
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 })
 
 const view = (path: string) =>

@@ -22,6 +22,8 @@ const edition: Edition = {
   venueName: 'Congress Hall',
   venueAddress: '1 Main St',
   venueCity: 'Poznań',
+  venueLatitude: 52.4064,
+  venueLongitude: 16.9252,
 }
 
 vi.mock('../hooks/use-editions', () => ({
@@ -149,6 +151,56 @@ describe('EditionSettingsPage', () => {
       params: { editionId: 'edition-1' },
       body: { venueName: 'Congress Hall', venueAddress: null, venueCity: 'Gniezno' },
     })
+  })
+
+  it('shows the point of the venue and saves it as its two coordinates', async () => {
+    state.settings = 'write'
+    update.mockResolvedValue(edition)
+    view()
+
+    const field = screen.getByLabelText<HTMLInputElement>('Coordinates')
+    expect(field.value).toBe('52.4064, 16.9252')
+    expect(field.getAttribute('aria-describedby')).toBe(
+      screen.getByText(/^Puts the edition on the map of the portal's home page\./).id,
+    )
+    fireEvent.change(field, { target: { value: '50.0755, 14.4378' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0]?.[0]).toMatchObject({
+      params: { editionId: 'edition-1' },
+      body: { venueLatitude: 50.0755, venueLongitude: 14.4378 },
+    })
+  })
+
+  it('takes the edition off the map when the coordinates are emptied', async () => {
+    state.settings = 'write'
+    update.mockResolvedValue(edition)
+    view()
+
+    fireEvent.change(screen.getByLabelText('Coordinates'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0]?.[0]).toMatchObject({
+      body: { venueLatitude: null, venueLongitude: null },
+    })
+  })
+
+  it('says how to write the coordinates it cannot read, and saves nothing', async () => {
+    state.settings = 'write'
+    view()
+
+    const field = screen.getByLabelText('Coordinates')
+    fireEvent.change(field, { target: { value: 'Poznań, the old brewery' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const error = await screen.findByText(
+      'Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180.',
+    )
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(field.getAttribute('aria-describedby')).toContain(error.id)
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('deletes the edition once its modal is confirmed, then leads to the editions', async () => {

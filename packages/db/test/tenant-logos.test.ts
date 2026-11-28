@@ -80,3 +80,63 @@ describe('the venue of an edition', () => {
     ).rejects.toThrow(/editions_venue_/)
   })
 })
+
+// The point of the venue on a map: a latitude and a longitude in degrees, both or neither.
+describe("the point of an edition's venue", () => {
+  const editionOf = async () => createEdition((await createTenant()).id)
+  const set = (edition: string, assignments: string) =>
+    migrator.unsafe(`update editions set ${assignments} where id = '${edition}'`)
+  const point = (edition: string) => migrator<
+    { latitude: number | null; longitude: number | null }[]
+  >`
+    select venue_latitude as latitude, venue_longitude as longitude
+    from editions where id = ${edition}
+  `
+
+  it('is empty until it is set, and then holds the point as it was given', async () => {
+    const edition = await editionOf()
+    expect(await point(edition)).toEqual([{ latitude: null, longitude: null }])
+
+    await set(edition, 'venue_latitude = 52.4064, venue_longitude = 16.9252')
+
+    expect(await point(edition)).toEqual([{ latitude: 52.4064, longitude: 16.9252 }])
+  })
+
+  it.each([
+    ['a latitude with no longitude', 'venue_latitude = 52.4064'],
+    ['a longitude with no latitude', 'venue_longitude = 16.9252'],
+  ])('refuses %s', async (_, assignments) => {
+    await expect(set(await editionOf(), assignments)).rejects.toThrow(/editions_venue_point_whole/)
+  })
+
+  it('refuses a point that loses one of its two', async () => {
+    const edition = await editionOf()
+    await set(edition, 'venue_latitude = 52.4064, venue_longitude = 16.9252')
+
+    await expect(set(edition, 'venue_longitude = null')).rejects.toThrow(
+      /editions_venue_point_whole/,
+    )
+  })
+
+  it.each([
+    ['a latitude north of the pole', 'venue_latitude = 90.0001, venue_longitude = 0'],
+    ['a latitude south of the pole', 'venue_latitude = -90.0001, venue_longitude = 0'],
+    ['a longitude east of 180', 'venue_latitude = 0, venue_longitude = 180.0001'],
+    ['a longitude west of -180', 'venue_latitude = 0, venue_longitude = -180.0001'],
+    ['a latitude that is no number', "venue_latitude = 'NaN', venue_longitude = 0"],
+    ['a longitude without end', "venue_latitude = 0, venue_longitude = 'Infinity'"],
+  ])('refuses %s', async (_, assignments) => {
+    await expect(set(await editionOf(), assignments)).rejects.toThrow(
+      /editions_venue_point_in_range/,
+    )
+  })
+
+  it('takes the poles and the two ends of the longitude', async () => {
+    const edition = await editionOf()
+
+    await set(edition, 'venue_latitude = 90, venue_longitude = 180')
+    await set(edition, 'venue_latitude = -90, venue_longitude = -180')
+
+    expect(await point(edition)).toEqual([{ latitude: -90, longitude: -180 }])
+  })
+})

@@ -309,6 +309,9 @@ interface SeedEdition {
   venueName: string
   venueAddress: string
   venueCity: string
+  /** The venue's point on the map of the portal's home page: the centre of its city. */
+  venueLatitude: number
+  venueLongitude: number
   program: SeedItem[]
   /** Left out, the edition has set nothing of its shop. */
   shop?: SeedEditionShop
@@ -768,6 +771,8 @@ const TENANTS: SeedTenant[] = [
         venueName: 'Hala Starego Browaru',
         venueAddress: 'ul. Przykładowa 12',
         venueCity: 'Poznań',
+        venueLatitude: 52.4064,
+        venueLongitude: 16.9252,
         program: [
           { title: 'Ceremonia otwarcia' },
           {
@@ -804,6 +809,8 @@ const TENANTS: SeedTenant[] = [
         venueName: 'Tereny Targowe, hala 3',
         venueAddress: 'ul. Przykładowa 40',
         venueCity: 'Poznań',
+        venueLatitude: 52.4064,
+        venueLongitude: 16.9252,
         program: [
           { title: 'Ceremonia otwarcia' },
           {
@@ -887,6 +894,8 @@ const TENANTS: SeedTenant[] = [
         venueName: 'Dom Kultury nad Rzeką',
         venueAddress: 'Vzorová 7',
         venueCity: 'Praha',
+        venueLatitude: 50.0755,
+        venueLongitude: 14.4378,
         program: [
           { title: 'Powitanie' },
           { title: 'Wprowadzenie do larpów' },
@@ -914,6 +923,8 @@ const TENANTS: SeedTenant[] = [
         venueName: 'Klub Studencki',
         venueAddress: 'ul. Przykładowa 3',
         venueCity: 'Wrocław',
+        venueLatitude: 51.1079,
+        venueLongitude: 17.0385,
         program: [
           { title: 'Powitanie' },
           { title: 'Heraldyka wymyślonych królestw', likedBy: ['attendee@example.com'] },
@@ -1247,6 +1258,8 @@ async function seedTenant(spec: SeedTenant) {
             venueName: edition.venueName,
             venueAddress: edition.venueAddress,
             venueCity: edition.venueCity,
+            venueLatitude: edition.venueLatitude,
+            venueLongitude: edition.venueLongitude,
           },
         })
         .returning({ id: editions.id })

@@ -540,6 +540,20 @@
       "when": 1795647322591,
       "tag": "0076_payment_attempt_recheck_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795836731393,
+      "tag": "0077_edition_venue_point",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795836732370,
+      "tag": "0078_edition_venue_point_privileges",
+      "breakpoints": true
     }
   ]
 }

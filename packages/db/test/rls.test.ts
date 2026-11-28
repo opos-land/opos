@@ -913,6 +913,23 @@ describe('runtime privileges', () => {
     })
   })
 
+  it("lets opos_app set and clear the point of an edition's venue", async () => {
+    const edition = await createEdition(b.id)
+    await inTenant(b.id, async (sql) => {
+      await sql`
+        update editions set venue_latitude = 52.4064, venue_longitude = 16.9252
+        where id = ${edition}
+      `
+      await sql`
+        update editions set venue_latitude = null, venue_longitude = null where id = ${edition}
+      `
+    })
+  })
+
+  it('lets opos_app_global read the point of a venue, which the list of editions answers', async () => {
+    await global`select venue_latitude, venue_longitude from editions limit 1`
+  })
+
   it('lets opos_app update only the columns the API changes', async () => {
     await inTenant(b.id, (sql) => sql`update tenants set name = name where id = ${b.id}`)
     for (const statement of [

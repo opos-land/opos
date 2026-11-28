@@ -1506,6 +1506,43 @@ describe('db:seed admin', () => {
   })
 })
 
+// The demo editions stand on the map of the portal's home page, each at the centre of its city;
+// a run of the seed puts back a point somebody moved or took away.
+describe('db:seed venue points', () => {
+  const points = () =>
+    migrator<
+      { edition: string; city: string; latitude: number | null; longitude: number | null }[]
+    >`
+      select t.slug || '/' || e.slug as edition, e.venue_city as city,
+        e.venue_latitude as latitude, e.venue_longitude as longitude
+      from editions e join tenants t on t.id = e.tenant_id
+      where t.slug || '/' || e.slug in
+        ('convention-a/2025', 'convention-a/2026', 'convention-b/2026', 'convention-c/2026')
+      order by 1
+    `
+
+  it('gives every demo edition the point of its city', { timeout: 120_000 }, async () => {
+    await migrator`
+      update editions e set venue_latitude = null, venue_longitude = null
+      from tenants t where t.id = e.tenant_id and t.slug = 'convention-a'
+    `
+    await migrator`
+      update editions e set venue_latitude = 0, venue_longitude = 0
+      from tenants t where t.id = e.tenant_id and t.slug = 'convention-b'
+    `
+
+    const run = runSeed('local')
+
+    expect(run.status, run.stderr).toBe(0)
+    expect(await points()).toEqual([
+      { edition: 'convention-a/2025', city: 'Poznań', latitude: 52.4064, longitude: 16.9252 },
+      { edition: 'convention-a/2026', city: 'Poznań', latitude: 52.4064, longitude: 16.9252 },
+      { edition: 'convention-b/2026', city: 'Praha', latitude: 50.0755, longitude: 14.4378 },
+      { edition: 'convention-c/2026', city: 'Wrocław', latitude: 51.1079, longitude: 17.0385 },
+    ])
+  })
+})
+
 // A suspended convention with a head of its own, for the admin application, the panel and the
 // portal to show; the other two are not suspended, whatever was done to them since the last run.
 describe('db:seed suspended tenant', () => {

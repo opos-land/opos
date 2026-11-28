@@ -1253,8 +1253,8 @@ msgid "Orders are the conventions’ sales records: they stay after the account 
 msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem."
 
 #: src/features/conventions/components/edition-contacts.tsx
-msgid "Organizer"
-msgstr "Organizator"
+#~ msgid "Organizer"
+#~ msgstr "Organizator"
 
 #: src/features/conventions/components/edition-contacts.tsx
 #: src/features/conventions/pages/convention-page.tsx

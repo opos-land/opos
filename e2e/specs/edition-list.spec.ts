@@ -141,10 +141,11 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   await found.getByRole('link', { name: edition.name }).click()
   await expect(venue(page).getByText('Old Brewery Hall')).toBeVisible()
   await expect(venue(page).getByText('Gniezno')).toBeVisible()
-  const large = page.locator('img')
-  await expect(large).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/large$/)
+  // The edition's folder shows it small, beside the convention's name.
+  const small = page.locator('[data-slot="folder"] img')
+  await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
   await expect
-    .poll(() => large.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+    .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
     .toBeGreaterThan(0)
 })
 

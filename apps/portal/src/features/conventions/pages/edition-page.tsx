@@ -25,6 +25,7 @@ import {
   editionsOptions,
   programItemsOptions,
 } from '../api/conventions'
+import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
 import {
@@ -53,9 +54,10 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
  * takes place, in the convention's time zone, leads to its shop while it is open and to its
  * programme, and keeps its key dates on a card; pills under it lead to each part of the page.
  * The parts: the edition in short, its guests, its programme, its tickets while the shop is
- * open, the calls to take part, the way to its venue, the visitor's questions, who stands behind
- * it with its documents and other editions, and its partners. What the API holds nothing for yet
- * stands as a placeholder. An edition with no venue set says nothing of a place.
+ * open, the calls to take part, the way to its venue, the visitor's questions, its documents
+ * and the convention's other editions, and its partners. The convention's logo stands beside
+ * its name in the folder. What the API holds nothing for yet stands as a placeholder. An edition
+ * with no venue set says nothing of a place.
  */
 export function EditionPage() {
   const { t } = useLingui()
@@ -114,7 +116,12 @@ export function EditionPage() {
       width="wide"
       title={name}
       back={
-        <Link to={base} className={plateLinkClass}>
+        <Link to={base} className={cn(plateLinkClass, 'inline-flex items-center gap-2.5')}>
+          {convention.data.logo && (
+            <span className="bg-card grid shrink-0 place-items-center rounded-md p-1">
+              <ConventionLogo tenantSlug={tenantSlug} logo={convention.data.logo} variant="small" />
+            </span>
+          )}
           {convention.data.name}
         </Link>
       }
@@ -295,8 +302,6 @@ export function EditionPage() {
 
         <EditionContacts
           tenantSlug={tenantSlug}
-          conventionName={convention.data.name}
-          logo={convention.data.logo}
           offer={offer}
           editions={editions.data ?? []}
           editionId={editionId}

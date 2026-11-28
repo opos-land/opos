@@ -345,21 +345,32 @@ describe('EditionPage', () => {
     expect(travel.queryByRole('link', { name: 'Open in OpenStreetMap' })).toBeNull()
   })
 
-  it('names the organizer with its logo and the seller, the documents and the other editions', async () => {
+  it("shows the convention's logo in the folder, small, in the link to the convention's page", async () => {
+    view()
+
+    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
+    const link = within(folder).getByRole('link', { name: 'Convention A' })
+    const image = within(link).getByRole('presentation')
+    expect(image.getAttribute('src')).toMatch(
+      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/small$/,
+    )
+    // Its place is kept before it loads.
+    expect([image.getAttribute('width'), image.getAttribute('height')]).toEqual(['48', '24'])
+    expect(document.querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('names no organizer of its own: the shop names the seller', async () => {
     view()
 
     await opened()
-    const organizer = within(section('Organizer'))
-    const image = organizer.getByRole('presentation')
-    expect(image.getAttribute('src')).toMatch(
-      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/large$/,
-    )
-    expect([image.getAttribute('width'), image.getAttribute('height')]).toEqual(['160', '80'])
-    expect(organizer.getByText('Seller Ltd')).toBeDefined()
-    expect(organizer.getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
-      'mailto:shop@seller.test',
-    )
+    expect(screen.queryByRole('heading', { name: 'Organizer' })).toBeNull()
+    expect(screen.queryByText('Seller Ltd')).toBeNull()
+  })
 
+  it('lists the documents and the other editions', async () => {
+    view()
+
+    await opened()
     const documents = within(section('Documents'))
     expect(
       documents.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
@@ -375,13 +386,12 @@ describe('EditionPage', () => {
     expect(others.queryByRole('link', { name: /Convention A 2027/ })).toBeNull()
   })
 
-  it('names the convention as the organizer, with no documents or other editions to show', async () => {
+  it('shows no documents or other editions where there are none', async () => {
     api.offer = undefined
     api.editions.mockResolvedValue([edition()])
     view()
 
     await opened()
-    expect(within(section('Organizer')).getByText('Convention A')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Documents', level: 2 })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Other editions', level: 2 })).toBeNull()
     expect(screen.queryByText('Age')).toBeNull()

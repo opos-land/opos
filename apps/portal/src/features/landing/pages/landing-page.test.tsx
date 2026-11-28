@@ -136,6 +136,14 @@ describe('LandingPage', () => {
     expect(screen.queryByText('Your own schedule')).toBeNull()
   })
 
+  it('parts what an account gives with one line between the points in its folder, none above or below', () => {
+    view()
+
+    const list = within(plate()).getByText('Your own schedule').closest('dl')!
+    expect(list.className).toContain('divide-y')
+    for (const point of list.children) expect(point.className).not.toMatch(/border-[tb]\b/)
+  })
+
   it('lists the coming editions below its folder, to anyone, and the past ones under their tab', () => {
     view()
 

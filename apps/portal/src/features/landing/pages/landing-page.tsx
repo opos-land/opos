@@ -32,13 +32,16 @@ import {
 
 /** What an account gives an attendee, in two points: a visitor reads them before signing up. */
 function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
-  const point = onPlate
-    ? 'border-plate-foreground/20 border-t py-4 last:border-b'
-    : 'flex flex-col gap-0.5'
+  // In the folder one line parts the points, with none above or below them.
+  const point = onPlate ? 'py-4 first:pt-0 last:pb-0' : 'flex flex-col gap-0.5'
   const text = onPlate ? 'text-plate-foreground/85 mt-0.5' : 'text-muted-foreground'
   const icon = onPlate ? 'text-highlight size-4.5 shrink-0' : 'text-mark size-4.5 shrink-0'
   return (
-    <dl className={onPlate ? 'flex flex-col' : 'flex flex-col gap-3'}>
+    <dl
+      className={
+        onPlate ? 'divide-plate-foreground/20 flex flex-col divide-y' : 'flex flex-col gap-3'
+      }
+    >
       <div className={point}>
         <dt className="flex items-center gap-2 font-bold">
           <Heart aria-hidden className={icon} />

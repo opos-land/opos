@@ -63,7 +63,8 @@ export function PanelFrame({
             <ThemeToggle />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
+        {/* Room under the page, so its last blocks scroll up from the window's foot. */}
+        <div className="flex flex-1 flex-col gap-4 p-4 pt-0 pb-[21.875rem]">{children}</div>
       </SidebarInset>
     </>
   )

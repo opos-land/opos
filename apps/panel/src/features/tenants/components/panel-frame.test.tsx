@@ -66,6 +66,15 @@ describe('PanelFrame', () => {
     expect(screen.getByRole('main').className).toMatch(/(^|\s)min-w-0(\s|$)/)
   })
 
+  // The last blocks of a long page scroll up to the middle of the window, not stuck at its foot.
+  it('leaves room under the page to scroll its last blocks up', () => {
+    view()
+
+    expect(screen.getByText('the page').parentElement!.className).toMatch(
+      /(^|\s)pb-\[21\.875rem\](\s|$)/,
+    )
+  })
+
   it('offers the theme toggle and the language switcher in the bar above the page', () => {
     view()
 

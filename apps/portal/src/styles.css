@@ -85,6 +85,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: oklch(0.988 0.005 85);
   --foreground: oklch(0.22 0.02 205);
   --card: oklch(0.998 0.002 85);
@@ -127,6 +128,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.18 0.012 205);
   --foreground: oklch(0.94 0.008 85);
   --card: oklch(0.225 0.014 205);
@@ -237,8 +239,14 @@
   body {
     @apply bg-background text-foreground;
   }
+  /*
+   * The page's scrollbar stands always, also beside a page shorter than the window, so a page
+   * keeps its width from one to the next; it takes the colors of the theme.
+   */
   html {
     @apply font-sans;
+    overflow-y: scroll;
+    scrollbar-color: var(--input) var(--background);
   }
   /* A card lifts off the paper with a soft shadow beside its hairline. */
   [data-slot='card'] {

@@ -212,6 +212,19 @@ describe('styles.css', () => {
     expect(short).toEqual([])
   })
 
+  // A page as short as the window and a longer one keep the same width: nothing moves between them.
+  it("always shows the page's scrollbar, in the colors of the theme", async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    const css = compiler.build([])
+    const rule = (selector: string) =>
+      new RegExp(`(^|\\n)\\s*${selector.replace('.', '\\.')} \\{[^}]*`).exec(css)?.[0] ?? ''
+
+    expect(rule('html')).toMatch(/overflow-y: scroll;/)
+    expect(rule('html')).toMatch(/scrollbar-color: var\(--input\) var\(--background\);/)
+    expect(rule(':root')).toMatch(/color-scheme: light;/)
+    expect(rule('.dark')).toMatch(/color-scheme: dark;/)
+  })
+
   // Tailwind drops a class it cannot build without a word: a token renamed or removed, or a
   // default palette color, would leave its element unstyled.
   it('builds every color and radius utility the sources name', async () => {

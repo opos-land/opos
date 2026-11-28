@@ -7,10 +7,20 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
+#. placeholder {0}: pin.editions.length
+#: src/features/conventions/components/editions-map.tsx
+#~ msgid "{0, plural, one {# convention} other {# conventions}}"
+#~ msgstr ""
+
 #. placeholder {0}: addOn.placesLeft
 #: src/features/shop/components/add-ons-step.tsx
 msgid "{0, plural, one {# place left.} other {# places left.}}"
 msgstr "{0, plural, one {Zostało # miejsce.} few {Zostały # miejsca.} many {Zostało # miejsc.} other {Zostało # miejsca.}}"
+
+#. placeholder {0}: pins.length
+#: src/features/conventions/components/editions-map.tsx
+#~ msgid "{0, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
+#~ msgstr ""
 
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
@@ -22,6 +32,10 @@ msgstr "{0} (opcjonalnie)"
 #: src/features/shop/components/summary-step.tsx
 msgid "{0} (required)"
 msgstr "{0} (wymagane)"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "{count, plural, one {# convention} other {# conventions}}"
+msgstr "{count, plural, one {# konwent} few {# konwenty} many {# konwentów} other {# konwentu}}"
 
 #: src/features/conventions/components/program-list.tsx
 #: src/features/conventions/pages/program-item-page.tsx
@@ -52,6 +66,10 @@ msgstr "{name} trwa do {lastDay}."
 #: src/features/landing/pages/landing-page.tsx
 msgid "{name} starts {inDays}."
 msgstr "{name} zaczyna się {inDays}."
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
+msgstr "{places, plural, one {Mapa pokazuje # miejsce. Jest ono także na liście powyżej.} few {Mapa pokazuje # miejsca. Każde jest także na liście powyżej.} many {Mapa pokazuje # miejsc. Każde jest także na liście powyżej.} other {Mapa pokazuje # miejsca. Każde jest także na liście powyżej.}}"
 
 #: src/features/conventions/components/edition-card.tsx
 msgid "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
@@ -269,6 +287,10 @@ msgstr "Wróć do profilu"
 msgid "Back to the shop"
 msgstr "Wróć do sklepu"
 
+#: src/features/conventions/components/editions-map.tsx
+msgid "Baltic Sea"
+msgstr "Morze Bałtyckie"
+
 #: src/features/shop/pages/shop-page.tsx
 msgid "bank transfer"
 msgstr "przelew bankowy"
@@ -348,6 +370,10 @@ msgstr "Wybierz"
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose {0}"
 msgstr "Wybierz: {0}"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Choose a convention to show it on the map."
+msgstr "Wybierz konwent, żeby pokazać go na mapie."
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Choose a JPEG, PNG or WebP image."
@@ -441,6 +467,10 @@ msgstr "Kontynuuj przez Google"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Continue without an account"
 msgstr "Kontynuuj bez konta"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Conventions on the map"
+msgstr "Konwenty na mapie"
 
 #: src/features/consent/model/tracker.ts
 msgid "Counting visits and seeing how the pages are used, to improve OPOS."
@@ -2050,3 +2080,11 @@ msgstr "Twoja akredytacja obejmuje już:"
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your unused recovery codes: until you turn off two-factor authentication."
 msgstr "Twoje niewykorzystane kody odzyskiwania: do wyłączenia uwierzytelniania dwuskładnikowego."
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Zoom in"
+msgstr "Przybliż"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Zoom out"
+msgstr "Oddal"

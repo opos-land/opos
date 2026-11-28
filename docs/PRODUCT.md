@@ -82,7 +82,7 @@ a ticket; what the scene calls accreditation is the ticket.
 | **locale**                    | a language in BCP 47 form (`pl`, `en`)                                                             |
 | **two-factor authentication** | a second sign-in step an account turns on for itself; 2FA, `mfa` in code                           |
 | **suspended**                 | of a convention: taken off the platform by the admin until restored                                |
-| **venue**                     | where an edition takes place: the name of the place, its address and its city                      |
+| **venue**                     | where an edition takes place: the name of the place, its address, its city and its point on a map  |
 | **shop**                      | where an edition sells, opened by its organizers once what selling needs is set                    |
 | **consent**                   | a sentence of the convention's own that a buyer accepts with an order, required or optional        |
 | **price tier**                | a price of a ticket type within a date window                                                      |
@@ -204,7 +204,10 @@ convention sends up to 20 an hour.
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
 the past ones. Publication alone decides it: no convention, org or admin lists or hides an edition
-apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). A
+apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). The
+page also puts the listed editions on a map, each one whose venue has a point, drawn from outlines
+the portal holds itself, so that the map asks no other origin for anything
+([0107](adr/0107-draw-the-portals-map-from-outlines-it-holds.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
 logo and the edition's dates and venue, and leads to its programme and, while it is open, to its
 shop. A convention with no logo shows none.

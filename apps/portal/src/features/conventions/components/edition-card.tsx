@@ -57,8 +57,8 @@ export function EditionCard({
       {tenant.logo && (
         <span
           className={cn(
-            // Hidden overflow keeps the strip to its shape whatever the logo's own size.
-            'grid aspect-[3/1] place-items-center overflow-hidden',
+            // The logo is laid over the strip, which so keeps its shape whatever the logo's size.
+            'relative aspect-[3/1] overflow-hidden',
             running ? 'bg-card' : 'bg-secondary',
           )}
         >
@@ -66,7 +66,7 @@ export function EditionCard({
             tenantSlug={tenant.slug}
             logo={tenant.logo}
             variant="large"
-            className="h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
+            className="absolute inset-0 m-auto h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
           />
         </span>
       )}

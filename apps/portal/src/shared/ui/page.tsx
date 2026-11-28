@@ -13,7 +13,8 @@ export const plateLinkClass =
  * straight: the way back, the heading, an optional lead, what else the page puts there, the
  * page's own actions and, last, tabs that switch what is below; a wide screen has room beside
  * the heading for an aside, which a phone leaves out. The content follows in the screen's
- * column: at a width for reading, or the whole column for a page that asks.
+ * column: at a width for reading, or the whole column for a page that asks. What a page puts
+ * below runs across the window again, and holds its own column.
  */
 export function Page({
   title,
@@ -24,6 +25,7 @@ export function Page({
   aside,
   tabs,
   width = 'text',
+  below,
   children,
 }: {
   title: ReactNode
@@ -34,6 +36,7 @@ export function Page({
   aside?: ReactNode
   tabs?: ReactNode
   width?: 'text' | 'wide'
+  below?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -64,6 +67,7 @@ export function Page({
           {children}
         </div>
       </div>
+      {below}
     </section>
   )
 }

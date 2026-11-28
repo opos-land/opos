@@ -197,3 +197,153 @@
     @apply shadow-sm;
   }
 }
+
+/*
+ * The map of the home page. Leaflet draws country outlines the portal holds itself, colored
+ * from the tokens, so both themes follow; no tile comes from another origin. Leaflet's own
+ * stylesheet is in no layer, so neither are these rules, which go before it by their weight.
+ */
+.opos-map,
+.opos-map.leaflet-container {
+  --map-sea: color-mix(in oklab, var(--secondary) 65%, oklch(0.78 0.06 230));
+  background: var(--map-sea);
+  color: var(--foreground);
+  font: inherit;
+}
+.dark .opos-map {
+  --map-sea: color-mix(in oklab, var(--background) 60%, oklch(0.36 0.06 235));
+}
+.opos-map .map-land {
+  fill: var(--secondary);
+  fill-opacity: 1;
+  stroke: var(--input);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+}
+.opos-map .map-land-lit {
+  fill: var(--card);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 3;
+}
+.opos-map .map-name > span {
+  position: absolute;
+  translate: -50% -50%;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.opos-map .map-country {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.opos-map .map-sea {
+  font-style: italic;
+}
+.opos-map .map-pin-icon > svg {
+  position: absolute;
+  left: -13px;
+  top: -42px;
+  fill: var(--primary);
+  stroke: color-mix(in oklab, var(--foreground) 35%, transparent);
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.25));
+}
+.opos-map .map-pin-icon circle {
+  fill: var(--card);
+  stroke: none;
+}
+.opos-map .map-pin-chosen .map-pin-icon > svg {
+  fill: var(--highlight);
+}
+.opos-map .map-pin-chosen .map-pin-icon circle {
+  fill: var(--highlight-foreground);
+}
+.opos-map .map-pin:focus-visible {
+  outline: none;
+}
+.opos-map .map-pin:focus-visible .map-pin-label {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.opos-map .map-pin-label {
+  position: absolute;
+  left: 16px;
+  top: -42px;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 7px 3px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.opos-map .map-pin-title {
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.opos-map .map-pin-note {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.opos-map .leaflet-bar {
+  border: 2px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.opos-map .leaflet-bar a,
+.opos-map .leaflet-bar a.leaflet-disabled {
+  width: 36px;
+  height: 36px;
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+  line-height: 34px;
+}
+.opos-map .leaflet-bar a.leaflet-disabled {
+  color: var(--muted-foreground);
+}
+.opos-map .leaflet-bar a:hover {
+  background: var(--secondary);
+}
+.opos-map .leaflet-bar a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.opos-map .leaflet-control-attribution {
+  border-top-left-radius: 6px;
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  color: var(--foreground);
+  font-family: inherit;
+}
+.opos-map .leaflet-control-attribution a {
+  color: var(--primary-text);
+}
+.opos-map .leaflet-popup-content-wrapper,
+.opos-map .leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+.opos-map .leaflet-popup-content-wrapper {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.opos-map .leaflet-popup-content {
+  margin: 12px 30px 12px 14px;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.opos-map .leaflet-popup-close-button {
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 32px;
+}

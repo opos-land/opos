@@ -17,6 +17,7 @@ import {
 import {
   daysUntil,
   EditionDirectory,
+  EditionsOnMap,
   underWay,
   useConventionTime,
   useListedEditions,
@@ -171,6 +172,25 @@ export function LandingPage() {
         )
       }
       aside={visitor && <AccountPoints onPlate />}
+      below={
+        <>
+          <EditionsOnMap period={period} />
+          {visitor && (
+            // A wide screen says the same beside the plate's heading.
+            <div className="page-column pb-8 lg:hidden">
+              <section aria-labelledby={pointsId} className="flex flex-col gap-3 border-t pt-6">
+                <h2 id={pointsId} className="text-xl leading-tight font-extrabold text-balance">
+                  <Trans>One account for every convention</Trans>
+                </h2>
+                <AccountPoints />
+                <Link to="/register" className={`${buttonVariants()} mt-1 self-start`}>
+                  <Trans>Create an account</Trans>
+                </Link>
+              </section>
+            </div>
+          )}
+        </>
+      }
       tabs={
         <PlateTabs label={t`Editions`}>
           <PlateTab to={{ search: '' }} current={period === 'coming'}>
@@ -191,18 +211,6 @@ export function LandingPage() {
             : undefined
         }
       />
-      {visitor && (
-        // A wide screen says the same beside the plate's heading.
-        <section aria-labelledby={pointsId} className="flex flex-col gap-3 border-t pt-6 lg:hidden">
-          <h2 id={pointsId} className="text-xl leading-tight font-extrabold text-balance">
-            <Trans>One account for every convention</Trans>
-          </h2>
-          <AccountPoints />
-          <Link to="/register" className={`${buttonVariants()} mt-1 self-start`}>
-            <Trans>Create an account</Trans>
-          </Link>
-        </section>
-      )}
     </Page>
   )
 }

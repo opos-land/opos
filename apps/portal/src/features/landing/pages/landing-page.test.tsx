@@ -23,6 +23,8 @@ vi.mock('../../conventions', async (original) => ({
     return <div data-testid="edition-directory" data-period={props.period} />
   },
   useListedEditions: () => ({ editions: api.coming }),
+  // The map has tests of its own.
+  EditionsOnMap: ({ period }: { period: string }) => <div data-testid="map" data-period={period} />,
 }))
 
 vi.mock('../../schedule', async (original) => ({
@@ -149,6 +151,10 @@ describe('LandingPage', () => {
     expect(
       plate().compareDocumentPosition(directory) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // The map shows the same part, below the list.
+    const map = screen.getByTestId('map')
+    expect(map.getAttribute('data-period')).toBe('coming')
+    expect(directory.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     cleanup()
     view('/?editions=past')

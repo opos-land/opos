@@ -54,6 +54,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Layout', () => {
+  it('keeps the header at the top of the window as the page scrolls, on the paper, above the page', () => {
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(header.className).toMatch(/\bsticky\b/)
+    expect(header.className).toMatch(/\btop-0\b/)
+    expect(header.className).toMatch(/\bz-30\b/)
+    // The page does not show through it.
+    expect(header.className).toMatch(/\bbg-background\b/)
+  })
+
   it('offers the theme toggle in the header, signed in or not, and no choice of a language there', () => {
     for (const state of [
       { status: 'ready' as const, account: null },

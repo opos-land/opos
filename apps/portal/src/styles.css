@@ -246,6 +246,8 @@
   html {
     @apply font-sans;
     overflow-y: scroll;
+    /* A link to a part of a page brings it below the header, which stays at the top. */
+    scroll-padding-top: 4.5rem;
     scrollbar-color: var(--input) var(--background);
   }
   /* A card lifts off the paper with a soft shadow beside its hairline. */

@@ -21,7 +21,7 @@ const holdsToken = (search: string) => new URLSearchParams(search).has('token_ha
  * way to the account or to sign-in and the theme toggle; the page; in the footer the way to what
  * OPOS gives a convention, the privacy settings, the terms, the privacy policy and a visitor's
  * choice of a language; and the consent banner while it asks. The header and the footer hold what
- * they show in the screen's column.
+ * they show in the screen's column; the header stays at the top of the window as the page scrolls.
  */
 export function Layout() {
   const status = useSession((state) => state.status)
@@ -35,7 +35,7 @@ export function Layout() {
       {account && <AccountLocale />}
       {account && <AccountTheme />}
       <MfaGate />
-      <header className="border-b">
+      <header className="bg-background sticky top-0 z-30 border-b">
         <nav className="page-column flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 lg:py-3.5">
           <Link
             to="/"

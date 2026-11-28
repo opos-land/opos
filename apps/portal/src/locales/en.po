@@ -76,7 +76,7 @@ msgstr "{name} is under way until {lastDay}."
 msgid "{name} starts {inDays}."
 msgstr "{name} starts {inDays}."
 
-#. placeholder {0}: which((open ?? 0) + 1)
+#. placeholder {0}: which(at + 1)
 #: src/shared/ui/picture-gallery.tsx
 msgid "{name}, {0}"
 msgstr "{name}, {0}"
@@ -631,7 +631,7 @@ msgstr "Emails leave the platform for the mail provider only over an encrypted c
 msgid "Enlarge the picture of {name}"
 msgstr "Enlarge the picture of {name}"
 
-#. placeholder {0}: which(at + 1)
+#. placeholder {0}: which(index + 1)
 #: src/shared/ui/picture-gallery.tsx
 msgid "Enlarge the picture of {name}, {0}"
 msgstr "Enlarge the picture of {name}, {0}"

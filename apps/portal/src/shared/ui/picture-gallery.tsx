@@ -33,27 +33,33 @@ export function PictureGallery({
   height?: number
 }) {
   const { t } = useLingui()
-  const [open, setOpen] = useState<number | null>(null)
+  // Whether the modal is open, and which picture it shows: kept apart, so that the picture stays
+  // while the modal plays its way out and the modal leaves whole.
+  const [open, setOpen] = useState(false)
+  const [at, setAt] = useState(0)
   const touch = useRef<number | null>(null)
   const count = pictures.length
   const many = count > 1
-  const turn = (by: number) => setOpen((at) => (at === null ? at : (at + by + count) % count))
+  const turn = (by: number) => setAt((from) => (from + by + count) % count)
   const which = (n: number) => t`${n} of ${count}`
-  const shown = open === null ? undefined : pictures[open]
+  const shown = pictures[Math.min(at, count - 1)]
 
   return (
     <>
       <ul className="flex flex-wrap gap-2">
-        {pictures.map((picture, at) => (
+        {pictures.map((picture, index) => (
           <li key={picture.small}>
             <button
               type="button"
               aria-label={
                 many
-                  ? t`Enlarge the picture of ${name}, ${which(at + 1)}`
+                  ? t`Enlarge the picture of ${name}, ${which(index + 1)}`
                   : t`Enlarge the picture of ${name}`
               }
-              onClick={() => setOpen(at)}
+              onClick={() => {
+                setAt(index)
+                setOpen(true)
+              }}
               className="focus-visible:ring-ring/50 block cursor-zoom-in overflow-hidden rounded-[0.625rem] outline-none focus-visible:ring-3"
             >
               <img
@@ -69,7 +75,7 @@ export function PictureGallery({
           </li>
         ))}
       </ul>
-      <Dialog open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="gap-3 p-3 sm:max-w-3xl sm:p-4"
           onKeyDown={(event) => {
@@ -91,7 +97,7 @@ export function PictureGallery({
           {shown && (
             <img
               src={shown.large}
-              alt={many ? t`${name}, ${which((open ?? 0) + 1)}` : name}
+              alt={many ? t`${name}, ${which(at + 1)}` : name}
               width={shown.width}
               height={shown.height}
               className="bg-secondary max-h-[70vh] w-full rounded-[0.625rem] object-contain"
@@ -109,7 +115,7 @@ export function PictureGallery({
                 <ChevronLeft />
               </Button>
               <p aria-live="polite" className="text-muted-foreground font-semibold tabular-nums">
-                {which((open ?? 0) + 1)}
+                {which(at + 1)}
               </p>
               <Button
                 type="button"

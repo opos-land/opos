@@ -76,7 +76,7 @@ msgstr "{name} trwa do {lastDay}."
 msgid "{name} starts {inDays}."
 msgstr "{name} zaczyna się {inDays}."
 
-#. placeholder {0}: which((open ?? 0) + 1)
+#. placeholder {0}: which(at + 1)
 #: src/shared/ui/picture-gallery.tsx
 msgid "{name}, {0}"
 msgstr "{name}, {0}"
@@ -631,7 +631,7 @@ msgstr "Wiadomości e-mail trafiają z platformy do dostawcy poczty wyłącznie 
 msgid "Enlarge the picture of {name}"
 msgstr "Powiększ zdjęcie: {name}"
 
-#. placeholder {0}: which(at + 1)
+#. placeholder {0}: which(index + 1)
 #: src/shared/ui/picture-gallery.tsx
 msgid "Enlarge the picture of {name}, {0}"
 msgstr "Powiększ zdjęcie: {name}, {0}"

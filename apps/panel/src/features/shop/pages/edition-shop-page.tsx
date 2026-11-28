@@ -116,10 +116,7 @@ function PaymentProvider({ shop }: { shop: EditionShop }) {
         )}
       </p>
       <p className="text-muted-foreground max-w-2xl text-sm">
-        <Trans>
-          The payment provider is set for the whole convention, not for one edition, in its shop
-          settings.
-        </Trans>
+        <Trans>Every edition of the convention shares the same payment provider.</Trans>
       </p>
       {atLeast(access.shop, 'read') ? (
         <p className="text-sm">

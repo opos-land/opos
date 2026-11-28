@@ -163,9 +163,7 @@ describe('EditionShopPage', () => {
       provider.getByText('The convention’s payment provider account is connected.'),
     ).toBeDefined()
     expect(
-      provider.getByText(
-        'The payment provider is set for the whole convention, not for one edition, in its shop settings.',
-      ),
+      provider.getByText('Every edition of the convention shares the same payment provider.'),
     ).toBeDefined()
     expect(provider.getByText('An organizer who holds the shop permission sets it.')).toBeDefined()
     expect(provider.queryByRole('link')).toBeNull()

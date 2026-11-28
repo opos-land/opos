@@ -1389,6 +1389,10 @@ msgstr "Akredytacje i gadżety"
 msgid "Entry"
 msgstr "Akredytacja"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Every edition of the convention shares the same payment provider."
+msgstr "Dostawca płatności jest wspólny dla wszystkich edycji konwentu."
+
 #: src/features/orders/pages/orders-page.tsx
 msgid "Every status"
 msgstr "Każdy status"
@@ -3817,8 +3821,8 @@ msgid "The payment provider account is disconnected."
 msgstr "Konto u dostawcy płatności zostało odłączone."
 
 #: src/features/shop/pages/edition-shop-page.tsx
-msgid "The payment provider is set for the whole convention, not for one edition, in its shop settings."
-msgstr "Dostawcę płatności ustawia się dla całego konwentu, a nie dla jednej edycji, w ustawieniach sklepu konwentu."
+#~ msgid "The payment provider is set for the whole convention, not for one edition, in its shop settings."
+#~ msgstr "Dostawcę płatności ustawia się dla całego konwentu, a nie dla jednej edycji, w ustawieniach sklepu konwentu."
 
 #: src/features/orders/model/labels.ts
 msgid "The payment took too long."

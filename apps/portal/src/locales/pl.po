@@ -344,7 +344,7 @@ msgstr "Zakładając konto, akceptujesz <0>regulamin</0> i potwierdzasz, że zna
 
 #: src/features/shop/components/holder-step.tsx
 msgid "By the ticket holder’s age on the first day of the edition."
-msgstr "Według wieku posiadacza akredytacji w pierwszym dniu edycji."
+msgstr "Według wieku posiadacza akredytacji w pierwszym dniu edycji konwentu."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx

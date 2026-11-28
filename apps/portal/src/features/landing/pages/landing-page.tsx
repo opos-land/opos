@@ -1,74 +1,208 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Link } from 'react-router'
-import { SIGNED_IN_HOME } from '../../../shared/config/routes'
+import { type EditionListPeriod, type ListedEdition, type ScheduleItem } from '@opos/contract'
+import { useQuery } from '@tanstack/react-query'
+import { Heart, Ticket } from 'lucide-react'
+import { type ReactNode, useId, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { buttonVariants, Section } from '../../../shared/ui'
-import { EditionDirectory } from '../../conventions'
+import {
+  buttonVariants,
+  Page,
+  plateButtonClass,
+  plateOutlineButtonClass,
+  PlateTab,
+  PlateTabs,
+} from '../../../shared/ui'
+import {
+  daysUntil,
+  EditionDirectory,
+  underWay,
+  useConventionTime,
+  useListedEditions,
+} from '../../conventions'
+import {
+  editionKey,
+  itemsByEdition,
+  NextInSchedule,
+  nextItems,
+  scheduleOptions,
+} from '../../schedule'
 
-const primaryLink = buttonVariants({ size: 'lg' })
-const secondaryLink = buttonVariants({ variant: 'outline', size: 'lg' })
+/** What an account gives an attendee, in two points: a visitor reads them before signing up. */
+function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
+  const point = onPlate
+    ? 'border-plate-foreground/20 border-t py-4 last:border-b'
+    : 'flex flex-col gap-0.5'
+  const text = onPlate ? 'text-plate-foreground/85 mt-0.5' : 'text-muted-foreground'
+  const icon = onPlate ? 'text-highlight size-4.5 shrink-0' : 'text-mark size-4.5 shrink-0'
+  return (
+    <dl className={onPlate ? 'flex flex-col' : 'flex flex-col gap-3'}>
+      <div className={point}>
+        <dt className="flex items-center gap-2 font-bold">
+          <Heart aria-hidden className={icon} />
+          <Trans>Your own schedule</Trans>
+        </dt>
+        <dd className={text}>
+          <Trans>Like programme items and they line up into a schedule with their hours.</Trans>
+        </dd>
+      </div>
+      <div className={point}>
+        <dt className="flex items-center gap-2 font-bold">
+          <Ticket aria-hidden className={icon} />
+          <Trans>Tickets at hand</Trans>
+        </dt>
+        <dd className={text}>
+          <Trans>
+            An order from a convention’s shop waits on the convention’s page once you sign in, and
+            in the confirmation email.
+          </Trans>
+        </dd>
+      </div>
+    </dl>
+  )
+}
 
 /**
- * The platform's home page: its introduction, then the published editions of every convention,
- * the coming ones and the past ones, to anyone.
+ * What the plate says of the edition the next liked item belongs to: in how many days it starts,
+ * or until when it lasts. Nothing while the list of coming editions does not hold that edition.
+ */
+function EditionAhead({ edition, now }: { edition: ListedEdition; now: Date }) {
+  const time = useConventionTime(edition.tenant.timezone)
+  const name = edition.name
+  if (underWay(edition, now)) {
+    const lastDay = time.shortDate(edition.endsAt)
+    return (
+      <Trans>
+        {name} is under way until {lastDay}.
+      </Trans>
+    )
+  }
+  const days = daysUntil(edition.startsAt, edition.tenant.timezone, now)
+  if (days < 0) return null
+  const inDays = time.inDays(days)
+  return (
+    <Trans>
+      {name} starts {inDays}.
+    </Trans>
+  )
+}
+
+/**
+ * The platform's home page. Its plate speaks to who is there: a visitor reads what the platform
+ * is and is offered an account; a signed-in account sees the next items of its schedule. Below,
+ * under the tabs of the plate, stand the published editions of every convention, the coming ones
+ * or the past ones, to anyone.
  */
 export function LandingPage() {
   const { t } = useLingui()
   usePageTitle(t`Fantasy conventions, in one place`)
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
+  const [params] = useSearchParams()
+  const period: EditionListPeriod = params.get('editions') === 'past' ? 'past' : 'coming'
+  const [now] = useState(() => new Date())
+  const pointsId = useId()
+
+  const schedule = useQuery({ ...scheduleOptions(), enabled: account !== null })
+  const liked: ScheduleItem[] = (account && schedule.data) || []
+  const next = nextItems(liked, now)
+  const counts = itemsByEdition(liked)
+  const coming = useListedEditions('coming').editions
+  const ahead = next[0]
+    ? coming.find(
+        (edition) =>
+          edition.tenant.slug === next[0]!.tenant.slug && edition.slug === next[0]!.edition.slug,
+      )
+    : undefined
+
+  const visitor = status !== 'loading' && !account
+  let title: ReactNode = <Trans>Fantasy conventions, in one place</Trans>
+  let lead: ReactNode
+  if (visitor) {
+    lead = (
+      <Trans>
+        See what is coming, build your own schedule from the programme and buy a ticket. One account
+        for every convention.
+      </Trans>
+    )
+  } else if (account && schedule.isSuccess) {
+    if (next.length > 0) {
+      title = <Trans>The next in your schedule</Trans>
+      lead = ahead && <EditionAhead edition={ahead} now={now} />
+    } else {
+      title =
+        liked.length === 0 ? (
+          <Trans>Your schedule is still empty</Trans>
+        ) : (
+          <Trans>Nothing ahead in your schedule</Trans>
+        )
+      lead = (
+        <Trans>
+          Open a convention’s programme and like the items you want to go to. The next ones will
+          show here.
+        </Trans>
+      )
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-8 py-8">
-      <header className="flex flex-col gap-4">
-        <h1 className="text-3xl leading-tight font-semibold">
-          <Trans>Fantasy conventions, in one place</Trans>
-        </h1>
-        <p className="text-muted-foreground text-lg">
-          <Trans>
-            OPOS is the platform conventions use for their programme, tickets and attendee sign-ups.
-            It is free for conventions.
-          </Trans>
-        </p>
-        {status !== 'loading' && (
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {account ? (
-              <Link to={SIGNED_IN_HOME} className={primaryLink}>
-                <Trans>Go to your account</Trans>
-              </Link>
-            ) : (
-              <>
-                <Link to="/register" className={primaryLink}>
-                  <Trans>Create an account</Trans>
-                </Link>
-                <Link to="/login" className={secondaryLink}>
-                  <Trans>Sign in</Trans>
-                </Link>
-              </>
-            )}
-          </div>
-        )}
-      </header>
-      <EditionDirectory />
-      <Section title={<Trans>For attendees</Trans>}>
-        <p>
-          <Trans>
-            One account for every convention: sign up for an edition, like programme items to build
-            your personal schedule, review the ones you attended and find your tickets in one place.
-            It works in a phone browser, with no app to install.
-          </Trans>
-        </p>
-      </Section>
-      <Section title={<Trans>For organizers</Trans>}>
-        <p>
-          <Trans>
-            A convention runs its team, editions, programme and ticket sales in the organizer panel.
-            Ticket payments go straight to the convention’s own payment provider account: OPOS never
-            holds the money.
-          </Trans>
-        </p>
-      </Section>
-    </div>
+    <Page
+      width="wide"
+      title={title}
+      lead={lead}
+      extra={next.length > 0 && <NextInSchedule items={next} now={now} />}
+      actions={
+        visitor ? (
+          <>
+            <Link to="/register" className={plateButtonClass}>
+              <Trans>Create an account</Trans>
+            </Link>
+            <Link to="/login" className={plateOutlineButtonClass}>
+              <Trans>Sign in</Trans>
+            </Link>
+          </>
+        ) : (
+          liked.length > 0 && (
+            <Link to="/schedule" className={plateOutlineButtonClass}>
+              <Trans>See the whole schedule</Trans>
+            </Link>
+          )
+        )
+      }
+      aside={visitor && <AccountPoints onPlate />}
+      tabs={
+        <PlateTabs label={t`Editions`}>
+          <PlateTab to={{ search: '' }} current={period === 'coming'}>
+            <Trans>Coming</Trans>
+          </PlateTab>
+          <PlateTab to={{ search: '?editions=past' }} current={period === 'past'}>
+            <Trans>Past</Trans>
+          </PlateTab>
+        </PlateTabs>
+      }
+    >
+      <EditionDirectory
+        key={period}
+        period={period}
+        planned={
+          account
+            ? (edition) => counts.get(editionKey(edition.tenant.slug, edition.slug)) ?? 0
+            : undefined
+        }
+      />
+      {visitor && (
+        // A wide screen says the same beside the plate's heading.
+        <section aria-labelledby={pointsId} className="flex flex-col gap-3 border-t pt-6 lg:hidden">
+          <h2 id={pointsId} className="text-xl leading-tight font-extrabold text-balance">
+            <Trans>One account for every convention</Trans>
+          </h2>
+          <AccountPoints />
+          <Link to="/register" className={`${buttonVariants()} mt-1 self-start`}>
+            <Trans>Create an account</Trans>
+          </Link>
+        </section>
+      )}
+    </Page>
   )
 }

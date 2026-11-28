@@ -7,10 +7,13 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // (docs/specs/0014-edition-list-and-edition-page.md). The list holds the editions of every
 // convention, the seed's and the other scenarios' among them: a scenario looks for its own rows.
 
+// The home page shows one part of the list at a time, under the tabs of its plate.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
+const openPart = (page: Page, tab: 'Coming' | 'Past') =>
+  page.getByRole('navigation', { name: 'Editions' }).getByRole('link', { name: tab }).click()
 
-/** The row of an edition in a part of the list, reading more rows until it is there. */
+/** The card of an edition in a part of the list, reading more of it until the card is there. */
 async function row(part: Locator, name: string) {
   const item = part.getByRole('listitem').filter({ hasText: name })
   const more = part.getByRole('button', { name: 'Show more' })
@@ -52,7 +55,10 @@ test(
     await expect(
       page.getByRole('heading', { name: 'Fantasy conventions, in one place' }),
     ).toBeVisible()
+    await openPart(page, 'Past')
     await expect(await row(past(page), last.name)).toBeVisible()
+    await openPart(page, 'Coming')
+    await expect(coming(page).getByRole('listitem').first()).toBeVisible()
     await expect(coming(page).getByRole('link', { name: last.name })).toHaveCount(0)
     const found = await row(coming(page), next.name)
     await expect(found).toContainText('Poznań')
@@ -122,11 +128,11 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   const found = await row(coming(page), edition.name)
   await expect(found).toContainText('Gniezno')
   // Beside the name the picture says nothing of its own, so it has no role to find it by.
-  const small = found.locator('img')
-  await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
+  const onCard = found.locator('img')
+  await expect(onCard).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/large$/)
   // The picture came: the API serves it to a visitor, and the page may show it.
   await expect
-    .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+    .poll(() => onCard.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
     .toBeGreaterThan(0)
 
   await found.getByRole('link', { name: edition.name }).click()

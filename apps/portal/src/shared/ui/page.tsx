@@ -11,8 +11,9 @@ export const plateLinkClass =
 /**
  * One screen of the portal. It opens on a plate that runs across the window, its lower edge
  * straight: the way back, the heading, an optional lead, what else the page puts there, the
- * page's own actions and, last, tabs that switch what is below. The content follows in the
- * screen's column: at a width for reading, or the whole column for a page that asks.
+ * page's own actions and, last, tabs that switch what is below; a wide screen has room beside
+ * the heading for an aside, which a phone leaves out. The content follows in the screen's
+ * column: at a width for reading, or the whole column for a page that asks.
  */
 export function Page({
   title,
@@ -20,6 +21,7 @@ export function Page({
   back,
   extra,
   actions,
+  aside,
   tabs,
   width = 'text',
   children,
@@ -29,6 +31,7 @@ export function Page({
   back?: ReactNode
   extra?: ReactNode
   actions?: ReactNode
+  aside?: ReactNode
   tabs?: ReactNode
   width?: 'text' | 'wide'
   children: ReactNode
@@ -36,21 +39,21 @@ export function Page({
   return (
     <section data-slot="page" className="flex flex-col">
       <header className="bg-plate text-plate-foreground">
-        <div
-          className={cn(
-            'page-column flex flex-col gap-3 pt-8.5 lg:gap-4 lg:pt-14',
-            // Tabs stand on the plate's lower edge.
-            tabs ? 'pb-0' : 'pb-8.5 lg:pb-14',
-          )}
-        >
-          {back && <p className="text-sm">{back}</p>}
-          <h1 className="max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]">
-            {title}
-          </h1>
-          {lead && <p className="text-plate-foreground/85 max-w-xl lg:text-lg">{lead}</p>}
-          {extra}
-          {actions && <div className="flex flex-wrap gap-3 pt-2">{actions}</div>}
-          {tabs && <div className="pt-6 lg:pt-8">{tabs}</div>}
+        <div className={cn('page-column pt-8.5 lg:pt-14', tabs ? 'pb-0' : 'pb-8.5 lg:pb-14')}>
+          <div className="flex flex-wrap items-end gap-x-16 gap-y-10">
+            <div className="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4">
+              {back && <p className="text-sm">{back}</p>}
+              <h1 className="max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]">
+                {title}
+              </h1>
+              {lead && <p className="text-plate-foreground/85 max-w-xl lg:text-lg">{lead}</p>}
+              {extra}
+              {actions && <div className="flex flex-wrap gap-3 pt-2">{actions}</div>}
+            </div>
+            {aside && <div className="hidden flex-[0_1_23.75rem] lg:block">{aside}</div>}
+          </div>
+          {/* Tabs stand on the plate's lower edge. */}
+          {tabs && <div className="pt-6 lg:pt-12">{tabs}</div>}
         </div>
       </header>
       <div className="page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18">

@@ -45,6 +45,18 @@ msgstr "{label} (niedostępny)"
 msgid "{likes, plural, one {# like} other {# likes}}"
 msgstr "{likes, plural, one {# polubienie} few {# polubienia} many {# polubień} other {# polubienia}}"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "{name} is under way until {lastDay}."
+msgstr "{name} trwa do {lastDay}."
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "{name} starts {inDays}."
+msgstr "{name} zaczyna się {inDays}."
+
+#: src/features/conventions/components/edition-card.tsx
+msgid "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
+msgstr "{planned, plural, one {# punkt w twoim planie} few {# punkty w twoim planie} many {# punktów w twoim planie} other {# punktu w twoim planie}}"
+
 #: src/features/schedule/pages/schedule-page.tsx
 msgid "{tenantName}, {editionName}"
 msgstr "{tenantName}, {editionName}"
@@ -59,7 +71,6 @@ msgid "A child enters only with a guardian present."
 msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
 
 #: src/app/layout.tsx
-#: src/features/landing/pages/landing-page.tsx
 msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
 msgstr "Konwent prowadzi swój zespół, edycje, program i sprzedaż akredytacji w panelu organizatora. Płatności za akredytacje trafiają prosto na własne konto konwentu u operatora płatności: OPOS nigdy nie przechowuje tych pieniędzy."
 
@@ -187,6 +198,10 @@ msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój
 #: src/features/landing/pages/privacy-page.tsx
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
 msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres jest zawarty wyłącznie w wysłanym na niego linku."
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
+msgstr "Zamówienie ze sklepu konwentu znajdziesz na stronie konwentu po zalogowaniu i w e-mailu z potwierdzeniem."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -379,6 +394,10 @@ msgstr "Kod {appliedCode} został zastosowany."
 msgid "Code from the app"
 msgstr "Kod z aplikacji"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Coming"
+msgstr "Nadchodzące"
+
 #: src/features/conventions/components/edition-directory.tsx
 msgid "Coming editions"
 msgstr "Nadchodzące edycje"
@@ -504,6 +523,10 @@ msgstr "Pobierz formularz zgody opiekuna"
 msgid "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
 msgstr "Za każdym razem piszą do ciebie e-mail: co zrobiono, na jakiej zasadzie tego regulaminu i jak się odwołać. Decyduje człowiek, nigdy program."
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Editions"
+msgstr "Edycje"
+
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
@@ -622,12 +645,12 @@ msgid "First name"
 msgstr "Imię"
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "For attendees"
-msgstr "Dla uczestników"
+#~ msgid "For attendees"
+#~ msgstr "Dla uczestników"
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "For organizers"
-msgstr "Dla organizatorów"
+#~ msgid "For organizers"
+#~ msgstr "Dla organizatorów"
 
 #: src/features/auth/pages/login-page.tsx
 msgid "Forgot your password?"
@@ -652,8 +675,8 @@ msgid "Go to the shop"
 msgstr "Przejdź do sklepu"
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "Go to your account"
-msgstr "Przejdź do swojego konta"
+#~ msgid "Go to your account"
+#~ msgstr "Przejdź do swojego konta"
 
 #: src/features/account/components/delete-account.tsx
 msgid "Google signed you in to a different account, {email}, so nothing was deleted. To delete the account you started from, sign in to it and confirm again."
@@ -765,6 +788,10 @@ msgstr "Jasny"
 msgid "Like"
 msgstr "Polub"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Like programme items and they line up into a schedule with their hours."
+msgstr "Polub punkty programu, a ułożą się w plan z godzinami."
+
 #: src/features/profile/components/profile-form.tsx
 msgid "Link {number}"
 msgstr "Link {number}"
@@ -864,6 +891,10 @@ msgstr "Jeszcze nieopłacone"
 msgid "Not yet on sale"
 msgstr "Jeszcze nie w sprzedaży"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Nothing ahead in your schedule"
+msgstr "W twoim planie nic się nie zbliża"
+
 #: src/features/landing/pages/terms-page.tsx
 msgid "Nothing offensive, hateful or unlawful."
 msgstr "Nic obraźliwego, nienawistnego ani bezprawnego."
@@ -872,17 +903,29 @@ msgstr "Nic obraźliwego, nienawistnego ani bezprawnego."
 msgid "Notifications"
 msgstr "Powiadomienia"
 
+#: src/features/schedule/components/next-in-schedule.tsx
+msgid "now, until {until}"
+msgstr "teraz, do {until}"
+
 #: src/features/profile/components/publication.tsx
 msgid "Once published, anyone reads it, with no sign-in: your name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
 msgstr "Po opublikowaniu czyta go każdy, bez logowania: twoją nazwę publiczną, twój awatar i to, co profil zawiera. Publikuj tylko to, na co pozwala <0>regulamin</0>."
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "One account for every convention"
+msgstr "Jedno konto na wszystkie konwenty"
 
 #: src/features/auth/pages/register-page.tsx
 msgid "One account for every convention on OPOS."
 msgstr "Jedno konto na wszystkie konwenty w OPOS."
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "One account for every convention: sign up for an edition, like programme items to build your personal schedule, review the ones you attended and find your tickets in one place. It works in a phone browser, with no app to install."
-msgstr "Jedno konto na wszystkie konwenty: zapisz się na edycję, polub punkty programu, aby ułożyć swój własny plan, wystaw opinię tym, które już za tobą, i miej swoje akredytacje w jednym miejscu. Wszystko działa w przeglądarce telefonu, bez instalowania aplikacji."
+#~ msgid "One account for every convention: sign up for an edition, like programme items to build your personal schedule, review the ones you attended and find your tickets in one place. It works in a phone browser, with no app to install."
+#~ msgstr "Jedno konto na wszystkie konwenty: zapisz się na edycję, polub punkty programu, aby ułożyć swój własny plan, wystaw opinię tym, które już za tobą, i miej swoje akredytacje w jednym miejscu. Wszystko działa w przeglądarce telefonu, bez instalowania aplikacji."
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
+msgstr "Otwórz program konwentu i polub punkty, na które chcesz pójść. Najbliższe pokażą się tutaj."
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Open the link from your email to confirm your address or reset your password."
@@ -898,10 +941,9 @@ msgstr "OPOS"
 msgid "OPOS is free for conventions."
 msgstr "OPOS jest bezpłatny dla konwentów."
 
-#: src/features/landing/pages/landing-page.tsx
 #: src/server/routes.ts
-msgid "OPOS is the platform conventions use for their programme, tickets and attendee sign-ups. It is free for conventions."
-msgstr "OPOS to platforma, na której konwenty prowadzą swój program, akredytacje i zapisy uczestników. Dla konwentów jest bezpłatna."
+#~ msgid "OPOS is the platform conventions use for their programme, tickets and attendee sign-ups. It is free for conventions."
+#~ msgstr "OPOS to platforma, na której konwenty prowadzą swój program, akredytacje i zapisy uczestników. Dla konwentów jest bezpłatna."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "OPOS uses no tracking or advertising cookies. Your sign-in session is kept in cookies that your browser sends to OPOS alone, which no script of the page can read. Signing out removes them."
@@ -975,6 +1017,10 @@ msgstr "Opłacone"
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
 msgstr "Hasło"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Past"
+msgstr "Minione"
 
 #: src/features/conventions/components/edition-directory.tsx
 msgid "Past editions"
@@ -1202,10 +1248,20 @@ msgstr "Zeskanuj kod QR aplikacją uwierzytelniającą albo wpisz do niej sekret
 msgid "Secret: <0>{secret}</0>"
 msgstr "Sekret: <0>{secret}</0>"
 
+#: src/features/conventions/components/edition-card.tsx
 #: src/features/conventions/components/edition-summary.tsx
 #: src/features/conventions/pages/edition-page.tsx
 msgid "See the programme"
 msgstr "Zobacz program"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "See the whole schedule"
+msgstr "Zobacz cały plan"
+
+#: src/features/landing/pages/landing-page.tsx
+#: src/server/routes.ts
+msgid "See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention."
+msgstr "Zobacz, co się zbliża, ułóż własny plan z programu i kup akredytację. Jedno konto na wszystkie konwenty."
 
 #: src/features/profile/components/publication.tsx
 msgid "See your profile as everyone does"
@@ -1371,6 +1427,11 @@ msgstr "Język interfejsu został zapisany."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
+
+#: src/features/landing/pages/landing-page.tsx
+#: src/features/schedule/components/next-in-schedule.tsx
+msgid "The next in your schedule"
+msgstr "Najbliższe w twoim planie"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
@@ -1547,6 +1608,10 @@ msgstr "Posiadacz akredytacji"
 msgid "Ticket holder’s name or nickname (optional)"
 msgstr "Imię i nazwisko albo pseudonim posiadacza akredytacji (opcjonalnie)"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Tickets at hand"
+msgstr "Akredytacje pod ręką"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
@@ -1554,6 +1619,10 @@ msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "today"
 msgstr "dzisiaj"
+
+#: src/features/schedule/components/next-in-schedule.tsx
+msgid "today, {hours}"
+msgstr "dzisiaj, {hours}"
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -1626,6 +1695,14 @@ msgstr "Uwierzytelnianie dwuskładnikowe jest włączone. Przy każdym logowaniu
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your name and delete your account yourself, in the account settings."
 msgstr "Na podstawie RODO masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania lub wniesienia sprzeciwu wobec niego, a także prawo wniesienia skargi do organu nadzorczego; w Polsce jest nim Prezes Urzędu Ochrony Danych Osobowych (UODO). Imię, ksywkę i nazwisko poprawiasz, a konto usuwasz samodzielnie w ustawieniach konta."
+
+#: src/features/conventions/components/edition-directory.tsx
+msgid "Under way now"
+msgstr "Trwa teraz"
+
+#: src/features/conventions/components/edition-card.tsx
+msgid "under way until {lastDay}"
+msgstr "trwa do {lastDay}"
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."
@@ -1898,6 +1975,10 @@ msgstr "Twoje zamówienie"
 msgid "Your orders"
 msgstr "Twoje zamówienia"
 
+#: src/features/landing/pages/landing-page.tsx
+msgid "Your own schedule"
+msgstr "Własny plan"
+
 #: src/features/account/components/delete-account.tsx
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Your password"
@@ -1957,6 +2038,10 @@ msgstr "Twoje zgłoszenie dotarło do administratorów. Obejrzą profil i zdecyd
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your rights"
 msgstr "Twoje prawa"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Your schedule is still empty"
+msgstr "Twój plan jest jeszcze pusty"
 
 #: src/features/shop/components/merch-step.tsx
 msgid "Your ticket already includes:"

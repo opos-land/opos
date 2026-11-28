@@ -38,48 +38,91 @@ const row = (slug: string, values: object = {}) => ({
   ...values,
 })
 
-const view = () =>
+const view = (
+  period: 'coming' | 'past' = 'coming',
+  planned?: (edition: { slug: string }) => number,
+) =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <I18nProvider i18n={i18n}>
         <MemoryRouter>
-          <EditionDirectory />
+          <EditionDirectory period={period} planned={planned} />
         </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
   )
 
-const coming = () => screen.findByRole('region', { name: 'Coming editions' })
-const past = () => screen.findByRole('region', { name: 'Past editions' })
+const card = async (name: string) => (await screen.findByRole('link', { name })).closest('li')!
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
 
 beforeEach(() => {
+  // The list reads the clock to tell an edition under way and how soon one starts.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-05-19T10:00:00.000Z') })
   api.coming.mockReset().mockResolvedValue(page([row('2027')]))
   api.past.mockReset().mockResolvedValue(page([row('2025')]))
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('EditionDirectory', () => {
-  it('lists the coming editions and the past ones, each leading to its page', async () => {
-    view()
+  it('lists one part at a time, each edition leading to its page', async () => {
+    view('coming')
 
-    const link = await within(await coming()).findByRole('link', { name: 'Edition 2027' })
+    const link = await screen.findByRole('link', { name: 'Edition 2027' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027')
-    expect(
-      (await within(await past()).findByRole('link', { name: 'Edition 2025' })).getAttribute(
-        'href',
-      ),
-    ).toBe('/conventions/convention-a/2025')
-    expect(within(await coming()).queryByRole('link', { name: 'Edition 2025' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Edition 2025' })).toBeNull()
+
+    cleanup()
+    view('past')
+    expect((await screen.findByRole('link', { name: 'Edition 2025' })).getAttribute('href')).toBe(
+      '/conventions/convention-a/2025',
+    )
+    expect(screen.queryByRole('link', { name: 'Edition 2027' })).toBeNull()
   })
 
-  it("shows a row's dates in the time zone of its convention, and its city", async () => {
+  it('puts the coming editions under the month they start in, and the past ones under their year', async () => {
+    api.coming.mockResolvedValue(
+      page([
+        row('june'),
+        row('july', {
+          startsAt: '2027-07-09T08:00:00.000Z',
+          endsAt: '2027-07-11T18:00:00.000Z',
+        }),
+      ]),
+    )
+    api.past.mockResolvedValue(
+      page([
+        row('2025', { startsAt: '2025-06-01T08:00:00.000Z', endsAt: '2025-06-03T18:00:00.000Z' }),
+      ]),
+    )
+    view('coming')
+
+    const june = await screen.findByRole('region', { name: 'June 2027' })
+    expect(within(june).getByRole('link', { name: 'Edition june' })).toBeDefined()
+    expect(
+      within(screen.getByRole('region', { name: 'July 2027' })).getByRole('link', {
+        name: 'Edition july',
+      }),
+    ).toBeDefined()
+
+    cleanup()
+    view('past')
+    expect(
+      within(await screen.findByRole('region', { name: '2025' })).getByRole('link', {
+        name: 'Edition 2025',
+      }),
+    ).toBeDefined()
+  })
+
+  it("shows a card's dates in the time zone of its convention, with its weekdays and its city", async () => {
     api.coming.mockResolvedValue(
       page([
         row('late', {
@@ -97,14 +140,59 @@ describe('EditionDirectory', () => {
     )
     view()
 
-    const item = (
-      await within(await coming()).findByRole('link', { name: 'Edition late' })
-    ).closest('li')!
-    expect(within(item).getByText('May 31 – Jun 2, 2027')).toBeDefined()
+    const item = await card('Edition late')
+    expect(within(item).getByText('May 31 – Jun 2')).toBeDefined()
+    expect(within(item).getByText('Mon–Wed, in 12 days')).toBeDefined()
     expect(within(item).getByText('Poznań')).toBeDefined()
+    expect(screen.getByRole('region', { name: 'May 2027' })).toBeDefined()
   })
 
-  it("shows the convention's logo small, with its place kept before it loads", async () => {
+  it('says how soon an edition starts only when that is near, and nothing of the kind of a past one', async () => {
+    api.coming.mockResolvedValue(
+      page([
+        row('far', {
+          startsAt: '2027-09-10T08:00:00.000Z',
+          endsAt: '2027-09-12T18:00:00.000Z',
+        }),
+      ]),
+    )
+    view('coming')
+    expect(within(await card('Edition far')).getByText('Fri–Sun')).toBeDefined()
+
+    cleanup()
+    view('past')
+    const past = await card('Edition 2025')
+    expect(within(past).queryByText(/Tue|in \d+ days|ago/)).toBeNull()
+  })
+
+  it('names an edition under way first, until when it lasts, and leads straight to its programme', async () => {
+    api.coming.mockResolvedValue(
+      page([
+        row('later'),
+        row('running', {
+          startsAt: '2027-05-18T08:00:00.000Z',
+          endsAt: '2027-05-20T18:00:00.000Z',
+        }),
+      ]),
+    )
+    view()
+
+    const now = await screen.findByRole('region', { name: 'Under way now' })
+    const item = within(now).getByRole('link', { name: 'Edition running' }).closest('li')!
+    expect(within(item).getByText('under way until May 20')).toBeDefined()
+    expect(within(item).getByRole('link', { name: 'See the programme' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/running/program',
+    )
+    expect(
+      now.compareDocumentPosition(screen.getByRole('region', { name: 'June 2027' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      within(await card('Edition later')).queryByRole('link', { name: 'See the programme' }),
+    ).toBeNull()
+  })
+
+  it("shows the convention's logo on the card, with its place kept before it loads", async () => {
     api.coming.mockResolvedValue(
       page([
         row('2027', {
@@ -114,78 +202,83 @@ describe('EditionDirectory', () => {
     )
     view()
 
-    const item = (
-      await within(await coming()).findByRole('link', { name: 'Edition 2027' })
-    ).closest('li')!
-    const image = item.querySelector('img')!
+    const image = (await card('Edition 2027')).querySelector('img')!
     expect(image.getAttribute('src')).toMatch(
-      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/small$/,
+      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/large$/,
     )
-    expect(image.getAttribute('width')).toBe('48')
-    expect(image.getAttribute('height')).toBe('24')
-    // The row says whose edition it is in words: the picture adds nothing to read.
+    expect(image.getAttribute('width')).toBe('160')
+    expect(image.getAttribute('height')).toBe('80')
+    // The card says whose edition it is in words: the picture adds nothing to read.
     expect(image.getAttribute('alt')).toBe('')
   })
 
-  it('names the convention in a row whose edition does not say whose it is, and once in one that does', async () => {
+  it('names the convention on a card whose edition does not say whose it is, and once on one that does', async () => {
     api.coming.mockResolvedValue(
       page([row('2027'), row('own', { name: 'Convention A, the spring edition' })]),
     )
     view()
 
-    const anonymous = (
-      await within(await coming()).findByRole('link', { name: 'Edition 2027' })
-    ).closest('li')!
-    expect(within(anonymous).getByText('Convention A')).toBeDefined()
-    const named = within(await coming())
-      .getByRole('link', { name: 'Convention A, the spring edition' })
-      .closest('li')!
-    expect(within(named).queryByText('Convention A')).toBeNull()
+    expect(within(await card('Edition 2027')).getByText('Convention A')).toBeDefined()
+    expect(
+      within(await card('Convention A, the spring edition')).queryByText('Convention A'),
+    ).toBeNull()
   })
 
   it('shows no picture for a convention with no logo, and no city for an edition with none', async () => {
     api.coming.mockResolvedValue(page([row('2027', { venueCity: null })]))
     view()
 
-    const item = (
-      await within(await coming()).findByRole('link', { name: 'Edition 2027' })
-    ).closest('li')!
+    const item = await card('Edition 2027')
     expect(item.querySelector('img')).toBeNull()
     expect(within(item).queryByText('Poznań')).toBeNull()
   })
 
-  it('reads more rows when asked, continuing after the last one, until a page comes short', async () => {
+  it('tells a signed-in account how many items of an edition it liked', async () => {
+    api.coming.mockResolvedValue(
+      page([
+        row('liked'),
+        row('one', { startsAt: '2027-07-09T08:00:00.000Z', endsAt: '2027-07-11T18:00:00.000Z' }),
+        row('none', { startsAt: '2027-08-09T08:00:00.000Z', endsAt: '2027-08-11T18:00:00.000Z' }),
+      ]),
+    )
+    view('coming', (edition) => ({ liked: 6, one: 1 })[edition.slug] ?? 0)
+
+    expect(within(await card('Edition liked')).getByText('6 items in your schedule')).toBeDefined()
+    expect(within(await card('Edition one')).getByText('1 item in your schedule')).toBeDefined()
+    expect(within(await card('Edition none')).queryByText(/in your schedule/)).toBeNull()
+  })
+
+  it('reads more editions when asked, continuing after the last one, until a page comes short', async () => {
     api.coming
       .mockResolvedValueOnce(page([row('a'), row('b')], 'the place after b'))
       .mockResolvedValueOnce(page([row('c')]))
     view()
 
-    const region = await coming()
-    await within(region).findByRole('link', { name: 'Edition b' })
-    expect(within(region).queryByRole('link', { name: 'Edition c' })).toBeNull()
+    await screen.findByRole('link', { name: 'Edition b' })
+    expect(screen.queryByRole('link', { name: 'Edition c' })).toBeNull()
 
-    await userEvent.click(within(region).getByRole('button', { name: 'Show more' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
 
-    expect(await within(region).findByRole('link', { name: 'Edition c' })).toBeDefined()
+    expect(await screen.findByRole('link', { name: 'Edition c' })).toBeDefined()
     expect(api.coming).toHaveBeenLastCalledWith('the place after b')
-    expect(within(region).queryByRole('button', { name: 'Show more' })).toBeNull()
-    expect(within(await past()).queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   })
 
   it('says when no edition is coming and when none has ended', async () => {
     api.coming.mockResolvedValue(page([]))
     api.past.mockResolvedValue(page([]))
-    view()
+    view('coming')
+    expect(await screen.findByText('No edition is coming yet.')).toBeDefined()
 
-    expect(await within(await coming()).findByText('No edition is coming yet.')).toBeDefined()
-    expect(await within(await past()).findByText('No edition has ended yet.')).toBeDefined()
+    cleanup()
+    view('past')
+    expect(await screen.findByText('No edition has ended yet.')).toBeDefined()
   })
 
-  it('shows a failure of one part as an error, and the other part all the same', async () => {
+  it('shows a failure to read the list as an error', async () => {
     api.coming.mockRejectedValue(new ORPCError('server.error', { status: 500 }))
     view()
 
-    expect(await within(await coming()).findByRole('alert')).toBeDefined()
-    expect(await within(await past()).findByRole('link', { name: 'Edition 2025' })).toBeDefined()
+    expect(await screen.findByRole('alert')).toBeDefined()
   })
 })

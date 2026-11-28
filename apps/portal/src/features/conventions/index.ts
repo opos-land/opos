@@ -1,4 +1,6 @@
-export { EditionDirectory } from './components/edition-directory'
+export { EditionDirectory, useListedEditions } from './components/edition-directory'
+export { useConventionTime } from './hooks/use-convention-time'
+export { daysUntil, underWay } from './model/edition-groups'
 export { ConventionPage } from './pages/convention-page'
 export { EditionPage } from './pages/edition-page'
 export { EditionProgramPage } from './pages/edition-program-page'

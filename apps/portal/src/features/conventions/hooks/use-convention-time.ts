@@ -20,6 +20,38 @@ export function useConventionTime(timeZone: string) {
     when: (start: string, end: string) =>
       span({ dateStyle: 'full', timeStyle: 'short' }, start, end),
     dates: (start: string, end: string) => span({ dateStyle: 'medium' }, start, end),
+    /** The days with the short month and no year, as a card under its month names them. */
+    shortDates: (start: string, end: string) =>
+      span({ day: 'numeric', month: 'short' }, start, end),
+    /** One day with the short month and no year. */
+    shortDate: (iso: string) =>
+      formatDateTime(new Date(iso), locale, timeZone, { day: 'numeric', month: 'short' }),
+    /** The short weekdays a span runs from and to, named once when they are the same. */
+    weekdays: (start: string, end: string) => {
+      const name = (iso: string) =>
+        formatDateTime(new Date(iso), locale, timeZone, { weekday: 'short' })
+      return name(start) === name(end) ? name(start) : `${name(start)}–${name(end)}`
+    },
+    /** A day and its hours as a row of a short list names them: the weekday, the date, the hours. */
+    shortWhen: (start: string, end: string) =>
+      span(
+        { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
+        start,
+        end,
+      ),
+    /** A number of days from today, in words: in 13 days, tomorrow, today. */
+    inDays: (days: number) =>
+      new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day'),
+    /**
+     * A month `YYYY-MM` as a heading names it: its name, capitalized, and its year apart.
+     */
+    month: (key: string) => {
+      const name = formatDateTime(new Date(`${key}-15T12:00:00Z`), locale, 'UTC', { month: 'long' })
+      return {
+        name: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1),
+        year: key.slice(0, 4),
+      }
+    },
     /** The dates with their weekdays, naming the month and the year once where they repeat. */
     days: (start: string, end: string) =>
       span({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, start, end),

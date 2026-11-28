@@ -52,7 +52,7 @@ const route = <Path extends string>(path: Path, head: Head<ParamsOf<Path>>): Rou
 })
 
 const application = msg`OPOS`
-const blurb = msg`OPOS is the platform conventions use for their programme, tickets and attendee sign-ups. It is free for conventions.`
+const blurb = msg`See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention.`
 
 /**
  * The head every page starts from, and the head of any page while the API is out of reach: the

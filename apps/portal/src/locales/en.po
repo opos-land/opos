@@ -545,6 +545,10 @@ msgstr "Discount code {code}"
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: src/features/shop/pages/shop-page.tsx
+msgid "Documents"
+msgstr "Documents"
+
 #: src/features/shop/components/holder-step.tsx
 msgid "Download the guardian consent form"
 msgstr "Download the guardian consent form"
@@ -1061,6 +1065,10 @@ msgid "Pay now"
 msgstr "Pay now"
 
 #: src/features/shop/pages/shop-page.tsx
+msgid "Payment"
+msgstr "Payment"
+
+#: src/features/shop/pages/shop-page.tsx
 msgid "payment card"
 msgstr "payment card"
 
@@ -1077,6 +1085,10 @@ msgstr "Payment methods: {methods}"
 msgctxt "the status of an order"
 msgid "Payment under review"
 msgstr "Payment under review"
+
+#: src/features/shop/pages/shop-page.tsx
+msgid "Payment, documents and the seller"
+msgstr "Payment, documents and the seller"
 
 #: src/features/shop/pages/shop-page.tsx
 msgid "Payments are handled by {provider}."
@@ -1995,6 +2007,7 @@ msgid "Your name, your avatar and your profile"
 msgstr "Your name, your avatar and your profile"
 
 #: src/features/shop/components/summary-step.tsx
+#: src/features/shop/pages/checkout-page.tsx
 #: src/features/shop/pages/order-link-page.tsx
 #: src/features/shop/pages/result-page.tsx
 #: src/server/routes.ts

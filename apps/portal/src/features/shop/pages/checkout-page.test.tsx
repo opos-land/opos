@@ -170,6 +170,26 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
   })
 
+  it('carries the way back to the shop, the ticket type and the steps on its plate, and goes back to a step that is done from them', async () => {
+    view()
+
+    await stepHeading('Ticket holder')
+    const plate = screen.getByRole('heading', { level: 1 }).closest('header')!
+    expect(within(plate).getByRole('link', { name: 'Back to the shop' })).toBeDefined()
+    expect(within(plate).getByText('Standard')).toBeDefined()
+    const steps = within(plate).getByRole('navigation', { name: 'Steps of the order' })
+    // No step is done yet: there is none to go back to.
+    expect(within(steps).queryByRole('button')).toBeNull()
+
+    await fillHolder()
+    expect(within(steps).getByText('2. Add-ons').getAttribute('aria-current')).toBe('step')
+    expect(within(steps).queryByRole('button', { name: '3. Merch' })).toBeNull()
+    fireEvent.click(within(steps).getByRole('button', { name: '1. Ticket holder' }))
+
+    expect(await stepHeading('Ticket holder')).toBeDefined()
+    expect(screen.getByLabelText(/name or nickname/)).toHaveProperty('value', 'Ada')
+  })
+
   // Before the email is asked: go on without an account, or sign in or create one.
   it('offers a buyer who is not signed in to go on without an account, sign in or create one', async () => {
     view()
@@ -479,7 +499,7 @@ describe('CheckoutPage', () => {
     // The placing has ended; only the page that leaves is awaited.
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     const order = screen.getByRole<HTMLButtonElement>('button', { name: 'Order and pay' })
-    fireEvent.submit(order.closest('form')!)
+    fireEvent.submit(order.form!)
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
     expect(api.place).toHaveBeenCalledTimes(1)
@@ -786,7 +806,7 @@ describe('CheckoutPage', () => {
 
     const order = screen.getByRole<HTMLButtonElement>('button', { name: 'Order and pay' })
     expect(order.disabled).toBe(true)
-    fireEvent.submit(order.closest('form')!)
+    fireEvent.submit(order.form!)
     expect(api.place).not.toHaveBeenCalled()
 
     answer({ currency: 'PLN', lines: [], totalMinor: 10800 })

@@ -32,7 +32,10 @@ describe('providerModules', () => {
     }
     const production = providerModules({ OPOS_ENV: 'production', API_URL }).get('przelewy24')!
 
-    expect(await production.connect(sandbox)).toEqual({ outcome: 'refused' })
+    expect(await production.connect(sandbox)).toEqual({
+      outcome: 'refused',
+      reason: 'a sandbox account cannot be connected here',
+    })
   })
 })
 
@@ -52,7 +55,10 @@ describe('PaymentProviders', () => {
   })
 
   it('answers refused and out of reach as the provider does', async () => {
-    expect(await connect(FAKE_ACCOUNT.refused)).toEqual({ outcome: 'refused' })
+    expect(await connect(FAKE_ACCOUNT.refused)).toEqual({
+      outcome: 'refused',
+      reason: 'the fake provider is asked to refuse',
+    })
     expect(await connect(FAKE_ACCOUNT.unavailable)).toMatchObject({ outcome: 'unavailable' })
   })
 

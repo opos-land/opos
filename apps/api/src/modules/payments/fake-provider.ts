@@ -101,7 +101,9 @@ export class FakeProvider implements PaymentProviderModule {
   constructor(private readonly apiUrl = 'http://localhost') {}
 
   connect(credentials: Credentials): Promise<CheckAnswer> {
-    if (credentials.account === FAKE_ACCOUNT.refused) return Promise.resolve({ outcome: 'refused' })
+    if (credentials.account === FAKE_ACCOUNT.refused) {
+      return Promise.resolve({ outcome: 'refused', reason: 'the fake provider is asked to refuse' })
+    }
     if (credentials.account === FAKE_ACCOUNT.unavailable) {
       return Promise.resolve({ outcome: 'unavailable', reason: 'the fake provider is asked to be' })
     }

@@ -85,7 +85,7 @@ export class ShopController {
           throw paymentsUnderWay()
         }
       }
-      if (answer.outcome === 'refused') throw credentialsRefused()
+      if (answer.outcome === 'refused') throw credentialsRefused(answer.reason)
       if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
       // An open shop keeps a ready account: credentials that leave it not ready wait for the
       // shop to close, as disconnecting does.

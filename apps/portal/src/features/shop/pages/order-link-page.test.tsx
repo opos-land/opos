@@ -77,7 +77,11 @@ describe('the page an order link opens', () => {
 
     expect(await screen.findByRole('heading', { name: 'Order ABCDEFGHJK', level: 1 })).toBeDefined()
     expect(api.open).toHaveBeenCalledWith(TOKEN)
-    expect(screen.getByText('Convention A 2027')).toBeDefined()
+    // The edition's link stands on the plate, in the plate's own ink: the paper's would not be read.
+    const edition = screen.getByRole('link', { name: 'Convention A 2027' })
+    expect(edition.closest('header')).not.toBeNull()
+    expect(edition.className).toContain('text-plate-foreground')
+    expect(edition.className).not.toContain('text-primary')
     expect(screen.getByText('Paid')).toBeDefined()
 
     const code = await section('Your QR code')

@@ -118,6 +118,19 @@ describe('the offer of a shop', () => {
     expect(JSON.stringify(offer)).not.toMatch(/open-code|used-code|ended-code/)
   })
 
+  // A code counts for the edition the shop's address names alone: another edition's, of the same
+  // convention or of another one, never shows the field.
+  it("counts no usable code of another edition or another convention's", async () => {
+    const s = await shop()
+    const sibling = await addEdition(s.t.id)
+    await addDiscountCode(s.t.id, sibling, { code: 'sibling-code' })
+    const other = await shop()
+    await addDiscountCode(other.t.id, other.edition, { code: 'other-code' })
+
+    expect((await s.offer()).discountCodesUsable).toBe(false)
+    expect((await other.offer()).discountCodesUsable).toBe(true)
+  })
+
   // The seller's details and the provider are for buyers: nobody reads them before a shop opens.
   it('shows the message of a closed shop instead of products, and names no seller and no provider', async () => {
     const t = await tenantWithHead()

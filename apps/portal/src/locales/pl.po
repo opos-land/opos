@@ -89,8 +89,8 @@ msgid "A child enters only with a guardian present."
 msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
 
 #: src/app/layout.tsx
-msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
-msgstr "Konwent prowadzi swój zespół, edycje, program i sprzedaż akredytacji w panelu organizatora. Płatności za akredytacje trafiają prosto na własne konto konwentu u operatora płatności: OPOS nigdy nie przechowuje tych pieniędzy."
+#~ msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
+#~ msgstr "Konwent prowadzi swój zespół, edycje, program i sprzedaż akredytacji w panelu organizatora. Płatności za akredytacje trafiają prosto na własne konto konwentu u operatora płatności: OPOS nigdy nie przechowuje tych pieniędzy."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
@@ -103,6 +103,14 @@ msgstr "Obraz JPEG, PNG lub WebP do {MAX_AVATAR_MB} MB. Pokazujemy go jako kwadr
 #: src/features/shop/pages/order-link-page.tsx
 msgid "A link to an order works for a limited time. We can send a new one to the email address of the order."
 msgstr "Link do zamówienia działa przez ograniczony czas. Możemy wysłać nowy na adres e-mail zamówienia."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "A page for the convention and for each edition: when and where it takes place, its programme and its shop."
+msgstr "Strona konwentu i każdej edycji: kiedy i gdzie się odbywa, jej program i sklep."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "A personal schedule, built by liking programme items."
+msgstr "Własny plan, który układa się z polubionych punktów programu."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "A profile and a name are your own. They hold no picture, name or identity of someone else."
@@ -124,9 +132,17 @@ msgstr "Zgłoszenie profilu: do dwunastu miesięcy po jego zamknięciu albo do u
 msgid "A review shows your name, or “anonymous” if you choose so; anonymity holds towards everyone, organizers included. Its comment is public or visible only to the speakers of the programme item, as you choose."
 msgstr "Opinia pokazuje twoje imię i nazwisko albo „anonimowo”, jeśli tak wybierzesz; anonimowość obowiązuje wobec wszystkich, także organizatorów. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru."
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "A shop that works on a phone, with the order’s QR code sent by email."
+msgstr "Sklep, który działa na telefonie, z kodem QR zamówienia wysyłanym e-mailem."
+
 #: src/features/shop/components/holder-step.tsx
 msgid "A supporter price is a higher price you choose to support the convention."
 msgstr "Cena wspierająca to wyższa cena, którą wybierasz, żeby wesprzeć konwent."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "A team in which each organizer gets only the access they need: the whole convention, or one edition’s programme or ticket sales, for as long as you set."
+msgstr "Zespół, w którym każdy organizator dostaje tylko potrzebny mu dostęp: do całego konwentu albo do programu czy sprzedaży akredytacji jednej edycji, na tak długo, jak ustalisz."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "A teen brings the guardian’s consent on paper to the convention."
@@ -347,6 +363,10 @@ msgstr "Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na adr
 msgid "Check your inbox"
 msgstr "Sprawdź skrzynkę pocztową"
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Checking tickets at the gate with a phone, which needs no account signed in."
+msgstr "Sprawdzanie akredytacji przy wejściu telefonem, na którym nie trzeba się logować."
+
 #: src/features/shop/pages/checkout-page.tsx
 #: src/server/routes.ts
 msgid "Checkout"
@@ -561,6 +581,10 @@ msgstr "Za każdym razem piszą do ciebie e-mail: co zrobiono, na jakiej zasadzi
 msgid "Editions"
 msgstr "Edycje"
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Editions with their venue on the map, listed in the portal once you publish them."
+msgstr "Edycje z miejscem na mapie, widoczne w portalu, gdy je opublikujesz."
+
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
@@ -686,6 +710,10 @@ msgstr "Imię"
 #~ msgid "For organizers"
 #~ msgstr "Dla organizatorów"
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "For your attendees"
+msgstr "Dla twoich uczestników"
+
 #: src/features/auth/pages/login-page.tsx
 msgid "Forgot your password?"
 msgstr "Nie pamiętasz hasła?"
@@ -728,6 +756,10 @@ msgstr "Jak OPOS postępuje z twoimi danymi osobowymi, opisuje <0>polityka prywa
 msgid "How OPOS handles your personal data."
 msgstr "Jak OPOS postępuje z twoimi danymi osobowymi."
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "How to join OPOS"
+msgstr "Jak dołączyć do OPOS"
+
 #: src/features/account/components/two-factor-card.tsx
 msgid "I have saved my codes"
 msgstr "Kody są zapisane"
@@ -763,6 +795,10 @@ msgstr "Jeśli logujesz się przez Google, Google potwierdza twój adres e-mail 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "If you turn on two-factor authentication: the secret of your authenticator app, kept by our sign-in service, and ten one-time recovery codes, of which we keep only their hashes: nobody can read a code back, you included."
 msgstr "Jeśli włączysz uwierzytelnianie dwuskładnikowe: sekret twojej aplikacji uwierzytelniającej, przechowywany przez nasz serwis logowania, oraz dziesięć jednorazowych kodów odzyskiwania, z których przechowujemy wyłącznie skróty: nikt nie odczyta kodu z powrotem, ty również."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "In the organizer panel"
+msgstr "W panelu organizatora"
 
 #. placeholder {0}: item.name
 #: src/features/shop/components/merch-step.tsx
@@ -950,6 +986,7 @@ msgid "One account for every convention"
 msgstr "Jedno konto na wszystkie konwenty"
 
 #: src/features/auth/pages/register-page.tsx
+#: src/features/landing/pages/organizers-page.tsx
 msgid "One account for every convention on OPOS."
 msgstr "Jedno konto na wszystkie konwenty w OPOS."
 
@@ -970,6 +1007,11 @@ msgstr "Otwórz link z wiadomości e-mail, aby potwierdzić adres lub ustawić n
 #: src/shared/lib/page-title.ts
 msgid "OPOS"
 msgstr "OPOS"
+
+#: src/features/landing/pages/organizers-page.tsx
+#: src/server/routes.ts
+msgid "OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
+msgstr "OPOS jest bezpłatny dla konwentów: twój zespół prowadzi edycje, program i sprzedaż akredytacji w jednym panelu, a uczestnicy znajdą je w portalu, także na telefonie."
 
 #: src/app/layout.tsx
 msgid "OPOS is free for conventions."
@@ -1089,6 +1131,10 @@ msgstr "Płatność jest wyjaśniana"
 #: src/features/shop/pages/shop-page.tsx
 msgid "Payment, documents and the seller"
 msgstr "Płatność, dokumenty i sprzedawca"
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Payments"
+msgstr "Płatności"
 
 #: src/features/shop/pages/shop-page.tsx
 msgid "Payments are handled by {provider}."
@@ -1246,6 +1292,8 @@ msgid "Reset your password"
 msgstr "Zresetuj hasło"
 
 #: src/app/layout.tsx
+#: src/features/landing/pages/organizers-page.tsx
+#: src/server/routes.ts
 msgid "Running a convention?"
 msgstr "Organizujesz konwent?"
 
@@ -1510,9 +1558,17 @@ msgstr "Płatność została anulowana."
 msgid "The payment was declined."
 msgstr "Płatność została odrzucona."
 
+#: src/features/landing/pages/organizers-page.tsx
+msgid "The people who run OPOS add your convention and its head organizer, who then invites the rest of the team. Write to <0>{CONTACT_EMAIL}</0> to have yours added."
+msgstr "Konwent i jego głównego organizatora dodają osoby prowadzące OPOS, a główny organizator zaprasza resztę zespołu. Napisz na <0>{CONTACT_EMAIL}</0>, żeby dodać swój."
+
 #: src/features/shop/components/merch-step.tsx
 msgid "The pictures are illustrative: the item may differ in details."
 msgstr "Zdjęcia są poglądowe: gadżet może się różnić w szczegółach."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "The programme, with its speakers named by their accounts."
+msgstr "Program z prelegentami wskazanymi po ich kontach."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "The QR code of your order will be sent to <0>{email}</0>."
@@ -1529,6 +1585,10 @@ msgstr "Kod QR wyślemy na adres twojego konta: <0>{accountEmail}</0>"
 #: src/features/landing/pages/terms-page.tsx
 msgid "The rules of using OPOS. By creating an account you accept them."
 msgstr "Zasady korzystania z OPOS. Zakładając konto, akceptujesz je."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "The sales report of each edition."
+msgstr "Raport sprzedaży każdej edycji."
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
@@ -1648,6 +1708,14 @@ msgstr "Posiadacz akredytacji"
 #: src/features/shop/components/holder-step.tsx
 msgid "Ticket holder’s name or nickname (optional)"
 msgstr "Imię i nazwisko albo pseudonim posiadacza akredytacji (opcjonalnie)"
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
+msgstr "Płatności za akredytacje trafiają prosto na własne konto konwentu w Przelewy24. OPOS nigdy nie przechowuje tych pieniędzy i nie pobiera prowizji."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
+msgstr "Sprzedaż akredytacji: rodzaje akredytacji z progami cenowymi, dodatki, gadżety, kody rabatowe i zamówienia ręczne na sprzedaż przy stanowisku albo na fakturę."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Tickets at hand"
@@ -1904,6 +1972,10 @@ msgstr "Wycofaj profil"
 #: src/features/landing/pages/terms-page.tsx
 msgid "Write to the people who run OPOS at {CONTACT_EMAIL}."
 msgstr "Do osób prowadzących OPOS napiszesz na adres {CONTACT_EMAIL}."
+
+#: src/features/landing/pages/organizers-page.tsx
+msgid "Write to us"
+msgstr "Napisz do nas"
 
 #: src/features/account/components/delete-account.tsx
 msgid "You are the last head organizer of a convention, and a convention must keep at least one. In the organizer panel, make another member of that convention’s team a head organizer, then delete your account."

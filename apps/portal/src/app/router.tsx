@@ -14,7 +14,7 @@ import {
   EditionProgramPage,
   ProgramItemPage,
 } from '../features/conventions'
-import { LandingPage, PrivacyPage, TermsPage } from '../features/landing'
+import { LandingPage, OrganizersPage, PrivacyPage, TermsPage } from '../features/landing'
 import { MyProfilePage, ProfilePage, ReportProfilePage } from '../features/profile'
 import { SchedulePage } from '../features/schedule'
 import { CheckoutPage, OrderLinkPage, ResultPage, ShopPage } from '../features/shop'
@@ -29,6 +29,7 @@ export const router = createBrowserRouter([
       { path: '/', element: <LandingPage /> },
       { path: '/privacy', element: <PrivacyPage /> },
       { path: '/terms', element: <TermsPage /> },
+      { path: '/for-organizers', element: <OrganizersPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/auth/confirm', element: <ConfirmPage /> },

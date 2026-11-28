@@ -130,16 +130,21 @@ describe('Layout', () => {
     expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
   })
 
-  it('tells a visitor in the footer what the platform gives a convention', () => {
-    view()
-
-    const footer = screen.getByRole('contentinfo')
-    expect(within(footer).getByRole('heading', { name: 'Running a convention?' })).toBeDefined()
-
-    cleanup()
-    useSession.setState({ status: 'ready', account })
-    view()
-    expect(screen.queryByRole('heading', { name: 'Running a convention?' })).toBeNull()
+  it('leads anyone from the footer to the page for organizers, and says nothing more of it there', () => {
+    for (const state of [
+      { status: 'ready' as const, account: null },
+      { status: 'ready' as const, account },
+    ]) {
+      useSession.setState(state)
+      view()
+      const footer = screen.getByRole('contentinfo')
+      expect(
+        within(footer).getByRole('link', { name: 'Running a convention?' }).getAttribute('href'),
+      ).toBe('/for-organizers')
+      expect(screen.queryByRole('heading', { name: 'Running a convention?' })).toBeNull()
+      expect(screen.queryByText(/organizer panel/)).toBeNull()
+      cleanup()
+    }
   })
 
   it('offers to finish signing in, not to sign in, to a session waiting for its code', () => {

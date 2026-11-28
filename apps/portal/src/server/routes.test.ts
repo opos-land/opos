@@ -135,6 +135,17 @@ describe('pageHead', () => {
     expect((await head('/terms')).parts).toEqual(['Terms'])
   })
 
+  it('names the page for organizers, which says of itself what OPOS gives a convention', async () => {
+    const { head } = setup()
+
+    const organizers = await head('/for-organizers')
+    expect(organizers.parts).toEqual(['Running a convention?'])
+    expect(organizers.description).toBe(
+      'OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
+    )
+    expect(organizers.noIndex).toBe(false)
+  })
+
   it.each([
     ['/login', 'Sign in'],
     ['/register', 'Create an account'],

@@ -1,5 +1,8 @@
 export const PRIVACY_PATH = '/privacy'
 
+/** What OPOS gives a convention, for whoever runs one, linked from the footer. */
+export const ORGANIZERS_PATH = '/for-organizers'
+
 /** The platform's terms, linked from registration and from where a profile is published. */
 export const TERMS_PATH = '/terms'
 

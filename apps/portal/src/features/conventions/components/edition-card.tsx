@@ -1,24 +1,51 @@
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
-import { type ListedEdition } from '@opos/contract'
+import { type ListedEdition, type ListedTicketSales, SHOP_CURRENCY } from '@opos/contract'
+import { formatMoney, isLocale } from '@opos/i18n'
 import { cn } from 'cn'
-import { Building2, CalendarDays, Heart, MapPin } from 'lucide-react'
+import { Building2, CalendarDays, Heart, MapPin, Ticket } from 'lucide-react'
 import { Link } from 'react-router'
+import { activeLocale } from '../../../shared/lib/i18n'
 import { buttonVariants } from '../../../shared/ui'
 import { useConventionTime } from '../hooks/use-convention-time'
-import { daysUntil, underWay } from '../model/edition-groups'
+import { underWay } from '../model/edition-groups'
 import { conventionBeside } from '../model/listed-edition'
 import { ConventionLogo } from './convention-logo'
 
-/** How far ahead a card still says in how many days its edition starts. */
-const SOON_DAYS = 30
+/**
+ * Where the ticket sales of a coming edition stand: from what price a ticket sells now, or that
+ * tickets are free where every one on sale costs nothing; else that sales have not started, that
+ * tickets are sold out or that sales are over.
+ */
+function TicketSales({ sales }: { sales: ListedTicketSales }) {
+  const { t, i18n } = useLingui()
+  const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
+  let text: string
+  if (sales.state === 'on-sale') {
+    const price = formatMoney(sales.fromMinor, SHOP_CURRENCY, locale)
+    text = sales.toMinor === 0 ? t`Free` : t`From ${price}`
+  } else if (sales.state === 'not-yet') text = t`Ticket sales have not started yet`
+  else if (sales.state === 'sold-out') text = t`Tickets sold out`
+  else text = t`Ticket sales are over`
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-[0.3125rem] pt-0.5 text-sm tabular-nums',
+        sales.state === 'on-sale' ? 'font-bold' : 'text-muted-foreground',
+      )}
+    >
+      <Ticket aria-hidden className="size-3.5 shrink-0" />
+      {text}
+    </span>
+  )
+}
 
 /**
  * An edition in the list of every convention's editions, an index card that leads to its page
  * as a whole: its dates in the convention's time zone on the tab, the convention's logo on a
  * strip where it has one, the edition's name, the convention's where the name does not hold it,
- * and the city. A coming edition names its weekdays, and how soon it starts when that is near;
- * one under way is drawn as chosen, says until when it lasts and leads straight to its programme.
- * A signed-in account sees how many items of the edition it liked.
+ * and the city. A coming edition says where its ticket sales stand; one under way is drawn as
+ * chosen and leads straight to its programme. A signed-in account sees how many items of the
+ * edition it liked.
  */
 export function EditionCard({
   edition,
@@ -31,21 +58,11 @@ export function EditionCard({
   past: boolean
   planned: number
 }) {
-  const { t } = useLingui()
   const { tenant, startsAt, endsAt } = edition
   const time = useConventionTime(tenant.timezone)
   const convention = conventionBeside(edition.name, tenant.name)
   const path = `/conventions/${tenant.slug}/${edition.slug}`
   const running = !past && underWay(edition, now)
-  const days = daysUntil(startsAt, tenant.timezone, now)
-  const lastDay = time.shortDate(endsAt)
-  const note = past
-    ? null
-    : running
-      ? t`under way until ${lastDay}`
-      : days >= 0 && days <= SOON_DAYS
-        ? `${time.weekdays(startsAt, endsAt)}, ${time.inDays(days)}`
-        : time.weekdays(startsAt, endsAt)
 
   return (
     <li className="relative flex h-full flex-col">
@@ -99,16 +116,7 @@ export function EditionCard({
               {edition.venueCity}
             </span>
           )}
-          {note && (
-            <span
-              className={cn(
-                'text-[0.8125rem]',
-                running ? 'text-mark font-bold' : 'text-muted-foreground',
-              )}
-            >
-              {note}
-            </span>
-          )}
+          {!past && edition.ticketSales && <TicketSales sales={edition.ticketSales} />}
           {planned > 0 && (
             <span className="text-mark inline-flex items-center gap-1.5 pt-0.5 text-[0.8125rem] font-bold">
               <Heart aria-hidden className="size-3.5 shrink-0 fill-current" />

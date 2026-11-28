@@ -718,9 +718,17 @@ msgstr "For your attendees"
 msgid "Forgot your password?"
 msgstr "Forgot your password?"
 
+#: src/features/conventions/components/edition-card.tsx
+msgid "Free"
+msgstr "Free"
+
 #: src/features/shop/pages/shop-page.tsx
 msgid "Frequently asked questions"
 msgstr "Frequently asked questions"
+
+#: src/features/conventions/components/edition-card.tsx
+msgid "From {price}"
+msgstr "From {price}"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Go to sign-in"
@@ -1713,6 +1721,14 @@ msgstr "Ticket holder’s name or nickname (optional)"
 msgid "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
 msgstr "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
 
+#: src/features/conventions/components/edition-card.tsx
+msgid "Ticket sales are over"
+msgstr "Ticket sales are over"
+
+#: src/features/conventions/components/edition-card.tsx
+msgid "Ticket sales have not started yet"
+msgstr "Ticket sales have not started yet"
+
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
 msgstr "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
@@ -1720,6 +1736,10 @@ msgstr "Ticket sales: ticket types with price tiers, add-ons, merchandise, disco
 #: src/features/landing/pages/landing-page.tsx
 msgid "Tickets at hand"
 msgstr "Tickets at hand"
+
+#: src/features/conventions/components/edition-card.tsx
+msgid "Tickets sold out"
+msgstr "Tickets sold out"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
@@ -1810,8 +1830,8 @@ msgid "Under way now"
 msgstr "Under way now"
 
 #: src/features/conventions/components/edition-card.tsx
-msgid "under way until {lastDay}"
-msgstr "under way until {lastDay}"
+#~ msgid "under way until {lastDay}"
+#~ msgstr "under way until {lastDay}"
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."

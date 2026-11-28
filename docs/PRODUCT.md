@@ -204,7 +204,9 @@ convention sends up to 20 an hour.
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
 the past ones. Publication alone decides it: no convention, org or admin lists or hides an edition
-apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). The
+apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). A
+coming edition says where its ticket sales stand: from what price a ticket sells now, free where
+every one on sale costs nothing, or that sales have not started, are sold out or are over. The
 page also puts the listed editions on a map, each one whose venue has a point, drawn from outlines
 the portal holds itself, so that the map asks no other origin for anything
 ([0107](adr/0107-draw-the-portals-map-from-outlines-it-holds.md)). A

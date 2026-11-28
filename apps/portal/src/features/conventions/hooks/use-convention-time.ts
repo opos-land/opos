@@ -26,12 +26,6 @@ export function useConventionTime(timeZone: string) {
     /** One day with the short month and no year. */
     shortDate: (iso: string) =>
       formatDateTime(new Date(iso), locale, timeZone, { day: 'numeric', month: 'short' }),
-    /** The short weekdays a span runs from and to, named once when they are the same. */
-    weekdays: (start: string, end: string) => {
-      const name = (iso: string) =>
-        formatDateTime(new Date(iso), locale, timeZone, { weekday: 'short' })
-      return name(start) === name(end) ? name(start) : `${name(start)}–${name(end)}`
-    },
     /** A day and its hours as a row of a short list names them: the weekday, the date, the hours. */
     shortWhen: (start: string, end: string) =>
       span(

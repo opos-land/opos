@@ -35,6 +35,7 @@ const row = (slug: string, values: object = {}) => ({
   endsAt: '2027-06-03T18:00:00.000Z',
   venueCity: 'Poznań',
   tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw', logo: null },
+  ticketSales: { state: 'on-sale', fromMinor: 12000, toMinor: 18000 },
   ...values,
 })
 
@@ -61,7 +62,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  // The list reads the clock to tell an edition under way and how soon one starts.
+  // The list reads the clock to tell an edition under way.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-05-19T10:00:00.000Z') })
   api.coming.mockReset().mockResolvedValue(page([row('2027')]))
   api.past.mockReset().mockResolvedValue(page([row('2025')]))
@@ -122,7 +123,7 @@ describe('EditionDirectory', () => {
     ).toBeDefined()
   })
 
-  it("shows a card's dates in the time zone of its convention, with its weekdays and its city", async () => {
+  it("shows a card's dates in the time zone of its convention, and its city", async () => {
     api.coming.mockResolvedValue(
       page([
         row('late', {
@@ -143,30 +144,52 @@ describe('EditionDirectory', () => {
     const item = await card('Edition late')
     // The dates are what the card is filed under: they stand on its tab.
     expect(within(item).getByText('May 31 – Jun 2').className).toContain('index-tab')
-    expect(within(item).getByText('Mon–Wed, in 12 days')).toBeDefined()
     expect(within(item).getByText('Poznań')).toBeDefined()
     expect(screen.getByRole('region', { name: 'May 2027' })).toBeDefined()
   })
 
-  it('says how soon an edition starts only when that is near, and nothing of the kind of a past one', async () => {
+  it('says from what price its tickets sell, or that they are free, and no day of the week', async () => {
     api.coming.mockResolvedValue(
       page([
-        row('far', {
-          startsAt: '2027-09-10T08:00:00.000Z',
-          endsAt: '2027-09-12T18:00:00.000Z',
-        }),
+        row('paid'),
+        row('free', { ticketSales: { state: 'on-sale', fromMinor: 0, toMinor: 0 } }),
+        row('some free', { ticketSales: { state: 'on-sale', fromMinor: 0, toMinor: 5000 } }),
       ]),
     )
     view('coming')
-    expect(within(await card('Edition far')).getByText('Fri–Sun')).toBeDefined()
 
-    cleanup()
-    view('past')
-    const past = await card('Edition 2025')
-    expect(within(past).queryByText(/Tue|in \d+ days|ago/)).toBeNull()
+    const paid = await card('Edition paid')
+    expect(within(paid).getByText(/^From PLN\s?120\.00$/)).toBeDefined()
+    expect(within(paid).queryByText(/Tue|Thu|in \d+ days/)).toBeNull()
+    expect(within(await card('Edition free')).getByText('Free')).toBeDefined()
+    // One ticket type free and another not: what the cheapest costs, as for any other.
+    expect(within(await card('Edition some free')).getByText(/^From PLN\s?0\.00$/)).toBeDefined()
   })
 
-  it('names an edition under way first, until when it lasts, and leads straight to its programme', async () => {
+  it('says when ticket sales have not started, are sold out or are over, and nothing of them for a past edition', async () => {
+    api.coming.mockResolvedValue(
+      page([
+        row('not yet', { ticketSales: { state: 'not-yet' } }),
+        row('sold out', { ticketSales: { state: 'sold-out' } }),
+        row('over', { ticketSales: { state: 'closed' } }),
+      ]),
+    )
+    view('coming')
+
+    expect(
+      within(await card('Edition not yet')).getByText('Ticket sales have not started yet'),
+    ).toBeDefined()
+    expect(within(await card('Edition sold out')).getByText('Tickets sold out')).toBeDefined()
+    expect(within(await card('Edition over')).getByText('Ticket sales are over')).toBeDefined()
+
+    cleanup()
+    api.past.mockResolvedValue(page([row('2025', { ticketSales: null })]))
+    view('past')
+    const past = await card('Edition 2025')
+    expect(within(past).queryByText(/From|Free|Ticket sales|Sold out/)).toBeNull()
+  })
+
+  it('names an edition under way first and leads straight to its programme', async () => {
     api.coming.mockResolvedValue(
       page([
         row('later'),
@@ -180,7 +203,6 @@ describe('EditionDirectory', () => {
 
     const now = await screen.findByRole('region', { name: 'Under way now' })
     const item = within(now).getByRole('link', { name: 'Edition running' }).closest('li')!
-    expect(within(item).getByText('under way until May 20')).toBeDefined()
     // An edition under way is drawn as chosen, its tab in the second color.
     expect(item.querySelector('.index-tab')!.className).toContain('bg-highlight')
     expect((await card('Edition later')).querySelector('.index-tab')!.className).not.toContain(

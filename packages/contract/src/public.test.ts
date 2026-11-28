@@ -6,6 +6,7 @@ import {
   editionListQuerySchema,
   editionListSchema,
   listedEditionSchema,
+  listedTicketSalesSchema,
   MAX_EDITION_LIST_PAGE,
   publicEditionSchema,
   publicProgramItemSchema,
@@ -94,6 +95,7 @@ describe('the public schemas', () => {
       'slug',
       'startsAt',
       'tenant',
+      'ticketSales',
       'venueCity',
       'venueLatitude',
       'venueLongitude',
@@ -104,6 +106,19 @@ describe('the public schemas', () => {
       'slug',
       'timezone',
     ])
+  })
+})
+
+describe('where the ticket sales of a listed edition stand', () => {
+  it('name a price only while tickets are on sale, and that a past edition has none', () => {
+    const parse = (value: unknown) => listedTicketSalesSchema.safeParse(value).success
+
+    expect(parse({ state: 'on-sale', fromMinor: 0, toMinor: 12000 })).toBe(true)
+    expect(parse({ state: 'on-sale' })).toBe(false)
+    expect(parse({ state: 'on-sale', fromMinor: -1, toMinor: 0 })).toBe(false)
+    for (const state of ['not-yet', 'sold-out', 'closed']) expect(parse({ state })).toBe(true)
+    expect(parse({ state: 'later' })).toBe(false)
+    expect(listedEditionSchema.shape.ticketSales.safeParse(null).success).toBe(true)
   })
 })
 

@@ -8,8 +8,11 @@ import { deleteCreatedAccounts, session } from './auth'
 import {
   addEdition,
   addLogo,
+  addOrder,
+  addTicketType,
   closeTenantDb,
   deleteCreatedTenants,
+  openShop,
   restore,
   setPublished,
   suspend,
@@ -34,6 +37,7 @@ interface Row {
   venueLatitude: number | null
   venueLongitude: number | null
   tenant: { slug: string; name: string; timezone: string; logo: object | null }
+  ticketSales: object | null
 }
 
 let app: NestExpressApplication
@@ -124,8 +128,46 @@ describe('the list of editions', () => {
         timezone: 'Europe/Warsaw',
         logo,
       },
+      // An edition whose shop was never opened sells nothing yet.
+      ticketSales: { state: 'not-yet' },
     })
     expect(Object.keys(row!).sort()).toEqual(Object.keys(listedEditionSchema.shape).sort())
+  })
+
+  // docs/specs/0003-catalog.md, T2: a ticket type's price at a moment is its tier's.
+  it('says of a coming edition from what price its tickets sell, or where their sales stand, and nothing of a past one', async () => {
+    const t = await tenantWithHead()
+    const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
+    const selling = await published(t, coming)
+    await openShop(t.id, selling.id)
+    await addTicketType(t.id, selling.id, { amountMinor: 12000 })
+    await addTicketType(t.id, selling.id, { amountMinor: 6000 })
+    await addTicketType(t.id, selling.id, { amountMinor: 1000, hidden: true })
+    const free = await published(t, coming)
+    await openShop(t.id, free.id)
+    await addTicketType(t.id, free.id, { amountMinor: 0 })
+    const unopened = await published(t, coming)
+    await addTicketType(t.id, unopened.id, { amountMinor: 12000 })
+    const soldOut = await published(t, coming)
+    await openShop(t.id, soldOut.id)
+    const last = await addTicketType(t.id, soldOut.id, { amountMinor: 12000, capacity: 1 })
+    await addOrder(t.id, soldOut.id, { ticketTypeId: last, holds: true })
+    const over = await published(t, coming)
+    await openShop(t.id, over.id)
+    await addTicketType(t.id, over.id, { amountMinor: 12000, saleEndsAt: fromNow(-DAY) })
+    const past = await published(t, { startsAt: fromNow(-3 * DAY), endsAt: fromNow(-2 * DAY) })
+    await openShop(t.id, past.id)
+    await addTicketType(t.id, past.id, { amountMinor: 12000 })
+
+    const rows = of(t, await all('coming'))
+    const sales = (id: string) => rows.find((row) => row.id === id)?.ticketSales
+
+    expect(sales(selling.id)).toEqual({ state: 'on-sale', fromMinor: 6000, toMinor: 12000 })
+    expect(sales(free.id)).toEqual({ state: 'on-sale', fromMinor: 0, toMinor: 0 })
+    expect(sales(unopened.id)).toEqual({ state: 'not-yet' })
+    expect(sales(soldOut.id)).toEqual({ state: 'sold-out' })
+    expect(sales(over.id)).toEqual({ state: 'closed' })
+    expect(of(t, await all('past')).map((row) => row.ticketSales)).toEqual([null])
   })
 
   it('answers a convention with no logo and an edition with no city and no point as having none', async () => {

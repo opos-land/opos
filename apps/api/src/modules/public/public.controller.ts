@@ -3,7 +3,7 @@ import { contract, editionListPlace } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
-import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
+import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { isUuid } from '../../common/uuid'
 import { LogoRepository } from '../branding/logo.repository'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
@@ -11,6 +11,7 @@ import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { FilesService } from '../files/files.service'
 import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND } from '../files/kinds'
 import { DocumentsRepository } from '../shop/documents.repository'
+import { EditionTicketSales } from './edition-ticket-sales'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
 
@@ -28,6 +29,7 @@ export class PublicController {
     private readonly documents: DocumentsRepository,
     private readonly merchandise: MerchandiseRepository,
     private readonly addOns: AddOnsRepository,
+    private readonly sales: EditionTicketSales,
   ) {}
 
   private tenant(slug: string) {
@@ -50,21 +52,38 @@ export class PublicController {
   }
 
   /**
-   * The list of editions on the portal's home page, read across conventions. A full page names
-   * the place of its last row, by the moment its part is ordered by, for the next one to continue
-   * from.
+   * The list of editions on the portal's home page, read across conventions. A coming edition
+   * says where its ticket sales stand, read in its tenant's transaction, one edition after
+   * another; an edition whose convention was suspended meanwhile leaves the page. A full page
+   * names the place of its last row, by the moment its part is ordered by, for the next one to
+   * continue from.
    */
   @Implement(contract.public.editionList)
   editionList() {
     return implement(contract.public.editionList).handler(async ({ input }) => {
       const { period, limit } = input.query
       const after = input.query.after ? editionListPlace.read(input.query.after) : null
-      const editions = await this.global.listedEditions({
+      const listed = await this.global.listedEditions({
         period,
         limit,
         after: after ?? undefined,
       })
-      const last = editions.length < limit ? undefined : editions.at(-1)
+      const editions = []
+      for (const { tenantId, ...edition } of listed) {
+        if (period === 'past') {
+          editions.push({ ...edition, ticketSales: null })
+          continue
+        }
+        const ticketSales = await this.context
+          .withTenant(tenantId, () => this.sales.of(edition.id))
+          .catch((error: unknown) => {
+            if (error instanceof ApiError && error.code === 'tenant.suspended') return undefined
+            throw error
+          })
+        if (ticketSales) editions.push({ ...edition, ticketSales })
+      }
+      // The place the next page continues from is the last row read, listed or not.
+      const last = listed.length < limit ? undefined : listed.at(-1)
       return {
         editions,
         next: last

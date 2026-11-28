@@ -385,7 +385,7 @@ describe('EditionPage', () => {
       documents.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Rules of the edition', '/files/convention-a/v-rules'],
-      ['Guardian’s consent form', 'https://convention.test/consent.pdf'],
+      ['Guardian consent form', 'https://convention.test/consent.pdf'],
     ])
 
     const others = within(section('Other editions'))

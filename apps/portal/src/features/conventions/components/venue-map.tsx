@@ -30,6 +30,7 @@ export function VenueMap({
 
   const words = useMemo<MapWords>(
     () => ({
+      map: t`Map of the venue`,
       zoomIn: t`Zoom in`,
       zoomOut: t`Zoom out`,
       close: t`Close`,

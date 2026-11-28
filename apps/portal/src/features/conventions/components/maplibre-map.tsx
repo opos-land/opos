@@ -38,6 +38,8 @@ export interface MapPinView {
 
 /** The words of the map's own controls, which the page gives in its language. */
 export interface MapWords {
+  /** The map's own name, which a screen reader says of it. */
+  map: string
   zoomIn: string
   zoomOut: string
   close: string
@@ -186,6 +188,7 @@ export default function MaplibreMap({
             fadeDuration: still ? 0 : 300,
             attributionControl: { compact: true },
             locale: {
+              'Map.Title': words.map,
               'NavigationControl.ZoomIn': words.zoomIn,
               'NavigationControl.ZoomOut': words.zoomOut,
               'Popup.Close': words.close,

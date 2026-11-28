@@ -54,7 +54,7 @@ export function EditionContacts({
             {consentForm && (
               <li>
                 <a href={consentForm} className={rowLink} target="_blank" rel="noreferrer">
-                  <Trans>Guardian’s consent form</Trans>
+                  <Trans>Guardian consent form</Trans>
                 </a>
               </li>
             )}

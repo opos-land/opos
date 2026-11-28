@@ -97,11 +97,12 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
 
   const words = useMemo<MapWords>(
     () => ({
+      map: t`Map of the editions`,
       zoomIn: t`Zoom in`,
       zoomOut: t`Zoom out`,
       close: t`Close`,
       credits: t`Who made the map`,
-      unsupported: t`This browser cannot draw the map. Every convention on it is also in the list.`,
+      unsupported: t`This browser cannot draw the map. Every edition on it is also in the list.`,
     }),
     [t],
   )
@@ -123,7 +124,7 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
       note:
         pin.editions.length === 1
           ? dates(pin.editions[0]!)
-          : plural(count, { one: '# convention', other: '# conventions' }),
+          : plural(count, { one: '# edition', other: '# editions' }),
       popup: (
         <ul className="flex flex-col gap-2.5">
           {pin.editions.map((edition) => (
@@ -150,7 +151,7 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
             <Trans>Conventions on the map</Trans>
           </h2>
           <p className="text-plate-foreground/85 hidden text-[1.0625rem] lg:block">
-            <Trans>Choose a convention to show it on the map.</Trans>
+            <Trans>Choose an edition to show it on the map.</Trans>
           </p>
         </div>
         <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(18.75rem,23.75rem)_minmax(0,1fr)]">

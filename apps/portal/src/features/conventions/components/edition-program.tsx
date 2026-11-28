@@ -89,9 +89,7 @@ export function EditionProgram({
             {days.map((day) => (
               <li key={day.day}>
                 <Link to={`${editionPath}/program?day=${day.day}`} className="group flex flex-col">
-                  <span className="index-tab">
-                    {time.shortDay(day.day).weekday}, {time.shortDate(day.startsAt)}
-                  </span>
+                  <span className="index-tab">{time.shortWeekdayDate(day.startsAt)}</span>
                   <span className="index-card group-hover:bg-secondary flex flex-wrap justify-between gap-x-3 px-4 py-3.5 transition-colors">
                     <span className="font-bold">{time.hours(day.startsAt, day.endsAt)}</span>
                     <span className="text-muted-foreground">

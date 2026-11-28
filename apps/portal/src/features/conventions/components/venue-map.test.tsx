@@ -16,9 +16,10 @@ vi.mock('./maplibre-map', () => ({
     pins: { key: string; lat: number; lng: number; title: string; note: string; popup: ReactNode }[]
     close?: boolean
     locale: string
-    words: { unsupported: string }
+    words: { map: string; unsupported: string }
   }) => (
     <div
+      data-title={words.map}
       data-testid="map"
       data-close={close}
       data-locale={locale}
@@ -54,6 +55,8 @@ describe('VenueMap', () => {
     const map = await screen.findByTestId('map')
     expect(map.getAttribute('data-close')).toBe('true')
     expect(map.getAttribute('data-locale')).toBe('en')
+    // The map names itself to a screen reader in the page's language.
+    expect(map.getAttribute('data-title')).toBe('Map of the venue')
     const pins = screen.getAllByTestId('pin')
     expect(pins).toHaveLength(1)
     expect(pins[0]!.getAttribute('data-at')).toBe('50.05,19.95')

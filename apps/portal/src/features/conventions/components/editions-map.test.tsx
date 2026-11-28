@@ -25,12 +25,19 @@ vi.mock('./maplibre-map', () => ({
     pins,
     chosen,
     locale,
+    words,
   }: {
     pins: { key: string; title: string; name: string | null; note: string; popup: ReactNode }[]
     chosen: string | null
     locale: string
+    words: { map: string; unsupported: string }
   }) => (
-    <div data-testid="map" data-locale={locale}>
+    <div
+      data-testid="map"
+      data-locale={locale}
+      data-title={words.map}
+      data-unsupported={words.unsupported}
+    >
       {pins.map((pin) => (
         <div key={pin.key} data-testid="pin" data-chosen={pin.key === chosen}>
           <span>{[pin.title, pin.name, pin.note].filter(Boolean).join(', ')}</span>
@@ -91,6 +98,11 @@ describe('EditionsOnMap', () => {
     expect(screen.getByRole('region', { name: 'Conventions on the map' })).toBeDefined()
     // The names on the map are in the page's language.
     expect(map.getAttribute('data-locale')).toBe('en')
+    // The map names itself to a screen reader in the page's language, and counts editions.
+    expect(map.getAttribute('data-title')).toBe('Map of the editions')
+    expect(map.getAttribute('data-unsupported')).toBe(
+      'This browser cannot draw the map. Every edition on it is also in the list.',
+    )
   })
 
   it('shows no map while no edition of the part has a point', async () => {
@@ -119,7 +131,7 @@ describe('EditionsOnMap', () => {
 
     const pins = within(await screen.findByTestId('map')).getAllByTestId('pin')
     expect(pins).toHaveLength(2)
-    expect(within(pins[0]!).getByText('Poznań, 2 conventions')).toBeDefined()
+    expect(within(pins[0]!).getByText('Poznań, 2 editions')).toBeDefined()
     expect(
       within(pins[0]!)
         .getAllByRole('link')

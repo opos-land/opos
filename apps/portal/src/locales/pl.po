@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
-#. placeholder {0}: pin.editions.length
-#: src/features/conventions/components/editions-map.tsx
-#~ msgid "{0, plural, one {# convention} other {# conventions}}"
-#~ msgstr ""
-
 #. placeholder {0}: day.count
 #: src/features/conventions/components/edition-program.tsx
 msgid "{0, plural, one {# item} other {# items}}"
@@ -26,11 +21,6 @@ msgstr "{0, plural, one {Zostało # miejsce.} few {Zostały # miejsca.} many {Zo
 #: src/features/conventions/components/edition-program.tsx
 msgid "{0, plural, one {# programme item.} other {# programme items.}}"
 msgstr "{0, plural, one {# punkt programu.} few {# punkty programu.} many {# punktów programu.} other {# punktu programu.}}"
-
-#. placeholder {0}: pins.length
-#: src/features/conventions/components/editions-map.tsx
-#~ msgid "{0, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
-#~ msgstr ""
 
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
@@ -49,8 +39,8 @@ msgid "{adultFromAge} and over"
 msgstr "od {adultFromAge} lat"
 
 #: src/features/conventions/components/editions-map.tsx
-msgid "{count, plural, one {# convention} other {# conventions}}"
-msgstr "{count, plural, one {# konwent} few {# konwenty} many {# konwentów} other {# konwentu}}"
+msgid "{count, plural, one {# edition} other {# editions}}"
+msgstr "{count, plural, one {# edycja} few {# edycje} many {# edycji} other {# edycji}}"
 
 #: src/features/conventions/components/program-list.tsx
 #: src/features/conventions/pages/program-item-page.tsx
@@ -116,10 +106,6 @@ msgstr "<0>{label}:</0> <1>{providers}</1>"
 #: src/features/shop/components/holder-step.tsx
 msgid "A child enters only with a guardian present."
 msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
-
-#: src/app/layout.tsx
-#~ msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
-#~ msgstr "Konwent prowadzi swój zespół, edycje, program i sprzedaż akredytacji w panelu organizatora. Płatności za akredytacje trafiają prosto na własne konto konwentu u operatora płatności: OPOS nigdy nie przechowuje tych pieniędzy."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
@@ -216,10 +202,6 @@ msgstr "Dodatki"
 #: src/features/shop/components/holder-step.tsx
 msgid "Adult"
 msgstr "Dorosły"
-
-#: src/features/shop/components/holder-step.tsx
-#~ msgid "Adult ({adultFromAge} and over)"
-#~ msgstr "Dorosły (od {adultFromAge} lat)"
 
 #: src/features/account/components/name-form.tsx
 msgid "After the first and the last name"
@@ -348,10 +330,6 @@ msgstr "Wróć do profilu"
 msgid "Back to the shop"
 msgstr "Wróć do sklepu"
 
-#: src/features/conventions/components/editions-map.tsx
-#~ msgid "Baltic Sea"
-#~ msgstr "Morze Bałtyckie"
-
 #: src/features/shop/pages/shop-page.tsx
 msgid "bank transfer"
 msgstr "przelew bankowy"
@@ -437,10 +415,6 @@ msgstr "Składanie zamówienia"
 msgid "Child"
 msgstr "Dziecko"
 
-#: src/features/shop/components/holder-step.tsx
-#~ msgid "Child (under {teenFromAge})"
-#~ msgstr "Dziecko (poniżej {teenFromAge, plural, one {# roku} other {# lat}})"
-
 #: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/components/merch-step.tsx
 #: src/features/shop/pages/shop-page.tsx
@@ -453,10 +427,6 @@ msgstr "Wybierz"
 msgid "Choose {0}"
 msgstr "Wybierz: {0}"
 
-#: src/features/conventions/components/editions-map.tsx
-msgid "Choose a convention to show it on the map."
-msgstr "Wybierz konwent, żeby pokazać go na mapie."
-
 #: src/features/profile/components/avatar-form.tsx
 msgid "Choose a JPEG, PNG or WebP image."
 msgstr "Wybierz obraz JPEG, PNG lub WebP."
@@ -464,6 +434,10 @@ msgstr "Wybierz obraz JPEG, PNG lub WebP."
 #: src/features/shop/components/merch-step.tsx
 msgid "Choose a variant first."
 msgstr "Najpierw wybierz wariant."
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Choose an edition to show it on the map."
+msgstr "Wybierz edycję, aby pokazać ją na mapie."
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Choose an image of up to {MAX_AVATAR_MB} MB."
@@ -796,15 +770,7 @@ msgstr "Imię"
 
 #: src/features/conventions/components/edition-program.tsx
 msgid "First on the programme"
-msgstr "Na początek programu"
-
-#: src/features/landing/pages/landing-page.tsx
-#~ msgid "For attendees"
-#~ msgstr "Dla uczestników"
-
-#: src/features/landing/pages/landing-page.tsx
-#~ msgid "For organizers"
-#~ msgstr "Dla organizatorów"
+msgstr "Na początku programu"
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"
@@ -849,17 +815,13 @@ msgstr "Przejdź na stronę główną"
 msgid "Go to the shop"
 msgstr "Przejdź do sklepu"
 
-#: src/features/landing/pages/landing-page.tsx
-#~ msgid "Go to your account"
-#~ msgstr "Przejdź do swojego konta"
-
 #: src/features/account/components/delete-account.tsx
 msgid "Google signed you in to a different account, {email}, so nothing was deleted. To delete the account you started from, sign in to it and confirm again."
 msgstr "Google zalogowało cię na inne konto, {email}, więc nic nie zostało usunięte. Aby usunąć konto, na którym zaczęto usuwanie, zaloguj się na nie i potwierdź ponownie."
 
 #: src/features/conventions/components/edition-contacts.tsx
-msgid "Guardian’s consent form"
-msgstr "Wzór zgody opiekuna"
+msgid "Guardian consent form"
+msgstr "Formularz zgody opiekuna"
 
 #: src/features/conventions/components/edition-placeholders.tsx
 msgid "Guest"
@@ -892,7 +854,7 @@ msgstr "Jak OPOS postępuje z twoimi danymi osobowymi."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "How to get here by public transport, by car and by bike will stand here."
-msgstr "Tu pojawi się, jak dojechać komunikacją miejską, samochodem i rowerem."
+msgstr "Tu pojawi się opis dojazdu komunikacją miejską, samochodem i rowerem."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "How to join OPOS"
@@ -946,11 +908,6 @@ msgstr "W zamówieniu"
 #: src/features/shop/components/merch-step.tsx
 msgid "In your order: {0}"
 msgstr "W twoim zamówieniu: {0}"
-
-#. placeholder {0}: type.perks.join(', ')
-#: src/features/shop/components/edition-tickets.tsx
-#~ msgid "Includes: {0}"
-#~ msgstr ""
 
 #: src/features/shop/components/edition-tickets.tsx
 msgid "Includes: {perks}"
@@ -1032,6 +989,14 @@ msgstr "Linki"
 #: src/shared/ui/messages.tsx
 msgid "Loading…"
 msgstr "Wczytywanie…"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Map of the editions"
+msgstr "Mapa edycji"
+
+#: src/features/conventions/components/venue-map.tsx
+msgid "Map of the venue"
+msgstr "Mapa miejsca"
 
 #: src/features/consent/model/tracker.ts
 msgid "Marketing"
@@ -1166,10 +1131,6 @@ msgid "One account for every convention on OPOS."
 msgstr "Jedno konto na wszystkie konwenty w OPOS."
 
 #: src/features/landing/pages/landing-page.tsx
-#~ msgid "One account for every convention: sign up for an edition, like programme items to build your personal schedule, review the ones you attended and find your tickets in one place. It works in a phone browser, with no app to install."
-#~ msgstr "Jedno konto na wszystkie konwenty: zapisz się na edycję, polub punkty programu, aby ułożyć swój własny plan, wystaw opinię tym, które już za tobą, i miej swoje akredytacje w jednym miejscu. Wszystko działa w przeglądarce telefonu, bez instalowania aplikacji."
-
-#: src/features/landing/pages/landing-page.tsx
 msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
 msgstr "Otwórz program konwentu i polub punkty, na które chcesz pójść. Najbliższe pokażą się tutaj."
 
@@ -1195,10 +1156,6 @@ msgstr "OPOS jest bezpłatny dla konwentów: twój zespół prowadzi edycje, pro
 #: src/app/layout.tsx
 msgid "OPOS is free for conventions."
 msgstr "OPOS jest bezpłatny dla konwentów."
-
-#: src/server/routes.ts
-#~ msgid "OPOS is the platform conventions use for their programme, tickets and attendee sign-ups. It is free for conventions."
-#~ msgstr "OPOS to platforma, na której konwenty prowadzą swój program, akredytacje i zapisy uczestników. Dla konwentów jest bezpłatna."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "OPOS uses no tracking or advertising cookies. Your sign-in session is kept in cookies that your browser sends to OPOS alone, which no script of the page can read. Signing out removes them."
@@ -1251,10 +1208,6 @@ msgstr "Numer zamówienia: <0>{number}</0>"
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
 msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem."
-
-#: src/features/conventions/components/edition-contacts.tsx
-#~ msgid "Organizer"
-#~ msgstr "Organizator"
 
 #: src/features/conventions/components/edition-contacts.tsx
 #: src/features/conventions/pages/convention-page.tsx
@@ -1433,11 +1386,6 @@ msgstr "Odrzuć wszystkie"
 #: src/features/shop/components/holder-step.tsx
 msgid "Regular price"
 msgstr "Cena podstawowa"
-
-#. placeholder {0}: money(type.priceMinor!)
-#: src/features/shop/components/holder-step.tsx
-#~ msgid "Regular price: {0}"
-#~ msgstr "Cena podstawowa: {0}"
 
 #: src/features/shop/components/merch-step.tsx
 msgid "Remove"
@@ -1689,18 +1637,9 @@ msgstr "Podsumowanie"
 msgid "Supporter price"
 msgstr "Cena wspierająca"
 
-#. placeholder {0}: money(price)
-#: src/features/shop/components/holder-step.tsx
-#~ msgid "Supporter price: {0}"
-#~ msgstr "Cena wspierająca: {0}"
-
 #: src/features/shop/components/holder-step.tsx
 msgid "Teen"
 msgstr "Nastolatek"
-
-#: src/features/shop/components/holder-step.tsx
-#~ msgid "Teen ({teenFromAge} to {teenUntil})"
-#~ msgstr "Nastolatek (od {teenFromAge} do {teenUntil} lat)"
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
@@ -1752,14 +1691,6 @@ msgstr "Język interfejsu został zapisany."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "The map on the home page"
-#~ msgstr "Mapa na stronie głównej"
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-#~ msgstr "Mapa na stronie głównej powstaje z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal"
@@ -1820,7 +1751,7 @@ msgstr "Płatność została odrzucona."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "The people who run OPOS add your convention and its head organizer, who then invites the rest of the team. Write to <0>{CONTACT_EMAIL}</0> to have yours added."
-msgstr "Konwent i jego głównego organizatora dodają osoby prowadzące OPOS, a główny organizator zaprasza resztę zespołu. Napisz na <0>{CONTACT_EMAIL}</0>, żeby dodać swój."
+msgstr "Twój konwent i jego głównego organizatora dodają osoby prowadzące OPOS, a główny organizator zaprasza resztę zespołu. Napisz na <0>{CONTACT_EMAIL}</0>, a dodamy twój konwent."
 
 #: src/features/shop/components/merch-step.tsx
 msgid "The pictures are illustrative: the item may differ in details."
@@ -1915,8 +1846,8 @@ msgid "This action cannot be undone."
 msgstr "Tej operacji nie można cofnąć."
 
 #: src/features/conventions/components/editions-map.tsx
-msgid "This browser cannot draw the map. Every convention on it is also in the list."
-msgstr "Ta przeglądarka nie potrafi narysować mapy. Każdy konwent z mapy jest też na liście."
+msgid "This browser cannot draw the map. Every edition on it is also in the list."
+msgstr "Ta przeglądarka nie potrafi narysować mapy. Każda edycja z mapy jest też na liście."
 
 #: src/features/conventions/components/venue-map.tsx
 msgid "This browser cannot draw the map. The address is beside it."
@@ -2106,10 +2037,6 @@ msgstr "Na podstawie RODO masz prawo dostępu do swoich danych, ich sprostowania
 #: src/features/conventions/components/edition-directory.tsx
 msgid "Under way now"
 msgstr "Trwa teraz"
-
-#: src/features/conventions/components/edition-card.tsx
-#~ msgid "under way until {lastDay}"
-#~ msgstr "trwa do {lastDay}"
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."
@@ -2476,10 +2403,6 @@ msgstr "Twoje prawa"
 #: src/features/landing/pages/landing-page.tsx
 msgid "Your schedule is still empty"
 msgstr "Twój plan jest jeszcze pusty"
-
-#: src/features/shop/components/merch-step.tsx
-#~ msgid "Your ticket already includes:"
-#~ msgstr "Twoja akredytacja obejmuje już:"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your unused recovery codes: until you turn off two-factor authentication."

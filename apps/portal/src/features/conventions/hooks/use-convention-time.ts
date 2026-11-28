@@ -23,6 +23,13 @@ export function useConventionTime(timeZone: string) {
     /** The days with the short month and no year, as a card under its month names them. */
     shortDates: (start: string, end: string) =>
       span({ day: 'numeric', month: 'short' }, start, end),
+    /** One day with its short weekday and the short month, no year, as a tab names a day. */
+    shortWeekdayDate: (iso: string) =>
+      formatDateTime(new Date(iso), locale, timeZone, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }),
     /** One day with the short month and no year. */
     shortDate: (iso: string) =>
       formatDateTime(new Date(iso), locale, timeZone, { day: 'numeric', month: 'short' }),

@@ -10,6 +10,8 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // The home page shows one part of the list at a time, under the tabs of its plate.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
+/** The venue in full on an edition's page; its plate names the place in short as well. */
+const venue = (page: Page) => page.locator('address')
 const openPart = (page: Page, tab: 'Coming' | 'Past') =>
   page.getByRole('navigation', { name: 'Editions' }).getByRole('link', { name: tab }).click()
 
@@ -66,9 +68,9 @@ test(
     await found.getByRole('link', { name: next.name }).click()
     await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}`))
     await expect(page.getByRole('heading', { name: next.name, level: 1 })).toBeVisible()
-    await expect(page.getByText('Congress Hall')).toBeVisible()
-    await expect(page.getByText('1 Main St')).toBeVisible()
-    await expect(page.getByText('Poznań')).toBeVisible()
+    await expect(venue(page).getByText('Congress Hall')).toBeVisible()
+    await expect(venue(page).getByText('1 Main St')).toBeVisible()
+    await expect(venue(page).getByText('Poznań')).toBeVisible()
     await expect(page.getByRole('link', { name: tenant.name })).toHaveAttribute(
       'href',
       `/conventions/${tenant.slug}`,
@@ -136,8 +138,8 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
     .toBeGreaterThan(0)
 
   await found.getByRole('link', { name: edition.name }).click()
-  await expect(page.getByText('Old Brewery Hall')).toBeVisible()
-  await expect(page.getByText('Gniezno')).toBeVisible()
+  await expect(venue(page).getByText('Old Brewery Hall')).toBeVisible()
+  await expect(venue(page).getByText('Gniezno')).toBeVisible()
   const large = page.locator('img')
   await expect(large).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/large$/)
   await expect
@@ -223,6 +225,6 @@ test(
     await others.getByRole('link', { name: 'Last year' }).click()
     await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${lastYear.slug}`))
     await expect(page.getByRole('heading', { name: 'Last year', level: 1 })).toBeVisible()
-    await expect(page.getByText('Gniezno')).toBeVisible()
+    await expect(venue(page).getByText('Gniezno')).toBeVisible()
   },
 )

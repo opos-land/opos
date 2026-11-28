@@ -5,8 +5,10 @@ import { offeredTicketType } from '../checkout/offer'
  * Where the ticket sales of an edition stand at `at`, as the list of editions says: a closed shop
  * has not started selling; an open one is on sale from the lowest price a ticket costs now to the
  * highest, else has not started while a ticket type is still to come, else is sold out where one
- * ran out, else is over. Each ticket type stands as the shop's offer would put it, a hidden one
- * nowhere, and also one the shop shows only inside its sale window.
+ * ran out, else is over. It reads the ticket types as the shop's offer shows them, a hidden one
+ * nowhere and one outside its window only where the org shows it there. Only while the offer
+ * shows none does it read those the shop holds back until their window, to tell sales that have
+ * not started from sales that are over.
  */
 export function ticketSales(
   open: boolean,
@@ -15,11 +17,17 @@ export function ticketSales(
   at: Date,
 ): ListedTicketSales {
   if (!open) return { state: 'not-yet' }
-  const offered = types.flatMap(
-    (type) =>
-      offeredTicketType({ ...type, shownOutsideSaleWindow: true }, at, held.get(type.id) ?? 0) ??
-      [],
-  )
+  const offer = (shownOutsideSaleWindow: boolean) =>
+    types.flatMap(
+      (type) =>
+        offeredTicketType(
+          shownOutsideSaleWindow ? { ...type, shownOutsideSaleWindow } : type,
+          at,
+          held.get(type.id) ?? 0,
+        ) ?? [],
+    )
+  const shown = offer(false)
+  const offered = shown.length > 0 ? shown : offer(true)
   const prices = offered.flatMap((type) =>
     type.state === 'on-sale' && type.priceMinor !== null ? [type.priceMinor] : [],
   )

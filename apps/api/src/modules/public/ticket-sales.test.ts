@@ -100,7 +100,25 @@ describe('where the ticket sales of a listed edition stand', () => {
     expect(
       ticketSales(true, [ticketType('a', { ...later, shownOutsideSaleWindow: true })], none, NOW),
     ).toEqual({ state: 'not-yet' })
-    // One sold out does not hide that another is still to come.
+    // One sold out does not hide that another the shop shows is still to come.
+    expect(
+      ticketSales(
+        true,
+        [
+          priced('b', 3000, { capacity: 1 }),
+          ticketType('a', { ...later, shownOutsideSaleWindow: true }),
+        ],
+        new Map([['b', 1]]),
+        NOW,
+      ),
+    ).toEqual({ state: 'not-yet' })
+  })
+
+  // The list says what the shop's offer shows: a ticket type the shop hides until its window is
+  // not told while another one stands in the offer.
+  it('say nothing of a ticket type to come that the shop hides, while it shows another', () => {
+    const later = { saleStartsAt: '2027-03-01T00:00:00.000Z' }
+
     expect(
       ticketSales(
         true,
@@ -108,7 +126,18 @@ describe('where the ticket sales of a listed edition stand', () => {
         new Map([['b', 1]]),
         NOW,
       ),
-    ).toEqual({ state: 'not-yet' })
+    ).toEqual({ state: 'sold-out' })
+    expect(
+      ticketSales(
+        true,
+        [
+          ticketType('b', { saleEndsAt: '2027-01-15T00:00:00.000Z', shownOutsideSaleWindow: true }),
+          ticketType('a', later),
+        ],
+        none,
+        NOW,
+      ),
+    ).toEqual({ state: 'closed' })
   })
 
   it('have not started in an open shop with no ticket type, or with hidden ones alone', () => {

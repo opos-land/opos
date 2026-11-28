@@ -11,7 +11,8 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
 /** The venue in full on an edition's page; its folder names the place in short as well. */
-const venue = (page: Page) => page.locator('address')
+/** The venue as the edition's page says in short what it is about. */
+const venue = (page: Page) => page.locator('#about address')
 const openPart = (page: Page, tab: 'Coming' | 'Past') =>
   page.getByRole('navigation', { name: 'Editions' }).getByRole('link', { name: tab }).click()
 

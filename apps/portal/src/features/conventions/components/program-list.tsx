@@ -11,7 +11,8 @@ import { SpeakerNames } from './speaker-names'
 /**
  * The items of one day of a programme, each an index card: its hours in the convention's zone
  * on the tab, then its title leading to its page, its speakers, its likes and the like itself.
- * A card the account likes takes the second color, tab and all.
+ * A card the account likes takes the second color, tab and all. A list of items of several days
+ * names the day on the tab too.
  */
 export function ProgramList({
   items,
@@ -20,6 +21,7 @@ export function ProgramList({
   tenantSlug,
   editionId,
   ended,
+  dated = false,
 }: {
   items: PublicProgramItem[]
   timeZone: string
@@ -27,6 +29,7 @@ export function ProgramList({
   tenantSlug: string
   editionId: string
   ended: boolean
+  dated?: boolean
 }) {
   const time = useConventionTime(timeZone)
   const liking = useLikes(tenantSlug)
@@ -56,7 +59,9 @@ export function ProgramList({
                   mine && 'bg-highlight text-highlight-foreground dark:border-highlight',
                 )}
               >
-                {time.hours(item.startsAt, item.endsAt)}
+                {dated
+                  ? time.shortWhen(item.startsAt, item.endsAt)
+                  : time.hours(item.startsAt, item.endsAt)}
               </span>
               <div
                 className={cn(

@@ -9,3 +9,8 @@ export function useShopOpen(tenantSlug: string, editionSlug: string) {
   const offer = useQuery(offerOptions(tenantSlug, editionSlug))
   return offer.data?.open === true
 }
+
+/** The offer of an edition's shop, once it answers; nothing while it cannot be read. */
+export function useOffer(tenantSlug: string, editionSlug: string) {
+  return useQuery(offerOptions(tenantSlug, editionSlug)).data
+}

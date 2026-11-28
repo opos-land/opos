@@ -211,8 +211,10 @@ page also puts the listed editions on a map, each one whose venue has a point, d
 OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
 ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
-logo and the edition's dates and venue, and leads to its programme and, while it is open, to its
-shop. A convention with no logo shows none.
+logo, the edition's dates and venue with the venue on a map, its most liked programme items and
+its days, its tickets while its shop is open, its documents and the convention's other editions,
+and leads to its programme and, while it is open, to its shop. A convention with no logo shows
+none.
 
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the
 page it leads to is named before anyone opens it: a convention, an edition, its programme, a
@@ -518,7 +520,7 @@ other tool the portal does not strictly need, allowed or refused per category in
 and withdrawn as easily from the footer; with no tracker, no banner shows. The panel, which shows
 attendees' data, and the admin application run none
 ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The tiles of the
-home page's map come from OpenFreeMap with no consent asked: it sets no cookie and keeps no IP
+portal's maps come from OpenFreeMap with no consent asked: it sets no cookie and keeps no IP
 address in its access logs, and the privacy policy names it
 ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). **The privacy policy
 and the platform's terms ship with the MVP**, after a legal review, in every

@@ -7,15 +7,45 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
 
-const api = vi.hoisted(() => ({ convention: vi.fn(), edition: vi.fn(), shopOpen: true }))
+const api = vi.hoisted(() => ({
+  convention: vi.fn(),
+  edition: vi.fn(),
+  editions: vi.fn(),
+  items: vi.fn(),
+  shopOpen: true,
+  offer: undefined as object | undefined,
+}))
 
 vi.mock('../api/conventions', () => ({
   conventionOptions: () => ({ queryKey: ['convention'], queryFn: api.convention }),
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
+  editionsOptions: () => ({ queryKey: ['editions'], queryFn: api.editions }),
+  programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
+  likeOptions: () => ({ mutationFn: vi.fn() }),
+  unlikeOptions: () => ({ mutationFn: vi.fn() }),
+  publicKey: () => ['public'],
 }))
-
-// Whether the shop is open is the shop's to say, with tests of its own.
-vi.mock('../../shop', () => ({ useShopOpen: () => api.shopOpen }))
+// A visitor, signed out: the programme offers the way to sign in and asks for no schedule.
+vi.mock('../../../shared/lib/session', () => ({
+  useSession: (select: (state: { status: string; account: null }) => unknown) =>
+    select({ status: 'ready', account: null }),
+}))
+vi.mock('../../schedule', () => ({
+  scheduleOptions: () => ({ queryKey: ['schedule'], queryFn: vi.fn() }),
+}))
+// The shop's offer is the shop's to read, and its tickets its to show, with tests of their own.
+vi.mock('../../shop', () => ({
+  useShopOpen: () => api.shopOpen,
+  useOffer: () => api.offer,
+  EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
+  documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
+}))
+// MapLibre draws with WebGL on a real screen: here the map is where it stands.
+vi.mock('../components/venue-map', () => ({
+  VenueMap: ({ lat, lng }: { lat: number; lng: number }) => (
+    <div data-testid="venue-map" data-at={`${lat},${lng}`} />
+  ),
+}))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
 
@@ -31,6 +61,34 @@ const edition = (values: object = {}) => ({
   venueName: 'Congress Hall',
   venueAddress: '1 Main St',
   venueCity: 'Poznań',
+  venueLatitude: 52.4064,
+  venueLongitude: 16.9252,
+  ...values,
+})
+
+const item = (id: string, startsAt: string, likeCount = 0) => ({
+  id,
+  title: `Item ${id}`,
+  description: null,
+  startsAt,
+  endsAt: new Date(new Date(startsAt).getTime() + 3_600_000).toISOString(),
+  speakers: [],
+  likeCount,
+})
+
+const offer = (values: object = {}) => ({
+  open: true,
+  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  guardianConsentFormUrl: 'https://convention.test/consent.pdf',
+  merchPreorderDeadline: null,
+  faqUrl: 'https://convention.test/faq',
+  seller: {
+    name: 'Seller Ltd',
+    address: '2 Side St, Poznań',
+    registrationNumber: 'KRS 1',
+    contactEmail: 'shop@seller.test',
+  },
+  documents: [{ kind: 'edition-rules', title: 'Rules of the edition', versionId: 'v-rules' }],
   ...values,
 })
 
@@ -49,6 +107,12 @@ const view = () =>
     </QueryClientProvider>,
   )
 
+const opened = () => screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
+
+/** A block of the page, found by its heading. */
+const section = (name: string) =>
+  screen.getByRole('heading', { name, level: 2 }).closest('section')!
+
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
@@ -61,7 +125,26 @@ beforeEach(() => {
     logo,
   })
   api.edition.mockReset().mockResolvedValue(edition())
+  api.editions.mockReset().mockResolvedValue([
+    edition(),
+    edition({
+      id: 'e-2026',
+      slug: '2026',
+      name: 'Convention A 2026',
+      startsAt: '2026-06-02T08:00:00.000Z',
+      endsAt: '2026-06-04T18:00:00.000Z',
+    }),
+  ])
+  api.items
+    .mockReset()
+    .mockResolvedValue([
+      item('opening', '2027-06-01T08:00:00.000Z', 2),
+      item('maps', '2027-06-01T10:00:00.000Z', 9),
+      item('quiet', '2027-06-02T09:00:00.000Z'),
+      item('props', '2027-06-02T12:00:00.000Z', 5),
+    ])
   api.shopOpen = true
+  api.offer = offer()
 })
 
 afterEach(() => {
@@ -73,35 +156,17 @@ describe('EditionPage', () => {
   it('names the edition, and the convention with a link to its page', async () => {
     view()
 
-    expect(
-      await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 }),
-    ).toBeDefined()
+    expect(await opened()).toBeDefined()
     expect(document.title).toBe('Convention A 2027 · OPOS')
     expect(screen.getByRole('link', { name: 'Convention A' }).getAttribute('href')).toBe(
       '/conventions/convention-a',
     )
   })
 
-  it("shows the convention's logo large, with its place kept before it loads", async () => {
-    view()
-
-    await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
-    const image = document.querySelector('img')!
-    expect(image.getAttribute('src')).toMatch(
-      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/large$/,
-    )
-    expect(image.getAttribute('width')).toBe('160')
-    expect(image.getAttribute('height')).toBe('80')
-    // The convention's name stands beside it: the picture adds nothing to read.
-    expect(image.getAttribute('alt')).toBe('')
-  })
-
   it('opens on the dates and the place in short', async () => {
     view()
 
-    const plate = (
-      await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
-    ).closest('header')!
+    const plate = (await opened()).closest('header')!
     // Both stand in the folder, which opens the page: no tab stands over it.
     const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
     expect(plate.firstElementChild).toBe(folder)
@@ -109,7 +174,52 @@ describe('EditionPage', () => {
     expect(within(folder).getByText('Congress Hall, Poznań')).toBeDefined()
   })
 
-  it("says when the edition takes place, in the convention's time zone, and where", async () => {
+  it("keeps the key dates on a card in the folder, with their hours in the convention's zone", async () => {
+    api.offer = offer({ merchPreorderDeadline: '2027-05-20T21:59:00.000Z' })
+    view()
+
+    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
+    const dates = within(folder).getByRole('heading', { name: 'Key dates' }).closest('section')!
+    expect(
+      [...dates.querySelectorAll('dt')].map((term) => [
+        term.textContent,
+        term.nextElementSibling!.textContent,
+      ]),
+    ).toEqual([
+      ['May 20', 'Merchandise pre-orders end at 11:59 PM'],
+      ['Jun 1', 'Starts at 10:00 AM'],
+      ['Jun 3', 'Ends at 8:00 PM'],
+    ])
+  })
+
+  it('leads under the folder to each part of the page', async () => {
+    view()
+
+    await screen.findByRole('heading', { name: 'Programme', level: 2 })
+    const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
+    expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '#about',
+      '#guests',
+      '#programme',
+      '#tickets',
+      '#get-involved',
+      '#getting-there',
+      '#questions',
+    ])
+    for (const id of [
+      'about',
+      'guests',
+      'programme',
+      'tickets',
+      'get-involved',
+      'getting-there',
+      'questions',
+    ]) {
+      expect(document.getElementById(id), id).not.toBeNull()
+    }
+  })
+
+  it("says when the edition takes place, in the convention's time zone, where, and who brings a guardian’s consent", async () => {
     view()
 
     const when = (await screen.findByText('When')).nextElementSibling!
@@ -120,6 +230,9 @@ describe('EditionPage', () => {
       '1 Main St',
       'Poznań',
     ])
+    expect(screen.getByText('Age').nextElementSibling!.textContent).toBe(
+      'Teens from 13 to 17 bring a guardian’s written consent.',
+    )
   })
 
   it('shows the parts of the venue it has, and nothing of a place when it has none', async () => {
@@ -129,12 +242,62 @@ describe('EditionPage', () => {
     expect(where.textContent).toBe('Poznań')
     unmount()
 
-    api.edition.mockResolvedValue(edition({ venueName: null, venueAddress: null, venueCity: null }))
+    api.edition.mockResolvedValue(
+      edition({
+        venueName: null,
+        venueAddress: null,
+        venueCity: null,
+        venueLatitude: null,
+        venueLongitude: null,
+      }),
+    )
     view()
-    const heading = await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
+    const heading = await opened()
     expect(screen.queryByText('Where')).toBeNull()
+    expect(document.getElementById('getting-there')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Getting there' })).toBeNull()
     // The folder names the dates alone.
     expect(heading.closest('header')!.textContent).not.toContain('·')
+  })
+
+  it('shows the most liked items of the programme with their days, each day, and the way to the whole', async () => {
+    view()
+
+    await opened()
+    const programme = within(section('Programme'))
+    expect(
+      await programme.findByText('4 programme items. Like one and it goes into your schedule.'),
+    ).toBeDefined()
+    const liked = programme.getByRole('heading', { name: 'Most added to schedules', level: 3 })
+    expect(
+      within(liked.closest('div')!)
+        .getAllByRole('link', { name: /^Item / })
+        .map((link) => link.textContent),
+    ).toEqual(['Item maps', 'Item props', 'Item opening'])
+    expect(programme.getByText(/^Tue, Jun 1, 12:00\s–\s0?1:00\sPM$/)).toBeDefined()
+    const days = within(
+      programme.getByRole('heading', { name: 'Day by day', level: 3 }).closest('div')!,
+    )
+    expect(days.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/conventions/convention-a/2027/program?day=2027-06-01',
+      '/conventions/convention-a/2027/program?day=2027-06-02',
+    ])
+    expect(days.getAllByRole('link')[0]!.textContent).toMatch(
+      /^Tue, Jun 1\s*10:00\sAM\s–\s1:00\sPM\s*2 items$/,
+    )
+    expect(
+      programme.getByRole('link', { name: 'See the whole programme' }).getAttribute('href'),
+    ).toBe('/conventions/convention-a/2027/program')
+  })
+
+  it('says so of a programme that is not out yet', async () => {
+    api.items.mockResolvedValue([])
+    view()
+
+    await opened()
+    const programme = within(section('Programme'))
+    expect(await programme.findByText('The programme is not out yet.')).toBeDefined()
+    expect(programme.queryByRole('link')).toBeNull()
   })
 
   it("links the edition's programme, on a page of its own", async () => {
@@ -144,17 +307,109 @@ describe('EditionPage', () => {
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/program')
   })
 
-  it("links the edition's shop while it is open, and not one its organizers have not opened", async () => {
+  it('leads to the shop and offers the tickets while it is open, and neither of a shop its organizers have not opened', async () => {
     view()
 
-    const link = await screen.findByRole('link', { name: 'Go to the shop' })
+    const link = await screen.findByRole('link', { name: 'Buy a ticket' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/shop')
+    expect(screen.getByRole('region', { name: 'Tickets of the shop' }).id).toBe('tickets')
 
     cleanup()
     api.shopOpen = false
     view()
     await screen.findByRole('link', { name: 'See the programme' })
-    expect(screen.queryByRole('link', { name: 'Go to the shop' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Tickets' })).toBeNull()
+  })
+
+  it('shows the venue on a map with its address, and leads to it on OpenStreetMap', async () => {
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    expect(travel.getByTestId('venue-map').getAttribute('data-at')).toBe('52.4064,16.9252')
+    expect(travel.getByText('1 Main St')).toBeDefined()
+    expect(travel.getByRole('link', { name: 'Open in OpenStreetMap' }).getAttribute('href')).toBe(
+      'https://www.openstreetmap.org/?mlat=52.4064&mlon=16.9252#map=17/52.4064/16.9252',
+    )
+  })
+
+  it('names the address with no map for a venue with no point', async () => {
+    api.edition.mockResolvedValue(edition({ venueLatitude: null, venueLongitude: null }))
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    expect(travel.queryByTestId('venue-map')).toBeNull()
+    expect(travel.getByText('1 Main St')).toBeDefined()
+    expect(travel.queryByRole('link', { name: 'Open in OpenStreetMap' })).toBeNull()
+  })
+
+  it('names the organizer with its logo and the seller, the documents and the other editions', async () => {
+    view()
+
+    await opened()
+    const organizer = within(section('Organizer'))
+    const image = organizer.getByRole('presentation')
+    expect(image.getAttribute('src')).toMatch(
+      /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/large$/,
+    )
+    expect([image.getAttribute('width'), image.getAttribute('height')]).toEqual(['160', '80'])
+    expect(organizer.getByText('Seller Ltd')).toBeDefined()
+    expect(organizer.getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
+      'mailto:shop@seller.test',
+    )
+
+    const documents = within(section('Documents'))
+    expect(
+      documents.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Rules of the edition', '/files/convention-a/v-rules'],
+      ['Guardian’s consent form', 'https://convention.test/consent.pdf'],
+    ])
+
+    const others = within(section('Other editions'))
+    const other = others.getByRole('link', { name: /Convention A 2026/ })
+    expect(other.getAttribute('href')).toBe('/conventions/convention-a/2026')
+    expect(other.textContent).toMatch(/Jun 2\s–\s4, 2026/)
+    expect(others.queryByRole('link', { name: /Convention A 2027/ })).toBeNull()
+  })
+
+  it('names the convention as the organizer, with no documents or other editions to show', async () => {
+    api.offer = undefined
+    api.editions.mockResolvedValue([edition()])
+    view()
+
+    await opened()
+    expect(within(section('Organizer')).getByText('Convention A')).toBeDefined()
+    expect(screen.queryByRole('heading', { name: 'Documents', level: 2 })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Other editions', level: 2 })).toBeNull()
+    expect(screen.queryByText('Age')).toBeNull()
+  })
+
+  it("answers the visitor's questions with the organizers' page of them", async () => {
+    view()
+
+    await opened()
+    expect(
+      within(section('Before you come'))
+        .getByRole('link', { name: 'Frequently asked questions' })
+        .getAttribute('href'),
+    ).toBe('https://convention.test/faq')
+  })
+
+  // The parts the API holds nothing for yet stand as placeholders, marked as such, until it does.
+  it('holds a place for what the API cannot say yet, marked as a placeholder', async () => {
+    view()
+
+    await opened()
+    for (const name of ['Guests', 'Get involved', 'Partners of the edition']) {
+      expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
+    }
+    for (const name of ['About the edition', 'Getting there', 'Before you come']) {
+      expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
+    }
+    expect(section('Programme').querySelector('[data-placeholder]')).toBeNull()
   })
 
   it('shows no picture for a convention with no logo', async () => {
@@ -166,7 +421,7 @@ describe('EditionPage', () => {
     })
     view()
 
-    await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
+    await opened()
     expect(document.querySelector('img')).toBeNull()
   })
 

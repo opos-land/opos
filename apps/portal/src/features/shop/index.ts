@@ -1,5 +1,7 @@
+export { EditionTickets } from './components/edition-tickets'
 export { MyOrders } from './components/my-orders'
-export { useShopOpen } from './hooks/use-shop-open'
+export { useOffer, useShopOpen } from './hooks/use-shop-open'
+export { documentVersionUrl } from './model/files'
 export { forgetDraftsAtSignOut } from './model/checkout'
 export { CheckoutPage } from './pages/checkout-page'
 export { OrderLinkPage } from './pages/order-link-page'

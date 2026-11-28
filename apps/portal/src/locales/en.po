@@ -12,10 +12,20 @@ msgstr ""
 #~ msgid "{0, plural, one {# convention} other {# conventions}}"
 #~ msgstr "{0, plural, one {# convention} other {# conventions}}"
 
+#. placeholder {0}: day.count
+#: src/features/conventions/components/edition-program.tsx
+msgid "{0, plural, one {# item} other {# items}}"
+msgstr "{0, plural, one {# item} other {# items}}"
+
 #. placeholder {0}: addOn.placesLeft
 #: src/features/shop/components/add-ons-step.tsx
 msgid "{0, plural, one {# place left.} other {# places left.}}"
 msgstr "{0, plural, one {# place left.} other {# places left.}}"
+
+#. placeholder {0}: items.length
+#: src/features/conventions/components/edition-program.tsx
+msgid "{0, plural, one {# programme item.} other {# programme items.}}"
+msgstr "{0, plural, one {# programme item.} other {# programme items.}}"
 
 #. placeholder {0}: pins.length
 #: src/features/conventions/components/editions-map.tsx
@@ -167,6 +177,18 @@ msgstr "A team in which each organizer gets only the access they need: the whole
 msgid "A teen brings the guardian’s consent on paper to the convention."
 msgstr "A teen brings the guardian’s consent on paper to the convention."
 
+#: src/features/shop/components/edition-tickets.tsx
+msgid "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
+msgstr "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "About"
+msgstr "About"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "About the edition"
+msgstr "About the edition"
+
 #: src/features/profile/components/profile-form.tsx
 msgid "About you"
 msgstr "About you"
@@ -202,6 +224,10 @@ msgstr "Adult"
 #: src/features/account/components/name-form.tsx
 msgid "After the first and the last name"
 msgstr "After the first and the last name"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Age"
+msgstr "Age"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Age band"
@@ -330,9 +356,17 @@ msgstr "Back to the shop"
 msgid "bank transfer"
 msgstr "bank transfer"
 
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Before you come"
+msgstr "Before you come"
+
 #: src/features/account/components/name-form.tsx
 msgid "Between the first and the last name"
 msgstr "Between the first and the last name"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Buy a ticket"
+msgstr "Buy a ticket"
 
 #: src/features/shop/components/my-orders.tsx
 msgid "Buy more"
@@ -354,6 +388,14 @@ msgstr "By creating an account you accept the <0>terms</0> and confirm that you 
 #: src/features/shop/components/holder-step.tsx
 msgid "By the ticket holder’s age on the first day of the edition."
 msgstr "By the ticket holder’s age on the first day of the edition."
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Call for entries"
+msgstr "Call for entries"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Calls for programme items, booths and volunteers will stand here, each with its deadline."
+msgstr "Calls for programme items, booths and volunteers will stand here, each with its deadline."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
@@ -399,12 +441,14 @@ msgstr "Child"
 #~ msgid "Child (under {teenFromAge})"
 #~ msgstr "Child (under {teenFromAge})"
 
+#: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/components/merch-step.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose"
 msgstr "Choose"
 
 #. placeholder {0}: type.name
+#: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose {0}"
 msgstr "Choose {0}"
@@ -442,6 +486,7 @@ msgid "City or region"
 msgstr "City or region"
 
 #: src/features/conventions/components/editions-map.tsx
+#: src/features/conventions/components/venue-map.tsx
 #: src/shared/ui/dialog.tsx
 #: src/shared/ui/toast.tsx
 msgid "Close"
@@ -541,9 +586,17 @@ msgstr "Dark theme"
 msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 msgstr "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 
+#: src/features/conventions/components/edition-program.tsx
+msgid "Day by day"
+msgstr "Day by day"
+
 #: src/features/conventions/components/program-day-tabs.tsx
 msgid "Days of the edition"
 msgstr "Days of the edition"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Deadline"
+msgstr "Deadline"
 
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
@@ -589,6 +642,7 @@ msgstr "Discount code {code}"
 msgid "Dismiss"
 msgstr "Dismiss"
 
+#: src/features/conventions/components/edition-contacts.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Documents"
 msgstr "Documents"
@@ -627,6 +681,10 @@ msgstr "Emails do not match."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Emails leave the platform for the mail provider only over an encrypted connection."
 msgstr "Emails leave the platform for the mail provider only over an encrypted connection."
+
+#: src/features/conventions/components/edition-key-dates.tsx
+msgid "Ends at {end}"
+msgstr "Ends at {end}"
 
 #: src/shared/ui/picture-gallery.tsx
 msgid "Enlarge the picture of {name}"
@@ -695,6 +753,7 @@ msgstr "Enter up to {max} characters."
 msgid "Enter your password."
 msgstr "Enter your password."
 
+#: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Every price is a gross amount."
 msgstr "Every price is a gross amount."
@@ -735,6 +794,10 @@ msgstr "Finish signing in to like this item"
 msgid "First name"
 msgstr "First name"
 
+#: src/features/conventions/components/edition-program.tsx
+msgid "First on the programme"
+msgstr "First on the programme"
+
 #: src/features/landing/pages/landing-page.tsx
 #~ msgid "For attendees"
 #~ msgstr "For attendees"
@@ -755,6 +818,7 @@ msgstr "Forgot your password?"
 msgid "Free"
 msgstr "Free"
 
+#: src/features/conventions/pages/edition-page.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Frequently asked questions"
 msgstr "Frequently asked questions"
@@ -762,6 +826,15 @@ msgstr "Frequently asked questions"
 #: src/features/conventions/components/edition-card.tsx
 msgid "From {price}"
 msgstr "From {price}"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Get involved"
+msgstr "Get involved"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Getting there"
+msgstr "Getting there"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Go to sign-in"
@@ -772,7 +845,6 @@ msgid "Go to the home page"
 msgstr "Go to the home page"
 
 #: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
 #: src/features/shop/pages/result-page.tsx
 msgid "Go to the shop"
 msgstr "Go to the shop"
@@ -785,6 +857,27 @@ msgstr "Go to the shop"
 msgid "Google signed you in to a different account, {email}, so nothing was deleted. To delete the account you started from, sign in to it and confirm again."
 msgstr "Google signed you in to a different account, {email}, so nothing was deleted. To delete the account you started from, sign in to it and confirm again."
 
+#: src/features/conventions/components/edition-contacts.tsx
+msgid "Guardian’s consent form"
+msgstr "Guardian’s consent form"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Guest"
+msgstr "Guest"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Guest’s name"
+msgstr "Guest’s name"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Guest’s photo"
+msgstr "Guest’s photo"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Guests"
+msgstr "Guests"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "How long we keep it"
 msgstr "How long we keep it"
@@ -796,6 +889,10 @@ msgstr "How OPOS handles your personal data is in the <0>privacy policy</0>."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "How OPOS handles your personal data."
 msgstr "How OPOS handles your personal data."
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "How to get here by public transport, by car and by bike will stand here."
+msgstr "How to get here by public transport, by car and by bike will stand here."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "How to join OPOS"
@@ -850,6 +947,15 @@ msgstr "In your order"
 msgid "In your order: {0}"
 msgstr "In your order: {0}"
 
+#. placeholder {0}: type.perks.join(', ')
+#: src/features/shop/components/edition-tickets.tsx
+#~ msgid "Includes: {0}"
+#~ msgstr "Includes: {0}"
+
+#: src/features/shop/components/edition-tickets.tsx
+msgid "Includes: {perks}"
+msgstr "Includes: {perks}"
+
 #: src/features/profile/components/profile-form.tsx
 #: src/features/profile/pages/profile-page.tsx
 msgid "Interests"
@@ -884,6 +990,10 @@ msgstr "Keep the merchandise"
 msgid "Keep the merchandise you chose?"
 msgstr "Keep the merchandise you chose?"
 
+#: src/features/conventions/components/edition-key-dates.tsx
+msgid "Key dates"
+msgstr "Key dates"
+
 #: src/features/account/pages/account-page.tsx
 #: src/features/language/components/language-switcher.tsx
 msgid "Language"
@@ -902,6 +1012,10 @@ msgstr "Light"
 #: src/features/conventions/components/like-heart.tsx
 msgid "Like"
 msgstr "Like"
+
+#: src/features/conventions/components/edition-program.tsx
+msgid "Like one and it goes into your schedule."
+msgstr "Like one and it goes into your schedule."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Like programme items and they line up into a schedule with their hours."
@@ -944,9 +1058,17 @@ msgstr "Merchandise cannot be ordered without a ticket now. <0>Choose a ticket t
 msgid "Merchandise is picked up at the convention. It is not shipped."
 msgstr "Merchandise is picked up at the convention. It is not shipped."
 
+#: src/features/conventions/components/edition-key-dates.tsx
+msgid "Merchandise pre-orders end at {deadline}"
+msgstr "Merchandise pre-orders end at {deadline}"
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "More for the order {firstNumber}"
 msgstr "More for the order {firstNumber}"
+
+#: src/features/conventions/components/edition-program.tsx
+msgid "Most added to schedules"
+msgstr "Most added to schedules"
 
 #: src/app/layout.tsx
 #: src/features/schedule/pages/schedule-page.tsx
@@ -1006,7 +1128,7 @@ msgstr "None of them runs until you allow it. You can change your choice at any 
 msgid "Not paid yet"
 msgstr "Not paid yet"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Not yet on sale"
 
@@ -1025,6 +1147,10 @@ msgstr "Notifications"
 #: src/features/schedule/components/next-in-schedule.tsx
 msgid "now, until {until}"
 msgstr "now, until {until}"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "On this page"
+msgstr "On this page"
 
 #: src/features/profile/components/publication.tsx
 msgid "Once published, anyone reads it, with no sign-in: your name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
@@ -1046,6 +1172,10 @@ msgstr "One account for every convention on OPOS."
 #: src/features/landing/pages/landing-page.tsx
 msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
 msgstr "Open a convention’s programme and like the items you want to go to. The next ones will show here."
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Open in OpenStreetMap"
+msgstr "Open in OpenStreetMap"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Open the link from your email to confirm your address or reset your password."
@@ -1101,6 +1231,7 @@ msgstr "Order {number}"
 msgid "Order and pay"
 msgstr "Order and pay"
 
+#: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Order merchandise"
 msgstr "Order merchandise"
@@ -1121,6 +1252,11 @@ msgstr "Order number: <0>{number}</0>"
 msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
 msgstr "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
 
+#: src/features/conventions/components/edition-contacts.tsx
+msgid "Organizer"
+msgstr "Organizer"
+
+#: src/features/conventions/components/edition-contacts.tsx
 #: src/features/conventions/pages/convention-page.tsx
 msgid "Other editions"
 msgstr "Other editions"
@@ -1138,6 +1274,14 @@ msgstr "Paid"
 msgctxt "the status of an order"
 msgid "Paid"
 msgstr "Paid"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Partner’s logo"
+msgstr "Partner’s logo"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Partners of the edition"
+msgstr "Partners of the edition"
 
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
@@ -1233,6 +1377,8 @@ msgstr "Privacy policy"
 msgid "Privacy settings"
 msgstr "Privacy settings"
 
+#: src/features/conventions/components/edition-program.tsx
+#: src/features/conventions/pages/edition-page.tsx
 #: src/features/conventions/pages/edition-program-page.tsx
 #: src/server/routes.ts
 msgid "Programme"
@@ -1262,6 +1408,10 @@ msgstr "Quantity"
 #: src/features/shop/components/merch-step.tsx
 msgid "Quantity of {0}"
 msgstr "Quantity of {0}"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Questions"
+msgstr "Questions"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Questions from the convention"
@@ -1362,11 +1512,12 @@ msgstr "Reset your password"
 msgid "Running a convention?"
 msgstr "Running a convention?"
 
+#: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Sales are closed for now."
 msgstr "Sales are closed for now."
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/ticket-state.tsx
 msgid "Sales closed"
 msgstr "Sales closed"
 
@@ -1408,6 +1559,10 @@ msgstr "Secret: <0>{secret}</0>"
 #: src/features/conventions/pages/edition-page.tsx
 msgid "See the programme"
 msgstr "See the programme"
+
+#: src/features/conventions/components/edition-program.tsx
+msgid "See the whole programme"
+msgstr "See the whole programme"
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "See the whole schedule"
@@ -1502,7 +1657,7 @@ msgid "Size chart: {0}"
 msgstr "Size chart: {0}"
 
 #: src/features/shop/components/merch-step.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/ticket-state.tsx
 msgid "Sold out"
 msgstr "Sold out"
 
@@ -1513,6 +1668,10 @@ msgstr "Something you chose is no longer available. Go back to its step and chan
 #: src/features/shop/pages/result-page.tsx
 msgid "Start a new order"
 msgstr "Start a new order"
+
+#: src/features/conventions/components/edition-key-dates.tsx
+msgid "Starts at {start}"
+msgstr "Starts at {start}"
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "Status"
@@ -1542,6 +1701,10 @@ msgstr "Teen"
 #: src/features/shop/components/holder-step.tsx
 #~ msgid "Teen ({teenFromAge} to {teenUntil})"
 #~ msgstr "Teen ({teenFromAge} to {teenUntil})"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
+msgstr "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Tell the administrators of OPOS that this profile should not be here. They read every report."
@@ -1573,6 +1736,10 @@ msgstr "The code was wrong."
 msgid "The document has changed. Read it and accept this again."
 msgstr "The document has changed. Read it and accept this again."
 
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "The guests of the edition will stand here, each with the programme items they lead."
+msgstr "The guests of the edition will stand here, each with the programme items they lead."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The hash of a recovery code you have used: as a record, until you delete the account."
 msgstr "The hash of a recovery code you have used: as a record, until you delete the account."
@@ -1587,12 +1754,20 @@ msgid "The interface theme is saved."
 msgstr "The interface theme is saved."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "The map on the home page"
-msgstr "The map on the home page"
+#~ msgid "The map on the home page"
+#~ msgstr "The map on the home page"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-msgstr "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+#~ msgid "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+#~ msgstr "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "The maps of the portal"
+msgstr "The maps of the portal"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "The maps of the portal, on the home page and on an edition’s page, are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+msgstr "The maps of the portal, on the home page and on an edition’s page, are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
 
 #: src/features/landing/pages/landing-page.tsx
 #: src/features/schedule/components/next-in-schedule.tsx
@@ -1606,6 +1781,14 @@ msgstr "The number of likes of a programme item is public. Who liked it is never
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "The order expired"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
+msgstr "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "The organizers’ description of the edition will stand here."
+msgstr "The organizers’ description of the edition will stand here."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."
@@ -1642,6 +1825,10 @@ msgstr "The people who run OPOS add your convention and its head organizer, who 
 #: src/features/shop/components/merch-step.tsx
 msgid "The pictures are illustrative: the item may differ in details."
 msgstr "The pictures are illustrative: the item may differ in details."
+
+#: src/features/conventions/components/edition-program.tsx
+msgid "The programme is not out yet."
+msgstr "The programme is not out yet."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "The programme, with its speakers named by their accounts."
@@ -1731,6 +1918,10 @@ msgstr "This action cannot be undone."
 msgid "This browser cannot draw the map. Every convention on it is also in the list."
 msgstr "This browser cannot draw the map. Every convention on it is also in the list."
 
+#: src/features/conventions/components/venue-map.tsx
+msgid "This browser cannot draw the map. The address is beside it."
+msgstr "This browser cannot draw the map. The address is beside it."
+
 #: src/features/shop/components/summary-step.tsx
 msgid "This code cannot be used for this order."
 msgstr "This code cannot be used for this order."
@@ -1809,6 +2000,11 @@ msgstr "Ticket sales have not started yet"
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
 msgstr "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
+
+#: src/features/conventions/pages/edition-page.tsx
+#: src/features/shop/components/edition-tickets.tsx
+msgid "Tickets"
+msgstr "Tickets"
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Tickets at hand"
@@ -2013,6 +2209,10 @@ msgstr "What the administrators may do"
 msgid "What the order holds"
 msgstr "What the order holds"
 
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "What the organizers ask for, and until when."
+msgstr "What the organizers ask for, and until when."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "What we store"
 msgstr "What we store"
@@ -2056,6 +2256,7 @@ msgid "Where the nickname stands"
 msgstr "Where the nickname stands"
 
 #: src/features/conventions/components/editions-map.tsx
+#: src/features/conventions/components/venue-map.tsx
 msgid "Who made the map"
 msgstr "Who made the map"
 
@@ -2066,6 +2267,10 @@ msgstr "Who sees it"
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "Who sees your profile"
 msgstr "Who sees your profile"
+
+#: src/features/conventions/components/edition-placeholders.tsx
+msgid "Who the guest is"
+msgstr "Who the guest is"
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Why are you reporting it?"
@@ -2281,9 +2486,11 @@ msgid "Your unused recovery codes: until you turn off two-factor authentication.
 msgstr "Your unused recovery codes: until you turn off two-factor authentication."
 
 #: src/features/conventions/components/editions-map.tsx
+#: src/features/conventions/components/venue-map.tsx
 msgid "Zoom in"
 msgstr "Zoom in"
 
 #: src/features/conventions/components/editions-map.tsx
+#: src/features/conventions/components/venue-map.tsx
 msgid "Zoom out"
 msgstr "Zoom out"

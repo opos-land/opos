@@ -86,6 +86,8 @@ describe('PrivacyPage', () => {
     const page = text()
 
     expect(page).toContain('OpenFreeMap')
+    // Every map of the portal: the home page's and an edition's.
+    expect(page).toContain('The maps of the portal, on the home page and on an edition’s page,')
     expect(page).toContain('your IP address and what your browser says of itself')
     expect(page).toContain('keeps no IP address in its access logs')
     expect(page).toContain('sets no cookie')

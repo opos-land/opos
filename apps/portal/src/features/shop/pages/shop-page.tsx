@@ -18,10 +18,9 @@ import {
   plateLinkClass,
 } from '../../../shared/ui'
 import { offerOptions } from '../api/shop'
+import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
 import { documentVersionUrl } from '../model/files'
-
-type TicketType = Offer['ticketTypes'][number]
 
 /** How a payment method a provider's module lists is named; one the shop does not know, as it is. */
 function useMethodName() {
@@ -33,14 +32,6 @@ function useMethodName() {
 /** The brand of a payment provider; none for the fake one, which has a sentence of its own. */
 const PROVIDER_BRANDS: Partial<Record<NonNullable<Offer['provider']>['name'], string>> = {
   przelewy24: 'Przelewy24',
-}
-
-/** Why a ticket type cannot be chosen now, or nothing while it is on sale. */
-function StateOf({ state }: { state: TicketType['state'] }) {
-  if (state === 'not-yet') return <Trans>Not yet on sale</Trans>
-  if (state === 'closed') return <Trans>Sales closed</Trans>
-  if (state === 'sold-out') return <Trans>Sold out</Trans>
-  return null
 }
 
 /**
@@ -129,7 +120,7 @@ export function ShopPage() {
                         </Link>
                       ) : (
                         <p className="text-muted-foreground font-semibold lg:ml-auto">
-                          <StateOf state={type.state} />
+                          <TicketState state={type.state} />
                         </p>
                       )}
                     </div>

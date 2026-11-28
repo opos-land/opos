@@ -11,6 +11,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { cn } from 'cn'
 import {
   bareStyle,
   MAP_STYLE_URL,
@@ -50,6 +51,8 @@ const HOME: [[number, number], [number, number]] = [
   [13.9, 48.9],
   [24.3, 55.0],
 ]
+/** How close a map of one place starts: its streets and the buildings around it. */
+const CLOSE_ZOOM = 15
 /** How far the map lets itself be moved: central Europe. */
 const LIMITS: LngLatBoundsLike = [
   [-5, 40],
@@ -112,7 +115,8 @@ const text = (className: string, content: string) => {
 /**
  * The map itself, which MapLibre draws from OpenFreeMap's tiles in the colors of the theme and
  * with names in the page's language: the pins with their labels, a pin opening a popup, the chosen
- * one marked and brought into view. It follows the theme as it changes, and with no tiles to be
+ * one marked and brought into view. A map of one place starts close up around its pins, rather
+ * than over the country. It follows the theme as it changes, and with no tiles to be
  * had draws its pins on an empty ground
  * (docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md).
  */
@@ -122,12 +126,15 @@ export default function MaplibreMap({
   onChoose,
   words,
   locale,
+  close = false,
 }: {
   pins: MapPinView[]
   chosen: string | null
   onChoose: (key: string | null) => void
   words: MapWords
   locale: string
+  /** Whether the map shows one place close up. */
+  close?: boolean
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
@@ -165,8 +172,9 @@ export default function MaplibreMap({
           created = new Map({
             container: element,
             style: styled(),
-            bounds: HOME,
-            fitBoundsOptions: { padding: 24 },
+            ...(close && pins[0]
+              ? { center: [pins[0].lng, pins[0].lat] as [number, number], zoom: CLOSE_ZOOM }
+              : { bounds: HOME, fitBoundsOptions: { padding: 24 } }),
             maxBounds: LIMITS,
             minZoom: 3,
             maxZoom: 16,
@@ -200,8 +208,10 @@ export default function MaplibreMap({
       created?.remove()
       setMap(null)
     }
-    // The words and the language take a new map: they are set when it is made.
-  }, [locale, words, still])
+    // The words and the language take a new map: they are set when it is made; the pins are
+    // framed by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, words, still, close])
 
   // The pins, each with its label and its popup.
   useEffect(() => {
@@ -235,15 +245,20 @@ export default function MaplibreMap({
       )
     }
     markers.current = placed
-    // The view holds the pins and, around them, the country most conventions take place in.
-    const view = new LngLatBounds(HOME[0], HOME[1])
-    for (const pin of pins) view.extend([pin.lng, pin.lat])
-    map.fitBounds(view, { padding: 32, animate: false })
+    // The view holds the pins and, around them, the country most conventions take place in; a
+    // map of one place, the streets around it.
+    if (close && pins[0]) {
+      map.jumpTo({ center: [pins[0].lng, pins[0].lat], zoom: CLOSE_ZOOM })
+    } else {
+      const view = new LngLatBounds(HOME[0], HOME[1])
+      for (const pin of pins) view.extend([pin.lng, pin.lat])
+      map.fitBounds(view, { padding: 32, animate: false })
+    }
     return () => {
       for (const marker of placed.values()) marker.remove()
       markers.current = new globalThis.Map<string, Marker>()
     }
-  }, [map, pins, holders])
+  }, [map, pins, holders, close])
 
   // The chosen pin is marked, brought into view and opened.
   useEffect(() => {
@@ -260,9 +275,18 @@ export default function MaplibreMap({
     if (!inside) map.easeTo({ center: marker.getLngLat(), duration: still ? 0 : 400 })
   }, [map, chosen, pins, still])
 
+  const size = close
+    ? 'aspect-[4/3] w-full sm:aspect-[16/10]'
+    : 'aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[30rem]'
+
   if (failed) {
     return (
-      <p className="opos-map text-muted-foreground grid aspect-[4/3] w-full place-items-center p-6 text-center lg:aspect-auto lg:h-full lg:min-h-[30rem]">
+      <p
+        className={cn(
+          'opos-map text-muted-foreground grid place-items-center p-6 text-center',
+          size,
+        )}
+      >
         {words.unsupported}
       </p>
     )
@@ -270,10 +294,7 @@ export default function MaplibreMap({
 
   return (
     <>
-      <div
-        ref={container}
-        className="opos-map aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[30rem]"
-      />
+      <div ref={container} className={cn('opos-map', size)} />
       {pins.map((pin) => createPortal(pin.popup, holders.get(pin.key)!, pin.key))}
     </>
   )

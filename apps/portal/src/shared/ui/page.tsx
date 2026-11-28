@@ -11,7 +11,8 @@ export const plateLinkClass =
  * One screen of the portal. It opens right at the top on a folder, a plate that runs across the
  * window with square corners and holds its words in the screen's column: the way back, the
  * heading, an optional lead, what else the page puts there and the page's own actions; a wide
- * screen has room beside the heading for an aside, which a phone leaves out. Nothing stands above
+ * screen has room beside the heading for an aside, which a phone leaves out unless the page keeps
+ * it there, under the heading. Nothing stands above
  * the folder. Tabs that switch what is below stand right under it. The content follows in the
  * screen's column: at a width for reading, or the whole column for a page that asks. What a page
  * puts below runs across the window, and holds its own column.
@@ -23,6 +24,7 @@ export function Page({
   extra,
   actions,
   aside,
+  asideOnPhones = false,
   tabs,
   width = 'text',
   below,
@@ -34,6 +36,7 @@ export function Page({
   extra?: ReactNode
   actions?: ReactNode
   aside?: ReactNode
+  asideOnPhones?: boolean
   tabs?: ReactNode
   width?: 'text' | 'wide'
   below?: ReactNode
@@ -53,7 +56,16 @@ export function Page({
               {extra}
               {actions && <div className="flex flex-wrap gap-3 pt-2">{actions}</div>}
             </div>
-            {aside && <div className="hidden flex-[0_1_23.75rem] lg:block">{aside}</div>}
+            {aside && (
+              <div
+                className={cn(
+                  'flex-[0_1_23.75rem]',
+                  asideOnPhones ? 'min-w-0 basis-full sm:basis-auto' : 'hidden lg:block',
+                )}
+              >
+                {aside}
+              </div>
+            )}
           </div>
         </div>
         {tabs && <div className="page-column pt-4 lg:pt-6">{tabs}</div>}

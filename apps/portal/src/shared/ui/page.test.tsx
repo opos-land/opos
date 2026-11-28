@@ -105,6 +105,23 @@ describe('Page', () => {
     )
   })
 
+  it('leaves its aside out on a phone, unless the page keeps it there, under the heading', () => {
+    const { unmount } = render(
+      <Page title="Shop" aside={<p>Beside</p>}>
+        <p>The offer</p>
+      </Page>,
+    )
+    expect(screen.getByText('Beside').parentElement!.className).toMatch(/\bhidden\b.*\blg:block\b/)
+    unmount()
+
+    render(
+      <Page title="Shop" aside={<p>Beside</p>} asideOnPhones>
+        <p>The offer</p>
+      </Page>,
+    )
+    expect(screen.getByText('Beside').parentElement!.className).not.toMatch(/\bhidden\b/)
+  })
+
   it('marks itself as a page, which holds its own column in the frame', () => {
     render(
       <Page title="Shop">

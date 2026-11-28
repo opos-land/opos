@@ -41,7 +41,7 @@ const items = [
   item('three', '2027-06-01T10:00:00.000Z'),
 ]
 
-const view = (props: { ended?: boolean } = {}) =>
+const view = (props: { ended?: boolean; dated?: boolean } = {}) =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -55,6 +55,7 @@ const view = (props: { ended?: boolean } = {}) =>
             tenantSlug="a"
             editionId="edition-1"
             ended={props.ended ?? false}
+            dated={props.dated}
           />
         </MemoryRouter>
       </I18nProvider>
@@ -79,6 +80,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ProgramList', () => {
+  it('names the day on the tab too, for a list that holds items of several days', () => {
+    view({ dated: true })
+
+    const tab = within(row('Item one')).getByText(/^Tue, Jun 1, 10:00\s–\s11:30\sAM$/)
+    expect(tab.className).toContain('index-tab')
+  })
+
   it("shows each item with its hours in the convention's zone, its page and its likes", () => {
     view()
 

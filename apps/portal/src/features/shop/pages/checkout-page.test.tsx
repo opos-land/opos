@@ -170,13 +170,15 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
   })
 
-  it('files its folder under the ticket type, with the way back to the shop, and goes back to a step that is done from the steps under it', async () => {
+  it('names the ticket type in its folder, with the way back to the shop, and goes back to a step that is done from the steps under it', async () => {
     view()
 
     await stepHeading('Ticket holder')
     const plate = screen.getByRole('heading', { level: 1 }).closest('header')!
     expect(within(plate).getByRole('link', { name: 'Back to the shop' })).toBeDefined()
-    expect(within(plate).getByText('Standard').getAttribute('data-slot')).toBe('folder-tab')
+    const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
+    expect(plate.firstElementChild).toBe(folder)
+    expect(within(folder).getByText('Standard')).toBeDefined()
     const steps = within(plate).getByRole('navigation', { name: 'Steps of the order' })
     // No step is done yet: there is none to go back to.
     expect(within(steps).queryByRole('button')).toBeNull()

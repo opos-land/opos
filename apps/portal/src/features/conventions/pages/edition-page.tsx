@@ -17,10 +17,10 @@ import { ConventionLogo } from '../components/convention-logo'
 import { useConventionTime } from '../hooks/use-convention-time'
 
 /**
- * One published edition, past or coming. Its folder is filed under its dates, in the
- * convention's time zone, names it, says in short where it takes place and leads on to its
- * programme and its shop; below stand the dates and the venue in full, then its convention with
- * the logo. An edition with no venue set says nothing of a place.
+ * One published edition, past or coming. Its folder names it, says in short when and where it
+ * takes place, in the convention's time zone, and leads on to its programme and its shop; below
+ * stand the dates and the venue in full, then its convention with the logo. An edition with no
+ * venue set says nothing of a place.
  */
 export function EditionPage() {
   const { tenantSlug = '', editionSlug = '' } = useParams()
@@ -43,8 +43,17 @@ export function EditionPage() {
   return (
     <Page
       title={name}
-      tab={time.dates(startsAt, endsAt)}
-      lead={place || undefined}
+      lead={
+        <>
+          <span>{time.dates(startsAt, endsAt)}</span>
+          {place && (
+            <>
+              {' · '}
+              <span>{place}</span>
+            </>
+          )}
+        </>
+      }
       actions={
         <>
           <Link to={`${editionPath}/program`} className={plateButtonClass}>

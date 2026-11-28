@@ -9,7 +9,7 @@
  * The team's own look (docs/PRODUCT.md, Design and public image): two colors on paper, and
  * index cards. Petrol, a dark blue-green, carries the interface: its text, its buttons and links,
  * the folder a page opens on. Mustard is the second color and means a choice: the item an
- * attendee liked, what is in the cart, the tab of a folder. The light theme is warm paper, the
+ * attendee liked, what is in the cart, what is being ordered. The light theme is warm paper, the
  * dark one the same petrol at night. Components read only these tokens. The fonts are served from
  * the application's own origin (docs/ARCHITECTURE.md, Frontends): Figtree carries the interface;
  * JetBrains Mono and Source Serif 4 stay as the mono and the serif.

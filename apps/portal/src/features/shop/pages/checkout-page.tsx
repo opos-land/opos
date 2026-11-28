@@ -553,15 +553,17 @@ function Checkout({
           <Trans>Back to the shop</Trans>
         </Link>
       }
-      tab={
-        // What is being ordered.
-        type ? (
-          type.name
-        ) : draft.extending ? (
-          <Trans>More for the order {firstNumber}</Trans>
-        ) : (
-          <Trans>Merch only</Trans>
-        )
+      extra={
+        // What is being ordered, in the color of a choice.
+        <p className="text-highlight font-bold lg:text-lg">
+          {type ? (
+            type.name
+          ) : draft.extending ? (
+            <Trans>More for the order {firstNumber}</Trans>
+          ) : (
+            <Trans>Merch only</Trans>
+          )}
+        </p>
       }
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >

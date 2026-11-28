@@ -18,20 +18,20 @@ describe('Page', () => {
     expect(screen.getByText('The content')).toBeDefined()
   })
 
-  it('runs its folder across the window with square corners, and holds its words in the column', () => {
+  it('opens right at the top on a folder across the window with square corners, its words in the column', () => {
     render(
-      <Page title="Programme" tab="Feb 12 – 14, 2027">
+      <Page title="Programme" lead="Convention A 2027">
         <p>The content</p>
       </Page>,
     )
 
     const heading = screen.getByRole('heading', { name: 'Programme', level: 1 })
     const folder = heading.closest<HTMLElement>('[data-slot="folder"]')!
+    // Nothing stands above it, a tab neither.
+    expect(folder.parentElement!.firstElementChild).toBe(folder)
     expect(folder.closest('.page-column')).toBeNull()
     expect(folder.className).not.toMatch(/rounded/)
     expect(heading.closest('.page-column')).not.toBeNull()
-    // The tab stands in the column too, over the folder's edge.
-    expect(screen.getByText('Feb 12 – 14, 2027').closest('.page-column')).not.toBeNull()
   })
 
   it('carries the way back and the actions in the folder, and the tabs right under it', () => {
@@ -60,28 +60,6 @@ describe('Page', () => {
       plate.querySelector('a')!.compareDocumentPosition(plate.querySelector('h1')!) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-  })
-
-  it('files the folder under what its tab says, read before the heading', () => {
-    render(
-      <Page title="Convention A 2027" tab="Feb 12 – 14, 2027" lead="Poznań">
-        <p>The content</p>
-      </Page>,
-    )
-
-    const heading = screen.getByRole('heading', { name: 'Convention A 2027', level: 1 })
-    const tab = within(heading.closest('header')!).getByText('Feb 12 – 14, 2027')
-    expect(tab.getAttribute('data-slot')).toBe('folder-tab')
-    expect(heading.closest('[data-slot="folder"]')!.contains(tab)).toBe(false)
-    expect(tab.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    cleanup()
-    render(
-      <Page title="Terms">
-        <p>The text</p>
-      </Page>,
-    )
-    expect(document.querySelector('[data-slot="folder-tab"]')).toBeNull()
   })
 
   it('carries more of its own in the folder, between the lead and the actions', () => {

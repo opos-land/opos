@@ -73,6 +73,7 @@ export function ConventionPage() {
         >
           <EditionSummary
             edition={active.data}
+            tenantSlug={tenantSlug}
             timeZone={timezone}
             editionPath={`${base}/${active.data.slug}`}
           />

@@ -7,12 +7,15 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
 
-const api = vi.hoisted(() => ({ convention: vi.fn(), edition: vi.fn() }))
+const api = vi.hoisted(() => ({ convention: vi.fn(), edition: vi.fn(), shopOpen: true }))
 
 vi.mock('../api/conventions', () => ({
   conventionOptions: () => ({ queryKey: ['convention'], queryFn: api.convention }),
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
 }))
+
+// Whether the shop is open is the shop's to say, with tests of its own.
+vi.mock('../../shop', () => ({ useShopOpen: () => api.shopOpen }))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
 
@@ -58,6 +61,7 @@ beforeEach(() => {
     logo,
   })
   api.edition.mockReset().mockResolvedValue(edition())
+  api.shopOpen = true
 })
 
 afterEach(() => {
@@ -140,11 +144,17 @@ describe('EditionPage', () => {
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/program')
   })
 
-  it("links the edition's shop, which says itself whether it sells", async () => {
+  it("links the edition's shop while it is open, and not one its organizers have not opened", async () => {
     view()
 
     const link = await screen.findByRole('link', { name: 'Go to the shop' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/shop')
+
+    cleanup()
+    api.shopOpen = false
+    view()
+    await screen.findByRole('link', { name: 'See the programme' })
+    expect(screen.queryByRole('link', { name: 'Go to the shop' })).toBeNull()
   })
 
   it('shows no picture for a convention with no logo', async () => {

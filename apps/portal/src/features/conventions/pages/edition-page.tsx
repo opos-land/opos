@@ -12,13 +12,15 @@ import {
   plateButtonClass,
   plateOutlineButtonClass,
 } from '../../../shared/ui'
+import { useShopOpen } from '../../shop'
 import { conventionOptions, editionOptions } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { useConventionTime } from '../hooks/use-convention-time'
 
 /**
  * One published edition, past or coming. Its folder names it, says in short when and where it
- * takes place, in the convention's time zone, and leads on to its programme and its shop; below
+ * takes place, in the convention's time zone, and leads on to its programme and, while it is
+ * open, to its shop; below
  * stand the dates and the venue in full, then its convention with the logo. An edition with no
  * venue set says nothing of a place.
  */
@@ -28,6 +30,7 @@ export function EditionPage() {
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
   usePageTitle(edition.data?.name ?? convention.data?.name)
   const time = useConventionTime(convention.data?.timezone ?? 'UTC')
+  const shopOpen = useShopOpen(tenantSlug, editionSlug)
   const base = `/conventions/${tenantSlug}`
 
   if (convention.isError || edition.isError) {
@@ -59,9 +62,11 @@ export function EditionPage() {
           <Link to={`${editionPath}/program`} className={plateButtonClass}>
             <Trans>See the programme</Trans>
           </Link>
-          <Link to={`${editionPath}/shop`} className={plateOutlineButtonClass}>
-            <Trans>Go to the shop</Trans>
-          </Link>
+          {shopOpen && (
+            <Link to={`${editionPath}/shop`} className={plateOutlineButtonClass}>
+              <Trans>Go to the shop</Trans>
+            </Link>
+          )}
         </>
       }
     >

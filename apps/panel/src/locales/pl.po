@@ -513,6 +513,10 @@ msgstr "Ta zgoda została już zaakceptowana w zamówieniu, więc jej zdania nie
 msgid "An order’s number, a name, an email address or a QR code."
 msgstr "Numer zamówienia, imię i nazwisko, adres e-mail albo kod QR."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "An organizer who holds the shop permission sets it."
+msgstr "Ustawia go organizator z uprawnieniem do sklepu."
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 #: src/features/scanner/pages/scanners-page.tsx
 msgid "Another organizer"
@@ -2425,9 +2429,17 @@ msgstr "Hasło"
 msgid "Payment attempts"
 msgstr "Próby płatności"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider"
+msgstr "Dostawca płatności"
+
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Payment provider account"
 msgstr "Konto u dostawcy płatności"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider settings"
+msgstr "Ustawienia dostawcy płatności"
 
 #: src/features/sales/pages/sales-page.tsx
 msgid "Payments"
@@ -3405,6 +3417,10 @@ msgstr "Zgoda została zapisana."
 msgid "The convention has no logo."
 msgstr "Konwent nie ma logo."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention has no payment provider account connected yet."
+msgstr "Konwent nie ma jeszcze podłączonego konta u dostawcy płatności."
+
 #: src/features/shop/components/seller-section.tsx
 msgid "The convention sells in one currency."
 msgstr "Konwent sprzedaje w jednej walucie."
@@ -3416,6 +3432,10 @@ msgstr "Adres konwentu ustala administrator platformy."
 #: src/features/shop/model/documents.ts
 msgid "The convention’s payment provider account is connected and ready to sell."
 msgstr "Konto konwentu u dostawcy płatności jest podłączone i gotowe do sprzedaży."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s payment provider account is connected."
+msgstr "Konto konwentu u dostawcy płatności jest podłączone."
 
 #: src/features/shop/model/providers.ts
 msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
@@ -3792,6 +3812,10 @@ msgstr "Konto u dostawcy płatności zostało podłączone."
 #: src/features/shop/components/provider-account-section.tsx
 msgid "The payment provider account is disconnected."
 msgstr "Konto u dostawcy płatności zostało odłączone."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The payment provider is set for the whole convention, not for one edition, in its shop settings."
+msgstr "Dostawcę płatności ustawia się dla całego konwentu, a nie dla jednej edycji, w ustawieniach sklepu konwentu."
 
 #: src/features/orders/model/labels.ts
 msgid "The payment took too long."

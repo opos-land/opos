@@ -242,7 +242,14 @@ describe('the sales page', () => {
     view()
     const lists = await section('Lists to download')
 
-    fireEvent.click(lists.getByRole('button', { name: label }))
+    const button = lists.getByRole('button', { name: label })
+    // A download icon before the label says the button saves a file; it adds nothing to read.
+    const icon = button.querySelector('svg')!
+    expect(icon.getAttribute('class')).toContain('lucide-download')
+    expect(icon.getAttribute('data-icon')).toBe('inline-start')
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+
+    fireEvent.click(button)
 
     await waitFor(() => expect(saved.files).toHaveLength(1))
     expect(readFile).toHaveBeenCalledWith(list)

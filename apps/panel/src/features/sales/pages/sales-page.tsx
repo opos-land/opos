@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type Sales } from '@opos/contract'
 import { toZonedWallTime } from '@opos/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { DownloadIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useParams } from 'react-router'
 import { notifyFailure } from '../../../shared/lib/notify'
@@ -173,6 +174,7 @@ export function SalesPage() {
               disabled={downloading !== null}
               onClick={() => void download(list)}
             >
+              <DownloadIcon data-icon="inline-start" aria-hidden="true" />
               {label}
             </Button>
           ))}

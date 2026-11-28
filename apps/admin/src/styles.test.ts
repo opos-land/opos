@@ -187,6 +187,8 @@ describe('styles.css', () => {
       ['sidebar-accent-foreground', 'sidebar-accent'],
       ['plate-foreground', 'plate'],
       ['highlight-foreground', 'highlight'],
+      // The tab of a folder is the plate's own, and names what it holds in the mustard.
+      ['highlight', 'plate'],
       // What an attendee chose sits on the tint: a liked item's title, its details, its mark.
       ['foreground', 'tint'],
       ['primary-text', 'tint'],

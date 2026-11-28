@@ -6,18 +6,18 @@
 @import '@fontsource-variable/source-serif-4';
 
 /*
- * The team's own look (docs/PRODUCT.md, Design and public image): two colors on paper. Ink, a
- * blue-black, carries the interface: its text, its buttons and links, the plate a page opens on.
- * Peach is the second color and means a choice: the item an attendee liked, the entry of the
- * sidebar that is open, the one call to action on a plate. The light theme is warm paper, the dark
- * one the same ink at night. Components read only these tokens. The fonts are served from the
- * application's own origin (docs/ARCHITECTURE.md, Frontends): Figtree carries the interface;
+ * The team's own look (docs/PRODUCT.md, Design and public image): two colors on paper, and
+ * index cards. Petrol, a dark blue-green, carries the interface: its text, its buttons and links,
+ * the folder a page opens on. Mustard is the second color and means a choice: the item an
+ * attendee liked, what is in the cart, the tab of a folder. The light theme is warm paper, the
+ * dark one the same petrol at night. Components read only these tokens. The fonts are served from
+ * the application's own origin (docs/ARCHITECTURE.md, Frontends): Figtree carries the interface;
  * JetBrains Mono and Source Serif 4 stay as the mono and the serif.
  *
- * Every pair of tokens that carries text keeps 4.5:1 in both themes. `--highlight` is the peach
- * as a fill and `--tint` its wash under a chosen item; `--mark` is the peach dark enough to be
- * read as text on the paper, a card and the tint. A field's edge (`--input`) and the focus ring
- * keep 3:1 against the surface.
+ * Every pair of tokens that carries text keeps 4.5:1 in both themes. `--highlight` is the mustard
+ * as a fill, read as text only on a plate, and `--tint` its wash under a chosen item; `--mark` is
+ * the mustard dark enough to be read as text on the paper, a card and the tint. A field's edge
+ * (`--input`) and the focus ring keep 3:1 against the surface.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -72,110 +72,158 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --shadow-2xs: 0 1px 0 0 oklch(0.22 0.011 265 / 0.06);
-  --shadow-xs: 0 1px 2px 0 oklch(0.22 0.011 265 / 0.08);
-  --shadow-sm: 0 1px 2px 0 oklch(0.22 0.011 265 / 0.08), 0 1px 3px -1px oklch(0.22 0.011 265 / 0.1);
+  --shadow-2xs: 0 1px 0 0 oklch(0.22 0.02 205 / 0.06);
+  --shadow-xs: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08);
+  --shadow-sm: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08), 0 1px 3px -1px oklch(0.22 0.02 205 / 0.1);
   --shadow-md:
-    0 2px 4px -1px oklch(0.22 0.011 265 / 0.1), 0 6px 12px -4px oklch(0.22 0.011 265 / 0.14);
+    0 2px 4px -1px oklch(0.22 0.02 205 / 0.1), 0 6px 12px -4px oklch(0.22 0.02 205 / 0.14);
   --shadow-lg:
-    0 4px 8px -2px oklch(0.22 0.011 265 / 0.1), 0 14px 28px -8px oklch(0.22 0.011 265 / 0.18);
+    0 4px 8px -2px oklch(0.22 0.02 205 / 0.1), 0 14px 28px -8px oklch(0.22 0.02 205 / 0.18);
   --shadow-xl:
-    0 8px 16px -4px oklch(0.22 0.011 265 / 0.12), 0 24px 48px -12px oklch(0.22 0.011 265 / 0.22);
-  --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.011 265 / 0.3);
+    0 8px 16px -4px oklch(0.22 0.02 205 / 0.12), 0 24px 48px -12px oklch(0.22 0.02 205 / 0.22);
+  --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
 }
 
 :root {
   --background: oklch(0.988 0.005 85);
-  --foreground: oklch(0.22 0.011 265);
+  --foreground: oklch(0.22 0.02 205);
   --card: oklch(0.998 0.002 85);
-  --card-foreground: oklch(0.22 0.011 265);
+  --card-foreground: oklch(0.22 0.02 205);
   --popover: oklch(0.998 0.002 85);
-  --popover-foreground: oklch(0.22 0.011 265);
-  --primary: oklch(0.28 0.035 265);
+  --popover-foreground: oklch(0.22 0.02 205);
+  --primary: oklch(0.36 0.065 205);
   --primary-foreground: oklch(0.988 0.005 85);
-  --primary-text: oklch(0.31 0.04 265);
-  --secondary: oklch(0.945 0.012 265);
-  --secondary-foreground: oklch(0.22 0.011 265);
+  --primary-text: oklch(0.39 0.075 205);
+  --secondary: oklch(0.945 0.023 205);
+  --secondary-foreground: oklch(0.22 0.02 205);
   --muted: oklch(0.96 0.006 85);
-  --muted-foreground: oklch(0.47 0.02 265);
-  --accent: oklch(0.945 0.012 265);
-  --accent-foreground: oklch(0.22 0.011 265);
+  --muted-foreground: oklch(0.47 0.02 205);
+  --accent: oklch(0.945 0.023 205);
+  --accent-foreground: oklch(0.22 0.02 205);
   --destructive: oklch(0.5 0.19 27);
   --border: oklch(0.89 0.01 85);
-  --input: oklch(0.62 0.02 265);
-  --ring: oklch(0.5 0.05 265);
-  --chart-1: oklch(0.4 0.06 265);
-  --chart-2: oklch(0.72 0.13 55);
-  --chart-3: oklch(0.68 0.09 200);
-  --chart-4: oklch(0.6 0.14 350);
-  --chart-5: oklch(0.7 0.03 265);
+  --input: oklch(0.62 0.02 205);
+  --ring: oklch(0.5 0.07 205);
+  --chart-1: oklch(0.42 0.07 205);
+  --chart-2: oklch(0.74 0.14 88);
+  --chart-3: oklch(0.6 0.13 35);
+  --chart-4: oklch(0.55 0.12 320);
+  --chart-5: oklch(0.7 0.03 205);
   --radius: 0.625rem;
   --sidebar: oklch(0.972 0.007 85);
-  --sidebar-foreground: oklch(0.22 0.011 265);
-  --sidebar-primary: oklch(0.28 0.035 265);
+  --sidebar-foreground: oklch(0.22 0.02 205);
+  --sidebar-primary: oklch(0.36 0.065 205);
   --sidebar-primary-foreground: oklch(0.988 0.005 85);
-  --sidebar-accent: oklch(0.92 0.06 55);
-  --sidebar-accent-foreground: oklch(0.22 0.011 265);
+  --sidebar-accent: oklch(0.988 0.005 85);
+  --sidebar-accent-foreground: oklch(0.22 0.02 205);
   --sidebar-border: oklch(0.89 0.01 85);
-  --sidebar-ring: oklch(0.5 0.05 265);
-  --plate: oklch(0.23 0.032 265);
+  --sidebar-ring: oklch(0.5 0.07 205);
+  --plate: oklch(0.31 0.059 205);
   --plate-foreground: oklch(0.988 0.005 85);
-  --highlight: oklch(0.82 0.1 55);
-  --highlight-foreground: oklch(0.22 0.011 265);
-  --tint: oklch(0.94 0.045 55);
-  --mark: oklch(0.5 0.13 45);
+  --highlight: oklch(0.82 0.15 90);
+  --highlight-foreground: oklch(0.22 0.02 205);
+  --tint: oklch(0.94 0.045 90);
+  --mark: oklch(0.52 0.12 85);
 }
 
 .dark {
-  --background: oklch(0.18 0.012 265);
+  --background: oklch(0.18 0.012 205);
   --foreground: oklch(0.94 0.008 85);
-  --card: oklch(0.225 0.014 265);
+  --card: oklch(0.225 0.014 205);
   --card-foreground: oklch(0.94 0.008 85);
-  --popover: oklch(0.245 0.016 265);
+  --popover: oklch(0.245 0.016 205);
   --popover-foreground: oklch(0.94 0.008 85);
-  --primary: oklch(0.8 0.035 265);
-  --primary-foreground: oklch(0.18 0.012 265);
-  --primary-text: oklch(0.82 0.035 265);
-  --secondary: oklch(0.27 0.03 265);
+  --primary: oklch(0.8 0.065 205);
+  --primary-foreground: oklch(0.18 0.012 205);
+  --primary-text: oklch(0.82 0.065 205);
+  --secondary: oklch(0.27 0.03 205);
   --secondary-foreground: oklch(0.94 0.008 85);
-  --muted: oklch(0.245 0.014 265);
-  --muted-foreground: oklch(0.72 0.015 265);
-  --accent: oklch(0.29 0.03 265);
+  --muted: oklch(0.245 0.014 205);
+  --muted-foreground: oklch(0.72 0.015 205);
+  --accent: oklch(0.29 0.03 205);
   --accent-foreground: oklch(0.94 0.008 85);
   --destructive: oklch(0.76 0.15 25);
-  --border: oklch(0.31 0.016 265);
-  --input: oklch(0.52 0.02 265);
-  --ring: oklch(0.7 0.04 265);
-  --chart-1: oklch(0.8 0.035 265);
-  --chart-2: oklch(0.82 0.1 55);
-  --chart-3: oklch(0.72 0.09 200);
-  --chart-4: oklch(0.68 0.14 350);
-  --chart-5: oklch(0.6 0.03 265);
-  --sidebar: oklch(0.155 0.012 265);
+  --border: oklch(0.31 0.016 205);
+  --input: oklch(0.52 0.02 205);
+  --ring: oklch(0.7 0.05 205);
+  --chart-1: oklch(0.8 0.065 205);
+  --chart-2: oklch(0.82 0.15 90);
+  --chart-3: oklch(0.7 0.12 35);
+  --chart-4: oklch(0.68 0.12 320);
+  --chart-5: oklch(0.6 0.03 205);
+  --sidebar: oklch(0.155 0.012 205);
   --sidebar-foreground: oklch(0.94 0.008 85);
-  --sidebar-primary: oklch(0.8 0.035 265);
-  --sidebar-primary-foreground: oklch(0.18 0.012 265);
-  --sidebar-accent: oklch(0.31 0.05 55);
+  --sidebar-primary: oklch(0.8 0.065 205);
+  --sidebar-primary-foreground: oklch(0.18 0.012 205);
+  --sidebar-accent: oklch(0.18 0.012 205);
   --sidebar-accent-foreground: oklch(0.94 0.008 85);
-  --sidebar-border: oklch(0.27 0.016 265);
-  --sidebar-ring: oklch(0.7 0.04 265);
-  --plate: oklch(0.27 0.025 265);
+  --sidebar-border: oklch(0.27 0.016 205);
+  --sidebar-ring: oklch(0.7 0.05 205);
+  --plate: oklch(0.27 0.046 205);
   --plate-foreground: oklch(0.95 0.008 85);
-  --highlight: oklch(0.82 0.1 55);
-  --highlight-foreground: oklch(0.18 0.012 265);
-  --tint: oklch(0.3 0.045 55);
-  --mark: oklch(0.82 0.1 55);
+  --highlight: oklch(0.82 0.15 90);
+  --highlight-foreground: oklch(0.18 0.012 205);
+  --tint: oklch(0.3 0.045 90);
+  --mark: oklch(0.82 0.15 90);
 }
 
 /*
- * A screen's column: 1200 px at most, between gutters that grow with the window. The header, a
- * page's plate and the footer run across the window and hold what they show in this column.
+ * A screen's column: 1200 px at most, between gutters that grow with the window. The header and
+ * the footer run across the window and hold what they show in this column, as a page does its
+ * folder and its content.
  */
 @utility page-column {
   width: 100%;
   max-width: 75rem;
   margin-inline: auto;
   padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+/*
+ * An index card and its tab. The card is a surface whose upper left corner is square, because
+ * the tab stands there: it carries what the card is filed under, such as an hour, a date, a price
+ * or the name of a section. The tab goes right before its card, in a column, with no gap. A card
+ * that was chosen takes the tint, and its tab the mustard.
+ */
+@utility index-card {
+  border: 1px solid transparent;
+  border-radius: 0 0.875rem 0.875rem 0.875rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 6px 14px -9px color-mix(in oklab, var(--foreground) 32%, transparent);
+  /* At night a shadow does not show: a hairline holds the card's edge. */
+  &:is(.dark *) {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+}
+@utility index-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 1.75rem;
+  margin-bottom: -1px;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 -1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+  &:is(.dark *) {
+    border-color: var(--border);
+    box-shadow: none;
+  }
 }
 
 @layer base {

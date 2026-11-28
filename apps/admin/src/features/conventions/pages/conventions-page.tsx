@@ -11,6 +11,7 @@ import {
   LinkRow,
   PageHeader,
   RowLink,
+  Section,
   Table,
   TableBody,
   TableCell,
@@ -42,64 +43,66 @@ export function ConventionsPage() {
           </Link>
         }
       />
-      {conventions.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          <Trans>No convention has been created yet.</Trans>
-        </p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <Trans>Name</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Address</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Status</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Created</Trans>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {conventions.map((convention) => (
-              <LinkRow key={convention.id} to={`/conventions/${convention.id}`}>
-                <TableCell>
-                  <RowLink to={`/conventions/${convention.id}`}>{convention.name}</RowLink>
-                </TableCell>
-                <TableCell>
-                  <code>{convention.slug}</code>
-                </TableCell>
-                <TableCell>
-                  {convention.suspendedAt ? (
-                    <Badge variant="destructive">
-                      <Trans comment="The state of a convention the admin suspended">
-                        Suspended
-                      </Trans>
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary">
-                      <Trans comment="The state of a convention that is not suspended">
-                        Active
-                      </Trans>
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  {formatDateTime(
-                    new Date(convention.createdAt),
-                    activeLocale(),
-                    convention.timezone,
-                  )}
-                </TableCell>
-              </LinkRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <Section title={<Trans>Every convention</Trans>}>
+        {conventions.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            <Trans>No convention has been created yet.</Trans>
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <Trans>Name</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Address</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Status</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Created</Trans>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {conventions.map((convention) => (
+                <LinkRow key={convention.id} to={`/conventions/${convention.id}`}>
+                  <TableCell>
+                    <RowLink to={`/conventions/${convention.id}`}>{convention.name}</RowLink>
+                  </TableCell>
+                  <TableCell>
+                    <code>{convention.slug}</code>
+                  </TableCell>
+                  <TableCell>
+                    {convention.suspendedAt ? (
+                      <Badge variant="destructive">
+                        <Trans comment="The state of a convention the admin suspended">
+                          Suspended
+                        </Trans>
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary">
+                        <Trans comment="The state of a convention that is not suspended">
+                          Active
+                        </Trans>
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {formatDateTime(
+                      new Date(convention.createdAt),
+                      activeLocale(),
+                      convention.timezone,
+                    )}
+                  </TableCell>
+                </LinkRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Section>
     </main>
   )
 }

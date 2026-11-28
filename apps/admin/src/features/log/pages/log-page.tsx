@@ -11,6 +11,7 @@ import {
   ErrorMessage,
   LoadingView,
   PageHeader,
+  Section,
   Table,
   TableBody,
   TableCell,
@@ -83,62 +84,64 @@ export function LogPage() {
         title={<Trans>Log</Trans>}
         description={t`Every action of an administrator, newest first. Nothing here can be changed or removed.`}
       />
-      {entries.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          <Trans>Nothing has been recorded yet.</Trans>
-        </p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <Trans>When</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Who</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>What</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>On what</Trans>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {entries.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell>
-                  {formatDateTime(new Date(entry.createdAt), activeLocale(), browserTimeZone())}
-                </TableCell>
-                <TableCell>
-                  {entry.admin ? (
-                    <Account account={entry.admin} />
-                  ) : (
-                    <Trans>a script on the server</Trans>
-                  )}
-                </TableCell>
-                <TableCell>{i18n._(ACTIONS[entry.action])}</TableCell>
-                <TableCell>
-                  {entry.tenant && <code>{entry.tenant.slug}</code>}
-                  {entry.tenant && entry.account && ' · '}
-                  {entry.account && <Account account={entry.account} />}
-                </TableCell>
+      <Section title={<Trans>Every entry</Trans>}>
+        {entries.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            <Trans>Nothing has been recorded yet.</Trans>
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <Trans>When</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Who</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>What</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>On what</Trans>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      {log.hasNextPage && (
-        <Button
-          variant="outline"
-          className="mt-4"
-          disabled={log.isFetchingNextPage}
-          onClick={() => void log.fetchNextPage()}
-        >
-          <Trans>Show older entries</Trans>
-        </Button>
-      )}
+            </TableHeader>
+            <TableBody>
+              {entries.map((entry) => (
+                <TableRow key={entry.id}>
+                  <TableCell>
+                    {formatDateTime(new Date(entry.createdAt), activeLocale(), browserTimeZone())}
+                  </TableCell>
+                  <TableCell>
+                    {entry.admin ? (
+                      <Account account={entry.admin} />
+                    ) : (
+                      <Trans>a script on the server</Trans>
+                    )}
+                  </TableCell>
+                  <TableCell>{i18n._(ACTIONS[entry.action])}</TableCell>
+                  <TableCell>
+                    {entry.tenant && <code>{entry.tenant.slug}</code>}
+                    {entry.tenant && entry.account && ' · '}
+                    {entry.account && <Account account={entry.account} />}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {log.hasNextPage && (
+          <Button
+            variant="outline"
+            className="self-start"
+            disabled={log.isFetchingNextPage}
+            onClick={() => void log.fetchNextPage()}
+          >
+            <Trans>Show older entries</Trans>
+          </Button>
+        )}
+      </Section>
     </main>
   )
 }

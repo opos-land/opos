@@ -122,4 +122,20 @@ describe('AdminNavigation', () => {
 
     expect(current()).toEqual([])
   })
+
+  // The look of index cards: the screens are tabs on one line, and the open one is the paper's
+  // own, open toward the screen under it.
+  it('draws the screen the admin is on as the open tab, and the others on the line', () => {
+    renderFrame('/log')
+
+    const open = screen.getByRole('link', { name: 'Log' })
+    expect(open.classList.contains('bg-background')).toBe(true)
+    expect(open.classList.contains('border-b-transparent')).toBe(true)
+    expect(open.classList.contains('font-bold')).toBe(true)
+    for (const name of ['Conventions', 'Two-factor reset', 'Profile reports', 'Profiles']) {
+      const other = screen.getByRole('link', { name })
+      expect(other.classList.contains('bg-background'), name).toBe(false)
+      expect(other.classList.contains('border-b-border'), name).toBe(true)
+    }
+  })
 })

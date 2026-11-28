@@ -266,8 +266,16 @@ msgid "Every action of an administrator, newest first. Nothing here can be chang
 msgstr "Every action of an administrator, newest first. Nothing here can be changed or removed."
 
 #: src/features/conventions/pages/conventions-page.tsx
+msgid "Every convention"
+msgstr "Every convention"
+
+#: src/features/conventions/pages/conventions-page.tsx
 msgid "Every convention on the platform, by name."
 msgstr "Every convention on the platform, by name."
+
+#: src/features/log/pages/log-page.tsx
+msgid "Every entry"
+msgstr "Every entry"
 
 #: src/features/conventions/components/delete-convention.tsx
 msgid "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its address is never given to another convention."

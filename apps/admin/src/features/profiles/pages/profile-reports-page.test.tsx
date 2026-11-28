@@ -86,6 +86,8 @@ describe('ProfileReportsPage', () => {
       return found
     })
     expect(load).toHaveBeenCalledWith('open', undefined)
+    // The list is an index card, its tab saying which reports it holds.
+    expect(screen.getByRole('region', { name: 'Open reports' }).contains(first!)).toBe(true)
     expect(within(first!).getByRole('link', { name: 'Anna “Lisek” Nowak' })).toBeTruthy()
     expect(within(first!).getByText('Someone else’s picture or identity')).toBeTruthy()
     expect(within(first!).getByText('Not her picture.')).toBeTruthy()
@@ -109,7 +111,9 @@ describe('ProfileReportsPage', () => {
     load.mockResolvedValue([report({ closedAt: '2026-11-21T10:00:00.000Z' })])
     await user.selectOptions(screen.getByLabelText('Show'), 'closed')
 
-    expect(await screen.findByRole('link', { name: 'Anna “Lisek” Nowak' })).toBeTruthy()
+    const link = await screen.findByRole('link', { name: 'Anna “Lisek” Nowak' })
+    expect(screen.getByRole('region', { name: 'Closed reports' }).contains(link)).toBe(true)
+    expect(screen.queryByRole('region', { name: 'Open reports' })).toBeNull()
     expect(load).toHaveBeenLastCalledWith('closed', undefined)
   })
 

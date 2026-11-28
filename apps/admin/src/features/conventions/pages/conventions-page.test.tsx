@@ -58,8 +58,10 @@ describe('ConventionsPage', () => {
       }),
     ])
 
-    expect(screen.getByRole('heading', { name: 'Conventions' })).toBeTruthy()
-    const [, first, second] = screen.getAllByRole('row')
+    expect(screen.getByRole('heading', { level: 1, name: 'Conventions' })).toBeTruthy()
+    // The list is an index card, its tab saying what it holds.
+    const sheet = screen.getByRole('region', { name: 'Every convention' })
+    const [, first, second] = within(sheet).getAllByRole('row')
     expect(within(first!).getByText('Convention A')).toBeTruthy()
     expect(within(first!).getByText('convention-a')).toBeTruthy()
     expect(within(first!).getByText('Active')).toBeTruthy()

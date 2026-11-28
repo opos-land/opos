@@ -71,6 +71,8 @@ describe('LogPage', () => {
     expect(within(row!).getByText('convention-a')).toBeTruthy()
     expect(within(row!).getByText(/2026/)).toBeTruthy()
     expect(document.title).toBe('Log · OPOS administration')
+    // The list is an index card, its tab saying what it holds.
+    expect(screen.getByRole('region', { name: 'Every entry' }).contains(row!)).toBe(true)
   })
 
   it('names a script for a grant of the administrator role, and the account it was granted to', async () => {
@@ -194,7 +196,8 @@ describe('LogPage', () => {
     load.mockResolvedValue([])
     renderPage()
 
-    expect(await screen.findByText('Nothing has been recorded yet.')).toBeTruthy()
+    const nothing = await screen.findByText('Nothing has been recorded yet.')
+    expect(screen.getByRole('region', { name: 'Every entry' }).contains(nothing)).toBe(true)
     expect(screen.queryByRole('table')).toBeNull()
   })
 

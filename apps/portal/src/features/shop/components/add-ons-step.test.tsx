@@ -69,6 +69,8 @@ describe('AddOnsStep', () => {
     expect(workshop.getAttribute('aria-checked')).toBe('true')
     const card = workshop.closest('label')!
     expect(card.className).toContain('cursor-pointer')
+    // A ticked card keeps its tint under the pointer.
+    expect(card.className).toContain('has-data-checked:hover:bg-tint')
     expect(within(card).getByText(/3 places left\./)).toBeDefined()
     // What more it says is read with it.
     expect(workshop.getAttribute('aria-describedby')).not.toBeNull()

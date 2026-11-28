@@ -29,7 +29,7 @@ export function CheckCard({
   return (
     <FieldLabel
       className={cn(
-        'bg-card rounded-[0.875rem] border-border has-data-checked:bg-tint has-data-checked:border-transparent dark:has-data-checked:bg-tint dark:has-data-checked:border-transparent',
+        'bg-card rounded-[0.875rem] border-border has-data-checked:bg-tint has-data-checked:hover:bg-tint! has-data-checked:border-transparent dark:has-data-checked:bg-tint  dark:has-data-checked:border-transparent',
         disabled ? 'text-muted-foreground cursor-not-allowed bg-transparent' : 'cursor-pointer',
       )}
     >

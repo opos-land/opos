@@ -64,7 +64,7 @@ export function ChoiceGroup<T extends string>({
             <FieldLabel
               key={choice.value}
               className={cn(
-                'cursor-pointer rounded-[0.625rem] border-input has-data-checked:border-mark has-data-checked:bg-tint dark:has-data-checked:border-mark dark:has-data-checked:bg-tint',
+                'cursor-pointer rounded-[0.625rem] border-input has-data-checked:border-mark has-data-checked:bg-tint has-data-checked:hover:bg-tint! dark:has-data-checked:border-mark dark:has-data-checked:bg-tint ',
                 error && 'border-destructive',
               )}
             >

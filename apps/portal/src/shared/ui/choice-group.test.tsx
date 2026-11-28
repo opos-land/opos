@@ -32,6 +32,8 @@ describe('ChoiceGroup', () => {
     const child = within(group).getByRole('radio', { name: 'Child under 13' })
     // The whole card is pressed to choose, and the pointer says so.
     expect(child.closest('label')!.className).toContain('cursor-pointer')
+    // The chosen card keeps its tint under the pointer.
+    expect(child.closest('label')!.className).toContain('has-data-checked:hover:bg-tint')
     expect(child.className).toContain('cursor-pointer')
     expect(child.getAttribute('aria-describedby')).toBe(
       screen.getByText('On the first day.').getAttribute('id'),

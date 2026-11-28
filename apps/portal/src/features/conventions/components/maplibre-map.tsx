@@ -29,6 +29,8 @@ export interface MapPinView {
   lat: number
   lng: number
   title: string
+  /** What stands under the title, such as the convention's edition; null for nothing. */
+  name: string | null
   note: string
   popup: ReactNode
 }
@@ -208,11 +210,16 @@ export default function MaplibreMap({
     for (const pin of pins) {
       const label = document.createElement('span')
       label.className = 'map-pin-label'
-      label.append(text('map-pin-title', pin.title), text('map-pin-note', pin.note))
+      label.append(text('map-pin-title', pin.title))
+      if (pin.name) label.append(text('map-pin-name', pin.name))
+      label.append(text('map-pin-note', pin.note))
       const element = document.createElement('button')
       element.type = 'button'
       element.className = 'map-pin'
-      element.setAttribute('aria-label', `${pin.title}, ${pin.note}`)
+      element.setAttribute(
+        'aria-label',
+        [pin.title, pin.name, pin.note].filter((part) => part !== null).join(', '),
+      )
       element.innerHTML = PIN
       element.append(label)
       const popup = new Popup({ offset: [0, -40], maxWidth: '16.25rem', focusAfterOpen: false })

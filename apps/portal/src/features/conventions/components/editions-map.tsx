@@ -114,6 +114,8 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
       lat: pin.lat,
       lng: pin.lng,
       title: pin.city ?? pin.editions[0]!.name,
+      // Under the city, the one edition's name; a pin with no city has it as its title already.
+      name: pin.city !== null && pin.editions.length === 1 ? pin.editions[0]!.name : null,
       note:
         pin.editions.length === 1
           ? dates(pin.editions[0]!)

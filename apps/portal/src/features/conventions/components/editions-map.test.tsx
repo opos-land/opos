@@ -26,16 +26,14 @@ vi.mock('./maplibre-map', () => ({
     chosen,
     locale,
   }: {
-    pins: { key: string; title: string; note: string; popup: ReactNode }[]
+    pins: { key: string; title: string; name: string | null; note: string; popup: ReactNode }[]
     chosen: string | null
     locale: string
   }) => (
     <div data-testid="map" data-locale={locale}>
       {pins.map((pin) => (
         <div key={pin.key} data-testid="pin" data-chosen={pin.key === chosen}>
-          <span>
-            {pin.title}, {pin.note}
-          </span>
+          <span>{[pin.title, pin.name, pin.note].filter(Boolean).join(', ')}</span>
           {pin.popup}
         </div>
       ))}
@@ -85,7 +83,8 @@ describe('EditionsOnMap', () => {
 
     const map = await screen.findByTestId('map')
     const pin = within(map).getByTestId('pin')
-    expect(within(pin).getByText('Poznań, Jun 4 – 6')).toBeDefined()
+    // Under its city, the pin names the convention's edition.
+    expect(within(pin).getByText('Poznań, Edition a, Jun 4 – 6')).toBeDefined()
     expect(within(pin).getByRole('link', { name: 'Edition a' }).getAttribute('href')).toBe(
       '/conventions/convention-a/a',
     )

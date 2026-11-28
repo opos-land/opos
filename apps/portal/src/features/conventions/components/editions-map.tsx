@@ -11,10 +11,10 @@ import { linkClass } from '../../../shared/ui'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { type MapPin, mapPins } from '../model/map'
 import { useListedEditions } from './edition-directory'
-import { type MapPinView, type MapWords } from './leaflet-map'
+import { type MapPinView, type MapWords } from './maplibre-map'
 
-// Leaflet and the outlines come only to a visitor whose list has something to put on the map.
-const LeafletMap = lazy(() => import('./leaflet-map'))
+// MapLibre and its worker come only to a visitor whose list has something to put on the map.
+const MaplibreMap = lazy(() => import('./maplibre-map'))
 
 /** An edition in a pin's popup: its name leading to its page, and its dates. */
 function PopupEdition({ edition }: { edition: ListedEdition }) {
@@ -91,15 +91,16 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
   const pins = useMemo(() => mapPins(editions), [editions])
   const [chosen, setChosen] = useState<string | null>(null)
 
-  const words = useMemo<MapWords>(() => {
-    const names = new Intl.DisplayNames(locale, { type: 'region' })
-    return {
+  const words = useMemo<MapWords>(
+    () => ({
       zoomIn: t`Zoom in`,
       zoomOut: t`Zoom out`,
-      sea: t`Baltic Sea`,
-      country: (code) => names.of(code) ?? code,
-    }
-  }, [locale, t])
+      close: t`Close`,
+      credits: t`Who made the map`,
+      unsupported: t`This browser cannot draw the map. Every convention on it is also in the list.`,
+    }),
+    [t],
+  )
 
   const views = useMemo<MapPinView[]>(() => {
     const dates = (edition: ListedEdition) =>
@@ -161,7 +162,13 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
           </ol>
           <div className="relative isolate overflow-hidden rounded-[0.875rem] border lg:rounded-[1.125rem] lg:border-0">
             <Suspense fallback={<div className="opos-map aspect-[4/3] w-full lg:min-h-[30rem]" />}>
-              <LeafletMap pins={views} chosen={chosen} onChoose={setChosen} words={words} />
+              <MaplibreMap
+                pins={views}
+                chosen={chosen}
+                onChoose={setChosen}
+                words={words}
+                locale={locale}
+              />
             </Suspense>
           </div>
         </div>

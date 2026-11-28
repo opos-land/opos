@@ -1,6 +1,6 @@
 import { type ListedEdition } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { countryAt, mapPins, OUTLINES } from './map'
+import { mapPins } from './map'
 
 const edition = (id: string, point: [number, number] | null, venueCity: string | null = null) =>
   ({
@@ -40,27 +40,5 @@ describe('mapPins', () => {
 
     expect(pins.map((pin) => pin.editions.map((e) => e.id))).toEqual([['a', 'c'], ['b']])
     expect(new Set(pins.map((pin) => pin.key)).size).toBe(2)
-  })
-})
-
-describe('countryAt', () => {
-  it('names the country a point lies in, and none for the sea or beyond the map', () => {
-    expect(countryAt(52.4064, 16.9252)).toBe('PL')
-    expect(countryAt(50.0755, 14.4378)).toBe('CZ')
-    expect(countryAt(52.52, 13.405)).toBe('DE')
-    // The Baltic, between Gdańsk and Sweden.
-    expect(countryAt(55.6, 18.2)).toBeNull()
-    expect(countryAt(40.4168, -3.7038)).toBeNull()
-  })
-})
-
-describe('OUTLINES', () => {
-  it('holds each country once, by its two-letter code, with rings of latitude and longitude pairs', () => {
-    const codes = OUTLINES.countries.map((country) => country.code)
-    expect(new Set(codes).size).toBe(codes.length)
-    for (const country of OUTLINES.countries) {
-      expect(country.code).toMatch(/^[A-Z]{2}$/)
-      for (const ring of country.rings) expect(ring.length % 2).toBe(0)
-    }
   })
 })

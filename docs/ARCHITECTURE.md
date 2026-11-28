@@ -447,7 +447,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   a script or an iframe; no `index.html` or stylesheet loads anything from another origin, and the
   panel and the admin application hold no tracker; `src/app/third-party.test.ts` of each
   application enforces it
-  ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)).
+  ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The one other
+  origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the portal's map,
+  which the portal's Content-Security-Policy alone admits
+  ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)).
 
 ## Localization
 

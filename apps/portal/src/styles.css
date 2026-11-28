@@ -255,65 +255,64 @@
 }
 
 /*
- * The map of the home page. Leaflet draws country outlines the portal holds itself, colored
- * from the tokens, so both themes follow; no tile comes from another origin. Leaflet's own
- * stylesheet is in no layer, so neither are these rules, which go before it by their weight.
+ * The map of the home page, which MapLibre draws from OpenFreeMap's tiles
+ * (docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md). It paints each
+ * layer of the tiles in a map token below, read when the map is made and again when the theme
+ * changes. MapLibre's own stylesheet is in no layer, so neither are these rules, which go before it
+ * by their weight.
  */
-.opos-map,
-.opos-map.leaflet-container {
-  --map-sea: color-mix(in oklab, var(--secondary) 65%, oklch(0.78 0.06 230));
-  background: var(--map-sea);
+.opos-map {
+  --map-land: color-mix(in oklab, var(--background) 62%, var(--secondary));
+  --map-water: color-mix(in oklab, var(--secondary) 50%, oklch(0.8 0.05 225));
+  --map-park: color-mix(in oklab, var(--map-land) 80%, oklch(0.84 0.06 160));
+  --map-built: color-mix(in oklab, var(--map-land) 92%, var(--foreground));
+  --map-road: var(--card);
+  --map-road-casing: var(--border);
+  --map-rail: color-mix(in oklab, var(--border) 70%, var(--foreground));
+  --map-boundary: var(--input);
+  --map-label: var(--muted-foreground);
+  --map-place: var(--foreground);
+  --map-water-label: color-mix(in oklab, var(--muted-foreground) 55%, oklch(0.45 0.09 235));
+  --map-halo: var(--background);
+  background: var(--map-land);
   color: var(--foreground);
   font: inherit;
 }
 .dark .opos-map {
-  --map-sea: color-mix(in oklab, var(--background) 60%, oklch(0.36 0.06 235));
+  --map-land: color-mix(in oklab, var(--background) 78%, var(--secondary));
+  --map-water: color-mix(in oklab, var(--background) 55%, oklch(0.36 0.06 235));
+  --map-park: color-mix(in oklab, var(--map-land) 85%, oklch(0.42 0.06 160));
+  --map-built: color-mix(in oklab, var(--map-land) 90%, var(--foreground));
+  --map-road: color-mix(in oklab, var(--card) 65%, var(--input));
+  --map-rail: var(--input);
+  --map-water-label: color-mix(in oklab, var(--muted-foreground) 60%, oklch(0.75 0.08 230));
 }
-.opos-map .map-land {
-  fill: var(--secondary);
-  fill-opacity: 1;
-  stroke: var(--input);
-  stroke-width: 1;
-  stroke-dasharray: 4 3;
-  stroke-linejoin: round;
+
+/* A pin: its mark standing on the point, its label beside it. */
+.opos-map .map-pin {
+  position: relative;
+  width: 26px;
+  height: 43px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.opos-map .map-land-lit {
-  fill: var(--card);
-  stroke-width: 1.5;
-  stroke-dasharray: 6 3;
-}
-.opos-map .map-name > span {
-  position: absolute;
-  translate: -50% -50%;
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.opos-map .map-country {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.opos-map .map-sea {
-  font-style: italic;
-}
-.opos-map .map-pin-icon > svg {
-  position: absolute;
-  left: -13px;
-  top: -42px;
+.opos-map .map-pin > svg {
+  display: block;
   fill: var(--primary);
   stroke: color-mix(in oklab, var(--foreground) 35%, transparent);
   stroke-width: 1;
   filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.25));
 }
-.opos-map .map-pin-icon circle {
+.opos-map .map-pin circle {
   fill: var(--card);
   stroke: none;
 }
-.opos-map .map-pin-chosen .map-pin-icon > svg {
+.opos-map .map-pin-chosen > svg {
   fill: var(--highlight);
 }
-.opos-map .map-pin-chosen .map-pin-icon circle {
+.opos-map .map-pin-chosen circle {
   fill: var(--highlight-foreground);
 }
 .opos-map .map-pin:focus-visible {
@@ -325,14 +324,16 @@
 }
 .opos-map .map-pin-label {
   position: absolute;
-  left: 16px;
-  top: -42px;
+  top: 0;
+  left: 29px;
   display: flex;
   flex-direction: column;
   padding: 2px 7px 3px;
   border-radius: 8px;
   background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--foreground);
   line-height: 1.25;
+  text-align: left;
   white-space: nowrap;
 }
 .opos-map .map-pin-title {
@@ -345,59 +346,72 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.opos-map .leaflet-bar {
+
+/* The zoom buttons and the credits, on the card of the theme. */
+.opos-map .maplibregl-ctrl-group {
+  overflow: hidden;
   border: 2px solid color-mix(in oklab, var(--foreground) 22%, transparent);
   border-radius: 8px;
+  background: var(--card);
   box-shadow: none;
 }
-.opos-map .leaflet-bar a,
-.opos-map .leaflet-bar a.leaflet-disabled {
+.opos-map .maplibregl-ctrl-group button {
   width: 36px;
   height: 36px;
-  border-color: var(--border);
-  background: var(--card);
+  background-color: var(--card);
+}
+.opos-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border);
+}
+.opos-map .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--secondary);
+}
+.opos-map .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.dark .opos-map .maplibregl-ctrl-icon,
+.dark .opos-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.opos-map .maplibregl-ctrl-attrib,
+.opos-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in oklab, var(--card) 88%, transparent);
   color: var(--foreground);
-  font-family: inherit;
-  line-height: 34px;
+  font: inherit;
+  font-size: 0.75rem;
 }
-.opos-map .leaflet-bar a.leaflet-disabled {
-  color: var(--muted-foreground);
-}
-.opos-map .leaflet-bar a:hover {
-  background: var(--secondary);
-}
-.opos-map .leaflet-bar a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-.opos-map .leaflet-control-attribution {
-  border-top-left-radius: 6px;
-  background: color-mix(in oklab, var(--card) 85%, transparent);
-  color: var(--foreground);
-  font-family: inherit;
-}
-.opos-map .leaflet-control-attribution a {
+.opos-map .maplibregl-ctrl-attrib a {
   color: var(--primary-text);
 }
-.opos-map .leaflet-popup-content-wrapper,
-.opos-map .leaflet-popup-tip {
+
+/* A pin's popup, as a popover of the theme. */
+.opos-map .maplibregl-popup-content {
+  padding: 12px 30px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-md);
-}
-.opos-map .leaflet-popup-content-wrapper {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.opos-map .leaflet-popup-content {
-  margin: 12px 30px 12px 14px;
   font: inherit;
   font-size: 0.875rem;
   line-height: 1.4;
 }
-.opos-map .leaflet-popup-close-button {
+.opos-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+.opos-map .maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+.opos-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+.opos-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+.opos-map .maplibregl-popup-close-button {
   width: 32px;
   height: 32px;
+  border-radius: var(--radius);
   color: var(--muted-foreground);
   font: inherit;
   font-size: 1.25rem;

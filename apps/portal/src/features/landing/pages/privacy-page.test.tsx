@@ -80,4 +80,14 @@ describe('PrivacyPage', () => {
   it('lists the profile and the avatar among what goes with a deleted account', () => {
     expect(text()).toContain('your profile with its avatar')
   })
+
+  // docs/adr/0110: the map's tiles come from OpenFreeMap with no consent asked.
+  it('names the service the map loads from, what it receives and that it keeps no address', () => {
+    const page = text()
+
+    expect(page).toContain('OpenFreeMap')
+    expect(page).toContain('your IP address and what your browser says of itself')
+    expect(page).toContain('keeps no IP address in its access logs')
+    expect(page).toContain('sets no cookie')
+  })
 })

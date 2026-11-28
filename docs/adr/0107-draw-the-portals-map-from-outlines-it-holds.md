@@ -1,6 +1,6 @@
 # 0107. Draw the portal's map from outlines it holds
 
-- Status: Accepted
+- Status: Superseded by [0110](0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)
 - Date: 2026-11-28
 
 ## Context

@@ -7,9 +7,15 @@ import { describe, expect, it } from 'vitest'
 const src = import.meta.dirname
 const stylesheet = readFileSync(join(src, 'styles.css'), 'utf8')
 
-/** The application's source files, tests and type declarations aside. */
+/**
+ * The application's source files, tests and type declarations aside, and the style of the map,
+ * whose MapLibre properties, such as `text-color`, share their words with utilities.
+ */
 const sources = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
-  (path) => /\.tsx?$/.test(path) && !/\.(test|d)\.tsx?$/.test(path),
+  (path) =>
+    /\.tsx?$/.test(path) &&
+    !/\.(test|d)\.tsx?$/.test(path) &&
+    !path.endsWith('conventions/model/map-style.ts'),
 )
 
 /** A utility that takes a color or a radius from the theme. */

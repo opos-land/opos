@@ -19,18 +19,18 @@ vi.mock('../api/conventions', () => ({
   }),
 }))
 
-// Leaflet draws on a real screen: here the map is what the section hands it.
-vi.mock('./leaflet-map', () => ({
+// MapLibre draws with WebGL on a real screen: here the map is what the section hands it.
+vi.mock('./maplibre-map', () => ({
   default: ({
     pins,
     chosen,
-    words,
+    locale,
   }: {
     pins: { key: string; title: string; note: string; popup: ReactNode }[]
     chosen: string | null
-    words: { sea: string; country: (code: string) => string }
+    locale: string
   }) => (
-    <div data-testid="map" data-sea={words.sea} data-poland={words.country('PL')}>
+    <div data-testid="map" data-locale={locale}>
       {pins.map((pin) => (
         <div key={pin.key} data-testid="pin" data-chosen={pin.key === chosen}>
           <span>
@@ -91,8 +91,7 @@ describe('EditionsOnMap', () => {
     )
     expect(screen.getByRole('region', { name: 'Conventions on the map' })).toBeDefined()
     // The names on the map are in the page's language.
-    expect(map.getAttribute('data-sea')).toBe('Baltic Sea')
-    expect(map.getAttribute('data-poland')).toBe('Poland')
+    expect(map.getAttribute('data-locale')).toBe('en')
   })
 
   it('shows no map while no edition of the part has a point', async () => {

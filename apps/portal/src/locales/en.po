@@ -323,8 +323,8 @@ msgid "Back to the shop"
 msgstr "Back to the shop"
 
 #: src/features/conventions/components/editions-map.tsx
-msgid "Baltic Sea"
-msgstr "Baltic Sea"
+#~ msgid "Baltic Sea"
+#~ msgstr "Baltic Sea"
 
 #: src/features/shop/pages/shop-page.tsx
 msgid "bank transfer"
@@ -441,6 +441,7 @@ msgstr "Choose your password"
 msgid "City or region"
 msgstr "City or region"
 
+#: src/features/conventions/components/editions-map.tsx
 #: src/shared/ui/dialog.tsx
 #: src/shared/ui/toast.tsx
 msgid "Close"
@@ -1585,6 +1586,14 @@ msgstr "The interface language is saved."
 msgid "The interface theme is saved."
 msgstr "The interface theme is saved."
 
+#: src/features/landing/pages/privacy-page.tsx
+msgid "The map on the home page"
+msgstr "The map on the home page"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+msgstr "The map on the home page is drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When the map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
+
 #: src/features/landing/pages/landing-page.tsx
 #: src/features/schedule/components/next-in-schedule.tsx
 msgid "The next in your schedule"
@@ -1717,6 +1726,10 @@ msgstr "They may take a profile down: it stops being public, its avatar is remov
 #: src/shared/ui/irreversible-action.tsx
 msgid "This action cannot be undone."
 msgstr "This action cannot be undone."
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "This browser cannot draw the map. Every convention on it is also in the list."
+msgstr "This browser cannot draw the map. Every convention on it is also in the list."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "This code cannot be used for this order."
@@ -2041,6 +2054,10 @@ msgstr "Where"
 #: src/features/account/components/name-form.tsx
 msgid "Where the nickname stands"
 msgstr "Where the nickname stands"
+
+#: src/features/conventions/components/editions-map.tsx
+msgid "Who made the map"
+msgstr "Who made the map"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Who sees it"

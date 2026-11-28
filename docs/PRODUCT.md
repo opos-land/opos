@@ -207,9 +207,9 @@ the past ones. Publication alone decides it: no convention, org or admin lists o
 apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). A
 coming edition says where its ticket sales stand: from what price a ticket sells now, free where
 every one on sale costs nothing, or that sales have not started, are sold out or are over. The
-page also puts the listed editions on a map, each one whose venue has a point, drawn from outlines
-the portal holds itself, so that the map asks no other origin for anything
-([0107](adr/0107-draw-the-portals-map-from-outlines-it-holds.md)). A
+page also puts the listed editions on a map, each one whose venue has a point, drawn on
+OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
+([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
 logo and the edition's dates and venue, and leads to its programme and, while it is open, to its
 shop. A convention with no logo shows none.
@@ -517,7 +517,10 @@ strictly necessary. **A tracker runs only with the visitor's consent**: analytic
 other tool the portal does not strictly need, allowed or refused per category in the consent banner
 and withdrawn as easily from the footer; with no tracker, no banner shows. The panel, which shows
 attendees' data, and the admin application run none
-([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). **The privacy policy
+([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The tiles of the
+home page's map come from OpenFreeMap with no consent asked: it sets no cookie and keeps no IP
+address in its access logs, and the privacy policy names it
+([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). **The privacy policy
 and the platform's terms ship with the MVP**, after a legal review, in every
 interface language.
 

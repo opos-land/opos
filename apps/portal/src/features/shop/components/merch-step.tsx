@@ -18,7 +18,7 @@ import {
   PictureGallery,
 } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
-import { type Draft, offeredItems, ticketTypeOf } from '../model/checkout'
+import { type Draft, offeredItems } from '../model/checkout'
 import { merchandiseFileUrl } from '../model/files'
 
 type Item = Offer['items'][number]
@@ -268,7 +268,7 @@ function ItemCard({
 
 /**
  * The merch step (docs/specs/0004-checkout-and-orders.md, C11-C13): the pre-order notice while a
- * deadline is set, the perks the ticket includes, and each item offered.
+ * deadline is set, and each item offered. What the ticket includes is said on the first step.
  */
 export function MerchStep({
   offer,
@@ -288,7 +288,6 @@ export function MerchStep({
   change: (changes: Partial<Draft>) => void
 }) {
   const money = useMoney(offer.currency)
-  const type = ticketTypeOf(offer, draft)
 
   return (
     <div className="flex flex-col gap-4">
@@ -299,18 +298,6 @@ export function MerchStep({
             only while stock lasts.
           </Trans>
         </Notice>
-      )}
-      {type && type.perks.length > 0 && (
-        <div>
-          <p className="font-medium">
-            <Trans>Your ticket already includes:</Trans>
-          </p>
-          <ul className="list-disc pl-5">
-            {type.perks.map((perk) => (
-              <li key={perk}>{perk}</li>
-            ))}
-          </ul>
-        </div>
       )}
       <ul className="flex flex-col gap-6 lg:gap-7">
         {offeredItems(offer, draft).map((item) => (

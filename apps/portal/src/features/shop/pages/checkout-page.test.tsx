@@ -409,6 +409,8 @@ describe('CheckoutPage', () => {
     saveDraft('convention-a', '2027', kept({ step: 'merch' }))
     view()
     await stepHeading('Merch')
+    // What the ticket includes is said on its first step, not again among the items.
+    expect(screen.queryByText('A badge with your name')).toBeNull()
 
     const shirt = screen.getByRole('heading', { name: 'T-shirt' }).closest('li')!
     expect(within(shirt).getByText(/80[.,]00/).className).toContain('index-tab')

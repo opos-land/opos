@@ -2256,8 +2256,8 @@ msgid "Your schedule is still empty"
 msgstr "Twój plan jest jeszcze pusty"
 
 #: src/features/shop/components/merch-step.tsx
-msgid "Your ticket already includes:"
-msgstr "Twoja akredytacja obejmuje już:"
+#~ msgid "Your ticket already includes:"
+#~ msgstr "Twoja akredytacja obejmuje już:"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your unused recovery codes: until you turn off two-factor authentication."

@@ -59,7 +59,7 @@ const HELP = {
   plan: {
     synopsis: '<environment> [unit] [--save] [--ref <ref>]',
     about:
-      'Shows what applying an environment would change: every unit but shared, in the order of their dependencies, or the one unit named.',
+      'Shows what applying an environment would change: the plan of each unit that would change, every unit but shared in the order of their dependencies, or the one unit named.',
     flags: [
       ['--save', 'plans as an apply does and keeps the plans for pnpm deploy:apply --saved'],
       ['--ref <ref>', 'plans another branch or tag than env.yaml names'],
@@ -182,6 +182,13 @@ export function withSetting(text, block, key, value) {
   return lines.join('\n')
 }
 
+/** Whether a plan, as `tofu show -json` prints it, changes a resource or an output. */
+export const changes = (plan) =>
+  [
+    ...(plan.resource_changes ?? []).map(({ change }) => change.actions),
+    ...Object.values(plan.output_changes ?? {}).map(({ actions }) => actions),
+  ].some((actions) => actions.join() !== 'no-op')
+
 export const nodeFs = {
   exists: (path) => existsSync(path),
   read: (path) => readFileSync(path, 'utf8'),
@@ -199,6 +206,8 @@ export function nodeRun(file, args, { env = process.env, input, capture = true }
     env,
     input,
     encoding: 'utf8',
+    // A plan of the whole stack, or one shown as JSON, outgrows the default of 1 MiB
+    maxBuffer: 256 * 1024 * 1024,
     stdio: [
       input === undefined ? (capture ? 'ignore' : 'inherit') : 'pipe',
       capture ? 'pipe' : 'inherit',
@@ -817,8 +826,43 @@ export async function deploy({
       if (!/^(y|Y|yes)$/.test(await ask(question))) throw failure('Nothing applied.')
     }
 
+    /** The units of the environment, in the order of terragrunt.stack.hcl, but shared. */
+    const stackUnits = () =>
+      [...fs.read(join(settings.live, 'terragrunt.stack.hcl')).matchAll(/^unit "([^"]+)"/gm)]
+        .map((match) => match[1])
+        .filter((one) => one !== 'shared')
+
+    if (mode === 'plan' && !values.save) {
+      // Plans into a directory of its own, so that the plans --save kept stay, then shows the plan
+      // of each unit that would change, read as JSON from OpenTofu and never written to disk: the
+      // JSON holds sensitive values in plain text
+      const shown = join(settings.live, '.terragrunt-cache', 'plan')
+      const quiet = ['--log-level', 'warn', '--summary-disable']
+      const showOf = (one, words) =>
+        stackRun([one], [...quiet, '--tf-forward-stdout', '--out-dir', shown, '--', ...words])
+      fs.remove(shown)
+      try {
+        run([...quiet, '--out-dir', shown, '--', 'plan'])
+        let changed = 0
+        for (const one of unit ? [unit] : stackUnits()) {
+          const json = runTool('terragrunt', showOf(one, ['show', '-json']), { env: vars })
+          if (json.status !== 0) {
+            throw failure(`the plan of ${one} could not be shown`, json.status)
+          }
+          if (!changes(JSON.parse(json.stdout))) continue
+          changed++
+          log(`\n══════ ${one} ══════`)
+          interactive('terragrunt', showOf(one, ['show']), vars)
+        }
+        if (changed === 0) {
+          log(`No changes: applying ${name}${unit ? ` (${unit})` : ''} would change nothing`)
+        }
+      } finally {
+        fs.remove(shown)
+      }
+      return
+    }
     if (mode === 'plan') {
-      if (!values.save) return run(['--', 'plan'])
       planExact()
       log(`The plans are kept for pnpm deploy:apply ${name} ${withUnit}--saved`)
       return
@@ -849,11 +893,7 @@ export async function deploy({
     // waiting and goes on past those that fail, shows the plans, asks once and applies exactly the
     // plans it showed; the next round plans those that waited, with the outputs just applied. A
     // round that plans nothing stops the apply.
-    const units = [
-      ...fs.read(join(settings.live, 'terragrunt.stack.hcl')).matchAll(/^unit "([^"]+)"/gm),
-    ]
-      .map((match) => match[1])
-      .filter((one) => one !== 'shared')
+    const units = stackUnits()
     let waiting = units
     for (;;) {
       const filters = waiting === units ? [filter] : waiting

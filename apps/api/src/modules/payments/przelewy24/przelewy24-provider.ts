@@ -81,8 +81,10 @@ export class Przelewy24Provider implements PaymentProviderModule {
     const account = accountOf(credentials)
     // Not an account, or a sandbox account where real money is taken: nothing is asked.
     if (!account || (account.sandbox && !this.options.sandboxAllowed)) return { outcome: 'refused' }
-    const answer = await this.client.call(account, 'GET', '/api/v1/testAccess')
-    if (answer.status === 200 && isRecord(answer.body) && answer.body.data === true) {
+    // Asked for the payment methods, not the access test: the sandbox answers the access test 401
+    // to credentials it takes everywhere else.
+    const answer = await this.client.call(account, 'GET', '/api/v1/payment/methods/pl')
+    if (answer.status === 200 && isRecord(answer.body) && Array.isArray(answer.body.data)) {
       return { outcome: 'accepted' }
     }
     // Also until the address the API calls from is entered in Przelewy24's panel.

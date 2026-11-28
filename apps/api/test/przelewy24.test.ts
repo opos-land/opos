@@ -169,7 +169,7 @@ describe('connecting a Przelewy24 account', () => {
       .set('X-Tenant-Slug', t.slug)
       .send({ provider: 'przelewy24', credentials })
 
-  it('checks the credentials with the access test, and is ready once the org confirmed the email is off', async () => {
+  it('checks the credentials by asking for the payment methods, and is ready once the org confirmed the email is off', async () => {
     const t = await tenantWithHead()
     const { account, credentials } = merchant()
 
@@ -180,7 +180,7 @@ describe('connecting a Przelewy24 account', () => {
     })
     // Asked with the point of sale's identifier and the API key, and nothing else.
     const [call] = p24.received.slice(-1)
-    expect(call).toMatchObject({ method: 'GET', path: '/api/v1/testAccess' })
+    expect(call).toMatchObject({ method: 'GET', path: '/api/v1/payment/methods/pl' })
     // Stored sealed, and never answered: no key is in what the API said or keeps in the clear.
     const [row] = await storedRows('payment_provider_accounts', t.id)
     for (const secret of [account.crc, account.apiKey]) {

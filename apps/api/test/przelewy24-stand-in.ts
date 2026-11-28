@@ -187,8 +187,19 @@ export class Przelewy24StandIn {
     )
     if (!account) return { status: 401, body: { error: 'Incorrect authentication', code: 401 } }
 
+    // The sandbox refuses the access test to credentials its other routes take: it is not served.
     if (method === 'GET' && path === '/api/v1/testAccess') {
-      return { status: 200, body: { data: true, error: '' } }
+      return { status: 401, body: { error: 'Incorrect authentication', code: 401 } }
+    }
+    if (method === 'GET' && path === '/api/v1/payment/methods/pl') {
+      return {
+        status: 200,
+        body: {
+          data: [{ name: 'BLIK', id: 154, status: true, mobile: true }],
+          agreements: [],
+          responseCode: '',
+        },
+      }
     }
     if (method === 'POST' && path === '/api/v1/transaction/register') {
       return this.register(account, body ?? {})

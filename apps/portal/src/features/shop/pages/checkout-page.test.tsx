@@ -186,7 +186,11 @@ describe('CheckoutPage', () => {
     await fillHolder()
     expect(within(steps).getByText('2. Add-ons').getAttribute('aria-current')).toBe('step')
     expect(within(steps).queryByRole('button', { name: '3. Merch' })).toBeNull()
-    fireEvent.click(within(steps).getByRole('button', { name: '1. Ticket holder' }))
+    // A phone numbers the other steps alone, on pills wide enough not to read as round marks.
+    const done = within(steps).getByRole('button', { name: '1. Ticket holder' })
+    const ahead = within(steps).getByText('3').closest('li')!
+    for (const pill of [done, ahead]) expect(pill.className).toContain('max-lg:min-w-14')
+    fireEvent.click(done)
 
     expect(await stepHeading('Ticket holder')).toBeDefined()
     expect(screen.getByLabelText(/name or nickname/)).toHaveProperty('value', 'Ada')

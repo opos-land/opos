@@ -18,7 +18,8 @@ export const stepName = (step: StepId, merchOnly: boolean): MessageDescriptor =>
 /**
  * The steps of the checkout as pills under the page's folder, in order. The current one is
  * filled; a step that is done is marked and leads back to itself; one still ahead waits. A phone
- * names the current step alone and numbers the others.
+ * names the current step alone and numbers the others, on pills wide enough not to read as round
+ * marks.
  */
 export function StepsNav({
   steps,
@@ -57,7 +58,7 @@ export function StepsNav({
               <button
                 type="button"
                 onClick={() => onGo(step)}
-                className={cn(pillClass, pillClosedClass, 'max-lg:px-3.5')}
+                className={cn(pillClass, pillClosedClass, 'max-lg:min-w-14 max-lg:px-3.5')}
               >
                 <Check aria-hidden className="size-4 shrink-0" />
                 {label}
@@ -68,7 +69,7 @@ export function StepsNav({
               key={step}
               className={cn(
                 pillClass,
-                'border-input text-muted-foreground border-dashed max-lg:px-3.5',
+                'border-input text-muted-foreground border-dashed max-lg:min-w-14 max-lg:px-3.5',
               )}
             >
               {label}

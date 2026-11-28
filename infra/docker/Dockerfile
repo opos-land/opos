@@ -121,6 +121,8 @@ ARG APP
 ARG VITE_API_URL
 # The one origin the pages may call, for the Content-Security-Policy of the Caddyfile
 ENV API_ORIGIN=${VITE_API_URL}
+# Which application the image serves, for what web.sh lets that one alone call
+ENV APP=${APP}
 COPY infra/docker/Caddyfile /etc/caddy/Caddyfile
 COPY --chmod=0755 infra/docker/web.sh /usr/local/bin/web
 COPY --from=build-web /repo/apps/${APP}/dist /srv

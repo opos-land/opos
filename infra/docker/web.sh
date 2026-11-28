@@ -46,4 +46,14 @@ case "$HEAD_UPSTREAM" in
 esac
 export PAGES HEAD_UPSTREAM
 
+# The origin of the tiles of the portal's map, which its pages may call besides the API, with a
+# space before it as the Caddyfile's Content-Security-Policy takes it; the panel and the admin
+# application call none
+# (docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)
+MAP_ORIGIN=
+if [ "${APP:-}" = portal ]; then
+  MAP_ORIGIN=' https://tiles.openfreemap.org'
+fi
+export MAP_ORIGIN
+
 exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile

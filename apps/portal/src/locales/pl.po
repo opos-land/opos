@@ -1461,7 +1461,6 @@ msgid "The hash of a recovery code you have used: as a record, until you delete 
 msgstr "Skrót kodu odzyskiwania, który został użyty: jako zapis, do usunięcia konta."
 
 #: src/features/account/components/language-form.tsx
-#: src/features/language/components/language-switcher.tsx
 msgid "The interface language is saved."
 msgstr "Język interfejsu został zapisany."
 

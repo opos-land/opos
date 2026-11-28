@@ -17,7 +17,7 @@ vi.mock('../features/theme', () => ({
   AccountTheme: () => null,
   ThemeToggle: () => <button type="button">Dark theme</button>,
 }))
-// The language switcher has tests of its own.
+// The visitor's choice of a language has tests of its own.
 vi.mock('../features/language', () => ({
   LanguageSwitcher: () => <select aria-label="Language" />,
 }))
@@ -54,22 +54,51 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Layout', () => {
-  it('offers the theme toggle and the language switcher in the header, signed in or not', () => {
+  it('offers the theme toggle in the header, signed in or not, and no choice of a language there', () => {
+    for (const state of [
+      { status: 'ready' as const, account: null },
+      { status: 'ready' as const, account },
+      { status: 'loading' as const, account: null },
+    ]) {
+      useSession.setState(state)
+      view()
+      const header = screen.getByRole('banner')
+      expect(within(header).getByRole('button', { name: 'Dark theme' })).toBeDefined()
+      expect(within(header).queryByRole('combobox', { name: 'Language' })).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('offers a visitor the choice of a language in the footer of every screen', () => {
     view()
-    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeDefined()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('combobox', { name: 'Language' }),
+    ).toBeDefined()
+
+    // A session that waits for its code is no account yet: its language is still the visitor's.
+    cleanup()
+    useSession.setState({ status: 'mfa-required', account: null })
+    view('/auth/mfa')
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('combobox', { name: 'Language' }),
+    ).toBeDefined()
 
     cleanup()
+    useSession.setState({ status: 'unavailable', account: null })
+    view()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
+  })
+
+  it('offers an account no choice of a language in its frame: the account page holds it', () => {
     useSession.setState({ status: 'ready', account })
     view()
-    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeDefined()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
 
+    // Nor while it is not known whether an account is signed in.
     cleanup()
     useSession.setState({ status: 'loading', account: null })
     view()
-    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeDefined()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
   })
 
   it('asks for consent on every screen, and keeps its settings in the footer', () => {

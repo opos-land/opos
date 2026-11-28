@@ -444,9 +444,12 @@ OPOS's public image matters as much as its features.
 The MVP speaks **Polish**, the default, and **English**; a missing Polish text falls back to
 English. **The interface is in Polish until a language is chosen**, whatever the browser asks
 for: a signed-in account keeps its choice on the account, on every device, and a visitor's stays in
-the browser; every screen offers the choice
-([0092](adr/0092-show-polish-until-a-language-is-chosen.md)). An email is in the recipient's
-language, or for an address with no account, the inviting convention's.
+the browser ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)). Every screen offers a
+visitor the choice; the portal offers an account its choice on the account page, the panel and the
+admin application on every screen
+([0108](adr/0108-offer-the-portals-language-choice-to-a-visitor-in-the-footer-and-to-an-account-on-its-page.md)).
+An email is in the recipient's language, or for an address with no account, the inviting
+convention's.
 
 **One convention, one content language and one time zone**: programme items are written in its
 language, and their hours always show in its zone, so "Saturday 14:00" means the same in Prague

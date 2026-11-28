@@ -57,7 +57,7 @@ export function EditionLayout() {
                   { to: `${base}/add-ons`, label: <Trans>Add-ons</Trans> },
                   { to: `${base}/merchandise`, label: <Trans>Merchandise</Trans> },
                   { to: `${base}/discount-codes`, label: <Trans>Discount codes</Trans> },
-                  { to: `${base}/ticket-holders`, label: <Trans>Ticket holders’ data</Trans> },
+                  { to: `${base}/ticket-holders`, label: <Trans>Custom fields</Trans> },
                   { to: `${base}/documents`, label: <Trans>Documents and consents</Trans> },
                   { to: `${base}/shop`, label: <Trans>Settings</Trans> },
                 ]}

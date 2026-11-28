@@ -865,7 +865,10 @@ msgstr "Waluta"
 msgid "Custom field data"
 msgstr "Dane pola dodatkowego"
 
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/new-custom-field-page.tsx
 #: src/features/catalog/pages/ticket-holders-page.tsx
+#: src/features/editions/components/edition-layout.tsx
 msgid "Custom fields"
 msgstr "Pola dodatkowe"
 
@@ -4184,8 +4187,8 @@ msgstr "Posiadacze sprzedanych akredytacji"
 #: src/features/catalog/pages/new-custom-field-page.tsx
 #: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/editions/components/edition-layout.tsx
-msgid "Ticket holders’ data"
-msgstr "Dane posiadaczy akredytacji"
+#~ msgid "Ticket holders’ data"
+#~ msgstr "Dane posiadaczy akredytacji"
 
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/orders-page.tsx

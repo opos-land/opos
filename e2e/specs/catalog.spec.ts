@@ -181,7 +181,7 @@ test('an org builds the catalog of an edition from nothing', async ({
   await expect(notification(page, 'success', 'The way merchandise sells is saved.')).toBeVisible()
 
   // What the edition asks of a ticket holder.
-  await followFolderLink(editionMenu, 'Shop', 'Ticket holders’ data')
+  await followFolderLink(editionMenu, 'Shop', 'Custom fields')
   await page.getByLabel('A teen from the age of').fill('13')
   await page.getByLabel('An adult from the age of').fill('18')
   await page.getByLabel('Address of the guardian consent form').fill('https://c.test/consent.pdf')
@@ -403,7 +403,7 @@ test('an org with tickets read access sees the catalog and can change nothing', 
   await expect(page.getByLabel('The item itself: stock')).toBeDisabled()
   await expect(writes).toHaveCount(0)
 
-  await followFolderLink(editionMenu, 'Shop', 'Ticket holders’ data')
+  await followFolderLink(editionMenu, 'Shop', 'Custom fields')
   await expect(page.getByText('City you travel from')).toBeVisible()
   await expect(page.getByLabel('A teen from the age of')).toBeDisabled()
   await expect(writes).toHaveCount(0)

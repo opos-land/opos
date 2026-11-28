@@ -58,7 +58,7 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
     'Add-ons',
     'Merchandise',
     'Discount codes',
-    'Ticket holders’ data',
+    'Custom fields',
     'Documents and consents',
     'Settings',
     'Access',

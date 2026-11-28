@@ -39,7 +39,7 @@ export function CustomFieldPage() {
   const canWrite = edition ? atLeast(access.edition(edition.id).tickets, 'write') : false
   const fields = useQuery({ ...customFieldsOptions(api, edition?.id ?? ''), enabled: canWrite })
   const field = fields.data?.find((entry) => entry.id === fieldId)
-  usePageTitle(field?.label ?? t`Ticket holders’ data`, edition?.name ?? tenant.name)
+  usePageTitle(field?.label ?? t`Custom fields`, edition?.name ?? tenant.name)
   const list = `/${tenant.slug}/editions/${editionSlug ?? ''}/ticket-holders`
   const label = field?.label ?? ''
 
@@ -71,7 +71,7 @@ export function CustomFieldPage() {
       <PageHeader title={field.label} description={edition.name} />
       <p className="text-sm">
         <Link to={list} className="text-primary underline">
-          <Trans>Ticket holders’ data</Trans>
+          <Trans>Custom fields</Trans>
         </Link>
       </p>
       <Section title={<Trans>Custom field data</Trans>}>

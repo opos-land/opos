@@ -53,7 +53,7 @@ export function NewCustomFieldPage() {
       <PageHeader title={<Trans>New custom field</Trans>} description={edition.name} />
       <p className="text-sm">
         <Link to={list} className="text-primary underline">
-          <Trans>Ticket holders’ data</Trans>
+          <Trans>Custom fields</Trans>
         </Link>
       </p>
       <Section title={<Trans>Custom field data</Trans>}>

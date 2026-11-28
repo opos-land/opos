@@ -47,7 +47,7 @@ export function TicketHoldersPage() {
   const { editionSlug } = useParams()
   const { tenant, access, api } = useCurrentTenant()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
-  usePageTitle(t`Ticket holders’ data`, edition?.name ?? tenant.name)
+  usePageTitle(t`Custom fields`, edition?.name ?? tenant.name)
   const level = edition ? access.edition(edition.id).tickets : 'none'
   const canRead = atLeast(level, 'read')
   const shop = useQuery({ ...editionShopOptions(api, edition?.id ?? ''), enabled: canRead })
@@ -60,7 +60,7 @@ export function TicketHoldersPage() {
   const canWrite = atLeast(level, 'write')
   return (
     <>
-      <PageHeader title={<Trans>Ticket holders’ data</Trans>} description={edition.name} />
+      <PageHeader title={<Trans>Custom fields</Trans>} description={edition.name} />
       <Section title={<Trans>Age bands</Trans>}>
         {shop.isPending ? (
           <LoadingView />

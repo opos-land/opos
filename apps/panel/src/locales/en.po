@@ -865,7 +865,10 @@ msgstr "Currency"
 msgid "Custom field data"
 msgstr "Custom field data"
 
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/new-custom-field-page.tsx
 #: src/features/catalog/pages/ticket-holders-page.tsx
+#: src/features/editions/components/edition-layout.tsx
 msgid "Custom fields"
 msgstr "Custom fields"
 
@@ -4184,8 +4187,8 @@ msgstr "Ticket holders of the sold tickets"
 #: src/features/catalog/pages/new-custom-field-page.tsx
 #: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/editions/components/edition-layout.tsx
-msgid "Ticket holders’ data"
-msgstr "Ticket holders’ data"
+#~ msgid "Ticket holders’ data"
+#~ msgstr "Ticket holders’ data"
 
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/orders-page.tsx

@@ -64,6 +64,10 @@ msgstr "{label} (unavailable)"
 msgid "{likes, plural, one {# like} other {# likes}}"
 msgstr "{likes, plural, one {# like} other {# likes}}"
 
+#: src/shared/ui/picture-gallery.tsx
+msgid "{n} of {count}"
+msgstr "{n} of {count}"
+
 #: src/features/landing/pages/landing-page.tsx
 msgid "{name} is under way until {lastDay}."
 msgstr "{name} is under way until {lastDay}."
@@ -71,6 +75,11 @@ msgstr "{name} is under way until {lastDay}."
 #: src/features/landing/pages/landing-page.tsx
 msgid "{name} starts {inDays}."
 msgstr "{name} starts {inDays}."
+
+#. placeholder {0}: which((open ?? 0) + 1)
+#: src/shared/ui/picture-gallery.tsx
+msgid "{name}, {0}"
+msgstr "{name}, {0}"
 
 #: src/features/conventions/components/editions-map.tsx
 msgid "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
@@ -480,6 +489,7 @@ msgid "Consents"
 msgstr "Consents"
 
 #: src/features/landing/pages/terms-page.tsx
+#: src/features/shop/components/holder-step.tsx
 msgid "Contact"
 msgstr "Contact"
 
@@ -559,6 +569,10 @@ msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign
 msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
 
 #: src/features/shop/components/summary-step.tsx
+msgid "Discount"
+msgstr "Discount"
+
+#: src/features/shop/components/summary-step.tsx
 msgid "Discount code"
 msgstr "Discount code"
 
@@ -612,6 +626,15 @@ msgstr "Emails do not match."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Emails leave the platform for the mail provider only over an encrypted connection."
 msgstr "Emails leave the platform for the mail provider only over an encrypted connection."
+
+#: src/shared/ui/picture-gallery.tsx
+msgid "Enlarge the picture of {name}"
+msgstr "Enlarge the picture of {name}"
+
+#. placeholder {0}: which(at + 1)
+#: src/shared/ui/picture-gallery.tsx
+msgid "Enlarge the picture of {name}, {0}"
+msgstr "Enlarge the picture of {name}, {0}"
 
 #: src/features/auth/components/register-form.tsx
 msgid "Enter 1 to 100 characters."
@@ -817,6 +840,10 @@ msgstr "If you turn on two-factor authentication: the secret of your authenticat
 msgid "In the organizer panel"
 msgstr "In the organizer panel"
 
+#: src/features/shop/components/summary-step.tsx
+msgid "In your order"
+msgstr "In your order"
+
 #. placeholder {0}: item.name
 #: src/features/shop/components/merch-step.tsx
 msgid "In your order: {0}"
@@ -933,6 +960,10 @@ msgstr "New password"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Next"
 msgstr "Next"
+
+#: src/shared/ui/picture-gallery.tsx
+msgid "Next picture"
+msgstr "Next picture"
 
 #: src/features/account/components/name-form.tsx
 msgid "Nickname"
@@ -1181,6 +1212,10 @@ msgstr "Press the button to choose a new password."
 msgid "Press the button to confirm your address. Then you choose your password."
 msgstr "Press the button to confirm your address. Then you choose your password."
 
+#: src/shared/ui/picture-gallery.tsx
+msgid "Previous picture"
+msgstr "Previous picture"
+
 #: src/features/shop/components/holder-step.tsx
 msgid "Price"
 msgstr "Price"
@@ -1218,10 +1253,18 @@ msgstr "QR code for your authenticator app"
 msgid "QR code of the order {number}"
 msgstr "QR code of the order {number}"
 
+#: src/features/shop/components/merch-step.tsx
+msgid "Quantity"
+msgstr "Quantity"
+
 #. placeholder {0}: item.name
 #: src/features/shop/components/merch-step.tsx
 msgid "Quantity of {0}"
 msgstr "Quantity of {0}"
+
+#: src/features/shop/components/holder-step.tsx
+msgid "Questions from the convention"
+msgstr "Questions from the convention"
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Read the document"
@@ -1731,6 +1774,10 @@ msgid "Ticket holder"
 msgstr "Ticket holder"
 
 #: src/features/shop/components/holder-step.tsx
+msgid "Ticket holder’s details"
+msgstr "Ticket holder’s details"
+
+#: src/features/shop/components/holder-step.tsx
 msgid "Ticket holder’s name or nickname (optional)"
 msgstr "Ticket holder’s name or nickname (optional)"
 
@@ -1878,6 +1925,10 @@ msgstr "Use at most 72 bytes; some characters count for more than one."
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Use the code of the app"
 msgstr "Use the code of the app"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Variant"
+msgstr "Variant"
 
 #. placeholder {0}: item.name
 #: src/features/shop/components/merch-step.tsx
@@ -2095,6 +2146,10 @@ msgstr "Your avatar is saved."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your browser"
 msgstr "Your browser"
+
+#: src/features/shop/components/holder-step.tsx
+msgid "Your details"
+msgstr "Your details"
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Your email address (optional)"

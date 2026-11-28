@@ -72,16 +72,29 @@ export function Page({
 }
 
 /**
- * A titled block of a page: an index card, named on its tab. The tab is the block's heading.
+ * A titled block of a page: an index card, named on its tab. The tab is the block's heading, of
+ * the level the page's outline gives it.
  */
-export function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  level = 2,
+  className,
+  children,
+}: {
+  title: ReactNode
+  level?: 2 | 3
+  /** The card's own spacing and type, where a page needs other than a block of settings. */
+  className?: string
+  children: ReactNode
+}) {
   const headingId = useId()
+  const Heading = level === 3 ? 'h3' : 'h2'
   return (
     <section aria-labelledby={headingId} className="flex flex-col">
-      <h2 id={headingId} className="index-tab">
+      <Heading id={headingId} className="index-tab">
         {title}
-      </h2>
-      <div className="index-card flex flex-col gap-4 p-4 text-sm">{children}</div>
+      </Heading>
+      <div className={cn('index-card flex flex-col gap-4 p-4 text-sm', className)}>{children}</div>
     </section>
   )
 }

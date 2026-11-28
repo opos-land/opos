@@ -15,6 +15,7 @@ import {
   NativeSelectOptGroup,
   NativeSelectOption,
   Notice,
+  PictureGallery,
 } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredItems, ticketTypeOf } from '../model/checkout'
@@ -88,186 +89,179 @@ function ItemCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 border-t pt-4.5">
-      <div className="flex items-baseline justify-between gap-3">
+    <li className="flex flex-col">
+      <p className={cn('index-tab text-[0.9375rem]', soldOut && 'text-muted-foreground')}>
+        {money(item.amountMinor)}
+      </p>
+      <div className="index-card flex flex-col gap-3 p-4 lg:p-5">
         <h3 className="text-[1.0625rem] leading-snug font-bold">{item.name}</h3>
-        <p
-          className={cn(
-            'text-[1.0625rem] font-extrabold whitespace-nowrap tabular-nums',
-            soldOut && 'text-muted-foreground',
-          )}
-        >
-          {money(item.amountMinor)}
-        </p>
-      </div>
-      {ordered && (
-        <p className="text-sm font-medium">
-          <Trans>Already ordered. You can order it again.</Trans>
-        </p>
-      )}
-      {item.description && <p>{item.description}</p>}
-      {item.pictures.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {item.pictures.map((picture) => (
-            <li key={picture.fileId}>
+        {ordered && (
+          <p className="text-sm font-medium">
+            <Trans>Already ordered. You can order it again.</Trans>
+          </p>
+        )}
+        {item.description && <p>{item.description}</p>}
+        {item.pictures.length > 0 && (
+          <PictureGallery
+            name={item.name}
+            pictures={item.pictures.map((picture) => ({
+              small: merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'small'),
+              large: merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'large'),
+              width: picture.width,
+              height: picture.height,
+            }))}
+          />
+        )}
+        {item.pictures.length > 0 && item.picturesIllustrative && (
+          <p className="text-muted-foreground text-sm">
+            <Trans>The pictures are illustrative: the item may differ in details.</Trans>
+          </p>
+        )}
+        {charts.map((value) => (
+          <Dialog key={value.id}>
+            <DialogTrigger className={`${linkClass} self-start text-sm`}>
+              {charts.length > 1 ? t`Size chart: ${value.label}` : t`Size chart`}
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-2xl">
+              <DialogTitle>{t`Size chart: ${value.label}`}</DialogTitle>
               <img
-                src={merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'small')}
-                alt={item.name}
-                width={Math.round((picture.width / picture.height) * 120)}
-                height={120}
-                loading="lazy"
-                className="bg-secondary h-30 w-auto rounded-[0.625rem]"
+                src={merchandiseFileUrl(env.VITE_API_URL, tenantSlug, value.chart.fileId, 'large')}
+                alt={t`The size chart of ${item.name}, ${value.label}`}
+                width={value.chart.width}
+                height={value.chart.height}
+                className="h-auto w-full"
               />
-            </li>
-          ))}
-        </ul>
-      )}
-      {item.pictures.length > 0 && item.picturesIllustrative && (
-        <p className="text-muted-foreground text-sm">
-          <Trans>The pictures are illustrative: the item may differ in details.</Trans>
-        </p>
-      )}
-      {charts.map((value) => (
-        <Dialog key={value.id}>
-          <DialogTrigger className={`${linkClass} self-start text-sm`}>
-            {charts.length > 1 ? t`Size chart: ${value.label}` : t`Size chart`}
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-2xl">
-            <DialogTitle>{t`Size chart: ${value.label}`}</DialogTitle>
-            <img
-              src={merchandiseFileUrl(env.VITE_API_URL, tenantSlug, value.chart.fileId, 'large')}
-              alt={t`The size chart of ${item.name}, ${value.label}`}
-              width={value.chart.width}
-              height={value.chart.height}
-              className="h-auto w-full"
-            />
-          </DialogContent>
-        </Dialog>
-      ))}
+            </DialogContent>
+          </Dialog>
+        ))}
 
-      {soldOut ? (
-        <p className="text-muted-foreground font-semibold">
-          <Trans>Sold out</Trans>
-        </p>
-      ) : (
-        <div
-          className={cn(
-            'grid items-end gap-2.5',
-            single ? 'grid-cols-[6.5rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_6.5rem]',
-          )}
-        >
-          {!single && (
-            <FormField
-              label={t`Variant of ${item.name}`}
-              error={missing ? t`Choose a variant first.` : undefined}
-            >
+        {soldOut ? (
+          <p className="text-muted-foreground font-semibold">
+            <Trans>Sold out</Trans>
+          </p>
+        ) : (
+          <div
+            className={cn(
+              'grid items-end gap-2.5',
+              single ? 'grid-cols-[6.5rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_6.5rem]',
+            )}
+          >
+            {!single && (
+              <FormField
+                label={t`Variant`}
+                error={missing ? t`Choose a variant first.` : undefined}
+              >
+                {(control) => (
+                  <NativeSelect
+                    {...control}
+                    // The short label stands over the field; the item's name is read with it.
+                    aria-label={t`Variant of ${item.name}`}
+                    value={chosen}
+                    onChange={(event) => {
+                      setChosen(event.target.value)
+                      setQuantity(1)
+                      setMissing(false)
+                    }}
+                  >
+                    <NativeSelectOption value="">{t`Choose`}</NativeSelectOption>
+                    {first && rest.length > 0
+                      ? first.values.map((value) => {
+                          const group = item.variants.filter((held) =>
+                            held.valueIds.includes(value.id),
+                          )
+                          if (group.length === 0) return null
+                          return (
+                            <NativeSelectOptGroup key={value.id} label={value.label}>
+                              {group.map((held) => (
+                                <NativeSelectOption
+                                  key={held.id}
+                                  value={held.id}
+                                  disabled={held.maxQuantity === 0}
+                                >
+                                  {optionLabel(held)}
+                                </NativeSelectOption>
+                              ))}
+                            </NativeSelectOptGroup>
+                          )
+                        })
+                      : item.variants.map((held) => (
+                          <NativeSelectOption
+                            key={held.id}
+                            value={held.id}
+                            disabled={held.maxQuantity === 0}
+                          >
+                            {optionLabel(held)}
+                          </NativeSelectOption>
+                        ))}
+                  </NativeSelect>
+                )}
+              </FormField>
+            )}
+            <FormField label={t`Quantity`}>
               {(control) => (
                 <NativeSelect
                   {...control}
-                  value={chosen}
-                  onChange={(event) => {
-                    setChosen(event.target.value)
-                    setQuantity(1)
-                    setMissing(false)
-                  }}
+                  aria-label={t`Quantity of ${item.name}`}
+                  value={Math.min(quantity, Math.max(most, 1))}
+                  disabled={most === 0}
+                  onChange={(event) => setQuantity(Number(event.target.value))}
                 >
-                  <NativeSelectOption value="">{t`Choose`}</NativeSelectOption>
-                  {first && rest.length > 0
-                    ? first.values.map((value) => {
-                        const group = item.variants.filter((held) =>
-                          held.valueIds.includes(value.id),
-                        )
-                        if (group.length === 0) return null
-                        return (
-                          <NativeSelectOptGroup key={value.id} label={value.label}>
-                            {group.map((held) => (
-                              <NativeSelectOption
-                                key={held.id}
-                                value={held.id}
-                                disabled={held.maxQuantity === 0}
-                              >
-                                {optionLabel(held)}
-                              </NativeSelectOption>
-                            ))}
-                          </NativeSelectOptGroup>
-                        )
-                      })
-                    : item.variants.map((held) => (
-                        <NativeSelectOption
-                          key={held.id}
-                          value={held.id}
-                          disabled={held.maxQuantity === 0}
-                        >
-                          {optionLabel(held)}
-                        </NativeSelectOption>
-                      ))}
+                  {Array.from({ length: Math.max(most, 1) }, (_, index) => index + 1).map((n) => (
+                    <NativeSelectOption key={n} value={n}>
+                      {n}
+                    </NativeSelectOption>
+                  ))}
                 </NativeSelect>
               )}
             </FormField>
-          )}
-          <FormField label={t`Quantity of ${item.name}`}>
-            {(control) => (
-              <NativeSelect
-                {...control}
-                value={Math.min(quantity, Math.max(most, 1))}
-                disabled={most === 0}
-                onChange={(event) => setQuantity(Number(event.target.value))}
-              >
-                {Array.from({ length: Math.max(most, 1) }, (_, index) => index + 1).map((n) => (
-                  <NativeSelectOption key={n} value={n}>
-                    {n}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            )}
-          </FormField>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={add}
-            disabled={!!variant && most === 0}
-            className={cn('justify-self-start', !single && 'col-span-2')}
-          >
-            <Trans>Add to the order</Trans>
-          </Button>
-        </div>
-      )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={add}
+              disabled={!!variant && most === 0}
+              className={cn('justify-self-start', !single && 'col-span-2')}
+            >
+              <Trans>Add to the order</Trans>
+            </Button>
+          </div>
+        )}
 
-      {taken.length > 0 && (
-        <ul className="flex flex-col gap-1.5" aria-label={t`In your order: ${item.name}`}>
-          {taken.map((line) => {
-            const held = item.variants.find((other) => other.id === line.variantId)
-            const labels = held ? labelsOf(item, held).join(', ') : ''
-            const name = labels ? `${item.name} (${labels})` : item.name
-            return (
-              <li
-                key={line.variantId}
-                className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-[0.625rem] py-0.5 pr-1 pl-3 font-semibold"
-              >
-                <span>
-                  {line.quantity} × {name}
-                </span>
-                {ranOut === line.variantId && (
-                  <strong className="text-destructive">
-                    <Trans>It ran out while you were ordering.</Trans>
-                  </strong>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  aria-label={t`Remove ${name}`}
-                  className="text-primary font-bold"
-                  onClick={() =>
-                    setLines(lines.filter((other) => other.variantId !== line.variantId))
-                  }
+        {taken.length > 0 && (
+          <ul className="flex flex-col gap-1.5" aria-label={t`In your order: ${item.name}`}>
+            {taken.map((line) => {
+              const held = item.variants.find((other) => other.id === line.variantId)
+              const labels = held ? labelsOf(item, held).join(', ') : ''
+              const name = labels ? `${item.name} (${labels})` : item.name
+              return (
+                <li
+                  key={line.variantId}
+                  className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-[0.625rem] py-0.5 pr-1 pl-3 font-semibold"
                 >
-                  <Trans>Remove</Trans>
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  <span>
+                    {line.quantity} × {name}
+                  </span>
+                  {ranOut === line.variantId && (
+                    <strong className="text-destructive">
+                      <Trans>It ran out while you were ordering.</Trans>
+                    </strong>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label={t`Remove ${name}`}
+                    className="text-primary font-bold"
+                    onClick={() =>
+                      setLines(lines.filter((other) => other.variantId !== line.variantId))
+                    }
+                  >
+                    <Trans>Remove</Trans>
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
     </li>
   )
 }
@@ -318,7 +312,7 @@ export function MerchStep({
           </ul>
         </div>
       )}
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-6 lg:gap-7">
         {offeredItems(offer, draft).map((item) => (
           <ItemCard
             key={item.id}

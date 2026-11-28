@@ -367,6 +367,80 @@ describe('CheckoutPage', () => {
     expect(screen.getByRole('heading', { name: 'Ticket holder', level: 2 })).toBeDefined()
   })
 
+  it('parts the first step into the ticket, its holder, the contact and the convention’s questions', async () => {
+    view()
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    const part = (name: string) => screen.getByRole('region', { name })
+    const parts = [
+      part('Standard'),
+      part('Ticket holder’s details'),
+      part('Contact'),
+      part('Questions from the convention'),
+    ]
+    expect(within(parts[0]!).getByText('Entry to every programme item.')).toBeDefined()
+    expect(within(parts[0]!).getByRole('radiogroup', { name: 'Price' })).toBeDefined()
+    expect(within(parts[1]!).getByLabelText(/name or nickname/)).toBeDefined()
+    expect(within(parts[1]!).getByRole('radiogroup', { name: 'Age band' })).toBeDefined()
+    expect(within(parts[2]!).getByLabelText('Email address')).toBeDefined()
+    expect(within(parts[3]!).getByLabelText('City you travel from')).toBeDefined()
+    // In the order they are filled in.
+    for (const [at, next] of parts.slice(1).entries()) {
+      expect(
+        parts[at]!.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+  })
+
+  it('files each item of merchandise on a card under its price, its pictures opening large', async () => {
+    const files = (n: number) => ({
+      fileId: `0198c1a0-0000-7000-8000-00000000010${n}`,
+      width: 600,
+      height: 600,
+    })
+    api.offer.mockResolvedValue(
+      offer({
+        items: offer().items.map((item) =>
+          item.id === ids.shirt ? { ...item, pictures: [files(1), files(2)] } : item,
+        ),
+      }),
+    )
+    saveDraft('convention-a', '2027', kept({ step: 'merch' }))
+    view()
+    await stepHeading('Merch')
+
+    const shirt = screen.getByRole('heading', { name: 'T-shirt' }).closest('li')!
+    expect(within(shirt).getByText(/80[.,]00/).className).toContain('index-tab')
+    // A short label stands over each field; the item's name is read with it.
+    expect(within(shirt).getByText('Variant', { selector: 'label' })).toBeDefined()
+    expect(within(shirt).getByLabelText('Quantity of T-shirt')).toBeDefined()
+    fireEvent.click(
+      within(shirt).getByRole('button', { name: 'Enlarge the picture of T-shirt, 2 of 2' }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'T-shirt' })
+    expect(within(dialog).getByRole('img').getAttribute('src')).toMatch(/0000000102\/large$/)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next picture' }))
+    expect(within(dialog).getByRole('img').getAttribute('src')).toMatch(/0000000101\/large$/)
+  })
+
+  it('parts the Summary into what is ordered, the discount and the consents', async () => {
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+
+    const ordered = screen.getByRole('region', { name: 'In your order' })
+    expect(within(ordered).getByRole('rowheader', { name: 'Total due' })).toBeDefined()
+    expect(
+      within(screen.getByRole('region', { name: 'Discount' })).getByLabelText('Discount code'),
+    ).toBeDefined()
+    expect(
+      within(screen.getByRole('region', { name: 'Consents' })).getByRole('button', {
+        name: 'Select all required',
+      }),
+    ).toBeDefined()
+  })
+
   it('offers each age band as a choice of its own, with the years it covers', async () => {
     view()
     await stepHeading('Ticket holder')

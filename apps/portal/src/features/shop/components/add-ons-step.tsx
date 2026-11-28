@@ -1,7 +1,7 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
 import { env } from '../../../shared/config/env'
-import { CheckCard } from '../../../shared/ui'
+import { CheckCard, PictureGallery } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredAddOns } from '../model/checkout'
 import { addOnFileUrl } from '../model/files'
@@ -84,14 +84,30 @@ export function AddOnsStep({
                 </strong>
               )}
               {addOn.picture && (
-                <img
-                  src={addOnFileUrl(env.VITE_API_URL, tenantSlug, addOn.picture.fileId, 'small')}
-                  alt={addOn.name}
-                  width={Math.round((addOn.picture.width / addOn.picture.height) * 120)}
-                  height={120}
-                  loading="lazy"
-                  className="bg-card mt-1 h-30 w-auto rounded-[0.625rem]"
-                />
+                // A button in the card opens the picture; it ticks nothing.
+                <span className="mt-1">
+                  <PictureGallery
+                    name={addOn.name}
+                    pictures={[
+                      {
+                        small: addOnFileUrl(
+                          env.VITE_API_URL,
+                          tenantSlug,
+                          addOn.picture.fileId,
+                          'small',
+                        ),
+                        large: addOnFileUrl(
+                          env.VITE_API_URL,
+                          tenantSlug,
+                          addOn.picture.fileId,
+                          'large',
+                        ),
+                        width: addOn.picture.width,
+                        height: addOn.picture.height,
+                      },
+                    ]}
+                  />
+                </span>
               )}
             </CheckCard>
           </li>

@@ -8,6 +8,7 @@ import {
   addAddOn,
   addConsent,
   addCustomField,
+  addDiscountCode,
   addDocument,
   addEdition,
   addMerchandiseItem,
@@ -83,6 +84,38 @@ describe('the offer of a shop', () => {
 
     await suspend(s.t.id)
     await request(app.getHttpServer()).get(s.path).expect(404)
+  })
+
+  // The Summary offers the field of a discount code only while a code could still lower an order;
+  // which codes there are stays the API's (docs/adr/0062).
+  it('says whether a discount code could still lower an order, and names none', async () => {
+    const s = await shop()
+    const usable = async () => (await s.offer()).discountCodesUsable
+    expect(await usable()).toBe(false)
+
+    await addDiscountCode(s.t.id, s.edition, { code: 'ended-code', ended: true })
+    await addDiscountCode(s.t.id, s.edition, {
+      code: 'later-code',
+      validFrom: '2098-01-01T00:00:00Z',
+    })
+    await addDiscountCode(s.t.id, s.edition, {
+      code: 'over-code',
+      validUntil: '2021-01-01T00:00:00Z',
+    })
+    const usedUp = await addDiscountCode(s.t.id, s.edition, { code: 'used-code', usageLimit: 1 })
+    const order = await addOrder(s.t.id, s.edition, { holds: true })
+    await setColumn('orders', order.id, 'discount_code_id', usedUp.id)
+    expect(await usable()).toBe(false)
+
+    // A use an order let go of is free again.
+    await setColumn('orders', order.id, 'holds', false)
+    expect(await usable()).toBe(true)
+    await setColumn('orders', order.id, 'holds', true)
+
+    await addDiscountCode(s.t.id, s.edition, { code: 'open-code' })
+    const offer = await s.offer()
+    expect(offer.discountCodesUsable).toBe(true)
+    expect(JSON.stringify(offer)).not.toMatch(/open-code|used-code|ended-code/)
   })
 
   // The seller's details and the provider are for buyers: nobody reads them before a shop opens.

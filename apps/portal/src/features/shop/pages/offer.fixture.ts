@@ -33,6 +33,7 @@ export const offer = (changes: Partial<Offer> = {}): Offer => ({
   guardianConsentFormUrl: 'https://convention.test/consent.pdf',
   merchPreorderDeadline: null,
   merchOnly: true,
+  discountCodesUsable: true,
   faqUrl: 'https://convention.test/faq',
   seller: {
     name: 'Seller Ltd',

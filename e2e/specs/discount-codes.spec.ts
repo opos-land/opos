@@ -136,6 +136,12 @@ test(
       ticketTypeIds: [s.catalog.ticketTypeId],
       ended: true,
     })
+    // The field stands while some code of the edition could still be used.
+    await tenants.addDiscountCode(s.tenant.id, s.edition.id, {
+      code: 'spring-10',
+      percent: 10,
+      ticketTypeIds: [s.catalog.ticketTypeId],
+    })
 
     await toSummary(page, s, accounts.freshEmail('buyer'))
     const refusal = page.getByText('This code cannot be used for this order.')

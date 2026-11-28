@@ -803,6 +803,24 @@ describe('CheckoutPage', () => {
     expect(body).not.toHaveProperty('discountCode')
   })
 
+  it('offers no field for a code while no code could lower an order, and keeps one entered before', async () => {
+    api.offer.mockResolvedValue(offer({ discountCodesUsable: false }))
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+    expect(screen.queryByLabelText('Discount code')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Apply the code' })).toBeNull()
+
+    // A code the buyer entered before is still said to be refused, and can be changed.
+    cleanup()
+    api.quote.mockRejectedValue(new ORPCError('discount-code.refused', { status: 409 }))
+    saveDraft('convention-a', '2027', kept({ step: 'summary', discountCode: 'LAST-USE' }))
+    view()
+    await stepHeading('Summary')
+    expect(await screen.findByText('This code cannot be used for this order.')).toBeDefined()
+    expect(screen.getByLabelText('Discount code')).toBeDefined()
+  })
+
   it('lets the buyer remove a code that was applied', async () => {
     api.quote.mockResolvedValue({ currency: 'PLN', lines: [], totalMinor: 10800 })
     saveDraft('convention-a', '2027', kept({ step: 'summary', discountCode: 'EARLY10' }))

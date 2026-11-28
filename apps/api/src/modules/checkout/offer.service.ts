@@ -7,6 +7,7 @@ import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
+import { DiscountsRepository } from './discounts.repository'
 import { offeredAddOn, offeredItem, offeredTicketType } from './offer'
 import { OfferRepository } from './offer.repository'
 
@@ -26,6 +27,7 @@ export class OfferService {
     private readonly documents: DocumentsRepository,
     private readonly consents: ConsentsRepository,
     private readonly providers: PaymentProviders,
+    private readonly discounts: DiscountsRepository,
   ) {}
 
   /**
@@ -86,6 +88,7 @@ export class OfferService {
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
         merchOnly: false,
+        discountCodesUsable: false,
         consents: [],
         customFields: [],
         ticketTypes: [],
@@ -122,6 +125,7 @@ export class OfferService {
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,
+      discountCodesUsable: await this.discounts.anyUsable(editionId, at),
       consents: (await this.consents.list(editionId))
         .filter((consent) => !consent.hidden)
         .map((consent) => ({

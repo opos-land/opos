@@ -158,43 +158,49 @@ export function SummaryStep({
           </Button>
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="flex max-w-md items-end gap-2">
-            <div className="flex-1">
-              <FormField
-                label={<Trans>Discount code</Trans>}
-                error={discount.refused && <Trans>This code cannot be used for this order.</Trans>}
+        // No field while no code of the edition could lower an order; one the buyer entered
+        // before stays, so its refusal is read and it can be changed.
+        (offer.discountCodesUsable || draft.discountCode !== '') && (
+          <div className="flex flex-col gap-2">
+            <div className="flex max-w-md items-end gap-2">
+              <div className="flex-1">
+                <FormField
+                  label={<Trans>Discount code</Trans>}
+                  error={
+                    discount.refused && <Trans>This code cannot be used for this order.</Trans>
+                  }
+                >
+                  {(control) => (
+                    <Input
+                      {...control}
+                      value={code}
+                      maxLength={60}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      onChange={(event) => setCode(event.target.value)}
+                      onKeyDown={(event) => {
+                        // Enter applies the code: it never places the order.
+                        if (event.key !== 'Enter') return
+                        event.preventDefault()
+                        change({ discountCode: code.trim() })
+                      }}
+                    />
+                  )}
+                </FormField>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={discount.pending || code.trim() === ''}
+                onClick={() => change({ discountCode: code.trim() })}
               >
-                {(control) => (
-                  <Input
-                    {...control}
-                    value={code}
-                    maxLength={60}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    onChange={(event) => setCode(event.target.value)}
-                    onKeyDown={(event) => {
-                      // Enter applies the code: it never places the order.
-                      if (event.key !== 'Enter') return
-                      event.preventDefault()
-                      change({ discountCode: code.trim() })
-                    }}
-                  />
-                )}
-              </FormField>
+                <Trans>Apply the code</Trans>
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={discount.pending || code.trim() === ''}
-              onClick={() => change({ discountCode: code.trim() })}
-            >
-              <Trans>Apply the code</Trans>
-            </Button>
+            <ErrorMessage error={discount.failure} />
           </div>
-          <ErrorMessage error={discount.failure} />
-        </div>
+        )
       )}
 
       <fieldset className="flex flex-col gap-3">

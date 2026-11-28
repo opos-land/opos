@@ -7,7 +7,7 @@ import {
   discountCodeTicketTypes,
   orders,
 } from '@opos/db'
-import { and, count, eq } from 'drizzle-orm'
+import { and, count, eq, gt, isNull, lte, or, sql } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
 /** A discount code as checkout reads it: its terms, its limit and when it may be used. */
@@ -88,6 +88,33 @@ export class DiscountsRepository {
       .from(discountCodes)
       .where(and(eq(discountCodes.editionId, editionId), eq(discountCodes.id, id)))
     return row
+  }
+
+  /**
+   * Whether a code of the edition could still lower an order at `at`: not ended, inside its
+   * window, and with a use left beside the orders that hold one. Which code it is, is not said.
+   */
+  async anyUsable(editionId: string, at: Date): Promise<boolean> {
+    const uses = this.context
+      .tx()
+      .select({ uses: count() })
+      .from(orders)
+      .where(and(eq(orders.discountCodeId, discountCodes.id), eq(orders.holds, true)))
+    const [row] = await this.context
+      .tx()
+      .select({ id: discountCodes.id })
+      .from(discountCodes)
+      .where(
+        and(
+          eq(discountCodes.editionId, editionId),
+          isNull(discountCodes.endedAt),
+          lte(discountCodes.validFrom, at),
+          gt(discountCodes.validUntil, at),
+          or(isNull(discountCodes.usageLimit), sql`${discountCodes.usageLimit} > (${uses})`),
+        ),
+      )
+      .limit(1)
+    return row !== undefined
   }
 
   /** How many orders hold a use of the code: one that expired or was canceled has let go. */

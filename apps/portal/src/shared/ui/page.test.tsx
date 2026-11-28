@@ -18,6 +18,22 @@ describe('Page', () => {
     expect(screen.getByText('The content')).toBeDefined()
   })
 
+  it('runs its folder across the window with square corners, and holds its words in the column', () => {
+    render(
+      <Page title="Programme" tab="Feb 12 – 14, 2027">
+        <p>The content</p>
+      </Page>,
+    )
+
+    const heading = screen.getByRole('heading', { name: 'Programme', level: 1 })
+    const folder = heading.closest<HTMLElement>('[data-slot="folder"]')!
+    expect(folder.closest('.page-column')).toBeNull()
+    expect(folder.className).not.toMatch(/rounded/)
+    expect(heading.closest('.page-column')).not.toBeNull()
+    // The tab stands in the column too, over the folder's edge.
+    expect(screen.getByText('Feb 12 – 14, 2027').closest('.page-column')).not.toBeNull()
+  })
+
   it('carries the way back and the actions in the folder, and the tabs right under it', () => {
     render(
       <Page

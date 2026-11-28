@@ -88,6 +88,20 @@ afterEach(() => {
 })
 
 describe('the add-ons page', () => {
+  it('opens on what an add-on is, with examples, above the add-ons', async () => {
+    view()
+
+    await screen.findByText('The edition has no add-ons yet.')
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'What add-ons are',
+      'Add-ons of the edition',
+    ])
+    const about = within(headings[0]!.closest('section')!)
+    expect(about.getByText(/a place in the sleeping room, a painting workshop/)).toBeDefined()
+    expect(about.getByText(/or count heads only/)).toBeDefined()
+  })
+
   it('shows nothing of the catalog to a member without tickets access', async () => {
     state.tickets = 'none'
 

@@ -241,12 +241,14 @@ describe('the merchandise page', () => {
     expect(await screen.findByText('the page of the item')).toBeDefined()
   })
 
-  it('says that merchandise is picked up at the edition, and promises no shipping', async () => {
+  it('opens on what merchandise is, with examples: picked up at the edition, never shipped', async () => {
     view()
 
-    expect(
-      await screen.findByText(/picked up at the edition: the shop promises no shipping/),
-    ).toBeDefined()
+    const heading = await screen.findByRole('heading', { name: 'What merchandise is', level: 2 })
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toBe(heading)
+    const about = within(heading.closest('section')!)
+    expect(about.getByText(/a T-shirt, a mug, a pin/)).toBeDefined()
+    expect(about.getByText(/Buyers pick it up at the edition; nothing is shipped\./)).toBeDefined()
   })
 
   it('moves and hides an item from the list itself', async () => {

@@ -247,8 +247,9 @@ describe('the merchandise page', () => {
     const heading = await screen.findByRole('heading', { name: 'What merchandise is', level: 2 })
     expect(screen.getAllByRole('heading', { level: 2 })[0]).toBe(heading)
     const about = within(heading.closest('section')!)
-    expect(about.getByText(/a T-shirt, a mug, a pin/)).toBeDefined()
-    expect(about.getByText(/Buyers pick it up at the edition; nothing is shipped\./)).toBeDefined()
+    expect(about.getByText(/^Merchandise is /).textContent).toBe(
+      'Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt.',
+    )
   })
 
   it('moves and hides an item from the list itself', async () => {

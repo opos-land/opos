@@ -80,9 +80,7 @@ export function MerchandisePage() {
           <Trans>
             Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or
             the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may
-            come in variants, such as the sizes and colours of a T-shirt, each with its own stock.
-            It sells with a ticket, each ticket type offering the items you choose for it, and on
-            its own once you turn orders of merchandise alone on below.
+            come in variants, such as the sizes and colours of a T-shirt.
           </Trans>
         </p>
       </Section>

@@ -69,10 +69,7 @@ export function AddOnsPage() {
           <Trans>
             An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping
             room, a painting workshop, a dinner with the guests or a parking space. It is never sold
-            without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on
-            may be unlimited, have a set number of places, such as 30 seats at a workshop, or count
-            heads only: then it reserves nothing and tells you, for example, how many people will
-            sleep in the sleeping room. Its price may be zero.
+            without a ticket, and a ticket type offers only the add-ons you choose for it.
           </Trans>
         </p>
       </Section>

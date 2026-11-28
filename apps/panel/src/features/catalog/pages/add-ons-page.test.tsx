@@ -98,8 +98,9 @@ describe('the add-ons page', () => {
       'Add-ons of the edition',
     ])
     const about = within(headings[0]!.closest('section')!)
-    expect(about.getByText(/a place in the sleeping room, a painting workshop/)).toBeDefined()
-    expect(about.getByText(/or count heads only/)).toBeDefined()
+    expect(about.getByText(/^An add-on is /).textContent).toBe(
+      'An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it.',
+    )
   })
 
   it('shows nothing of the catalog to a member without tickets access', async () => {

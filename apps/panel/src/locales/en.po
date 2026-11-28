@@ -474,8 +474,12 @@ msgid "Amount paid"
 msgstr "Amount paid"
 
 #: src/features/catalog/pages/add-ons-page.tsx
-msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on may be unlimited, have a set number of places, such as 30 seats at a workshop, or count heads only: then it reserves nothing and tells you, for example, how many people will sleep in the sleeping room. Its price may be zero."
-msgstr "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on may be unlimited, have a set number of places, such as 30 seats at a workshop, or count heads only: then it reserves nothing and tells you, for example, how many people will sleep in the sleeping room. Its price may be zero."
+msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
+msgstr "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#~ msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on may be unlimited, have a set number of places, such as 30 seats at a workshop, or count heads only: then it reserves nothing and tells you, for example, how many people will sleep in the sleeping room. Its price may be zero."
+#~ msgstr "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it. An add-on may be unlimited, have a set number of places, such as 30 seats at a workshop, or count heads only: then it reserves nothing and tells you, for example, how many people will sleep in the sleeping room. Its price may be zero."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "An adult from the age of"
@@ -1885,8 +1889,12 @@ msgstr "Merchandise by variant"
 #~ msgstr "Merchandise is picked up at the edition: the shop promises no shipping. A ticket type offers the items you choose for it."
 
 #: src/features/catalog/pages/merchandise-page.tsx
-msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt, each with its own stock. It sells with a ticket, each ticket type offering the items you choose for it, and on its own once you turn orders of merchandise alone on below."
-msgstr "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt, each with its own stock. It sells with a ticket, each ticket type offering the items you choose for it, and on its own once you turn orders of merchandise alone on below."
+#~ msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt, each with its own stock. It sells with a ticket, each ticket type offering the items you choose for it, and on its own once you turn orders of merchandise alone on below."
+#~ msgstr "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt, each with its own stock. It sells with a ticket, each ticket type offering the items you choose for it, and on its own once you turn orders of merchandise alone on below."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
+msgstr "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
 
 #: src/features/orders/pages/production-numbers-page.tsx
 msgid "Merchandise item"

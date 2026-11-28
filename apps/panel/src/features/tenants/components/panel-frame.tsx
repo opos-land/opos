@@ -64,7 +64,7 @@ export function PanelFrame({
           </div>
         </header>
         {/* Room under the page, so its last blocks scroll up from the window's foot. */}
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0 pb-[21.875rem]">{children}</div>
+        <div className="flex flex-1 flex-col gap-4 p-4 pt-0 pb-50">{children}</div>
       </SidebarInset>
     </>
   )

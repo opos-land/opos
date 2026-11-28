@@ -70,9 +70,7 @@ describe('PanelFrame', () => {
   it('leaves room under the page to scroll its last blocks up', () => {
     view()
 
-    expect(screen.getByText('the page').parentElement!.className).toMatch(
-      /(^|\s)pb-\[21\.875rem\](\s|$)/,
-    )
+    expect(screen.getByText('the page').parentElement!.className).toMatch(/(^|\s)pb-50(\s|$)/)
   })
 
   it('offers the theme toggle and the language switcher in the bar above the page', () => {

@@ -58,6 +58,7 @@ msgstr "<0>{label}:</0> <1>{providers}</1>"
 msgid "A child enters only with a guardian present."
 msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
 
+#: src/app/layout.tsx
 #: src/features/landing/pages/landing-page.tsx
 msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
 msgstr "Konwent prowadzi swój zespół, edycje, program i sprzedaż akredytacji w panelu organizatora. Płatności za akredytacje trafiają prosto na własne konto konwentu u operatora płatności: OPOS nigdy nie przechowuje tych pieniędzy."
@@ -426,6 +427,7 @@ msgstr "Kontynuuj bez konta"
 msgid "Counting visits and seeing how the pages are used, to improve OPOS."
 msgstr "Liczenie odwiedzin i sprawdzanie, jak używane są strony, aby ulepszać OPOS."
 
+#: src/app/layout.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/auth/pages/register-page.tsx
 #: src/features/landing/pages/landing-page.tsx
@@ -1154,6 +1156,10 @@ msgstr "Wyślij kod QR ponownie"
 #: src/server/routes.ts
 msgid "Reset your password"
 msgstr "Zresetuj hasło"
+
+#: src/app/layout.tsx
+msgid "Running a convention?"
+msgstr "Organizujesz konwent?"
 
 #: src/features/shop/pages/shop-page.tsx
 msgid "Sales are closed for now."

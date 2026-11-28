@@ -40,4 +40,57 @@ describe('Page', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
+
+  it('carries more of its own on the plate, between the lead and the actions', () => {
+    render(
+      <Page
+        title="Home"
+        lead="The next in your schedule"
+        extra={<ul aria-label="Next items" />}
+        actions={<a href="/schedule">See the schedule</a>}
+      >
+        <p>The content</p>
+      </Page>,
+    )
+
+    const plate = screen.getByRole('heading', { name: 'Home', level: 1 }).closest('header')!
+    const list = within(plate).getByRole('list', { name: 'Next items' })
+    const following = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(following(within(plate).getByText('The next in your schedule'), list)).toBe(true)
+    expect(following(list, within(plate).getByRole('link', { name: 'See the schedule' }))).toBe(
+      true,
+    )
+  })
+
+  it('keeps its content to a width for reading, and lets a page that asks use the whole column', () => {
+    render(
+      <Page title="Terms">
+        <p>The text</p>
+      </Page>,
+    )
+    expect(screen.getByText('The text').closest('[data-width]')!.getAttribute('data-width')).toBe(
+      'text',
+    )
+
+    cleanup()
+    render(
+      <Page title="Shop" width="wide">
+        <p>The offer</p>
+      </Page>,
+    )
+    expect(screen.getByText('The offer').closest('[data-width]')!.getAttribute('data-width')).toBe(
+      'wide',
+    )
+  })
+
+  it('marks itself as a page, which the frame lets run across the window', () => {
+    render(
+      <Page title="Shop">
+        <p>The offer</p>
+      </Page>,
+    )
+
+    expect(screen.getByText('The offer').closest('[data-slot="page"]')).not.toBeNull()
+  })
 })

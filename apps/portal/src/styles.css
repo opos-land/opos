@@ -167,9 +167,24 @@
   --mark: oklch(0.82 0.1 55);
 }
 
+/*
+ * A screen's column: 1200 px at most, between gutters that grow with the window. The header, a
+ * page's plate and the footer run across the window and hold what they show in this column.
+ */
+@utility page-column {
+  width: 100%;
+  max-width: 75rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* What a screen shows before its page is there, such as its loading, stays in the column. */
+  main > :not([data-slot='page']) {
+    @apply page-column;
   }
   body {
     @apply bg-background text-foreground;

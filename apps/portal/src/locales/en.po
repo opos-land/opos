@@ -58,6 +58,7 @@ msgstr "<0>{label}:</0> <1>{providers}</1>"
 msgid "A child enters only with a guardian present."
 msgstr "A child enters only with a guardian present."
 
+#: src/app/layout.tsx
 #: src/features/landing/pages/landing-page.tsx
 msgid "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
 msgstr "A convention runs its team, editions, programme and ticket sales in the organizer panel. Ticket payments go straight to the convention’s own payment provider account: OPOS never holds the money."
@@ -426,6 +427,7 @@ msgstr "Continue without an account"
 msgid "Counting visits and seeing how the pages are used, to improve OPOS."
 msgstr "Counting visits and seeing how the pages are used, to improve OPOS."
 
+#: src/app/layout.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/auth/pages/register-page.tsx
 #: src/features/landing/pages/landing-page.tsx
@@ -1154,6 +1156,10 @@ msgstr "Resend QR code"
 #: src/server/routes.ts
 msgid "Reset your password"
 msgstr "Reset your password"
+
+#: src/app/layout.tsx
+msgid "Running a convention?"
+msgstr "Running a convention?"
 
 #: src/features/shop/pages/shop-page.tsx
 msgid "Sales are closed for now."

@@ -82,10 +82,35 @@ describe('Layout', () => {
     expect(within(footer).getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
   })
 
-  it('offers sign-in to a visitor without a session', () => {
+  it('offers sign-in and an account to a visitor without a session', () => {
     view()
 
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/login',
+    )
+    expect(
+      within(header).getByRole('link', { name: 'Create an account' }).getAttribute('href'),
+    ).toBe('/register')
+  })
+
+  it('offers no new account to a signed-in user', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+
+    expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
+  })
+
+  it('tells a visitor in the footer what the platform gives a convention', () => {
+    view()
+
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByRole('heading', { name: 'Running a convention?' })).toBeDefined()
+
+    cleanup()
+    useSession.setState({ status: 'ready', account })
+    view()
+    expect(screen.queryByRole('heading', { name: 'Running a convention?' })).toBeNull()
   })
 
   it('offers to finish signing in, not to sign in, to a session waiting for its code', () => {

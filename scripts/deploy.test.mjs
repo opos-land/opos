@@ -64,6 +64,8 @@ function fakeTools(state = {}) {
     http: {},
     // The units each exact plan of an apply's rounds plans, in turn; every one it is given when unset
     rounds: undefined,
+    // The plan each unit shows as JSON, by its name; a unit not here changes nothing
+    plans: {},
     ...state,
   }
   world.buckets = new Set(world.buckets)
@@ -148,6 +150,10 @@ function fakeTools(state = {}) {
     if (failing) return { status: world.status[failing], stdout: '' }
     if (file === 'scw') return scw(args)
     if (file === 'terragrunt') {
+      if (args.includes('-json')) {
+        const unit = args[args.indexOf('--filter') + 1]
+        return { status: 0, stdout: JSON.stringify(world.plans[unit] ?? { resource_changes: [] }) }
+      }
       // An exact plan keeps a plan per unit it planned, where the apply finds it
       if (args.at(-1) === 'plan' && args.includes('--out-dir') && world.keep) {
         const filters = args.flatMap((arg, idx) => (args[idx - 1] === '--filter' ? [arg] : []))
@@ -625,20 +631,64 @@ describe('access', () => {
 })
 
 describe('plan', () => {
+  const SHOWN = `${LIVE}/.terragrunt-cache/plan`
+  const QUIET = '--log-level warn --summary-disable'
+  const show = (unit, json = '') =>
+    `stack run --working-dir ${LIVE} --filter ${unit} ${QUIET} --tf-forward-stdout --out-dir ${SHOWN} -- show${json}`
+
   it('plans every unit but shared, or one, without the dependencies fetched from the state', async () => {
-    const { tools } = await call(['plan', 'dev'])
+    const { tools, removed } = await call(['plan', 'dev'])
     assert.deepEqual(lines(tools.calls, 'terragrunt'), [
-      `stack run --working-dir ${LIVE} --filter !shared -- plan`,
+      `stack run --working-dir ${LIVE} --filter !shared ${QUIET} --out-dir ${SHOWN} -- plan`,
+      ...UNITS.filter((unit) => unit !== 'shared').map((unit) => show(unit, ' -json')),
     ])
-    const [terragrunt] = tools.calls.filter(({ file }) => file === 'terragrunt')
-    assert.equal(terragrunt.env.TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE, 'true')
-    assert.equal(terragrunt.env.DEPLOY_REF, undefined)
-    assert.equal(terragrunt.capture, false)
+    for (const terragrunt of tools.calls.filter(({ file }) => file === 'terragrunt')) {
+      assert.equal(terragrunt.env.TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE, 'true')
+      assert.equal(terragrunt.env.DEPLOY_EXACT_PLAN, undefined)
+      assert.equal(terragrunt.env.DEPLOY_REF, undefined)
+    }
+    // The plans shown go, and those --save kept stay
+    assert.deepEqual(removed, [SHOWN, SHOWN])
 
     const one = await call(['plan', 'dev', 'files', '--ref', 'feat/x'])
-    const [unit] = one.tools.calls.filter(({ file }) => file === 'terragrunt')
-    assert.equal(unit.args.join(' '), `stack run --working-dir ${LIVE} --filter files -- plan`)
-    assert.equal(unit.env.DEPLOY_REF, 'feat/x')
+    assert.deepEqual(lines(one.tools.calls, 'terragrunt'), [
+      `stack run --working-dir ${LIVE} --filter files ${QUIET} --out-dir ${SHOWN} -- plan`,
+      show('files', ' -json'),
+    ])
+    for (const terragrunt of one.tools.calls.filter(({ file }) => file === 'terragrunt')) {
+      assert.equal(terragrunt.env.DEPLOY_REF, 'feat/x')
+    }
+  })
+
+  it('shows the plan of each unit that would change, in order, and nothing of the rest', async () => {
+    const tools = fakeTools({
+      plans: {
+        github: { output_changes: { url: { actions: ['create'] } } },
+        mail: { resource_changes: [{ change: { actions: ['delete', 'create'] } }] },
+        files: {
+          resource_changes: [{ change: { actions: ['no-op'] } }],
+          output_changes: { bucket: { actions: ['no-op'] } },
+        },
+      },
+    })
+    const { out } = await call(['plan', 'dev'], { tools })
+    const shown = tools.calls.filter(
+      ({ file, args }) => file === 'terragrunt' && args.at(-1) === 'show',
+    )
+    assert.deepEqual(
+      shown.map(({ args }) => args.join(' ')),
+      [show('mail'), show('github')],
+    )
+    for (const one of shown) assert.equal(one.capture, false)
+    assert.match(out, /══════ mail ══════[\s\S]*══════ github ══════/)
+    assert.doesNotMatch(out, /files|No changes/)
+  })
+
+  it('says so when no unit would change', async () => {
+    const { out } = await call(['plan', 'dev'])
+    assert.match(out, /No changes: applying dev would change nothing/)
+    const one = await call(['plan', 'dev', 'files'])
+    assert.match(one.out, /No changes: applying dev \(files\) would change nothing/)
   })
 
   it('keeps exact plans with --save', async () => {
@@ -664,6 +714,15 @@ describe('plan', () => {
   it('passes on the status of a plan that fails', async () => {
     const tools = fakeTools({ status: { 'terragrunt stack run': 3 } })
     await assert.rejects(call(['plan', 'dev'], { tools }), (error) => error.exitCode === 3)
+    assert.equal(lines(tools.calls, 'terragrunt').length, 1)
+  })
+
+  it('passes on the status of a plan it cannot show', async () => {
+    const tools = fakeTools({ status: { [`terragrunt ${show('cache', ' -json')}`]: 4 } })
+    await assert.rejects(
+      call(['plan', 'dev'], { tools }),
+      (error) => error.exitCode === 4 && /the plan of cache could not be shown/.test(error.message),
+    )
   })
 
   it('refuses a flag it does not know and a second unit', async () => {
@@ -675,6 +734,7 @@ describe('plan', () => {
 describe("Supabase's access token", () => {
   const files = () => ({
     [SETTINGS]: `${ENV_YAML}\nsupabase:\n  ref: the-ref\n  token_secret: supabase-access-token\n`,
+    [STACK]: STACK_HCL,
   })
   const tools = (state = {}) =>
     fakeTools({

@@ -36,7 +36,7 @@ export function StepsNav({
   const at = steps.indexOf(current)
   return (
     <nav aria-label={t`Steps of the order`}>
-      <ol className="flex flex-wrap gap-2">
+      <ol className="flex flex-wrap gap-1.5 lg:gap-2">
         {steps.map((step, index) => {
           const name = i18n._(stepName(step, merchOnly))
           if (step === current) {
@@ -58,7 +58,7 @@ export function StepsNav({
               <button
                 type="button"
                 onClick={() => onGo(step)}
-                className={cn(pillClass, pillClosedClass, 'max-lg:min-w-14 max-lg:px-3.5')}
+                className={cn(pillClass, pillClosedClass, 'max-lg:min-w-12 max-lg:px-3.5')}
               >
                 <Check aria-hidden className="size-4 shrink-0" />
                 {label}
@@ -69,7 +69,7 @@ export function StepsNav({
               key={step}
               className={cn(
                 pillClass,
-                'border-input text-muted-foreground border-dashed max-lg:min-w-14 max-lg:px-3.5',
+                'border-input text-muted-foreground border-dashed max-lg:min-w-12 max-lg:px-3.5',
               )}
             >
               {label}

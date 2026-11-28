@@ -33,6 +33,11 @@ msgstr "{0} (optional)"
 msgid "{0} (required)"
 msgstr "{0} (required)"
 
+#: src/features/shop/components/holder-step.tsx
+msgctxt "age band"
+msgid "{adultFromAge} and over"
+msgstr "{adultFromAge} and over"
+
 #: src/features/conventions/components/editions-map.tsx
 msgid "{count, plural, one {# convention} other {# conventions}}"
 msgstr "{count, plural, one {# convention} other {# conventions}}"
@@ -74,6 +79,11 @@ msgstr "{places, plural, one {The map shows # place. Each is also in the list ab
 #: src/features/conventions/components/edition-card.tsx
 msgid "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
 msgstr "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
+
+#: src/features/shop/components/holder-step.tsx
+msgctxt "age band"
+msgid "{teenFromAge} to {teenUntil}"
+msgstr "{teenFromAge} to {teenUntil}"
 
 #: src/features/schedule/pages/schedule-page.tsx
 msgid "{tenantName}, {editionName}"
@@ -177,8 +187,8 @@ msgid "Adult"
 msgstr "Adult"
 
 #: src/features/shop/components/holder-step.tsx
-msgid "Adult ({adultFromAge} and over)"
-msgstr "Adult ({adultFromAge} and over)"
+#~ msgid "Adult ({adultFromAge} and over)"
+#~ msgstr "Adult ({adultFromAge} and over)"
 
 #: src/features/account/components/name-form.tsx
 msgid "After the first and the last name"
@@ -377,10 +387,9 @@ msgid "Child"
 msgstr "Child"
 
 #: src/features/shop/components/holder-step.tsx
-msgid "Child (under {teenFromAge})"
-msgstr "Child (under {teenFromAge})"
+#~ msgid "Child (under {teenFromAge})"
+#~ msgstr "Child (under {teenFromAge})"
 
-#: src/features/shop/components/holder-step.tsx
 #: src/features/shop/components/merch-step.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose"
@@ -1227,10 +1236,14 @@ msgstr "Recovery code"
 msgid "Refuse all"
 msgstr "Refuse all"
 
+#: src/features/shop/components/holder-step.tsx
+msgid "Regular price"
+msgstr "Regular price"
+
 #. placeholder {0}: money(type.priceMinor!)
 #: src/features/shop/components/holder-step.tsx
-msgid "Regular price: {0}"
-msgstr "Regular price: {0}"
+#~ msgid "Regular price: {0}"
+#~ msgstr "Regular price: {0}"
 
 #: src/features/shop/components/merch-step.tsx
 msgid "Remove"
@@ -1469,18 +1482,22 @@ msgstr "Steps of the order"
 msgid "Summary"
 msgstr "Summary"
 
+#: src/features/shop/components/holder-step.tsx
+msgid "Supporter price"
+msgstr "Supporter price"
+
 #. placeholder {0}: money(price)
 #: src/features/shop/components/holder-step.tsx
-msgid "Supporter price: {0}"
-msgstr "Supporter price: {0}"
+#~ msgid "Supporter price: {0}"
+#~ msgstr "Supporter price: {0}"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Teen"
 msgstr "Teen"
 
 #: src/features/shop/components/holder-step.tsx
-msgid "Teen ({teenFromAge} to {teenUntil})"
-msgstr "Teen ({teenFromAge} to {teenUntil})"
+#~ msgid "Teen ({teenFromAge} to {teenUntil})"
+#~ msgstr "Teen ({teenFromAge} to {teenUntil})"
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Tell the administrators of OPOS that this profile should not be here. They read every report."
@@ -1820,6 +1837,11 @@ msgstr "Two-factor authentication is on."
 #: src/features/account/components/two-factor-card.tsx
 msgid "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
 msgstr "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
+
+#: src/features/shop/components/holder-step.tsx
+msgctxt "age band"
+msgid "under {teenFromAge}"
+msgstr "under {teenFromAge}"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your name and delete your account yourself, in the account settings."

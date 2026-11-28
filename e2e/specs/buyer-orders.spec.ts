@@ -3,6 +3,7 @@ import { expect, test } from '../fixtures'
 import { buy, pay, type Selling, selling } from '../fixtures/buying'
 import { type Mail, waitForMail } from '../fixtures/mailpit'
 import {
+  ageBandChoice,
   expectAccessible,
   notification,
   panelUrl,
@@ -49,7 +50,7 @@ async function orderTicket(page: Page, s: Selling) {
   await page.getByRole('link', { name: 'Choose Standard' }).click()
   await step(page, 'Ticket holder')
   await page.getByLabel('Ticket holder’s name or nickname').fill('Ada Lovelace')
-  await page.getByLabel('Age band').selectOption('adult')
+  await ageBandChoice(page, 'adult').check()
   await page.getByLabel('City you travel from').fill('Poznań')
   await next(page)
   await next(page)

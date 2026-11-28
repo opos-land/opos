@@ -108,6 +108,13 @@ const termsAccepted = { consentId: ids.terms, documentVersionId: ids.termsVersio
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+/** The choices of a group of radio buttons, such as the age bands. */
+const group = (name: string) => screen.getByRole('radiogroup', { name })
+/** Chooses one choice of a group of radio buttons. */
+const choose = (name: string, choice: RegExp) =>
+  fireEvent.click(within(group(name)).getByRole('radio', { name: choice }))
+const ADULT = /^Adult/
+const checked = (radio: HTMLElement) => radio.getAttribute('aria-checked') === 'true'
 const stepHeading = (name: string) => screen.findByRole('heading', { name, level: 2 })
 /** The shop's refusal of the placement key an order was sent with. */
 const keyRefused = () =>
@@ -120,7 +127,7 @@ const sentKeys = () =>
 async function fillHolder() {
   press('Continue without an account')
   type(/name or nickname/, 'Ada')
-  type('Age band', 'adult')
+  choose('Age band', ADULT)
   type('Email address', 'ada@example.test')
   type('Repeat the email address', 'ada@example.test')
   type('City you travel from', 'Poznań')
@@ -189,7 +196,7 @@ describe('CheckoutPage', () => {
     // A phone numbers the other steps alone, on pills wide enough not to read as round marks.
     const done = within(steps).getByRole('button', { name: '1. Ticket holder' })
     const ahead = within(steps).getByText('3').closest('li')!
-    for (const pill of [done, ahead]) expect(pill.className).toContain('max-lg:min-w-14')
+    for (const pill of [done, ahead]) expect(pill.className).toContain('max-lg:min-w-12')
     fireEvent.click(done)
 
     expect(await stepHeading('Ticket holder')).toBeDefined()
@@ -229,7 +236,7 @@ describe('CheckoutPage', () => {
     expect(screen.getByRole('heading', { name: 'Ticket holder', level: 2 })).toBeDefined()
 
     type(/name or nickname/, 'Ada')
-    type('Age band', 'adult')
+    choose('Age band', ADULT)
     type('Email address', 'ada@example.test')
     type('Repeat the email address', 'other@example.test')
     type('City you travel from', 'Poznań')
@@ -244,7 +251,7 @@ describe('CheckoutPage', () => {
     press('Continue without an account')
 
     expect(screen.getByLabelText('Ticket holder’s name or nickname (optional)')).toBeDefined()
-    expect(screen.getByLabelText<HTMLSelectElement>('Age band').value).toBe('adult')
+    expect(checked(within(group('Age band')).getByRole('radio', { name: ADULT }))).toBe(true)
     type('Email address', 'ada@example.test')
     type('Repeat the email address', 'ada@example.test')
     type('City you travel from', 'Poznań')
@@ -259,9 +266,9 @@ describe('CheckoutPage', () => {
     await stepHeading('Ticket holder')
     press('Continue without an account')
 
-    type('Age band', 'child')
+    choose('Age band', /^Child/)
     expect(screen.getByText('A child enters only with a guardian present.')).toBeDefined()
-    type('Age band', 'teen')
+    choose('Age band', /^Teen/)
     expect(screen.getByText(/guardian’s consent on paper/)).toBeDefined()
     expect(
       screen.getByRole('link', { name: 'Download the guardian consent form' }).getAttribute('href'),
@@ -353,24 +360,31 @@ describe('CheckoutPage', () => {
     await stepHeading('Ticket holder')
 
     expect(screen.getByRole('alert').textContent).toMatch(/cannot take an email address as long/)
-    type('Age band', 'adult')
+    choose('Age band', ADULT)
     type('City you travel from', 'Poznań')
     press('Next')
 
     expect(screen.getByRole('heading', { name: 'Ticket holder', level: 2 })).toBeDefined()
   })
 
-  it('names an age band with the years it covers', async () => {
+  it('offers each age band as a choice of its own, with the years it covers', async () => {
     view()
     await stepHeading('Ticket holder')
     press('Continue without an account')
 
-    const options = within(screen.getByLabelText('Age band')).getAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual([
-      'Choose',
-      'Child (under 13)',
-      'Teen (13 to 17)',
-      'Adult (18 and over)',
+    const radios = within(group('Age band')).getAllByRole('radio')
+    expect(radios.map((radio) => radio.closest('label')!.textContent)).toEqual([
+      'Childunder 13',
+      'Teen13 to 17',
+      'Adult18 and over',
+    ])
+    // The one chosen stands out; choosing another moves the mark.
+    expect(radios.map(checked)).toEqual([false, false, true])
+    choose('Age band', /^Teen/)
+    expect(within(group('Age band')).getAllByRole('radio').map(checked)).toEqual([
+      false,
+      true,
+      false,
     ])
   })
 
@@ -379,11 +393,20 @@ describe('CheckoutPage', () => {
     await stepHeading('Ticket holder')
     press('Continue without an account')
 
-    type('Price', '20000')
+    // The regular price, then each supporter price, as a choice of its own.
+    expect(
+      within(group('Price'))
+        .getAllByRole('radio')
+        .map((radio) => [radio.closest('label')!.textContent, checked(radio)]),
+    ).toEqual([
+      [expect.stringMatching(/120[.,]00.*Regular price$/), true],
+      [expect.stringMatching(/200[.,]00.*Supporter price$/), false],
+    ])
+    choose('Price', /200[.,]00/)
     expect(screen.getByText(/Total: .*200[.,]00/)).toBeDefined()
-    type('Price', '')
+    choose('Price', /120[.,]00/)
     type(/name or nickname/, 'Ada')
-    type('Age band', 'adult')
+    choose('Age band', ADULT)
     type('Email address', 'ada@example.test')
     type('Repeat the email address', 'ada@example.test')
     type('City you travel from', 'Poznań')
@@ -1227,7 +1250,7 @@ describe('CheckoutPage', () => {
     ])
     press('Continue without an account')
     // Never an age band or a custom field.
-    expect(screen.queryByLabelText('Age band')).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Age band' })).toBeNull()
     expect(screen.queryByLabelText('City you travel from')).toBeNull()
     // The buyer's name may stay empty too.
     expect(screen.getByLabelText('Your name or nickname (optional)')).toBeDefined()

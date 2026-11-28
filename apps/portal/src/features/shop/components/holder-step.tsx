@@ -2,14 +2,7 @@ import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type AgeBand, type Offer } from '@opos/contract'
-import {
-  FormField,
-  Input,
-  linkClass,
-  NativeSelect,
-  NativeSelectOption,
-  Notice,
-} from '../../../shared/ui'
+import { ChoiceGroup, FormField, Input, linkClass, Notice } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { answerField, type Draft, type FieldIssue, ticketTypeOf } from '../model/checkout'
 
@@ -19,14 +12,16 @@ const AGE_BAND_NAMES: Record<AgeBand, MessageDescriptor> = {
   adult: msg`Adult`,
 }
 
-/** An age band with the years it covers, as the edition set them: one whole message each. */
-function bandLabel(band: AgeBand, bands: Offer['ageBands']): MessageDescriptor {
-  if (!bands) return AGE_BAND_NAMES[band]
+/** The years an age band covers, as the edition set them; none where it set none. */
+function bandYears(band: AgeBand, bands: Offer['ageBands']): MessageDescriptor | undefined {
+  if (!bands) return undefined
   const { teenFromAge, adultFromAge } = bands
   const teenUntil = adultFromAge - 1
-  if (band === 'child') return msg`Child (under ${teenFromAge})`
-  if (band === 'teen') return msg`Teen (${teenFromAge} to ${teenUntil})`
-  return msg`Adult (${adultFromAge} and over)`
+  if (band === 'child') return msg({ context: 'age band', message: `under ${teenFromAge}` })
+  if (band === 'teen') {
+    return msg({ context: 'age band', message: `${teenFromAge} to ${teenUntil}` })
+  }
+  return msg({ context: 'age band', message: `${adultFromAge} and over` })
 }
 
 /** What is wrong with a field, as its own message. */
@@ -98,36 +93,28 @@ export function HolderStep({
             </p>
           )}
           {type.priceMinor !== null && type.supporterPrices.length > 0 && (
-            <FormField
-              label={<Trans>Price</Trans>}
+            // The regular price as the empty choice, which the draft keeps as no supporter price.
+            <ChoiceGroup
+              legend={<Trans>Price</Trans>}
               hint={
                 <Trans>
                   A supporter price is a higher price you choose to support the convention.
                 </Trans>
               }
-            >
-              {(control) => (
-                <NativeSelect
-                  {...control}
-                  value={draft.supporterPriceMinor ?? ''}
-                  onChange={(event) =>
-                    change({
-                      supporterPriceMinor:
-                        event.target.value === '' ? null : Number(event.target.value),
-                    })
-                  }
-                >
-                  <NativeSelectOption value="">
-                    {t`Regular price: ${money(type.priceMinor!)}`}
-                  </NativeSelectOption>
-                  {type.supporterPrices.map((price) => (
-                    <NativeSelectOption key={price} value={price}>
-                      {t`Supporter price: ${money(price)}`}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </FormField>
+              name="supporterPriceMinor"
+              value={String(draft.supporterPriceMinor ?? '')}
+              onChange={(next) =>
+                change({ supporterPriceMinor: next === '' ? null : Number(next) })
+              }
+              choices={[
+                { value: '', title: money(type.priceMinor), description: t`Regular price` },
+                ...type.supporterPrices.map((price) => ({
+                  value: String(price),
+                  title: money(price),
+                  description: t`Supporter price`,
+                })),
+              ]}
+            />
           )}
         </div>
       )}
@@ -154,36 +141,26 @@ export function HolderStep({
       </FormField>
 
       {!merchOnly && type && (
-        <FormField
-          label={<Trans>Age band</Trans>}
+        <ChoiceGroup
+          legend={<Trans>Age band</Trans>}
           hint={<Trans>By the ticket holder’s age on the first day of the edition.</Trans>}
           error={
             issues.ageBand === 'not-allowed' && allowing !== ''
               ? t`This ticket type is not sold for this age band. Ticket types sold for it: ${allowing}.`
               : issueText(issues.ageBand, 'ageBand')
           }
-        >
-          {(control) => (
-            <NativeSelect
-              {...control}
-              name="ageBand"
-              value={draft.ageBand ?? ''}
-              onChange={(event) =>
-                change({
-                  ageBand: event.target.value === '' ? null : (event.target.value as AgeBand),
-                  guardianAcknowledged: false,
-                })
-              }
-            >
-              <NativeSelectOption value="">{t`Choose`}</NativeSelectOption>
-              {(['child', 'teen', 'adult'] as const).map((band) => (
-                <NativeSelectOption key={band} value={band}>
-                  {i18n._(bandLabel(band, offer.ageBands))}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-        </FormField>
+          name="ageBand"
+          value={draft.ageBand}
+          onChange={(band) => change({ ageBand: band, guardianAcknowledged: false })}
+          choices={(['child', 'teen', 'adult'] as const).map((band) => {
+            const years = bandYears(band, offer.ageBands)
+            return {
+              value: band,
+              title: i18n._(AGE_BAND_NAMES[band]),
+              description: years && i18n._(years),
+            }
+          })}
+        />
       )}
       {!merchOnly && draft.ageBand === 'child' && (
         <Notice>

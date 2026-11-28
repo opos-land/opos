@@ -3,6 +3,7 @@ import { expect, test } from '../fixtures'
 import { type Selling, selling } from '../fixtures/buying'
 import { waitForMail } from '../fixtures/mailpit'
 import {
+  ageBandChoice,
   expectAccessible,
   followFolderLink,
   notification,
@@ -24,7 +25,7 @@ async function toSummary(page: Page, s: Selling, email: string) {
   await page.getByRole('link', { name: 'Choose Standard' }).click()
   await page.getByRole('button', { name: 'Continue without an account' }).click()
   await page.getByLabel('Ticket holder’s name or nickname').fill('Ada Lovelace')
-  await page.getByLabel('Age band').selectOption('adult')
+  await ageBandChoice(page, 'adult').check()
   await page.getByLabel('Email address', { exact: true }).fill(email)
   await page.getByLabel('Repeat the email address').fill(email)
   await page.getByLabel('City you travel from').fill('Poznań')

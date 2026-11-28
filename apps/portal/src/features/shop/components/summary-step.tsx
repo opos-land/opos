@@ -89,7 +89,7 @@ export function SummaryStep({
     change({ consents: withConsent(draft, consent, ticked) })
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5.5">
       <p>
         {joins ? (
           <Trans>
@@ -102,38 +102,46 @@ export function SummaryStep({
           </Trans>
         )}
       </p>
-      <table className="w-full text-left">
-        <caption className="sr-only">
-          <Trans>Your order</Trans>
-        </caption>
-        <tbody>
-          {lines.map((line) => (
-            <tr key={`${line.kind}:${line.variantId ?? line.addOnId ?? line.ticketTypeId}`}>
-              <th scope="row" className="py-1 pr-2 font-normal">
-                {line.kind === 'discount' ? (
-                  <Trans>Discount code {appliedCode}</Trans>
-                ) : (
-                  lineName(line)
-                )}
-              </th>
-              <td className="py-1 text-right whitespace-nowrap">{money(line.amountMinor)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="border-t font-semibold">
-            <th scope="row" className="py-2 pr-2">
-              <Trans>Total due</Trans>
-            </th>
-            <td className="py-2 text-right whitespace-nowrap">{money(totalMinor)}</td>
-          </tr>
-        </tfoot>
-      </table>
-      {lines.some((line) => line.kind === 'merchandise') && (
-        <p className="text-muted-foreground text-sm">
-          <Trans>Merchandise is picked up at the convention. It is not shipped.</Trans>
-        </p>
-      )}
+      <div className="flex flex-col gap-2">
+        <div className="bg-card rounded-[0.875rem] border px-3.5 pt-2 pb-1">
+          <table className="w-full text-left">
+            <caption className="sr-only">
+              <Trans>Your order</Trans>
+            </caption>
+            <tbody>
+              {lines.map((line) => (
+                <tr key={`${line.kind}:${line.variantId ?? line.addOnId ?? line.ticketTypeId}`}>
+                  <th scope="row" className="py-1.5 pr-2 font-normal">
+                    {line.kind === 'discount' ? (
+                      <Trans>Discount code {appliedCode}</Trans>
+                    ) : (
+                      lineName(line)
+                    )}
+                  </th>
+                  <td className="py-1.5 text-right whitespace-nowrap tabular-nums">
+                    {money(line.amountMinor)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t">
+                <th scope="row" className="pt-2.5 pr-2 pb-2 font-bold">
+                  <Trans>Total due</Trans>
+                </th>
+                <td className="pt-2.5 pb-2 text-right text-[1.0625rem] font-extrabold whitespace-nowrap tabular-nums">
+                  {money(totalMinor)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        {lines.some((line) => line.kind === 'merchandise') && (
+          <p className="text-muted-foreground text-sm">
+            <Trans>Merchandise is picked up at the convention. It is not shipped.</Trans>
+          </p>
+        )}
+      </div>
       {discount.applied ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <Trans>Code {appliedCode} is applied.</Trans>
@@ -190,7 +198,7 @@ export function SummaryStep({
       )}
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 font-medium">
+        <legend className="mb-2 text-[1.0625rem] font-bold">
           <Trans>Consents</Trans>
         </legend>
         {required.length > 0 && (

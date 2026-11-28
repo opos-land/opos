@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { env } from '../../../shared/config/env'
 import {
@@ -87,9 +88,18 @@ function ItemCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 border-b pb-4 last:border-b-0">
-      <h3 className="text-lg font-semibold">{item.name}</h3>
-      <p className="font-medium">{money(item.amountMinor)}</p>
+    <li className="flex flex-col gap-3 border-t pt-4.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[1.0625rem] leading-snug font-bold">{item.name}</h3>
+        <p
+          className={cn(
+            'text-[1.0625rem] font-extrabold whitespace-nowrap tabular-nums',
+            soldOut && 'text-muted-foreground',
+          )}
+        >
+          {money(item.amountMinor)}
+        </p>
+      </div>
       {ordered && (
         <p className="text-sm font-medium">
           <Trans>Already ordered. You can order it again.</Trans>
@@ -103,10 +113,10 @@ function ItemCard({
               <img
                 src={merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'small')}
                 alt={item.name}
-                width={Math.round((picture.width / picture.height) * 160)}
-                height={160}
+                width={Math.round((picture.width / picture.height) * 120)}
+                height={120}
                 loading="lazy"
-                className="h-40 w-auto rounded-lg"
+                className="bg-secondary h-30 w-auto rounded-[0.625rem]"
               />
             </li>
           ))}
@@ -136,11 +146,16 @@ function ItemCard({
       ))}
 
       {soldOut ? (
-        <p className="text-muted-foreground font-medium">
+        <p className="text-muted-foreground font-semibold">
           <Trans>Sold out</Trans>
         </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div
+          className={cn(
+            'grid items-end gap-2.5',
+            single ? 'grid-cols-[6.5rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_6.5rem]',
+          )}
+        >
           {!single && (
             <FormField
               label={t`Variant of ${item.name}`}
@@ -206,27 +221,29 @@ function ItemCard({
               </NativeSelect>
             )}
           </FormField>
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={add}
-              disabled={!!variant && most === 0}
-            >
-              <Trans>Add to the order</Trans>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={add}
+            disabled={!!variant && most === 0}
+            className={cn('justify-self-start', !single && 'col-span-2')}
+          >
+            <Trans>Add to the order</Trans>
+          </Button>
         </div>
       )}
 
       {taken.length > 0 && (
-        <ul className="flex flex-col gap-2" aria-label={t`In your order: ${item.name}`}>
+        <ul className="flex flex-col gap-1.5" aria-label={t`In your order: ${item.name}`}>
           {taken.map((line) => {
             const held = item.variants.find((other) => other.id === line.variantId)
             const labels = held ? labelsOf(item, held).join(', ') : ''
             const name = labels ? `${item.name} (${labels})` : item.name
             return (
-              <li key={line.variantId} className="flex flex-wrap items-center gap-3">
+              <li
+                key={line.variantId}
+                className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-[0.625rem] py-0.5 pr-1 pl-3 font-semibold"
+              >
                 <span>
                   {line.quantity} × {name}
                 </span>
@@ -238,8 +255,8 @@ function ItemCard({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   aria-label={t`Remove ${name}`}
+                  className="text-primary font-bold"
                   onClick={() =>
                     setLines(lines.filter((other) => other.variantId !== line.variantId))
                   }

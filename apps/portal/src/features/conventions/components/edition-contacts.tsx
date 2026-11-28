@@ -1,10 +1,10 @@
 import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
-import { Link } from 'react-router'
 import { env } from '../../../shared/config/env'
-import { linkClass, Section } from '../../../shared/ui'
+import { linkClass, PrefetchLink, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
+import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 
 const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
@@ -66,15 +66,16 @@ export function EditionContacts({
           <ul className="flex flex-col">
             {others.map((edition) => (
               <li key={edition.id}>
-                <Link
+                <PrefetchLink
                   to={`/conventions/${tenantSlug}/${edition.slug}`}
+                  prefetch={(client) => prefetchEdition(client, tenantSlug, edition.slug)}
                   className="group flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1"
                 >
                   <span className={cn(linkClass, 'font-semibold')}>{edition.name}</span>
                   <span className="text-muted-foreground text-sm">
                     {time.dates(edition.startsAt, edition.endsAt)}
                   </span>
-                </Link>
+                </PrefetchLink>
               </li>
             ))}
           </ul>

@@ -1,10 +1,18 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { toZonedWallTime } from '@opos/i18n'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, LoadingView, NotFoundView, Page, plateLinkClass } from '../../../shared/ui'
+import {
+  ErrorMessage,
+  LoadingView,
+  NotFoundView,
+  Page,
+  plateLinkClass,
+  PrefetchLink,
+} from '../../../shared/ui'
+import { prefetchEdition } from '../api/prefetch'
 import { conventionOptions, editionOptions, programItemsOptions } from '../api/conventions'
 import { ProgramDayTabs } from '../components/program-day-tabs'
 import { ProgramList } from '../components/program-list'
@@ -52,9 +60,13 @@ export function EditionProgramPage() {
     <Page
       title={<Trans>Programme</Trans>}
       back={
-        <Link to={editionPath} className={plateLinkClass}>
+        <PrefetchLink
+          to={editionPath}
+          prefetch={(client) => prefetchEdition(client, tenantSlug, editionSlug)}
+          className={plateLinkClass}
+        >
           <Trans>Back to {editionName}</Trans>
-        </Link>
+        </PrefetchLink>
       }
       tabs={
         days.length > 0 && (
@@ -83,6 +95,7 @@ export function EditionProgramPage() {
             timeZone={timeZone}
             editionPath={editionPath}
             tenantSlug={tenantSlug}
+            editionSlug={editionSlug}
             editionId={edition.data.id}
             ended={new Date(edition.data.endsAt) <= new Date()}
           />

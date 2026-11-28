@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,8 +10,10 @@ import { ProgramList } from './program-list'
 
 const api = vi.hoisted(() => {
   const session: { status: string; account: object | null } = { status: 'ready', account: {} }
-  return { like: vi.fn(), unlike: vi.fn(), liked: vi.fn(), session }
+  return { like: vi.fn(), unlike: vi.fn(), liked: vi.fn(), session, prefetchProgramItem: vi.fn() }
 })
+
+vi.mock('../api/prefetch', () => ({ prefetchProgramItem: api.prefetchProgramItem }))
 
 vi.mock('../../../shared/lib/session', () => ({
   useSession: (select: (state: typeof api.session) => unknown) => select(api.session),
@@ -53,6 +55,7 @@ const view = (props: { ended?: boolean; dated?: boolean } = {}) =>
             timeZone="Europe/Warsaw"
             editionPath="/conventions/a/2027"
             tenantSlug="a"
+            editionSlug="2027"
             editionId="edition-1"
             ended={props.ended ?? false}
             dated={props.dated}
@@ -80,6 +83,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ProgramList', () => {
+  it("asks ahead for what an item's page reads once its link is about to be followed", () => {
+    view()
+
+    fireEvent.focus(screen.getByRole('link', { name: 'Item two' }))
+    expect(api.prefetchProgramItem).toHaveBeenCalledExactlyOnceWith(
+      expect.any(QueryClient),
+      'a',
+      '2027',
+      'two',
+    )
+  })
+
   it('names the day on the tab too, for a list that holds items of several days', () => {
     view({ dated: true })
 
@@ -199,6 +214,7 @@ describe('ProgramList', () => {
               timeZone="Europe/Warsaw"
               editionPath="/conventions/a/2027"
               tenantSlug="a"
+              editionSlug="2027"
               editionId="edition-1"
               ended={false}
             />

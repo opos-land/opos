@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +11,13 @@ import { EditionDirectory } from './edition-directory'
 const api = vi.hoisted(() => ({
   coming: vi.fn<(after: string | undefined) => Promise<unknown>>(),
   past: vi.fn<(after: string | undefined) => Promise<unknown>>(),
+  prefetchEdition: vi.fn(),
+  prefetchProgram: vi.fn(),
+}))
+
+vi.mock('../api/prefetch', () => ({
+  prefetchEdition: api.prefetchEdition,
+  prefetchProgram: api.prefetchProgram,
 }))
 
 vi.mock('../api/conventions', () => ({
@@ -74,6 +81,17 @@ afterEach(() => {
 })
 
 describe('EditionDirectory', () => {
+  it("asks ahead for what an edition's page reads once its card is about to be followed", async () => {
+    view('coming')
+
+    fireEvent.focus(await screen.findByRole('link', { name: 'Edition 2027' }))
+    expect(api.prefetchEdition).toHaveBeenCalledExactlyOnceWith(
+      expect.any(QueryClient),
+      'convention-a',
+      '2027',
+    )
+  })
+
   it('lists one part at a time, each edition leading to its page', async () => {
     view('coming')
 

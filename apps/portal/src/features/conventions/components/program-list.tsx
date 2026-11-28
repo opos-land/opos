@@ -1,8 +1,8 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import { type PublicProgramItem } from '@opos/contract'
 import { cn } from 'cn'
-import { Link } from 'react-router'
-import { ErrorMessage } from '../../../shared/ui'
+import { ErrorMessage, PrefetchLink } from '../../../shared/ui'
+import { prefetchProgramItem } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { useLikes } from '../hooks/use-likes'
 import { LikeHeart } from './like-heart'
@@ -19,6 +19,7 @@ export function ProgramList({
   timeZone,
   editionPath,
   tenantSlug,
+  editionSlug,
   editionId,
   ended,
   dated = false,
@@ -27,6 +28,7 @@ export function ProgramList({
   timeZone: string
   editionPath: string
   tenantSlug: string
+  editionSlug: string
   editionId: string
   ended: boolean
   dated?: boolean
@@ -70,12 +72,15 @@ export function ProgramList({
                 )}
               >
                 <div className="flex flex-col gap-0.5">
-                  <Link
+                  <PrefetchLink
                     to={`${editionPath}/program/${item.id}`}
+                    prefetch={(client) =>
+                      prefetchProgramItem(client, tenantSlug, editionSlug, item.id)
+                    }
                     className="text-base leading-snug font-bold text-balance underline-offset-4 hover:underline"
                   >
                     {item.title}
-                  </Link>
+                  </PrefetchLink>
                   {count > 0 && (
                     <span className="text-sm">
                       <Plural value={count} one="Speaker:" other="Speakers:" />{' '}

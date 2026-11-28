@@ -227,6 +227,7 @@ export function EditionPage() {
             timeZone={timeZone}
             editionPath={editionPath}
             tenantSlug={tenantSlug}
+            editionSlug={editionSlug}
             editionId={editionId}
             ended={new Date(endsAt) <= new Date()}
           />

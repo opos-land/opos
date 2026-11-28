@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
@@ -14,6 +14,15 @@ const api = vi.hoisted(() => ({
   items: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
+  prefetchEdition: vi.fn(),
+  prefetchProgram: vi.fn(),
+  prefetchProgramItem: vi.fn(),
+}))
+
+vi.mock('../api/prefetch', () => ({
+  prefetchEdition: api.prefetchEdition,
+  prefetchProgram: api.prefetchProgram,
+  prefetchProgramItem: api.prefetchProgramItem,
 }))
 
 vi.mock('../api/conventions', () => ({
@@ -384,6 +393,13 @@ describe('EditionPage', () => {
     expect(other.getAttribute('href')).toBe('/conventions/convention-a/2026')
     expect(other.textContent).toMatch(/Jun 2\s–\s4, 2026/)
     expect(others.queryByRole('link', { name: /Convention A 2027/ })).toBeNull()
+    // It asks ahead for what that edition's page reads once its link is about to be followed.
+    fireEvent.focus(other)
+    expect(api.prefetchEdition).toHaveBeenCalledWith(
+      expect.any(QueryClient),
+      'convention-a',
+      '2026',
+    )
   })
 
   it('shows no documents or other editions where there are none', async () => {

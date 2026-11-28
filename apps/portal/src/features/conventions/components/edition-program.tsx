@@ -21,6 +21,7 @@ export function EditionProgram({
   timeZone,
   editionPath,
   tenantSlug,
+  editionSlug,
   editionId,
   ended,
 }: {
@@ -29,6 +30,7 @@ export function EditionProgram({
   timeZone: string
   editionPath: string
   tenantSlug: string
+  editionSlug: string
   editionId: string
   ended: boolean
 }) {
@@ -73,6 +75,7 @@ export function EditionProgram({
             timeZone={timeZone}
             editionPath={editionPath}
             tenantSlug={tenantSlug}
+            editionSlug={editionSlug}
             editionId={editionId}
             ended={ended}
             dated

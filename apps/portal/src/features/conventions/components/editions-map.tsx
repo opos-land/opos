@@ -5,9 +5,9 @@ import { isLocale } from '@opos/i18n'
 import { cn } from 'cn'
 import { MapPin as MapPinIcon } from 'lucide-react'
 import { lazy, Suspense, useId, useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { activeLocale } from '../../../shared/lib/i18n'
-import { linkClass } from '../../../shared/ui'
+import { linkClass, PrefetchLink } from '../../../shared/ui'
+import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { type MapPin, mapPins } from '../model/map'
 import { useListedEditions } from './edition-directory'
@@ -21,9 +21,13 @@ function PopupEdition({ edition }: { edition: ListedEdition }) {
   const time = useConventionTime(edition.tenant.timezone)
   return (
     <li className="flex flex-col gap-0.5">
-      <Link to={`/conventions/${edition.tenant.slug}/${edition.slug}`} className={linkClass}>
+      <PrefetchLink
+        to={`/conventions/${edition.tenant.slug}/${edition.slug}`}
+        prefetch={(client) => prefetchEdition(client, edition.tenant.slug, edition.slug)}
+        className={linkClass}
+      >
         {edition.name}
-      </Link>
+      </PrefetchLink>
       <span className="text-muted-foreground text-[0.8125rem]">
         {time.dates(edition.startsAt, edition.endsAt)}
       </span>

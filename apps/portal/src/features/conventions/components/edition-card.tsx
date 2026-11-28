@@ -3,9 +3,9 @@ import { type ListedEdition, type ListedTicketSales, SHOP_CURRENCY } from '@opos
 import { formatMoney, isLocale } from '@opos/i18n'
 import { cn } from 'cn'
 import { Building2, CalendarDays, Heart, MapPin, Ticket } from 'lucide-react'
-import { Link } from 'react-router'
 import { activeLocale } from '../../../shared/lib/i18n'
-import { buttonVariants } from '../../../shared/ui'
+import { buttonVariants, PrefetchLink } from '../../../shared/ui'
+import { prefetchEdition, prefetchProgram } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { underWay } from '../model/edition-groups'
 import { conventionBeside } from '../model/listed-edition'
@@ -98,12 +98,13 @@ export function EditionCard({
           </span>
         )}
         <div className="flex min-w-0 flex-col items-start gap-[0.3125rem] px-3.5 pt-3 pb-[0.8125rem] lg:gap-1 lg:px-4.5 lg:pt-4 lg:pb-4.5">
-          <Link
+          <PrefetchLink
             to={path}
+            prefetch={(client) => prefetchEdition(client, tenant.slug, edition.slug)}
             className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-[0.875rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
           >
             {edition.name}
-          </Link>
+          </PrefetchLink>
           {convention && (
             <span className="inline-flex items-center gap-[0.3125rem] text-sm">
               <Building2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
@@ -129,15 +130,16 @@ export function EditionCard({
           )}
         </div>
         {running && (
-          <Link
+          <PrefetchLink
             to={`${path}/program`}
+            prefetch={(client) => prefetchProgram(client, tenant.slug, edition.slug)}
             className={cn(
               buttonVariants(),
               'relative mx-3.5 mb-3.5 self-start lg:mx-4.5 lg:mb-4.5',
             )}
           >
             <Trans>See the programme</Trans>
-          </Link>
+          </PrefetchLink>
         )}
       </div>
     </li>

@@ -98,7 +98,7 @@ afterEach(() => {
 })
 
 describe('LandingPage', () => {
-  it('tells a visitor what the platform is and offers registration and sign-in on its plate', () => {
+  it('tells a visitor what the platform is and offers registration and sign-in in its folder', () => {
     view()
 
     expect(
@@ -136,7 +136,7 @@ describe('LandingPage', () => {
     expect(screen.queryByText('Your own schedule')).toBeNull()
   })
 
-  it('lists the coming editions below its plate, to anyone, and the past ones under their tab', () => {
+  it('lists the coming editions below its folder, to anyone, and the past ones under their tab', () => {
     view()
 
     const tabs = within(plate()).getByRole('navigation', { name: 'Editions' })

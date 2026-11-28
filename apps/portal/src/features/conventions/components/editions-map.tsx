@@ -133,8 +133,8 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
   const pinOf = (edition: ListedEdition) => pins.find((pin) => pin.editions.includes(edition))!.key
 
   return (
-    <section aria-labelledby={headingId} className="lg:bg-plate lg:text-plate-foreground">
-      <div className="page-column flex flex-col gap-2.5 pb-8 lg:gap-7 lg:py-16">
+    <section aria-labelledby={headingId} className="page-column pb-8 lg:pb-18">
+      <div className="lg:bg-plate lg:text-plate-foreground flex flex-col gap-2.5 lg:gap-7 lg:rounded-3xl lg:p-12">
         <div className="flex flex-col gap-2">
           <h2
             id={headingId}

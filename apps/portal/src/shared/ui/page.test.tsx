@@ -1,11 +1,11 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Page } from './page'
+import { Page, Section } from './page'
 
 afterEach(cleanup)
 
 describe('Page', () => {
-  it('opens on a plate with the heading and the lead, above the content', () => {
+  it('opens on a folder with the heading and the lead, above the content', () => {
     render(
       <Page title="Programme" lead="Convention A 2027">
         <p>The content</p>
@@ -18,7 +18,7 @@ describe('Page', () => {
     expect(screen.getByText('The content')).toBeDefined()
   })
 
-  it('carries the way back, the actions and the tabs on the plate', () => {
+  it('carries the way back and the actions in the folder, and the tabs right under it', () => {
     render(
       <Page
         title="Programme"
@@ -33,7 +33,12 @@ describe('Page', () => {
     const plate = screen.getByRole('heading', { name: 'Programme', level: 1 }).closest('header')!
     expect(within(plate).getByRole('link', { name: 'Back' })).toBeDefined()
     expect(within(plate).getByRole('link', { name: 'Shop' })).toBeDefined()
-    expect(within(plate).getByRole('navigation', { name: 'Days' })).toBeDefined()
+    // What switches the content below stands between the folder and that content.
+    const tabs = within(plate).getByRole('navigation', { name: 'Days' })
+    const folder = plate.querySelector('[data-slot="folder"]')!
+    expect(folder.contains(tabs)).toBe(false)
+    expect(folder.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(folder as HTMLElement).getByRole('link', { name: 'Shop' })).toBeDefined()
     // The way back is read before the heading it leads away from.
     expect(
       plate.querySelector('a')!.compareDocumentPosition(plate.querySelector('h1')!) &
@@ -41,7 +46,29 @@ describe('Page', () => {
     ).toBeTruthy()
   })
 
-  it('carries more of its own on the plate, between the lead and the actions', () => {
+  it('files the folder under what its tab says, read before the heading', () => {
+    render(
+      <Page title="Convention A 2027" tab="Feb 12 – 14, 2027" lead="Poznań">
+        <p>The content</p>
+      </Page>,
+    )
+
+    const heading = screen.getByRole('heading', { name: 'Convention A 2027', level: 1 })
+    const tab = within(heading.closest('header')!).getByText('Feb 12 – 14, 2027')
+    expect(tab.getAttribute('data-slot')).toBe('folder-tab')
+    expect(heading.closest('[data-slot="folder"]')!.contains(tab)).toBe(false)
+    expect(tab.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    cleanup()
+    render(
+      <Page title="Terms">
+        <p>The text</p>
+      </Page>,
+    )
+    expect(document.querySelector('[data-slot="folder-tab"]')).toBeNull()
+  })
+
+  it('carries more of its own in the folder, between the lead and the actions', () => {
     render(
       <Page
         title="Home"
@@ -84,7 +111,7 @@ describe('Page', () => {
     )
   })
 
-  it('marks itself as a page, which the frame lets run across the window', () => {
+  it('marks itself as a page, which holds its own column in the frame', () => {
     render(
       <Page title="Shop">
         <p>The offer</p>
@@ -92,5 +119,23 @@ describe('Page', () => {
     )
 
     expect(screen.getByText('The offer').closest('[data-slot="page"]')).not.toBeNull()
+  })
+})
+
+describe('Section', () => {
+  it('names its block on the tab of an index card, as the heading of what the card holds', () => {
+    render(
+      <Section title="Your orders">
+        <p>Nothing ordered yet.</p>
+      </Section>,
+    )
+
+    const block = screen.getByRole('region', { name: 'Your orders' })
+    const heading = within(block).getByRole('heading', { name: 'Your orders', level: 2 })
+    expect(heading.className).toContain('index-tab')
+    const card = within(block).getByText('Nothing ordered yet.').closest('.index-card')!
+    expect(card.contains(heading)).toBe(false)
+    // The tab stands right before its card.
+    expect(heading.nextElementSibling).toBe(card)
   })
 })

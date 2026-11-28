@@ -11,8 +11,8 @@ import {
   Page,
   plateButtonClass,
   plateOutlineButtonClass,
-  PlateTab,
-  PlateTabs,
+  PageTab,
+  PageTabs,
 } from '../../../shared/ui'
 import {
   daysUntil,
@@ -65,7 +65,7 @@ function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
 }
 
 /**
- * What the plate says of the edition the next liked item belongs to: in how many days it starts,
+ * What the folder says of the edition the next liked item belongs to: in how many days it starts,
  * or until when it lasts. Nothing while the list of coming editions does not hold that edition.
  */
 function EditionAhead({ edition, now }: { edition: ListedEdition; now: Date }) {
@@ -90,9 +90,9 @@ function EditionAhead({ edition, now }: { edition: ListedEdition; now: Date }) {
 }
 
 /**
- * The platform's home page. Its plate speaks to who is there: a visitor reads what the platform
+ * The platform's home page. Its folder speaks to who is there: a visitor reads what the platform
  * is and is offered an account; a signed-in account sees the next items of its schedule. Below,
- * under the tabs of the plate, stand the published editions of every convention, the coming ones
+ * under the tabs of the folder, stand the published editions of every convention, the coming ones
  * or the past ones, to anyone.
  */
 export function LandingPage() {
@@ -176,7 +176,7 @@ export function LandingPage() {
         <>
           <EditionsOnMap period={period} />
           {visitor && (
-            // A wide screen says the same beside the plate's heading.
+            // A wide screen says the same beside the folder's heading.
             <div className="page-column pb-8 lg:hidden">
               <section aria-labelledby={pointsId} className="flex flex-col gap-3 border-t pt-6">
                 <h2 id={pointsId} className="text-xl leading-tight font-extrabold text-balance">
@@ -192,14 +192,14 @@ export function LandingPage() {
         </>
       }
       tabs={
-        <PlateTabs label={t`Editions`}>
-          <PlateTab to={{ search: '' }} current={period === 'coming'}>
+        <PageTabs label={t`Editions`}>
+          <PageTab to={{ search: '' }} current={period === 'coming'}>
             <Trans>Coming</Trans>
-          </PlateTab>
-          <PlateTab to={{ search: '?editions=past' }} current={period === 'past'}>
+          </PageTab>
+          <PageTab to={{ search: '?editions=past' }} current={period === 'past'}>
             <Trans>Past</Trans>
-          </PlateTab>
-        </PlateTabs>
+          </PageTab>
+        </PageTabs>
       }
     >
       <EditionDirectory

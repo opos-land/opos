@@ -1,29 +1,26 @@
 import { Trans } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
-import { cn } from 'cn'
 import { Link, useParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
-  buttonVariants,
   ErrorMessage,
   linkClass,
   LoadingView,
   NotFoundView,
   Page,
+  plateButtonClass,
+  plateOutlineButtonClass,
 } from '../../../shared/ui'
 import { conventionOptions, editionOptions } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { useConventionTime } from '../hooks/use-convention-time'
 
-/** A button on the plate: a focus ring the plate does not swallow. */
-const onPlate = 'focus-visible:border-plate-foreground focus-visible:ring-plate-foreground/50'
-
 /**
- * One published edition, past or coming. Its plate names it, says in short when and where it
- * takes place, in the convention's time zone, and leads on to its programme and its shop; below
- * stand the dates and the venue in full, then its convention with the logo. An edition with no
- * venue set says nothing of a place.
+ * One published edition, past or coming. Its folder is filed under its dates, in the
+ * convention's time zone, names it, says in short where it takes place and leads on to its
+ * programme and its shop; below stand the dates and the venue in full, then its convention with
+ * the logo. An edition with no venue set says nothing of a place.
  */
 export function EditionPage() {
   const { tenantSlug = '', editionSlug = '' } = useParams()
@@ -46,37 +43,14 @@ export function EditionPage() {
   return (
     <Page
       title={name}
-      lead={
-        <>
-          <span>{time.dates(startsAt, endsAt)}</span>
-          {place && (
-            <>
-              {' · '}
-              <span>{place}</span>
-            </>
-          )}
-        </>
-      }
+      tab={time.dates(startsAt, endsAt)}
+      lead={place || undefined}
       actions={
         <>
-          <Link
-            to={`${editionPath}/program`}
-            className={cn(
-              buttonVariants(),
-              onPlate,
-              'bg-highlight text-highlight-foreground hover:bg-highlight/85',
-            )}
-          >
+          <Link to={`${editionPath}/program`} className={plateButtonClass}>
             <Trans>See the programme</Trans>
           </Link>
-          <Link
-            to={`${editionPath}/shop`}
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              onPlate,
-              'border-plate-foreground/55 text-plate-foreground hover:bg-plate-foreground/10 hover:text-plate-foreground dark:border-plate-foreground/55 dark:hover:bg-plate-foreground/10 bg-transparent dark:bg-transparent',
-            )}
-          >
+          <Link to={`${editionPath}/shop`} className={plateOutlineButtonClass}>
             <Trans>Go to the shop</Trans>
           </Link>
         </>

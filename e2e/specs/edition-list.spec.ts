@@ -7,10 +7,10 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // (docs/specs/0014-edition-list-and-edition-page.md). The list holds the editions of every
 // convention, the seed's and the other scenarios' among them: a scenario looks for its own rows.
 
-// The home page shows one part of the list at a time, under the tabs of its plate.
+// The home page shows one part of the list at a time, under the tabs of its folder.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
-/** The venue in full on an edition's page; its plate names the place in short as well. */
+/** The venue in full on an edition's page; its folder names the place in short as well. */
 const venue = (page: Page) => page.locator('address')
 const openPart = (page: Page, tab: 'Coming' | 'Past') =>
   page.getByRole('navigation', { name: 'Editions' }).getByRole('link', { name: tab }).click()

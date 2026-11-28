@@ -33,7 +33,7 @@ export function SchedulePage() {
                 dateStyle: 'full',
               })}
             </h2>
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2">
               {items.map((item) => {
                 const tenantName = item.tenant.name
                 const editionName = item.edition.name
@@ -42,24 +42,24 @@ export function SchedulePage() {
                   timeZone: item.tenant.timezone,
                 }).formatRange(new Date(item.startsAt), new Date(item.endsAt))
                 return (
-                  <li
-                    key={item.id}
-                    className="bg-card flex flex-col items-start gap-1.5 rounded-xl border px-3.5 py-3"
-                  >
-                    <span className="bg-secondary text-secondary-foreground rounded-full px-2.5 py-0.5 text-[0.8125rem] font-bold tabular-nums">
+                  // Every item here is one the account chose: an index card in the second color.
+                  <li key={item.id} className="flex flex-col">
+                    <span className="index-tab bg-highlight text-highlight-foreground dark:border-highlight">
                       {hours}
                     </span>
-                    <Link
-                      to={`/conventions/${item.tenant.slug}/${item.edition.slug}/program/${item.id}`}
-                      className="text-base leading-snug font-bold text-balance underline-offset-4 hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <span className="text-muted-foreground text-sm">
-                      <Trans>
-                        {tenantName}, {editionName}
-                      </Trans>
-                    </span>
+                    <div className="index-card bg-tint flex flex-col items-start gap-0.5 px-3.5 py-3 dark:border-transparent">
+                      <Link
+                        to={`/conventions/${item.tenant.slug}/${item.edition.slug}/program/${item.id}`}
+                        className="text-base leading-snug font-bold text-balance underline-offset-4 hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                      <span className="text-muted-foreground text-sm">
+                        <Trans>
+                          {tenantName}, {editionName}
+                        </Trans>
+                      </span>
+                    </div>
                   </li>
                 )
               })}

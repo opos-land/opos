@@ -1942,6 +1942,7 @@ msgid "You picked another ticket type. Merchandise it does not offer is removed 
 msgstr "You picked another ticket type. Merchandise it does not offer is removed either way."
 
 #: src/features/account/pages/account-page.tsx
+#: src/features/auth/components/auth-card.tsx
 #: src/features/landing/pages/terms-page.tsx
 #: src/features/profile/pages/my-profile-page.tsx
 #: src/server/routes.ts

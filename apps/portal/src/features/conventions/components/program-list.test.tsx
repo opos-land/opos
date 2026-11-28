@@ -83,7 +83,12 @@ describe('ProgramList', () => {
     view()
 
     const one = within(row('Item one'))
-    expect(one.getByText(/^10:00\s–\s11:30\sAM$/)).toBeDefined()
+    // The hours are what the item is filed under: they stand on the tab of its card.
+    const hours = one.getByText(/^10:00\s–\s11:30\sAM$/)
+    expect(hours.className).toContain('index-tab')
+    expect(hours.nextElementSibling!.contains(one.getByRole('link', { name: 'Item one' }))).toBe(
+      true,
+    )
     expect(one.getByRole('link', { name: 'Item one' }).getAttribute('href')).toBe(
       '/conventions/a/2027/program/one',
     )

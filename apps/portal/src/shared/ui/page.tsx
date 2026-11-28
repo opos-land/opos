@@ -1,6 +1,5 @@
 import { cn } from 'cn'
 import { type ReactNode, useId } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from './card'
 
 export const linkClass = 'text-primary underline underline-offset-4'
 
@@ -9,17 +8,19 @@ export const plateLinkClass =
   'text-plate-foreground underline underline-offset-4 focus-visible:outline-plate-foreground'
 
 /**
- * One screen of the portal. It opens on a plate that runs across the window, its lower edge
- * straight: the way back, the heading, an optional lead, what else the page puts there, the
- * page's own actions and, last, tabs that switch what is below; a wide screen has room beside
- * the heading for an aside, which a phone leaves out. The content follows in the screen's
- * column: at a width for reading, or the whole column for a page that asks. What a page puts
- * below runs across the window again, and holds its own column.
+ * One screen of the portal. It opens on a folder, a plate in the screen's column: the way back,
+ * the heading, an optional lead, what else the page puts there and the page's own actions; a
+ * wide screen has room beside the heading for an aside, which a phone leaves out. A folder filed
+ * under something, such as an edition under its dates, says so on a tab at its upper left corner.
+ * Tabs that switch what is below stand right under the folder. The content follows in the
+ * screen's column: at a width for reading, or the whole column for a page that asks. What a page
+ * puts below runs across the window, and holds its own column.
  */
 export function Page({
   title,
   lead,
   back,
+  tab,
   extra,
   actions,
   aside,
@@ -31,6 +32,7 @@ export function Page({
   title: ReactNode
   lead?: ReactNode
   back?: ReactNode
+  tab?: ReactNode
   extra?: ReactNode
   actions?: ReactNode
   aside?: ReactNode
@@ -41,8 +43,22 @@ export function Page({
 }) {
   return (
     <section data-slot="page" className="flex flex-col">
-      <header className="bg-plate text-plate-foreground">
-        <div className={cn('page-column pt-8.5 lg:pt-14', tabs ? 'pb-0' : 'pb-8.5 lg:pb-14')}>
+      <header className="page-column flex flex-col pt-4 lg:pt-8">
+        {tab && (
+          <p
+            data-slot="folder-tab"
+            className="index-tab bg-plate text-highlight dark:border-plate min-h-8 border-transparent shadow-none lg:min-h-10 lg:px-5.5 lg:text-[0.9375rem]"
+          >
+            {tab}
+          </p>
+        )}
+        <div
+          data-slot="folder"
+          className={cn(
+            'bg-plate text-plate-foreground rounded-[1.125rem] px-5 pt-7 pb-8 lg:rounded-3xl lg:px-12 lg:py-14',
+            tab && 'rounded-tl-none lg:rounded-tl-none',
+          )}
+        >
           <div className="flex flex-wrap items-end gap-x-16 gap-y-10">
             <div className="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4">
               {back && <p className="text-sm">{back}</p>}
@@ -55,9 +71,8 @@ export function Page({
             </div>
             {aside && <div className="hidden flex-[0_1_23.75rem] lg:block">{aside}</div>}
           </div>
-          {/* Tabs stand on the plate's lower edge. */}
-          {tabs && <div className="pt-6 lg:pt-12">{tabs}</div>}
         </div>
+        {tabs && <div className="pt-4 lg:pt-6">{tabs}</div>}
       </header>
       <div className="page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18">
         <div
@@ -72,19 +87,17 @@ export function Page({
   )
 }
 
-/** A titled block of a page, on its own surface. */
+/**
+ * A titled block of a page: an index card, named on its tab. The tab is the block's heading.
+ */
 export function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId}>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 id={headingId}>{title}</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">{children}</CardContent>
-      </Card>
+    <section aria-labelledby={headingId} className="flex flex-col">
+      <h2 id={headingId} className="index-tab">
+        {title}
+      </h2>
+      <div className="index-card flex flex-col gap-4 p-4 text-sm">{children}</div>
     </section>
   )
 }

@@ -553,17 +553,15 @@ function Checkout({
           <Trans>Back to the shop</Trans>
         </Link>
       }
-      extra={
-        // What is being ordered, in the color of a choice.
-        <p className="bg-highlight text-highlight-foreground self-start rounded-full px-3 py-1 text-sm font-bold">
-          {type ? (
-            type.name
-          ) : draft.extending ? (
-            <Trans>More for the order {firstNumber}</Trans>
-          ) : (
-            <Trans>Merch only</Trans>
-          )}
-        </p>
+      tab={
+        // What is being ordered.
+        type ? (
+          type.name
+        ) : draft.extending ? (
+          <Trans>More for the order {firstNumber}</Trans>
+        ) : (
+          <Trans>Merch only</Trans>
+        )
       }
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >
@@ -729,68 +727,72 @@ function Checkout({
         </div>
         <aside
           aria-label={t`Your order`}
-          className="bg-background/95 sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:top-6 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem] lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:backdrop-blur-none"
+          className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex flex-col lg:top-6 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
         >
           {wide && (
-            <h2 className="text-lg font-bold">
+            <h2 className="index-tab">
               <Trans>Your order</Trans>
             </h2>
           )}
-          {wide && current !== 'summary' && lines.length > 0 && (
-            <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
-              {lines.map((line, at) => (
-                // The lines of a cart come in one order, whatever is chosen.
-                <li key={at} className="flex justify-between gap-3">
-                  <span>{lineName(line)}</span>
-                  <span className="whitespace-nowrap tabular-nums">{money(line.amountMinor)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p
-            aria-live="polite"
-            className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
-          >
-            <Trans>Total: {money(totalMinor)}</Trans>
-          </p>
-          {!gate && (
-            <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
-              {backStep && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="px-0 max-lg:w-11 lg:px-4.5"
-                  onClick={() => go(backStep)}
-                >
-                  <ChevronLeft aria-hidden className="size-5 lg:hidden" />
-                  <span className="sr-only lg:not-sr-only">
-                    <Trans>Back</Trans>
-                  </span>
-                </Button>
-              )}
-              {current !== 'summary' ? (
-                <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
-                  <Trans>Next</Trans>
-                </Button>
-              ) : problem || emptyMerchOnly ? null : (
-                // Nothing to place while a part of the order cannot be had: the page says which.
-                <Button
-                  type="submit"
-                  form={formId}
-                  className="lg:h-12 lg:text-base"
-                  disabled={placing || discount.pending}
-                >
-                  {totalMinor > 0 ? (
-                    <Trans>Order and pay</Trans>
-                  ) : (
-                    <Trans context="the button that places an order with nothing to pay">
-                      Order
-                    </Trans>
-                  )}
-                </Button>
-              )}
-            </div>
-          )}
+          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
+            {wide && current !== 'summary' && lines.length > 0 && (
+              <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
+                {lines.map((line, at) => (
+                  // The lines of a cart come in one order, whatever is chosen.
+                  <li key={at} className="flex justify-between gap-3">
+                    <span>{lineName(line)}</span>
+                    <span className="whitespace-nowrap tabular-nums">
+                      {money(line.amountMinor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p
+              aria-live="polite"
+              className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
+            >
+              <Trans>Total: {money(totalMinor)}</Trans>
+            </p>
+            {!gate && (
+              <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
+                {backStep && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="px-0 max-lg:w-11 lg:px-4.5"
+                    onClick={() => go(backStep)}
+                  >
+                    <ChevronLeft aria-hidden className="size-5 lg:hidden" />
+                    <span className="sr-only lg:not-sr-only">
+                      <Trans>Back</Trans>
+                    </span>
+                  </Button>
+                )}
+                {current !== 'summary' ? (
+                  <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
+                    <Trans>Next</Trans>
+                  </Button>
+                ) : problem || emptyMerchOnly ? null : (
+                  // Nothing to place while a part of the order cannot be had: the page says which.
+                  <Button
+                    type="submit"
+                    form={formId}
+                    className="lg:h-12 lg:text-base"
+                    disabled={placing || discount.pending}
+                  >
+                    {totalMinor > 0 ? (
+                      <Trans>Order and pay</Trans>
+                    ) : (
+                      <Trans context="the button that places an order with nothing to pay">
+                        Order
+                      </Trans>
+                    )}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
         </aside>
       </div>
     </Page>

@@ -98,8 +98,14 @@ describe('EditionPage', () => {
     const plate = (
       await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
     ).closest('header')!
-    expect(within(plate).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
-    expect(within(plate).getByText('Congress Hall, Poznań')).toBeDefined()
+    // The folder is filed under the dates: they stand on its tab, the place in the folder.
+    expect(
+      within(plate)
+        .getByText(/^Jun 1\s–\s3, 2027$/)
+        .getAttribute('data-slot'),
+    ).toBe('folder-tab')
+    const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
+    expect(within(folder).getByText('Congress Hall, Poznań')).toBeDefined()
   })
 
   it("says when the edition takes place, in the convention's time zone, and where", async () => {
@@ -126,8 +132,9 @@ describe('EditionPage', () => {
     view()
     const heading = await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
     expect(screen.queryByText('Where')).toBeNull()
-    // The plate names the dates alone.
-    expect(heading.closest('header')!.textContent).not.toContain('·')
+    // The folder holds the name and the ways on, and nothing of a place.
+    const folder = heading.closest<HTMLElement>('[data-slot="folder"]')!
+    expect(folder.querySelectorAll('p')).toHaveLength(0)
   })
 
   it("links the edition's programme, on a page of its own", async () => {

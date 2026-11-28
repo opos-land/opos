@@ -141,7 +141,8 @@ describe('EditionDirectory', () => {
     view()
 
     const item = await card('Edition late')
-    expect(within(item).getByText('May 31 – Jun 2')).toBeDefined()
+    // The dates are what the card is filed under: they stand on its tab.
+    expect(within(item).getByText('May 31 – Jun 2').className).toContain('index-tab')
     expect(within(item).getByText('Mon–Wed, in 12 days')).toBeDefined()
     expect(within(item).getByText('Poznań')).toBeDefined()
     expect(screen.getByRole('region', { name: 'May 2027' })).toBeDefined()
@@ -180,6 +181,11 @@ describe('EditionDirectory', () => {
     const now = await screen.findByRole('region', { name: 'Under way now' })
     const item = within(now).getByRole('link', { name: 'Edition running' }).closest('li')!
     expect(within(item).getByText('under way until May 20')).toBeDefined()
+    // An edition under way is drawn as chosen, its tab in the second color.
+    expect(item.querySelector('.index-tab')!.className).toContain('bg-highlight')
+    expect((await card('Edition later')).querySelector('.index-tab')!.className).not.toContain(
+      'bg-highlight',
+    )
     expect(within(item).getByRole('link', { name: 'See the programme' }).getAttribute('href')).toBe(
       '/conventions/convention-a/running/program',
     )

@@ -35,8 +35,8 @@ function useWhen() {
 }
 
 /**
- * The next liked items on the home page's plate, each leading to its page: when it takes place,
- * in the time zone of its convention, and its title.
+ * The next liked items in the home page's folder, each leading to its page: when it takes
+ * place, in the time zone of its convention and in the color of a choice, and its title.
  */
 export function NextInSchedule({ items, now }: { items: ScheduleItem[]; now: Date }) {
   const { t } = useLingui()
@@ -50,7 +50,7 @@ export function NextInSchedule({ items, now }: { items: ScheduleItem[]; now: Dat
             className="focus-visible:outline-plate-foreground grid grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-x-2 pt-[0.6875rem] pb-3"
           >
             <span className="flex flex-col items-start gap-[0.3125rem]">
-              <span className="bg-highlight text-highlight-foreground inline-flex items-center gap-[0.3125rem] rounded-full px-2.5 py-0.5 text-[0.8125rem] font-bold whitespace-nowrap tabular-nums">
+              <span className="text-highlight inline-flex items-center gap-[0.3125rem] text-[0.8125rem] font-extrabold whitespace-nowrap tabular-nums">
                 <Clock aria-hidden className="size-[0.8125rem] shrink-0" />
                 {when(item, now)}
               </span>

@@ -6,7 +6,7 @@ import { buttonVariants } from './button'
 /** A focus ring the plate does not swallow. */
 const onPlate = 'focus-visible:border-plate-foreground focus-visible:ring-plate-foreground/50'
 
-/** The one call to action of a plate: the peach, which means a choice. */
+/** The one call to action of a plate: the mustard, which means a choice. */
 export const plateButtonClass = cn(
   buttonVariants(),
   onPlate,
@@ -21,10 +21,16 @@ export const plateOutlineButtonClass = cn(
 )
 
 /**
- * Tabs on the lower edge of a page's plate, each a link that switches what is below. On a phone
- * they share the width; on a wide screen each keeps its own.
+ * A pill: one of a row of choices that switch what is below, such as the days of a programme or
+ * the steps of an order. The open one is filled with the first color.
  */
-export function PlateTabs({
+export const pillClass =
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-4 text-sm leading-tight font-semibold whitespace-nowrap'
+export const pillOpenClass = 'border-primary bg-primary text-primary-foreground font-bold'
+export const pillClosedClass = 'border-input hover:bg-secondary'
+
+/** The tabs of a page, right under its folder: pills, each a link that switches what is below. */
+export function PageTabs({
   label,
   className,
   children,
@@ -35,17 +41,13 @@ export function PlateTabs({
 }) {
   return (
     <nav aria-label={label}>
-      <ul
-        className={cn('grid auto-cols-fr grid-flow-col gap-1 overflow-x-auto lg:flex', className)}
-      >
-        {children}
-      </ul>
+      <ul className={cn('flex flex-wrap gap-2', className)}>{children}</ul>
     </nav>
   )
 }
 
-/** One tab of a plate; the open one takes the color of the page below it. */
-export function PlateTab({
+/** One tab of a page. */
+export function PageTab({
   to,
   current,
   replace = true,
@@ -59,18 +61,12 @@ export function PlateTab({
   children: ReactNode
 }) {
   return (
-    <li className="lg:min-w-40">
+    <li>
       <Link
         to={to}
         replace={replace}
         aria-current={current ? 'page' : undefined}
-        className={cn(
-          'flex h-full flex-col items-center justify-center rounded-t-[0.875rem] px-2 pt-[0.6875rem] pb-3 text-center text-[0.9375rem] leading-tight font-bold lg:px-6 lg:pt-3 lg:pb-[0.8125rem]',
-          current
-            ? 'bg-background text-foreground'
-            : 'text-plate-foreground/85 hover:bg-plate-foreground/10 focus-visible:outline-plate-foreground',
-          className,
-        )}
+        className={cn(pillClass, current ? pillOpenClass : pillClosedClass, 'lg:px-5', className)}
       >
         {children}
       </Link>

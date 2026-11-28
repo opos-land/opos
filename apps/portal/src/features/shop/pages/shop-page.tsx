@@ -94,49 +94,41 @@ export function ShopPage() {
               {data.ticketTypes.map((type) => {
                 const onSale = type.state === 'on-sale'
                 return (
-                  <li
-                    key={type.id}
-                    className={cn(
-                      'flex flex-col gap-3 rounded-[0.875rem] border p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:rounded-2xl lg:px-5 lg:py-4.5',
-                      onSale && 'bg-card',
+                  <li key={type.id} className="flex flex-col">
+                    {type.priceMinor !== null && (
+                      <p
+                        className={cn(
+                          'index-tab text-[0.9375rem]',
+                          !onSale && 'text-muted-foreground',
+                        )}
+                      >
+                        {money(type.priceMinor)}
+                      </p>
                     )}
-                  >
-                    <div className="flex min-w-0 flex-col gap-[0.1875rem] lg:flex-[999_1_17.5rem]">
-                      <h2 className="text-[1.0625rem] leading-snug font-bold">{type.name}</h2>
-                      {type.shortDescription && (
-                        <p className="text-muted-foreground text-[0.90625rem]">
-                          {type.shortDescription}
-                        </p>
-                      )}
-                    </div>
                     <div
                       className={cn(
-                        'flex items-center justify-between gap-3 lg:ml-auto lg:gap-4.5',
-                        onSale && 'min-h-11',
+                        'index-card flex flex-col gap-3 p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5',
+                        type.priceMinor === null && 'rounded-tl-[0.875rem]',
                       )}
                     >
-                      {type.priceMinor !== null && (
-                        <p
-                          className={cn(
-                            'tabular-nums',
-                            onSale
-                              ? 'text-xl font-extrabold tracking-[-0.01em]'
-                              : 'text-muted-foreground font-bold',
-                          )}
-                        >
-                          {money(type.priceMinor)}
-                        </p>
-                      )}
+                      <div className="flex min-w-0 flex-col gap-[0.1875rem] lg:flex-[999_1_17.5rem]">
+                        <h2 className="text-[1.0625rem] leading-snug font-bold">{type.name}</h2>
+                        {type.shortDescription && (
+                          <p className="text-muted-foreground text-[0.90625rem]">
+                            {type.shortDescription}
+                          </p>
+                        )}
+                      </div>
                       {onSale ? (
                         <Link
                           to={checkout(type.id)}
-                          className={buttonVariants()}
+                          className={cn(buttonVariants(), 'self-end lg:ml-auto lg:self-auto')}
                           aria-label={t`Choose ${type.name}`}
                         >
                           <Trans>Choose</Trans>
                         </Link>
                       ) : (
-                        <p className="text-muted-foreground font-semibold">
+                        <p className="text-muted-foreground font-semibold lg:ml-auto">
                           <StateOf state={type.state} />
                         </p>
                       )}
@@ -145,7 +137,7 @@ export function ShopPage() {
                 )
               })}
               {data.merchOnly && data.items.length > 0 && (
-                <li className="bg-card flex flex-col gap-3 rounded-[0.875rem] border p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:rounded-2xl lg:px-5 lg:py-4.5">
+                <li className="index-card flex flex-col gap-3 rounded-tl-[0.875rem] p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5">
                   <div className="flex min-w-0 flex-col gap-[0.1875rem] lg:flex-[999_1_17.5rem]">
                     <h2 className="text-[1.0625rem] leading-snug font-bold">
                       <Trans>Merch only</Trans>

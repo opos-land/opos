@@ -13,12 +13,12 @@ import { ConventionLogo } from './convention-logo'
 const SOON_DAYS = 30
 
 /**
- * An edition in the list of every convention's editions, the whole card leading to its page: the
- * convention's logo on a strip where it has one, the edition's name, the convention's where the
- * name does not hold it, the city, and to the side the dates in the convention's time zone. A
- * coming edition names its weekdays, and how soon it starts when that is near; one under way is
- * drawn as chosen, says until when it lasts and leads straight to its programme. A signed-in
- * account sees how many items of the edition it liked.
+ * An edition in the list of every convention's editions, an index card that leads to its page
+ * as a whole: its dates in the convention's time zone on the tab, the convention's logo on a
+ * strip where it has one, the edition's name, the convention's where the name does not hold it,
+ * and the city. A coming edition names its weekdays, and how soon it starts when that is near;
+ * one under way is drawn as chosen, says until when it lasts and leads straight to its programme.
+ * A signed-in account sees how many items of the edition it liked.
  */
 export function EditionCard({
   edition,
@@ -48,33 +48,42 @@ export function EditionCard({
         : time.weekdays(startsAt, endsAt)
 
   return (
-    <li
-      className={cn(
-        'relative flex h-full flex-col overflow-hidden rounded-[0.875rem] border lg:rounded-2xl',
-        running ? 'bg-tint border-transparent' : 'bg-card',
-      )}
-    >
-      {tenant.logo && (
-        <span
-          className={cn(
-            // The logo is laid over the strip, which so keeps its shape whatever the logo's size.
-            'relative aspect-[3/1] overflow-hidden',
-            running ? 'bg-card' : 'bg-secondary',
-          )}
-        >
-          <ConventionLogo
-            tenantSlug={tenant.slug}
-            logo={tenant.logo}
-            variant="large"
-            className="absolute inset-0 m-auto h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
-          />
-        </span>
-      )}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-3.5 pt-3 pb-[0.8125rem] lg:gap-x-4 lg:px-4.5 lg:pt-4 lg:pb-4.5">
-        <div className="flex min-w-0 flex-col items-start gap-[0.3125rem] lg:gap-1">
+    <li className="relative flex h-full flex-col">
+      <span
+        className={cn(
+          'index-tab gap-[0.3125rem] lg:text-sm',
+          running && 'bg-highlight text-highlight-foreground dark:border-highlight',
+        )}
+      >
+        <CalendarDays aria-hidden className="size-[0.8125rem] shrink-0" />
+        {time.shortDates(startsAt, endsAt)}
+      </span>
+      <div
+        className={cn(
+          'index-card flex flex-1 flex-col overflow-hidden',
+          running && 'bg-tint dark:border-transparent',
+        )}
+      >
+        {tenant.logo && (
+          <span
+            className={cn(
+              // The logo is laid over the strip, which so keeps its shape whatever the logo's size.
+              'relative aspect-[3/1] overflow-hidden',
+              running ? 'bg-card' : 'bg-secondary',
+            )}
+          >
+            <ConventionLogo
+              tenantSlug={tenant.slug}
+              logo={tenant.logo}
+              variant="large"
+              className="absolute inset-0 m-auto h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
+            />
+          </span>
+        )}
+        <div className="flex min-w-0 flex-col items-start gap-[0.3125rem] px-3.5 pt-3 pb-[0.8125rem] lg:gap-1 lg:px-4.5 lg:pt-4 lg:pb-4.5">
           <Link
             to={path}
-            className="rounded-[0.875rem] leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
+            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-[0.875rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
           >
             {edition.name}
           </Link>
@@ -90,6 +99,16 @@ export function EditionCard({
               {edition.venueCity}
             </span>
           )}
+          {note && (
+            <span
+              className={cn(
+                'text-[0.8125rem]',
+                running ? 'text-mark font-bold' : 'text-muted-foreground',
+              )}
+            >
+              {note}
+            </span>
+          )}
           {planned > 0 && (
             <span className="text-mark inline-flex items-center gap-1.5 pt-0.5 text-[0.8125rem] font-bold">
               <Heart aria-hidden className="size-3.5 shrink-0 fill-current" />
@@ -101,36 +120,18 @@ export function EditionCard({
             </span>
           )}
         </div>
-        <div className="flex max-w-[9.375rem] flex-col items-end gap-1 text-right lg:max-w-[11.25rem]">
-          <span
+        {running && (
+          <Link
+            to={`${path}/program`}
             className={cn(
-              'inline-flex items-center gap-[0.3125rem] rounded-full px-2.5 py-0.5 text-[0.8125rem] font-bold whitespace-nowrap tabular-nums lg:px-[0.6875rem] lg:py-[0.1875rem] lg:text-sm',
-              running ? 'bg-highlight text-highlight-foreground' : 'bg-secondary',
+              buttonVariants(),
+              'relative mx-3.5 mb-3.5 self-start lg:mx-4.5 lg:mb-4.5',
             )}
           >
-            <CalendarDays aria-hidden className="size-[0.8125rem] shrink-0" />
-            {time.shortDates(startsAt, endsAt)}
-          </span>
-          {note && (
-            <span
-              className={cn(
-                'text-[0.8125rem]',
-                running ? 'text-mark font-bold' : 'text-muted-foreground',
-              )}
-            >
-              {note}
-            </span>
-          )}
-        </div>
+            <Trans>See the programme</Trans>
+          </Link>
+        )}
       </div>
-      {running && (
-        <Link
-          to={`${path}/program`}
-          className={cn(buttonVariants(), 'relative mx-3.5 mb-3.5 self-start lg:mx-4.5 lg:mb-4.5')}
-        >
-          <Trans>See the programme</Trans>
-        </Link>
-      )}
     </li>
   )
 }

@@ -30,7 +30,7 @@ graph LR
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
-| Supabase            | a hosted project per environment, in the EU: Postgres and Supabase Auth only, the Data API off ([0003](adr/0003-use-hosted-supabase-for-postgres-and-auth-only.md))                                                                                                                                                                                 |
+| Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
 | imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at an address the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                     |
 
@@ -57,7 +57,9 @@ Dev's deployment is described in [infra](../infra/README.md) but not running yet
 ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)); a
 deployed environment reaches its database directly, with TLS verified against Supabase's CA
 ([0039](adr/0039-verify-postgres-tls-against-the-supabase-ca-trusted-by-node.md)). The backups are
-decided but not built ([0014](adr/0014-back-up-production-beyond-supabase.md)); the modules
+decided but not built ([0014](adr/0014-back-up-production-beyond-supabase.md)), and production
+does not deploy without them while its Supabase project is on the Free plan, which keeps none
+([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
 [waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules.
 
 ## Tenant isolation
@@ -493,13 +495,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 
 ## Environments
 
-|             | Local                   | Dev                                       | Production                         |
-| ----------- | ----------------------- | ----------------------------------------- | ---------------------------------- |
-| `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                       |
-| Supabase    | the CLI's local stack   | a Free project of its own                 | the Pro project, `eu-central-1`    |
-| Addresses   | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                        |
-| Hosting     | the developer's machine | a shared Coolify server                   | not decided                        |
-| Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer |
+|             | Local                   | Dev                                       | Production                                                    |
+| ----------- | ----------------------- | ----------------------------------------- | ------------------------------------------------------------- |
+| `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                                                  |
+| Supabase    | the CLI's local stack   | a Free project of its own                 | a Free project of its own, `eu-central-1`, until it needs Pro |
+| Addresses   | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
+| Hosting     | the developer's machine | a shared Coolify server                   | not decided                                                   |
+| Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer                            |
 
 - `OPOS_ENV` is the one switch between environments; a fake payment provider serves `local` and
   `dev`. Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project

@@ -161,13 +161,13 @@ describe('GET /auth/google', () => {
     expect(location.searchParams.get('redirect_to')).toBe(`${env.API_URL}/auth/google/callback`)
   })
 
-  it('sets opos_google HttpOnly, SameSite=Lax, Path=/auth/google, past the flow it holds', async () => {
+  it('sets opos_google HttpOnly, SameSite=Lax, Path=/, past the flow it holds', async () => {
     const { res } = await startedFlow('panel', '/invitation?token=abc')
     const cookie = cookieNamed(res, 'opos_google')!
 
     expect(cookie).toContain('HttpOnly')
     expect(cookie).toContain('SameSite=Lax')
-    expect(cookie).toContain('Path=/auth/google')
+    expect(cookie).toMatch(/Path=\/(;|$)/)
     expect(cookie).toContain('Max-Age=3600')
     expect(cookie).not.toContain('Domain')
     expect(cookie.includes('Secure')).toBe(new URL(env.API_URL).protocol === 'https:')
@@ -310,7 +310,7 @@ describe('GET /auth/google/callback', () => {
 
     expect(res.headers.location).toBe(`${panel}/invitation?token=abc`)
     expect(cookieNamed(res, 'opos_panel_access')).toContain('SameSite=Strict')
-    expect(cookieNamed(res, 'opos_panel_refresh')).toContain('Path=/auth')
+    expect(cookieNamed(res, 'opos_panel_refresh')).toMatch(/Path=\/(;|$)/)
     expect(cookieNamed(res, 'opos_portal_access')).toBeUndefined()
     expect(cookieNamed(res, 'opos_portal_refresh')).toBeUndefined()
   })
@@ -334,7 +334,7 @@ describe('GET /auth/google/callback', () => {
 
     const cleared = cookieNamed(res, 'opos_google')!
     expect(cleared).toMatch(/^opos_google=;/)
-    expect(cleared).toContain('Path=/auth/google')
+    expect(cleared).toMatch(/Path=\/(;|$)/)
     expect(cleared).toMatch(/Expires=Thu, 01 Jan 1970/)
   })
 

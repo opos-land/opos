@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { type AccessTokenVerifier, type TokenCheck } from './access-token'
 import { credentialOf, verifyOnce } from './request-credential'
 
-const env = { PORTAL_URL: 'https://opos.land', PANEL_URL: 'https://panel.opos.land' }
+const env = {
+  PORTAL_URL: 'https://opos.land',
+  PANEL_URL: 'https://panel.opos.land',
+  API_URL: 'http://api.opos.localhost:3001',
+}
+const https = { ...env, API_URL: 'https://api.opos.land' }
 
 const req = (headers: Record<string, string>) => ({ headers })
 
@@ -35,6 +40,20 @@ describe('credentialOf', () => {
     expect(credentialOf(req({ cookie: 'opos_portal_access=token', ...headers }), env)).toBe(
       undefined,
     )
+  })
+
+  it('reads the __Host- access cookie over https, never a plain one of the same name', () => {
+    const origin = 'https://opos.land'
+
+    expect(credentialOf(req({ cookie: 'opos_portal_access=tossed', origin }), https)).toBe(
+      undefined,
+    )
+    expect(
+      credentialOf(
+        req({ cookie: 'opos_portal_access=tossed; __Host-opos_portal_access=token', origin }),
+        https,
+      ),
+    ).toBe('token')
   })
 
   it('never reads the refresh cookie or the other application', () => {

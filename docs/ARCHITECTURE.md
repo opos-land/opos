@@ -278,13 +278,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
-- The cookies are safe only while no subdomain serves content a tenant controls: the feature that
-  first does moves them to `__Host-` names. The API serves the files a tenant or an account
-  uploaded from its own origin, but only inert types, under their stored type with `nosniff`, a
-  content security policy that allows nothing and sandboxes them, a resource policy of the same
-  site, and a PDF as a download. Dev's hosts sit under `opos.land` too, so they move
-  before production is deployed
-  ([0119](adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
+- Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
+  path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads
+  ([0119](adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md));
+  local `http` keeps the plain names, which a browser takes without `Secure`. The API serves the
+  files a tenant or an account uploaded from its own origin, but only inert types, under their
+  stored type with `nosniff`, a content security policy that allows nothing and sandboxes them, a
+  resource policy of the same site, and a PDF as a download.
 
 ## API conventions
 

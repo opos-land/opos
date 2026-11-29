@@ -5,14 +5,13 @@ import { AccountsRepository } from '../../modules/accounts/accounts.repository'
 import { TenantContextService } from '../als/tenant-context.service'
 import { ALLOW_MFA_PENDING } from '../decorators/allow-mfa-pending.decorator'
 import { mfaRequired, unauthenticated, unavailable } from '../errors/api-error'
-import { type ApplicationUrls } from '../http/application'
 import {
   ACCESS_TOKEN_VERIFIER,
   type AccessTokenVerifier,
   lastSignInAt,
   signInMethodsOf,
 } from './access-token'
-import { credentialOf, verifyOnce } from './request-credential'
+import { type CredentialEnv, credentialOf, verifyOnce } from './request-credential'
 
 /**
  * Verifies the Supabase Auth access token, from the application's access cookie
@@ -24,7 +23,7 @@ export class JwtAuthGuard implements CanActivate {
     @Inject(ACCESS_TOKEN_VERIFIER) private readonly verifier: AccessTokenVerifier,
     private readonly accounts: AccountsRepository,
     private readonly context: TenantContextService,
-    @Inject(ENV) private readonly env: ApplicationUrls,
+    @Inject(ENV) private readonly env: CredentialEnv,
     private readonly reflector: Reflector,
   ) {}
 

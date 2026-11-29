@@ -254,7 +254,7 @@ export class AuthService {
   async refresh(req: AuthRequest): Promise<void> {
     const app = this.application(req)
     try {
-      const { refresh } = readSessionCookies(req, app)
+      const { refresh } = readSessionCookies(req, app, this.env)
       if (!refresh) throw unauthenticated('No refresh cookie')
       const { session } = unwrap(
         await this.auth.forRequest().refreshSession({ refresh_token: refresh }),
@@ -274,7 +274,7 @@ export class AuthService {
    */
   async signOut(req: AuthRequest): Promise<void> {
     const app = this.application(req)
-    const { access, refresh } = readSessionCookies(req, app)
+    const { access, refresh } = readSessionCookies(req, app, this.env)
     try {
       const client = this.auth.forRequest()
       let token = access
@@ -306,7 +306,7 @@ export class AuthService {
         'Changing the password needs a sign-in from the last 5 minutes',
       )
     }
-    const { access, refresh } = readSessionCookies(req, app)
+    const { access, refresh } = readSessionCookies(req, app, this.env)
     if (!access || !refresh) throw unauthenticated('No session cookies')
 
     const client = this.auth.forRequest()

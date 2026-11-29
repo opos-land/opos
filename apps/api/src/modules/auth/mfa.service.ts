@@ -82,7 +82,7 @@ export class MfaService {
     app: Application,
     work: (client: GoTrueClient, access: string) => Promise<T>,
   ): Promise<T> {
-    const { access, refresh } = readSessionCookies(req, app)
+    const { access, refresh } = readSessionCookies(req, app, this.env)
     if (!access || !refresh) throw unauthenticated('No session cookies')
     const client = this.auth.forRequest()
     try {

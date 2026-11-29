@@ -555,7 +555,7 @@ describe('verify', () => {
 })
 
 describe('sign-in', () => {
-  it('sets HttpOnly, SameSite=Strict cookies with the documented paths and no Domain', async () => {
+  it('sets HttpOnly, SameSite=Strict cookies on the path / and no Domain', async () => {
     const { email } = await confirmedAccount()
 
     const res = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
@@ -565,7 +565,7 @@ describe('sign-in', () => {
     const access = cookieNamed(res, 'opos_portal_access')!
     const refresh = cookieNamed(res, 'opos_portal_refresh')!
     expect(access).toMatch(/; Path=\/;/)
-    expect(refresh).toMatch(/; Path=\/auth;/)
+    expect(refresh).toMatch(/; Path=\/;/)
     for (const cookie of [access, refresh]) {
       expect(cookie).toMatch(/; HttpOnly/)
       expect(cookie).toMatch(/; SameSite=Strict/)
@@ -576,7 +576,7 @@ describe('sign-in', () => {
     expect(refresh).toMatch(/Max-Age=2592000/)
   })
 
-  it('marks the cookies Secure when API_URL is https', async () => {
+  it('marks the cookies Secure and names them __Host- when API_URL is https', async () => {
     const secure = await createApp({ API_URL: 'https://api.opos.land' })
     try {
       const { email } = await confirmedAccount()
@@ -588,7 +588,11 @@ describe('sign-in', () => {
 
       expect(res.status).toBe(200)
       expect(cookiesOf(res)).toHaveLength(2)
-      for (const cookie of cookiesOf(res)) expect(cookie).toMatch(/; Secure/)
+      for (const cookie of cookiesOf(res)) {
+        expect(cookie).toMatch(/^__Host-opos_portal_(access|refresh)=/)
+        expect(cookie).toMatch(/; Secure/)
+        expect(cookie).toMatch(/; Path=\/;/)
+      }
     } finally {
       await secure.close()
     }

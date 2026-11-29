@@ -3,6 +3,7 @@ import {
   failureCode,
   GOOGLE_COOKIE_MAX_AGE_MS,
   GOOGLE_FLOW_MS,
+  googleCookieName,
   googleFlowExpired,
   googleCookieValue,
   parseGoogleCookie,
@@ -121,5 +122,14 @@ describe('failureCode', () => {
     ['otp_expired'],
   ])('answers auth.google-failed to %j, which a Google redirect does not carry', (code) => {
     expect(failureCode(code)).toBe('auth.google-failed')
+  })
+})
+
+describe('googleCookieName', () => {
+  // A host under opos.land could otherwise set its own flow for the whole domain and sign the
+  // visitor in to its account (docs/ARCHITECTURE.md, Sessions and sign-in).
+  it('is __Host- over https and plain on local http', () => {
+    expect(googleCookieName({ API_URL: 'https://api.opos.land' })).toBe('__Host-opos_google')
+    expect(googleCookieName({ API_URL: 'http://api.opos.localhost:3001' })).toBe('opos_google')
   })
 })

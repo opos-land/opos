@@ -11,7 +11,11 @@ import { type AccessTokenVerifier, type TokenCheck } from './access-token'
 import { JwtAuthGuard } from './jwt-auth.guard'
 import { rateLimitTracker } from '../rate-limit/rate-limit'
 
-const env = { PORTAL_URL: 'https://opos.land', PANEL_URL: 'https://panel.opos.land' }
+const env = {
+  PORTAL_URL: 'https://opos.land',
+  PANEL_URL: 'https://panel.opos.land',
+  API_URL: 'http://api.opos.localhost:3001',
+}
 
 const account = { id: randomUUID() }
 

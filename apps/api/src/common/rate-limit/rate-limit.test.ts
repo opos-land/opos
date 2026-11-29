@@ -8,7 +8,11 @@ import {
 } from '../guards/access-token'
 import { rateLimitTracker } from './rate-limit'
 
-const env = { PORTAL_URL: 'https://opos.land', PANEL_URL: 'https://panel.opos.land' }
+const env = {
+  PORTAL_URL: 'https://opos.land',
+  PANEL_URL: 'https://panel.opos.land',
+  API_URL: 'http://api.opos.localhost:3001',
+}
 
 /** A verifier that gives every token the same outcome. */
 const verifying = (check: TokenCheck) => ({

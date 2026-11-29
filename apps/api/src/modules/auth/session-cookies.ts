@@ -14,9 +14,20 @@ export const ADMIN_SESSION_SECONDS = 30 * 60
 const refreshMaxAge = (app: Application) =>
   app === 'admin' ? ADMIN_SESSION_SECONDS : REFRESH_MAX_AGE_SECONDS
 
-const names = (app: Application) => ({
-  access: `opos_${app}_access`,
-  refresh: `opos_${app}_refresh`,
+const isSecure = (env: Pick<Env, 'API_URL'>) => new URL(env.API_URL).protocol === 'https:'
+
+/**
+ * A cookie's name: `__Host-` over https, which a browser takes only from this host, `Secure`, on
+ * the path `/` and with no `Domain`, so no other host under `opos.land`, Dev's among them, can
+ * set one the API reads (docs/ARCHITECTURE.md, Sessions and sign-in). A browser refuses the prefix
+ * without `Secure`, so local `http` keeps the plain name.
+ */
+export const cookieName = (name: string, env: Pick<Env, 'API_URL'>) =>
+  isSecure(env) ? `__Host-${name}` : name
+
+const names = (app: Application, env: Pick<Env, 'API_URL'>) => ({
+  access: cookieName(`opos_${app}_access`, env),
+  refresh: cookieName(`opos_${app}_refresh`, env),
 })
 
 type CookieOptions = {
@@ -36,12 +47,12 @@ export interface CookieRequest {
   headers: Record<string, string | string[] | undefined>
 }
 
-/** Every cookie is `Secure` when the API is served over https. */
-const attributes = (env: Pick<Env, 'API_URL'>, path: string) => ({
+/** Every cookie is `Secure` when the API is served over https, and on the path `/`. */
+const attributes = (env: Pick<Env, 'API_URL'>) => ({
   httpOnly: true as const,
   sameSite: 'strict' as const,
-  path,
-  secure: new URL(env.API_URL).protocol === 'https:',
+  path: '/',
+  secure: isSecure(env),
 })
 
 /**
@@ -57,26 +68,26 @@ export function setSessionCookies(
   now = Math.floor(Date.now() / 1000),
 ): void {
   const expiresAt = session.expires_at ?? now + session.expires_in
-  const { access, refresh } = names(app)
+  const { access, refresh } = names(app, env)
   res.cookie(access, session.access_token, {
-    ...attributes(env, '/'),
+    ...attributes(env),
     maxAge: Math.max(0, expiresAt - now) * 1000,
   })
   res.cookie(refresh, session.refresh_token, {
-    ...attributes(env, '/auth'),
+    ...attributes(env),
     maxAge: refreshMaxAge(app) * 1000,
   })
 }
 
-/** Clears the pair of `app` with the paths and attributes it was set with. */
+/** Clears the pair of `app` with the attributes it was set with. */
 export function clearSessionCookies(
   res: CookieResponse,
   app: Application,
   env: Pick<Env, 'API_URL'>,
 ): void {
-  const { access, refresh } = names(app)
-  res.clearCookie(access, attributes(env, '/'))
-  res.clearCookie(refresh, attributes(env, '/auth'))
+  const { access, refresh } = names(app, env)
+  res.clearCookie(access, attributes(env))
+  res.clearCookie(refresh, attributes(env))
 }
 
 /** The cookies of one `Cookie` header; the first of a repeated name wins, a bad value is skipped. */
@@ -100,11 +111,12 @@ export function parseCookies(header: string): Map<string, string> {
 export function readSessionCookies(
   req: CookieRequest,
   app: Application,
+  env: Pick<Env, 'API_URL'>,
 ): { access?: string; refresh?: string } {
   const header = req.headers.cookie
   if (typeof header !== 'string') return {}
   const cookies = parseCookies(header)
-  const { access, refresh } = names(app)
+  const { access, refresh } = names(app, env)
   return {
     ...(cookies.has(access) ? { access: cookies.get(access) } : {}),
     ...(cookies.has(refresh) ? { refresh: cookies.get(refresh) } : {}),

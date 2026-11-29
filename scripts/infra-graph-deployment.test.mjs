@@ -512,7 +512,8 @@ describe('the deployment', () => {
     assert.ok(link('internet', 'deployment:portal'))
     const database = deployment.links.find(
       (candidate) =>
-        candidate.from === 'deployment:api' && /^endpoint:db\..*\.supabase\.co$/.test(candidate.to),
+        candidate.from === 'deployment:api' &&
+        /^endpoint:aws-\d+-[a-z]+-[a-z]+-\d+\.pooler\.supabase\.com$/.test(candidate.to),
     )
     assert.ok(database.via.some((entry) => entry.name === 'DATABASE_URL'))
     assert.ok(

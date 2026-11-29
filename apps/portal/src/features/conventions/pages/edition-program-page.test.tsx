@@ -2,7 +2,8 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionProgramPage } from './edition-program-page'
@@ -13,6 +14,17 @@ vi.mock('../api/conventions', () => ({
   conventionOptions: () => ({ queryKey: ['convention'], queryFn: api.convention }),
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
   programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
+  likeOptions: () => ({ mutationFn: vi.fn() }),
+  unlikeOptions: () => ({ mutationFn: vi.fn() }),
+  publicKey: () => ['public'],
+}))
+// A visitor, signed out: the list offers the way to sign in and asks for no schedule.
+vi.mock('../../../shared/lib/session', () => ({
+  useSession: (select: (state: { status: string; account: null }) => unknown) =>
+    select({ status: 'ready', account: null }),
+}))
+vi.mock('../../schedule', () => ({
+  scheduleOptions: () => ({ queryKey: ['schedule'], queryFn: vi.fn() }),
 }))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
@@ -78,7 +90,10 @@ beforeEach(() => {
   api.items.mockReset().mockResolvedValue([item('late', '2027-06-01T22:30:00.000Z', 2)])
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('EditionProgramPage', () => {
   it("shows the edition's programme by the day of the convention's zone", async () => {
@@ -90,6 +105,62 @@ describe('EditionProgramPage', () => {
     const link = screen.getByRole('link', { name: 'Item late' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/program/late')
     expect(screen.getByText('2 likes')).toBeDefined()
+    // The list holds the edition's likes: a visitor is led to sign in, and back to this page.
+    expect(
+      screen.getByRole('link', { name: 'Sign in to like this item' }).getAttribute('href'),
+    ).toBe(`/login?redirect=${encodeURIComponent('/conventions/convention-a/2027/program')}`)
+  })
+
+  it('lays the days of the programme as tabs, and opens on the first', async () => {
+    api.items.mockResolvedValue([
+      item('early', '2027-06-01T08:00:00.000Z'),
+      item('late', '2027-06-01T22:30:00.000Z'),
+    ])
+    view()
+
+    const tabs = await screen.findByRole('navigation', { name: 'Days of the edition' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((tab) => [tab.textContent, tab.getAttribute('aria-current')]),
+    ).toEqual([
+      ['Tue 1', 'page'],
+      ['Wed 2', null],
+    ])
+    expect(screen.getByRole('heading', { name: 'Tuesday, June 1, 2027' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Item early' })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Item late' })).toBeNull()
+  })
+
+  it('shows another day once its tab is pressed', async () => {
+    const user = userEvent.setup()
+    api.items.mockResolvedValue([
+      item('early', '2027-06-01T08:00:00.000Z'),
+      item('late', '2027-06-01T22:30:00.000Z'),
+    ])
+    view()
+
+    await user.click(await screen.findByRole('link', { name: 'Wed 2' }))
+
+    expect(screen.getByRole('link', { name: 'Wed 2' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('heading', { name: 'Wednesday, June 2, 2027' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Item late' })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Item early' })).toBeNull()
+  })
+
+  it("opens on today while the edition runs, by the convention's clock", async () => {
+    // Half past ten in the evening in UTC is already the second of June in Warsaw.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-06-01T22:30:00Z'))
+    api.items.mockResolvedValue([
+      item('early', '2027-06-01T08:00:00.000Z'),
+      item('late', '2027-06-01T22:30:00.000Z'),
+    ])
+    view()
+
+    const today = await screen.findByRole('link', { name: 'Wed 2 today' })
+    expect(today.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Item late' })).toBeDefined()
   })
 
   it("leads back to the edition's page", async () => {

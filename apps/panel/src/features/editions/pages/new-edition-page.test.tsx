@@ -41,6 +41,8 @@ const created: Edition = {
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 }
 
 const view = () =>
@@ -99,6 +101,7 @@ describe('NewEditionPage', () => {
     fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2027-06-04T10:00' } })
     fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2027-06-06T18:00' } })
     await user.type(screen.getByLabelText('City'), 'Poznań')
+    await user.type(screen.getByLabelText('Coordinates'), '52.4064, 16.9252')
     await user.click(screen.getByRole('button', { name: 'Create the edition' }))
 
     expect(await screen.findByText('The edition area')).toBeDefined()
@@ -111,7 +114,26 @@ describe('NewEditionPage', () => {
         venueName: null,
         venueAddress: null,
         venueCity: 'Poznań',
+        venueLatitude: 52.4064,
+        venueLongitude: 16.9252,
       },
+    })
+  })
+
+  it('creates an edition with no point when the coordinates are left empty', async () => {
+    const user = userEvent.setup()
+    state.settings = 'write'
+    view()
+
+    await user.type(screen.getByLabelText('Name'), 'Next year')
+    await user.type(screen.getByLabelText('Address'), 'next-year')
+    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2027-06-04T10:00' } })
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2027-06-06T18:00' } })
+    await user.click(screen.getByRole('button', { name: 'Create the edition' }))
+
+    expect(await screen.findByText('The edition area')).toBeDefined()
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      body: { venueLatitude: null, venueLongitude: null },
     })
   })
 })

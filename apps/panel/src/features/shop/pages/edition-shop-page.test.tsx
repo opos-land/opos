@@ -151,6 +151,39 @@ describe('EditionShopPage', () => {
     ).toBe('/convention-a/settings/shop')
   })
 
+  it('ends on the payment provider: set for the whole convention, where who reads the shop is led', async () => {
+    state.tickets = 'write'
+    view()
+    await screen.findByText('The shop is closed: nothing can be ordered.')
+
+    const sections = screen.getAllByRole('heading', { level: 2 })
+    expect(sections.at(-1)!.textContent).toBe('Payment provider')
+    const provider = within(sections.at(-1)!.closest('section')!)
+    expect(
+      provider.getByText('The convention’s payment provider account is connected.'),
+    ).toBeDefined()
+    expect(
+      provider.getByText('Every edition of the convention shares the same payment provider.'),
+    ).toBeDefined()
+    expect(provider.getByText('An organizer who holds the shop permission sets it.')).toBeDefined()
+    expect(provider.queryByRole('link')).toBeNull()
+    cleanup()
+
+    state.shop = 'read'
+    read.mockResolvedValue({ ...closed, conditions: { ...met, 'provider-account': false } })
+    view()
+    await screen.findByText('The shop is closed: nothing can be ordered.')
+    const section = within(
+      screen.getByRole('heading', { name: 'Payment provider', level: 2 }).closest('section')!,
+    )
+    expect(
+      section.getByText('The convention has no payment provider account connected yet.'),
+    ).toBeDefined()
+    expect(
+      section.getByRole('link', { name: 'Payment provider settings' }).getAttribute('href'),
+    ).toBe('/convention-a/settings/shop')
+  })
+
   it('opens the shop, and says since when it is open', async () => {
     state.tickets = 'write'
     view()

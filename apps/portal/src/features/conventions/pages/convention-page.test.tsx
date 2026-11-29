@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   convention: vi.fn(),
   active: vi.fn(),
   editions: vi.fn(),
+  shopOpen: true,
 }))
 
 vi.mock('../api/conventions', () => ({
@@ -26,6 +27,7 @@ vi.mock('../../shop', () => ({
       {tenantSlug} in {timeZone}
     </section>
   ),
+  useShopOpen: () => api.shopOpen,
 }))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
@@ -75,6 +77,8 @@ beforeEach(() => {
   api.editions
     .mockReset()
     .mockResolvedValue([edition(2028), edition(2027, true), edition(2026), edition(2025)])
+
+  api.shopOpen = true
 })
 
 afterEach(() => {
@@ -117,6 +121,21 @@ describe('ConventionPage', () => {
     expect(
       within(active).getByRole('link', { name: 'See the programme' }).getAttribute('href'),
     ).toBe('/conventions/convention-a/2027/program')
+  })
+
+  it("leads to the active edition's shop only while that shop is open", async () => {
+    view()
+    const active = await screen.findByRole('region', { name: 'Edition 2027' })
+    expect(within(active).getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/2027/shop',
+    )
+
+    cleanup()
+    api.shopOpen = false
+    view()
+    const closed = await screen.findByRole('region', { name: 'Edition 2027' })
+    expect(within(closed).getByRole('link', { name: 'See the programme' })).toBeDefined()
+    expect(within(closed).queryByRole('link', { name: 'Go to the shop' })).toBeNull()
   })
 
   it('links its other editions, the coming ones first, and not the active one', async () => {

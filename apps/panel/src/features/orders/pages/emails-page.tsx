@@ -133,7 +133,7 @@ export function EmailsPage() {
                     <RowLink to={`${base}/${email.id}`}>{t(EMAIL_KIND_LABELS[email.kind])}</RowLink>
                   </TableCell>
                   <TableCell>{email.recipient ?? <Trans>The organizers</Trans>}</TableCell>
-                  <TableCell className="font-mono">{email.order.number}</TableCell>
+                  <TableCell className="font-semibold tabular-nums">{email.order.number}</TableCell>
                   <TableCell>
                     <EmailSent email={email} />
                   </TableCell>

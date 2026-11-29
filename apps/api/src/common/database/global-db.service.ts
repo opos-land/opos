@@ -103,7 +103,8 @@ export class GlobalDbService {
    * A page continues from the place `after` carries, a moment and an identifier to compare with:
    * nothing is looked up by it, so it answers nothing of an edition that is not listed, and a row
    * published or taken back meanwhile neither repeats nor hides another. The moment orders to the
-   * millisecond, as an answer carries it.
+   * millisecond, as an answer carries it. Each row names its tenant, for what is read of the
+   * edition in its tenant's own transaction; the answer leaves it out.
    */
   async listedEditions({
     period,
@@ -113,7 +114,7 @@ export class GlobalDbService {
     period: EditionListPeriod
     after?: { moment: Date; id: string }
     limit: number
-  }): Promise<ListedEdition[]> {
+  }): Promise<(Omit<ListedEdition, 'ticketSales'> & { tenantId: string })[]> {
     const coming = period === 'coming'
     const moment = sql`date_trunc('milliseconds', ${coming ? editions.startsAt : editions.endsAt})`
     const place = after && sql`(${after.moment.toISOString()}::timestamptz, ${after.id}::uuid)`
@@ -125,6 +126,9 @@ export class GlobalDbService {
         startsAt: editions.startsAt,
         endsAt: editions.endsAt,
         venueCity: editions.venueCity,
+        venueLatitude: editions.venueLatitude,
+        venueLongitude: editions.venueLongitude,
+        tenantId: tenants.id,
         tenant: { slug: tenants.slug, name: tenants.name, timezone: tenants.timezone },
         logo: {
           fileId: tenantLogos.fileId,

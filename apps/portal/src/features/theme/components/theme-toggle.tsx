@@ -23,7 +23,7 @@ function ToggleButton({
   return (
     <Button
       variant="ghost"
-      size="icon"
+      size="icon-sm"
       aria-label={label}
       aria-pressed={dark}
       title={label}

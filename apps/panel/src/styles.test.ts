@@ -185,6 +185,18 @@ describe('styles.css', () => {
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],
+      ['plate-foreground', 'plate'],
+      ['highlight-foreground', 'highlight'],
+      // What the plate names as chosen stands on it in the mustard.
+      ['highlight', 'plate'],
+      // What an attendee chose sits on the tint: a liked item's title, its details, its mark.
+      ['foreground', 'tint'],
+      ['primary-text', 'tint'],
+      ['muted-foreground', 'tint'],
+      ['muted-foreground', 'card'],
+      ['mark', 'background'],
+      ['mark', 'card'],
+      ['mark', 'tint'],
     ]
     const short: string[] = []
     for (const [theme, tokens] of Object.entries(themes)) {

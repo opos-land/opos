@@ -7,9 +7,15 @@ import { describe, expect, it } from 'vitest'
 const src = import.meta.dirname
 const stylesheet = readFileSync(join(src, 'styles.css'), 'utf8')
 
-/** The application's source files, tests and type declarations aside. */
+/**
+ * The application's source files, tests and type declarations aside, and the style of the map,
+ * whose MapLibre properties, such as `text-color`, share their words with utilities.
+ */
 const sources = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
-  (path) => /\.tsx?$/.test(path) && !/\.(test|d)\.tsx?$/.test(path),
+  (path) =>
+    /\.tsx?$/.test(path) &&
+    !/\.(test|d)\.tsx?$/.test(path) &&
+    !path.endsWith('conventions/model/map-style.ts'),
 )
 
 /** A utility that takes a color or a radius from the theme. */
@@ -185,6 +191,18 @@ describe('styles.css', () => {
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],
+      ['plate-foreground', 'plate'],
+      ['highlight-foreground', 'highlight'],
+      // What the plate names as chosen stands on it in the mustard.
+      ['highlight', 'plate'],
+      // What an attendee chose sits on the tint: a liked item's title, its details, its mark.
+      ['foreground', 'tint'],
+      ['primary-text', 'tint'],
+      ['muted-foreground', 'tint'],
+      ['muted-foreground', 'card'],
+      ['mark', 'background'],
+      ['mark', 'card'],
+      ['mark', 'tint'],
     ]
     const short: string[] = []
     for (const [theme, tokens] of Object.entries(themes)) {
@@ -198,6 +216,19 @@ describe('styles.css', () => {
       }
     }
     expect(short).toEqual([])
+  })
+
+  // A page as short as the window and a longer one keep the same width: nothing moves between them.
+  it("always shows the page's scrollbar, in the colors of the theme", async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    const css = compiler.build([])
+    const rule = (selector: string) =>
+      new RegExp(`(^|\\n)\\s*${selector.replace('.', '\\.')} \\{[^}]*`).exec(css)?.[0] ?? ''
+
+    expect(rule('html')).toMatch(/overflow-y: scroll;/)
+    expect(rule('html')).toMatch(/scrollbar-color: var\(--input\) var\(--background\);/)
+    expect(rule(':root')).toMatch(/color-scheme: light;/)
+    expect(rule('.dark')).toMatch(/color-scheme: dark;/)
   })
 
   // Tailwind drops a class it cannot build without a word: a token renamed or removed, or a

@@ -31,7 +31,7 @@ export function Notice({ children }: { children: ReactNode }) {
 
 export function LoadingView() {
   return (
-    <div className="text-muted-foreground px-4 py-8 text-sm" role="status" aria-busy="true">
+    <div className="text-muted-foreground py-8 text-sm" role="status" aria-busy="true">
       <Trans>Loading…</Trans>
     </div>
   )

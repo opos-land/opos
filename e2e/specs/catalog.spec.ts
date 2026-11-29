@@ -1,7 +1,14 @@
 import { type Locator, type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { picture } from '../fixtures/documents'
-import { followFolderLink, notification, panelUrl, portalUrl, signInToPanel } from '../fixtures/ui'
+import {
+  ageBandChoice,
+  followFolderLink,
+  notification,
+  panelUrl,
+  portalUrl,
+  signInToPanel,
+} from '../fixtures/ui'
 
 // The catalog of an edition (docs/specs/0003-catalog.md): what it sells and on what terms, set in
 // the panel behind the tickets permission of the edition.
@@ -174,7 +181,7 @@ test('an org builds the catalog of an edition from nothing', async ({
   await expect(notification(page, 'success', 'The way merchandise sells is saved.')).toBeVisible()
 
   // What the edition asks of a ticket holder.
-  await followFolderLink(editionMenu, 'Shop', 'Ticket holders’ data')
+  await followFolderLink(editionMenu, 'Shop', 'Custom fields')
   await page.getByLabel('A teen from the age of').fill('13')
   await page.getByLabel('An adult from the age of').fill('18')
   await page.getByLabel('Address of the guardian consent form').fill('https://c.test/consent.pdf')
@@ -332,7 +339,7 @@ test('a price changed and an item hidden while the shop is open show in the shop
   // The panel's session is not the portal's: here the head buys as a visitor would.
   await page.getByRole('button', { name: 'Continue without an account' }).click()
   await page.getByLabel('Ticket holder’s name or nickname').fill('Ada')
-  await page.getByLabel('Age band').selectOption('adult')
+  await ageBandChoice(page, 'adult').check()
   await page.getByLabel('Email address', { exact: true }).fill('buyer@example.test')
   await page.getByLabel('Repeat the email address').fill('buyer@example.test')
   await page.getByLabel('City you travel from').fill('Poznań')
@@ -396,7 +403,7 @@ test('an org with tickets read access sees the catalog and can change nothing', 
   await expect(page.getByLabel('The item itself: stock')).toBeDisabled()
   await expect(writes).toHaveCount(0)
 
-  await followFolderLink(editionMenu, 'Shop', 'Ticket holders’ data')
+  await followFolderLink(editionMenu, 'Shop', 'Custom fields')
   await expect(page.getByText('City you travel from')).toBeVisible()
   await expect(page.getByLabel('A teen from the age of')).toBeDisabled()
   await expect(writes).toHaveCount(0)

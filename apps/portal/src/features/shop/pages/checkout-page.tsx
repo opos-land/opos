@@ -11,10 +11,12 @@ import { formatDateTime, isLocale } from '@opos/i18n'
 import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
+import { useWideScreen } from '../../../shared/lib/media'
 import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
@@ -34,6 +36,7 @@ import {
   LoadingView,
   NotFoundView,
   Notice,
+  plateLinkClass,
   Page,
 } from '../../../shared/ui'
 import { loginPath, registerPath } from '../../auth'
@@ -51,7 +54,7 @@ import { AddOnsStep } from '../components/add-ons-step'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
 import { stepName, StepsNav } from '../components/steps-nav'
-import { type DiscountState, SummaryStep } from '../components/summary-step'
+import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
 import { useMoney } from '../hooks/use-money'
 import {
   beginCheckout,
@@ -185,11 +188,13 @@ function Checkout({
   /** The account's paid order "Buy more" adds to. */
   extending?: MyOrder
 }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const money = useMoney(offer.currency)
+  const wide = useWideScreen()
+  const formId = useId()
   const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
   const signedIn = account !== null
   /** The account the checkout is entered under and kept for: a visitor's is nobody's. */
@@ -534,21 +539,23 @@ function Checkout({
     go(steps[index + 1]!)
   }
 
+  const backStep = index > 0 ? steps[index - 1]! : null
+
   return (
     <Page
+      width="wide"
       title={
         // The button that leads here says the same in English, and another form in Polish.
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>
       }
-    >
-      <p>
-        <Link to={shop} className={linkClass}>
+      back={
+        <Link to={shop} className={plateLinkClass}>
           <Trans>Back to the shop</Trans>
         </Link>
-      </p>
-      <StepsNav steps={steps} current={current} merchOnly={merchOnly} />
-      <p aria-live="polite" className="flex flex-wrap justify-between gap-2 font-medium">
-        <span>
+      }
+      extra={
+        // What is being ordered, in the color of a choice.
+        <p className="text-highlight font-bold lg:text-lg">
           {type ? (
             type.name
           ) : draft.extending ? (
@@ -556,190 +563,240 @@ function Checkout({
           ) : (
             <Trans>Merch only</Trans>
           )}
-        </span>
-        <span>
-          <Trans>Total: {money(totalMinor)}</Trans>
-        </span>
-      </p>
-      {removed.length > 0 && (
-        <Notice>
-          <Trans>
-            This ticket type does not offer what you had chosen, so it was removed:{' '}
-            {removed.join(', ')}.
-          </Trans>
-        </Notice>
-      )}
-      {dropped && (
-        <Notice>
-          <Trans>
-            The shop no longer offers something you had chosen, so it was removed from your order.
-            Check the order before you place it.
-          </Trans>
-        </Notice>
-      )}
-      {problem?.kind === 'ticket-type' && (
-        <p className="text-destructive" role="alert">
-          <Trans>
-            This ticket type is not on sale now.{' '}
-            <Link to={shop} className={linkClass}>
-              Choose another one in the shop.
-            </Link>
-          </Trans>
         </p>
-      )}
-
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-        {i18n._(stepName(current, merchOnly))}
-      </h2>
-
-      {gate ? (
-        <div className="flex flex-col gap-3">
-          <p>
-            <Trans>
-              You can order without an account. With an account you find your orders in one place.
-            </Trans>
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={() => change({ asVisitor: true })}>
-              <Trans>Continue without an account</Trans>
-            </Button>
-            <Link to={loginPath(here)} className={buttonVariants({ variant: 'outline' })}>
-              <Trans>Sign in</Trans>
-            </Link>
-            <Link to={registerPath(here)} className={buttonVariants({ variant: 'outline' })}>
-              <Trans>Create an account</Trans>
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <form ref={form} onSubmit={next} noValidate className="flex flex-col gap-6">
-          {current === 'holder' && (
-            <HolderStep
-              offer={offer}
-              draft={draft}
-              issues={tried.has('holder') ? issues : {}}
-              accountEmail={account?.email ?? null}
-              change={change}
-            />
+      }
+      tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
+    >
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
+        <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+          {removed.length > 0 && (
+            <Notice>
+              <Trans>
+                This ticket type does not offer what you had chosen, so it was removed:{' '}
+                {removed.join(', ')}.
+              </Trans>
+            </Notice>
           )}
-          {current === 'add-ons' && (
-            <AddOnsStep
-              tenantSlug={tenantSlug}
-              offer={offer}
-              draft={draft}
-              ranOut={marked}
-              change={change}
-            />
+          {dropped && (
+            <Notice>
+              <Trans>
+                The shop no longer offers something you had chosen, so it was removed from your
+                order. Check the order before you place it.
+              </Trans>
+            </Notice>
           )}
-          {current === 'merch' && (
-            <MerchStep
-              offer={offer}
-              draft={draft}
-              tenantSlug={tenantSlug}
-              ranOut={marked}
-              preorderDeadline={
-                offer.merchPreorderDeadline &&
-                formatDateTime(new Date(offer.merchPreorderDeadline), locale, timeZone, {
-                  dateStyle: 'long',
-                  timeStyle: 'short',
-                })
-              }
-              change={change}
-            />
-          )}
-          {current === 'summary' && (problem?.kind === 'merch-only' || noMerchAlone) && (
+          {problem?.kind === 'ticket-type' && (
             <p className="text-destructive" role="alert">
               <Trans>
-                Merchandise cannot be ordered without a ticket now.{' '}
+                This ticket type is not on sale now.{' '}
                 <Link to={shop} className={linkClass}>
-                  Choose a ticket type in the shop.
+                  Choose another one in the shop.
                 </Link>
               </Trans>
             </p>
           )}
-          {current === 'summary' && problem?.kind === 'total-too-high' && (
-            // Nothing of it ran out: it is all of it together that one order cannot hold.
-            <p className="text-destructive" role="alert">
-              {i18n._(errorMessage('order.total-too-high'))}
-            </p>
-          )}
-          {current === 'summary' &&
-            problem &&
-            !['ticket-type', 'merch-only', 'total-too-high'].includes(problem.kind) && (
-              <p className="text-destructive" role="alert">
+
+          <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+            {i18n._(stepName(current, merchOnly))}
+          </h2>
+
+          {gate ? (
+            <div className="flex flex-col gap-3">
+              <p>
                 <Trans>
-                  Something you chose is no longer available. Go back to its step and change it.
+                  You can order without an account. With an account you find your orders in one
+                  place.
                 </Trans>
               </p>
-            )}
-          {current === 'summary' && !problem && !emptyMerchOnly && (
-            <>
-              {newTotal !== null && (
-                <Notice>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button onClick={() => change({ asVisitor: true })}>
+                  <Trans>Continue without an account</Trans>
+                </Button>
+                <Link to={loginPath(here)} className={buttonVariants({ variant: 'outline' })}>
+                  <Trans>Sign in</Trans>
+                </Link>
+                <Link to={registerPath(here)} className={buttonVariants({ variant: 'outline' })}>
+                  <Trans>Create an account</Trans>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <form id={formId} ref={form} onSubmit={next} noValidate className="flex flex-col gap-6">
+              {current === 'holder' && (
+                <HolderStep
+                  offer={offer}
+                  draft={draft}
+                  issues={tried.has('holder') ? issues : {}}
+                  accountEmail={account?.email ?? null}
+                  change={change}
+                />
+              )}
+              {current === 'add-ons' && (
+                <AddOnsStep
+                  tenantSlug={tenantSlug}
+                  offer={offer}
+                  draft={draft}
+                  ranOut={marked}
+                  change={change}
+                />
+              )}
+              {current === 'merch' && (
+                <MerchStep
+                  offer={offer}
+                  draft={draft}
+                  tenantSlug={tenantSlug}
+                  ranOut={marked}
+                  preorderDeadline={
+                    offer.merchPreorderDeadline &&
+                    formatDateTime(new Date(offer.merchPreorderDeadline), locale, timeZone, {
+                      dateStyle: 'long',
+                      timeStyle: 'short',
+                    })
+                  }
+                  change={change}
+                />
+              )}
+              {current === 'summary' && (problem?.kind === 'merch-only' || noMerchAlone) && (
+                <p className="text-destructive" role="alert">
                   <Trans>
-                    The total of your order changed to {money(newTotal)}. Check it and place the
-                    order again to confirm.
+                    Merchandise cannot be ordered without a ticket now.{' '}
+                    <Link to={shop} className={linkClass}>
+                      Choose a ticket type in the shop.
+                    </Link>
                   </Trans>
-                </Notice>
-              )}
-              <SummaryStep
-                offer={offer}
-                draft={draft}
-                tenantSlug={tenantSlug}
-                lines={lines}
-                totalMinor={totalMinor}
-                email={account?.email ?? draft.email.trim().toLowerCase()}
-                marked={tried.has('summary')}
-                changedConsents={changedConsents}
-                discount={discount}
-                joins={draft.extending?.number}
-                change={change}
-              />
-              {nothingMore && tried.has('summary') && (
-                <p className="text-destructive" role="alert">
-                  <Trans>Choose at least one add-on or item to order.</Trans>
                 </p>
               )}
-              {unplaced && (
+              {current === 'summary' && problem?.kind === 'total-too-high' && (
+                // Nothing of it ran out: it is all of it together that one order cannot hold.
                 <p className="text-destructive" role="alert">
-                  <Trans>We could not place the order. Check the summary and try again.</Trans>
+                  {i18n._(errorMessage('order.total-too-high'))}
                 </p>
               )}
-            </>
-          )}
-          {emptyMerchOnly &&
-            (current === 'merch' ? tried.has('merch') : current === 'summary' && !noMerchAlone) && (
-              <p className="text-destructive" role="alert">
-                <Trans>Add at least one item to order.</Trans>
-              </p>
-            )}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            {index > 0 ? (
-              <Button type="button" variant="outline" onClick={() => go(steps[index - 1]!)}>
-                <Trans>Back</Trans>
-              </Button>
-            ) : (
-              <span />
-            )}
-            {current !== 'summary' ? (
-              <Button type="submit">
-                <Trans>Next</Trans>
-              </Button>
-            ) : problem || emptyMerchOnly ? (
-              // Nothing to place while a part of the order cannot be had: the page says which.
-              <span />
-            ) : (
-              <Button type="submit" disabled={placing || discount.pending}>
-                {totalMinor > 0 ? (
-                  <Trans>Order and pay</Trans>
-                ) : (
-                  <Trans context="the button that places an order with nothing to pay">Order</Trans>
+              {current === 'summary' &&
+                problem &&
+                !['ticket-type', 'merch-only', 'total-too-high'].includes(problem.kind) && (
+                  <p className="text-destructive" role="alert">
+                    <Trans>
+                      Something you chose is no longer available. Go back to its step and change it.
+                    </Trans>
+                  </p>
                 )}
-              </Button>
+              {current === 'summary' && !problem && !emptyMerchOnly && (
+                <>
+                  {newTotal !== null && (
+                    <Notice>
+                      <Trans>
+                        The total of your order changed to {money(newTotal)}. Check it and place the
+                        order again to confirm.
+                      </Trans>
+                    </Notice>
+                  )}
+                  <SummaryStep
+                    offer={offer}
+                    draft={draft}
+                    tenantSlug={tenantSlug}
+                    lines={lines}
+                    totalMinor={totalMinor}
+                    email={account?.email ?? draft.email.trim().toLowerCase()}
+                    marked={tried.has('summary')}
+                    changedConsents={changedConsents}
+                    discount={discount}
+                    joins={draft.extending?.number}
+                    change={change}
+                  />
+                  {nothingMore && tried.has('summary') && (
+                    <p className="text-destructive" role="alert">
+                      <Trans>Choose at least one add-on or item to order.</Trans>
+                    </p>
+                  )}
+                  {unplaced && (
+                    <p className="text-destructive" role="alert">
+                      <Trans>We could not place the order. Check the summary and try again.</Trans>
+                    </p>
+                  )}
+                </>
+              )}
+              {emptyMerchOnly &&
+                (current === 'merch'
+                  ? tried.has('merch')
+                  : current === 'summary' && !noMerchAlone) && (
+                  <p className="text-destructive" role="alert">
+                    <Trans>Add at least one item to order.</Trans>
+                  </p>
+                )}
+            </form>
+          )}
+        </div>
+        <aside
+          aria-label={t`Your order`}
+          className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
+        >
+          {wide && (
+            <h2 className="index-tab">
+              <Trans>Your order</Trans>
+            </h2>
+          )}
+          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
+            {wide && current !== 'summary' && lines.length > 0 && (
+              <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
+                {lines.map((line, at) => (
+                  // The lines of a cart come in one order, whatever is chosen.
+                  <li key={at} className="flex justify-between gap-3">
+                    <span>{lineName(line)}</span>
+                    <span className="whitespace-nowrap tabular-nums">
+                      {money(line.amountMinor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p
+              aria-live="polite"
+              className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
+            >
+              <Trans>Total: {money(totalMinor)}</Trans>
+            </p>
+            {!gate && (
+              <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
+                {backStep && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="px-0 max-lg:w-11 lg:px-4.5"
+                    onClick={() => go(backStep)}
+                  >
+                    <ChevronLeft aria-hidden className="size-5 lg:hidden" />
+                    <span className="sr-only lg:not-sr-only">
+                      <Trans>Back</Trans>
+                    </span>
+                  </Button>
+                )}
+                {current !== 'summary' ? (
+                  <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
+                    <Trans>Next</Trans>
+                  </Button>
+                ) : problem || emptyMerchOnly ? null : (
+                  // Nothing to place while a part of the order cannot be had: the page says which.
+                  <Button
+                    type="submit"
+                    form={formId}
+                    className="lg:h-12 lg:text-base"
+                    disabled={placing || discount.pending}
+                  >
+                    {totalMinor > 0 ? (
+                      <Trans>Order and pay</Trans>
+                    ) : (
+                      <Trans context="the button that places an order with nothing to pay">
+                        Order
+                      </Trans>
+                    )}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
-        </form>
-      )}
+        </aside>
+      </div>
     </Page>
   )
 }

@@ -73,7 +73,7 @@ export function EmailPage() {
           <Fact label={<Trans>Order</Trans>}>
             <Link
               to={`${base}/orders/${email.order.id}`}
-              className="text-primary font-mono underline"
+              className="text-primary font-semibold tabular-nums underline"
             >
               {email.order.number}
             </Link>

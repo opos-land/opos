@@ -82,7 +82,7 @@ a ticket; what the scene calls accreditation is the ticket.
 | **locale**                    | a language in BCP 47 form (`pl`, `en`)                                                             |
 | **two-factor authentication** | a second sign-in step an account turns on for itself; 2FA, `mfa` in code                           |
 | **suspended**                 | of a convention: taken off the platform by the admin until restored                                |
-| **venue**                     | where an edition takes place: the name of the place, its address and its city                      |
+| **venue**                     | where an edition takes place: the name of the place, its address, its city and its point on a map  |
 | **shop**                      | where an edition sells, opened by its organizers once what selling needs is set                    |
 | **consent**                   | a sentence of the convention's own that a buyer accepts with an order, required or optional        |
 | **price tier**                | a price of a ticket type within a date window                                                      |
@@ -205,9 +205,16 @@ convention sends up to 20 an hour.
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
 the past ones. Publication alone decides it: no convention, org or admin lists or hides an edition
 apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). A
+coming edition says where its ticket sales stand: from what price a ticket sells now, free where
+every one on sale costs nothing, or that sales have not started, are sold out or are over. The
+page also puts the listed editions on a map, each one whose venue has a point, drawn on
+OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
+([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
-logo and the edition's dates and venue, and leads to its programme and, while it is open, to its
-shop. A convention with no logo shows none.
+logo, the edition's dates and venue with the venue on a map, its most liked programme items and
+its days, its tickets while its shop is open, its documents and the convention's other editions,
+and leads to its programme and, while it is open, to its shop. A convention with no logo shows
+none.
 
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the
 page it leads to is named before anyone opens it: a convention, an edition, its programme, a
@@ -335,15 +342,16 @@ one ticket holder, with its add-ons and merchandise, or merchandise alone
 with read access sees each code's uses against its limit
 ([0061](adr/0061-lower-a-price-with-a-discount-code-and-give-free-entry-with-one-of-100-percent.md)).
 
-| Rule        | Value                                                                                                                                                                                                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A code      | belongs to one edition: 4 to 40 letters, digits and hyphens, unique in it and read without regard to case, with a percent or an amount, a usage limit or none, and a validity window                                                                                                       |
-| Applies to  | the ticket types, add-ons and merchandise items the org names; never a ticket type excluded from discounts, whatever the org named                                                                                                                                                         |
-| In checkout | an order takes one code, entered at the Summary; it lowers the lines it applies to together, as one line of its own: a percent of their sum, rounded to the grosz half up, or an amount, at most their sum                                                                                 |
-| A refusal   | a code that is unknown, outside its window, ended, used up or applies to nothing in the cart is refused alike: the buyer is told only that it cannot be used for the order ([0062](adr/0062-keep-a-discount-codes-terms-in-the-api-and-refuse-every-unusable-code-alike.md))               |
-| A use       | is held, released and taken again with its order's stock: it counts against the limit while the order holds. A code used up after the buyer entered it places no order; a payment after the hold whose use is gone needs review, until an org raises the limit or declines it              |
-| Free entry  | a 100% code for a ticket type: its holder checks out as any buyer, pays for merchandise at its price and gets a QR code; an order with nothing left to pay is paid at once. A person paid for outside the shop who should hold a QR code ahead of the edition gets one, not a manual order |
-| Ending      | an org ends a code and lets it run again; a code an order used is never deleted and stays on its orders, and a limit is never set below the uses orders hold                                                                                                                               |
+| Rule        | Value                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A code      | belongs to one edition: 4 to 40 letters, digits and hyphens, unique in it and read without regard to case, with a percent or an amount, a usage limit or none, and a validity window                                                                                                                                                             |
+| Applies to  | the ticket types, add-ons and merchandise items the org names; never a ticket type excluded from discounts, whatever the org named                                                                                                                                                                                                               |
+| In checkout | an order takes one code, entered at the Summary; it lowers the lines it applies to together, as one line of its own: a percent of their sum, rounded to the grosz half up, or an amount, at most their sum                                                                                                                                       |
+| The field   | the Summary offers the field of a code only while a code of the edition could still lower an order: one not ended, inside its window and with a use left; it never says which, and a code the buyer entered before stays to be refused or changed ([0109](adr/0109-offer-the-field-of-a-discount-code-only-while-a-code-could-still-be-used.md)) |
+| A refusal   | a code that is unknown, outside its window, ended, used up or applies to nothing in the cart is refused alike: the buyer is told only that it cannot be used for the order ([0062](adr/0062-keep-a-discount-codes-terms-in-the-api-and-refuse-every-unusable-code-alike.md))                                                                     |
+| A use       | is held, released and taken again with its order's stock: it counts against the limit while the order holds. A code used up after the buyer entered it places no order; a payment after the hold whose use is gone needs review, until an org raises the limit or declines it                                                                    |
+| Free entry  | a 100% code for a ticket type: its holder checks out as any buyer, pays for merchandise at its price and gets a QR code; an order with nothing left to pay is paid at once. A person paid for outside the shop who should hold a QR code ahead of the edition gets one, not a manual order                                                       |
+| Ending      | an org ends a code and lets it run again; a code an order used is never deleted and stays on its orders, and a limit is never set below the uses orders hold                                                                                                                                                                                     |
 
 **Buyer self-service.** What a buyer does once the order is placed, without writing to the
 convention.
@@ -418,11 +426,14 @@ code, for one edition
 
 OPOS's public image matters as much as its features.
 
-- **No AI-generated graphics**: images, logos and icons come from a designer or a licensed icon set.
-- **No template look**: screens follow the designer's designs, not a component library's defaults.
-- **Honest placeholders**: until a design exists, the component library with a published tweakcn
-  theme, its text kept readable, and real copy
-  ([0090](adr/0090-build-the-frontends-from-shadcn-ui-with-tweakcns-amber-minimal-theme-until-a-design-exists.md)).
+- **No AI-generated public image**: a logo, a promotional graphic, an illustration or other brand
+  imagery comes from a designer or a licensed source, never from a generative model; icons come
+  from a licensed icon set. The rule covers what the public sees, not the design work
+  ([0106](adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
+- **No template look**: screens follow the team's own design, not a component library's defaults.
+- **Designed by the team**: the team designs the interface itself and builds every screen to that
+  design, with real copy; no screen is a placeholder waiting for the designer, who joins at the
+  end ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)).
 - **Every screen names itself** in the browser tab: the screen, then its edition or convention.
 - **The shop is for everyone**: its pages and the buyer's pages meet WCAG 2.1 AA, and the whole
   checkout works on a screen 360 px wide
@@ -438,9 +449,12 @@ OPOS's public image matters as much as its features.
 The MVP speaks **Polish**, the default, and **English**; a missing Polish text falls back to
 English. **The interface is in Polish until a language is chosen**, whatever the browser asks
 for: a signed-in account keeps its choice on the account, on every device, and a visitor's stays in
-the browser; every screen offers the choice
-([0092](adr/0092-show-polish-until-a-language-is-chosen.md)). An email is in the recipient's
-language, or for an address with no account, the inviting convention's.
+the browser ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)). Every screen offers a
+visitor the choice; the portal offers an account its choice on the account page, the panel and the
+admin application on every screen
+([0108](adr/0108-offer-the-portals-language-choice-to-a-visitor-in-the-footer-and-to-an-account-on-its-page.md)).
+An email is in the recipient's language, or for an address with no account, the inviting
+convention's.
 
 **One convention, one content language and one time zone**: programme items are written in its
 language, and their hours always show in its zone, so "Saturday 14:00" means the same in Prague
@@ -505,7 +519,10 @@ strictly necessary. **A tracker runs only with the visitor's consent**: analytic
 other tool the portal does not strictly need, allowed or refused per category in the consent banner
 and withdrawn as easily from the footer; with no tracker, no banner shows. The panel, which shows
 attendees' data, and the admin application run none
-([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). **The privacy policy
+([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The tiles of the
+portal's maps come from OpenFreeMap with no consent asked: it sets no cookie and keeps no IP
+address in its access logs, and the privacy policy names it
+([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). **The privacy policy
 and the platform's terms ship with the MVP**, after a legal review, in every
 interface language.
 
@@ -531,7 +548,8 @@ interface language.
   its reports and its takedown by the admin
 - Account deletion; a privacy policy and the platform's terms linked from registration
 - File uploads, as far as a feature's spec asks for them
-- A portal for phone browsers; the designer's interface, with no AI-generated graphics
+- A portal for phone browsers; an interface the team designed itself, with no logo or promotional
+  graphic a generative model made
 - Demo data; hosting and Supabase in the EU, with backups and a Dev environment
 
 **Beyond the MVP:**

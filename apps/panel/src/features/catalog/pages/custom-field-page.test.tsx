@@ -99,11 +99,11 @@ describe('the page of a custom field', () => {
     expect(screen.queryByLabelText('Question')).toBeNull()
   })
 
-  it('names itself after the field and links back to the ticket holders’ data', async () => {
+  it('names itself after the field and links back to the custom fields', async () => {
     view()
 
     expect(await screen.findByRole('heading', { name: 'City', level: 1 })).toBeDefined()
-    expect(screen.getByRole('link', { name: 'Ticket holders’ data' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Custom fields' }).getAttribute('href')).toBe(
       '/convention-a/editions/2026/ticket-holders',
     )
   })

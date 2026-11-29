@@ -1,4 +1,5 @@
 import { type Logo, type LogoVariant } from '@opos/contract'
+import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
 import { logoBox, logoUrl } from '../model/logo'
 
@@ -14,10 +15,12 @@ export function ConventionLogo({
   tenantSlug,
   logo,
   variant,
+  className,
 }: {
   tenantSlug: string
   logo: Logo | null
   variant: LogoVariant
+  className?: string
 }) {
   if (!logo) return null
   return (
@@ -27,7 +30,7 @@ export function ConventionLogo({
       alt=""
       loading="lazy"
       decoding="async"
-      className="shrink-0"
+      className={cn('shrink-0', className)}
     />
   )
 }

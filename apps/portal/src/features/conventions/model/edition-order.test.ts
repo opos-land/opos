@@ -13,6 +13,8 @@ const edition = (slug: string, startsAt: string, endsAt: string, isActive = fals
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 })
 
 describe('otherEditions', () => {

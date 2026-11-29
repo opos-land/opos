@@ -39,8 +39,9 @@ import { ListActions } from '../components/list-actions'
 import { useMoney } from '../hooks/use-money'
 
 /**
- * The merchandise of an edition (`/editions/:editionSlug/merchandise`): how it sells, with the
- * pre-order deadline and merch-only orders, and its items in the order the shop shows them.
+ * The merchandise of an edition (`/editions/:editionSlug/merchandise`): what merchandise is, with
+ * examples, how it sells, with the pre-order deadline and merch-only orders, and its items in the
+ * order the shop shows them.
  * Reading needs tickets>=read in the edition, changing tickets=write.
  */
 export function MerchandisePage() {
@@ -74,6 +75,15 @@ export function MerchandisePage() {
           )
         }
       />
+      <Section title={<Trans>What merchandise is</Trans>}>
+        <p className="max-w-2xl text-sm">
+          <Trans>
+            Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or
+            the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may
+            come in variants, such as the sizes and colours of a T-shirt.
+          </Trans>
+        </p>
+      </Section>
       <Section title={<Trans>How merchandise sells</Trans>}>
         {shop.isPending ? (
           <LoadingView />
@@ -94,12 +104,6 @@ export function MerchandisePage() {
         )}
       </Section>
       <Section title={<Trans>Items of the edition</Trans>}>
-        <p className="max-w-2xl text-sm">
-          <Trans>
-            Merchandise is picked up at the edition: the shop promises no shipping. A ticket type
-            offers the items you choose for it.
-          </Trans>
-        </p>
         {items.isPending ? (
           <LoadingView />
         ) : items.isError ? (

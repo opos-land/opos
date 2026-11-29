@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   pgTable,
   text,
@@ -28,6 +29,9 @@ export const editions = pgTable(
     venueName: text(),
     venueAddress: text(),
     venueCity: text(),
+    // The venue's point on a map, in degrees: both null until an org sets it.
+    venueLatitude: doublePrecision(),
+    venueLongitude: doublePrecision(),
     ...timestamps,
   },
   (t) => [
@@ -47,6 +51,16 @@ export const editions = pgTable(
     check(
       'editions_venue_not_blank',
       sql`btrim(${t.venueName}) <> '' and btrim(${t.venueAddress}) <> '' and btrim(${t.venueCity}) <> ''`,
+    ),
+    check(
+      'editions_venue_point_whole',
+      sql`(${t.venueLatitude} is null) = (${t.venueLongitude} is null)`,
+    ),
+    // The same ranges as in packages/contract/src/editions.ts. A value that is no number or has
+    // no end sorts outside every range, so the check refuses it too.
+    check(
+      'editions_venue_point_in_range',
+      sql`${t.venueLatitude} between -90 and 90 and ${t.venueLongitude} between -180 and 180`,
     ),
   ],
 )

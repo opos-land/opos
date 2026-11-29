@@ -88,6 +88,21 @@ afterEach(() => {
 })
 
 describe('the add-ons page', () => {
+  it('opens on what an add-on is, with examples, above the add-ons', async () => {
+    view()
+
+    await screen.findByText('The edition has no add-ons yet.')
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      'What add-ons are',
+      'Add-ons of the edition',
+    ])
+    const about = within(headings[0]!.closest('section')!)
+    expect(about.getByText(/^An add-on is /).textContent).toBe(
+      'An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it.',
+    )
+  })
+
   it('shows nothing of the catalog to a member without tickets access', async () => {
     state.tickets = 'none'
 

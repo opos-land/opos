@@ -24,6 +24,8 @@ const edition = (slug: string, name: string): Edition => ({
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 })
 
 vi.mock('../api/tenants', () => ({

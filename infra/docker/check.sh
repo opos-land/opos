@@ -80,7 +80,8 @@ expect() {
   fi
 }
 expect "content-type: text/html"
-expect "content-security-policy: .*connect-src 'self' $api_url"
+# The portal alone may call the tiles of its map
+expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "strict-transport-security:"
 expect "x-content-type-options: nosniff"
 # The portal runs without a commit, as a build outside a deployment does
@@ -115,6 +116,7 @@ done
 # alone, none of the Caddyfile's headers on it
 headers=$(curl -fsS -D - -o /dev/null -u "opos:$password" http://127.0.0.1:39081/)
 expect "x-opos-commit: $commit"
+expect "content-security-policy: .*connect-src 'self' $api_url;"
 
 # A value that is no commit's name stops the application before Caddy reads it
 if docker run --rm -e OPOS_COMMIT='x" y' opos-portal:check >/dev/null 2>&1; then
@@ -170,7 +172,7 @@ holds '<div id="root"></div>'
 # The headers are the portal's own, on a page the other server answered
 headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39082/privacy)
 expect "content-type: text/html"
-expect "content-security-policy: .*connect-src 'self' $api_url"
+expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "cache-control: no-cache"
 expect "x-opos-commit: unknown"
 
@@ -194,7 +196,7 @@ fi
 docker stop "$head" >/dev/null
 headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39082/privacy)
 expect "content-type: text/html"
-expect "content-security-policy: .*connect-src 'self' $api_url"
+expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "cache-control: no-cache"
 page=$(curl -fsS http://127.0.0.1:39082/privacy)
 holds '<div id="root"></div>'

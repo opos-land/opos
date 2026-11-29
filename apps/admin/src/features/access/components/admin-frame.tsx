@@ -47,8 +47,9 @@ export function AdminFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * The screens of an admin, shown only behind AdminGate. A convention's own page and the form of a
- * new one belong to the conventions, which the start page lists.
+ * The screens of an admin, shown only behind AdminGate, as tabs on one line: the open one is the
+ * paper's own, open toward the screen under it. A convention's own page and the form of a new one
+ * belong to the conventions, which the start page lists.
  */
 export function AdminNavigation() {
   const { t } = useLingui()
@@ -74,20 +75,24 @@ export function AdminNavigation() {
   ]
 
   return (
-    <nav aria-label={t`Administration`} className="flex flex-wrap gap-1 border-b py-2">
+    <nav aria-label={t`Administration`} className="flex overflow-x-auto pt-3">
       {links.map(({ to, label, current }) => (
         <Link
           key={to}
           to={to}
           aria-current={current ? 'page' : undefined}
           className={cn(
-            'rounded-md px-3 py-1.5 text-sm font-medium',
-            current ? 'bg-accent text-accent-foreground' : 'text-muted-foreground',
+            'shrink-0 rounded-t-lg border px-3 py-1.5 text-sm whitespace-nowrap focus-visible:-outline-offset-2',
+            current
+              ? 'border-x-border border-t-border bg-background text-foreground border-b-transparent font-bold'
+              : 'border-b-border text-muted-foreground hover:text-foreground border-x-transparent border-t-transparent font-medium',
           )}
         >
           {label}
         </Link>
       ))}
+      {/* The line the tabs stand on runs on to the edge. */}
+      <span aria-hidden className="grow border-b" />
     </nav>
   )
 }

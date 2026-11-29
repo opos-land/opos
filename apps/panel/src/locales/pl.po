@@ -473,6 +473,10 @@ msgstr "Kwota rabatu ({currency})"
 msgid "Amount paid"
 msgstr "Zapłacona kwota"
 
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
+msgstr "Dodatek to coś, co kupujący może wziąć razem z akredytacją: miejsce w sali noclegowej, warsztat malowania figurek, kolacja z gośćmi albo miejsce na parkingu. Bez akredytacji się go nie kupi, a rodzaj akredytacji oferuje tylko te dodatki, które dla niego wybierzesz."
+
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "An adult from the age of"
 msgstr "Dorosły: od ilu lat"
@@ -512,6 +516,10 @@ msgstr "Ta zgoda została już zaakceptowana w zamówieniu, więc jej zdania nie
 #: src/features/orders/pages/orders-page.tsx
 msgid "An order’s number, a name, an email address or a QR code."
 msgstr "Numer zamówienia, imię i nazwisko, adres e-mail albo kod QR."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "An organizer who holds the shop permission sets it."
+msgstr "Ustawia go organizator z uprawnieniem do sklepu."
 
 #: src/features/scanner/pages/edition-scanner-page.tsx
 #: src/features/scanner/pages/scanners-page.tsx
@@ -836,6 +844,10 @@ msgstr "Ustawienia konwentu"
 msgid "Conventions"
 msgstr "Konwenty"
 
+#: src/features/editions/components/edition-form.tsx
+msgid "Coordinates"
+msgstr "Współrzędne"
+
 #: src/features/shop/model/providers.ts
 msgid "CRC key"
 msgstr "Klucz CRC"
@@ -857,7 +869,10 @@ msgstr "Waluta"
 msgid "Custom field data"
 msgstr "Dane pola dodatkowego"
 
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/new-custom-field-page.tsx
 #: src/features/catalog/pages/ticket-holders-page.tsx
+#: src/features/editions/components/edition-layout.tsx
 msgid "Custom fields"
 msgstr "Pola dodatkowe"
 
@@ -1340,6 +1355,10 @@ msgstr "Wpisz kod z aplikacji uwierzytelniającej, aby dokończyć logowanie."
 msgid "Enter the end date and time."
 msgstr "Podaj datę i godzinę zakończenia."
 
+#: src/features/editions/components/edition-form.tsx
+msgid "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
+msgstr "Podaj szerokość, a po niej długość geograficzną, oddzielone przecinkiem, na przykład 52.4064, 16.9252. Szerokość mieści się między -90 a 90, a długość między -180 a 180."
+
 #: src/features/account/components/two-factor-card.tsx
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Enter the six digits from your authenticator app."
@@ -1373,6 +1392,10 @@ msgstr "Akredytacje i gadżety"
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "Entry"
 msgstr "Akredytacja"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Every edition of the convention shares the same payment provider."
+msgstr "Dostawca płatności jest wspólny dla wszystkich edycji konwentu."
 
 #: src/features/orders/pages/orders-page.tsx
 msgid "Every status"
@@ -1858,8 +1881,8 @@ msgid "Merchandise by variant"
 msgstr "Gadżety według wariantów"
 
 #: src/features/catalog/pages/merchandise-page.tsx
-msgid "Merchandise is picked up at the edition: the shop promises no shipping. A ticket type offers the items you choose for it."
-msgstr "Gadżety odbiera się podczas edycji: sklep nie obiecuje wysyłki. Rodzaj akredytacji oferuje te gadżety, które dla niego wybierzesz."
+msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
+msgstr "Gadżety to rzeczy, które edycja sprzedaje na pamiątkę: koszulka, kubek, przypinka, torba albo książka konwentowa. Kupujący odbiera je na edycji; nic nie jest wysyłane. Gadżet może mieć warianty, na przykład rozmiary i kolory koszulki."
 
 #: src/features/orders/pages/production-numbers-page.tsx
 msgid "Merchandise item"
@@ -2254,10 +2277,6 @@ msgctxt "a custom field"
 msgid "Optional"
 msgstr "Opcjonalna"
 
-#: src/features/catalog/pages/add-ons-page.tsx
-msgid "Optional extras a buyer takes with a ticket, such as a workshop or a place in the sleeping room. A ticket type offers the add-ons you choose for it."
-msgstr "Opcjonalne dodatki, które kupujący bierze razem z akredytacją, na przykład warsztat albo miejsce w sali noclegowej. Rodzaj akredytacji oferuje te dodatki, które dla niego wybierzesz."
-
 #: src/features/team/components/invite-form.tsx
 msgid "Optional, in the convention's time zone, {zone}."
 msgstr "Opcjonalnie, w strefie czasowej konwentu, {zone}."
@@ -2417,9 +2436,17 @@ msgstr "Hasło"
 msgid "Payment attempts"
 msgstr "Próby płatności"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider"
+msgstr "Dostawca płatności"
+
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Payment provider account"
 msgstr "Konto u dostawcy płatności"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider settings"
+msgstr "Ustawienia dostawcy płatności"
 
 #: src/features/sales/pages/sales-page.tsx
 msgid "Payments"
@@ -2608,6 +2635,10 @@ msgstr "Opublikowana"
 msgctxt "a document"
 msgid "Published"
 msgstr "Opublikowano"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
+msgstr "Umieszcza edycję na mapach portalu: na stronie głównej i na stronie edycji. Wklej szerokość i długość geograficzną tak, jak pokazuje je mapa, na przykład 52.4064, 16.9252."
 
 #: src/features/orders/pages/order-page.tsx
 #: src/features/scanner/pages/scanner-page.tsx
@@ -3393,6 +3424,10 @@ msgstr "Zgoda została zapisana."
 msgid "The convention has no logo."
 msgstr "Konwent nie ma logo."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention has no payment provider account connected yet."
+msgstr "Konwent nie ma jeszcze podłączonego konta u dostawcy płatności."
+
 #: src/features/shop/components/seller-section.tsx
 msgid "The convention sells in one currency."
 msgstr "Konwent sprzedaje w jednej walucie."
@@ -3404,6 +3439,10 @@ msgstr "Adres konwentu ustala administrator platformy."
 #: src/features/shop/model/documents.ts
 msgid "The convention’s payment provider account is connected and ready to sell."
 msgstr "Konto konwentu u dostawcy płatności jest podłączone i gotowe do sprzedaży."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s payment provider account is connected."
+msgstr "Konto konwentu u dostawcy płatności jest podłączone."
 
 #: src/features/shop/model/providers.ts
 msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
@@ -4144,13 +4183,6 @@ msgstr "Posiadacze akredytacji według przedziałów wiekowych"
 msgid "Ticket holders of the sold tickets"
 msgstr "Posiadacze sprzedanych akredytacji"
 
-#: src/features/catalog/pages/custom-field-page.tsx
-#: src/features/catalog/pages/new-custom-field-page.tsx
-#: src/features/catalog/pages/ticket-holders-page.tsx
-#: src/features/editions/components/edition-layout.tsx
-msgid "Ticket holders’ data"
-msgstr "Dane posiadaczy akredytacji"
-
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Ticket type"
@@ -4476,6 +4508,10 @@ msgstr "To, co kupujący akceptuje przy składaniu zamówienia, w poniższej kol
 msgid "What a buyer types at the Summary, in any case."
 msgstr "To, co kupujący wpisuje w podsumowaniu; wielkość liter nie ma znaczenia."
 
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "What add-ons are"
+msgstr "Czym są dodatki"
+
 #: src/features/orders/components/order-changes.tsx
 msgid "What it holds goes back on sale. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
 msgstr "To, co zawiera, wraca do sprzedaży. OPOS nie zwraca pieniędzy: zwrot to sprawa między konwentem a kupującym, poza OPOS."
@@ -4483,6 +4519,10 @@ msgstr "To, co zawiera, wraca do sprzedaży. OPOS nie zwraca pieniędzy: zwrot t
 #: src/features/orders/pages/email-page.tsx
 msgid "What it said"
 msgstr "Treść"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "What merchandise is"
+msgstr "Czym są gadżety"
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "What opening the shop needs"

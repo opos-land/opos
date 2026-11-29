@@ -1,11 +1,8 @@
 import { Trans } from '@lingui/react/macro'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
-import { useSession } from '../../../shared/lib/session'
 import { Button, ErrorMessage, linkClass } from '../../../shared/ui'
 import { loginPath, mfaPath } from '../../auth'
-import { scheduleOptions } from '../../schedule'
-import { likeOptions, publicKey, unlikeOptions } from '../api/conventions'
+import { useLikes } from '../hooks/use-likes'
 
 /**
  * Liking a programme item (PRODUCT.md 7): possible until the edition ends, while a like can be
@@ -23,26 +20,7 @@ export function LikeButton({
   ended: boolean
 }) {
   const location = useLocation()
-  const queryClient = useQueryClient()
-  const status = useSession((state) => state.status)
-  const signedIn = useSession((state) => Boolean(state.account))
-  const schedule = useQuery({ ...scheduleOptions(), enabled: signedIn })
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: publicKey() }),
-      queryClient.invalidateQueries({ queryKey: scheduleOptions().queryKey }),
-    ])
-  // The button shows a like at once; only a failure is a notification (query-client.ts).
-  const like = useMutation({
-    ...likeOptions(tenantSlug),
-    meta: { success: false },
-    onSuccess: refresh,
-  })
-  const unlike = useMutation({
-    ...unlikeOptions(tenantSlug),
-    meta: { success: false },
-    onSuccess: refresh,
-  })
+  const { status, signedIn, schedule, like, unlike } = useLikes(tenantSlug)
   const params = { editionId, programItemId }
 
   if (status === 'loading') return null

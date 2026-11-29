@@ -39,6 +39,8 @@ const edition: Edition = {
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 }
 
 const view = () =>

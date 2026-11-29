@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { programDays } from './program-days'
+import { openDay, programDays } from './program-days'
 
 const at = (startsAt: string) => ({ startsAt })
 
@@ -26,5 +26,28 @@ describe('programDays', () => {
 
   it('has no days without items', () => {
     expect(programDays([], 'Europe/Warsaw')).toEqual([])
+  })
+})
+
+describe('openDay', () => {
+  const days = ['2027-06-01', '2027-06-02', '2027-06-03']
+
+  it('opens the day asked for when the programme has it', () => {
+    expect(openDay(days, '2027-06-03', '2027-06-02')).toBe('2027-06-03')
+  })
+
+  it('opens today when no day is asked for, or one the programme does not have', () => {
+    expect(openDay(days, null, '2027-06-02')).toBe('2027-06-02')
+    expect(openDay(days, '2027-07-15', '2027-06-02')).toBe('2027-06-02')
+    expect(openDay(days, 'yesterday', '2027-06-02')).toBe('2027-06-02')
+  })
+
+  it('opens the first day before the edition and after it', () => {
+    expect(openDay(days, null, '2027-05-20')).toBe('2027-06-01')
+    expect(openDay(days, null, '2027-06-09')).toBe('2027-06-01')
+  })
+
+  it('opens nothing in a programme with no days', () => {
+    expect(openDay([], null, '2027-06-02')).toBeUndefined()
   })
 })

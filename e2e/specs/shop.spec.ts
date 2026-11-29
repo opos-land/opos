@@ -2,7 +2,13 @@ import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { waitForMail } from '../fixtures/mailpit'
 import { type TenantFactory } from '../fixtures/tenants'
-import { expectAccessible, portalUrl, signInToPortal, signOutOfPortal } from '../fixtures/ui'
+import {
+  ageBandChoice,
+  expectAccessible,
+  portalUrl,
+  signInToPortal,
+  signOutOfPortal,
+} from '../fixtures/ui'
 
 // Checkout and orders (docs/specs/0004-checkout-and-orders.md, e2e): a buyer goes through the
 // shop of an edition on a phone 360 px wide, pays at the fake provider and sees the result. Each
@@ -39,11 +45,11 @@ const next = (page: Page) => page.getByRole('button', { name: 'Next' }).click()
  * The first step as a visitor fills it. With no age band named, the adult one the step starts
  * with stays.
  */
-async function fillHolder(page: Page, email: string, ageBand?: string) {
+async function fillHolder(page: Page, email: string, ageBand?: 'child' | 'teen' | 'adult') {
   await page.getByRole('button', { name: 'Continue without an account' }).click()
   await page.getByLabel('Ticket holder’s name or nickname').fill('Ada Lovelace')
-  if (ageBand) await page.getByLabel('Age band').selectOption(ageBand)
-  else await expect(page.getByLabel('Age band')).toHaveValue('adult')
+  if (ageBand) await ageBandChoice(page, ageBand).check()
+  else await expect(ageBandChoice(page, 'adult')).toBeChecked()
   await page.getByLabel('Email address', { exact: true }).fill(email)
   await page.getByLabel('Repeat the email address').fill(email)
   await page.getByLabel('City you travel from').fill('Poznań')
@@ -136,7 +142,7 @@ test(
     await expect(page.getByLabel('Email address', { exact: true })).toBeHidden()
     await expect(page.getByText(buyer.email)).toBeVisible()
     await expect(page.getByLabel('Ticket holder’s name or nickname')).toHaveValue('Jan Kowal')
-    await page.getByLabel('Age band').selectOption('adult')
+    await ageBandChoice(page, 'adult').check()
     await page.getByLabel('City you travel from').fill('Poznań')
     await next(page)
     await next(page)
@@ -162,7 +168,7 @@ test('an order of merchandise alone', { tag: '@mobile' }, async ({ page, account
   await step(page, 'Buyer')
   await page.getByRole('button', { name: 'Continue without an account' }).click()
   // Never an age band or a custom field.
-  await expect(page.getByLabel('Age band')).toBeHidden()
+  await expect(page.getByRole('radiogroup', { name: 'Age band' })).toBeHidden()
   await expect(page.getByLabel('City you travel from')).toBeHidden()
   // Nobody has to be named: the field says so, and stays empty.
   await expect(page.getByLabel('Your name or nickname (optional)')).toHaveValue('')
@@ -316,7 +322,7 @@ test(
     await page.goto(shop)
     await page.getByRole('link', { name: 'Choose Standard' }).click()
     await page.getByLabel('Ticket holder’s name or nickname').fill('Ada Lovelace')
-    await page.getByLabel('Age band').selectOption('adult')
+    await ageBandChoice(page, 'adult').check()
     await page.getByLabel('City you travel from').fill('Poznań')
     await next(page)
     await step(page, 'Add-ons')

@@ -43,3 +43,89 @@ describe('the venue of an edition', () => {
     refused(updateEditionSchema.safeParse(body))
   })
 })
+
+describe("the point of an edition's venue", () => {
+  const point = { venueLatitude: 52.4064, venueLongitude: 16.9252 }
+  const none = { venueLatitude: null, venueLongitude: null }
+
+  it('is part of an edition as the panel reads it, a number each or null', () => {
+    const edition = {
+      id: '3f2a8f0e-5b0c-4a53-9d5e-0d2f6f1f7a11',
+      ...valid,
+      isActive: false,
+      isPublished: false,
+      venueName: null,
+      venueAddress: null,
+      venueCity: null,
+    }
+
+    expect(editionSchema.parse({ ...edition, ...point })).toMatchObject(point)
+    expect(editionSchema.parse({ ...edition, ...none })).toMatchObject(none)
+    refused(editionSchema.safeParse(edition))
+  })
+
+  it('is optional when an edition is created or changed', () => {
+    expect(createEditionSchema.parse({ ...valid, ...point })).toEqual({ ...valid, ...point })
+    expect(updateEditionSchema.parse(point)).toEqual(point)
+    expect(updateEditionSchema.parse({ name: 'Renamed' })).toEqual({ name: 'Renamed' })
+  })
+
+  it('is cleared with two nulls', () => {
+    expect(createEditionSchema.parse({ ...valid, ...none })).toEqual({ ...valid, ...none })
+    expect(updateEditionSchema.parse(none)).toEqual(none)
+  })
+
+  it('reaches the poles and both ends of the longitude', () => {
+    for (const ends of [
+      { venueLatitude: 90, venueLongitude: 180 },
+      { venueLatitude: -90, venueLongitude: -180 },
+      { venueLatitude: 0, venueLongitude: 0 },
+    ]) {
+      expect(updateEditionSchema.parse(ends)).toEqual(ends)
+    }
+  })
+
+  it.each([
+    [
+      'a latitude north of the pole',
+      { venueLatitude: 90.0001, venueLongitude: 0 },
+      'venueLatitude',
+    ],
+    [
+      'a latitude south of the pole',
+      { venueLatitude: -90.0001, venueLongitude: 0 },
+      'venueLatitude',
+    ],
+    ['a longitude east of 180', { venueLatitude: 0, venueLongitude: 180.0001 }, 'venueLongitude'],
+    ['a longitude west of -180', { venueLatitude: 0, venueLongitude: -180.0001 }, 'venueLongitude'],
+    ['a latitude as text', { venueLatitude: '52.4064', venueLongitude: 16.9252 }, 'venueLatitude'],
+    [
+      'a longitude that is no number',
+      { venueLatitude: 0, venueLongitude: Number.NaN },
+      'venueLongitude',
+    ],
+    ['a longitude without end', { venueLatitude: 0, venueLongitude: Infinity }, 'venueLongitude'],
+    ['a latitude and no longitude', { venueLatitude: 52.4064 }, 'venueLongitude'],
+    ['a longitude and no latitude', { venueLongitude: 16.9252 }, 'venueLatitude'],
+    [
+      'a latitude beside a cleared longitude',
+      { venueLatitude: 52.4064, venueLongitude: null },
+      'venueLongitude',
+    ],
+    [
+      'a cleared latitude beside a longitude',
+      { venueLatitude: null, venueLongitude: 16.9252 },
+      'venueLatitude',
+    ],
+    ['a cleared latitude alone', { venueLatitude: null }, 'venueLongitude'],
+    ['a cleared longitude alone', { venueLongitude: null }, 'venueLatitude'],
+  ])('refuses %s, on its own field', (_, body, field) => {
+    for (const result of [
+      createEditionSchema.safeParse({ ...valid, ...body }),
+      updateEditionSchema.safeParse(body),
+    ]) {
+      refused(result)
+      expect(result.error?.issues.map((issue) => issue.path)).toEqual([[field]])
+    }
+  })
+})

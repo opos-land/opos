@@ -2,14 +2,7 @@ import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type AgeBand, type Offer } from '@opos/contract'
-import {
-  FormField,
-  Input,
-  linkClass,
-  NativeSelect,
-  NativeSelectOption,
-  Notice,
-} from '../../../shared/ui'
+import { ChoiceGroup, FormField, Input, linkClass, Notice, Section } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { answerField, type Draft, type FieldIssue, ticketTypeOf } from '../model/checkout'
 
@@ -19,14 +12,16 @@ const AGE_BAND_NAMES: Record<AgeBand, MessageDescriptor> = {
   adult: msg`Adult`,
 }
 
-/** An age band with the years it covers, as the edition set them: one whole message each. */
-function bandLabel(band: AgeBand, bands: Offer['ageBands']): MessageDescriptor {
-  if (!bands) return AGE_BAND_NAMES[band]
+/** The years an age band covers, as the edition set them; none where it set none. */
+function bandYears(band: AgeBand, bands: Offer['ageBands']): MessageDescriptor | undefined {
+  if (!bands) return undefined
   const { teenFromAge, adultFromAge } = bands
   const teenUntil = adultFromAge - 1
-  if (band === 'child') return msg`Child (under ${teenFromAge})`
-  if (band === 'teen') return msg`Teen (${teenFromAge} to ${teenUntil})`
-  return msg`Adult (${adultFromAge} and over)`
+  if (band === 'child') return msg({ context: 'age band', message: `under ${teenFromAge}` })
+  if (band === 'teen') {
+    return msg({ context: 'age band', message: `${teenFromAge} to ${teenUntil}` })
+  }
+  return msg({ context: 'age band', message: `${adultFromAge} and over` })
 }
 
 /** What is wrong with a field, as its own message. */
@@ -80,10 +75,18 @@ export function HolderStep({
           .join(', ')
       : ''
 
+  const card = 'gap-5 p-4 text-[0.9375rem] lg:gap-6 lg:p-5'
+  const aboutType =
+    type &&
+    (type.longDescription !== '' ||
+      type.perks.length > 0 ||
+      type.discountsExcluded ||
+      (type.priceMinor !== null && type.supporterPrices.length > 0))
+
   return (
-    <div className="flex flex-col gap-4">
-      {type && (
-        <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-7 lg:gap-8">
+      {type && aboutType && (
+        <Section level={3} title={type.name} className={card}>
           {type.longDescription && <p>{type.longDescription}</p>}
           {type.perks.length > 0 && (
             <ul className="list-disc pl-5">
@@ -98,186 +101,179 @@ export function HolderStep({
             </p>
           )}
           {type.priceMinor !== null && type.supporterPrices.length > 0 && (
-            <FormField
-              label={<Trans>Price</Trans>}
+            // The regular price as the empty choice, which the draft keeps as no supporter price.
+            <ChoiceGroup
+              legend={<Trans>Price</Trans>}
               hint={
                 <Trans>
                   A supporter price is a higher price you choose to support the convention.
                 </Trans>
               }
-            >
-              {(control) => (
-                <NativeSelect
-                  {...control}
-                  value={draft.supporterPriceMinor ?? ''}
-                  onChange={(event) =>
-                    change({
-                      supporterPriceMinor:
-                        event.target.value === '' ? null : Number(event.target.value),
-                    })
-                  }
-                >
-                  <NativeSelectOption value="">
-                    {t`Regular price: ${money(type.priceMinor!)}`}
-                  </NativeSelectOption>
-                  {type.supporterPrices.map((price) => (
-                    <NativeSelectOption key={price} value={price}>
-                      {t`Supporter price: ${money(price)}`}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              )}
-            </FormField>
+              name="supporterPriceMinor"
+              value={String(draft.supporterPriceMinor ?? '')}
+              onChange={(next) =>
+                change({ supporterPriceMinor: next === '' ? null : Number(next) })
+              }
+              choices={[
+                { value: '', title: money(type.priceMinor), description: t`Regular price` },
+                ...type.supporterPrices.map((price) => ({
+                  value: String(price),
+                  title: money(price),
+                  description: t`Supporter price`,
+                })),
+              ]}
+            />
           )}
-        </div>
+        </Section>
       )}
 
-      <FormField
-        label={
-          merchOnly ? (
-            <Trans>Your name or nickname (optional)</Trans>
-          ) : (
-            <Trans>Ticket holder’s name or nickname (optional)</Trans>
-          )
-        }
+      <Section
+        level={3}
+        title={merchOnly ? t`Your details` : t`Ticket holder’s details`}
+        className={card}
       >
-        {(control) => (
-          <Input
-            {...control}
-            name="holderName"
-            autoComplete="name"
-            maxLength={200}
-            value={draft.holderName}
-            onChange={(event) => change({ holderName: event.target.value })}
-          />
-        )}
-      </FormField>
-
-      {!merchOnly && type && (
         <FormField
-          label={<Trans>Age band</Trans>}
-          hint={<Trans>By the ticket holder’s age on the first day of the edition.</Trans>}
-          error={
-            issues.ageBand === 'not-allowed' && allowing !== ''
-              ? t`This ticket type is not sold for this age band. Ticket types sold for it: ${allowing}.`
-              : issueText(issues.ageBand, 'ageBand')
+          label={
+            merchOnly ? (
+              <Trans>Your name or nickname (optional)</Trans>
+            ) : (
+              <Trans>Ticket holder’s name or nickname (optional)</Trans>
+            )
           }
         >
           {(control) => (
-            <NativeSelect
+            <Input
               {...control}
-              name="ageBand"
-              value={draft.ageBand ?? ''}
-              onChange={(event) =>
-                change({
-                  ageBand: event.target.value === '' ? null : (event.target.value as AgeBand),
-                  guardianAcknowledged: false,
-                })
-              }
-            >
-              <NativeSelectOption value="">{t`Choose`}</NativeSelectOption>
-              {(['child', 'teen', 'adult'] as const).map((band) => (
-                <NativeSelectOption key={band} value={band}>
-                  {i18n._(bandLabel(band, offer.ageBands))}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              name="holderName"
+              autoComplete="name"
+              maxLength={200}
+              value={draft.holderName}
+              onChange={(event) => change({ holderName: event.target.value })}
+            />
           )}
         </FormField>
-      )}
-      {!merchOnly && draft.ageBand === 'child' && (
-        <Notice>
-          <Trans>A child enters only with a guardian present.</Trans>
-        </Notice>
-      )}
-      {!merchOnly && draft.ageBand === 'teen' && (
-        <Notice>
-          <Trans>A teen brings the guardian’s consent on paper to the convention.</Trans>{' '}
-          {offer.guardianConsentFormUrl && (
-            <a
-              href={offer.guardianConsentFormUrl}
-              className={linkClass}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Trans>Download the guardian consent form</Trans>
-            </a>
-          )}
-        </Notice>
-      )}
 
-      {accountEmail !== null ? (
-        <>
-          <p>
-            <Trans>
-              The QR code will be sent to your account’s address: <strong>{accountEmail}</strong>
-            </Trans>
-          </p>
-          {offer.provider && accountEmail.length > offer.provider.maxEmailLength && (
-            <p className="text-destructive" role="alert">
+        {!merchOnly && type && (
+          <ChoiceGroup
+            legend={<Trans>Age band</Trans>}
+            hint={<Trans>By the ticket holder’s age on the first day of the edition.</Trans>}
+            error={
+              issues.ageBand === 'not-allowed' && allowing !== ''
+                ? t`This ticket type is not sold for this age band. Ticket types sold for it: ${allowing}.`
+                : issueText(issues.ageBand, 'ageBand')
+            }
+            name="ageBand"
+            value={draft.ageBand}
+            onChange={(band) => change({ ageBand: band, guardianAcknowledged: false })}
+            choices={(['child', 'teen', 'adult'] as const).map((band) => {
+              const years = bandYears(band, offer.ageBands)
+              return {
+                value: band,
+                title: i18n._(AGE_BAND_NAMES[band]),
+                description: years && i18n._(years),
+              }
+            })}
+          />
+        )}
+        {!merchOnly && draft.ageBand === 'child' && (
+          <Notice>
+            <Trans>A child enters only with a guardian present.</Trans>
+          </Notice>
+        )}
+        {!merchOnly && draft.ageBand === 'teen' && (
+          <Notice>
+            <Trans>A teen brings the guardian’s consent on paper to the convention.</Trans>{' '}
+            {offer.guardianConsentFormUrl && (
+              <a
+                href={offer.guardianConsentFormUrl}
+                className={linkClass}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Trans>Download the guardian consent form</Trans>
+              </a>
+            )}
+          </Notice>
+        )}
+      </Section>
+
+      <Section level={3} title={t`Contact`} className={card}>
+        {accountEmail !== null ? (
+          <>
+            <p>
               <Trans>
-                The payment provider cannot take an email address as long as your account’s, so this
-                account cannot pay here. Sign out and order with a shorter address.
+                The QR code will be sent to your account’s address: <strong>{accountEmail}</strong>
               </Trans>
             </p>
-          )}
-        </>
-      ) : (
-        <>
-          <FormField
-            label={<Trans>Email address</Trans>}
-            hint={<Trans>The QR code of your order will be sent to this address.</Trans>}
-            error={issueText(issues.email, 'email')}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                type="email"
-                name="email"
-                autoComplete="email"
-                value={draft.email}
-                onChange={(event) => change({ email: event.target.value })}
-              />
+            {offer.provider && accountEmail.length > offer.provider.maxEmailLength && (
+              <p className="text-destructive" role="alert">
+                <Trans>
+                  The payment provider cannot take an email address as long as your account’s, so
+                  this account cannot pay here. Sign out and order with a shorter address.
+                </Trans>
+              </p>
             )}
-          </FormField>
-          <FormField
-            label={<Trans>Repeat the email address</Trans>}
-            error={issueText(issues.emailConfirmation, 'confirmation')}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                type="email"
-                name="emailConfirmation"
-                autoComplete="email"
-                value={draft.emailConfirmation}
-                onChange={(event) => change({ emailConfirmation: event.target.value })}
-              />
-            )}
-          </FormField>
-        </>
-      )}
+          </>
+        ) : (
+          <>
+            <FormField
+              label={<Trans>Email address</Trans>}
+              hint={<Trans>The QR code of your order will be sent to this address.</Trans>}
+              error={issueText(issues.email, 'email')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  value={draft.email}
+                  onChange={(event) => change({ email: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField
+              label={<Trans>Repeat the email address</Trans>}
+              error={issueText(issues.emailConfirmation, 'confirmation')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  type="email"
+                  name="emailConfirmation"
+                  autoComplete="email"
+                  value={draft.emailConfirmation}
+                  onChange={(event) => change({ emailConfirmation: event.target.value })}
+                />
+              )}
+            </FormField>
+          </>
+        )}
+      </Section>
 
-      {!merchOnly &&
-        offer.customFields.map((field) => (
-          <FormField
-            key={field.id}
-            label={field.isRequired ? field.label : t`${field.label} (optional)`}
-            error={issueText(issues[answerField(field.id)], 'other')}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                name={answerField(field.id)}
-                maxLength={200}
-                value={draft.answers[field.id] ?? ''}
-                onChange={(event) =>
-                  change({ answers: { ...draft.answers, [field.id]: event.target.value } })
-                }
-              />
-            )}
-          </FormField>
-        ))}
+      {!merchOnly && offer.customFields.length > 0 && (
+        <Section level={3} title={t`Questions from the convention`} className={card}>
+          {offer.customFields.map((field) => (
+            <FormField
+              key={field.id}
+              label={field.isRequired ? field.label : t`${field.label} (optional)`}
+              error={issueText(issues[answerField(field.id)], 'other')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  name={answerField(field.id)}
+                  maxLength={200}
+                  value={draft.answers[field.id] ?? ''}
+                  onChange={(event) =>
+                    change({ answers: { ...draft.answers, [field.id]: event.target.value } })
+                  }
+                />
+              )}
+            </FormField>
+          ))}
+        </Section>
+      )}
     </div>
   )
 }

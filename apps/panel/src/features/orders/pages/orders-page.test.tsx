@@ -155,6 +155,26 @@ describe('the orders page', () => {
     expect(lastQuery()).toEqual({ offset: 0, limit: 50 })
   })
 
+  // A number is a code in the interface's own face, its digits in columns: the monospace face
+  // strikes its zero through, which the team turned down. Of the statuses, only the one that
+  // waits for an org takes the second color.
+  it("sets a number in the interface's face, and an order to review in the second color", async () => {
+    readOrders.mockResolvedValue({
+      orders: [order('REVIEW2222', { status: 'needs-review' }), order('PAID222222')],
+      total: 2,
+      needsReview: 1,
+    })
+
+    view()
+
+    const number = (await screen.findByRole('link', { name: 'REVIEW2222' })).closest('td')!
+    expect(number.className).toMatch(/(^|\s)tabular-nums(\s|$)/)
+    expect(number.className).not.toMatch(/font-mono/)
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[1]!).getByText('Needs review').className).toMatch(/(^|\s)bg-highlight(\s|$)/)
+    expect(within(rows[2]!).getByText('Paid').className).not.toMatch(/bg-highlight/)
+  })
+
   it('opens the page of an order from anywhere in its row', async () => {
     readOrders.mockResolvedValue({ orders: [order('PAID222222')], total: 1, needsReview: 0 })
     view()

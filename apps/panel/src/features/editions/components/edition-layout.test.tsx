@@ -60,6 +60,8 @@ const edition = (slug: string, name: string): Edition => ({
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 })
 
 const view = (path: string) =>
@@ -153,7 +155,7 @@ describe('EditionLayout', () => {
       ['Add-ons', '/convention-a/editions/2026/add-ons'],
       ['Merchandise', '/convention-a/editions/2026/merchandise'],
       ['Discount codes', '/convention-a/editions/2026/discount-codes'],
-      ['Ticket holders’ data', '/convention-a/editions/2026/ticket-holders'],
+      ['Custom fields', '/convention-a/editions/2026/ticket-holders'],
       ['Documents and consents', '/convention-a/editions/2026/documents'],
       ['Settings', '/convention-a/editions/2026/shop'],
     ])

@@ -11,3 +11,12 @@ export function programDays<T extends { startsAt: string }>(items: T[], timeZone
   }
   return days
 }
+
+/**
+ * The day a programme opens on, of the days it has: the one asked for, else today in the
+ * convention's zone, else its first.
+ */
+export function openDay(days: string[], asked: string | null, today: string) {
+  if (asked !== null && days.includes(asked)) return asked
+  return days.includes(today) ? today : days[0]
+}

@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -9,8 +9,10 @@ import {
   LoadingView,
   NotFoundView,
   Page,
+  PrefetchLink,
   Section,
 } from '../../../shared/ui'
+import { prefetchEdition } from '../api/prefetch'
 import { MyOrders } from '../../shop'
 import { activeEditionOptions, conventionOptions, editionsOptions } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
@@ -66,13 +68,18 @@ export function ConventionPage() {
       ) : (
         <Section
           title={
-            <Link to={`${base}/${active.data.slug}`} className={linkClass}>
+            <PrefetchLink
+              to={`${base}/${active.data.slug}`}
+              prefetch={(client) => prefetchEdition(client, tenantSlug, active.data.slug)}
+              className={linkClass}
+            >
               {active.data.name}
-            </Link>
+            </PrefetchLink>
           }
         >
           <EditionSummary
             edition={active.data}
+            tenantSlug={tenantSlug}
             timeZone={timezone}
             editionPath={`${base}/${active.data.slug}`}
           />
@@ -84,9 +91,13 @@ export function ConventionPage() {
           <ul className="flex flex-col gap-3">
             {others.map((edition) => (
               <li key={edition.id} className="flex flex-col gap-1">
-                <Link to={`${base}/${edition.slug}`} className={linkClass}>
+                <PrefetchLink
+                  to={`${base}/${edition.slug}`}
+                  prefetch={(client) => prefetchEdition(client, tenantSlug, edition.slug)}
+                  className={linkClass}
+                >
                   {edition.name}
-                </Link>
+                </PrefetchLink>
                 <span className="text-muted-foreground text-sm">
                   {time.dates(edition.startsAt, edition.endsAt)}
                 </span>

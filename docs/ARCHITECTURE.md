@@ -119,23 +119,23 @@ and after every restore.
 **Cross-tenant queries** run only in
 [GlobalDbService](../apps/api/src/common/database/global-db.service.ts):
 
-| Query                                   | Bound                                                                                                                                                           |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown address                                                   |
-| `GET /me/memberships`                   | the session's account; expired memberships left out, and the editions of a suspended tenant                                                                     |
-| `GET /me/schedule`                      | the session's own likes; published editions only, of tenants not suspended                                                                                      |
-| `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time                                    |
-| `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                          |
-| the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                        |
-| a payment attempt by its identifier     | the address of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                |
-| the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                    |
-| the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                  |
-| the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                  |
-| a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction  |
-| an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                    |
-| the editions whose reminder may be due  | the API's own job; identifiers, the tenant's time zone and the start a page continues from alone, of published editions of tenants not suspended                |
-| a published profile by its identifier   | the account's own publication: the public name and what the profile's page shows, of a profile published and not taken down, and nothing that names the account |
-| whose avatar a file is                  | the avatar is public from its upload; it answers the account to the API alone, which then serves the file                                                       |
+| Query                                   | Bound                                                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown address                                                                                                                         |
+| `GET /me/memberships`                   | the session's account; expired memberships left out, and the editions of a suspended tenant                                                                                                                                           |
+| `GET /me/schedule`                      | the session's own likes; published editions only, of tenants not suspended                                                                                                                                                            |
+| `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is read in its tenant's transaction, as its shop's offer is |
+| `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                |
+| the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                              |
+| a payment attempt by its identifier     | the address of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                      |
+| the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                          |
+| the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                        |
+| the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                        |
+| a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                        |
+| an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                          |
+| the editions whose reminder may be due  | the API's own job; identifiers, the tenant's time zone and the start a page continues from alone, of published editions of tenants not suspended                                                                                      |
+| a published profile by its identifier   | the account's own publication: the public name and what the profile's page shows, of a profile published and not taken down, and nothing that names the account                                                                       |
+| whose avatar a file is                  | the avatar is public from its upload; it answers the account to the API alone, which then serves the file                                                                                                                             |
 
 A new one is bound by the session's account or its confirmed email address, a secret the caller
 proved (a signature, a link or device token), the API's own job, or publication: an edition's,
@@ -379,15 +379,16 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   once it shows another page
   ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).
 - Screens are built from shadcn/ui components on Base UI, which the CLI of each application adds to
-  its `shared/ui` as it writes them, but for formatting, lint fixes and their own texts moved into
-  Lingui macros; an application's own compositions of them sit beside them. They are styled only
-  through the tokens of `src/styles.css`, which carry shadcn/ui's names and a published tweakcn
-  theme until the designer's, departing from it where its text falls under 4.5:1; their fonts are
-  packages served from the application's own origin
-  ([0090](adr/0090-build-the-frontends-from-shadcn-ui-with-tweakcns-amber-minimal-theme-until-a-design-exists.md));
+  its `shared/ui` as it writes them, but for formatting, lint fixes, their own texts moved into
+  Lingui macros and the classes the design needs where the tokens cannot say it; an application's
+  own compositions of them sit beside them. The look is the team's own design, held in the tokens
+  of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
+  design looks like is the code's to hold and the team's to change. Their fonts are packages
+  served from the application's own origin
+  ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md));
   `src/styles.test.ts` fails on a class Tailwind cannot build, a font family a token names that the
   stylesheet does not load with the Polish letters, and a text token under 4.5:1 against its surface
-  in either theme. No AI-generated graphics
+  in either theme. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own address, in a variant its kind declares, and
@@ -446,7 +447,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   a script or an iframe; no `index.html` or stylesheet loads anything from another origin, and the
   panel and the admin application hold no tracker; `src/app/third-party.test.ts` of each
   application enforces it
-  ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)).
+  ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The one other
+  origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the portal's map,
+  which the portal's Content-Security-Policy alone admits
+  ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)).
 
 ## Localization
 

@@ -14,6 +14,7 @@ import {
   NativeSelect,
   NativeSelectOption,
   PageHeader,
+  Section,
   RowLink,
   Table,
   TableBody,
@@ -59,66 +60,68 @@ export function ProfileReportsPage() {
           )}
         </FormField>
       </div>
-      {reports.isPending ? (
-        <LoadingView />
-      ) : reports.isError ? (
-        <ErrorMessage error={reports.error} />
-      ) : listed.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          {state === 'open' ? (
-            <Trans>No report is open.</Trans>
-          ) : (
-            <Trans>No report is closed.</Trans>
-          )}
-        </p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <Trans>Profile of</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Reason</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Note</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Address of the sender</Trans>
-              </TableHead>
-              <TableHead>
-                <Trans>Sent</Trans>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {listed.map((report) => (
-              <LinkRow key={report.id} to={`/profile-reports/${report.id}`}>
-                <TableCell>
-                  <RowLink to={`/profile-reports/${report.id}`}>
-                    {publicName(i18n, report.account)}
-                  </RowLink>
-                </TableCell>
-                <TableCell>{i18n._(reportReasonNames[report.reason]!)}</TableCell>
-                <TableCell className="max-w-xs truncate">{report.note}</TableCell>
-                <TableCell>{report.email}</TableCell>
-                <TableCell>{shownMoment(report.createdAt)}</TableCell>
-              </LinkRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      {reports.hasNextPage && (
-        <Button
-          variant="outline"
-          className="mt-4"
-          disabled={reports.isFetchingNextPage}
-          onClick={() => void reports.fetchNextPage()}
-        >
-          <Trans>Show older reports</Trans>
-        </Button>
-      )}
+      <Section title={state === 'open' ? t`Open reports` : t`Closed reports`}>
+        {reports.isPending ? (
+          <LoadingView />
+        ) : reports.isError ? (
+          <ErrorMessage error={reports.error} />
+        ) : listed.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            {state === 'open' ? (
+              <Trans>No report is open.</Trans>
+            ) : (
+              <Trans>No report is closed.</Trans>
+            )}
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>
+                  <Trans>Profile of</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Reason</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Note</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Address of the sender</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Sent</Trans>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {listed.map((report) => (
+                <LinkRow key={report.id} to={`/profile-reports/${report.id}`}>
+                  <TableCell>
+                    <RowLink to={`/profile-reports/${report.id}`}>
+                      {publicName(i18n, report.account)}
+                    </RowLink>
+                  </TableCell>
+                  <TableCell>{i18n._(reportReasonNames[report.reason]!)}</TableCell>
+                  <TableCell className="max-w-xs truncate">{report.note}</TableCell>
+                  <TableCell>{report.email}</TableCell>
+                  <TableCell>{shownMoment(report.createdAt)}</TableCell>
+                </LinkRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {reports.hasNextPage && (
+          <Button
+            variant="outline"
+            className="self-start"
+            disabled={reports.isFetchingNextPage}
+            onClick={() => void reports.fetchNextPage()}
+          >
+            <Trans>Show older reports</Trans>
+          </Button>
+        )}
+      </Section>
     </main>
   )
 }

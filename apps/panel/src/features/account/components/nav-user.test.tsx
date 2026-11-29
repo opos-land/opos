@@ -89,6 +89,8 @@ describe('NavUser', () => {
 
     const account = await screen.findByRole('menuitem', { name: 'Account' })
     expect(account.getAttribute('href')).toBe('/account')
+    // A user's icon says what it leads to.
+    expect(account.querySelector('svg')!.getAttribute('class')).toContain('lucide-user')
   })
 
   it('signs out, and shows nothing when that worked', async () => {

@@ -138,6 +138,10 @@ export const test = base.extend<ScenarioOptions & ScenarioFixtures, WorkerFixtur
         requestsOutside(requests, {
           api: new URL(stack.api).origin,
           applications: [stack.panel, stack.portal, stack.admin].map((url) => new URL(url).origin),
+          maps: {
+            tiles: 'https://tiles.openfreemap.org',
+            application: new URL(stack.portal).origin,
+          },
         }),
         'requests outside the origin of their page and the API',
       ).toEqual([])

@@ -43,6 +43,11 @@ export const offerSchema = z.object({
   merchPreorderDeadline: timestamp.nullable(),
   /** Whether an order of merchandise with no ticket can be placed now. */
   merchOnly: z.boolean(),
+  /**
+   * Whether a discount code of the edition could still lower an order now: one not ended, inside
+   * its window and with a use left. It names no code, and says nothing of what one applies to.
+   */
+  discountCodesUsable: z.boolean(),
   faqUrl: z.string().nullable(),
   /** The seller's details, which the shop's footer shows. */
   seller: z

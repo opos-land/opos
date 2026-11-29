@@ -52,8 +52,25 @@ describe('PanelFrame', () => {
     expect(screen.getByRole('link', { name: 'the second page' })).toBeDefined()
     expect(screen.getByText('the account')).toBeDefined()
     expect(screen.getByText('the page')).toBeDefined()
-    // The bar's button and the rail on the sidebar's edge.
-    expect(screen.getAllByRole('button', { name: 'Toggle Sidebar' })).toHaveLength(2)
+    // The bar's button alone toggles it: the sidebar's edge is no rail that would, nor shows a
+    // cursor that says so.
+    expect(screen.getAllByRole('button', { name: 'Toggle Sidebar' })).toHaveLength(1)
+    expect(document.querySelector('[data-slot="sidebar-rail"]')).toBeNull()
+  })
+
+  // Beside the sidebar the page is a flex item: left at its content's width, a wide table would
+  // push the whole page past the window instead of scrolling in its own box.
+  it('lets the page be narrower than what it holds', () => {
+    view()
+
+    expect(screen.getByRole('main').className).toMatch(/(^|\s)min-w-0(\s|$)/)
+  })
+
+  // The last blocks of a long page scroll up to the middle of the window, not stuck at its foot.
+  it('leaves room under the page to scroll its last blocks up', () => {
+    view()
+
+    expect(screen.getByText('the page').parentElement!.className).toMatch(/(^|\s)pb-50(\s|$)/)
   })
 
   it('offers the theme toggle and the language switcher in the bar above the page', () => {

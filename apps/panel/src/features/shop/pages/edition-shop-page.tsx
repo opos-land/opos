@@ -35,8 +35,9 @@ import { CONDITION_LABELS, missingConditions } from '../model/documents'
 
 /**
  * The shop of an edition (`/editions/:editionSlug/shop`): whether it is open, what opening asks
- * for, each condition as met or missing, the message of a shop with nothing on sale and the
- * address of its FAQ. Reading needs tickets>=read
+ * for, each condition as met or missing, the message of a shop with nothing on sale, the
+ * address of its FAQ, the reminder before the edition and, last, where its payment provider is
+ * set. Reading needs tickets>=read
  * in the edition, changing tickets=write. Of the convention's provider account and seller's
  * details it shows a yes or a no, and leads to them only who holds the shop permission.
  */
@@ -91,9 +92,44 @@ export function EditionShopPage() {
             editionId={edition.id}
             canWrite={canWrite}
           />
+          <PaymentProvider shop={shop.data} />
         </>
       )}
     </>
+  )
+}
+
+/**
+ * The payment provider of the shop, which the edition takes from its convention: whether the
+ * convention's account is connected, and that it is set in the convention's shop settings, where
+ * a member who reads the shop is led.
+ */
+function PaymentProvider({ shop }: { shop: EditionShop }) {
+  const { tenant, access } = useCurrentTenant()
+  return (
+    <Section title={<Trans>Payment provider</Trans>}>
+      <p className="text-sm">
+        {shop.conditions['provider-account'] ? (
+          <Trans>The convention’s payment provider account is connected.</Trans>
+        ) : (
+          <Trans>The convention has no payment provider account connected yet.</Trans>
+        )}
+      </p>
+      <p className="text-muted-foreground max-w-2xl text-sm">
+        <Trans>Every edition of the convention shares the same payment provider.</Trans>
+      </p>
+      {atLeast(access.shop, 'read') ? (
+        <p className="text-sm">
+          <Link to={`/${tenant.slug}/settings/shop`} className="text-primary underline">
+            <Trans>Payment provider settings</Trans>
+          </Link>
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-sm">
+          <Trans>An organizer who holds the shop permission sets it.</Trans>
+        </p>
+      )}
+    </Section>
   )
 }
 

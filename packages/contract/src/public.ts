@@ -36,6 +36,8 @@ export const publicEditionSchema = z.object({
   venueName: z.string().nullable(),
   venueAddress: z.string().nullable(),
   venueCity: z.string().nullable(),
+  venueLatitude: z.number().nullable(),
+  venueLongitude: z.number().nullable(),
 })
 
 export type PublicEdition = z.infer<typeof publicEditionSchema>
@@ -45,6 +47,25 @@ export type PublicEdition = z.infer<typeof publicEditionSchema>
  * read across conventions (docs/adr/0043-list-every-published-edition-on-the-portals-home-page.md).
  * A field added here is public at once, for every convention.
  */
+/**
+ * Where the ticket sales of a coming edition stand, as the list says: on sale, from the lowest
+ * price a ticket costs now to the highest; not started, while its shop is closed or a ticket type
+ * is still to come; sold out; or over. It counts what the shop would sell: a hidden ticket type
+ * never, and a sold-out one only to say that it is.
+ */
+export const listedTicketSalesSchema = z.discriminatedUnion('state', [
+  z.object({
+    state: z.literal('on-sale'),
+    fromMinor: z.number().int().nonnegative(),
+    toMinor: z.number().int().nonnegative(),
+  }),
+  z.object({ state: z.literal('not-yet') }),
+  z.object({ state: z.literal('sold-out') }),
+  z.object({ state: z.literal('closed') }),
+])
+
+export type ListedTicketSales = z.infer<typeof listedTicketSalesSchema>
+
 export const listedEditionSchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -52,12 +73,16 @@ export const listedEditionSchema = z.object({
   startsAt: timestamp,
   endsAt: timestamp,
   venueCity: z.string().nullable(),
+  venueLatitude: z.number().nullable(),
+  venueLongitude: z.number().nullable(),
   tenant: z.object({
     slug: z.string(),
     name: z.string(),
     timezone: z.string(),
     logo: logoSchema.nullable(),
   }),
+  /** Of a coming edition; null in the part of past ones. */
+  ticketSales: listedTicketSalesSchema.nullable(),
 })
 
 export type ListedEdition = z.infer<typeof listedEditionSchema>
@@ -171,7 +196,7 @@ export const publicContract = {
       method: 'GET',
       path: '/public/editions',
       summary:
-        'The published editions of every convention, the coming ones from the soonest or the past ones from the last ended, a page at a time; no sign-in',
+        'The published editions of every convention, the coming ones from the soonest or the past ones from the last ended, a page at a time, a coming one with where its ticket sales stand; no sign-in',
     })
     .input(z.object({ query: editionListQuerySchema }))
     .output(editionListSchema),

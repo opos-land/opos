@@ -40,6 +40,7 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnly: true,
+  discountCodesUsable: true,
   faqUrl: null,
   seller: null,
   provider: null,

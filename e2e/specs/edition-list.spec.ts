@@ -7,10 +7,16 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // (docs/specs/0014-edition-list-and-edition-page.md). The list holds the editions of every
 // convention, the seed's and the other scenarios' among them: a scenario looks for its own rows.
 
+// The home page shows one part of the list at a time, under the tabs of its folder.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
+/** The venue in full on an edition's page; its folder names the place in short as well. */
+/** The venue as the edition's page says in short what it is about. */
+const venue = (page: Page) => page.locator('#about address')
+const openPart = (page: Page, tab: 'Coming' | 'Past') =>
+  page.getByRole('navigation', { name: 'Editions' }).getByRole('link', { name: tab }).click()
 
-/** The row of an edition in a part of the list, reading more rows until it is there. */
+/** The card of an edition in a part of the list, reading more of it until the card is there. */
 async function row(part: Locator, name: string) {
   const item = part.getByRole('listitem').filter({ hasText: name })
   const more = part.getByRole('button', { name: 'Show more' })
@@ -52,7 +58,10 @@ test(
     await expect(
       page.getByRole('heading', { name: 'Fantasy conventions, in one place' }),
     ).toBeVisible()
+    await openPart(page, 'Past')
     await expect(await row(past(page), last.name)).toBeVisible()
+    await openPart(page, 'Coming')
+    await expect(coming(page).getByRole('listitem').first()).toBeVisible()
     await expect(coming(page).getByRole('link', { name: last.name })).toHaveCount(0)
     const found = await row(coming(page), next.name)
     await expect(found).toContainText('Poznań')
@@ -60,9 +69,9 @@ test(
     await found.getByRole('link', { name: next.name }).click()
     await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}`))
     await expect(page.getByRole('heading', { name: next.name, level: 1 })).toBeVisible()
-    await expect(page.getByText('Congress Hall')).toBeVisible()
-    await expect(page.getByText('1 Main St')).toBeVisible()
-    await expect(page.getByText('Poznań')).toBeVisible()
+    await expect(venue(page).getByText('Congress Hall')).toBeVisible()
+    await expect(venue(page).getByText('1 Main St')).toBeVisible()
+    await expect(venue(page).getByText('Poznań')).toBeVisible()
     await expect(page.getByRole('link', { name: tenant.name })).toHaveAttribute(
       'href',
       `/conventions/${tenant.slug}`,
@@ -122,20 +131,21 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   const found = await row(coming(page), edition.name)
   await expect(found).toContainText('Gniezno')
   // Beside the name the picture says nothing of its own, so it has no role to find it by.
-  const small = found.locator('img')
-  await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
+  const onCard = found.locator('img')
+  await expect(onCard).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/large$/)
   // The picture came: the API serves it to a visitor, and the page may show it.
   await expect
-    .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+    .poll(() => onCard.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
     .toBeGreaterThan(0)
 
   await found.getByRole('link', { name: edition.name }).click()
-  await expect(page.getByText('Old Brewery Hall')).toBeVisible()
-  await expect(page.getByText('Gniezno')).toBeVisible()
-  const large = page.locator('img')
-  await expect(large).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/large$/)
+  await expect(venue(page).getByText('Old Brewery Hall')).toBeVisible()
+  await expect(venue(page).getByText('Gniezno')).toBeVisible()
+  // The edition's folder shows it small, beside the convention's name.
+  const small = page.locator('[data-slot="folder"] img')
+  await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
   await expect
-    .poll(() => large.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
+    .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
     .toBeGreaterThan(0)
 })
 
@@ -217,6 +227,6 @@ test(
     await others.getByRole('link', { name: 'Last year' }).click()
     await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${lastYear.slug}`))
     await expect(page.getByRole('heading', { name: 'Last year', level: 1 })).toBeVisible()
-    await expect(page.getByText('Gniezno')).toBeVisible()
+    await expect(venue(page).getByText('Gniezno')).toBeVisible()
   },
 )

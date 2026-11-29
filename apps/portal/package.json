@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
-    "@fontsource-variable/open-sans": "catalog:",
     "@fontsource-variable/source-serif-4": "catalog:",
     "@hookform/resolvers": "^5.9.2",
     "@lingui/core": "catalog:",
@@ -31,6 +31,7 @@
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "lucide-react": "catalog:",
+    "maplibre-gl": "^6.19.0",
     "qrcode": "1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

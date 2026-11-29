@@ -13,6 +13,8 @@ const edition = (slug: string, isActive = false): Edition => ({
   venueName: null,
   venueAddress: null,
   venueCity: null,
+  venueLatitude: null,
+  venueLongitude: null,
 })
 
 describe('defaultEdition', () => {

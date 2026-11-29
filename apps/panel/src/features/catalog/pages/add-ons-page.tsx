@@ -29,8 +29,8 @@ import { ListActions } from '../components/list-actions'
 import { useMoney } from '../hooks/use-money'
 
 /**
- * The add-ons of an edition (`/editions/:editionSlug/add-ons`): the optional extras bought with a
- * ticket, as a table in the order the shop shows them. A member who may change them moves and
+ * The add-ons of an edition (`/editions/:editionSlug/add-ons`): what an add-on is, with examples,
+ * then the optional extras bought with a ticket, as a table in the order the shop shows them. A member who may change them moves and
  * hides a row here, opens an add-on's own page from its row, and is linked to the page of a new
  * one. Reading needs tickets>=read in the edition, changing tickets=write.
  */
@@ -64,13 +64,16 @@ export function AddOnsPage() {
           )
         }
       />
-      <Section title={<Trans>Add-ons of the edition</Trans>}>
+      <Section title={<Trans>What add-ons are</Trans>}>
         <p className="max-w-2xl text-sm">
           <Trans>
-            Optional extras a buyer takes with a ticket, such as a workshop or a place in the
-            sleeping room. A ticket type offers the add-ons you choose for it.
+            An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping
+            room, a painting workshop, a dinner with the guests or a parking space. It is never sold
+            without a ticket, and a ticket type offers only the add-ons you choose for it.
           </Trans>
         </p>
+      </Section>
+      <Section title={<Trans>Add-ons of the edition</Trans>}>
         {addOns.isPending ? (
           <LoadingView />
         ) : addOns.isError ? (

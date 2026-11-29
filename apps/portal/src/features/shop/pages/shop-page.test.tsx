@@ -124,6 +124,21 @@ describe('ShopPage', () => {
     )
   })
 
+  it('sets the payment, the documents and the seller apart, each under its heading', async () => {
+    view()
+
+    const about = await screen.findByRole('region', { name: 'Payment, documents and the seller' })
+    const under = (name: string) => within(about).getByRole('heading', { name }).parentElement!
+    expect(within(under('Payment')).getByRole('link', { name: 'Provider terms' })).toBeDefined()
+    expect(within(under('Documents')).getByRole('link', { name: 'Shop terms' })).toBeDefined()
+    expect(
+      within(under('Documents')).getByRole('link', { name: 'Frequently asked questions' }),
+    ).toBeDefined()
+    expect(within(under('Seller')).getByText('Seller Ltd')).toBeDefined()
+    // What the shop sells is not part of it.
+    expect(within(about).queryByRole('heading', { name: 'Standard' })).toBeNull()
+  })
+
   // The footer names the convention's payment provider; it shows no logo.
   it('names the payment provider', async () => {
     const shown = offer()

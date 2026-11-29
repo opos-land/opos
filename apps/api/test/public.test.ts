@@ -117,14 +117,27 @@ describe('editions', () => {
       venueName: null,
       venueAddress: null,
       venueCity: null,
+      venueLatitude: null,
+      venueLongitude: null,
     })
   })
 
   it('shows the venue of an edition, on its own and among the others', async () => {
     const t = await fresh()
     const { id, slug } = await published(t.id)
-    await setVenue(id, { name: 'Congress Hall', address: '1 Main St', city: 'Poznań' })
-    const venue = { venueName: 'Congress Hall', venueAddress: '1 Main St', venueCity: 'Poznań' }
+    await setVenue(id, {
+      name: 'Congress Hall',
+      address: '1 Main St',
+      city: 'Poznań',
+      point: { latitude: 52.4064, longitude: 16.9252 },
+    })
+    const venue = {
+      venueName: 'Congress Hall',
+      venueAddress: '1 Main St',
+      venueCity: 'Poznań',
+      venueLatitude: 52.4064,
+      venueLongitude: 16.9252,
+    }
 
     expect((await get(`/${t.slug}/editions/${slug}`).expect(200)).body).toMatchObject(venue)
     expect((await get(`/${t.slug}/editions`).expect(200)).body).toEqual([

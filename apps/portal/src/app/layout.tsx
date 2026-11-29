@@ -1,44 +1,56 @@
 import { Trans } from '@lingui/react/macro'
+import { cn } from 'cn'
 import { Link, Outlet, useLocation } from 'react-router'
 import { AccountLocale } from '../features/account'
 import { MFA_PATH, MfaGate, mfaPath, mfaReturnFor } from '../features/auth'
 import { ConsentBanner, ConsentSettingsLink } from '../features/consent'
 import { LanguageSwitcher } from '../features/language'
 import { AccountTheme, ThemeToggle } from '../features/theme'
-import { PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
+import { ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
 import { useSession } from '../shared/lib/session'
-import { linkClass } from '../shared/ui'
+import { buttonVariants } from '../shared/ui'
+
+/** A link of the header: the weight of a name of a place to go, underlined as every link. */
+const navLink = 'text-primary font-semibold underline decoration-1 underline-offset-4'
+const footerLink = 'underline decoration-1 underline-offset-4'
 
 const holdsToken = (search: string) => new URLSearchParams(search).has('token_hash')
 
 /**
- * The frame of every portal screen, laid out for a 360 px phone first: the platform's
- * name, the way to the account or to sign-in, the language switcher, the theme toggle, the content in one column, the
- * privacy policy and settings in the footer, and the consent banner while it asks.
+ * The frame of every portal screen, laid out for a 360 px phone first: the platform's name, the
+ * way to the account or to sign-in and the theme toggle; the page; in the footer the way to what
+ * OPOS gives a convention, the privacy settings, the terms, the privacy policy and a visitor's
+ * choice of a language; and the consent banner while it asks. The header and the footer hold what
+ * they show in the screen's column; the header stays at the top of the window as the page scrolls.
  */
 export function Layout() {
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   const location = useLocation()
+  // No account is signed in, and that is known: a session waiting for its code is none yet.
+  const visitor = status !== 'loading' && !account
 
   return (
     <div className="flex min-h-screen flex-col">
       {account && <AccountLocale />}
       {account && <AccountTheme />}
       <MfaGate />
-      <header className="border-b">
-        <nav className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3">
-          <Link to="/" className="text-lg font-semibold tracking-wide">
+      <header className="bg-background sticky top-0 z-30 border-b">
+        <nav className="page-column flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 lg:py-3.5">
+          <Link
+            to="/"
+            className="text-lg font-bold tracking-wide lg:text-[1.375rem] lg:font-extrabold"
+          >
             <Trans>OPOS</Trans>
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4 lg:gap-5">
             {status !== 'loading' &&
               (account ? (
                 <>
-                  <Link to="/schedule" className={linkClass}>
+                  <Link to="/schedule" className={navLink}>
                     <Trans>My schedule</Trans>
                   </Link>
-                  <Link to="/account" className={linkClass}>
+                  <Link to="/account" className={navLink}>
                     <Trans>Account</Trans>
                   </Link>
                 </>
@@ -47,38 +59,52 @@ export function Layout() {
                 // On a link's page the token is unspent and its own button leads there.
                 location.pathname !== MFA_PATH &&
                 !(location.pathname === '/auth/confirm' && holdsToken(location.search)) && (
-                  <Link to={mfaPath(mfaReturnFor(location))} className={linkClass}>
+                  <Link to={mfaPath(mfaReturnFor(location))} className={navLink}>
                     <Trans>Finish signing in</Trans>
                   </Link>
                 )
               ) : (
-                <Link to="/login" className={linkClass}>
-                  <Trans>Sign in</Trans>
-                </Link>
+                <>
+                  <Link to="/login" className={navLink}>
+                    <Trans>Sign in</Trans>
+                  </Link>
+                  {/* A phone's header has no room for it: there the page's own plate offers it. */}
+                  <Link
+                    to="/register"
+                    className={cn(
+                      buttonVariants({ size: 'sm' }),
+                      'hidden h-10 px-4 lg:inline-flex',
+                    )}
+                  >
+                    <Trans>Create an account</Trans>
+                  </Link>
+                </>
               ))}
-            <div className="flex items-center gap-2">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
           </div>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4">
+      <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
-      <footer className="text-muted-foreground border-t">
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm">
+      <footer className="text-muted-foreground lg:bg-card border-t text-sm">
+        <div className="page-column flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-5 pb-4 lg:py-6">
           <p>
             <Trans>OPOS is free for conventions.</Trans>
           </p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:gap-x-5">
+            <Link to={ORGANIZERS_PATH} className={footerLink}>
+              <Trans>Running a convention?</Trans>
+            </Link>
             <ConsentSettingsLink />
-            <Link to={TERMS_PATH} className={linkClass}>
+            <Link to={TERMS_PATH} className={footerLink}>
               <Trans>Terms</Trans>
             </Link>
-            <Link to={PRIVACY_PATH} className={linkClass}>
+            <Link to={PRIVACY_PATH} className={footerLink}>
               <Trans>Privacy policy</Trans>
             </Link>
+            {/* An account chooses its language on the account page, a visitor here. */}
+            {visitor && <LanguageSwitcher />}
           </div>
         </div>
       </footer>

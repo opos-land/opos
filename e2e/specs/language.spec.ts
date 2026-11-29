@@ -8,11 +8,11 @@ import { openPanelAccountPage, panelUrl, portalUrl, signInToPanel } from '../fix
 test.describe('with no language chosen in the browser', () => {
   test.use({ visitorLocale: null })
 
-  test('a visitor sees Polish until choosing another language in the header', async ({ page }) => {
+  test('a visitor sees Polish until choosing another language in the footer', async ({ page }) => {
     await page.goto(portalUrl('/'))
     await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
     const switcher = page
-      .getByRole('banner')
+      .getByRole('contentinfo')
       .getByRole('combobox', { name: pl('portal', 'Language') })
     await expect(switcher).toHaveValue('pl')
 
@@ -22,9 +22,9 @@ test.describe('with no language chosen in the browser', () => {
 
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByRole('banner').getByRole('combobox', { name: 'Language' })).toHaveValue(
-      'en',
-    )
+    await expect(
+      page.getByRole('contentinfo').getByRole('combobox', { name: 'Language' }),
+    ).toHaveValue('en')
 
     // Each application keeps its own choice: the panel is still in Polish.
     await page.goto(panelUrl('/login'))

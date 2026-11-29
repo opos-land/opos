@@ -10,10 +10,10 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   ErrorMessage,
-  linkClass,
   LoadingView,
   Notice,
   Page,
+  plateLinkClass,
   Section,
 } from '../../../shared/ui'
 import { openOrderLink, renewOrderLink } from '../api/shop'
@@ -75,7 +75,7 @@ function Opened({ order }: { order: LinkedOrder }) {
     <Page
       title={<Trans>Order {number}</Trans>}
       lead={
-        <Link to={`/conventions/${convention.slug}/${edition.slug}`} className={linkClass}>
+        <Link to={`/conventions/${convention.slug}/${edition.slug}`} className={plateLinkClass}>
           {edition.name}
         </Link>
       }

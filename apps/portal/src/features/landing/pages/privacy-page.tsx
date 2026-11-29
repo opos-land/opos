@@ -6,7 +6,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type ReactNode } from 'react'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { Page } from '../../../shared/ui'
+import { linkClass, Page } from '../../../shared/ui'
 
 function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -193,6 +193,29 @@ export function PrivacyPage() {
             OPOS uses no tracking or advertising cookies. Your sign-in session is kept in cookies
             that your browser sends to OPOS alone, which no script of the page can read. Signing out
             removes them.
+          </Trans>
+        </p>
+      </Part>
+
+      <Part title={<Trans>The maps of the portal</Trans>}>
+        <p>
+          <Trans>
+            The maps of the portal, on the home page and on an edition’s page, are drawn from the
+            tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads,
+            your browser asks OpenFreeMap for them, which hands it your IP address and what your
+            browser says of itself, as any website you open does. OpenFreeMap sets no cookie and
+            keeps no IP address in its access logs; its error logs keep one for 7 days, and for at
+            most 30 during a security incident. We use it on our legitimate interest in showing you
+            where the conventions take place. How OpenFreeMap handles the data is in{' '}
+            <a
+              href="https://openfreemap.org/privacy/"
+              className={linkClass}
+              target="_blank"
+              rel="noreferrer"
+            >
+              its privacy policy
+            </a>
+            .
           </Trans>
         </p>
       </Part>

@@ -267,7 +267,9 @@ storage of such a tool. It becomes an entry of `TRACKERS` in
 script loaded in `load` through `loadScript`, its purpose in a Lingui macro with its `pl`
 translation, its cookies named; the banner, the privacy settings and the withdrawal then cover it
 with no change, and the banner shows only while the list holds an entry. Never a tag manager, which
-loads tools out of the list's sight. The first tracker is a product decision: ask before adding it,
+loads tools out of the list's sight. The one exception is the tiles of the portal's map, with
+their style, glyphs and sprites, from `tiles.openfreemap.org`
+([0110](docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
 and change `docs/PRODUCT.md` 10 and the privacy page with it, in a decision record. **The panel and
 the admin application hold no tracker.** `src/app/third-party.test.ts` of each application refuses a
 script or an iframe created outside the consent feature and anything loaded from another origin by
@@ -283,18 +285,27 @@ imports or sets a secret
 [infra](infra/README.md); after a change there, `mise run infra:check`, and `mise run
 infra:images` when it touches the images.
 
-**No AI-generated graphics.** Never generate images, illustrations, logos or icons, and never add
-them to the repository. Where no design exists yet, use shadcn/ui's components with the
-placeholder theme of `src/styles.css` and real copy
-([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image)); it is not a finished look. A test
-fixture a tool draws from code, such as a small image with a place written into it, is no graphic
-and may be added; an image a generative model made never is.
+**No AI-generated public image.** Never generate a logo, a promotional graphic, an illustration
+or other brand imagery for the product: they come from the designer or a licensed source, and
+icons from a licensed icon set ([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-public-image),
+[0106](docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
+The design work is free of the rule: a mock-up a generative model made to explore or compare a
+look is working material. Working material is never shipped: an image a generative model made
+enters neither the product nor the repository. A test fixture a tool draws from code, such as a
+small image with a place written into it, is no graphic and may be added.
+
+**The team designs the interface itself.** Every screen is built to the team's design, with real
+copy: none is left as a placeholder for the designer, who joins at the end
+([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
+through them and brings no palette, font or radius of its own. The team is still settling that
+design and changes it there and in the components, with no decision record.
 
 **Screens are built from shadcn/ui** in each application's `src/shared/ui`
 ([frontends](docs/ARCHITECTURE.md#frontends)). A component comes from the CLI the application pins,
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
-`npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes and its own texts
-moved into Lingui macros; the look changes through the tokens of `src/styles.css`. The `shadcn`
+`npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
+moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
+changes through the tokens of `src/styles.css` first. The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
 [.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { chmodSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -197,6 +197,7 @@ async function call(
   const asked = []
   const removed = []
   const slept = []
+  const modes = {}
   await deploy({
     args,
     root: ROOT,
@@ -204,8 +205,9 @@ async function call(
     fs: {
       exists: (path) => path in files,
       read: (path) => files[path],
-      write: (path, text) => {
+      write: (path, text, options) => {
         files[path] = text
+        if (options?.mode !== undefined) modes[path] = options.mode
       },
       remove: (path) => {
         removed.push(path)
@@ -238,6 +240,7 @@ async function call(
     asked,
     removed,
     slept,
+    modes,
     files,
     tools,
   }
@@ -368,7 +371,9 @@ describe('the operator key', () => {
     const { tools } = await call(['output', 'dev'])
     const terragrunt = tools.calls.find(({ file }) => file === 'terragrunt')
     assert.equal(terragrunt.env.SCW_PROFILE, 'opos-land-dev')
-    assert.equal(terragrunt.env.SCW_CONFIG_PATH, '/home/op/.config/scw/opos-deploy.yaml')
+    assert.equal(terragrunt.env.SCW_CONFIG_PATH, '/home/op/.config/scw/opos-deploy-dev.yaml')
+    // scw's own settings, such as whether its sign-in installs autocomplete, apart as well
+    assert.equal(terragrunt.env.SCW_CLI_CONFIG_PATH, '/home/op/.config/scw/opos-deploy-cli.yaml')
     assert.equal(terragrunt.env.AWS_ACCESS_KEY_ID, 'SCWOPERATOR')
     assert.equal(terragrunt.env.AWS_SECRET_ACCESS_KEY, 'operator-secret')
     assert.equal(terragrunt.env.PATH, '/bin')
@@ -384,7 +389,8 @@ describe('the operator key', () => {
       run: tools.run,
       log: () => {},
     })
-    assert.equal(tools.calls.at(-1).env.SCW_CONFIG_PATH, '/xdg/scw/opos-deploy.yaml')
+    assert.equal(tools.calls.at(-1).env.SCW_CONFIG_PATH, '/xdg/scw/opos-deploy-dev.yaml')
+    assert.equal(tools.calls.at(-1).env.SCW_CLI_CONFIG_PATH, '/xdg/scw/opos-deploy-cli.yaml')
   })
 
   it("keeps the profile under the user's home without HOME", async () => {
@@ -398,7 +404,7 @@ describe('the operator key', () => {
     })
     assert.equal(
       tools.calls.at(-1).env.SCW_CONFIG_PATH,
-      join(homedir(), '.config/scw/opos-deploy.yaml'),
+      join(homedir(), '.config/scw/opos-deploy-dev.yaml'),
     )
   })
 
@@ -420,13 +426,42 @@ describe('login', () => {
       '-p opos-land-dev config unset default-region',
     ])
     assert.deepEqual(lines(tools.calls, 'gh'), ['auth status', 'auth login'])
-    assert.equal(tools.calls[1].capture, false)
+    const login = tools.calls.find(({ args }) => args.includes('login'))
+    assert.equal(login.capture, false)
+  })
+
+  it("asks nothing after the browser: no telemetry, no autocomplete, the profile's old key replaced", async () => {
+    const tools = fakeTools({ expiresAt: '2026-11-20T12:30:00Z' })
+    const { files, modes } = await call(['login', 'dev'], { tools })
+    // The profile made anew, its expiring key gone, with the answer to the telemetry question
+    // that scw then never asks; readable by the person alone, as scw wants it
+    const config = '/home/op/.config/scw/opos-deploy-dev.yaml'
+    assert.equal(files[config], 'profiles:\n  opos-land-dev:\n    send_telemetry: false\n')
+    assert.equal(modes[config], 0o600)
+    const login = tools.calls.findIndex(({ args }) => args.includes('login'))
+    assert.equal(tools.calls[login].env.SCW_CONFIG_PATH, config)
+    // A settings file of the deploy commands' own, so that the sign-in installs no autocomplete
+    // and the person's own settings stay as they are
+    assert.equal(
+      files['/home/op/.config/scw/opos-deploy-cli.yaml'],
+      'install_autocomplete: false\n',
+    )
+    assert.equal(
+      tools.calls[login].env.SCW_CLI_CONFIG_PATH,
+      '/home/op/.config/scw/opos-deploy-cli.yaml',
+    )
+    // An input that ends at once: scw takes the default of the one question left, to replace the
+    // profile's expiring key, without waiting for the terminal
+    assert.equal(tools.calls[login].input, '')
+    assert.equal(tools.calls[login].capture, false)
   })
 
   it('keeps a key with more than an hour left, and a GitHub sign-in', async () => {
     const tools = fakeTools({ expiresAt: '2026-11-20T18:00:00Z' })
-    const { out } = await call(['login', 'dev'], { tools })
-    assert.ok(!lines(tools.calls, 'scw').some((line) => line.includes(' login ')))
+    const { out, files } = await call(['login', 'dev'], { tools })
+    assert.ok(!lines(tools.calls, 'scw').some((line) => / login |send-telemetry/.test(line)))
+    assert.ok(!('/home/op/.config/scw/opos-deploy-cli.yaml' in files))
+    assert.ok(!('/home/op/.config/scw/opos-deploy-dev.yaml' in files))
     assert.match(out, /signed in as profile opos-land-dev until 2026-11-20T18:00:00Z/)
     assert.deepEqual(lines(tools.calls, 'gh'), ['auth status'])
   })
@@ -1382,6 +1417,17 @@ describe('nodeFs', () => {
       nodeFs.remove(path)
       assert.equal(nodeFs.exists(path), false)
       nodeFs.remove(path)
+      // A directory that does not exist yet is made
+      const nested = join(dir, 'scw', 'cli.yaml')
+      nodeFs.write(nested, 'install_autocomplete: false\n')
+      assert.equal(nodeFs.read(nested), 'install_autocomplete: false\n')
+      // A mode given holds for a file made and one already there
+      const secret = join(dir, 'scw', 'profile.yaml')
+      nodeFs.write(secret, 'a', { mode: 0o600 })
+      assert.equal(statSync(secret).mode & 0o777, 0o600)
+      chmodSync(secret, 0o644)
+      nodeFs.write(secret, 'b', { mode: 0o600 })
+      assert.equal(statSync(secret).mode & 0o777, 0o600)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

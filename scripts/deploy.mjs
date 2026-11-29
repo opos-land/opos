@@ -6,16 +6,17 @@
 //
 // An administrator of the Scaleway organisation runs bootstrap and grant with their own profile of
 // scw. Every other command runs under the operator's own key: the profile of scw named after the
-// environment's project, which `login` signs in, kept in a config file of the deploy commands' own
-// so that the top-level settings of the person's own config.yaml never merge into it. OpenTofu's s3
-// backend speaks AWS's names, so the same key reaches it as AWS_* variables, for the run alone.
+// environment's project, which `login` signs in, kept in a config file of the deploy commands' own,
+// one per environment, so that the top-level settings of the person's own config.yaml never merge
+// into it; scw's own settings, such as autocomplete, come from a file of theirs as well. OpenTofu's
+// s3 backend speaks AWS's names, so the same key reaches it as AWS_* variables, for the run alone.
 //
 // state-passphrase is no command of a person's: it is OpenTofu's external key provider for the
 // state (infra/root.hcl), run by OpenTofu under the operator's key.
 
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -204,7 +205,12 @@ export const changes = (plan) =>
 export const nodeFs = {
   exists: (path) => existsSync(path),
   read: (path) => readFileSync(path, 'utf8'),
-  write: (path, text) => writeFileSync(path, text),
+  // A mode given holds for a file already there too, which writeFileSync leaves as it was
+  write: (path, text, { mode } = {}) => {
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, text, { mode })
+    if (mode !== undefined) chmodSync(path, mode)
+  },
   remove: (path) => rmSync(path, { recursive: true, force: true }),
 }
 
@@ -395,16 +401,20 @@ export async function deploy({
     if (status !== 0) throw failure(`${file} ${words.join(' ')} failed`, status)
   }
 
-  /** The variables of a run under the operator's own key; signed out, the profile alone. */
+  /** The directory of scw's files: the person's own, and the deploy commands' beside them. */
+  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
+
+  /**
+   * The variables of a run under the operator's own key; signed out, the profile alone. scw's own
+   * settings come from a file of the deploy commands' too, so that none of the person's, such as
+   * installing autocomplete at every sign-in, applies.
+   */
   function operator(settings, { signedOut = false } = {}) {
     const vars = {
       ...env,
       SCW_PROFILE: settings.project,
-      SCW_CONFIG_PATH: join(
-        env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'),
-        'scw',
-        'opos-deploy.yaml',
-      ),
+      SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${settings.name}.yaml`),
+      SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
     }
     if (signedOut) return vars
     const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
@@ -473,11 +483,18 @@ export async function deploy({
       if (expires) {
         log(`Scaleway: signed in as profile ${settings.project} until ${expires}`)
       } else {
-        interactive(
-          'scw',
-          [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h'],
-          vars,
-        )
+        // After the browser, scw asks what it finds no answer to: whether to send telemetry, read
+        // from the profile; whether to install autocomplete, from its own settings; and whether
+        // to replace the profile. The profile is made anew with the first answer, the expiring
+        // key in it no loss, and the settings hold the second; an input that ends at once takes
+        // the default of the last, yes. Each environment has a file of its own, so that no other
+        // profile goes with it.
+        const profileYaml = `profiles:\n  ${settings.project}:\n    send_telemetry: false\n`
+        fs.write(vars.SCW_CONFIG_PATH, profileYaml, { mode: 0o600 })
+        fs.write(vars.SCW_CLI_CONFIG_PATH, 'install_autocomplete: false\n')
+        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h']
+        const { status } = run('scw', login, { env: vars, input: '', capture: false })
+        if (status !== 0) throw failure(`scw ${login.join(' ')} failed`, status)
       }
       // The profile holds the key alone: the project and region come from env.yaml on every run
       for (const key of ['default-project-id', 'default-region']) {

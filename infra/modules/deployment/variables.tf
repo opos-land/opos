@@ -79,6 +79,16 @@ variable "supabase_ref" {
   }
 }
 
+variable "supabase_pooler_host" {
+  description = "The host of Supavisor's session mode for the deployment's Supabase project, as its dashboard's Connect names it"
+  type        = string
+
+  validation {
+    condition     = can(regex("^aws-[0-9]+-[a-z]+-[a-z]+-[0-9]+\\.pooler\\.supabase\\.com$", var.supabase_pooler_host))
+    error_message = "Supavisor's host is aws-N-<region>.pooler.supabase.com."
+  }
+}
+
 variable "smtp_host" {
   description = "The relay the API sends mail through"
   type        = string

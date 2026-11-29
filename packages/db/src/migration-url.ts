@@ -13,16 +13,16 @@ function requireReachable(name: string, hosts: string[], env: NodeJS.ProcessEnv)
   )
 }
 
-/** Supabase's poolers: Supavisor's hosts, and the transaction port of a project's own host. */
-const POOLER_HOST = /\.pooler\.supabase\.com$/i
-const POOLER_PORT = '6543'
+/** A host of Supavisor, Supabase's shared pooler, and the port of its session mode. */
+const SUPAVISOR_HOST = /^aws-\d+-[a-z]+-[a-z]+-\d+\.pooler\.supabase\.com$/i
+const SESSION_PORT = '5432'
 
 /**
- * On a deployed environment, a database URL reaches the project over its direct connection, with
- * TLS verified against the project's CA, which the images hand Node through NODE_EXTRA_CA_CERTS
- * (docs/adr/0039-verify-postgres-tls-against-the-supabase-ca-trusted-by-node.md). Elsewhere, and
- * on the loopback interface, the URL passes untouched. A refusal names the variable, never a part
- * of the URL.
+ * On a deployed environment, a database URL reaches the project through Supavisor's session mode,
+ * with TLS verified against Supabase's CA, which the images hand Node through NODE_EXTRA_CA_CERTS
+ * (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md). Elsewhere,
+ * and on the loopback interface, the URL passes untouched. A refusal names the variable, never a
+ * part of the URL.
  */
 export function verifiedTls(
   name: string,
@@ -46,8 +46,15 @@ export function verifiedTls(
   // Every host and port of a host list, as postgres.js reads them; a client opens nothing until
   // its first query
   const { host, port } = postgres(url).options
-  if (host.some((name) => POOLER_HOST.test(name)) || port.some((p) => String(p) === POOLER_PORT)) {
-    throw new Error(`${name} names a connection pooler; OPOS_ENV ${environment} connects directly`)
+  // The direct connection is IPv6 alone on a Free project, and the transaction mode forbids the
+  // prepared statements postgres.js makes
+  if (
+    !host.every((name) => SUPAVISOR_HOST.test(name)) ||
+    !port.every((p) => String(p) === SESSION_PORT)
+  ) {
+    throw new Error(
+      `${name} must name Supavisor's session mode, port 5432 of an aws-N-<region>.pooler.supabase.com host, on OPOS_ENV ${environment}`,
+    )
   }
   if (!env.NODE_EXTRA_CA_CERTS) {
     throw new Error(

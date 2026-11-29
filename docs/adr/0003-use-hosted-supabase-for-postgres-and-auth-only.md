@@ -1,6 +1,6 @@
 # 0003. Use hosted Supabase for Postgres and sign-in only
 
-- Status: Accepted
+- Status: Superseded by [0113](0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)
 - Date: 2026-10-27
 - Rationale: reconstructed, to confirm
 

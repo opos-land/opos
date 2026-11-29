@@ -9,7 +9,8 @@ for Dev; another environment follows them with its own names. They are step 6 of
 
 ## The project
 
-1. Make Dev's project, Free, in the EU, and enter the database password it is made with:
+1. Make Dev's project, Free, in the EU, in an organisation of its own whose owner has a Free
+   project left ([0113](../docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)), and enter the database password it is made with:
 
    ```sh
    mise run deploy:secret:set dev supabase-db-password

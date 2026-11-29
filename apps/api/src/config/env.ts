@@ -37,6 +37,10 @@ const envSchema = z
     // The connection of opos_admin, which the admin routes alone use. Unset, with ADMIN_URL, where
     // this process serves no admin application: it then holds no admin route and no such role.
     DATABASE_ADMIN_URL: optionalUrl,
+    // The most connections each pool of this process opens. Every process of a deployment shares
+    // Supavisor's pool of each role, a rollout's extra one included, so production sets fewer than
+    // the default; the file sweep holds one of the global pool for its run, so never below two.
+    DATABASE_POOL_MAX: z.coerce.number().int().min(2).default(10),
     // The project's CA certificate, which the image adds to Node's trust; required on Dev and
     // production, where every connection verifies the server against it.
     NODE_EXTRA_CA_CERTS: z.string().optional(),

@@ -7,7 +7,7 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 | Path                                      | Holds                                                                                                                                                                                                    |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SUPABASE.md`                             | setting up a Supabase project by hand, and its access token                                                                                                                                              |
-| `COOLIFY.md`                              | setting up a project on the Coolify server, its tokens and Docker's IPv6                                                                                                                                 |
+| `COOLIFY.md`                              | setting up a project on the Coolify server and its tokens                                                                                                                                                |
 | `root.hcl`                                | what every unit shares: the state, its encryption, the Scaleway provider                                                                                                                                 |
 | `coolify.hcl`                             | the Coolify provider, for the units that change Coolify                                                                                                                                                  |
 | `supabase.hcl`                            | the Supabase provider, for the units that change what is inside a Supabase project                                                                                                                       |
@@ -240,10 +240,9 @@ Coolify, built on the server from the head of `develop`
 | the source of an edition's page on the portal   | a title that names the edition, and `og:title` in its head       |
 | the `release` job of a push to `develop`        | "Coolify queued deployment", then the commit finished in Coolify |
 
-The API reaches the project over its direct connection, which on a Free project is IPv6 alone
-([0039](../docs/adr/0039-verify-postgres-tls-against-the-supabase-ca-trusted-by-node.md)). If the
-tools container cannot connect, the deployment's network was made without IPv6:
-[COOLIFY.md](COOLIFY.md#ipv6).
+The API and the tools reach the project through Supavisor's session mode, over IPv4
+([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If the tools container answers `tenant/user ... not found`,
+`supabase.pooler_host` of `env.yaml` names another region's host than the project's.
 
 ## Secrets
 

@@ -5,7 +5,8 @@ import { migrationUrl, reachableUrl, verifiedTls } from '../src/migration-url'
 // Every db:* script connects through this variable, with no default: a missing one and a remote
 // host without the OPOS_ENV of its environment both stop the script.
 
-const remote = 'postgres://postgres:s3cret@db.example.supabase.co:5432/postgres'
+const remote =
+  'postgres://postgres.abcdefghijklmnopqrst:s3cret@aws-0-eu-central-1.pooler.supabase.com:5432/postgres'
 
 describe('migrationUrl', () => {
   it.each([{}, { DATABASE_MIGRATION_URL: '' }, { DATABASE_MIGRATION_URL: '  ' }])(
@@ -42,7 +43,7 @@ describe('migrationUrl', () => {
       message = (error as Error).message
     }
 
-    expect(message).toContain('db.example.supabase.co')
+    expect(message).toContain('aws-0-eu-central-1.pooler.supabase.com')
     expect(message).not.toContain('s3cret')
   })
 
@@ -163,7 +164,8 @@ describe('migrationUrl', () => {
   })
 
   it('takes a host list on OPOS_ENV dev, where a remote host is allowed', () => {
-    const url = 'postgres://u:p@db.remote.example,x:5432/postgres?sslmode=verify-full'
+    const url =
+      'postgres://u:p@aws-0-eu-north-1.pooler.supabase.com,aws-1-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full'
     const env = { DATABASE_MIGRATION_URL: url, OPOS_ENV: 'dev', NODE_EXTRA_CA_CERTS: '/ca.crt' }
 
     expect(migrationUrl(env)).toBe(url)
@@ -217,12 +219,13 @@ describe('reachableUrl', () => {
   })
 })
 
-// A deployed environment reaches its project over the direct connection, with TLS verified against
-// the project's CA, which the images add to Node's trust through NODE_EXTRA_CA_CERTS
-// (docs/adr/0013-connect-to-postgres-directly-with-verified-tls.md).
+// A deployed environment reaches its project through Supavisor's session mode, over IPv4, with TLS
+// verified against Supabase's CA, which the images add to Node's trust through NODE_EXTRA_CA_CERTS
+// (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md).
 describe('verifiedTls', () => {
-  const direct = 'postgres://opos_app:s3cret@db.abcdefghijklmnopqrst.supabase.co:5432/postgres'
-  const verified = `${direct}?sslmode=verify-full`
+  const session =
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-north-1.pooler.supabase.com:5432/postgres'
+  const verified = `${session}?sslmode=verify-full`
   const ca = { NODE_EXTRA_CA_CERTS: '/etc/ssl/supabase/ca.crt' }
 
   const refusal = (url: string, env: NodeJS.ProcessEnv) => {
@@ -234,8 +237,14 @@ describe('verifiedTls', () => {
     return ''
   }
 
-  it.each(['dev', 'production'])('accepts the direct connection verified on %s', (OPOS_ENV) => {
+  it.each(['dev', 'production'])('accepts the session mode verified on %s', (OPOS_ENV) => {
     expect(verifiedTls('DATABASE_URL', verified, { OPOS_ENV, ...ca })).toBe(verified)
+  })
+
+  it('accepts the session mode with its default port', () => {
+    const url = verified.replace(':5432/', '/')
+
+    expect(verifiedTls('DATABASE_URL', url, { OPOS_ENV: 'production', ...ca })).toBe(url)
   })
 
   it.each([
@@ -248,7 +257,7 @@ describe('verifiedTls', () => {
 
   it('verifies a host list that reaches beyond the machine', () => {
     const list =
-      'postgres://opos_app:s3cret@localhost,db.abcdefghijklmnopqrst.supabase.co:5432/postgres'
+      'postgres://opos_app.abcdefghijklmnopqrst:s3cret@localhost,aws-0-eu-north-1.pooler.supabase.com:5432/postgres'
 
     expect(refusal(list, { OPOS_ENV: 'dev', ...ca })).toBe(
       'DATABASE_URL must ask for sslmode=verify-full on OPOS_ENV dev',
@@ -262,11 +271,11 @@ describe('verifiedTls', () => {
   })
 
   it.each([
-    direct,
-    `${direct}?sslmode=require`,
-    `${direct}?sslmode=prefer`,
-    `${direct}?sslmode=disable`,
-    `${direct}?ssl=verify-full`,
+    session,
+    `${session}?sslmode=require`,
+    `${session}?sslmode=prefer`,
+    `${session}?sslmode=disable`,
+    `${session}?ssl=verify-full`,
   ])('refuses %s, which does not verify the certificate, naming the variable alone', (url) => {
     const message = refusal(url, { OPOS_ENV: 'dev', ...ca })
 
@@ -275,21 +284,29 @@ describe('verifiedTls', () => {
   })
 
   it.each([
-    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+    // the direct connection, IPv6 alone on a Free project
+    'postgres://opos_app:s3cret@db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full',
+    // the transaction mode, which forbids the prepared statements postgres.js makes
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-north-1.pooler.supabase.com:6543/postgres?sslmode=verify-full',
     'postgres://opos_app:s3cret@db.abcdefghijklmnopqrst.supabase.co:6543/postgres?sslmode=verify-full',
-    'postgres://opos_app:s3cret@aws-0-eu-central-1.pooler.supabase.com,db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full',
-  ])('refuses the pooler %s, in a host list too', (url) => {
+    // a host list with one host off Supavisor
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-north-1.pooler.supabase.com,db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full',
+    // a host that only ends like Supavisor's
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@evil.example/aws-0-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-north-1.pooler.supabase.com.evil.example:5432/postgres?sslmode=verify-full',
+    'postgres://opos_app.abcdefghijklmnopqrst:s3cret@evilpooler.supabase.com:5432/postgres?sslmode=verify-full',
+  ])('refuses %s, which is not the session mode, in a host list too', (url) => {
     const message = refusal(url, { OPOS_ENV: 'production', ...ca })
 
     expect(message).toBe(
-      'DATABASE_URL names a connection pooler; OPOS_ENV production connects directly',
+      "DATABASE_URL must name Supavisor's session mode, port 5432 of an aws-N-<region>.pooler.supabase.com host, on OPOS_ENV production",
     )
     expect(message).not.toContain('s3cret')
   })
 
   it('refuses a host list that names a port for each host, which is no URL', () => {
     const list =
-      'postgres://opos_app:s3cret@db.abcdefghijklmnopqrst.supabase.co:6543,db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full'
+      'postgres://opos_app.abcdefghijklmnopqrst:s3cret@aws-0-eu-north-1.pooler.supabase.com:6543,aws-1-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full'
 
     expect(refusal(list, { OPOS_ENV: 'dev', ...ca })).toBe('DATABASE_URL is not a URL')
   })
@@ -304,7 +321,7 @@ describe('verifiedTls', () => {
   )
 
   it('is applied to the URL of every db:* script', () => {
-    expect(() => migrationUrl({ DATABASE_MIGRATION_URL: direct, OPOS_ENV: 'dev', ...ca })).toThrow(
+    expect(() => migrationUrl({ DATABASE_MIGRATION_URL: session, OPOS_ENV: 'dev', ...ca })).toThrow(
       'DATABASE_MIGRATION_URL must ask for sslmode=verify-full on OPOS_ENV dev',
     )
     expect(migrationUrl({ DATABASE_MIGRATION_URL: verified, OPOS_ENV: 'dev', ...ca })).toBe(

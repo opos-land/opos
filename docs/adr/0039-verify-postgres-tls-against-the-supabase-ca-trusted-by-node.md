@@ -1,6 +1,6 @@
 # 0039. Verify Postgres TLS against the Supabase CA that Node trusts
 
-- Status: Accepted
+- Status: Superseded by [0115](0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)
 - Date: 2026-11-14
 
 ## Context

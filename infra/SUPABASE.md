@@ -19,7 +19,8 @@ for Dev; another environment follows them with its own names. They are step 6 of
 2. Database, Settings: turn off the automatic RLS of new tables (the migrations set RLS).
 3. JWT Keys: make an ES256 signing key the current one, then revoke the legacy secret.
 4. API Keys: turn off the legacy keys.
-5. Write the project's reference into `supabase.ref` of `live/dev/env.yaml`.
+5. Write the project's reference into `supabase.ref` of `live/dev/env.yaml`, and the host of its
+   session pooler, in Connect, Session pooler, into `supabase.pooler_host`.
 
 ## The access token
 

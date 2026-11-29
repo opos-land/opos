@@ -18,10 +18,11 @@ const ADMIN_LOG_TESTS = ['test/admin.test.ts', 'test/admin-profiles.test.ts']
 
 /**
  * Every worker runs a whole API with connection pools of its own, and the local database serves
- * 100 connections: four leave room for the stack's own and for a running `pnpm local:start`.
- * More workers would save no time, since the run lasts as long as its longest file.
+ * 100 connections: eight hold about 70 at their busiest, which leaves room for the stack's own and
+ * for a running `pnpm local:start`. The tests mostly wait, on sign-ins, locks and expiries, so the
+ * run lasts its work divided among the workers, and eight take half the time of four.
  */
-const MAX_WORKERS = 4
+const MAX_WORKERS = 8
 
 export default defineConfig({
   // The email messages in @opos/i18n/emails are written with Lingui macros.
@@ -38,7 +39,7 @@ export default defineConfig({
     testTimeout: 15_000,
     hookTimeout: 30_000,
     // One fewer than the cores, as vitest counts them itself, and never more than MAX_WORKERS.
-    // VITEST_MAX_WORKERS replaces it.
+    // VITEST_MAX_WORKERS replaces it; turbo keeps the pre-push hook's from this task alone.
     maxWorkers: Math.max(1, Math.min(MAX_WORKERS, availableParallelism() - 1)),
     // The tests of file storage sweep the whole bucket as if a day had passed, which would take
     // the bytes of an upload another test is in the middle of: they run once the others are done.

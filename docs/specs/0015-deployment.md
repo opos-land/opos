@@ -10,7 +10,8 @@
   [0038](../adr/0038-release-dev-from-ci-and-change-its-infrastructure-from-an-operators-machine.md),
   [0069](../adr/0069-keep-an-environments-uploaded-files-in-a-scaleway-project-of-their-own.md),
   [0070](../adr/0070-run-the-deploy-commands-as-node-scripts.md),
-  [0075](../adr/0075-release-dev-from-ci-through-a-signed-webhook.md)
+  [0075](../adr/0075-release-dev-from-ci-through-a-signed-webhook.md),
+  [0111](../adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)
 
 ## Goal
 
@@ -80,7 +81,7 @@ Every rule is the team's.
 | `files`      | operator      | the bucket, in the files project: versioning, its lifecycle, the private ACL, encryption at rest                        |
 | `mail`       | operator      | Transactional Email for the zone and its records                                                                        |
 | `supabase`   | operator      | Supabase Auth's settings in the environment's project and the API's secret key                                          |
-| `cache`      | operator      | CI's Turborepo remote cache on the Coolify server                                                                       |
+| `cache`      | operator      | the Turborepo remote cache of CI and the operators' machines, on the Coolify server                                     |
 | `deployment` | operator      | the Coolify application of `infra/docker/compose.yaml`, its variables, its hosts and their records, and a deployment    |
 | `github`     | operator      | the GitHub environments and secrets CI uses                                                                             |
 
@@ -116,6 +117,7 @@ Each runs as `mise run deploy:<name>` or `pnpm deploy:<name>`, through `scripts/
 | `output`        | operator      | prints the units' outputs                                                                               |
 | `secret:set`    | operator      | stores an entered value, read without echo, and disables the version before it                          |
 | `secret:get`    | operator      | prints a secret's value alone                                                                           |
+| `cache:run`     | operator      | runs turbo tasks reading and writing the remote cache                                                   |
 
 The same script is OpenTofu's external key provider: it hands over the state's passphrase for the
 length of a run. Every command but the bootstrap and `access:*` runs under the operator's own key, in

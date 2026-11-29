@@ -108,6 +108,18 @@ const HELP = {
       "Prints the current value of one of an environment's secrets, and only it, for a password manager or the clipboard.",
     who: OPERATOR,
   },
+  'cache:run': {
+    synopsis: '<environment> <task>... [turbo flags] [--or-local]',
+    about:
+      "Runs turbo tasks on this machine with the environment's remote cache, reading it and writing to it, as a push to develop does. The writing token and the signature key come from the environment's secrets for the run alone and are never printed.",
+    flags: [
+      [
+        '--or-local',
+        'with the remote cache out of reach, says why, waits 3 s and uses the local one',
+      ],
+    ],
+    who: 'Run by an operator, under their own key.',
+  },
 }
 const COMMANDS = [...Object.keys(HELP), 'state-passphrase'].join(', ')
 const isHelp = (arg) => arg === '--help' || arg === '-h'
@@ -270,6 +282,8 @@ export async function deploy({
   isTTY = process.stdout.isTTY,
   log = console.log,
   trace = console.error,
+  /* node:coverage ignore next */
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   const [command, ...rest] = args
   if (isHelp(command)) return log(helpOf())
@@ -418,6 +432,31 @@ export async function deploy({
       `region=${settings.region}`,
     ])[0]?.id
 
+  /**
+   * When the key of the operator's profile expires, as Scaleway tells it; empty for a profile
+   * without a key, or with one Scaleway no longer knows. Every user may read their own keys.
+   */
+  function keyExpiry(settings, vars) {
+    const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
+    if (accessKey.status !== 0 || !accessKey.stdout.trim()) return ''
+    const key = run(
+      'scw',
+      [
+        '-p',
+        settings.project,
+        'iam',
+        'api-key',
+        'get',
+        accessKey.stdout.trim(),
+        'with-policies=false',
+        '-o',
+        'json',
+      ],
+      { env: vars },
+    )
+    return (key.status === 0 && JSON.parse(key.stdout).expires_at) || ''
+  }
+
   const commands = {
     // Signs the operator in, each unless already signed in: to Scaleway through the browser, with a
     // key that belongs to the environment's project and expires after 12 hours; to GitHub through
@@ -428,28 +467,9 @@ export async function deploy({
       const vars = operator(settings, { signedOut: true })
       const profile = ['-p', settings.project]
 
-      // The profile's key stands while it has more than an hour left; every user may read their
-      // own keys
-      let expires = ''
-      const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
-      if (accessKey.status === 0 && accessKey.stdout.trim()) {
-        const key = run(
-          'scw',
-          [
-            ...profile,
-            'iam',
-            'api-key',
-            'get',
-            accessKey.stdout.trim(),
-            'with-policies=false',
-            '-o',
-            'json',
-          ],
-          { env: vars },
-        )
-        const expiresAt = key.status === 0 ? JSON.parse(key.stdout).expires_at : ''
-        if (expiresAt && Date.parse(expiresAt) - now() > 3600e3) expires = expiresAt
-      }
+      // The profile's key stands while it has more than an hour left
+      const expiresAt = keyExpiry(settings, vars)
+      const expires = expiresAt && Date.parse(expiresAt) - now() > 3600e3 ? expiresAt : ''
       if (expires) {
         log(`Scaleway: signed in as profile ${settings.project} until ${expires}`)
       } else {
@@ -701,6 +721,67 @@ export async function deploy({
       ])
       write(Buffer.from(data, 'base64').toString())
       if (isTTY) write('\n')
+    },
+
+    // Runs turbo tasks with the remote cache of CI, reading it and writing to it
+    // (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md). The
+    // token and the key reach turbo in its environment alone, never as an argument or on the
+    // terminal, and the profile's own key stays behind. With --or-local, the pre-push hook's form,
+    // a run that cannot reach the remote cache says why, waits long enough to be read and goes on
+    // with the local cache alone: a push never waits for a sign-in.
+    async 'cache:run'() {
+      const orLocal = rest.includes('--or-local')
+      const words = rest.filter((word) => word !== '--or-local')
+      if (words.length < 2) throw misuse()
+      const [name, ...tasks] = words
+      const settings = environment(name)
+      const host = settings.get('cache', 'host_rw')
+      const tokenSecret = settings.get('cache', 'token_rw_secret')
+      const keySecret = settings.get('cache', 'signature_key_secret')
+      if (!host || !tokenSecret || !keySecret) {
+        throw failure(
+          `${relative(root, settings.path)} names no cache host_rw, token_rw_secret and signature_key_secret`,
+          2,
+        )
+      }
+      const remote = () => {
+        const expiresAt = keyExpiry(settings, operator(settings, { signedOut: true }))
+        if (!expiresAt || Date.parse(expiresAt) <= now()) {
+          throw failure(`You are not signed in to Scaleway: pnpm deploy:login ${name} first`)
+        }
+        const tool = scw(operator(settings))
+        const value = (secret) => {
+          const id = secretId(settings, tool, secret)
+          if (!id) throw failure(`the project has no secret ${secret}`)
+          const { data } = tool.read([
+            'secret',
+            'version',
+            'access',
+            `secret-id=${id}`,
+            'revision=latest_enabled',
+            `region=${settings.region}`,
+          ])
+          return Buffer.from(data, 'base64').toString()
+        }
+        return {
+          TURBO_API: `https://${host}`,
+          // The team CI names in .github/workflows/ci.yml: the cache keeps each team apart
+          TURBO_TEAM: 'opos',
+          TURBO_TOKEN: value(tokenSecret),
+          TURBO_REMOTE_CACHE_SIGNATURE_KEY: value(keySecret),
+          TURBO_CACHE: 'local:rw,remote:rw',
+        }
+      }
+      let cache
+      try {
+        cache = remote()
+      } catch (error) {
+        if (!orLocal) throw error
+        log(`${error.message}. Running with the local cache alone in 3 seconds.`)
+        await sleep(3000)
+        cache = {}
+      }
+      interactive('pnpm', ['turbo', 'run', ...tasks], { ...env, ...cache })
     },
 
     // OpenTofu's external key provider: a header, then the stored metadata on its input, then the

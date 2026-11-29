@@ -43,8 +43,8 @@ projects, their references and their keys, so the plan can change later without 
 
 - Upgrades and Auth's security fixes come from Supabase. Until production's organisation is on Pro,
   Supabase keeps no backup of it: OPOS's own backups
-  ([0014](0014-back-up-production-beyond-supabase.md)) are its only ones, and they are built before
-  production's first deployment.
+  ([0114](0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md)) are its only
+  ones, and they are built before production's first deployment.
 - Production must not pause. Its API's checks query the database, and Supabase's warning reaches
   production's operators, who upgrade the organisation rather than wait.
 - Both projects' direct connections are IPv6 only

@@ -1,6 +1,6 @@
 # 0014. Back up production beyond Supabase's own backups
 
-- Status: Accepted
+- Status: Superseded by [0114](0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md)
 - Date: 2026-10-27
 - Rationale: reconstructed, to confirm
 

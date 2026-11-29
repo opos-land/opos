@@ -40,13 +40,16 @@ pre-commit:
 # The API tests need the local stack: pnpm stack:init once in a new checkout, then pnpm stack:up
 pre-push:
   jobs:
-    # Four tasks of four test workers by default, 16 in all: vitest otherwise starts one per core
-    # but one in every package at once, more than a machine holds beside the stack. The
-    # environment's VITEST_MAX_WORKERS and TURBO_CONCURRENCY override them. Signed in with
+    # Two tasks of four test workers by default: vitest otherwise starts one per core in every
+    # package at once, more than a machine holds beside the stack. The API tests, which mostly
+    # wait, keep their own count (apps/api/vitest.config.ts): turbo passes VITEST_MAX_WORKERS to
+    # every test task but theirs. The run lasts as long as the db tests and then the API tests,
+    # which wait for them, so two tasks finish everything else beside them as soon as four would.
+    # The environment's VITEST_MAX_WORKERS and TURBO_CONCURRENCY override them. Signed in with
     # pnpm deploy:login dev, the results go to the remote cache for CI and the other operators;
     # signed out, the hook says so, waits 3 seconds and runs on the local cache alone.
     - name: typecheck and test
-      run: VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-4}" node scripts/deploy.mjs cache:run dev typecheck test --filter=...[origin/develop] --concurrency="${TURBO_CONCURRENCY:-4}" --or-local
+      run: VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-4}" node scripts/deploy.mjs cache:run dev typecheck test --filter=...[origin/develop] --concurrency="${TURBO_CONCURRENCY:-2}" --or-local
     # A merged migration stays as it is, and a new one is newer than all of them
     - name: migration journal
       run: node scripts/check-migrations.mjs --merge-base origin/develop

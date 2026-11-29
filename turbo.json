@@ -6,7 +6,6 @@
     "scripts/stack-init.mjs",
     "mise.toml"
   ],
-  "globalPassThroughEnv": ["VITEST_MAX_WORKERS"],
   "remoteCache": {
     "signature": true
   },
@@ -42,6 +41,7 @@
     "test": {
       "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
       "passThroughEnv": [
+        "VITEST_MAX_WORKERS",
         "DATABASE_MIGRATION_URL",
         "OPOS_ENV",
         "OPOS_APP_PASSWORD",

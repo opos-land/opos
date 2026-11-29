@@ -482,14 +482,15 @@ describe('the list of editions', () => {
       startsAt: fromNow(years * 365 * DAY),
       endsAt: fromNow(years * 365 * DAY + DAY),
     })
-    const [first, last] = [await published(t, far(40)), await published(t, far(41))]
-    const before = (await all('coming')).filter((row) => row.id !== first.id && row.id !== last.id)
-    const lastBefore = before.at(-1)!
+    const [firstAt, lastAt] = [far(40), far(41)]
+    const [first, last] = [await published(t, firstAt), await published(t, lastAt)]
 
+    // A moment before the first of the two rather than after the last row of the others, which
+    // another file may pass with an edition of its own between the two reads.
     const full = await page({
       period: 'coming',
       limit: 1,
-      after: placeAfter(lastBefore.startsAt, lastBefore.id),
+      after: placeAfter(new Date(Date.parse(firstAt.startsAt) - 1).toISOString(), first.id),
     })
     expect(full.editions.map((row) => row.id)).toEqual([first.id])
     expect(full.next).toBe(placeAfter(full.editions[0]!.startsAt, first.id))

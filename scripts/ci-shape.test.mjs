@@ -531,7 +531,20 @@ test('the API tests wait for the schema tests, which hold table locks, with the 
   assert.ok(dependsOn.includes('@opos/db#test'))
   const { dependsOn: shared, ...rest } = tasks.test
   for (const task of shared) assert.ok(dependsOn.includes(task), task)
-  assert.deepEqual(settings, rest)
+  // All of them but the worker count of the pre-push hook, which the API's own count replaces
+  const workers = rest.passThroughEnv.filter((name) => name !== 'VITEST_MAX_WORKERS')
+  assert.deepEqual(settings, { ...rest, passThroughEnv: workers })
+})
+
+test("the pre-push hook's worker count reaches every test task but the API's", () => {
+  const turbo = JSON.parse(read('../turbo.json'))
+  assert.ok(!(turbo.globalPassThroughEnv ?? []).includes('VITEST_MAX_WORKERS'))
+  assert.ok(turbo.tasks.test.passThroughEnv.includes('VITEST_MAX_WORKERS'))
+  assert.ok(!turbo.tasks['@opos/api#test'].passThroughEnv.includes('VITEST_MAX_WORKERS'))
+  assert.match(
+    read('../lefthook.yml'),
+    /VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run /,
+  )
 })
 
 test('the API tests have time for several real sign-ins and for a hook that starts the API', () => {
@@ -540,9 +553,9 @@ test('the API tests have time for several real sign-ins and for a hook that star
   assert.match(config, /hookTimeout: 30_000/)
 })
 
-test('the API tests run on four workers at most, each a whole API with pools of its own', () => {
+test('the API tests run on eight workers at most, each a whole API with pools of its own', () => {
   const config = read('../apps/api/vitest.config.ts')
-  assert.match(config, /const MAX_WORKERS = 4\n/)
+  assert.match(config, /const MAX_WORKERS = 8\n/)
   assert.match(
     config,
     /maxWorkers: Math\.max\(1, Math\.min\(MAX_WORKERS, availableParallelism\(\) - 1\)\),/,
@@ -610,7 +623,7 @@ test('the pre-push hook runs its tasks with the remote cache, and on the local o
   assert.ok(hook, 'the typecheck and test job of pre-push')
   assert.match(
     hook[1],
-    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-4\}" --or-local$/,
+    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
   )
 })
 

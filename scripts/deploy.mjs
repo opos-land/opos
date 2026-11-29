@@ -572,29 +572,52 @@ export async function deploy({
       }
       log(`state passphrase: ${passphrase}`)
 
-      // The project of the bucket of uploaded files, found by its name; the units read its id from
-      // env.yaml, which this writes once and checks after
-      const filesProjectId =
-        read(['account', 'project', 'list', `name=${filesProject}`]).find(
-          (candidate) => candidate.name === filesProject,
-        )?.id ??
-        change([
-          'account',
-          'project',
-          'create',
-          `name=${filesProject}`,
-          `description=The bucket of uploaded files of the ${project} project, alone`,
-        ]).id
-      const written = settings.get('files', 'project_id')
-      if (!written) {
-        fs.write(settings.path, withSetting(settings.text, 'files', 'project_id', filesProjectId))
-        log(`${relative(root, settings.path)}: files.project_id written; commit it`)
-      } else if (written !== filesProjectId) {
-        throw failure(
-          `${relative(root, settings.path)}: files.project_id is ${written}, but ${filesProject} is ${filesProjectId}`,
+      // A project that holds one bucket alone, found by its name; the units read its id from
+      // env.yaml, which this writes once and checks after. The bucket of uploaded files has one in
+      // every environment, the backups in production
+      // (docs/specs/0017-production-deployment.md, P1).
+      const next = () => {
+        log(
+          `next: pnpm deploy:login ${settings.name}, pnpm deploy:apply ${settings.name} shared, then`,
         )
+        log(`pnpm deploy:access:grant ${settings.name} <email>... for each operator`)
       }
-      log(`files project: ${filesProject}, ${filesProjectId}`)
+      let text = settings.text
+      const holdingProject = (section, name, holds) => {
+        const id =
+          read(['account', 'project', 'list', `name=${name}`]).find(
+            (candidate) => candidate.name === name,
+          )?.id ??
+          change([
+            'account',
+            'project',
+            'create',
+            `name=${name}`,
+            `description=The ${holds} of the ${project} project, alone`,
+          ]).id
+        const written = setting(text, section, 'project_id')
+        if (!written) {
+          text = withSetting(text, section, 'project_id', id)
+          fs.write(settings.path, text)
+          log(`${relative(root, settings.path)}: ${section}.project_id written; commit it`)
+        } else if (written !== id) {
+          throw failure(
+            `${relative(root, settings.path)}: ${section}.project_id is ${written}, but ${name} is ${id}`,
+          )
+        }
+        log(`${section} project: ${name}, ${id}`)
+      }
+      holdingProject('files', filesProject, 'bucket of uploaded files')
+      const backupsProject = settings.get('backups', 'project')
+      if (backupsProject) holdingProject('backups', backupsProject, 'bucket of backups')
+
+      // A zone at Cloudflare is written there by the environment's dns unit, and Scaleway holds no
+      // domain of it (docs/adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
+      if (settings.get('dns', 'provider') === 'cloudflare') {
+        log(`records of ${zone}: written at Cloudflare by the dns unit`)
+        next()
+        return
+      }
 
       // The environment's domain, held as an external domain: Scaleway makes its zone, which the
       // parent zone delegates, and removes the domain unless the TXT record proves it within 48
@@ -626,10 +649,7 @@ export async function deploy({
       log(`  _scaleway-challenge.${label} TXT ${token}`)
       log(`  ${label} NS ns0.dom.scw.cloud`)
       log(`  ${label} NS ns1.dom.scw.cloud`)
-      log(
-        `next: pnpm deploy:login ${settings.name}, pnpm deploy:apply ${settings.name} shared, then`,
-      )
-      log(`pnpm deploy:access:grant ${settings.name} <email>... for each operator`)
+      next()
     },
 
     'access:grant': () => access('grant'),

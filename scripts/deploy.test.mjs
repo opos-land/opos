@@ -16,6 +16,7 @@ const STACK_HCL = UNITS.map((unit) => `unit "${unit}" {\n  path = "${unit}"\n}\n
 const planned = (unit) => `${PLANS}/.terragrunt-stack/${unit}/tfplan.tfplan`
 const PROJECT_ID = '11111111-1111-1111-1111-111111111111'
 const FILES_ID = '22222222-2222-2222-2222-222222222222'
+const BACKUPS_ID = '33333333-3333-3333-3333-333333333333'
 const PASSPHRASE = 'p'.repeat(64)
 const NOW = Date.parse('2026-11-20T12:00:00Z')
 
@@ -114,9 +115,11 @@ function fakeTools(state = {}) {
         return ok(world.passphrase ? { data: world.passphrase } : {})
       case 'account project list':
         return ok(world.projects)
-      case 'account project create':
-        world.projects.push({ id: FILES_ID, name: value('name') })
-        return ok({ id: FILES_ID })
+      case 'account project create': {
+        const id = value('name').endsWith('-backups') ? BACKUPS_ID : FILES_ID
+        world.projects.push({ id, name: value('name') })
+        return ok({ id })
+      }
       case 'domain domain list':
         return ok(world.domains.map((domain) => ({ domain })))
       case 'domain external-domain register':
@@ -613,6 +616,50 @@ describe('bootstrap', () => {
       )
       assert.equal(tools.calls.length, 0)
     }
+  })
+
+  // docs/specs/0017-production-deployment.md, P1: production's backups lie in a project of their own
+  it('makes the backups project where env.yaml names one, and writes its id there', async () => {
+    const files = {
+      [SETTINGS]: `${ENV_YAML}backups:\n  project: dev-opos-land-backups\n  project_id:\n`,
+    }
+    const { tools, out } = await call(['bootstrap', 'dev'], { files })
+
+    assert.ok(
+      lines(tools.calls, 'scw').some((line) =>
+        line.startsWith('account project create name=dev-opos-land-backups '),
+      ),
+    )
+    assert.equal(setting(files[SETTINGS], 'files', 'project_id'), FILES_ID)
+    assert.equal(setting(files[SETTINGS], 'backups', 'project_id'), BACKUPS_ID)
+    assert.match(out, /backups project: dev-opos-land-backups, 3{8}-/)
+  })
+
+  it('stops when env.yaml names another backups project than the one Scaleway holds', async () => {
+    const tools = fakeTools({ projects: [{ id: BACKUPS_ID, name: 'dev-opos-land-backups' }] })
+    const files = {
+      [SETTINGS]: `${ENV_YAML}backups:\n  project: dev-opos-land-backups\n  project_id: another-id\n`,
+    }
+    await assert.rejects(
+      call(['bootstrap', 'dev'], { tools, files }),
+      /backups\.project_id is another-id, but dev-opos-land-backups is 3{8}-/,
+    )
+  })
+
+  // docs/adr/0119: production's records are written at Cloudflare by its dns unit, and Scaleway
+  // holds no domain of it
+  it('registers no domain for a zone whose records are at Cloudflare', async () => {
+    const files = {
+      [SETTINGS]: ENV_YAML.replace(
+        '  zone: dev.opos.land\n',
+        '  zone: opos.land\n  provider: cloudflare\n',
+      ),
+    }
+    const { tools, out } = await call(['bootstrap', 'dev'], { files })
+
+    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('domain ')))
+    assert.match(out, /records of opos\.land: written at Cloudflare by the dns unit/)
+    assert.doesNotMatch(out, /_scaleway-challenge/)
   })
 
   it('asks for one environment', async () => {

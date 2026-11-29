@@ -133,8 +133,8 @@ const envSchema = z
     message: 'PAYMENT_CREDENTIALS_KEY must differ from SUPABASE_SECRET_KEY',
     path: ['PAYMENT_CREDENTIALS_KEY'],
   })
-  // On Dev and production, every pool reaches the project directly with verified TLS
-  // (docs/adr/0013-connect-to-postgres-directly-with-verified-tls.md).
+  // On Dev and production, every pool reaches the project through Supavisor's session mode with
+  // verified TLS (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md).
   .superRefine((env, context) => {
     const urls = {
       DATABASE_URL: env.DATABASE_URL,
@@ -143,12 +143,14 @@ const envSchema = z
     }
     for (const [key, url] of Object.entries(urls)) {
       if (url === undefined) continue
-      // On a deployed environment a pool holds its own role alone: postgres would bypass RLS
+      // On a deployed environment a pool holds its own role alone: postgres would bypass RLS.
+      // Supavisor takes the role followed by the project's reference.
       const role = POOL_ROLES[key as keyof typeof POOL_ROLES]
-      if (env.OPOS_ENV !== 'local' && decodeURIComponent(new URL(url).username) !== role) {
+      const user = decodeURIComponent(new URL(url).username)
+      if (env.OPOS_ENV !== 'local' && !new RegExp(`^${role}\\.[a-z]{20}$`).test(user)) {
         context.addIssue({
           code: 'custom',
-          message: `${key} must name the role ${role}`,
+          message: `${key} must name the role ${role}, as ${role}.<project reference>`,
           path: [key],
         })
         return

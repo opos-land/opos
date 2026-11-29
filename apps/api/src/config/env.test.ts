@@ -79,9 +79,10 @@ describe('loadEnv', () => {
         ...valid,
         OPOS_ENV,
         NODE_EXTRA_CA_CERTS: '/ca.crt',
-        DATABASE_URL: 'postgres://opos_app:a@db.x.supabase.co:5432/postgres?sslmode=verify-full',
+        DATABASE_URL:
+          'postgres://opos_app.abcdefghijklmnopqrst:a@aws-0-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
         DATABASE_GLOBAL_URL:
-          'postgres://opos_app_global:b@db.x.supabase.co:5432/postgres?sslmode=verify-full',
+          'postgres://opos_app_global.abcdefghijklmnopqrst:b@aws-0-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
       }
       expect(() => loadEnv(deployed)).toThrow(/S3_ENDPOINT/)
       expect(() =>
@@ -258,18 +259,20 @@ describe('loadEnv', () => {
     expect(env).not.toHaveProperty('AUTH_URL')
     expect(env).not.toHaveProperty('JWT_SECRET')
   })
-  // A deployed environment reaches its project directly, with TLS verified against the CA the
-  // image trusts (docs/adr/0013-connect-to-postgres-directly-with-verified-tls.md).
+  // A deployed environment reaches its project through Supavisor's session mode, with TLS verified
+  // against the CA the image trusts
+  // (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md).
   describe('on a deployed environment', () => {
-    const host = 'db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=verify-full'
+    const ref = 'abcdefghijklmnopqrst'
+    const host = 'aws-0-eu-north-1.pooler.supabase.com:5432/postgres?sslmode=verify-full'
     const deployed = {
       ...valid,
       OPOS_ENV: 'dev',
       NODE_ENV: 'production',
       NODE_EXTRA_CA_CERTS: '/etc/ssl/supabase/ca.crt',
-      DATABASE_URL: `postgres://opos_app:a@${host}`,
-      DATABASE_GLOBAL_URL: `postgres://opos_app_global:b@${host}`,
-      DATABASE_ADMIN_URL: `postgres://opos_admin:c@${host}`,
+      DATABASE_URL: `postgres://opos_app.${ref}:a@${host}`,
+      DATABASE_GLOBAL_URL: `postgres://opos_app_global.${ref}:b@${host}`,
+      DATABASE_ADMIN_URL: `postgres://opos_admin.${ref}:c@${host}`,
       ADMIN_URL: 'https://admin.dev.opos.land',
       S3_ENDPOINT: 'https://s3.fr-par.scw.cloud',
     }
@@ -299,8 +302,8 @@ describe('loadEnv', () => {
       ['DATABASE_ADMIN_URL', 'postgres'],
     ])('refuses %s naming the role %s instead of its own', (key, role) => {
       const url = deployed[key as keyof typeof deployed].replace(
-        /^postgres:\/\/\w+:/,
-        `postgres://${role}:`,
+        /^postgres:\/\/[\w.]+:/,
+        `postgres://${role}.${ref}:`,
       )
 
       expect(() => loadEnv({ ...deployed, [key]: url })).toThrow(
@@ -308,11 +311,33 @@ describe('loadEnv', () => {
       )
     })
 
-    it('refuses a pooler', () => {
-      const pooler = deployed.DATABASE_URL.replace(':5432/', ':6543/')
+    // Supavisor tells the project from the part after the role; without it no project is named
+    it.each([
+      ['DATABASE_URL', 'opos_app'],
+      ['DATABASE_URL', 'opos_app.short'],
+      ['DATABASE_URL', `opos_app.${ref}.x`],
+      ['DATABASE_GLOBAL_URL', 'opos_app_global'],
+      ['DATABASE_ADMIN_URL', `opos_admin_${ref}`],
+    ])('refuses %s naming %s, which names no project', (key, user) => {
+      const url = deployed[key as keyof typeof deployed].replace(
+        /^postgres:\/\/[\w.]+:/,
+        `postgres://${user}:`,
+      )
 
-      expect(() => loadEnv({ ...deployed, DATABASE_URL: pooler })).toThrow(
-        'DATABASE_URL names a connection pooler',
+      expect(() => loadEnv({ ...deployed, [key]: url })).toThrow(
+        `${key}: ${key} must name the role`,
+      )
+    })
+
+    it.each([
+      [
+        'the direct connection',
+        `postgres://opos_app.${ref}:a@db.${ref}.supabase.co:5432/postgres?sslmode=verify-full`,
+      ],
+      ['the transaction mode', `postgres://opos_app.${ref}:a@${host.replace(':5432/', ':6543/')}`],
+    ])('refuses %s', (_, url) => {
+      expect(() => loadEnv({ ...deployed, DATABASE_URL: url })).toThrow(
+        "DATABASE_URL must name Supavisor's session mode",
       )
     })
 

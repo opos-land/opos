@@ -47,9 +47,9 @@ projects, their references and their keys, so the plan can change later without 
   ones, and they are built before production's first deployment.
 - Production must not pause. Its API's checks query the database, and Supabase's warning reaches
   production's operators, who upgrade the organisation rather than wait.
-- Both projects' direct connections are IPv6 only
-  ([0039](0039-verify-postgres-tls-against-the-supabase-ca-trusted-by-node.md)): production's
-  hosting, like Dev's server, needs an IPv6 route for its containers.
+- A Free project's direct connection is IPv6 only, and the IPv4 add-on needs Pro: both
+  environments reach Postgres through Supavisor, which answers over IPv4
+  ([0115](0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)).
 - Dev's and production's projects sit in separate organisations, so no member or token of one
   reaches the other.
 - The API depends on Supabase Auth's behaviour, quirks included: what it sends to a confirmed

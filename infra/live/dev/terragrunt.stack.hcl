@@ -111,20 +111,21 @@ unit "deployment" {
 
   # deploy:apply --ref runs another branch or tag than env.yaml's, until an apply without it
   values = {
-    zone            = local.env.dns.zone
-    name            = local.deployment.name
-    project_uuid    = local.env.coolify.project_uuid
-    server_uuid     = local.env.coolify.server_uuid
-    ipv4            = local.env.coolify.ipv4
-    ipv6            = try(local.env.coolify.ipv6, null)
-    repository      = local.deployment.repository
-    branch          = get_env("DEPLOY_REF", local.deployment.branch)
-    loaded_services = local.deployment.loaded_services
-    catch_mail      = local.deployment.catch_mail
-    seed            = local.deployment.seed
-    supabase_ref    = local.supabase.ref
-    mail_from       = local.mail.from
-    generated       = local.generated
+    zone                 = local.env.dns.zone
+    name                 = local.deployment.name
+    project_uuid         = local.env.coolify.project_uuid
+    server_uuid          = local.env.coolify.server_uuid
+    ipv4                 = local.env.coolify.ipv4
+    ipv6                 = try(local.env.coolify.ipv6, null)
+    repository           = local.deployment.repository
+    branch               = get_env("DEPLOY_REF", local.deployment.branch)
+    loaded_services      = local.deployment.loaded_services
+    catch_mail           = local.deployment.catch_mail
+    seed                 = local.deployment.seed
+    supabase_ref         = local.supabase.ref
+    supabase_pooler_host = local.supabase.pooler_host
+    mail_from            = local.mail.from
+    generated            = local.generated
 
     # The secret holding each value, named after its key but for those other units make, the
     # supabase unit the secret key's and the shared unit smtp-password and the bucket's key, and

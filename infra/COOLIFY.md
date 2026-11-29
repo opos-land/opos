@@ -44,26 +44,3 @@ any operator, uses `coolify-api-token`: changing, deploying and deleting what ex
 Write the dashboard's address, the server's id (Servers, then the server's page), its public
 addresses and the project's id (in the address of the project's page) into the `coolify` block of
 `live/dev/env.yaml`.
-
-## IPv6
-
-A Free Supabase project's database is reached over IPv6 alone, and Coolify makes its networks
-without it. Ask the owner of the server to give Docker's networks IPv6: in
-`/etc/docker/daemon.json`, Docker 27 or later,
-
-```json
-{ "default-network-opts": { "bridge": { "com.docker.network.enable_ipv6": "true" } } }
-```
-
-then restart Docker. Every bridge network made after it, as Coolify makes one per deployment, gets
-a private IPv6 subnet whose traffic leaves through the server's address; networks made before keep
-none. Check it, with any project's reference:
-
-```sh
-docker network create ipv6-check
-docker run --rm --network ipv6-check alpine nc -zv -w 5 db.<reference>.supabase.co 5432
-docker network rm ipv6-check
-```
-
-If the deployment's tools container cannot connect, its network was made before: destroy and apply
-the `deployment` unit, so that Coolify makes the network again.

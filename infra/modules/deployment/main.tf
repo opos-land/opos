@@ -85,7 +85,9 @@ data "scaleway_secret_version" "this" {
 locals {
   secret = { for key, version in data.scaleway_secret_version.this : key => base64decode(version.data) }
 
-  database = "db.${var.supabase_ref}.supabase.co:5432/postgres?sslmode=verify-full"
+  # Supavisor's session mode, over IPv4; it tells the project from the user, the role followed by
+  # the project's reference (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)
+  database = "${var.supabase_pooler_host}:5432/postgres?sslmode=verify-full"
 
   # The API sends to the catcher of the compose file, which takes no credentials, or through the
   # mail unit's relay
@@ -104,10 +106,10 @@ locals {
     # The tools run the seed after the database steps; the seed refuses any OPOS_ENV but dev
     OPOS_SEED = tostring(var.seed)
 
-    DATABASE_MIGRATION_URL   = "postgres://postgres:${urlencode(local.secret.supabase_db_password)}@${local.database}"
-    DATABASE_URL             = "postgres://opos_app:${urlencode(local.secret.opos_app_password)}@${local.database}"
-    DATABASE_GLOBAL_URL      = "postgres://opos_app_global:${urlencode(local.secret.opos_app_global_password)}@${local.database}"
-    DATABASE_ADMIN_URL       = "postgres://opos_admin:${urlencode(local.secret.opos_admin_password)}@${local.database}"
+    DATABASE_MIGRATION_URL   = "postgres://postgres.${var.supabase_ref}:${urlencode(local.secret.supabase_db_password)}@${local.database}"
+    DATABASE_URL             = "postgres://opos_app.${var.supabase_ref}:${urlencode(local.secret.opos_app_password)}@${local.database}"
+    DATABASE_GLOBAL_URL      = "postgres://opos_app_global.${var.supabase_ref}:${urlencode(local.secret.opos_app_global_password)}@${local.database}"
+    DATABASE_ADMIN_URL       = "postgres://opos_admin.${var.supabase_ref}:${urlencode(local.secret.opos_admin_password)}@${local.database}"
     OPOS_APP_PASSWORD        = local.secret.opos_app_password
     OPOS_APP_GLOBAL_PASSWORD = local.secret.opos_app_global_password
     OPOS_ADMIN_PASSWORD      = local.secret.opos_admin_password

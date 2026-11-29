@@ -44,14 +44,14 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 
 ### Who changes what
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | The infrastructure changes only through the deploy commands, from an operator's machine: the projects, the cluster and its pool, Argo CD's installation and its root application, the registry, the keys, the secrets, the buckets and the records. No workflow applies, and an agent never runs a command that applies, destroys or sets a secret. |
-| W2  | What runs in the cluster, the workloads and the cluster's add-ons, is what `infra/k8s` describes at the commit `release/production` names, and Argo CD alone applies it. A change made in the cluster by hand is undone at the next sync.                                                                                                           |
-| W3  | A release is CI's. A push to `main` whose checks passed waits for a reviewer in the GitHub environment `production`. Its job then builds every image, pushes it to production's registry tagged with the commit, and writes the commit into `release/production`.                                                                                   |
-| W4  | Before the workloads roll out, the release dumps the database (B1) and runs `db:roles`, `db:migrate` and `db:verify`; a failure stops the release, and the previous one keeps serving.                                                                                                                                                              |
-| W5  | A migration keeps the release still running working. A change that removes or renames what that release reads ships in two releases.                                                                                                                                                                                                                |
-| W6  | A rollback writes an earlier released commit into `release/production`, behind the same reviewer; it leaves the schema as it is.                                                                                                                                                                                                                    |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | The infrastructure changes only through the deploy commands, from an operator's machine: the projects, the cluster and its pool, the cluster's add-ons with Argo CD among them, its root application and the settings of `env.yaml` in the cluster, the registry, the keys, the secrets, the buckets and the records. No workflow applies, and an agent never runs a command that applies, destroys or sets a secret. |
+| W2  | What runs in OPOS's namespace is what `infra/k8s` describes at the commit `release/production` names, and Argo CD alone applies it. A change made there by hand is undone at the next sync.                                                                                                                                                                                                                           |
+| W3  | A release is CI's. A push to `main` whose checks passed waits for a reviewer in the GitHub environment `production`. Its job then builds every image, pushes it to production's registry tagged with the commit, and writes the commit into `release/production`.                                                                                                                                                     |
+| W4  | Before the workloads roll out, the release dumps the database (B1) and runs `db:roles`, `db:migrate` and `db:verify`; a failure stops the release, and the previous one keeps serving.                                                                                                                                                                                                                                |
+| W5  | A migration keeps the release still running working. A change that removes or renames what that release reads ships in two releases.                                                                                                                                                                                                                                                                                  |
+| W6  | A rollback writes an earlier released commit into `release/production`, behind the same reviewer; it leaves the schema as it is.                                                                                                                                                                                                                                                                                      |
 
 ### Secrets
 
@@ -73,42 +73,42 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 
 ### Observing
 
-| #   | Rule                                                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| O1  | The pods' logs and the cluster's metrics go to Scaleway Cockpit in production's project, kept for a short time.                                   |
-| O2  | An alert reaches the operators by mail when the API is not ready, a pod restarts over and over, a sync of Argo CD fails or a backup is late (B4). |
-| O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                        |
+| #   | Rule                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| O1  | The pods' logs go to Scaleway Cockpit in production's project, kept for a short time, by an agent that reads the pods and their logs and nothing else. |
+| O2  | An alert reaches the operators by mail when the API is not ready, a pod restarts over and over, a sync of Argo CD fails or a backup is late (B4).      |
+| O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                             |
 
 ## Shape
 
 ### Units of `infra/live/production`
 
-| Unit                | Applied by    | Makes                                                                                                                                        |
-| ------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared`            | administrator | the operators' group and its rights; the keys of SMTP, the bucket, the registry push, External Secrets and the backups, each into its secret |
-| `secrets`           | operator      | a secret per name of `env.yaml`, and the generated values                                                                                    |
-| `files`             | operator      | the bucket of uploaded files                                                                                                                 |
-| `backups`           | operator      | the backups bucket: versioning, three months, no public access                                                                               |
-| `mail`              | operator      | Transactional Email for `opos.land`, and the records it needs as an output                                                                   |
-| `dns`               | operator      | the records of `opos.land` at Cloudflare: the four hosts, the mail, `CAA`, the delegation of `dev`                                           |
-| `supabase`          | operator      | Supabase Auth's settings in production's project and the API's secret key                                                                    |
-| `registry`          | operator      | production's namespace of the Container Registry                                                                                             |
-| `cluster`           | operator      | the Private Network, the Kapsule cluster and its pool                                                                                        |
-| `cockpit`           | operator      | the token the log and metric agent pushes with, and the alerts' contact                                                                      |
-| `cluster-bootstrap` | operator      | Argo CD and its root application, External Secrets' key and store, and the `opos-environment` settings of `env.yaml`                         |
-| `github`            | operator      | the GitHub environment `production`, with its reviewer, the registry key and address                                                         |
+| Unit             | Applied by    | Makes                                                                                                                                        |
+| ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared`         | administrator | the operators' group and its rights; the keys of SMTP, the bucket, the registry push, External Secrets and the backups, each into its secret |
+| `secrets`        | operator      | a secret per name of `env.yaml`, and the generated values                                                                                    |
+| `files`          | operator      | the bucket of uploaded files                                                                                                                 |
+| `backups`        | operator      | the backups bucket: versioning, three months, no public access                                                                               |
+| `mail`           | operator      | Transactional Email for `opos.land`, and the records it needs as an output                                                                   |
+| `dns`            | operator      | the records of `opos.land` at Cloudflare: the four hosts, the mail, `CAA`, the delegation of `dev`                                           |
+| `supabase`       | operator      | Supabase Auth's settings in production's project and the API's secret key                                                                    |
+| `registry`       | operator      | production's namespace of the Container Registry                                                                                             |
+| `cluster`        | operator      | the Private Network, the Kapsule cluster and its pool                                                                                        |
+| `cockpit`        | operator      | the logs' source, the token the log agent pushes with, and the alerts with their contact                                                     |
+| `cluster-addons` | operator      | the ingress controller at the load balancer's IP, cert-manager, External Secrets with its key, Argo CD, the log agent                        |
+| `cluster-config` | operator      | OPOS's namespace and its `opos-environment` settings, External Secrets' store, the certificates' issuer, Argo CD's root application          |
+| `github`         | operator      | the GitHub environment `production`, with its reviewer, the registry key and address                                                         |
 
 The bootstrap of an environment whose zone is at Cloudflare makes the state's bucket and passphrase,
 the files and backups projects, and registers no domain at Scaleway.
 
 ### What `infra/k8s` describes
 
-| Part                           | Holds                                                                                                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base/`                        | the API, imgproxy, the portal, the panel, the admin application, the head server, their services, budgets and network policies; the hooks and the backup |
-| `platform/`                    | the cluster's add-ons, each an application at a pinned version: the ingress controller, cert-manager, External Secrets, the log and metric agent         |
-| `overlays/production/`         | the hosts, the replicas, the resources and the secrets of production                                                                                     |
-| `release/production`, a branch | one file: the application of the released commit                                                                                                         |
+| Part                           | Holds                                                                                                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base/`                        | the API, imgproxy, the portal, the panel, the admin application, the head server, their services, budgets, network policies and external secrets; the hooks and the backup |
+| `overlays/production/`         | the hosts, the replicas, the resources and the secrets of production                                                                                                       |
+| `release/production`, a branch | one file: the application of the released commit                                                                                                                           |
 
 The workloads' variables are those of [compose.yaml](../../infra/docker/compose.yaml), less Dev's
 basic auth, seed and mail catcher.

@@ -22,8 +22,10 @@ The repository is public, so a process in the cluster reads it with no credentia
 ## Decision
 
 - **Argo CD runs in production's cluster**, installed by the operators' OpenTofu with a root
-  application, and deploys what the manifests of `infra/k8s` describe: the workloads and the
-  cluster's add-ons. It holds no credential to GitHub and none to Dev.
+  application, and deploys OPOS's workloads, which the manifests of `infra/k8s` describe. It holds
+  no credential to GitHub and none to Dev. The cluster's add-ons, Argo CD among them, are Helm
+  releases the operators' OpenTofu applies, since they take values only an apply knows, such as
+  the load balancer's IP and External Secrets' key.
 - **The pin branch.** Its root application tracks `release/production`, which holds a single file:
   the application of a release, naming one commit of `main`. The manifests and the images Argo CD
   deploys come from that one commit.
@@ -72,7 +74,8 @@ The repository is public, so a process in the cluster reads it with no credentia
 - CI reaches Scaleway for the first time, through a key that only pushes images. It is copied into
   the GitHub environment `production`, which admits `main` alone
   ([0118](0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
-- A change to an add-on of the cluster goes through a review on `main` like the API's.
+- A change to an add-on of the cluster is an operator's apply, after its review on `develop`, and
+  never waits for a release.
 - Every release is built anew in CI, which the reviewer waits for.
 - A failed migration leaves production on the previous release, with whatever the migration had
   committed. The dump the hook made just before is the way back.

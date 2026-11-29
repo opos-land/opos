@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common'
-import { contract, editionListPlace } from '@opos/contract'
+import { contract, editionListPlace, type ListedEdition } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
@@ -13,7 +13,7 @@ import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND } from '../files/kinds'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
-import { TicketSalesMemory } from './ticket-sales-memory'
+import { ticketSales } from './ticket-sales'
 
 // Without sign-in and without X-Tenant-Slug: the address names the tenant, and each request opens
 // its context with withTenant.
@@ -29,7 +29,6 @@ export class PublicController {
     private readonly documents: DocumentsRepository,
     private readonly merchandise: MerchandiseRepository,
     private readonly addOns: AddOnsRepository,
-    private readonly ticketSales: TicketSalesMemory,
   ) {}
 
   private tenant(slug: string) {
@@ -53,11 +52,11 @@ export class PublicController {
 
   /**
    * The list of editions on the portal's home page, read across conventions. A coming edition
-   * says where its ticket sales stand, from the memory of the list, which reads them in its
-   * tenant's transaction at most once in five minutes; null where they could not be read. An edition
-   * whose convention was suspended meanwhile leaves the page. A full page
-   * names the place of its last row, by the moment its part is ordered by, for the next one to
-   * continue from.
+   * says where its ticket sales stand, told by the rules of the shop's offer from one read across
+   * tenants for the whole page, which opens no tenant's transaction; of what that read holds, the
+   * answer carries the summary alone. An edition unpublished or whose convention was suspended
+   * meanwhile leaves the page. A full page names the place of its last row, by the moment its
+   * part is ordered by, for the next one to continue from.
    */
   @Implement(contract.public.editionList)
   editionList() {
@@ -69,17 +68,19 @@ export class PublicController {
         limit,
         after: after ?? undefined,
       })
-      // A coming edition's sales come from the memory of the list, read at most once in five
-      // minutes in its tenant's transaction; one whose tenant was suspended meanwhile is left out.
+      const at = new Date()
       const sales =
-        period === 'past'
-          ? new Map<string, null>()
-          : await this.ticketSales.of(listed.map(({ id, tenantId }) => ({ id, tenantId })))
-      const editions = listed.flatMap(({ tenantId: _tenant, ...edition }) => {
-        if (period === 'past') return [{ ...edition, ticketSales: null }]
-        return sales.has(edition.id)
-          ? [{ ...edition, ticketSales: sales.get(edition.id) ?? null }]
-          : []
+        period === 'coming'
+          ? await this.global.listedTicketSales(listed.map(({ id }) => id))
+          : undefined
+      const editions = listed.flatMap((edition): ListedEdition[] => {
+        if (!sales) return [{ ...edition, ticketSales: null }]
+        const read = sales.get(edition.id)
+        if (!read) return []
+        // The read leaves out the hidden ticket types; only the summary goes into the answer.
+        const types = read.ticketTypes.map((type) => ({ ...type, hidden: false }))
+        const held = new Map(read.ticketTypes.map((type) => [type.id, type.held]))
+        return [{ ...edition, ticketSales: ticketSales(read.open, types, held, at) }]
       })
       // The place the next page continues from is the last row read, listed or not.
       const last = listed.length < limit ? undefined : listed.at(-1)

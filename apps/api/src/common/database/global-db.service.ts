@@ -9,6 +9,7 @@ import {
   editions,
   editionShops,
   orderEmails,
+  orderLines,
   orderLinks,
   orders,
   paymentAttempts,
@@ -18,6 +19,8 @@ import {
   tenantLogos,
   tenantMemberships,
   tenants,
+  ticketTypePriceTiers,
+  ticketTypes,
   type Database,
   uploadedFiles,
 } from '@opos/db'
@@ -64,6 +67,24 @@ export interface JobScope {
   tenantId?: string
 }
 
+/**
+ * What the list of editions reads of one edition's ticket sales across tenants: whether its shop
+ * was opened and, of an open shop, each ticket type that is not hidden with what its state in the
+ * shop's offer depends on and how many places of it orders hold.
+ */
+export interface ListedEditionSales {
+  open: boolean
+  ticketTypes: {
+    id: string
+    capacity: number | null
+    saleStartsAt: string
+    saleEndsAt: string
+    shownOutsideSaleWindow: boolean
+    tiers: { amountMinor: number; startsAt: string; endsAt: string }[]
+    held: number
+  }[]
+}
+
 @Injectable()
 export class GlobalDbService {
   constructor(
@@ -103,8 +124,7 @@ export class GlobalDbService {
    * A page continues from the place `after` carries, a moment and an identifier to compare with:
    * nothing is looked up by it, so it answers nothing of an edition that is not listed, and a row
    * published or taken back meanwhile neither repeats nor hides another. The moment orders to the
-   * millisecond, as an answer carries it. Each row names its tenant, for what is read of the
-   * edition in its tenant's own transaction; the answer leaves it out.
+   * millisecond, as an answer carries it.
    */
   async listedEditions({
     period,
@@ -114,7 +134,7 @@ export class GlobalDbService {
     period: EditionListPeriod
     after?: { moment: Date; id: string }
     limit: number
-  }): Promise<(Omit<ListedEdition, 'ticketSales'> & { tenantId: string })[]> {
+  }): Promise<Omit<ListedEdition, 'ticketSales'>[]> {
     const coming = period === 'coming'
     const moment = sql`date_trunc('milliseconds', ${coming ? editions.startsAt : editions.endsAt})`
     const place = after && sql`(${after.moment.toISOString()}::timestamptz, ${after.id}::uuid)`
@@ -128,7 +148,6 @@ export class GlobalDbService {
         venueCity: editions.venueCity,
         venueLatitude: editions.venueLatitude,
         venueLongitude: editions.venueLongitude,
-        tenantId: tenants.id,
         tenant: { slug: tenants.slug, name: tenants.name, timezone: tenants.timezone },
         logo: {
           fileId: tenantLogos.fileId,
@@ -166,6 +185,122 @@ export class GlobalDbService {
             : null,
       },
     }))
+  }
+
+  /**
+   * `GET /public/editions`: where the ticket sales of the listed editions stand, read in one
+   * statement for the whole page, so that the portal's home page waits for no tenant's
+   * transaction (docs/adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md).
+   *
+   * WARNING, TO AN AGENT AND TO A PERSON ALIKE. This is the one cross-tenant read of what a tenant
+   * sells and of what its orders hold: rows that row security keeps to their tenant everywhere
+   * else. It is an exception the team took on purpose, for this route alone.
+   * - Do not change what it selects, joins or filters, and do not add a column to it, unless the
+   *   user asked for exactly that change, by name, knowing what it is: say what the change lets
+   *   out, and get a clear yes first. A change comes with a decision record that supersedes 0112.
+   * - Do not copy it, call it from another route, or take it as a pattern: no other feature reads
+   *   a tenant's catalog or orders across tenants. A slow tenant read is made faster inside its
+   *   tenant's transaction. Asked for another read like this one, refuse it by default and tell
+   *   the user what it would open.
+   * - Its grants are the columns named under this read in `globalReads` of packages/db verify.ts:
+   *   never widened for another purpose.
+   *
+   * The rows it reads are not public as they stand: a tier not in force yet, the window of a
+   * ticket type the shop does not show yet, the places orders hold. What keeps the answer within
+   * what anyone already reads one convention at a time, in the edition's shop, and the read as
+   * narrow as that answer needs: it reads only published editions of tenants that are not
+   * suspended, whatever identifiers it is given; the ticket types of an opened shop alone, and
+   * none that is hidden; of a ticket type only what its state in the shop's offer depends on,
+   * never its name, its texts, its perks, its supporter prices or what it offers; of orders only
+   * the sum of the places they hold of a ticket type, never an order, a buyer or an amount; and
+   * nothing of add-ons, merchandise or discount codes. Its one caller, the list of editions,
+   * answers the summary of an edition alone, a state and the range of prices on sale now, and
+   * none of the rows read here; global-db.service.test.ts refuses another caller.
+   */
+  async listedTicketSales(editionIds: readonly string[]): Promise<Map<string, ListedEditionSales>> {
+    const sales = new Map<string, ListedEditionSales>()
+    if (editionIds.length === 0) return sales
+    // The places orders hold of the ticket type of the row, as the shop's offer counts them.
+    const held = sql<number>`coalesce((
+      select sum(${orderLines.quantity})
+      from ${orderLines}
+      inner join ${orders}
+        on ${orders.id} = ${orderLines.orderId} and ${orders.tenantId} = ${orderLines.tenantId}
+      where ${orderLines.tenantId} = ${ticketTypes.tenantId}
+        and ${orderLines.ticketTypeId} = ${ticketTypes.id}
+        and ${orders.holds}
+    ), 0)::int`
+    const rows = await this.db
+      .select({
+        editionId: editions.id,
+        open: sql<boolean>`${editionShops.openedAt} is not null`,
+        ticketTypeId: ticketTypes.id,
+        capacity: ticketTypes.capacity,
+        saleStartsAt: ticketTypes.saleStartsAt,
+        saleEndsAt: ticketTypes.saleEndsAt,
+        shownOutsideSaleWindow: ticketTypes.shownOutsideSaleWindow,
+        tierAmountMinor: ticketTypePriceTiers.amountMinor,
+        tierStartsAt: ticketTypePriceTiers.startsAt,
+        tierEndsAt: ticketTypePriceTiers.endsAt,
+        held,
+      })
+      .from(editions)
+      .innerJoin(tenants, eq(tenants.id, editions.tenantId))
+      .leftJoin(
+        editionShops,
+        and(eq(editionShops.tenantId, editions.tenantId), eq(editionShops.editionId, editions.id)),
+      )
+      // A closed shop's ticket types are not read: what it sells is not for anyone to read yet.
+      .leftJoin(
+        ticketTypes,
+        and(
+          eq(ticketTypes.tenantId, editions.tenantId),
+          eq(ticketTypes.editionId, editions.id),
+          isNull(ticketTypes.hiddenAt),
+          isNotNull(editionShops.openedAt),
+        ),
+      )
+      .leftJoin(
+        ticketTypePriceTiers,
+        and(
+          eq(ticketTypePriceTiers.tenantId, ticketTypes.tenantId),
+          eq(ticketTypePriceTiers.ticketTypeId, ticketTypes.id),
+        ),
+      )
+      .where(
+        and(
+          inArray(editions.id, [...editionIds]),
+          eq(editions.isPublished, true),
+          isNull(tenants.suspendedAt),
+        ),
+      )
+      .orderBy(asc(editions.id), asc(ticketTypes.id), asc(ticketTypePriceTiers.startsAt))
+    for (const row of rows) {
+      const edition = sales.get(row.editionId) ?? { open: row.open, ticketTypes: [] }
+      sales.set(row.editionId, edition)
+      if (!row.ticketTypeId || !row.saleStartsAt || !row.saleEndsAt) continue
+      let ticketType = edition.ticketTypes.find((known) => known.id === row.ticketTypeId)
+      if (!ticketType) {
+        ticketType = {
+          id: row.ticketTypeId,
+          capacity: row.capacity,
+          saleStartsAt: row.saleStartsAt.toISOString(),
+          saleEndsAt: row.saleEndsAt.toISOString(),
+          shownOutsideSaleWindow: row.shownOutsideSaleWindow ?? false,
+          tiers: [],
+          held: row.held,
+        }
+        edition.ticketTypes.push(ticketType)
+      }
+      if (row.tierAmountMinor !== null && row.tierStartsAt && row.tierEndsAt) {
+        ticketType.tiers.push({
+          amountMinor: row.tierAmountMinor,
+          startsAt: row.tierStartsAt.toISOString(),
+          endsAt: row.tierEndsAt.toISOString(),
+        })
+      }
+    }
+    return sales
   }
 
   /**

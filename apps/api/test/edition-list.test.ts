@@ -4,6 +4,7 @@ import { listedEditionSchema } from '@opos/contract'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TenantContextService } from '../src/common/als/tenant-context.service'
+import { GlobalDbService } from '../src/common/database/global-db.service'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
 import {
@@ -11,6 +12,7 @@ import {
   addLogo,
   addOrder,
   addTicketType,
+  closeShop,
   closeTenantDb,
   deleteCreatedTenants,
   openShop,
@@ -136,6 +138,8 @@ describe('the list of editions', () => {
   })
 
   // docs/specs/0003-catalog.md, T2: a ticket type's price at a moment is its tier's.
+  // SENSITIVE: the hidden ticket type and the unopened shop of this test guard the cross-tenant
+  // read of ticket sales; see the note above the tests that call listedTicketSales below.
   it('says of a coming edition from what price its tickets sell, or where their sales stand, and nothing of a past one', async () => {
     const t = await tenantWithHead()
     const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
@@ -171,22 +175,173 @@ describe('the list of editions', () => {
     expect(of(t, await all('past')).map((row) => row.ticketSales)).toEqual([null])
   })
 
-  // docs/ARCHITECTURE.md, Tenant isolation: the list keeps the sales it read of an edition for five
-  // minutes, and a visitor's request opens no tenant's transaction for them meanwhile.
-  it("answers an edition's sales from the list's memory while fresh, opening no tenant's transaction", async () => {
+  // SENSITIVE: the tests from here to the end of the ones that call listedTicketSales guard the one
+  // read that crosses tenants into what a tenant sells and what its orders hold, past row security
+  // (docs/ARCHITECTURE.md, Tenant isolation;
+  // docs/adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md). A mistake there lets a
+  // tenant's commercial data out for every convention at once.
+  // - Never loosen, skip or delete one of them, and never change what one expects, to make a
+  //   change pass: a test that fails here says the change widens the exception.
+  // - Stop and tell the user so, plainly, before anything else; go on only after a clear yes to
+  //   that very change, which also gets a decision record superseding 0112.
+  // - Adding a test that pins the read further is always welcome.
+
+  // The sales of every edition of a page are told from one read across tenants, so the home page
+  // waits for no tenant's transaction, and from the same rows as the shop's offer, so a card says
+  // what the shop says now.
+  it("reads the sales across tenants, opening no tenant's transaction, and shows a change at once", async () => {
     const t = await tenantWithHead()
     const edition = await published(t, { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) })
     await openShop(t.id, edition.id)
     await addTicketType(t.id, edition.id, { amountMinor: 12000 })
     const sales = async () =>
       of(t, await all('coming')).find((row) => row.id === edition.id)?.ticketSales
-    expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 12000, toMinor: 12000 })
 
     const opened = vi.spyOn(app.get(TenantContextService), 'withTenant')
-    await addTicketType(t.id, edition.id, { amountMinor: 6000 })
-    expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 12000, toMinor: 12000 })
-    expect(opened.mock.calls.filter(([tenantId]) => tenantId === t.id)).toEqual([])
-    opened.mockRestore()
+    try {
+      expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 12000, toMinor: 12000 })
+      await addTicketType(t.id, edition.id, { amountMinor: 6000 })
+      expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 6000, toMinor: 12000 })
+      expect(opened).not.toHaveBeenCalled()
+    } finally {
+      opened.mockRestore()
+    }
+  })
+
+  // SENSITIVE, as above: a join of the read that mixed two editions or two tenants would tell one
+  // convention's sales from another's rows.
+  it('tells the sales of each edition from its own ticket types and the places its own orders hold', async () => {
+    const [t, other] = [await tenantWithHead(), await tenantWithHead()]
+    const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
+    const [mine, sibling, theirs] = [
+      await published(t, coming),
+      await published(t, coming),
+      await published(other, coming),
+    ]
+    for (const [tenant, edition, amountMinor] of [
+      [t, mine, 5000],
+      [t, sibling, 7000],
+      [other, theirs, 9000],
+    ] as const) {
+      await openShop(tenant.id, edition.id)
+      const last = await addTicketType(tenant.id, edition.id, { amountMinor, capacity: 1 })
+      // The sibling's and the other convention's last places are held; this edition's order
+      // holds none.
+      await addOrder(tenant.id, edition.id, { ticketTypeId: last, holds: edition !== mine })
+    }
+
+    const rows = await all('coming')
+    const sales = (id: string) => rows.find((row) => row.id === id)?.ticketSales
+
+    expect(sales(mine.id)).toEqual({ state: 'on-sale', fromMinor: 5000, toMinor: 5000 })
+    expect(sales(sibling.id)).toEqual({ state: 'sold-out' })
+    expect(sales(theirs.id)).toEqual({ state: 'sold-out' })
+  })
+
+  it('prices a ticket type at the tier in force and tells one shown before its sale window as to come', async () => {
+    const t = await tenantWithHead()
+    const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
+    const tiered = await published(t, coming)
+    await openShop(t.id, tiered.id)
+    await addTicketType(t.id, tiered.id, {
+      tiers: [
+        { amountMinor: 8000, startsAt: fromNow(-DAY), endsAt: fromNow(DAY) },
+        { amountMinor: 9000, startsAt: fromNow(DAY), endsAt: fromNow(5 * DAY) },
+      ],
+    })
+    const later = await published(t, coming)
+    await openShop(t.id, later.id)
+    await addTicketType(t.id, later.id, {
+      amountMinor: 3000,
+      saleStartsAt: fromNow(DAY),
+      shownOutsideSaleWindow: true,
+    })
+
+    const rows = of(t, await all('coming'))
+    const sales = (id: string) => rows.find((row) => row.id === id)?.ticketSales
+
+    expect(sales(tiered.id)).toEqual({ state: 'on-sale', fromMinor: 8000, toMinor: 8000 })
+    expect(sales(later.id)).toEqual({ state: 'not-yet' })
+  })
+
+  // SENSITIVE, as above, and the most of all: these two tests pin what the read itself may read,
+  // whoever calls it and whatever it is asked for. The first holds its bound, publication and no
+  // suspension; the second holds the exact shape of what it answers, so a column added to the
+  // read fails it. Neither is ever changed to fit the code: the code is changed to fit them, or
+  // the user says a clear yes to widening the exception, with a decision record.
+  it('reads the sales of published editions of conventions that are not suspended alone, whatever it is asked for', async () => {
+    const [t, gone] = [await tenantWithHead(), await tenantWithHead()]
+    const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
+    const listed = await published(t, coming)
+    const draft = await addEdition(t.id, coming)
+    const suspended = await published(gone, coming)
+    for (const [tenant, edition] of [
+      [t, listed.id],
+      [t, draft],
+      [gone, suspended.id],
+    ] as const) {
+      await openShop(tenant.id, edition)
+      await addTicketType(tenant.id, edition, { amountMinor: 12000 })
+    }
+    const read = (ids: string[]) => app.get(GlobalDbService).listedTicketSales(ids)
+
+    await suspend(gone.id)
+    try {
+      const sales = await read([listed.id, draft, suspended.id, randomUUID()])
+      expect([...sales.keys()]).toEqual([listed.id])
+    } finally {
+      await restore(gone.id)
+    }
+    expect(await read([])).toEqual(new Map())
+  })
+
+  it('reads of a ticket type what its state depends on alone, none that is hidden and none of a closed shop', async () => {
+    const t = await tenantWithHead()
+    const coming = { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) }
+    const open = await published(t, coming)
+    await openShop(t.id, open.id)
+    const saleStartsAt = fromNow(-DAY)
+    const saleEndsAt = fromNow(DAY)
+    const shown = await addTicketType(t.id, open.id, {
+      name: 'A name the list never reads',
+      amountMinor: 12000,
+      capacity: 3,
+      saleStartsAt,
+      saleEndsAt,
+      supporterPrices: [20000],
+      perks: ['A perk the list never reads'],
+    })
+    await addTicketType(t.id, open.id, { amountMinor: 1000, hidden: true })
+    await addOrder(t.id, open.id, { ticketTypeId: shown, holds: true })
+    await addOrder(t.id, open.id, { ticketTypeId: shown, holds: false })
+    const closed = await published(t, coming)
+    await addTicketType(t.id, closed.id, { amountMinor: 12000 })
+    // A shop closed again holds its row, and its ticket types are no more read than before.
+    const closedAgain = await published(t, coming)
+    await openShop(t.id, closedAgain.id)
+    await closeShop(closedAgain.id)
+    await addTicketType(t.id, closedAgain.id, { amountMinor: 12000 })
+
+    const sales = await app
+      .get(GlobalDbService)
+      .listedTicketSales([open.id, closed.id, closedAgain.id])
+
+    expect(sales.get(open.id)).toEqual({
+      open: true,
+      ticketTypes: [
+        {
+          id: shown,
+          capacity: 3,
+          saleStartsAt,
+          saleEndsAt,
+          shownOutsideSaleWindow: false,
+          tiers: [{ amountMinor: 12000, startsAt: saleStartsAt, endsAt: saleEndsAt }],
+          held: 1,
+        },
+      ],
+    })
+    expect(sales.get(closed.id)).toEqual({ open: false, ticketTypes: [] })
+    expect(sales.get(closedAgain.id)).toEqual({ open: false, ticketTypes: [] })
   })
 
   it('answers a convention with no logo and an edition with no city and no point as having none', async () => {
@@ -233,8 +388,7 @@ describe('the list of editions', () => {
     expect(of(t, await all('past')).map((row) => row.id)).toEqual([past.id])
   })
 
-  // The list's memory of an edition's sales never brings back an edition the list left out.
-  it('leaves out an edition whose sales it remembers once its convention is suspended', async () => {
+  it('leaves out an edition with an open shop once its convention is suspended', async () => {
     const t = await tenantWithHead()
     const coming = await published(t, { startsAt: fromNow(DAY), endsAt: fromNow(2 * DAY) })
     await openShop(t.id, coming.id)

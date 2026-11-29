@@ -1,5 +1,8 @@
-import { type ListedTicketSales, type TicketType } from '@opos/contract'
-import { offeredTicketType } from '../checkout/offer'
+import { type ListedTicketSales } from '@opos/contract'
+import { type StandingTicketType, ticketTypeStanding } from '../checkout/offer'
+
+/** A ticket type as the list of editions reads it: what its state in the offer depends on. */
+export type ListedTicketType = StandingTicketType & { id: string }
 
 /**
  * Where the ticket sales of an edition stand at `at`, as the list of editions says: a closed shop
@@ -12,7 +15,7 @@ import { offeredTicketType } from '../checkout/offer'
  */
 export function ticketSales(
   open: boolean,
-  types: readonly TicketType[],
+  types: readonly ListedTicketType[],
   held: ReadonlyMap<string, number>,
   at: Date,
 ): ListedTicketSales {
@@ -20,7 +23,7 @@ export function ticketSales(
   const offer = (shownOutsideSaleWindow: boolean) =>
     types.flatMap(
       (type) =>
-        offeredTicketType(
+        ticketTypeStanding(
           shownOutsideSaleWindow ? { ...type, shownOutsideSaleWindow } : type,
           at,
           held.get(type.id) ?? 0,

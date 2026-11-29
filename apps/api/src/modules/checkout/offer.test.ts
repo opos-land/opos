@@ -1,6 +1,6 @@
 import { type AddOn, type MerchandiseItem, type TicketType } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { offeredAddOn, offeredItem, offeredTicketType } from './offer'
+import { offeredAddOn, offeredItem, offeredTicketType, ticketTypeStanding } from './offer'
 
 const at = (moment: string) => new Date(moment)
 
@@ -80,6 +80,34 @@ describe('a ticket type as the shop offers it', () => {
       'on-sale',
       12000,
     ])
+  })
+
+  // The list of editions reads across tenants only what the state of a ticket type depends on:
+  // the state is told from those fields alone, the same as the shop's offer tells it.
+  it('stands the same told from the fields its state depends on alone', () => {
+    const { capacity, saleStartsAt, saleEndsAt, shownOutsideSaleWindow, hidden, tiers } =
+      ticketType({ capacity: 2 })
+    const narrow = { capacity, saleStartsAt, saleEndsAt, shownOutsideSaleWindow, hidden, tiers }
+
+    expect(ticketTypeStanding(narrow, at('2027-02-01T00:00:00.000Z'), 1)).toEqual({
+      state: 'on-sale',
+      priceMinor: 12000,
+    })
+    expect(ticketTypeStanding(narrow, at('2027-02-01T00:00:00.000Z'), 2)).toEqual({
+      state: 'sold-out',
+      priceMinor: 12000,
+    })
+    expect(ticketTypeStanding(narrow, at('2027-03-15T00:00:00.000Z'), 0)).toEqual({
+      state: 'not-yet',
+      priceMinor: null,
+    })
+    expect(ticketTypeStanding(narrow, at('2027-06-01T00:00:00.000Z'), 0)).toEqual({
+      state: 'closed',
+      priceMinor: null,
+    })
+    expect(
+      ticketTypeStanding({ ...narrow, hidden: true }, at('2027-02-01T00:00:00.000Z'), 0),
+    ).toBeUndefined()
   })
 
   it('offers the supporter prices above the price in force alone', () => {

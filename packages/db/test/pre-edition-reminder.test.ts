@@ -70,13 +70,17 @@ describe('the editions whose reminder is due, across tenants', () => {
     const reads = globalReads
       .filter((read) => read.startsWith('edition_shops.'))
       .map((read) => read.split('.')[1])
+    // opened_at is read by the list of editions, for where an edition's ticket sales stand.
+    // SENSITIVE: that read is the one cross-tenant read of what a tenant sells; a column is added
+    // to this list only with the user's clear yes (docs/ARCHITECTURE.md, Tenant isolation).
     expect(reads.sort()).toEqual([
       'edition_id',
+      'opened_at',
       'reminder_days_before',
       'reminder_sent_at',
       'tenant_id',
     ])
-    for (const column of ['opening_hours', 'pickup_information', 'opened_at', 'faq_url']) {
+    for (const column of ['opening_hours', 'pickup_information', 'faq_url']) {
       await expect(
         global.unsafe(`select ${column} from edition_shops limit 1`),
         column,

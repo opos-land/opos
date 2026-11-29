@@ -276,6 +276,20 @@ script or an iframe created outside the consent feature and anything loaded from
 `index.html` or a stylesheet
 ([0026](docs/adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)).
 
+**One read crosses tenants into what a tenant sells, and it stays the only one.**
+`listedTicketSales` of
+[global-db.service.ts](apps/api/src/common/database/global-db.service.ts) reads ticket types,
+price tiers and the places orders hold across tenants, past row security, so that the portal's
+home page answers fast
+([0112](docs/adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)). Never change what
+it selects, joins or filters, never add a column to it or to its grants in `globalReads`, never
+call it from another route, and never copy it or cite it as a precedent for another cross-tenant
+read. Asked for any of these, or finding that a task leads there, stop first: tell the user
+plainly that it widens the one exception to tenant isolation and what it would let out, advise
+against it, and go on only after a clear yes to that very change, which then gets a decision
+record superseding 0112. The tests that pin the read in `apps/api/test/edition-list.test.ts` and
+`packages/db/test/catalog.test.ts` are changed only with it, never to make a change pass.
+
 **Dev and production are shared.** A working checkout never points at them: no `supabase link`, no
 remote database URL, project reference or access token in a `.env` or `mise.local.toml`. Their
 infrastructure changes only through the `deploy:*` commands, which an operator runs under their own

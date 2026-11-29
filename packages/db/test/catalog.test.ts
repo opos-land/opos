@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { globalReads } from '../src/verify'
 import { createEdition, createTenant, global, inTenant, migrator } from './db'
 
 // What an edition sells (docs/specs/0003-catalog.md): ticket types with their price tiers,
@@ -816,5 +817,135 @@ describe('what the application role changes of the catalog', () => {
       await sql`update merchandise_item_pictures set position = 2`
       await sql`update merchandise_option_values set label = 'Medium', position = 2`
     })
+  })
+})
+
+// SENSITIVE: these tests guard the grants of the one read that crosses tenants into what a tenant
+// sells and what its orders hold, past row security (docs/ARCHITECTURE.md, Tenant isolation;
+// docs/adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md). The list of editions
+// tells where a coming edition's ticket sales stand from that read, which reads only what the
+// state of a ticket type in the shop's offer depends on. A column granted beyond the lists below
+// is a tenant's commercial data within the reach of a role that bypasses row security.
+// - Never add a column or a table to a list here, loosen an expectation, skip or delete a test to
+//   make a change pass: a failure says the change widens the exception.
+// - Stop and tell the user so, plainly, before anything else; go on only after a clear yes to
+//   that very change, which also gets a decision record superseding 0112.
+describe("what the list of editions reads of an edition's ticket sales, across tenants", () => {
+  const columnsOf = async (table: string) =>
+    (
+      await migrator<{ column_name: string }[]>`
+        select column_name from information_schema.columns
+        where table_schema = 'public' and table_name = ${table}
+      `
+    ).map((row) => row.column_name)
+  const readsOf = (table: string) =>
+    globalReads
+      .filter((read) => read.startsWith(`${table}.`))
+      .map((read) => read.split('.')[1]!)
+      .sort()
+
+  it('names the columns it reads of a ticket type, its tiers and the lines of orders, and no other', () => {
+    expect(readsOf('ticket_types')).toEqual([
+      'capacity',
+      'edition_id',
+      'hidden_at',
+      'id',
+      'sale_ends_at',
+      'sale_starts_at',
+      'shown_outside_sale_window',
+      'tenant_id',
+    ])
+    expect(readsOf('ticket_type_price_tiers')).toEqual([
+      'amount_minor',
+      'ends_at',
+      'starts_at',
+      'tenant_id',
+      'ticket_type_id',
+    ])
+    expect(readsOf('order_lines')).toEqual(['order_id', 'quantity', 'tenant_id', 'ticket_type_id'])
+    // Of an order: whether it holds places, beside what the API's own jobs read of it.
+    expect(readsOf('orders')).toEqual(['hold_ends_at', 'holds', 'id', 'status', 'tenant_id'])
+    expect(readsOf('edition_shops')).toEqual([
+      'edition_id',
+      'opened_at',
+      'reminder_days_before',
+      'reminder_sent_at',
+      'tenant_id',
+    ])
+    // Nothing else of what a tenant sells: no other table of the catalog, and no name or text.
+    for (const table of [
+      'ticket_type_supporter_prices',
+      'ticket_type_perks',
+      'ticket_type_add_ons',
+      'ticket_type_merchandise_items',
+      'add_ons',
+      'merchandise_items',
+      'merchandise_variants',
+      'discount_codes',
+    ]) {
+      expect(readsOf(table), table).toEqual([])
+    }
+  })
+
+  it.each(['ticket_types', 'ticket_type_price_tiers', 'order_lines', 'orders', 'edition_shops'])(
+    'lets opos_app_global read of %s the named columns alone, and write nothing',
+    async (table) => {
+      for (const column of await columnsOf(table)) {
+        const query = global.unsafe(`select ${column} from ${table} limit 1`)
+        if (globalReads.includes(`${table}.${column}`)) await query
+        else await expect(query, column).rejects.toThrow(/permission denied/)
+      }
+      for (const statement of [
+        `select * from ${table} limit 1`,
+        `update ${table} set tenant_id = tenant_id where false`,
+        `delete from ${table} where false`,
+      ]) {
+        await expect(global.unsafe(statement), statement).rejects.toThrow(/permission denied/)
+      }
+    },
+  )
+
+  it('reads what a ticket type sells for and how many of it orders hold, across tenants', async () => {
+    const at = await place()
+    await migrator`
+      insert into edition_shops (tenant_id, edition_id, opened_at)
+      values (${at.tenant}, ${at.edition}, now())
+    `
+    const standard = await ticketType(at, { capacity: 5 })
+    await tier(at, standard, '2026-01-01T00:00:00Z', '2026-03-01T00:00:00Z', 12000)
+    // Two orders with a ticket of the type each: one holds its place, one let it go.
+    for (const [number, holds] of [
+      ['2222222222', true],
+      ['3333333333', false],
+    ] as const) {
+      const order = await one(migrator`
+        insert into orders (tenant_id, edition_id, number, status, email, holder_name, age_band,
+          total_minor, holds, hold_ends_at, result_token_hash)
+        values (${at.tenant}, ${at.edition}, ${number}, 'awaiting-payment', 'buyer@example.test',
+          'Ada', 'adult', 10000, ${holds}, '2099-01-01T00:00:00Z', ${SHA})
+        returning id
+      `)
+      await migrator`
+        insert into order_lines (tenant_id, edition_id, order_id, kind, ticket_type_id, quantity,
+          unit_amount_minor, amount_minor)
+        values (${at.tenant}, ${at.edition}, ${order}, 'ticket', ${standard}, 1, 10000, 10000)
+      `
+    }
+
+    const found = await global`
+      select t.capacity, r.amount_minor, s.opened_at is not null as open,
+        (
+          select sum(l.quantity)::int
+          from order_lines l
+          join orders o on o.id = l.order_id and o.tenant_id = l.tenant_id
+          where l.tenant_id = t.tenant_id and l.ticket_type_id = t.id and o.holds
+        ) as held
+      from ticket_types t
+      join ticket_type_price_tiers r on r.tenant_id = t.tenant_id and r.ticket_type_id = t.id
+      join edition_shops s on s.tenant_id = t.tenant_id and s.edition_id = t.edition_id
+      where t.tenant_id = ${at.tenant} and t.edition_id = ${at.edition} and t.hidden_at is null
+    `
+
+    expect(found).toEqual([{ capacity: 5, amount_minor: 12000, open: true, held: 1 }])
   })
 })

@@ -554,6 +554,13 @@
       "when": 1795836732370,
       "tag": "0078_edition_venue_point_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795972494296,
+      "tag": "0079_edition_list_ticket_sales_privileges",
+      "breakpoints": true
     }
   ]
 }

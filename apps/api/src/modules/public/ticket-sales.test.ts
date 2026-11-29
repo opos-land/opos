@@ -1,22 +1,16 @@
-import { type TicketType } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { ticketSales } from './ticket-sales'
+import { type ListedTicketType, ticketSales } from './ticket-sales'
 
 const NOW = new Date('2027-02-01T00:00:00.000Z')
 
-const ticketType = (id: string, values: Partial<TicketType> = {}): TicketType => ({
+// A ticket type with the fields the list reads of it across tenants alone: its sales are told
+// from them, and from nothing else of it.
+const ticketType = (id: string, values: Partial<ListedTicketType> = {}): ListedTicketType => ({
   id,
-  editionId: 'e',
-  name: id,
-  shortDescription: '',
-  longDescription: '',
   capacity: null,
   saleStartsAt: '2027-01-01T00:00:00.000Z',
   saleEndsAt: '2027-06-01T00:00:00.000Z',
-  ageBands: ['adult'],
-  discountsExcluded: false,
   shownOutsideSaleWindow: false,
-  position: 1,
   hidden: false,
   tiers: [
     {
@@ -25,14 +19,10 @@ const ticketType = (id: string, values: Partial<TicketType> = {}): TicketType =>
       endsAt: '2027-06-01T00:00:00.000Z',
     },
   ],
-  supporterPrices: [],
-  perks: [],
-  addOnIds: [],
-  merchandiseItemIds: [],
   ...values,
 })
 
-const priced = (id: string, amountMinor: number, values: Partial<TicketType> = {}) =>
+const priced = (id: string, amountMinor: number, values: Partial<ListedTicketType> = {}) =>
   ticketType(id, {
     tiers: [{ ...ticketType(id).tiers[0]!, amountMinor }],
     ...values,

@@ -3,8 +3,9 @@ name: _coolify-release
 # Dev runs the head of develop: this workflow sends Coolify a push of the commit its caller checked,
 # signed with the application's webhook secret, and Coolify builds that commit on the server, runs
 # the database steps and starts it. Coolify's API answers only the addresses its allowlist names,
-# which leaves out GitHub's runners, so the job sees the deployment queued and Coolify shows how it
-# ends. A run releases only while its commit is still the head; a newer push releases itself
+# which leaves out GitHub's runners, so the job sees the deployment queued, then waits for Dev's API
+# to name the commit in its X-Opos-Commit header; Coolify shows how a deployment ends. A run
+# releases only while its commit is still the head; a newer push releases itself
 # (docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md). The environment dev admits
 # develop alone; OpenTofu writes its secret and variables. ci.yml calls it once the checks of a push
 # passed, release-dev.yml when started by hand, each with secrets: inherit, without which the
@@ -22,7 +23,7 @@ jobs:
     environment:
       name: dev
       url: ${{ vars.DEPLOYMENT_URL }}
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: release the head of develop
         # Named, bash runs with pipefail: a failed command of a pipe fails the step
@@ -65,4 +66,41 @@ jobs:
             echo "::error::Coolify queued no deployment: $reply"
             exit 1
           fi
-          echo "Coolify queued deployment $deployment of $COMMIT; how it ends is in Coolify"
+          echo "Coolify queued deployment $deployment of $COMMIT"
+
+      - name: wait for dev to run the commit
+        # Coolify deploys a commit in two or three minutes. A release ends once the API's header
+        # names the commit, and fails when it names another or unknown, as after a failed deployment
+        # or a variable of the application that shadows the commit (infra/docker/compose.yaml); a
+        # newer push to the branch waits for its own commit instead
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::The environment dev has no variable API_URL, which the github unit writes"
+            exit 1
+          fi
+          deadline=$((SECONDS + 900))
+          while :; do
+            running=$(curl -fsS -D - -o /dev/null "$API_URL/health" 2>/dev/null |
+              tr -d '\r' | grep -i '^x-opos-commit:' | cut -d' ' -f2 || true)
+            if [ "$running" = "$COMMIT" ]; then
+              echo "Dev runs $COMMIT"
+              exit 0
+            fi
+            head=$(gh api "repos/$REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)
+            if [ "$head" != "$COMMIT" ]; then
+              echo "::notice::$BRANCH has moved on to $head, whose run waits for it"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Dev's API names ${running:-no commit}, not $COMMIT, 15 minutes after the release"
+              exit 1
+            fi
+            sleep 15
+          done

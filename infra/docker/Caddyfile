@@ -29,7 +29,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		# The commit the deployment built, which web.sh sets
-		X-Opos-Commit "{$OPOS_COMMIT}"
+		X-Opos-Commit "{$SOURCE_COMMIT}"
 		-Server
 	}
 }

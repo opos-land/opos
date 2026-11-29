@@ -15,16 +15,16 @@ fi
 unset BASIC_AUTH_PASSWORD
 export BASIC_AUTH
 
-# The commit Coolify deployed, for the X-Opos-Commit header; Caddy puts it into the Caddyfile as
-# text, so it is a commit's name or nothing
-OPOS_COMMIT=${OPOS_COMMIT:-unknown}
-case "$OPOS_COMMIT" in
+# The commit Coolify deployed, which it writes into the .env file of each service, for the
+# X-Opos-Commit header; Caddy puts it into the Caddyfile as text, so it is a commit's name or nothing
+SOURCE_COMMIT=${SOURCE_COMMIT:-unknown}
+case "$SOURCE_COMMIT" in
   *[!A-Za-z0-9._-]*)
-    echo "OPOS_COMMIT is no commit: $OPOS_COMMIT" >&2
+    echo "SOURCE_COMMIT is no commit: $SOURCE_COMMIT" >&2
     exit 1
     ;;
 esac
-export OPOS_COMMIT
+export SOURCE_COMMIT
 
 # The server that answers the portal's routes with their head filled in, as its host and port
 # inside the deployment's network (HEAD_UPSTREAM); an application without one, the panel and the

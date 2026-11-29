@@ -57,7 +57,7 @@ fi
 echo "Asking the portal for a route"
 docker run --rm -d --name "$name" -p 127.0.0.1:39080:8080 opos-portal:check >/dev/null
 docker run --rm -d --name "$guarded" -p 127.0.0.1:39081:8080 \
-  -e BASIC_AUTH_PASSWORD="$password" -e OPOS_COMMIT="$commit" opos-admin:check >/dev/null
+  -e BASIC_AUTH_PASSWORD="$password" -e SOURCE_COMMIT="$commit" opos-admin:check >/dev/null
 cleanup() {
   docker stop "$name" "$guarded" "$served" "$head" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
@@ -119,7 +119,7 @@ expect "x-opos-commit: $commit"
 expect "content-security-policy: .*connect-src 'self' $api_url;"
 
 # A value that is no commit's name stops the application before Caddy reads it
-if docker run --rm -e OPOS_COMMIT='x" y' opos-portal:check >/dev/null 2>&1; then
+if docker run --rm -e SOURCE_COMMIT='x" y' opos-portal:check >/dev/null 2>&1; then
   echo "The portal started with a commit that is no commit's name" >&2
   exit 1
 fi

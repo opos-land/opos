@@ -7,6 +7,11 @@
 # repository root, which Coolify passes as the project directory:
 #
 #   docker compose --project-directory . -f infra/docker/compose.yaml config
+#
+# The commit Coolify deployed reaches the API and the frontends as SOURCE_COMMIT in the .env file
+# Coolify gives every service, and each names it in its X-Opos-Commit header. Nothing here names
+# SOURCE_COMMIT: Coolify stores a variable of the application for every variable the services name,
+# and writes the commit only while the application holds none of that name.
 
 services:
   # The roles, the migrations and the verification, then, where OPOS_SEED is true, the seed; then
@@ -52,9 +57,6 @@ services:
     environment:
       NODE_ENV: production
       OPOS_ENV: ${OPOS_ENV:?}
-      # The commit Coolify deployed, which it writes into the variables of every deployment; the
-      # API names it in the X-Opos-Commit header of each response
-      OPOS_COMMIT: ${SOURCE_COMMIT:-}
       PORT: '3001'
       DATABASE_URL: ${DATABASE_URL:?}
       DATABASE_GLOBAL_URL: ${DATABASE_GLOBAL_URL:?}
@@ -112,7 +114,7 @@ services:
 
   # The frontends, each built for the API's address; behind basic auth when BASIC_AUTH_PASSWORD
   # is set. Each names the commit Coolify deployed in the X-Opos-Commit header of every answer past
-  # basic auth
+  # basic auth (the head of this file)
   panel:
     build:
       context: .
@@ -127,7 +129,6 @@ services:
     environment:
       BASIC_AUTH_USER: ${BASIC_AUTH_USER:-opos}
       BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
-      OPOS_COMMIT: ${SOURCE_COMMIT:-}
 
   portal:
     build:
@@ -143,7 +144,6 @@ services:
     environment:
       BASIC_AUTH_USER: ${BASIC_AUTH_USER:-opos}
       BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
-      OPOS_COMMIT: ${SOURCE_COMMIT:-}
       # The server that answers the portal's pages; while it does not, the portal serves its plain
       # document
       HEAD_UPSTREAM: portal-head:8081
@@ -183,7 +183,6 @@ services:
     environment:
       BASIC_AUTH_USER: ${BASIC_AUTH_USER:-opos}
       BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
-      OPOS_COMMIT: ${SOURCE_COMMIT:-}
 
   # Catches the mail of a deployment whose API sends to it (catch_mail of infra/modules/deployment):
   # nothing leaves the server, and its inbox page asks for the frontends' basic auth. The API sends

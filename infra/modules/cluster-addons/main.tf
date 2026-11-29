@@ -1,0 +1,192 @@
+# What production's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
+# (docs/specs/0017-production-deployment.md, W1): the ingress controller behind the load balancer,
+# cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs to
+# Cockpit. The resources that need their kinds, the issuer, the secret store and Argo CD's root
+# application, are the cluster-config unit's.
+
+locals {
+  # Two of each, one on each node, so a node lost leaves one answering
+  traefik_spread = {
+    topologySpreadConstraints = [{
+      maxSkew           = 1
+      topologyKey       = "kubernetes.io/hostname"
+      whenUnsatisfiable = "ScheduleAnyway"
+      labelSelector     = { matchLabels = { "app.kubernetes.io/name" = "traefik" } }
+    }]
+  }
+}
+
+# The ingress controller. The load balancer, made by Kapsule for this Service at the reserved IP,
+# speaks the PROXY protocol to it over the Private Network, so the visitor's address arrives
+# whatever hop the packet took; a client's own X-Forwarded-For is dropped, and the API trusts the
+# one hop that sets it (apps/api/src/app.ts).
+resource "helm_release" "traefik" {
+  name             = "traefik"
+  repository       = "https://traefik.github.io/charts"
+  chart            = "traefik"
+  version          = var.charts.traefik
+  namespace        = "traefik"
+  create_namespace = true
+  wait             = true
+
+  values = [yamlencode(merge(local.traefik_spread, {
+    deployment          = { replicas = 2 }
+    podDisruptionBudget = { enabled = true, minAvailable = 1 }
+    ingressClass        = { enabled = true, isDefaultClass = true, name = "traefik" }
+    service = {
+      annotations = {
+        "service.beta.kubernetes.io/scw-loadbalancer-ip-ids"            = var.ingress_ip_id
+        "service.beta.kubernetes.io/scw-loadbalancer-zone"              = var.ingress_zone
+        "service.beta.kubernetes.io/scw-loadbalancer-type"              = var.load_balancer_type
+        "service.beta.kubernetes.io/scw-loadbalancer-proxy-protocol-v2" = "true"
+        # Traffic from inside the cluster to a host goes through the load balancer too, which adds
+        # the PROXY header the entry points expect
+        "service.beta.kubernetes.io/scw-loadbalancer-use-hostname" = "true"
+      }
+    }
+    ports = {
+      web = {
+        proxyProtocol    = { trustedIPs = [var.private_network_subnet] }
+        forwardedHeaders = { trustedIPs = [] }
+        http = {
+          redirections = {
+            entryPoint = { to = "websecure", scheme = "https", permanent = true }
+          }
+        }
+      }
+      websecure = {
+        proxyProtocol    = { trustedIPs = [var.private_network_subnet] }
+        forwardedHeaders = { trustedIPs = [] }
+      }
+    }
+    ingressRoute = { dashboard = { enabled = false } }
+    logs = {
+      general = { format = "json" }
+      access  = { enabled = true, format = "json" }
+    }
+  }))]
+}
+
+resource "helm_release" "cert_manager" {
+  name             = "cert-manager"
+  repository       = "https://charts.jetstack.io"
+  chart            = "cert-manager"
+  version          = var.charts.cert_manager
+  namespace        = "cert-manager"
+  create_namespace = true
+  wait             = true
+
+  values = [yamlencode({
+    crds = { enabled = true, keep = true }
+  })]
+}
+
+# External Secrets reads the secrets of production's project with a key that may do nothing else
+# (docs/adr/0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md).
+# Its namespace runs nothing else, since whoever reads the namespace's secrets reads that key.
+resource "helm_release" "external_secrets" {
+  name             = "external-secrets"
+  repository       = "https://charts.external-secrets.io"
+  chart            = "external-secrets"
+  version          = var.charts.external_secrets
+  namespace        = "external-secrets"
+  create_namespace = true
+  wait             = true
+
+  values = [yamlencode({ installCRDs = true })]
+}
+
+data "scaleway_secret_version" "eso" {
+  project_id  = var.project_id
+  region      = var.region
+  secret_name = var.eso_key_secret
+  revision    = "latest_enabled"
+}
+
+resource "kubernetes_secret_v1" "eso" {
+  metadata {
+    name      = "scaleway-secret-manager"
+    namespace = helm_release.external_secrets.namespace
+  }
+
+  data = {
+    "access-key"        = var.eso_access_key
+    "secret-access-key" = base64decode(data.scaleway_secret_version.eso.data)
+  }
+}
+
+# Argo CD deploys what infra/k8s describes at the commit release/production names
+# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). It
+# reads the public repository with no credential; its web view is reached by a port-forward alone.
+resource "helm_release" "argo_cd" {
+  name             = "argo-cd"
+  repository       = "https://argoproj.github.io/argo-helm"
+  chart            = "argo-cd"
+  version          = var.charts.argo_cd
+  namespace        = "argocd"
+  create_namespace = true
+  wait             = true
+
+  values = [yamlencode({
+    dex           = { enabled = false }
+    notifications = { enabled = false }
+    configs = {
+      params = { "server.insecure" = true }
+      cm     = { "admin.enabled" = true, "timeout.reconciliation" = "120s" }
+    }
+  })]
+}
+
+# The pods' logs, pushed to Cockpit with a token that writes logs alone
+resource "kubernetes_namespace_v1" "alloy" {
+  metadata {
+    name = "alloy"
+  }
+}
+
+resource "kubernetes_secret_v1" "alloy" {
+  metadata {
+    name      = "cockpit"
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
+  }
+
+  data = {
+    COCKPIT_LOKI_PUSH_URL = var.logs_push_url
+    COCKPIT_TOKEN         = var.logs_token
+  }
+}
+
+resource "helm_release" "alloy" {
+  name       = "alloy"
+  repository = "https://grafana.github.io/helm-charts"
+  chart      = "alloy"
+  version    = var.charts.alloy
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
+  wait       = true
+
+  values = [yamlencode({
+    # One reader of every pod's log through the API, so no line is sent twice
+    controller = { type = "deployment", replicas = 1 }
+    # The chart's own rules read every secret of the cluster, External Secrets' key among them:
+    # the agent reads the pods and their logs in the namespaces it ships, and nothing else
+    rbac = {
+      create     = true
+      namespaces = var.log_namespaces
+      rules = [{
+        apiGroups = [""]
+        resources = ["pods", "pods/log"]
+        verbs     = ["get", "list", "watch"]
+      }]
+      clusterRules = []
+    }
+    alloy = {
+      envFrom = [{ secretRef = { name = kubernetes_secret_v1.alloy.metadata[0].name } }]
+      configMap = {
+        content = templatefile("${path.module}/alloy.alloy", {
+          cluster    = var.cluster_name
+          namespaces = var.log_namespaces
+        })
+      }
+    }
+  })]
+}

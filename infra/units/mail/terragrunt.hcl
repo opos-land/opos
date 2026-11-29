@@ -1,4 +1,5 @@
-# The environment's transactional mail through Scaleway, sent from its domain. Values: zone.
+# The environment's transactional mail through Scaleway, sent from its domain. Values: zone, and
+# write_records where another unit writes the zone's records.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -11,5 +12,6 @@ terraform {
 }
 
 inputs = {
-  zone = values.zone
+  zone          = values.zone
+  write_records = try(values.write_records, true)
 }

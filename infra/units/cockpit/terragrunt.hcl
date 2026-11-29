@@ -1,0 +1,19 @@
+# Production's logs and alerts in Cockpit. Values: name, log_retention_days, alert_products,
+# alert_emails.
+
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+terraform {
+  source = "${get_repo_root()}/infra/modules/cockpit"
+  # The module's committed lock file stands; a generated unit keeps no copy
+  copy_terraform_lock_file = false
+}
+
+inputs = {
+  name               = values.name
+  log_retention_days = values.log_retention_days
+  alert_products     = values.alert_products
+  alert_emails       = values.alert_emails
+}

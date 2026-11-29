@@ -1,0 +1,92 @@
+# The records of production's zone at Cloudflare
+# (docs/adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md): the
+# hosts, pointing at the load balancer; the records Transactional Email needs to send from the
+# zone; a CAA record that admits Let's Encrypt alone; and the delegation of Dev's zone. DNS only:
+# Cloudflare proxies nothing. Records this unit does not name, such as the zone's own mail, stay
+# as they are.
+
+locals {
+  hosts = toset(concat([var.zone], [for label in var.host_labels : "${label}.${var.zone}"]))
+
+  # One SPF record holds every sender of the zone: the mail it already receives and sends, and
+  # Transactional Email
+  spf = join(" ", concat(
+    ["v=spf1"],
+    [for include in var.spf_includes : "include:${include}"],
+    [var.tem_spf_config, "-all"],
+  ))
+}
+
+resource "cloudflare_dns_record" "host" {
+  for_each = local.hosts
+
+  zone_id = var.zone_id
+  name    = each.value
+  type    = "A"
+  content = var.ingress_ip_address
+  proxied = false
+  ttl     = 300
+  comment = "Production's load balancer, written by OpenTofu"
+}
+
+resource "cloudflare_dns_record" "caa" {
+  zone_id = var.zone_id
+  name    = var.zone
+  type    = "CAA"
+  ttl     = 3600
+  comment = "Only Let's Encrypt issues the zone's certificates, written by OpenTofu"
+
+  data = {
+    flags = 0
+    tag   = "issue"
+    value = "letsencrypt.org"
+  }
+}
+
+resource "cloudflare_dns_record" "spf" {
+  zone_id = var.zone_id
+  name    = var.zone
+  type    = "TXT"
+  content = "\"${local.spf}\""
+  ttl     = 3600
+  comment = "Every sender of the zone, Transactional Email among them, written by OpenTofu"
+}
+
+resource "cloudflare_dns_record" "dkim" {
+  zone_id = var.zone_id
+  name    = "${var.tem_dkim_name}.${var.zone}"
+  type    = "TXT"
+  content = "\"${var.tem_dkim_config}\""
+  ttl     = 3600
+  comment = "Transactional Email's key, written by OpenTofu"
+}
+
+resource "cloudflare_dns_record" "dmarc" {
+  zone_id = var.zone_id
+  name    = "${var.tem_dmarc_name}.${var.zone}"
+  type    = "TXT"
+  content = "\"${var.tem_dmarc_config}\""
+  ttl     = 3600
+  comment = "What receivers do with mail that fails SPF and DKIM, written by OpenTofu"
+}
+
+# Dev's zone is Scaleway's, in Dev's project (docs/adr/0119)
+resource "cloudflare_dns_record" "delegation" {
+  for_each = toset(var.delegation_name_servers)
+
+  zone_id = var.zone_id
+  name    = "${var.delegated_label}.${var.zone}"
+  type    = "NS"
+  content = each.value
+  ttl     = 86400
+  comment = "Dev's zone at Scaleway, written by OpenTofu"
+}
+
+# Waits until Scaleway has seen the mail records; mail is refused before
+resource "scaleway_tem_domain_validation" "this" {
+  region    = var.region
+  domain_id = var.tem_domain_id
+  timeout   = 3600
+
+  depends_on = [cloudflare_dns_record.spf, cloudflare_dns_record.dkim, cloudflare_dns_record.dmarc]
+}

@@ -36,14 +36,39 @@ locals {
   secret_names = toset(concat(values(var.secrets), [for entry in values(local.environment_secrets) : entry.secret]))
 }
 
+# The repository's administrators, who review the runs of a reviewed environment: GitHub names
+# them, so no person is named in the repository
+data "github_collaborators" "admins" {
+  count = anytrue([for settings in values(var.environments) : settings.reviewed]) ? 1 : 0
+
+  owner       = var.owner
+  repository  = var.repository
+  affiliation = "all"
+  permission  = "admin"
+}
+
 # An environment with branches admits a run of those branches alone, an administrator's included;
-# one without admits every run of the repository. A pull request's ref is never a branch's.
+# one without admits every run of the repository. A pull request's ref is never a branch's. A
+# reviewed one waits for one of the repository's administrators to approve each run, production's
+# release (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
 resource "github_repository_environment" "this" {
   for_each = var.environments
 
   repository        = var.repository
   environment       = each.key
   can_admins_bypass = false
+
+  dynamic "reviewers" {
+    for_each = each.value.reviewed ? [true] : []
+
+    content {
+      users = slice(
+        sort([for collaborator in data.github_collaborators.admins[0].collaborator : collaborator.id]),
+        0,
+        min(6, length(data.github_collaborators.admins[0].collaborator)),
+      )
+    }
+  }
 
   dynamic "deployment_branch_policy" {
     for_each = length(each.value.branches) > 0 ? [true] : []

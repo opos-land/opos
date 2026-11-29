@@ -24,6 +24,7 @@ generate "github" {
 }
 
 inputs = {
+  owner        = values.owner
   repository   = values.repository
   environments = values.environments
   secrets      = values.secrets

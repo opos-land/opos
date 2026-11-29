@@ -1,0 +1,53 @@
+// The logs of the pods of the namespaces named, labelled by namespace, pod, container and app,
+// pushed to Cockpit's Loki with the token of the cockpit unit
+discovery.kubernetes "pods" {
+  role = "pod"
+
+  namespaces {
+    names = ${jsonencode(namespaces)}
+  }
+}
+
+discovery.relabel "pods" {
+  targets = discovery.kubernetes.pods.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label  = "app"
+  }
+}
+
+loki.source.kubernetes "pods" {
+  targets    = discovery.relabel.pods.output
+  forward_to = [loki.write.cockpit.receiver]
+}
+
+loki.write "cockpit" {
+  endpoint {
+    url = sys.env("COCKPIT_LOKI_PUSH_URL")
+
+    authorization {
+      type        = "Bearer"
+      credentials = sys.env("COCKPIT_TOKEN")
+    }
+  }
+
+  external_labels = {
+    cluster = "${cluster}",
+  }
+}

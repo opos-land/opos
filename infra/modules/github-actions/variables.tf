@@ -8,6 +8,11 @@ variable "region" {
   type        = string
 }
 
+variable "owner" {
+  description = "The repository's owner, whose administrators review a reviewed environment"
+  type        = string
+}
+
 variable "repository" {
   description = "The repository's name, without its owner"
   type        = string
@@ -19,6 +24,7 @@ variable "environments" {
     branches  = optional(list(string), [])
     secrets   = optional(map(string), {})
     variables = optional(map(string), {})
+    reviewed  = optional(bool, false)
   }))
   default = {}
 }

@@ -1,7 +1,9 @@
 # The environment's transactional mail through Scaleway's Transactional Email, sent from the
 # domain the project holds, with the records that let receivers trust it. Nothing receives mail
 # there: the MX record is Scaleway's blackhole. The key the API signs in with is made in the shared
-# unit, which may make keys.
+# unit, which may make keys. Where the zone is not Scaleway's, as production's at Cloudflare, the
+# unit writes no record and waits for none: the dns unit writes the records it outputs and waits
+# for the validation.
 
 # A project makes no domain before it subscribes to an offer. Essential has no monthly fee and is
 # billed by the email sent. The provider subscribes only through an action, which OpenTofu does not
@@ -26,6 +28,8 @@ resource "scaleway_tem_domain" "this" {
 }
 
 data "scaleway_domain_zone" "this" {
+  count = var.write_records ? 1 : 0
+
   project_id = var.project_id
   domain     = var.zone
 }
@@ -40,10 +44,10 @@ locals {
 }
 
 resource "scaleway_domain_record" "this" {
-  for_each = local.records
+  for_each = var.write_records ? local.records : {}
 
   project_id = var.project_id
-  dns_zone   = data.scaleway_domain_zone.this.id
+  dns_zone   = data.scaleway_domain_zone.this[0].id
   name       = each.value.name
   type       = each.value.type
   data       = each.value.data
@@ -53,9 +57,17 @@ resource "scaleway_domain_record" "this" {
 
 # Waits until Scaleway has seen the records; mail is refused before
 resource "scaleway_tem_domain_validation" "this" {
+  count = var.write_records ? 1 : 0
+
   region    = var.region
   domain_id = scaleway_tem_domain.this.id
   timeout   = 3600
 
   depends_on = [scaleway_domain_record.this]
+}
+
+# Dev's validation, made before the unit could leave the records to another
+moved {
+  from = scaleway_tem_domain_validation.this
+  to   = scaleway_tem_domain_validation.this[0]
 }

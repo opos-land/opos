@@ -264,6 +264,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       else if (exception instanceof ApiError && exception.expected) {
         this.logger.warn(exception.logLine)
       } else this.logger.error(exception)
+    } else if (exception instanceof ApiError && exception.flags.reason) {
+      // A refusal whose reason the client is not told, such as what a payment provider answered.
+      this.logger.warn(exception.logLine)
     }
     for (const [name, value] of Object.entries(headers ?? {})) response.setHeader(name, value)
     response.status(status).json(body)

@@ -80,13 +80,22 @@ export class Przelewy24Provider implements PaymentProviderModule {
   async connect(credentials: Credentials): Promise<CheckAnswer> {
     const account = accountOf(credentials)
     // Not an account, or a sandbox account where real money is taken: nothing is asked.
-    if (!account || (account.sandbox && !this.options.sandboxAllowed)) return { outcome: 'refused' }
-    const answer = await this.client.call(account, 'GET', '/api/v1/testAccess')
-    if (answer.status === 200 && isRecord(answer.body) && answer.body.data === true) {
+    if (!account) {
+      return { outcome: 'refused', reason: 'the credentials do not name a Przelewy24 account' }
+    }
+    if (account.sandbox && !this.options.sandboxAllowed) {
+      return { outcome: 'refused', reason: 'a sandbox account cannot be connected here' }
+    }
+    // Asked for the payment methods, not the access test: the sandbox answers the access test 401
+    // to credentials it takes everywhere else.
+    const answer = await this.client.call(account, 'GET', '/api/v1/payment/methods/pl')
+    if (answer.status === 200 && isRecord(answer.body) && Array.isArray(answer.body.data)) {
       return { outcome: 'accepted' }
     }
     // Also until the address the API calls from is entered in Przelewy24's panel.
-    if (answer.status === 401 || answer.status === 403) return { outcome: 'refused' }
+    if (answer.status === 401 || answer.status === 403) {
+      return { outcome: 'refused', reason: `Przelewy24 answered ${answer.status}` }
+    }
     return { outcome: 'unavailable', reason: `Przelewy24 answered ${answer.status}` }
   }
 

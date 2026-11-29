@@ -305,6 +305,54 @@ describe('HttpExceptionFilter on an expected 5xx', () => {
   })
 })
 
+describe('HttpExceptionFilter on a 4xx', () => {
+  const host = () => {
+    const json = vi.fn()
+    const response = {
+      headersSent: false,
+      writableEnded: false,
+      destroy: vi.fn(),
+      setHeader: vi.fn(),
+      status: vi.fn(() => ({ json })),
+    }
+    return {
+      json,
+      response,
+      host: { switchToHttp: () => ({ getResponse: () => response }) } as unknown as ArgumentsHost,
+    }
+  }
+
+  it('logs the reason an ApiError holds as a warning, and keeps it out of the body', () => {
+    const { json, response, host: refused } = host()
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    new HttpExceptionFilter().catch(
+      new ApiError(422, 'provider.credentials-refused', 'Refused', undefined, undefined, {
+        reason: 'Przelewy24 answered 401',
+      }),
+      refused,
+    )
+
+    expect(response.status).toHaveBeenCalledWith(422)
+    expect(warn.mock.calls).toEqual([['Refused: Przelewy24 answered 401']])
+    expect(JSON.stringify(json.mock.calls)).not.toContain('answered')
+    warn.mockRestore()
+  })
+
+  it('logs nothing of one that holds no reason', () => {
+    const { host: missing } = host()
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    new HttpExceptionFilter().catch(new ApiError(404, 'request.not-found', 'Unknown'), missing)
+
+    expect(error).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+    error.mockRestore()
+    warn.mockRestore()
+  })
+})
+
 describe('postgresCode', () => {
   it('reads the SQLSTATE of a Postgres error wrapped by drizzle', () => {
     const postgres = Object.assign(new Error('canceling statement due to lock timeout'), {

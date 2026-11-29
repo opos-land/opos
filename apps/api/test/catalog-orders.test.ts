@@ -602,7 +602,7 @@ describe('what else an order keeps in place', () => {
         if (credentials.account !== FAKE_ACCOUNT.refused) return { outcome: 'accepted' }
         // Another org connects an account the provider accepts, while this one is asked.
         await connectFake(c.t.id, 'meanwhile')
-        return { outcome: 'refused' }
+        return { outcome: 'refused', reason: 'the fake provider is asked to refuse' }
       })
 
     try {

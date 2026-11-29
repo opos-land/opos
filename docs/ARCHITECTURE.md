@@ -681,7 +681,9 @@ steps of [adding a feature](#adding-a-feature).
   nothing, and another amount than the total never pays the order. Przelewy24 is the first real
   provider, loaded everywhere
   ([0054](adr/0054-take-the-first-payments-through-przelewy24.md)): its module holds no table,
-  finds a transaction by the attempt's identifier, and logs nothing of a request or an answer.
+  finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
+  the log but the answer's HTTP status, which says why credentials were refused or the provider
+  was out of reach.
   Only `local` and `dev` load a fake provider, and only there does a sandbox account connect.
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,

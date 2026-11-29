@@ -18,9 +18,19 @@ export const shopOpen = () => new ApiError(409, 'shop.open', 'A shop of the conv
 export const paymentsUnderWay = () =>
   new ApiError(409, 'shop.payments-under-way', 'A payment of the convention is under way')
 
-/** The provider refused the credentials it was given: nothing of them is stored. */
-export const credentialsRefused = () =>
-  new ApiError(422, 'provider.credentials-refused', 'The provider refused the credentials')
+/**
+ * The provider refused the credentials it was given: nothing of them is stored. Its `reason` goes
+ * to the log alone.
+ */
+export const credentialsRefused = (reason: string) =>
+  new ApiError(
+    422,
+    'provider.credentials-refused',
+    'The provider refused the credentials',
+    undefined,
+    undefined,
+    { reason },
+  )
 
 /** The provider did not answer: nothing is stored, and the org tries again. */
 export const providerUnavailable = (reason: string) =>

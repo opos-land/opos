@@ -6,7 +6,11 @@ export type Credentials = Readonly<Record<string, string>>
 /** What a provider says of credentials it was asked to check. */
 export type CheckAnswer =
   | { outcome: 'accepted' }
-  | { outcome: 'refused' }
+  /**
+   * `reason` goes to the log alone: what the provider answered, and never the credentials it was
+   * asked with nor anything else of its request or answer.
+   */
+  | { outcome: 'refused'; reason: string }
   /** Out of reach; `reason` goes to the log alone. */
   | { outcome: 'unavailable'; reason: string }
 
@@ -173,7 +177,7 @@ export interface PaymentProviderModule {
 export type ConnectAnswer =
   | { outcome: 'ready' }
   | { outcome: 'not-ready'; missing: string[] }
-  | { outcome: 'refused' }
+  | { outcome: 'refused'; reason: string }
   | { outcome: 'unavailable'; reason: string }
   /** No module of that provider is loaded in this environment. */
   | { outcome: 'unknown-provider' }

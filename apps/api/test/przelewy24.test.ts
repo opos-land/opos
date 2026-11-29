@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
   type Offer,
@@ -6,7 +7,7 @@ import {
   type StartedAttempt,
 } from '@opos/contract'
 import request from 'supertest'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadEnv } from '../src/config/env'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { OrderEmailsOutbox } from '../src/modules/checkout/order-emails.service'
@@ -169,7 +170,7 @@ describe('connecting a Przelewy24 account', () => {
       .set('X-Tenant-Slug', t.slug)
       .send({ provider: 'przelewy24', credentials })
 
-  it('checks the credentials with the access test, and is ready once the org confirmed the email is off', async () => {
+  it('checks the credentials by asking for the payment methods, and is ready once the org confirmed the email is off', async () => {
     const t = await tenantWithHead()
     const { account, credentials } = merchant()
 
@@ -180,7 +181,7 @@ describe('connecting a Przelewy24 account', () => {
     })
     // Asked with the point of sale's identifier and the API key, and nothing else.
     const [call] = p24.received.slice(-1)
-    expect(call).toMatchObject({ method: 'GET', path: '/api/v1/testAccess' })
+    expect(call).toMatchObject({ method: 'GET', path: '/api/v1/payment/methods/pl' })
     // Stored sealed, and never answered: no key is in what the API said or keeps in the clear.
     const [row] = await storedRows('payment_provider_accounts', t.id)
     for (const secret of [account.crc, account.apiKey]) {
@@ -232,6 +233,29 @@ describe('connecting a Przelewy24 account', () => {
     expect(await storedRows('payment_provider_accounts', t.id)).toEqual([])
   })
 
+  // What the provider answered goes to the log, and nothing of the credentials it was asked with.
+  it('logs why the credentials were refused, and none of them', async () => {
+    const t = await tenantWithHead()
+    const { account, credentials } = merchant()
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await connect(t, { ...credentials, apiKey: 'another-key' }).expect(422)
+      await connect(t, { ...credentials, merchantId: 'not-a-number' }).expect(422)
+
+      const lines = warn.mock.calls.map((call) => String(call[0]))
+      expect(lines).toEqual([
+        'The provider refused the credentials: Przelewy24 answered 401',
+        'The provider refused the credentials: the credentials do not name a Przelewy24 account',
+      ])
+      for (const secret of [account.crc, account.apiKey, 'another-key', String(account.posId)]) {
+        expect(JSON.stringify(warn.mock.calls)).not.toContain(secret)
+      }
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('stores nothing while Przelewy24 does not answer, and says so', async () => {
     const t = await tenantWithHead()
     const { credentials } = merchant()
@@ -248,7 +272,10 @@ describe('connecting a Przelewy24 account', () => {
     const { credentials } = merchant({ sandbox: 'true' })
     const here = new Przelewy24Provider({ sandboxAllowed: false })
 
-    expect(await here.connect(credentials)).toEqual({ outcome: 'refused' })
+    expect(await here.connect(credentials)).toEqual({
+      outcome: 'refused',
+      reason: 'a sandbox account cannot be connected here',
+    })
     const t = await tenantWithHead()
     await connect(t, credentials).expect(200)
   })

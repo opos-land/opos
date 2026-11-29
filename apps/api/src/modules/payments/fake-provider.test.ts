@@ -16,7 +16,10 @@ describe('the fake provider', () => {
   })
 
   it('refuses the one account it refuses', async () => {
-    expect(await fake.connect({ account: FAKE_ACCOUNT.refused })).toEqual({ outcome: 'refused' })
+    expect(await fake.connect({ account: FAKE_ACCOUNT.refused })).toEqual({
+      outcome: 'refused',
+      reason: 'the fake provider is asked to refuse',
+    })
   })
 
   it('accepts the one account it reports as not ready, and names what it misses', async () => {

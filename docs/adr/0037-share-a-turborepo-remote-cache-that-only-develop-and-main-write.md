@@ -1,6 +1,6 @@
 # 0037. Share a Turborepo remote cache that only `develop` and `main` write
 
-- Status: Accepted
+- Status: Superseded by [0111](0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)
 - Date: 2026-11-13
 
 ## Context

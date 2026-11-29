@@ -41,6 +41,7 @@ or destroy, nor secret:get, which prints a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
@@ -151,17 +152,22 @@ The steps for Dev; another environment follows them with its own names.
 
 ## The remote cache
 
-The `cache` and `github` units run CI's Turborepo cache and give CI its tokens
-([0037](../docs/adr/0037-share-a-turborepo-remote-cache-that-only-develop-and-main-write.md)).
-Until they are applied, CI runs without it.
+The `cache` and `github` units run the Turborepo cache and give CI its tokens
+([0111](../docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).
+Until they are applied, CI runs without it. An operator shares what their machine computes with
+`mise run deploy:cache:run dev <task>...`, such as `mise run deploy:cache:run dev test`, after
+`mise run deploy:login dev`: it reads and writes the cache as a push to `develop` does. The pre-push
+hook runs it, and signed out it runs on the local cache after a three-second warning.
 
-| Check                                                                                          | Expect                                                |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| the cache's service in Coolify, after the first apply                                          | running                                               |
-| a `PUT` to `https://cache-ro.dev.opos.land/v8/artifacts/<id>?slug=opos` with the reading token | `403`                                                 |
-| the `check` job of a push to `develop`                                                         | "Remote caching enabled", and artifacts on the volume |
-| the `check` job of a pull request after it                                                     | cache hits it did not compute itself                  |
-| the `check` job of a pull request from a fork                                                  | green, without the remote cache                       |
+| Check                                                                                          | Expect                                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| the cache's service in Coolify, after the first apply                                          | running                                                      |
+| a `PUT` to `https://cache-ro.dev.opos.land/v8/artifacts/<id>?slug=opos` with the reading token | `403`                                                        |
+| the `check` job of a push to `develop`                                                         | "Remote caching enabled", and artifacts on the volume        |
+| the `check` job of a pull request after it                                                     | remote hits in the "Turbo cache" table of its summary        |
+| the `check` job of a pull request from a fork                                                  | green, without the remote cache                              |
+| the `check` job of a pull request into `main`                                                  | every task computed, no cache hit                            |
+| `mise run deploy:cache:run dev test`, then again after deleting `.turbo/cache`                 | "Remote caching enabled", and the second run all remote hits |
 
 - To empty the cache, delete the contents of the `artifacts` directory on the service's volume.
   The server never evicts on its own.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { chmodSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -168,6 +168,7 @@ function fakeTools(state = {}) {
     }
     if (file === 'gh')
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
+    if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
     throw new Error(`unexpected ${line}`)
   }
   // Secret Manager's API and Supabase's Management API
@@ -195,6 +196,8 @@ async function call(
   const written = []
   const asked = []
   const removed = []
+  const slept = []
+  const modes = {}
   await deploy({
     args,
     root: ROOT,
@@ -202,8 +205,9 @@ async function call(
     fs: {
       exists: (path) => path in files,
       read: (path) => files[path],
-      write: (path, text) => {
+      write: (path, text, options) => {
         files[path] = text
+        if (options?.mode !== undefined) modes[path] = options.mode
       },
       remove: (path) => {
         removed.push(path)
@@ -225,8 +229,21 @@ async function call(
     isTTY: false,
     log: (line) => out.push(line),
     trace: (line) => traced.push(line),
+    sleep: async (ms) => {
+      slept.push(ms)
+    },
   })
-  return { out: out.join('\n'), traced, written: written.join(''), asked, removed, files, tools }
+  return {
+    out: out.join('\n'),
+    traced,
+    written: written.join(''),
+    asked,
+    removed,
+    slept,
+    modes,
+    files,
+    tools,
+  }
 }
 
 const lines = (calls, file) =>
@@ -282,6 +299,7 @@ describe('deploy', () => {
     'output',
     'secret:set',
     'secret:get',
+    'cache:run',
   ]
 
   it('lists every command with its arguments on --help alone, and runs nothing', async () => {
@@ -353,7 +371,9 @@ describe('the operator key', () => {
     const { tools } = await call(['output', 'dev'])
     const terragrunt = tools.calls.find(({ file }) => file === 'terragrunt')
     assert.equal(terragrunt.env.SCW_PROFILE, 'opos-land-dev')
-    assert.equal(terragrunt.env.SCW_CONFIG_PATH, '/home/op/.config/scw/opos-deploy.yaml')
+    assert.equal(terragrunt.env.SCW_CONFIG_PATH, '/home/op/.config/scw/opos-deploy-dev.yaml')
+    // scw's own settings, such as whether its sign-in installs autocomplete, apart as well
+    assert.equal(terragrunt.env.SCW_CLI_CONFIG_PATH, '/home/op/.config/scw/opos-deploy-cli.yaml')
     assert.equal(terragrunt.env.AWS_ACCESS_KEY_ID, 'SCWOPERATOR')
     assert.equal(terragrunt.env.AWS_SECRET_ACCESS_KEY, 'operator-secret')
     assert.equal(terragrunt.env.PATH, '/bin')
@@ -369,7 +389,8 @@ describe('the operator key', () => {
       run: tools.run,
       log: () => {},
     })
-    assert.equal(tools.calls.at(-1).env.SCW_CONFIG_PATH, '/xdg/scw/opos-deploy.yaml')
+    assert.equal(tools.calls.at(-1).env.SCW_CONFIG_PATH, '/xdg/scw/opos-deploy-dev.yaml')
+    assert.equal(tools.calls.at(-1).env.SCW_CLI_CONFIG_PATH, '/xdg/scw/opos-deploy-cli.yaml')
   })
 
   it("keeps the profile under the user's home without HOME", async () => {
@@ -383,7 +404,7 @@ describe('the operator key', () => {
     })
     assert.equal(
       tools.calls.at(-1).env.SCW_CONFIG_PATH,
-      join(homedir(), '.config/scw/opos-deploy.yaml'),
+      join(homedir(), '.config/scw/opos-deploy-dev.yaml'),
     )
   })
 
@@ -405,13 +426,42 @@ describe('login', () => {
       '-p opos-land-dev config unset default-region',
     ])
     assert.deepEqual(lines(tools.calls, 'gh'), ['auth status', 'auth login'])
-    assert.equal(tools.calls[1].capture, false)
+    const login = tools.calls.find(({ args }) => args.includes('login'))
+    assert.equal(login.capture, false)
+  })
+
+  it("asks nothing after the browser: no telemetry, no autocomplete, the profile's old key replaced", async () => {
+    const tools = fakeTools({ expiresAt: '2026-11-20T12:30:00Z' })
+    const { files, modes } = await call(['login', 'dev'], { tools })
+    // The profile made anew, its expiring key gone, with the answer to the telemetry question
+    // that scw then never asks; readable by the person alone, as scw wants it
+    const config = '/home/op/.config/scw/opos-deploy-dev.yaml'
+    assert.equal(files[config], 'profiles:\n  opos-land-dev:\n    send_telemetry: false\n')
+    assert.equal(modes[config], 0o600)
+    const login = tools.calls.findIndex(({ args }) => args.includes('login'))
+    assert.equal(tools.calls[login].env.SCW_CONFIG_PATH, config)
+    // A settings file of the deploy commands' own, so that the sign-in installs no autocomplete
+    // and the person's own settings stay as they are
+    assert.equal(
+      files['/home/op/.config/scw/opos-deploy-cli.yaml'],
+      'install_autocomplete: false\n',
+    )
+    assert.equal(
+      tools.calls[login].env.SCW_CLI_CONFIG_PATH,
+      '/home/op/.config/scw/opos-deploy-cli.yaml',
+    )
+    // An input that ends at once: scw takes the default of the one question left, to replace the
+    // profile's expiring key, without waiting for the terminal
+    assert.equal(tools.calls[login].input, '')
+    assert.equal(tools.calls[login].capture, false)
   })
 
   it('keeps a key with more than an hour left, and a GitHub sign-in', async () => {
     const tools = fakeTools({ expiresAt: '2026-11-20T18:00:00Z' })
-    const { out } = await call(['login', 'dev'], { tools })
-    assert.ok(!lines(tools.calls, 'scw').some((line) => line.includes(' login ')))
+    const { out, files } = await call(['login', 'dev'], { tools })
+    assert.ok(!lines(tools.calls, 'scw').some((line) => / login |send-telemetry/.test(line)))
+    assert.ok(!('/home/op/.config/scw/opos-deploy-cli.yaml' in files))
+    assert.ok(!('/home/op/.config/scw/opos-deploy-dev.yaml' in files))
     assert.match(out, /signed in as profile opos-land-dev until 2026-11-20T18:00:00Z/)
     assert.deepEqual(lines(tools.calls, 'gh'), ['auth status'])
   })
@@ -1063,6 +1113,206 @@ describe('secret:get', () => {
   })
 })
 
+describe('cache:run', () => {
+  const CACHE_YAML = [
+    ENV_YAML,
+    'cache:',
+    '  host_rw: cache.dev.opos.land',
+    '  host_ro: cache-ro.dev.opos.land',
+    '  token_rw_secret: turbo-token-rw',
+    '  token_ro_secret: turbo-token-ro',
+    '  signature_key_secret: turbo-signature-key',
+    '',
+  ].join('\n')
+  const files = () => ({ [SETTINGS]: CACHE_YAML, [STACK]: STACK_HCL })
+  const tools = (state = {}) =>
+    fakeTools({
+      secrets: [
+        { id: 'rw-id', name: 'turbo-token-rw' },
+        { id: 'ro-id', name: 'turbo-token-ro' },
+        { id: 'key-id', name: 'turbo-signature-key' },
+      ],
+      stored: { 'rw-id': 'the-rw-token', 'ro-id': 'the-ro-token', 'key-id': 'the-key' },
+      expiresAt: '2026-11-20T20:00:00Z',
+      ...state,
+    })
+  const turbo = (calls) => calls.filter(({ file }) => file === 'pnpm')
+
+  it('runs the tasks through turbo with the writing token and the signature key, on the terminal', async () => {
+    const fake = tools()
+    const { written, out, traced } = await call(['cache:run', 'dev', 'test', '--filter=@opos/db'], {
+      tools: fake,
+      files: files(),
+    })
+    const [run] = turbo(fake.calls)
+    assert.deepEqual(run.args, ['turbo', 'run', 'test', '--filter=@opos/db'])
+    assert.equal(run.capture, false)
+    assert.equal(run.env.TURBO_API, 'https://cache.dev.opos.land')
+    assert.equal(run.env.TURBO_TEAM, 'opos')
+    assert.equal(run.env.TURBO_TOKEN, 'the-rw-token')
+    assert.equal(run.env.TURBO_REMOTE_CACHE_SIGNATURE_KEY, 'the-key')
+    assert.equal(run.env.TURBO_CACHE, 'local:rw,remote:rw')
+    // The person's own variables reach turbo, the profile and its key do not
+    assert.equal(run.env.PATH, '/bin')
+    for (const name of Object.keys(run.env)) assert.doesNotMatch(name, /^(SCW|AWS)_/, name)
+    // No secret is an argument of any tool, nor printed
+    for (const { args } of fake.calls) {
+      assert.doesNotMatch(args.join(' '), /the-rw-token|the-ro-token|the-key/)
+    }
+    assert.doesNotMatch([written, out, ...traced].join('\n'), /the-rw-token|the-ro-token|the-key/)
+  })
+
+  it("stops with turbo's status when a task fails", async () => {
+    await assert.rejects(
+      call(['cache:run', 'dev', 'test'], {
+        tools: tools({ status: { 'pnpm turbo run test': 3 } }),
+        files: files(),
+      }),
+      (error) => error.exitCode === 3,
+    )
+  })
+
+  it('stops for settings without the cache, before reading a secret', async () => {
+    for (const line of [
+      '  host_rw: cache.dev.opos.land',
+      '  token_rw_secret: turbo-token-rw',
+      '  signature_key_secret: turbo-signature-key',
+    ]) {
+      const fake = tools()
+      await assert.rejects(
+        call(['cache:run', 'dev', 'test'], {
+          tools: fake,
+          files: { [SETTINGS]: CACHE_YAML.replace(`${line}\n`, '') },
+        }),
+        /names no cache host_rw, token_rw_secret and signature_key_secret/,
+        line,
+      )
+      assert.deepEqual(lines(fake.calls, 'scw'), [], line)
+    }
+  })
+
+  it('stops for a secret the project lacks, and runs no task', async () => {
+    const fake = tools({ secrets: [{ id: 'rw-id', name: 'turbo-token-rw' }] })
+    await assert.rejects(
+      call(['cache:run', 'dev', 'test'], { tools: fake, files: files() }),
+      /the project has no secret turbo-signature-key/,
+    )
+    assert.deepEqual(turbo(fake.calls), [])
+  })
+
+  // Signed out, a key that has expired, and one Scaleway no longer knows
+  const SIGNED_OUT = [{ accessKey: '' }, { expiresAt: '2026-11-20T11:59:00Z' }, { expiresAt: null }]
+
+  it('needs the sign-in of the deploy commands, and a key that has not expired', async () => {
+    for (const state of SIGNED_OUT) {
+      const fake = tools(state)
+      await assert.rejects(
+        call(['cache:run', 'dev', 'test'], { tools: fake, files: files() }),
+        /You are not signed in to Scaleway: pnpm deploy:login dev first/,
+        JSON.stringify(state),
+      )
+      assert.deepEqual(turbo(fake.calls), [], JSON.stringify(state))
+    }
+  })
+
+  describe('--or-local', () => {
+    const remote = /^TURBO_(API|TEAM|TOKEN|REMOTE_CACHE_SIGNATURE_KEY|CACHE)$/
+
+    it('signed out, says so, waits three seconds and runs the tasks on the local cache alone', async () => {
+      for (const state of SIGNED_OUT) {
+        const fake = tools(state)
+        const { out, slept } = await call(['cache:run', 'dev', 'test', '--or-local'], {
+          tools: fake,
+          files: files(),
+        })
+        assert.match(
+          out,
+          /^You are not signed in to Scaleway: pnpm deploy:login dev first\. Running with the local cache alone in 3 seconds\.$/,
+        )
+        assert.deepEqual(slept, [3000])
+        const [run] = turbo(fake.calls)
+        assert.deepEqual(run.args, ['turbo', 'run', 'test'])
+        assert.equal(run.env.PATH, '/bin')
+        for (const name of Object.keys(run.env)) assert.doesNotMatch(name, remote, name)
+        assert.ok(!lines(fake.calls, 'scw').some((line) => line.startsWith('secret ')))
+      }
+    })
+
+    it('falls back as well when a secret cannot be read or scw cannot run', async () => {
+      const missing = tools({ secrets: [{ id: 'rw-id', name: 'turbo-token-rw' }] })
+      const lacking = await call(['cache:run', 'dev', 'test', '--or-local'], {
+        tools: missing,
+        files: files(),
+      })
+      assert.match(lacking.out, /^the project has no secret turbo-signature-key\. Running with/)
+      assert.deepEqual(lacking.slept, [3000])
+      assert.equal(turbo(missing.calls).length, 1)
+
+      const fake = tools()
+      const absent = (file, args, options) => {
+        if (file === 'scw') {
+          throw Object.assign(new Error('scw could not run (ENOENT)'), { exitCode: 1 })
+        }
+        return fake.run(file, args, options)
+      }
+      const { out, slept } = await call(['cache:run', 'dev', 'test', '--or-local'], {
+        tools: { ...fake, run: absent },
+        files: files(),
+      })
+      assert.match(out, /^scw could not run \(ENOENT\)\. Running with the local cache alone/)
+      assert.deepEqual(slept, [3000])
+      assert.equal(turbo(fake.calls).length, 1)
+    })
+
+    it('signed in, runs with the remote cache, waits for nothing and hands turbo no --or-local', async () => {
+      const fake = tools()
+      const { out, slept } = await call(
+        ['cache:run', 'dev', 'typecheck', 'test', '--or-local', '--filter=...[origin/develop]'],
+        { tools: fake, files: files() },
+      )
+      assert.equal(out, '')
+      assert.deepEqual(slept, [])
+      const [run] = turbo(fake.calls)
+      assert.deepEqual(run.args, [
+        'turbo',
+        'run',
+        'typecheck',
+        'test',
+        '--filter=...[origin/develop]',
+      ])
+      assert.equal(run.env.TURBO_TOKEN, 'the-rw-token')
+    })
+
+    it("keeps turbo's status, and stops for settings without the cache", async () => {
+      await assert.rejects(
+        call(['cache:run', 'dev', 'test', '--or-local'], {
+          tools: tools({ accessKey: '', status: { 'pnpm turbo run test': 3 } }),
+          files: files(),
+        }),
+        (error) => error.exitCode === 3,
+      )
+      await assert.rejects(
+        call(['cache:run', 'dev', 'test', '--or-local'], {
+          tools: tools(),
+          files: { [SETTINGS]: ENV_YAML },
+        }),
+        /names no cache host_rw/,
+      )
+      await assert.rejects(
+        call(['cache:run', 'dev', '--or-local'], { files: files() }),
+        /usage: pnpm deploy:cache:run/,
+      )
+    })
+  })
+
+  it('needs an environment and a task', async () => {
+    await assert.rejects(
+      call(['cache:run', 'dev'], { files: files() }),
+      /usage: pnpm deploy:cache:run <environment> <task>\.\.\. \[turbo flags\]/,
+    )
+  })
+})
+
 describe('state-passphrase', () => {
   const header = '{"magic":"OpenTofu-External-Key-Provider","version":1}\n'
   const passphrase = Buffer.from('the passphrase').toString('base64')
@@ -1167,6 +1417,17 @@ describe('nodeFs', () => {
       nodeFs.remove(path)
       assert.equal(nodeFs.exists(path), false)
       nodeFs.remove(path)
+      // A directory that does not exist yet is made
+      const nested = join(dir, 'scw', 'cli.yaml')
+      nodeFs.write(nested, 'install_autocomplete: false\n')
+      assert.equal(nodeFs.read(nested), 'install_autocomplete: false\n')
+      // A mode given holds for a file made and one already there
+      const secret = join(dir, 'scw', 'profile.yaml')
+      nodeFs.write(secret, 'a', { mode: 0o600 })
+      assert.equal(statSync(secret).mode & 0o777, 0o600)
+      chmodSync(secret, 0o644)
+      nodeFs.write(secret, 'b', { mode: 0o600 })
+      assert.equal(statSync(secret).mode & 0o777, 0o600)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

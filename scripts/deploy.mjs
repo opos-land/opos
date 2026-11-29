@@ -6,16 +6,17 @@
 //
 // An administrator of the Scaleway organisation runs bootstrap and grant with their own profile of
 // scw. Every other command runs under the operator's own key: the profile of scw named after the
-// environment's project, which `login` signs in, kept in a config file of the deploy commands' own
-// so that the top-level settings of the person's own config.yaml never merge into it. OpenTofu's s3
-// backend speaks AWS's names, so the same key reaches it as AWS_* variables, for the run alone.
+// environment's project, which `login` signs in, kept in a config file of the deploy commands' own,
+// one per environment, so that the top-level settings of the person's own config.yaml never merge
+// into it; scw's own settings, such as autocomplete, come from a file of theirs as well. OpenTofu's
+// s3 backend speaks AWS's names, so the same key reaches it as AWS_* variables, for the run alone.
 //
 // state-passphrase is no command of a person's: it is OpenTofu's external key provider for the
 // state (infra/root.hcl), run by OpenTofu under the operator's key.
 
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -108,6 +109,18 @@ const HELP = {
       "Prints the current value of one of an environment's secrets, and only it, for a password manager or the clipboard.",
     who: OPERATOR,
   },
+  'cache:run': {
+    synopsis: '<environment> <task>... [turbo flags] [--or-local]',
+    about:
+      "Runs turbo tasks on this machine with the environment's remote cache, reading it and writing to it, as a push to develop does. The writing token and the signature key come from the environment's secrets for the run alone and are never printed.",
+    flags: [
+      [
+        '--or-local',
+        'with the remote cache out of reach, says why, waits 3 s and uses the local one',
+      ],
+    ],
+    who: 'Run by an operator, under their own key.',
+  },
 }
 const COMMANDS = [...Object.keys(HELP), 'state-passphrase'].join(', ')
 const isHelp = (arg) => arg === '--help' || arg === '-h'
@@ -192,7 +205,12 @@ export const changes = (plan) =>
 export const nodeFs = {
   exists: (path) => existsSync(path),
   read: (path) => readFileSync(path, 'utf8'),
-  write: (path, text) => writeFileSync(path, text),
+  // A mode given holds for a file already there too, which writeFileSync leaves as it was
+  write: (path, text, { mode } = {}) => {
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, text, { mode })
+    if (mode !== undefined) chmodSync(path, mode)
+  },
   remove: (path) => rmSync(path, { recursive: true, force: true }),
 }
 
@@ -270,6 +288,8 @@ export async function deploy({
   isTTY = process.stdout.isTTY,
   log = console.log,
   trace = console.error,
+  /* node:coverage ignore next */
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   const [command, ...rest] = args
   if (isHelp(command)) return log(helpOf())
@@ -381,16 +401,20 @@ export async function deploy({
     if (status !== 0) throw failure(`${file} ${words.join(' ')} failed`, status)
   }
 
-  /** The variables of a run under the operator's own key; signed out, the profile alone. */
+  /** The directory of scw's files: the person's own, and the deploy commands' beside them. */
+  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
+
+  /**
+   * The variables of a run under the operator's own key; signed out, the profile alone. scw's own
+   * settings come from a file of the deploy commands' too, so that none of the person's, such as
+   * installing autocomplete at every sign-in, applies.
+   */
   function operator(settings, { signedOut = false } = {}) {
     const vars = {
       ...env,
       SCW_PROFILE: settings.project,
-      SCW_CONFIG_PATH: join(
-        env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'),
-        'scw',
-        'opos-deploy.yaml',
-      ),
+      SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${settings.name}.yaml`),
+      SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
     }
     if (signedOut) return vars
     const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
@@ -418,6 +442,31 @@ export async function deploy({
       `region=${settings.region}`,
     ])[0]?.id
 
+  /**
+   * When the key of the operator's profile expires, as Scaleway tells it; empty for a profile
+   * without a key, or with one Scaleway no longer knows. Every user may read their own keys.
+   */
+  function keyExpiry(settings, vars) {
+    const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
+    if (accessKey.status !== 0 || !accessKey.stdout.trim()) return ''
+    const key = run(
+      'scw',
+      [
+        '-p',
+        settings.project,
+        'iam',
+        'api-key',
+        'get',
+        accessKey.stdout.trim(),
+        'with-policies=false',
+        '-o',
+        'json',
+      ],
+      { env: vars },
+    )
+    return (key.status === 0 && JSON.parse(key.stdout).expires_at) || ''
+  }
+
   const commands = {
     // Signs the operator in, each unless already signed in: to Scaleway through the browser, with a
     // key that belongs to the environment's project and expires after 12 hours; to GitHub through
@@ -428,36 +477,24 @@ export async function deploy({
       const vars = operator(settings, { signedOut: true })
       const profile = ['-p', settings.project]
 
-      // The profile's key stands while it has more than an hour left; every user may read their
-      // own keys
-      let expires = ''
-      const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
-      if (accessKey.status === 0 && accessKey.stdout.trim()) {
-        const key = run(
-          'scw',
-          [
-            ...profile,
-            'iam',
-            'api-key',
-            'get',
-            accessKey.stdout.trim(),
-            'with-policies=false',
-            '-o',
-            'json',
-          ],
-          { env: vars },
-        )
-        const expiresAt = key.status === 0 ? JSON.parse(key.stdout).expires_at : ''
-        if (expiresAt && Date.parse(expiresAt) - now() > 3600e3) expires = expiresAt
-      }
+      // The profile's key stands while it has more than an hour left
+      const expiresAt = keyExpiry(settings, vars)
+      const expires = expiresAt && Date.parse(expiresAt) - now() > 3600e3 ? expiresAt : ''
       if (expires) {
         log(`Scaleway: signed in as profile ${settings.project} until ${expires}`)
       } else {
-        interactive(
-          'scw',
-          [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h'],
-          vars,
-        )
+        // After the browser, scw asks what it finds no answer to: whether to send telemetry, read
+        // from the profile; whether to install autocomplete, from its own settings; and whether
+        // to replace the profile. The profile is made anew with the first answer, the expiring
+        // key in it no loss, and the settings hold the second; an input that ends at once takes
+        // the default of the last, yes. Each environment has a file of its own, so that no other
+        // profile goes with it.
+        const profileYaml = `profiles:\n  ${settings.project}:\n    send_telemetry: false\n`
+        fs.write(vars.SCW_CONFIG_PATH, profileYaml, { mode: 0o600 })
+        fs.write(vars.SCW_CLI_CONFIG_PATH, 'install_autocomplete: false\n')
+        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h']
+        const { status } = run('scw', login, { env: vars, input: '', capture: false })
+        if (status !== 0) throw failure(`scw ${login.join(' ')} failed`, status)
       }
       // The profile holds the key alone: the project and region come from env.yaml on every run
       for (const key of ['default-project-id', 'default-region']) {
@@ -701,6 +738,67 @@ export async function deploy({
       ])
       write(Buffer.from(data, 'base64').toString())
       if (isTTY) write('\n')
+    },
+
+    // Runs turbo tasks with the remote cache of CI, reading it and writing to it
+    // (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md). The
+    // token and the key reach turbo in its environment alone, never as an argument or on the
+    // terminal, and the profile's own key stays behind. With --or-local, the pre-push hook's form,
+    // a run that cannot reach the remote cache says why, waits long enough to be read and goes on
+    // with the local cache alone: a push never waits for a sign-in.
+    async 'cache:run'() {
+      const orLocal = rest.includes('--or-local')
+      const words = rest.filter((word) => word !== '--or-local')
+      if (words.length < 2) throw misuse()
+      const [name, ...tasks] = words
+      const settings = environment(name)
+      const host = settings.get('cache', 'host_rw')
+      const tokenSecret = settings.get('cache', 'token_rw_secret')
+      const keySecret = settings.get('cache', 'signature_key_secret')
+      if (!host || !tokenSecret || !keySecret) {
+        throw failure(
+          `${relative(root, settings.path)} names no cache host_rw, token_rw_secret and signature_key_secret`,
+          2,
+        )
+      }
+      const remote = () => {
+        const expiresAt = keyExpiry(settings, operator(settings, { signedOut: true }))
+        if (!expiresAt || Date.parse(expiresAt) <= now()) {
+          throw failure(`You are not signed in to Scaleway: pnpm deploy:login ${name} first`)
+        }
+        const tool = scw(operator(settings))
+        const value = (secret) => {
+          const id = secretId(settings, tool, secret)
+          if (!id) throw failure(`the project has no secret ${secret}`)
+          const { data } = tool.read([
+            'secret',
+            'version',
+            'access',
+            `secret-id=${id}`,
+            'revision=latest_enabled',
+            `region=${settings.region}`,
+          ])
+          return Buffer.from(data, 'base64').toString()
+        }
+        return {
+          TURBO_API: `https://${host}`,
+          // The team CI names in .github/workflows/ci.yml: the cache keeps each team apart
+          TURBO_TEAM: 'opos',
+          TURBO_TOKEN: value(tokenSecret),
+          TURBO_REMOTE_CACHE_SIGNATURE_KEY: value(keySecret),
+          TURBO_CACHE: 'local:rw,remote:rw',
+        }
+      }
+      let cache
+      try {
+        cache = remote()
+      } catch (error) {
+        if (!orLocal) throw error
+        log(`${error.message}. Running with the local cache alone in 3 seconds.`)
+        await sleep(3000)
+        cache = {}
+      }
+      interactive('pnpm', ['turbo', 'run', ...tasks], { ...env, ...cache })
     },
 
     // OpenTofu's external key provider: a header, then the stored metadata on its input, then the

@@ -81,7 +81,11 @@ export const listedEditionSchema = z.object({
     timezone: z.string(),
     logo: logoSchema.nullable(),
   }),
-  /** Of a coming edition; null in the part of past ones. */
+  /**
+   * Of a coming edition, as its shop stood within the last five minutes, or the last half hour
+   * while its sales cannot be read; null in the part of past ones, and for an edition whose sales
+   * could not be read at all.
+   */
   ticketSales: listedTicketSalesSchema.nullable(),
 })
 

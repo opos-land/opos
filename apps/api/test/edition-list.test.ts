@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { listedEditionSchema } from '@opos/contract'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { TenantContextService } from '../src/common/als/tenant-context.service'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
 import {
@@ -170,6 +171,24 @@ describe('the list of editions', () => {
     expect(of(t, await all('past')).map((row) => row.ticketSales)).toEqual([null])
   })
 
+  // docs/ARCHITECTURE.md, Tenant isolation: the list keeps the sales it read of an edition for five
+  // minutes, and a visitor's request opens no tenant's transaction for them meanwhile.
+  it("answers an edition's sales from the list's memory while fresh, opening no tenant's transaction", async () => {
+    const t = await tenantWithHead()
+    const edition = await published(t, { startsAt: fromNow(10 * DAY), endsAt: fromNow(11 * DAY) })
+    await openShop(t.id, edition.id)
+    await addTicketType(t.id, edition.id, { amountMinor: 12000 })
+    const sales = async () =>
+      of(t, await all('coming')).find((row) => row.id === edition.id)?.ticketSales
+    expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 12000, toMinor: 12000 })
+
+    const opened = vi.spyOn(app.get(TenantContextService), 'withTenant')
+    await addTicketType(t.id, edition.id, { amountMinor: 6000 })
+    expect(await sales()).toEqual({ state: 'on-sale', fromMinor: 12000, toMinor: 12000 })
+    expect(opened.mock.calls.filter(([tenantId]) => tenantId === t.id)).toEqual([])
+    opened.mockRestore()
+  })
+
   it('answers a convention with no logo and an edition with no city and no point as having none', async () => {
     const t = await tenantWithHead()
     await published(t, { startsAt: fromNow(DAY), endsAt: fromNow(2 * DAY) })
@@ -212,6 +231,23 @@ describe('the list of editions', () => {
 
     expect(of(t, await all('coming')).map((row) => row.id)).toEqual([coming.id])
     expect(of(t, await all('past')).map((row) => row.id)).toEqual([past.id])
+  })
+
+  // The list's memory of an edition's sales never brings back an edition the list left out.
+  it('leaves out an edition whose sales it remembers once its convention is suspended', async () => {
+    const t = await tenantWithHead()
+    const coming = await published(t, { startsAt: fromNow(DAY), endsAt: fromNow(2 * DAY) })
+    await openShop(t.id, coming.id)
+    await addTicketType(t.id, coming.id, { amountMinor: 12000 })
+    expect(of(t, await all('coming')).map((row) => row.id)).toEqual([coming.id])
+
+    await suspend(t.id)
+    try {
+      expect(of(t, await all('coming'))).toEqual([])
+    } finally {
+      await restore(t.id)
+    }
+    expect(of(t, await all('coming')).map((row) => row.id)).toEqual([coming.id])
   })
 
   it('counts an edition under way and one about to end as coming, and one just ended as past', async () => {

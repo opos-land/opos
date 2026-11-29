@@ -206,7 +206,10 @@ convention that is not suspended, to anyone: the coming ones, an edition under w
 the past ones. Publication alone decides it: no convention, org or admin lists or hides an edition
 apart from it ([0043](adr/0043-list-every-published-edition-on-the-portals-home-page.md)). A
 coming edition says where its ticket sales stand: from what price a ticket sells now, free where
-every one on sale costs nothing, or that sales have not started, are sold out or are over. The
+every one on sale costs nothing, or that sales have not started, are sold out or are over, as its
+shop stood within the last five minutes, or within the last half hour while its sales cannot be
+read
+([0111](adr/0111-keep-the-edition-lists-ticket-sales-in-the-apis-memory-for-five-minutes.md)). The
 page also puts the listed editions on a map, each one whose venue has a point, drawn on
 OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
 ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). A

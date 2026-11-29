@@ -3,7 +3,7 @@ import { contract, editionListPlace } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
-import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api-error'
+import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { isUuid } from '../../common/uuid'
 import { LogoRepository } from '../branding/logo.repository'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
@@ -11,9 +11,9 @@ import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { FilesService } from '../files/files.service'
 import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND } from '../files/kinds'
 import { DocumentsRepository } from '../shop/documents.repository'
-import { EditionTicketSales } from './edition-ticket-sales'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
+import { TicketSalesMemory } from './ticket-sales-memory'
 
 // Without sign-in and without X-Tenant-Slug: the address names the tenant, and each request opens
 // its context with withTenant.
@@ -29,7 +29,7 @@ export class PublicController {
     private readonly documents: DocumentsRepository,
     private readonly merchandise: MerchandiseRepository,
     private readonly addOns: AddOnsRepository,
-    private readonly sales: EditionTicketSales,
+    private readonly ticketSales: TicketSalesMemory,
   ) {}
 
   private tenant(slug: string) {
@@ -53,8 +53,9 @@ export class PublicController {
 
   /**
    * The list of editions on the portal's home page, read across conventions. A coming edition
-   * says where its ticket sales stand, read in its tenant's transaction, one edition after
-   * another; an edition whose convention was suspended meanwhile leaves the page. A full page
+   * says where its ticket sales stand, from the memory of the list, which reads them in its
+   * tenant's transaction at most once in five minutes; null where they could not be read. An edition
+   * whose convention was suspended meanwhile leaves the page. A full page
    * names the place of its last row, by the moment its part is ordered by, for the next one to
    * continue from.
    */
@@ -68,20 +69,18 @@ export class PublicController {
         limit,
         after: after ?? undefined,
       })
-      const editions = []
-      for (const { tenantId, ...edition } of listed) {
-        if (period === 'past') {
-          editions.push({ ...edition, ticketSales: null })
-          continue
-        }
-        const ticketSales = await this.context
-          .withTenant(tenantId, () => this.sales.of(edition.id))
-          .catch((error: unknown) => {
-            if (error instanceof ApiError && error.code === 'tenant.suspended') return undefined
-            throw error
-          })
-        if (ticketSales) editions.push({ ...edition, ticketSales })
-      }
+      // A coming edition's sales come from the memory of the list, read at most once in five
+      // minutes in its tenant's transaction; one whose tenant was suspended meanwhile is left out.
+      const sales =
+        period === 'past'
+          ? new Map<string, null>()
+          : await this.ticketSales.of(listed.map(({ id, tenantId }) => ({ id, tenantId })))
+      const editions = listed.flatMap(({ tenantId: _tenant, ...edition }) => {
+        if (period === 'past') return [{ ...edition, ticketSales: null }]
+        return sales.has(edition.id)
+          ? [{ ...edition, ticketSales: sales.get(edition.id) ?? null }]
+          : []
+      })
       // The place the next page continues from is the last row read, listed or not.
       const last = listed.length < limit ? undefined : listed.at(-1)
       return {

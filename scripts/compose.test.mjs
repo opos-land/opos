@@ -95,6 +95,13 @@ const imgproxySettings = (text) =>
 /** The image a service runs. */
 const image = (text, name) => /^ {4}image: (\S+)$/m.exec(service(text, name))?.[1]
 
+/** The text of a compose file without its comments, which Coolify's parser does not read. */
+const uncommented = (text) =>
+  text
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
+
 // Coolify's proxy routes a host to the one port its service exposes: the domains of the deployment
 // name none (infra/modules/deployment). Mail's own port, 1025, imgproxy's, which the API alone
 // asks, and that of the server beside the portal, which the portal alone asks, stay inside the
@@ -247,20 +254,20 @@ describe('the compose file of a deployment', () => {
     assert.match(service(compose, 'api'), /IMGPROXY_URL: http:\/\/imgproxy:8080\n/)
   })
 
-  // Coolify writes the deployed commit as SOURCE_COMMIT into the variables of every deployment;
-  // each service a host routes to names it in its X-Opos-Commit header
-  it('hands the deployed commit to the API and the frontends', () => {
-    for (const name of ['api', 'panel', 'portal', 'admin']) {
-      assert.match(service(compose, name), /^ {6}OPOS_COMMIT: \$\{SOURCE_COMMIT:-\}$/m, name)
-    }
+  // Coolify writes the deployed commit as SOURCE_COMMIT into the .env file it gives every service,
+  // but only while the application holds no variable of that name; it makes one from every mention
+  // of SOURCE_COMMIT in the compose file, which then shadows the commit with its empty value
+  it('leaves SOURCE_COMMIT to Coolify', () => {
+    assert.doesNotMatch(uncommented(compose), /SOURCE_COMMIT/)
   })
 
-  it('catches a frontend that is not handed the commit', () => {
-    const dropped = compose.replace(
-      /^( {2}portal:\n(?: {4}.*\n| {6}.*\n)*?) {6}OPOS_COMMIT: .*\n/m,
-      '$1',
+  it('catches a service that names SOURCE_COMMIT', () => {
+    const named = compose.replace(
+      /^( {2}portal:\n(?: {4}.*\n| {6}.*\n)*? {4}environment:\n)/m,
+      '$1      OPOS_COMMIT: ${SOURCE_COMMIT:-}\n',
     )
-    assert.doesNotMatch(service(dropped, 'portal'), /OPOS_COMMIT/)
+    assert.match(service(named, 'portal'), /SOURCE_COMMIT/)
+    assert.match(uncommented(named), /SOURCE_COMMIT/)
   })
 
   it('catches a setting of imgproxy the deployment drops', () => {

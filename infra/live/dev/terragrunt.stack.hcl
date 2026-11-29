@@ -265,12 +265,13 @@ unit "github" {
       paths = [unit.secrets.path]
     }
 
-    # The address the release job names as the environment's
+    # The address the release job names as the environment's, and the API's, whose header names
+    # the commit Dev runs
     dependency "deployment" {
       config_path = unit.deployment.path
 
       mock_outputs = {
-        urls = { portal = "https://mock.invalid" }
+        urls = { portal = "https://mock.invalid", api = "https://api.mock.invalid" }
       }
       mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
     }
@@ -279,6 +280,7 @@ unit "github" {
       environment_variables = {
         "dev" = {
           DEPLOYMENT_URL = dependency.deployment.outputs.urls.portal
+          API_URL        = dependency.deployment.outputs.urls.api
         }
       }
     }

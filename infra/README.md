@@ -205,14 +205,17 @@ Coolify, built on the server from the head of `develop`
 - **A release.** Once the checks of a push to `develop` passed, the `release` job of CI sends
   Coolify's webhook of the application a push of its commit, signed with the secret
   `release-webhook-secret`, and Coolify deploys that commit
-  ([0075](../docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)). The job ends once
-  Coolify has queued the deployment; how the deployment ends is in Coolify. A rollback is a revert
-  on `develop`.
+  ([0075](../docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)). The job then waits
+  up to 15 minutes for the API to name that commit, and fails when it does not; why a deployment
+  failed is in Coolify. A rollback is a revert on `develop`.
 - **The commit Dev runs.** Every answer of the API names the commit Coolify deployed in its
   `X-Opos-Commit` header: `curl -sI https://api.dev.opos.land/health | grep -i x-opos-commit`.
   The frontends name theirs past basic auth (`curl -sI -u opos:<password> https://dev.opos.land`);
-  each is built on its own, so after a failed deployment they may differ. `unknown` means a build
-  that was given no commit.
+  each is built on its own, so after a failed deployment they may differ. `unknown` means a
+  container that was given no commit: Coolify writes it only while the application holds no
+  variable `SOURCE_COMMIT`, which it makes from any mention of it in the compose file and never
+  removes. An operator deletes such a variable, and its preview copy, through Coolify's API
+  (`DELETE /api/v1/applications/<application>/envs/<variable>`) under `coolify-api-token`.
 - **A release by hand.** When Dev missed the head of `develop`, as after a failed build in Coolify
   or an apply with `--ref` and one without it, run the `release-dev` workflow on `develop`
   (`gh workflow run release-dev.yml --ref develop`, or Actions, "Run workflow"). It releases the

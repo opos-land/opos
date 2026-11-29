@@ -23,7 +23,7 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
   // Which commit answers, readable from any response, an error included.
   app.use(
     (_req: unknown, res: { setHeader(name: string, value: string): unknown }, next: () => void) => {
-      res.setHeader('X-Opos-Commit', env.OPOS_COMMIT)
+      res.setHeader('X-Opos-Commit', env.SOURCE_COMMIT)
       next()
     },
   )

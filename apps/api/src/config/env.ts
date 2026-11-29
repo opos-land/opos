@@ -23,9 +23,9 @@ const envSchema = z
     // The one switch between environments: `NODE_ENV` is `production` on Dev too.
     OPOS_ENV: z.enum(['local', 'dev', 'production']),
     PORT: z.coerce.number().int().positive().default(3001),
-    // The commit the deployment built, which every response names in X-Opos-Commit: Coolify's
-    // SOURCE_COMMIT through the compose file, `unknown` where nothing names one.
-    OPOS_COMMIT: z.preprocess(
+    // The commit the deployment built, which every response names in X-Opos-Commit: Coolify
+    // writes it into the .env file of each service, `unknown` where nothing names one.
+    SOURCE_COMMIT: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z
         .string()

@@ -610,7 +610,7 @@ test('the pre-push hook runs its tasks with the remote cache, and on the local o
   assert.ok(hook, 'the typecheck and test job of pre-push')
   assert.match(
     hook[1],
-    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-4\}" --or-local$/,
+    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
   )
 })
 

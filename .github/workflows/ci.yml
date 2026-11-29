@@ -93,9 +93,11 @@ jobs:
       - run: pnpm db:seed && pnpm db:seed
       - run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
-          # A pull request runs what it affects, a push runs everything and runs it uncached
+          # A pull request runs what it affects, a push runs everything. A push and a pull request
+          # into main run uncached: what operators' machines write to the remote cache stands in on
+          # a pull request into develop alone
           TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
           # --affected diffs against the PR base branch, not always main
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           # The remote cache: without a token turbo leaves it out; an empty mode would turn every
@@ -110,7 +112,7 @@ jobs:
       - run: pnpm turbo run test '--filter=!@opos/admin' '--filter=!@opos/panel' '--filter=!@opos/portal' ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
           TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos
@@ -123,6 +125,7 @@ jobs:
         env:
           VITE_API_URL: https://opos-control.invalid
           SUPABASE_SECRET_KEY: opos-canary-secret-x
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -162,7 +165,7 @@ jobs:
       - run: pnpm turbo run test --filter=@opos/admin --filter=@opos/panel --filter=@opos/portal ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
           TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos

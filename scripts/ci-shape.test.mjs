@@ -362,11 +362,25 @@ test('secrets reads the whole history', () => {
   assert.match(secrets, /fetch-depth: 0/)
 })
 
-test('a push runs the tests uncached', () => {
-  assert.match(ci, /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \}\}/)
+// A push and a pull request into main compute every task themselves: what operators' machines
+// wrote to the remote cache only ever stands in on a pull request into develop
+// (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)
+const FORCE =
+  /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \|\| github\.base_ref == 'main' \}\}$/m
+
+test('a push and a pull request into main run every turbo step uncached', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['check', '- run: pnpm build'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    assert.match(step(name, first), FORCE, first)
+  }
+  assert.doesNotMatch(ci, /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \}\}/)
 })
 
-test('a pull request runs the tests on what it affects, and a push uncached, in each turbo step', () => {
+test('a pull request runs the tests on what it affects, and a push or one into main uncached, in each turbo step', () => {
   for (const [name, first] of [
     ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
     ['check', '- run: pnpm turbo run test'],
@@ -379,7 +393,7 @@ test('a pull request runs the tests on what it affects, and a push uncached, in 
       /TURBO_ARGS: \$\{\{ github\.event_name == 'pull_request' && '--affected' \|\| '' \}\}/,
       first,
     )
-    assert.match(text, /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \}\}/, first)
+    assert.match(text, FORCE, first)
     assert.match(text, /TURBO_SCM_BASE: /, first)
   }
 })
@@ -570,6 +584,15 @@ test('the build task hashes the control address, the canary and the .env files, 
   assert.ok(!(tasks.build.passThroughEnv ?? []).includes('SUPABASE_SECRET_KEY'))
   assert.ok(tasks.build.inputs.includes('$TURBO_DEFAULT$'))
   assert.ok(tasks.build.inputs.includes('.env*'))
+})
+
+test('the pre-push hook runs its tasks with the remote cache, and on the local one when signed out', () => {
+  const hook = /^ {4}- name: typecheck and test\n {6}run: (.+)$/m.exec(read('../lefthook.yml'))
+  assert.ok(hook, 'the typecheck and test job of pre-push')
+  assert.match(
+    hook[1],
+    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-4\}" --or-local$/,
+  )
 })
 
 test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-commit', () => {

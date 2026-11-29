@@ -247,3 +247,9 @@ description = "Print the current value of one of an environment's secrets: <envi
 run = "pnpm deploy:secret:get"
 raw_args = true
 raw = true
+
+["deploy:cache:run"]
+description = "Run turbo tasks writing to an environment's remote cache: <environment> <task>..."
+run = "pnpm deploy:cache:run"
+raw_args = true
+raw = true

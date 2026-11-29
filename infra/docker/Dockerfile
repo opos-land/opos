@@ -1,11 +1,14 @@
 # syntax=docker/dockerfile:1
 
-# The images of a deployment, built on its server from the repository at the deployed commit
-# (docs/adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md).
+# The images of a deployment, built from the repository at the deployed commit: on Dev's server
+# (docs/adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md), and
+# in CI for production
+# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
 # The build context is the repository root:
 #
 #   docker build -f infra/docker/Dockerfile --target api .
 #   docker build -f infra/docker/Dockerfile --target tools .
+#   docker build -f infra/docker/Dockerfile --target backup .
 #   docker build -f infra/docker/Dockerfile --target web \
 #     --build-arg APP=panel --build-arg VITE_API_URL=https://api.example.org .
 #   docker build -f infra/docker/Dockerfile --target head \
@@ -18,6 +21,8 @@
 ARG NODE_IMAGE=node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
 # caddy 2.11.9
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:78bd35025c7ba85961dd149ae670315129954e77abe2383ac47c89106b35ade9
+# postgres 17.12, the major version of supabase/config.toml: pg_dump is never older than the server
+ARG POSTGRES_IMAGE=postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 
 FROM ${NODE_IMAGE} AS base
 ENV CI=true \
@@ -99,6 +104,23 @@ USER node
 HEALTHCHECK --interval=5s --timeout=3s --start-period=600s --retries=3 \
   CMD ["test", "-f", "/tmp/ready"]
 CMD ["tools"]
+
+# --- the backup ------------------------------------------------------------------------------
+
+# Production's dump, encrypted with age and uploaded with curl
+# (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md). Only pg_dump
+# of the postgres image is used; it holds no key that decrypts a dump.
+FROM ${POSTGRES_IMAGE} AS backup
+RUN apk add --no-cache age~1.3 curl~8
+ENV PGSSLROOTCERT=/etc/ssl/supabase/ca.crt \
+    PGSSLMODE=verify-full \
+    PGAPPNAME=opos-backup
+COPY infra/docker/supabase-ca.crt /etc/ssl/supabase/ca.crt
+COPY infra/docker/backup.sh /usr/local/bin/backup
+WORKDIR /tmp
+USER postgres
+ENTRYPOINT []
+CMD ["backup"]
 
 # --- the panel, the portal and the admin application -----------------------------------------
 

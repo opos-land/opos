@@ -1,6 +1,6 @@
 # 0036. Keep every secret in Scaleway Secret Manager and give CI only the values it uses
 
-- Status: Accepted
+- Status: Superseded by [0118](0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)
 - Date: 2026-11-13
 
 ## Context

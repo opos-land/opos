@@ -156,15 +156,13 @@ After a deployment, by hand: the checks of [infra/README.md](../../infra/README.
 
 ## Out of scope
 
-- Production's hosting and its first deployment: a record of its own
-  ([0033](../adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)).
-- The backups of [0014](../adr/0014-back-up-production-beyond-supabase.md), and copying the bucket
-  into them.
+- Production's hosting, its first deployment and its backups:
+  [spec 0017 Production deployment](0017-production-deployment.md).
+- Copying the bucket into the backups.
 - A CDN in front of the API.
 - The scripts inside the images, `infra/docker/*.sh`.
 
 ## Open questions
 
-- **Production's projects:** the same two, named after production, once its hosting is decided.
 - **Who administers the organisation:** the role named in [CONTRIBUTORS.md](../../CONTRIBUTORS.md),
   or a new one.

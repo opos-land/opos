@@ -53,7 +53,7 @@ graph LR
   away are scripts, run on the server as `postgres` (`pnpm db:admin:grant`,
   `pnpm db:admin:revoke`): no route and no screen does either.
 
-Dev's deployment is described in [infra](../infra/README.md) but not running yet
+Dev's deployment is described in [infra](../infra/README.md)
 ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)); a
 deployed environment reaches its database through Supavisor's session mode, over IPv4, with TLS
 verified against Supabase's CA ([0115](adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). Production's
@@ -284,7 +284,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   content security policy that allows nothing and sandboxes them, a resource policy of the same
   site, and a PDF as a download. Dev's hosts sit under `opos.land` too, so they move
   before production is deployed
-  ([0034](adr/0034-address-dev-under-dev-opos-land-in-a-dns-zone-of-its-own.md)).
+  ([0119](adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
 
 ## API conventions
 
@@ -501,8 +501,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                                                  |
 | Supabase    | the CLI's local stack   | a Free project of its own                 | a Free project of its own, `eu-central-1`, until it needs Pro |
 | Addresses   | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
-| Hosting     | the developer's machine | a shared Coolify server                   | not decided                                                   |
-| Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer                            |
+| Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
+| Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
 
 - `OPOS_ENV` is the one switch between environments; a fake payment provider serves `local` and
   `dev`. Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
@@ -513,14 +513,18 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Supabase's, which
   `pnpm stack:init` and `pnpm stack:up` start ([compose.yaml](../infra/local/compose.yaml)). Mailpit takes the mail of `local` and `dev`, so neither sends to anyone; production sends
   through Scaleway's Transactional Email, from its own domain
-  ([0036](adr/0036-keep-every-secret-in-scaleway-secret-manager-and-give-ci-only-the-values-it-uses.md)).
-- Dev and production are not deployed yet. Dev runs in a project of its own on a shared Coolify
-  server, made by the server's owner; the deployment makes only environments inside it. Production
-  never shares a server with Dev
+  ([0118](adr/0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
+- Dev runs in a project of its own on a shared Coolify server, made by the server's owner; the
+  deployment makes only environments inside it
   ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)).
+  Production, not deployed yet, runs in a Kapsule cluster of its own: two nodes behind a load
+  balancer and two replicas of every service, one on each node, so a node lost leaves every host
+  answering. It never shares a server with Dev
+  ([0116](adr/0116-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
 - Dev's addresses sit in a zone delegated from `opos.land`: no credential that changes Dev's
-  records reaches production's
-  ([0034](adr/0034-address-dev-under-dev-opos-land-in-a-dns-zone-of-its-own.md)).
+  records reaches production's. Production's OpenTofu writes the records of `opos.land` at
+  Cloudflare, DNS only, the delegation of `dev` among them
+  ([0119](adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
 - A working checkout never points at Dev or production: no `supabase link`, remote URL, project
   reference or token in a `.env` or `mise.local.toml`. The `db:*` scripts, the seed and the schema
   tests refuse a remote host unless `OPOS_ENV` names its environment
@@ -528,18 +532,28 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - The infrastructure of Dev and production changes only through the `deploy:*` commands, which
   apply the OpenTofu units from an operator's machine, under their own identity; no workflow runs
   them, and an agent never runs one that applies, destroys, imports or sets a secret
-  ([0035](adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).
+  ([0035](adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)). What
+  runs in production's cluster is what `infra/k8s` describes at the commit `release/production`
+  names, and Argo CD alone applies it
+  ([0117](adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
 - A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
   they passed, through a push to Coolify's webhook signed with a secret that can deploy and change
   nothing; CI never reaches Coolify's API
   ([0075](adr/0075-release-dev-from-ci-through-a-signed-webhook.md)). Started by hand, the
   `release-dev` workflow releases the head of `develop` the same way, once CI's checks of its push
-  passed, and no other commit.
+  passed, and no other commit. Once the checks of a push to `main` passed and a reviewer of the
+  GitHub environment `production` approved, CI builds every image of the commit, pushes it to
+  production's registry and writes the commit into `release/production`. Argo CD then dumps the
+  database, runs the database steps and rolls the release out. A migration keeps the release still
+  running working, and a rollback writes an earlier released commit
+  ([0117](adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
 - Secrets belong to one environment each and are never committed. A deployed environment keeps each
   in the Secret Manager of its own Scaleway project. An operator signs in with a key of their own
-  that expires the same day; CI never reaches Scaleway, and OpenTofu copies what it uses into
-  GitHub, a value only some branches may use into an environment that admits those branches alone
-  ([0036](adr/0036-keep-every-secret-in-scaleway-secret-manager-and-give-ci-only-the-values-it-uses.md)).
+  that expires the same day. OpenTofu copies what CI uses into GitHub, a value only some branches
+  may use into an environment that admits those branches alone, and Dev's values into Coolify;
+  production's workloads read theirs through External Secrets, each only the values it uses. CI
+  reaches Scaleway only to push production's images, with a key that may do nothing else
+  ([0118](adr/0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - The seed refuses production, and production data never leaves it
   ([PRODUCT.md](PRODUCT.md#10-personal-data-and-privacy)). Dev's deployment runs it on every
   release while its `env.yaml` says so, in the tools container after the verification and before
@@ -646,11 +660,14 @@ secret is stopped before it enters a commit
   with the four jobs green ([protect-main.json](../.github/rulesets/protect-main.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
-  `${{ github.* }}` to a `run` step only through `env`; the one job that reads more reads the
-  repository's Actions runs, for `release-dev`
-  ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs)). No workflow signs in to a cloud: the
-  secrets it reads are those OpenTofu writes into GitHub
-  ([0036](adr/0036-keep-every-secret-in-scaleway-secret-manager-and-give-ci-only-the-values-it-uses.md)).
+  `${{ github.* }}` to a `run` step only through `env`. Two kinds of job do more: the jobs that
+  check a release read the repository's Actions runs, and production's release job writes to
+  `release/production` alone, which a ruleset lets only GitHub Actions update
+  ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs)). The secrets a workflow reads are those
+  OpenTofu writes into GitHub, and the only cloud it reaches is production's registry, from that
+  release job
+  ([0117](adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
+  [0118](adr/0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
   machine through `pnpm deploy:cache:run`, which the pre-push hook runs and which falls back to the
   local cache when the operator is signed out; any other run of the repository reads it, and a run

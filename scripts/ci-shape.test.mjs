@@ -456,6 +456,25 @@ test('every step that runs turbo tasks gets the remote cache of its environment,
   }
 })
 
+test('each step that reads the remote cache leaves a summary, which its job reports at its end', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['check', '- run: pnpm build'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    assert.match(step(name, first), /TURBO_RUN_SUMMARY: true$/m, first)
+  }
+  for (const name of ['check', 'frontend']) {
+    // Last, and also after a failure, which is when where a result came from matters most
+    assert.match(
+      job(name),
+      /\n {6}- if: always\(\)\n {8}run: node scripts\/turbo-cache-report\.mjs\n*$/,
+      name,
+    )
+  }
+})
+
 test('no run step holds a secret', () => {
   for (const [name, workflow] of Object.entries(workflows)) {
     for (const block of runBlocks(workflow)) assert.doesNotMatch(block, /secrets\./, name)

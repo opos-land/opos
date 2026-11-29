@@ -164,7 +164,7 @@ hook runs it, and signed out it runs on the local cache after a three-second war
 | the cache's service in Coolify, after the first apply                                          | running                                                      |
 | a `PUT` to `https://cache-ro.dev.opos.land/v8/artifacts/<id>?slug=opos` with the reading token | `403`                                                        |
 | the `check` job of a push to `develop`                                                         | "Remote caching enabled", and artifacts on the volume        |
-| the `check` job of a pull request after it                                                     | cache hits it did not compute itself                         |
+| the `check` job of a pull request after it                                                     | remote hits in the "Turbo cache" table of its summary        |
 | the `check` job of a pull request from a fork                                                  | green, without the remote cache                              |
 | the `check` job of a pull request into `main`                                                  | every task computed, no cache hit                            |
 | `mise run deploy:cache:run dev test`, then again after deleting `.turbo/cache`                 | "Remote caching enabled", and the second run all remote hits |

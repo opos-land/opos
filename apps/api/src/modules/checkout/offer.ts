@@ -9,21 +9,48 @@ import {
 
 type OfferedTicketType = Offer['ticketTypes'][number]
 
+/** What the state of a ticket type in the shop's offer depends on, and nothing else of it. */
+export type StandingTicketType = Pick<
+  TicketType,
+  'capacity' | 'saleStartsAt' | 'saleEndsAt' | 'shownOutsideSaleWindow' | 'hidden' | 'tiers'
+>
+
 /**
- * A ticket type as the shop offers it at a moment, or undefined where the shop does not show it:
- * hidden, or outside its sale window with nothing saying to show it there. It is on sale inside
- * its window while a price tier covers the moment; a sale window holds its start and not its end.
+ * Where a ticket type stands in the shop's offer at a moment, or undefined where the shop does
+ * not show it: hidden, or outside its sale window with nothing saying to show it there. It is on
+ * sale inside its window while a price tier covers the moment; a sale window holds its start and
+ * not its end.
  */
+export function ticketTypeStanding(
+  type: StandingTicketType,
+  at: Date,
+  held: number,
+): Pick<OfferedTicketType, 'state' | 'priceMinor'> | undefined {
+  if (type.hidden) return undefined
+  const moment = at.getTime()
+  const inWindow = Date.parse(type.saleStartsAt) <= moment && moment < Date.parse(type.saleEndsAt)
+  const price = inWindow ? priceAt(type.tiers, at) : null
+  if (price !== null) {
+    const soldOut = type.capacity !== null && held >= type.capacity
+    return { state: soldOut ? 'sold-out' : 'on-sale', priceMinor: price }
+  }
+  if (!type.shownOutsideSaleWindow) return undefined
+  // Not on sale yet while its window or a later tier is still to come; closed once neither is.
+  const later =
+    moment < Date.parse(type.saleStartsAt) ||
+    (inWindow && type.tiers.some((tier) => Date.parse(tier.startsAt) > moment))
+  return { state: later ? 'not-yet' : 'closed', priceMinor: null }
+}
+
+/** A ticket type as the shop offers it at a moment, or undefined where the shop does not show it. */
 export function offeredTicketType(
   type: TicketType,
   at: Date,
   held: number,
 ): OfferedTicketType | undefined {
-  if (type.hidden) return undefined
-  const moment = at.getTime()
-  const inWindow = Date.parse(type.saleStartsAt) <= moment && moment < Date.parse(type.saleEndsAt)
-  const price = inWindow ? priceAt(type.tiers, at) : null
-  const shown = {
+  const standing = ticketTypeStanding(type, at, held)
+  if (!standing) return undefined
+  return {
     id: type.id,
     name: type.name,
     shortDescription: type.shortDescription,
@@ -33,22 +60,12 @@ export function offeredTicketType(
     discountsExcluded: type.discountsExcluded,
     addOnIds: type.addOnIds,
     merchandiseItemIds: type.merchandiseItemIds,
+    ...standing,
+    supporterPrices:
+      standing.priceMinor === null
+        ? []
+        : offeredSupporterPrices(type.supporterPrices, standing.priceMinor),
   }
-  if (price !== null) {
-    const soldOut = type.capacity !== null && held >= type.capacity
-    return {
-      ...shown,
-      state: soldOut ? 'sold-out' : 'on-sale',
-      priceMinor: price,
-      supporterPrices: offeredSupporterPrices(type.supporterPrices, price),
-    }
-  }
-  if (!type.shownOutsideSaleWindow) return undefined
-  // Not on sale yet while its window or a later tier is still to come; closed once neither is.
-  const later =
-    moment < Date.parse(type.saleStartsAt) ||
-    (inWindow && type.tiers.some((tier) => Date.parse(tier.startsAt) > moment))
-  return { ...shown, state: later ? 'not-yet' : 'closed', priceMinor: null, supporterPrices: [] }
 }
 
 /** An add-on as the shop offers it: whether a place is left, and how many below its threshold. */

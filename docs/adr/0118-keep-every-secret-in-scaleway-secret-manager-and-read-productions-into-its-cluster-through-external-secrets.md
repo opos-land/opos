@@ -78,8 +78,8 @@ value through a template. The rest of 0036 holds as it was.
 - Production's cluster holds a key that reads every secret of production. A pod that reads the
   Kubernetes secrets of External Secrets' namespace reads that key, so that namespace runs nothing
   else.
-- A rotation in Secret Manager reaches production's pods once External Secrets refreshes them, and
-  the workload restarts on the change.
+- A rotation in Secret Manager reaches the Kubernetes secrets once External Secrets refreshes them,
+  and a pod at its next rollout: the release after it, or a restart an operator starts.
 - GitHub holds copies of what CI uses, and only an apply changes them. Holding the registry key, a
   leaked release job could push images, but deploying them takes a write to `release/production`
   past the reviewer of the `production` environment.

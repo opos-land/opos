@@ -250,6 +250,16 @@ jobs:
     uses: ./.github/workflows/_coolify-release.yml
     secrets: inherit
 
+  # Production's release, once the checks of a push to main passed: it waits for a repository
+  # administrator in the environment production, and writes release/production alone
+  release-production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, frontend, e2e, images, secrets]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_production-release.yml
+    secrets: inherit
+
   # Secrets in the tree and in the whole history, and dependencies with a known high advisory.
   secrets:
     runs-on: ubuntu-latest

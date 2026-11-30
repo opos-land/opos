@@ -10,6 +10,10 @@ const ci = read('../.github/workflows/ci.yml')
 const coolifyRelease = read('../.github/workflows/_coolify-release.yml')
 // Dev's release started by hand
 const releaseDev = read('../.github/workflows/release-dev.yml')
+// Production's images and the write of release/production, which ci.yml and release-production.yml call
+const productionRelease = read('../.github/workflows/_production-release.yml')
+// Production's release started by hand, or a rollback
+const releaseProduction = read('../.github/workflows/release-production.yml')
 const workflows = Object.fromEntries(
   readdirSync(new URL('../.github/workflows/', import.meta.url))
     .filter((name) => /\.ya?ml$/.test(name))
@@ -48,19 +52,46 @@ function requiredChecks(rules) {
     .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context))
 }
 
-test('every workflow reads the repository and nothing more', () => {
+test('every workflow reads the repository, and only the release of production writes it', () => {
   assert.deepEqual(Object.keys(workflows).sort(), [
     '_coolify-release.yml',
+    '_production-release.yml',
     'ci.yml',
     'release-dev.yml',
+    'release-production.yml',
   ])
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
-    assert.doesNotMatch(workflow, /id-token|: write$/m, name)
+    assert.doesNotMatch(workflow, /id-token/, name)
   }
-  // No job of ci widens it: the remote cache comes from the secrets of an environment, not a
-  // sign-in; and the job that calls the release grants the called workflow nothing more
-  for (const workflow of [ci, coolifyRelease]) assert.doesNotMatch(workflow, /^ {4}permissions:/m)
+  // The right to write the repository's contents, for release/production alone
+  // (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
+  // the production release's job, and the jobs that call it, since a called job has no right its
+  // caller lacks
+  const writers = Object.entries(workflows).flatMap(([name, workflow]) =>
+    [...workflow.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)]
+      .map((match) => match[1])
+      .filter((jobName) => /^ {6}contents: write$/m.test(job(jobName, workflow)))
+      .map((jobName) => `${name}:${jobName}`),
+  )
+  assert.deepEqual(writers.sort(), [
+    '_production-release.yml:release',
+    'ci.yml:release-production',
+    'release-production.yml:release',
+  ])
+  for (const [name, workflow] of Object.entries(workflows)) {
+    assert.equal(
+      (workflow.match(/: write$/gm) ?? []).length,
+      writers.filter((w) => w.startsWith(`${name}:`)).length,
+      name,
+    )
+  }
+  // No other job of ci widens it: the remote cache comes from the secrets of an environment, not a
+  // sign-in; and the job that calls Dev's release grants the called workflow nothing more
+  assert.doesNotMatch(coolifyRelease, /^ {4}permissions:/m)
+  for (const name of ['check', 'frontend', 'e2e', 'images', 'secrets', 'release']) {
+    assert.doesNotMatch(job(name), /^ {4}permissions:/m, name)
+  }
 })
 
 // GitHub's list of workflows shows their names: each is its file's, and one that only another
@@ -69,7 +100,7 @@ test('every workflow is named after its file, one only called with an underscore
   for (const [file, workflow] of Object.entries(workflows)) {
     const name = /^name: (\S+)$/m.exec(workflow)?.[1]
     assert.equal(`${name}.yml`, file, file)
-    const onlyCalled = /^on:\n {2}workflow_call:\n\n/m.test(workflow)
+    const onlyCalled = /^on:\n {2}workflow_call:\n/m.test(workflow)
     assert.equal(name.startsWith('_'), onlyCalled, file)
   }
 })
@@ -765,4 +796,102 @@ test('a unit puts off reading a generated secret it reads anew, or whose number 
     const data = /^data "scaleway_secret_version" "this" \{\n([\s\S]*?)^\}$/m.exec(main)?.[1]
     assert.match(data ?? '', /depends_on = \[terraform_data\.produced\]/, module)
   }
+})
+
+// docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md
+const CALLS_THE_PRODUCTION_RELEASE =
+  /^ {4}uses: \.\/\.github\/workflows\/_production-release\.yml\n {4}secrets: inherit$/m
+
+test('the production release is a workflow only other workflows call, in the environment production', () => {
+  assert.match(productionRelease, /^on:\n {2}workflow_call:\n/m)
+  assert.doesNotMatch(productionRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
+  const release = job('release', productionRelease)
+  assert.match(release, /^ {4}environment:\n {6}name: production$/m)
+  // A commit of main alone; a push releases only the head, a newer push releases itself
+  assert.match(release, /git merge-base --is-ancestor "\$COMMIT" origin\/main/)
+  assert.match(release, /git\/ref\/heads\/main/)
+})
+
+test('the production release signs in to the registry with the key on stdin, never in argv', () => {
+  const release = job('release', productionRelease)
+  assert.match(release, /^ {10}REGISTRY_PASSWORD: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}$/m)
+  assert.match(release, /printf '%s' "\$REGISTRY_PASSWORD" \| docker login .* --password-stdin/)
+  assert.equal((release.match(/\$REGISTRY_PASSWORD/g) ?? []).length, 2)
+})
+
+test('the production release builds every image of the release from the commit, with no cache', () => {
+  const release = job('release', productionRelease)
+  for (const target of ['api', 'tools', 'backup', 'head']) {
+    assert.match(release, new RegExp(`--target ${target}\\b`), target)
+  }
+  assert.match(release, /for app in portal panel admin; do/)
+  assert.match(release, /--build-arg VITE_API_URL="\$API_URL"/)
+  assert.match(release, /docker build --no-cache --pull/)
+  assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
+})
+
+test('the production release writes release/production alone, with the application of the commit', () => {
+  const release = job('release', productionRelease)
+  assert.match(release, /node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/)
+  const pushes = [...release.matchAll(/git push (.*)$/gm)].map((match) => match[1])
+  assert.deepEqual(pushes, ['--quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"'])
+  assert.match(release, /git switch --quiet --orphan release/)
+})
+
+test('ci releases a push to main once its checks passed, through the production release', () => {
+  const release = job('release-production')
+  assert.match(
+    release,
+    /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m,
+  )
+  assert.deepEqual(needs(release).sort(), ['check', 'e2e', 'frontend', 'images', 'secrets'])
+  assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
+  assert.doesNotMatch(release, /steps:/)
+})
+
+test('release-production runs only by hand on main, and rolls back without building', () => {
+  assert.match(releaseProduction, /^on:\n {2}workflow_dispatch:\n/m)
+  assert.doesNotMatch(releaseProduction, /^ {2}(push|pull_request|schedule|workflow_call):/m)
+  for (const name of ['checks', 'release']) {
+    assert.match(
+      job(name, releaseProduction),
+      /^ {4}if: github\.ref == 'refs\/heads\/main'$/m,
+      name,
+    )
+  }
+  const checks = job('checks', releaseProduction)
+  assert.match(
+    checks,
+    /actions\/workflows\/ci\.yml\/runs\?event=push&branch=main&head_sha=\$COMMIT/,
+  )
+  const required = /^ {10}REQUIRED: (.+)$/m.exec(checks)
+  assert.deepEqual(required[1].split(' ').sort(), needs(job('release-production')).sort())
+  const release = job('release', releaseProduction)
+  assert.deepEqual(needs(release), ['checks'])
+  assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
+  assert.match(release, /^ {6}build: \$\{\{ inputs\.commit == '' \}\}$/m)
+})
+
+test('OpenTofu gives the production release its key, its registry and its branch, behind a reviewer', () => {
+  const stack = read('../infra/live/production/terragrunt.stack.hcl')
+  assert.match(
+    stack,
+    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets  = \{ REGISTRY_PASSWORD = local\.registry\.push_secret \}/,
+  )
+  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+    assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
+  }
+  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+    assert.match(productionRelease, new RegExp(`vars\\.${name}\\b`), name)
+  }
+})
+
+test('a ruleset lets GitHub Actions alone update release/production, by fast-forward', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-release-production.json'))
+  assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/release/production'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['creation', 'deletion', 'non_fast_forward', 'update'])
+  assert.deepEqual(rules.bypass_actors, [
+    { actor_id: 15368, actor_type: 'Integration', bypass_mode: 'always' },
+  ])
 })

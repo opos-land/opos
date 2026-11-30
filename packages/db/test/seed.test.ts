@@ -48,7 +48,7 @@ describe('db:seed', { timeout: 30_000 }, () => {
     expect(result.status).toBe(0)
     expect(result.stdout).toMatch(/^Every account signs in with the password password123\.$/m)
     expect(result.stdout).toMatch(
-      /^ {2}head@convention-a\.test +Anna Nowak +head of convention-a$/m,
+      /^ {2}head@convention-a\.test +Anna Nowak \("Ania Nowak"\) +head of convention-a$/m,
     )
     expect(result.stdout).toMatch(/^ {2}convention-c +Konwent C +pl, Europe\/Warsaw +suspended$/m)
   })
@@ -293,8 +293,8 @@ describe('db:seed run twice', () => {
   })
 })
 
-// The demo of the public profile (docs/specs/0016-public-profile.md, Seed): a name with a nickname
-// in each order, a published profile with an avatar, one never published, one taken down that
+// The demo of the public profile (docs/specs/0016-public-profile.md and 0017-public-name.md, Seed):
+// a public name that is a first and a last name, one that is a nickname and none, a published profile with an avatar, one never published, one taken down that
 // asks for a review, and the reports of the published one.
 describe('db:seed profiles', () => {
   const env = (name: string) => process.env[name]!
@@ -312,7 +312,7 @@ describe('db:seed profiles', () => {
   const profileOf = async (email: string) =>
     (
       await migrator`
-        select p.*, a.id as account, a.nickname, a.name_order, v.file_id
+        select p.*, a.id as account, a.first_name, a.public_name, v.file_id
         from accounts a
         left join account_profiles p on p.account_id = a.id
         left join account_avatars v on v.account_id = a.id
@@ -321,20 +321,23 @@ describe('db:seed profiles', () => {
     )[0]!
 
   it(
-    'gives demo accounts a nickname, between the names and after them',
+    'gives demo accounts a public name of their names, a nickname, or none',
     { timeout: 120_000 },
     async () => {
       expect(runSeed('local').status).toBe(0)
 
       expect(await profileOf('speaker@example.com')).toMatchObject({
-        nickname: 'Mazurek',
-        name_order: 'nickname-middle',
+        first_name: 'Kasia',
+        public_name: 'Kasia „Mazurek” Mazur',
       })
       expect(await profileOf('attendee@example.com')).toMatchObject({
-        nickname: 'Jasiek',
-        name_order: 'nickname-last',
+        first_name: 'Jan',
+        public_name: 'Jasiek',
       })
-      expect(await profileOf('head@convention-a.test')).toMatchObject({ nickname: null })
+      expect(await profileOf('settings@convention-a.test')).toMatchObject({
+        first_name: 'Ewa',
+        public_name: null,
+      })
     },
   )
 

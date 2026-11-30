@@ -30,9 +30,8 @@ const profile = (override: Partial<AdminProfile> = {}): AdminProfile => ({
   accountId: 'a-1',
   email: 'anna@example.test',
   firstName: 'Anna',
-  nickname: 'Lisek',
   lastName: 'Nowak',
-  nameOrder: 'nickname-middle',
+  publicName: 'Lisek',
   exists: true,
   profileId: 'p-1',
   published: true,
@@ -99,19 +98,18 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-// docs/specs/0016-public-profile.md, T2-T13.
+// docs/specs/0016-public-profile.md, T2-T13, and docs/specs/0017-public-name.md, F2 and C1.
 describe('ProfilePage', () => {
-  it('shows a profile as it is now: the name, the address, the avatar, what it holds and its state', async () => {
+  it('shows a profile as it is now: the public name, the first and last name, the address, the avatar, what it holds and its state', async () => {
     renderPage()
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Anna “Lisek” Nowak' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lisek' })).toBeTruthy()
+    expect(screen.getByText('Anna Nowak')).toBeTruthy()
     expect(screen.getByText('anna@example.test')).toBeTruthy()
     expect(screen.getByText('Published')).toBeTruthy()
-    expect(
-      screen.getByRole('img', { name: 'Avatar of Anna “Lisek” Nowak' }).getAttribute('src'),
-    ).toMatch(/\/public\/avatar-files\/file-1\/large$/)
+    expect(screen.getByRole('img', { name: 'Avatar of Lisek' }).getAttribute('src')).toMatch(
+      /\/public\/avatar-files\/file-1\/large$/,
+    )
     expect(screen.getByText('Game master.')).toBeTruthy()
     expect(screen.getByText('she/her')).toBeTruthy()
     expect(screen.getByText('Gdynia')).toBeTruthy()
@@ -183,15 +181,19 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
-  // T10 and T13.
-  it('clears the name only from a modal that takes the reason', async () => {
+  // T10 and T13; C1 of docs/specs/0017-public-name.md.
+  it('clears the public name only from a modal that names it, keeps the first and last name, and takes the reason', async () => {
     const user = renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Clear the name' }))
+    await user.click(await screen.findByRole('button', { name: 'Clear the public name' }))
     expect(clearName).not.toHaveBeenCalled()
     const modal = within(await screen.findByRole('alertdialog'))
+    expect(modal.getByRole('heading', { name: 'Clear the public name of Lisek?' })).toBeTruthy()
+    expect(modal.getByText(/The public name of the account goes/)).toBeTruthy()
+    expect(modal.getByText(/Its first and last name stay/)).toBeTruthy()
+    expect(modal.getByText(/This action cannot be undone\./)).toBeTruthy()
     await user.selectOptions(modal.getByLabelText('Reason'), 'offensive')
-    await user.click(modal.getByRole('button', { name: 'Clear the name' }))
+    await user.click(modal.getByRole('button', { name: 'Clear the public name' }))
 
     await waitFor(() =>
       expect(clearName).toHaveBeenCalledWith({
@@ -201,21 +203,31 @@ describe('ProfilePage', () => {
     )
   })
 
-  it('offers no clearing of a name that has no part, and shows the account as Anon', async () => {
-    load.mockResolvedValue(
-      profile({ firstName: null, nickname: null, lastName: null, avatar: null, reports: [] }),
-    )
+  // The first and last name are never public: an account with them and no public name has nothing
+  // to clear.
+  it('offers no clearing to an account with no public name, and shows it as Anon', async () => {
+    load.mockResolvedValue(profile({ publicName: null, avatar: null, reports: [] }))
     renderPage()
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Anon' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Clear the name' })).toBeNull()
-    expect(screen.getByText('This account has no part of a name.')).toBeTruthy()
+    expect(screen.getByText('Anna Nowak')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Clear the public name' })).toBeNull()
+    expect(screen.getByText('This account has no public name.')).toBeTruthy()
     expect(screen.getByText('Nobody reported this profile.')).toBeTruthy()
+  })
+
+  it('shows no first and last name for an account that gave none', async () => {
+    load.mockResolvedValue(profile({ firstName: null, lastName: null }))
+    renderPage()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lisek' })).toBeTruthy()
+    expect(screen.queryByText('Anna Nowak')).toBeNull()
+    expect(screen.getByText('anna@example.test')).toBeTruthy()
   })
 
   // An account opened by its email address may never have touched its profile: nothing is there
   // to take down, and the API would answer that it found none.
-  it('offers no takedown of an account that has no profile, and still clears its name', async () => {
+  it('offers no takedown of an account that has no profile, and still clears its public name', async () => {
     load.mockResolvedValue(
       profile({
         exists: false,
@@ -232,9 +244,7 @@ describe('ProfilePage', () => {
     )
     renderPage()
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Anna “Lisek” Nowak' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lisek' })).toBeTruthy()
     expect(
       screen.getByText('This account has no profile yet, so there is nothing to take down.'),
     ).toBeTruthy()
@@ -242,7 +252,7 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: 'Restore the profile' })).toBeNull()
     expect(screen.queryByText('Private')).toBeNull()
     expect(screen.getByText('No profile')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Clear the name' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear the public name' })).toBeTruthy()
   })
 
   it('shows the not-found screen for an identifier that names no account', async () => {

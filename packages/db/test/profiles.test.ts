@@ -519,23 +519,16 @@ describe('profile_reports', () => {
 })
 
 describe('the name of an account on the roles that read across accounts', () => {
-  // docs/adr/0071-let-anyone-read-the-profile-an-account-published.md.
-  it('lets opos_app_global read the public name alone, and never the email address', async () => {
-    const user = await createUser({ first_name: 'Anna' })
+  // docs/adr/0071-let-anyone-read-the-profile-an-account-published.md and
+  // docs/specs/0017-public-name.md: the first and the last name are never public.
+  it('lets opos_app_global read the public name alone, never the first and last name or the email address', async () => {
+    const user = await createUser({ first_name: 'Anna', public_name: 'Lisek' })
 
-    expect(
-      await global`select id, first_name, last_name, nickname, name_order from accounts where id = ${user.id}`,
-    ).toEqual([
-      {
-        id: user.id,
-        first_name: 'Anna',
-        last_name: null,
-        nickname: null,
-        name_order: 'nickname-middle',
-      },
+    expect(await global`select id, public_name from accounts where id = ${user.id}`).toEqual([
+      { id: user.id, public_name: 'Lisek' },
     ])
     for (const column of await columnsOf('accounts')) {
-      const readable = ['id', 'first_name', 'last_name', 'nickname', 'name_order'].includes(column)
+      const readable = ['id', 'public_name'].includes(column)
       expect(globalReads.includes(`accounts.${column}`)).toBe(readable)
       if (!readable) {
         await expect(global.unsafe(`select ${column} from accounts limit 1`)).rejects.toThrow(
@@ -545,20 +538,19 @@ describe('the name of an account on the roles that read across accounts', () => 
     }
   })
 
-  // T10: an admin clears a name and changes nothing else of an account.
-  it('lets opos_admin read the nickname and clear the three parts of a name', async () => {
-    const user = await createUser({ first_name: 'Anna', last_name: 'Nowak' })
-    await migrator`update accounts set nickname = 'Lisek' where id = ${user.id}`
+  // docs/specs/0017-public-name.md, C1: an admin clears the public name and changes nothing else
+  // of an account, its first and last name included.
+  it('lets opos_admin read the names and clear the public name alone', async () => {
+    const user = await createUser({ first_name: 'Anna', last_name: 'Nowak', public_name: 'Lisek' })
 
-    await admin`update accounts set first_name = null, nickname = null, last_name = null where id = ${user.id}`
+    await admin`update accounts set public_name = null where id = ${user.id}`
     expect(
-      await admin`select first_name, nickname, last_name, name_order from accounts where id = ${user.id}`,
-    ).toEqual([
-      { first_name: null, nickname: null, last_name: null, name_order: 'nickname-middle' },
-    ])
+      await admin`select first_name, last_name, public_name from accounts where id = ${user.id}`,
+    ).toEqual([{ first_name: 'Anna', last_name: 'Nowak', public_name: null }])
     for (const query of [
       admin`update accounts set email = 'x@example.test' where id = ${user.id}`,
-      admin`update accounts set name_order = 'nickname-last' where id = ${user.id}`,
+      admin`update accounts set first_name = null where id = ${user.id}`,
+      admin`update accounts set last_name = null where id = ${user.id}`,
       admin`update accounts set locale = 'en' where id = ${user.id}`,
       admin`delete from accounts where id = ${user.id}`,
     ]) {

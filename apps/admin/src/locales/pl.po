@@ -12,10 +12,6 @@ msgid "A convention starts with its first head organizer, who builds its team."
 msgstr "Konwent zaczyna się od pierwszego głównego organizatora, który buduje jego zespół."
 
 #: src/features/profiles/pages/profile-page.tsx
-msgid "A name stands wherever the account is named to everyone, in the programme too, whether or not the profile is public. Clearing it blocks nothing: the account may enter a name again."
-msgstr "Nazwa pokazuje się wszędzie tam, gdzie konto jest pokazywane wszystkim, także w programie, niezależnie od tego, czy profil jest publiczny. Wyczyszczenie niczego nie blokuje: konto może wpisać nazwę ponownie."
-
-#: src/features/profiles/pages/profile-page.tsx
 msgid "A profile taken down is not public and cannot be published until you restore it. Its account keeps changing it and may ask for a review."
 msgstr "Zdjęty profil nie jest publiczny i nie da się go opublikować, dopóki go nie przywrócisz. Jego konto nadal może go zmieniać i może poprosić o sprawdzenie."
 
@@ -112,16 +108,16 @@ msgid "Choose a time zone from the list."
 msgstr "Wybierz strefę czasową z listy."
 
 #: src/features/profiles/components/clear-name.tsx
-msgid "Clear the name"
-msgstr "Wyczyść nazwę"
+msgid "Clear the public name"
+msgstr "Wyczyść nazwę publiczną"
 
 #: src/features/profiles/components/clear-name.tsx
-msgid "Clear the name of {name}?"
-msgstr "Wyczyścić nazwę konta {name}?"
+msgid "Clear the public name of {name}?"
+msgstr "Wyczyścić nazwę publiczną konta {name}?"
 
 #: src/features/log/pages/log-page.tsx
-msgid "Cleared the name of the account"
-msgstr "Wyczyszczono nazwę konta"
+msgid "Cleared the public name of the account"
+msgstr "Wyczyszczono nazwę publiczną konta"
 
 #: src/shared/ui/toast.tsx
 msgid "Close"
@@ -285,6 +281,11 @@ msgstr "Razem z konwentem znika wszystko, co do niego należy: zespół, edycje,
 msgid "Find an account"
 msgstr "Znajdź konto"
 
+#: src/features/profiles/pages/profile-reports-page.tsx
+#: src/features/profiles/pages/taken-down-profiles-page.tsx
+msgid "First and last name"
+msgstr "Imię i nazwisko"
+
 #: src/features/accounts/pages/two-factor-reset-page.tsx
 msgid "For a person who lost both their device and their recovery codes."
 msgstr "Dla osoby, która straciła zarówno urządzenie, jak i kody odzyskiwania."
@@ -324,8 +325,6 @@ msgstr "Dziennik"
 
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
-#: src/features/profiles/pages/profile-page.tsx
-#: src/features/profiles/pages/taken-down-profiles-page.tsx
 msgid "Name"
 msgstr "Nazwa"
 
@@ -459,6 +458,11 @@ msgstr "Profile"
 #: src/features/profiles/pages/taken-down-profiles-page.tsx
 msgid "Profiles taken down"
 msgstr "Zdjęte profile"
+
+#: src/features/profiles/pages/profile-page.tsx
+#: src/features/profiles/pages/taken-down-profiles-page.tsx
+msgid "Public name"
+msgstr "Nazwa publiczna"
 
 #. The state of a profile its account published
 #: src/features/profiles/pages/profile-page.tsx
@@ -619,8 +623,8 @@ msgid "Taken down on"
 msgstr "Zdjęto"
 
 #: src/features/profiles/components/clear-name.tsx
-msgid "The account had no name to clear."
-msgstr "Konto nie miało nazwy do wyczyszczenia."
+msgid "The account had no public name to clear."
+msgstr "Konto nie miało nazwy publicznej do wyczyszczenia."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "The account has no avatar."
@@ -670,10 +674,6 @@ msgstr "Pod tym adresem otwiera się strona konwentu. Późniejsza zmiana psuje 
 msgid "The email to the account names the rule of the terms behind it."
 msgstr "E-mail do konta wskazuje zasadę regulaminu, na której opiera się decyzja."
 
-#: src/features/profiles/components/clear-name.tsx
-msgid "The first name, the nickname and the last name of the account go, and everyone sees it as “Anon”, in the programme too. The account gets an email that says why, and may enter a name again."
-msgstr "Imię, ksywka i nazwisko konta znikają, a wszyscy widzą je jako „Anon”, także w programie. Konto dostaje e-mail z powodem i może wpisać nazwę ponownie."
-
 #: src/features/language/components/language-switcher.tsx
 msgid "The interface language is saved."
 msgstr "Język interfejsu został zapisany."
@@ -681,14 +681,6 @@ msgstr "Język interfejsu został zapisany."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
-
-#: src/features/profiles/components/clear-name.tsx
-msgid "The name is cleared, and the account got an email that says why."
-msgstr "Nazwa została wyczyszczona, a konto dostało e-mail z powodem."
-
-#: src/features/profiles/components/clear-name.tsx
-msgid "The name is cleared, but the email to the account could not be sent. Tell the person yourself."
-msgstr "Nazwa została wyczyszczona, ale e-maila do konta nie udało się wysłać. Poinformuj tę osobę samodzielnie."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "The profile holds nothing."
@@ -730,6 +722,22 @@ msgstr "Profil był już zdjęty."
 msgid "The profiles taken down, and the way to the profile of any account."
 msgstr "Zdjęte profile i droga do profilu dowolnego konta."
 
+#: src/features/profiles/components/clear-name.tsx
+msgid "The public name is cleared, and the account got an email that says why."
+msgstr "Nazwa publiczna została wyczyszczona, a konto dostało e-mail z powodem."
+
+#: src/features/profiles/components/clear-name.tsx
+msgid "The public name is cleared, but the email to the account could not be sent. Tell the person yourself."
+msgstr "Nazwa publiczna została wyczyszczona, ale e-maila do konta nie udało się wysłać. Poinformuj tę osobę samodzielnie."
+
+#: src/features/profiles/components/clear-name.tsx
+msgid "The public name of the account goes, and everyone sees it as “Anon”, in the programme too. Its first and last name stay: only organizers and administrators see them. The account gets an email that says why, and may enter a public name again."
+msgstr "Nazwa publiczna konta znika, a wszyscy widzą je jako „Anon”, także w programie. Imię i nazwisko zostają: widzą je tylko organizatorzy i administratorzy. Konto dostaje e-mail z powodem i może wpisać nazwę publiczną ponownie."
+
+#: src/features/profiles/pages/profile-page.tsx
+msgid "The public name stands wherever the account is named to everyone, in the programme too, whether or not the profile is public. Clearing it blocks nothing: the account may enter a public name again."
+msgstr "Nazwa publiczna pokazuje się wszędzie tam, gdzie konto jest pokazywane wszystkim, także w programie, niezależnie od tego, czy profil jest publiczny. Wyczyszczenie niczego nie blokuje: konto może wpisać nazwę publiczną ponownie."
+
 #: src/features/profiles/pages/profile-report-page.tsx
 msgid "The report holds no note."
 msgstr "Zgłoszenie nie zawiera notatki."
@@ -755,12 +763,12 @@ msgid "This account does not hold the administrator role"
 msgstr "To konto nie ma roli administratora"
 
 #: src/features/profiles/pages/profile-page.tsx
-msgid "This account has no part of a name."
-msgstr "To konto nie ma żadnej części nazwy."
-
-#: src/features/profiles/pages/profile-page.tsx
 msgid "This account has no profile yet, so there is nothing to take down."
 msgstr "To konto nie ma jeszcze profilu, więc nie ma czego zdejmować."
+
+#: src/features/profiles/pages/profile-page.tsx
+msgid "This account has no public name."
+msgstr "To konto nie ma nazwy publicznej."
 
 #. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.
 #. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.

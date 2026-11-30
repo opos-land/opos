@@ -45,8 +45,9 @@ test.describe('registration and the session in the portal', () => {
       const email = accounts.freshEmail('register')
 
       await page.goto(portalUrl('/register'))
-      await page.getByLabel('First name').fill('Ada')
-      await page.getByLabel('Last name').fill('Lovelace')
+      // docs/specs/0017-public-name.md, G1: the email address and the public name alone.
+      await expect(page.getByLabel('First name')).toHaveCount(0)
+      await page.getByLabel('Public name (optional)').fill('Ada')
       await page.getByLabel('Email', { exact: true }).fill(email)
       await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0)
       await page.getByRole('button', { name: 'Create an account' }).click()
@@ -92,8 +93,7 @@ test.describe('registration and the session in the portal', () => {
     const squatter = await accounts.create({ confirmed: false, password: 'squatter-password-1' })
 
     await page.goto(portalUrl('/register'))
-    await page.getByLabel('First name').fill('Ada')
-    await page.getByLabel('Last name').fill('Lovelace')
+    await page.getByLabel('Public name (optional)').fill('Ada')
     await page.getByLabel('Email', { exact: true }).fill(squatter.email)
     await page.getByRole('button', { name: 'Create an account' }).click()
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
@@ -111,8 +111,7 @@ test.describe('registration and the session in the portal', () => {
     const email = accounts.freshEmail('resend')
 
     await page.goto(portalUrl('/register'))
-    await page.getByLabel('First name').fill('Ada')
-    await page.getByLabel('Last name').fill('Lovelace')
+    await page.getByLabel('Public name (optional)').fill('Ada')
     await page.getByLabel('Email', { exact: true }).fill(email)
     await page.getByRole('button', { name: 'Create an account' }).click()
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()

@@ -10,6 +10,7 @@ const speaker = (
   email,
   firstName,
   lastName,
+  publicName: null,
 })
 
 describe('emailsWith', () => {

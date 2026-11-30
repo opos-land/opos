@@ -10,16 +10,20 @@ import {
 
 // What the auth routes take: a sign-up takes no password, ever.
 describe('signUpSchema', () => {
-  it('takes an address and optional names', () => {
+  // docs/specs/0017-public-name.md, G1.
+  it('takes an address and an optional public name, and no first or last name', () => {
     expect(signUpSchema.parse({ email: ' anna@example.test ' })).toEqual({
       email: 'anna@example.test',
     })
-    expect(signUpSchema.parse({ email: 'a@b.test', firstName: 'Anna', lastName: 'Nowak' })).toEqual(
-      {
-        email: 'a@b.test',
-        firstName: 'Anna',
-        lastName: 'Nowak',
-      },
+    expect(signUpSchema.parse({ email: 'a@b.test', publicName: ' Lisek ' })).toEqual({
+      email: 'a@b.test',
+      publicName: 'Lisek',
+    })
+    for (const names of [{ firstName: 'Anna' }, { lastName: 'Nowak' }]) {
+      expect(signUpSchema.safeParse({ email: 'a@b.test', ...names }).success).toBe(false)
+    }
+    expect(signUpSchema.safeParse({ email: 'a@b.test', publicName: 'x'.repeat(51) }).success).toBe(
+      false,
     )
   })
 

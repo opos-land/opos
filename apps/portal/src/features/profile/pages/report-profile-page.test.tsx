@@ -20,10 +20,7 @@ vi.mock('../api/profile', () => ({
 
 const anna = {
   profileId: 'p-1',
-  firstName: 'Anna',
-  nickname: null,
-  lastName: 'Nowak',
-  nameOrder: 'nickname-middle',
+  publicName: 'Anna Nowak',
   avatar: null,
   description: null,
   pronouns: null,

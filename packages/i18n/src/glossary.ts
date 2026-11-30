@@ -164,7 +164,7 @@ export const glossary = {
   publicName: msg({
     message: 'public name',
     context: 'glossary',
-    comment: 'Glossary term: public name (first name, nickname and last name in the chosen order)',
+    comment: 'Glossary term: public name (the name an account gives itself for everyone to see)',
   }),
   avatar: msg({
     message: 'avatar',

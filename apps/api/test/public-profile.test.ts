@@ -73,7 +73,7 @@ const image = (path: string) =>
 describe('GET /public/profiles/{profileId}', () => {
   it('answers a published profile to anyone: the public name, the avatar and what it holds', async () => {
     const { agent, profileId } = await published()
-    await agent.patch('/me').send({ nickname: 'Lisek', nameOrder: 'nickname-last' }).expect(200)
+    await agent.patch('/me').send({ publicName: 'Lisek' }).expect(200)
     await agent.put('/me/profile').send(held).expect(200)
     const mine = (
       await agent
@@ -86,26 +86,20 @@ describe('GET /public/profiles/{profileId}', () => {
 
     expect(res.body).toEqual({
       profileId,
-      firstName: 'Anna',
-      nickname: 'Lisek',
-      lastName: 'Nowak',
-      nameOrder: 'nickname-last',
+      publicName: 'Lisek',
       avatar: mine.avatar,
       ...held,
     })
   })
 
-  it('answers a profile that holds nothing, of an account with no part of a name', async () => {
+  it('answers a profile that holds nothing, of an account with no public name', async () => {
     const { profileId } = await published({})
 
     const res = await anyone().get(`/public/profiles/${profileId}`).expect(200)
 
     expect(res.body).toEqual({
       profileId,
-      firstName: null,
-      nickname: null,
-      lastName: null,
-      nameOrder: 'nickname-middle',
+      publicName: null,
       avatar: null,
       description: null,
       pronouns: null,

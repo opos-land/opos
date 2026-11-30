@@ -12,6 +12,7 @@ const columns = {
     email: accounts.email,
     firstName: accounts.firstName,
     lastName: accounts.lastName,
+    publicName: accounts.publicName,
   },
   role: tenantMemberships.role,
   settingsAccess: tenantMemberships.settingsAccess,

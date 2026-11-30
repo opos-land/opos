@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { passwordSchema, registrationSchema } from './registration'
 
-const valid = {
-  firstName: ' Anna ',
-  lastName: 'Nowak',
-  email: 'anna@example.test',
-}
+const valid = { email: 'anna@example.test', publicName: ' Lisek z lasu ' }
 
+// docs/specs/0017-public-name.md, G1 and U1.
 describe('registrationSchema', () => {
-  it('takes the names trimmed', () => {
-    expect(registrationSchema.parse(valid)).toMatchObject({ firstName: 'Anna', lastName: 'Nowak' })
+  it('takes the address and the public name trimmed', () => {
+    expect(registrationSchema.parse(valid)).toEqual({
+      email: 'anna@example.test',
+      publicName: 'Lisek z lasu',
+    })
+  })
+
+  it('takes no public name', () => {
+    expect(registrationSchema.safeParse({ ...valid, publicName: '' }).success).toBe(true)
   })
 
   it.each([
-    ['firstName', '   '],
-    ['lastName', 'x'.repeat(101)],
+    ['publicName', 'x'.repeat(51)],
+    ['publicName', `Li${String.fromCodePoint(0x202e)}sek`],
     ['email', 'anna'],
   ])('refuses an invalid %s', (field, value) => {
     const result = registrationSchema.safeParse({ ...valid, [field]: value })
@@ -23,10 +27,15 @@ describe('registrationSchema', () => {
     expect(result.error?.issues[0]?.path).toEqual([field])
   })
 
-  it('asks for no password, and carries none to the API', () => {
-    expect(registrationSchema.parse({ ...valid, password: 'correct horse' })).not.toHaveProperty(
-      'password',
-    )
+  it('asks for no first or last name and no password, and carries none to the API', () => {
+    const parsed = registrationSchema.parse({
+      ...valid,
+      firstName: 'Anna',
+      lastName: 'Nowak',
+      password: 'correct horse',
+    })
+
+    expect(Object.keys(parsed).sort()).toEqual(['email', 'publicName'])
   })
 })
 

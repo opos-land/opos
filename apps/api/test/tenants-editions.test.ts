@@ -949,3 +949,39 @@ describe('edition members', () => {
     await call(actor, 'put', `/editions/${edition}/members/${heldId}`, body, t.slug).expect(200)
   })
 })
+
+// docs/specs/0017-public-name.md, F4: the panel shows how a member stands to everyone, beside the
+// first and the last name.
+describe('the public name in the panel', () => {
+  it('lists a member of the tenant and of an edition with the public name', async () => {
+    const named = await member()
+    await request(app.getHttpServer())
+      .patch('/me')
+      .use(session(named.token))
+      .send({ firstName: 'Kasia', lastName: 'Mazur', publicName: 'Mazurek' })
+      .expect(200)
+    const namedId = await addOrg(a.id, named)
+    await call(a.head, 'put', `/editions/${editionA}/members/${namedId}`, {
+      programAccess: 'read',
+      websiteContentAccess: 'none',
+      ticketsAccess: 'none',
+    }).expect(200)
+    const expected = {
+      id: named.id,
+      email: named.email,
+      firstName: 'Kasia',
+      lastName: 'Mazur',
+      publicName: 'Mazurek',
+    }
+
+    const members = (await call(a.head, 'get', '/tenants/current/members').expect(200)).body as {
+      account: { id: string }
+    }[]
+    expect(members.find((listed) => listed.account.id === named.id)?.account).toEqual(expected)
+    const editionMembers = (await call(a.head, 'get', `/editions/${editionA}/members`).expect(200))
+      .body as { account: { id: string } }[]
+    expect(editionMembers.find((listed) => listed.account.id === named.id)?.account).toEqual(
+      expected,
+    )
+  })
+})

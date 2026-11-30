@@ -25,14 +25,15 @@ import {
   TableRow,
 } from '../../../shared/ui'
 import { findAccountOptions, takenDownProfilesOptions } from '../api/profiles'
-import { shownMoment } from '../model/shown'
+import { privateName, shownMoment } from '../model/shown'
 
 const emailAddress = z.email()
 
 /**
  * `/profiles`: the profiles taken down, those asking for a review first, and the way to the page
  * of any account by its email address, for an account whose name must go and that has no profile
- * a report could lead to (docs/specs/0016-public-profile.md, T8 and T14).
+ * a report could lead to. A row names the account by its public name, its first and last name and
+ * its address (docs/specs/0016-public-profile.md, T8 and T14; docs/specs/0017-public-name.md, F2).
  */
 export function TakenDownProfilesPage() {
   const { t, i18n } = useLingui()
@@ -98,7 +99,10 @@ export function TakenDownProfilesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>
-                  <Trans>Name</Trans>
+                  <Trans>Public name</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>First and last name</Trans>
                 </TableHead>
                 <TableHead>
                   <Trans>Email address</Trans>
@@ -122,6 +126,7 @@ export function TakenDownProfilesPage() {
                       {publicName(i18n, profile)}
                     </RowLink>
                   </TableCell>
+                  <TableCell>{privateName(profile)}</TableCell>
                   <TableCell>{profile.email}</TableCell>
                   <TableCell>{i18n._(reportReasonNames[profile.reason]!)}</TableCell>
                   <TableCell>{shownMoment(profile.takenDownAt)}</TableCell>

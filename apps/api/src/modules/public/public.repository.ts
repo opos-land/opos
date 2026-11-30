@@ -90,8 +90,9 @@ export class PublicRepository {
 
   /**
    * The public name of each speaker, and the identifier of its profile while that is published:
-   * an address or account id never leaves here, nor who liked an item. A speaker with no part of
-   * a name is listed too, for a page to name "Anon".
+   * an address, an account id, a first or a last name never leaves here, nor who liked an item. A
+   * speaker with no public name is listed too, for a page to name "Anon"
+   * (docs/specs/0017-public-name.md, U2 and U3).
    */
   private async withCounters(rows: ItemRow[]): Promise<PublicProgramItem[]> {
     if (rows.length === 0) return []
@@ -100,10 +101,7 @@ export class PublicRepository {
     const speakers = await tx
       .select({
         programItemId: programItemSpeakers.programItemId,
-        firstName: accounts.firstName,
-        nickname: accounts.nickname,
-        lastName: accounts.lastName,
-        nameOrder: accounts.nameOrder,
+        publicName: accounts.publicName,
         profileId: accountProfiles.publicId,
       })
       .from(programItemSpeakers)
@@ -118,7 +116,7 @@ export class PublicRepository {
         ),
       )
       .where(inArray(programItemSpeakers.programItemId, ids))
-      .orderBy(asc(accounts.lastName), asc(accounts.firstName), asc(accounts.nickname))
+      .orderBy(asc(accounts.publicName), asc(programItemSpeakers.accountId))
     const likes = await tx
       .select({ programItemId: programItemLikes.programItemId, likes: count() })
       .from(programItemLikes)

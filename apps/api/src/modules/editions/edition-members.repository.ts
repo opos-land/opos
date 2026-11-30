@@ -20,6 +20,7 @@ export class EditionMembersRepository {
           email: accounts.email,
           firstName: accounts.firstName,
           lastName: accounts.lastName,
+          publicName: accounts.publicName,
         },
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,

@@ -38,9 +38,8 @@ const toReport = ({ createdAt, closedAt, ...row }: ReportRow): AdminProfileRepor
 
 const nameColumns = {
   firstName: accounts.firstName,
-  nickname: accounts.nickname,
   lastName: accounts.lastName,
-  nameOrder: accounts.nameOrder,
+  publicName: accounts.publicName,
 }
 
 /** The account an email about an action goes to. */
@@ -224,9 +223,8 @@ export class AdminProfilesDb {
       accountId: row.accountId,
       email: row.email,
       firstName: row.firstName,
-      nickname: row.nickname,
       lastName: row.lastName,
-      nameOrder: row.nameOrder,
+      publicName: row.publicName,
       exists: row.publicId !== null,
       profileId: row.publishedAt ? row.publicId : null,
       published: row.publishedAt !== null,
@@ -329,7 +327,10 @@ export class AdminProfilesDb {
     })
   }
 
-  /** Clears the three parts of an account's name; an account with none of them stays as it is. */
+  /**
+   * Clears an account's public name, and nothing else: the first and the last name are never
+   * public (docs/specs/0017-public-name.md, C1). An account with none stays as it is.
+   */
   async clearName(accountId: string, adminAccountId: string) {
     return this.db.transaction(async (tx) => {
       const [current] = await tx
@@ -337,22 +338,15 @@ export class AdminProfilesDb {
           id: accounts.id,
           email: accounts.email,
           locale: accounts.locale,
-          firstName: accounts.firstName,
-          nickname: accounts.nickname,
-          lastName: accounts.lastName,
+          publicName: accounts.publicName,
         })
         .from(accounts)
         .where(eq(accounts.id, accountId))
         .for('update')
       if (!current) throw notFound('account')
-      const { firstName, nickname, lastName, ...account } = current
-      if (firstName === null && nickname === null && lastName === null) {
-        return { changed: false, account }
-      }
-      await tx
-        .update(accounts)
-        .set({ firstName: null, nickname: null, lastName: null })
-        .where(eq(accounts.id, accountId))
+      const { publicName, ...account } = current
+      if (publicName === null) return { changed: false, account }
+      await tx.update(accounts).set({ publicName: null }).where(eq(accounts.id, accountId))
       await recordAdminAction(tx, { action: 'account.clear-name', adminAccountId, accountId })
       return { changed: true, account }
     })

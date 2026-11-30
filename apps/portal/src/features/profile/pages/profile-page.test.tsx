@@ -19,10 +19,7 @@ vi.mock('../api/profile', () => ({
 
 const anna: PublicProfile = {
   profileId: 'p-1',
-  firstName: 'Anna',
-  nickname: 'Lisek',
-  lastName: 'Nowak',
-  nameOrder: 'nickname-middle',
+  publicName: 'Lisek z lasu',
   avatar: { fileId: 'file-1' },
   description: 'Game master.\nSince 2010.',
   pronouns: 'she/her',
@@ -64,13 +61,11 @@ describe('ProfilePage', () => {
   it('shows the public name, the avatar and what the profile holds', async () => {
     view()
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Anna “Lisek” Nowak' }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lisek z lasu' })).toBeTruthy()
     expect(api.profile).toHaveBeenCalledWith('p-1')
-    expect(
-      screen.getByRole('img', { name: 'Avatar of Anna “Lisek” Nowak' }).getAttribute('src'),
-    ).toMatch(/\/public\/avatar-files\/file-1\/large$/)
+    expect(screen.getByRole('img', { name: 'Avatar of Lisek z lasu' }).getAttribute('src')).toMatch(
+      /\/public\/avatar-files\/file-1\/large$/,
+    )
     expect(screen.getByText('she/her')).toBeTruthy()
     expect(screen.getByText('Gdynia')).toBeTruthy()
     expect(screen.getByText('LARP')).toBeTruthy()
@@ -98,12 +93,11 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('link', { name: 'https://other.test/?a=1' })).toBeTruthy()
   })
 
-  it('names an account with no part of a name Anon, by its initial when it has no avatar', async () => {
+  // docs/specs/0017-public-name.md, U3 and U5.
+  it('names an account with no public name Anon, by its initial when it has no avatar', async () => {
     api.profile.mockResolvedValue({
       ...anna,
-      firstName: null,
-      nickname: null,
-      lastName: null,
+      publicName: null,
       avatar: null,
       description: null,
       pronouns: null,

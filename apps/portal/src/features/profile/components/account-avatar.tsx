@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro'
 import { type Avatar as AvatarFile, type AvatarVariant } from '@opos/contract'
-import { type NameParts, publicInitials } from '@opos/i18n/names'
+import { publicInitials, type PublicNamed } from '@opos/i18n/names'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
 import { Avatar, AvatarFallback } from '../../../shared/ui'
@@ -19,7 +19,7 @@ export function AccountAvatar({
   className,
 }: {
   avatar: AvatarFile | null
-  name: NameParts
+  name: PublicNamed
   /** What the picture is, for who cannot see it. */
   alt: string
   variant?: AvatarVariant

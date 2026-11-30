@@ -56,19 +56,19 @@ export function TermsPage() {
         </p>
       </Part>
 
-      <Part title={<Trans>Your name, your avatar and your profile</Trans>}>
+      <Part title={<Trans>Your public name, your avatar and your profile</Trans>}>
         <p>
           <Trans>
-            Your name is shown wherever your account is named to everyone, and your avatar is public
-            from the moment you upload it. Your profile is private until you publish it. What you
-            show there is yours to choose, within these rules:
+            Your public name is shown wherever your account is named to everyone, and your avatar is
+            public from the moment you upload it. Your profile is private until you publish it. What
+            you show there is yours to choose, within these rules:
           </Trans>
         </p>
         <Points>
           <li>
             <Trans>
-              A profile and a name are your own. They hold no picture, name or identity of someone
-              else.
+              A profile and a public name are your own. They hold no picture, name or identity of
+              someone else.
             </Trans>
           </li>
           <li>
@@ -105,8 +105,8 @@ export function TermsPage() {
           </li>
           <li>
             <Trans>
-              They may clear the name of an account. You may enter a name again that keeps these
-              rules.
+              They may clear the public name of an account. You may enter a public name again that
+              keeps these rules.
             </Trans>
           </li>
           <li>

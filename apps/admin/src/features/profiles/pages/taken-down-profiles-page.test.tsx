@@ -25,9 +25,8 @@ const taken = (override: Partial<TakenDownProfile> = {}): TakenDownProfile => ({
   accountId: 'a-1',
   email: 'anna@example.test',
   firstName: 'Anna',
-  nickname: null,
   lastName: 'Nowak',
-  nameOrder: 'nickname-middle',
+  publicName: 'Lisek',
   avatar: null,
   takenDownAt: '2026-11-20T10:00:00.000Z',
   reason: 'spam',
@@ -67,11 +66,16 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-// docs/specs/0016-public-profile.md, T8 and T14.
+// docs/specs/0016-public-profile.md, T8 and T14, and docs/specs/0017-public-name.md, F2.
 describe('TakenDownProfilesPage', () => {
-  it('lists the profiles taken down with their reason, and marks those asking for a review', async () => {
+  it('lists the profiles taken down by public name, first and last name and address, with their reason, and marks those asking for a review', async () => {
     load.mockResolvedValue([
-      taken({ accountId: 'a-2', firstName: 'Jan', reviewRequestedAt: '2026-11-21T10:00:00.000Z' }),
+      taken({
+        accountId: 'a-2',
+        firstName: 'Jan',
+        publicName: null,
+        reviewRequestedAt: '2026-11-21T10:00:00.000Z',
+      }),
       taken(),
     ])
     renderPage()
@@ -81,11 +85,13 @@ describe('TakenDownProfilesPage', () => {
       expect(found).toHaveLength(2)
       return found
     })
-    expect(within(asking!).getByRole('link', { name: 'Jan Nowak' }).getAttribute('href')).toBe(
+    expect(within(asking!).getByRole('link', { name: 'Anon' }).getAttribute('href')).toBe(
       '/profiles/a-2',
     )
+    expect(within(asking!).getByText('Jan Nowak')).toBeTruthy()
     expect(within(asking!).getByText('Review requested')).toBeTruthy()
-    expect(within(waiting!).getByRole('link', { name: 'Anna Nowak' })).toBeTruthy()
+    expect(within(waiting!).getByRole('link', { name: 'Lisek' })).toBeTruthy()
+    expect(within(waiting!).getByText('Anna Nowak')).toBeTruthy()
     expect(within(waiting!).queryByText('Review requested')).toBeNull()
     expect(within(waiting!).getByText('Spam or advertising')).toBeTruthy()
     expect(within(waiting!).getByText('anna@example.test')).toBeTruthy()

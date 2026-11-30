@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { msg } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { MAX_SPEAKERS, type ProgramItem } from '@opos/contract'
+import { publicName } from '@opos/i18n/names'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Button, FormField, Input } from '../../../shared/ui'
@@ -9,9 +10,12 @@ import { useCurrentTenant } from '../../tenants'
 import { programKey, putSpeakersOptions } from '../api/program'
 import { addSpeakerSchema, emailsWith, emailsWithout, speakerName } from '../model/speakers'
 
-/** The speakers of a programme item; `program=write` adds and removes them by email address. */
+/**
+ * The speakers of a programme item, each with the public name the programme shows it by;
+ * `program=write` adds and removes them by email address.
+ */
 export function SpeakersEditor({ item, canWrite }: { item: ProgramItem; canWrite: boolean }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { api } = useCurrentTenant()
   const queryClient = useQueryClient()
   const put = useMutation({
@@ -40,10 +44,14 @@ export function SpeakersEditor({ item, canWrite }: { item: ProgramItem; canWrite
           {item.speakers.map((speaker) => {
             const name = speakerName(speaker)
             const email = speaker.email
+            const shownAs = publicName(i18n, speaker)
             return (
               <li key={email} className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{name}</span>
                 {name !== email && <span className="text-muted-foreground">{email}</span>}
+                <span className="text-muted-foreground">
+                  <Trans>Public name: {shownAs}</Trans>
+                </span>
                 {canWrite && (
                   <Button
                     variant="outline"

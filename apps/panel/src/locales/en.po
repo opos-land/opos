@@ -2615,6 +2615,16 @@ msgstr "Przelewy24’s own email with a link to finish an abandoned payment is o
 msgid "Przelewy24’s panel calls it the reports key."
 msgstr "Przelewy24’s panel calls it the reports key."
 
+#: src/features/team/components/members-table.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Public name"
+msgstr "Public name"
+
+#: src/features/program/components/speakers-editor.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Public name: {shownAs}"
+msgstr "Public name: {shownAs}"
+
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "Publish"
 msgstr "Publish"

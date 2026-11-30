@@ -13,7 +13,13 @@ const org: MemberFormValues = {
 }
 
 describe('memberName', () => {
-  const account = { id: 'a', email: 'ann@example.com', firstName: null, lastName: null }
+  const account = {
+    id: 'a',
+    email: 'ann@example.com',
+    firstName: null,
+    lastName: null,
+    publicName: null,
+  }
 
   it('joins the names, or falls back to the email', () => {
     expect(memberName({ account: { ...account, firstName: 'Ann', lastName: 'Lee' } })).toBe(

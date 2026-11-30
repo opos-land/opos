@@ -486,8 +486,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   has: the wording of the provider's consent, and where the money of a payment is. An email about
   a takedown quotes the admin's sentence for the account as it was written, marked as a quote.
 - An account is named to everyone by `publicName` of [names.ts](../packages/i18n/src/names.ts)
-  alone: it quotes the nickname as the reader's language does and names an account with no part
-  of a name "Anon".
+  alone: it shows the public name as the account typed it and names an account with none "Anon".
+  No read that answers the public selects the first or the last name: the role that reads a
+  published profile cannot read them, and the programme, read in the tenant transaction, selects
+  the public name alone
+  ([0116](adr/0116-name-an-account-to-everyone-by-a-name-it-types.md)).
 - Dates go through `Intl` with an explicit time zone: a tenant's dates, programme times included,
   in the tenant's `timezone`, never the browser's; a date with no tenant, such as an invitation's
   expiry, in the browser's. Numbers go through `Intl.NumberFormat`, money in minor units with its

@@ -45,6 +45,8 @@ const publicRoutes = [
   'public.documentVersion',
   'public.merchandiseFile',
   'public.addOnFile',
+  'public.partners',
+  'public.partnerFile',
   'public.shop',
   'public.shopQuote',
   'public.placeOrder',

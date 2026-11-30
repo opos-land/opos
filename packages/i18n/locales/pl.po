@@ -1179,6 +1179,14 @@ msgid "This edition has reached its limit of enabled scanners: {limit}."
 msgstr "Ta edycja osiągnęła limit włączonych skanerów: {limit}."
 
 #: src/errors.ts
+msgid "This edition has reached its limit of partner sections: {limit}."
+msgstr "Ta edycja osiągnęła limit sekcji partnerów: {limit}."
+
+#: src/errors.ts
+msgid "This edition has reached its limit of partners: {limit}."
+msgstr "Ta edycja osiągnęła limit partnerów: {limit}."
+
+#: src/errors.ts
 msgid "This edition has reached the limit of consents: {limit}."
 msgstr "Ta edycja osiągnęła limit zgód: {limit}."
 

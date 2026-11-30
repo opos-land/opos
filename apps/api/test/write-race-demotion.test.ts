@@ -53,13 +53,13 @@ describe('a write while a demotion of its actor commits', () => {
       )
       expected.editionMemberships = expected.editionMemberships.map((row) =>
         row.tenant_membership_id === s.orgId
-          ? { ...row, program_access: 'none', tickets_access: 'none' }
+          ? { ...row, program_access: 'none', partners_access: 'none', tickets_access: 'none' }
           : row,
       )
       const demotion = await openTransaction()
       await lockTenantWrites(demotion.sql, s.t)
       await demotion.sql`update tenant_memberships set settings_access = 'none', branding_access = 'none', shop_config_access = 'none' where id = ${s.orgId}`
-      await demotion.sql`update edition_memberships set program_access = 'none', tickets_access = 'none' where tenant_membership_id = ${s.orgId}`
+      await demotion.sql`update edition_memberships set program_access = 'none', partners_access = 'none', tickets_access = 'none' where tenant_membership_id = ${s.orgId}`
 
       const pending = races.send(s, build(s))
       // Read before the commit and asserted after it, so a failure leaves no transaction open.

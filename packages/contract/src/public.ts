@@ -12,6 +12,7 @@ import {
   startedAttemptSchema,
 } from './checkout'
 import { publicRoute, timestamp } from './common'
+import { partnerLogoSchema, PARTNER_SIZES } from './partners'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
 
 // What a convention's page shows to anyone. A field added here is public at once.
@@ -40,6 +41,26 @@ export const publicEditionSchema = z.object({
 })
 
 export type PublicEdition = z.infer<typeof publicEditionSchema>
+
+/**
+ * A section of a published edition's partners, with the partners it shows, the largest first and
+ * in their places within a size (docs/specs/0018-edition-partners.md, D1-D4).
+ */
+export const publicPartnerSectionSchema = z.object({
+  name: z.string(),
+  partners: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      size: z.enum(PARTNER_SIZES),
+      url: z.string().nullable(),
+      description: z.string().nullable(),
+      logo: partnerLogoSchema.nullable(),
+    }),
+  ),
+})
+
+export type PublicPartnerSection = z.infer<typeof publicPartnerSectionSchema>
 
 /**
  * A row of the list of editions on the portal's home page: a published edition and its convention,
@@ -236,6 +257,26 @@ export const publicContract = {
       outputStructure: 'detailed',
       summary:
         'The picture of an add-on that is not hidden, of a published edition, in one of its sizes; no sign-in',
+    })
+    .input(merchandiseFile)
+    .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
+  partners: publicRoute
+    .route({
+      method: 'GET',
+      path: '/public/tenants/{slug}/editions/{editionSlug}/partners',
+      summary:
+        "A published edition's sections of partners that show one, each with the partners it shows; no sign-in",
+    })
+    .input(edition)
+    .output(z.array(publicPartnerSectionSchema)),
+  partnerFile: publicRoute
+    .meta({ servesFile: true })
+    .route({
+      method: 'GET',
+      path: '/public/tenants/{slug}/partner-files/{fileId}/{variant}',
+      outputStructure: 'detailed',
+      summary:
+        'The logo of a partner that is not hidden, of a published edition, in one of its sizes; no sign-in',
     })
     .input(merchandiseFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),

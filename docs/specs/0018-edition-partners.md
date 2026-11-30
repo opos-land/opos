@@ -118,16 +118,17 @@ Tenant routes:
 | ------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
 | `GET /editions/{editionId}/partner-sections`                 | partners>=read               |                                                                                    |
 | `POST /editions/{editionId}/partner-sections`                | partners=write               | `partner-section.limit-reached`                                                    |
-| `PATCH /editions/{editionId}/partner-sections/{sectionId}`   | partners=write               | `partner-section.not-found`                                                        |
-| `DELETE /editions/{editionId}/partner-sections/{sectionId}`  | partners=write               | `partner-section.not-found`                                                        |
-| `POST /editions/{editionId}/partners`                        | partners=write               | `partner.limit-reached`, `partner-section.not-found`                               |
-| `PATCH /editions/{editionId}/partners/{partnerId}`           | partners=write               | `partner.not-found`, `partner-section.not-found`                                   |
-| `DELETE /editions/{editionId}/partners/{partnerId}`          | partners=write               | `partner.not-found`                                                                |
+| `PATCH /editions/{editionId}/partner-sections/{sectionId}`   | partners=write               | `request.not-found`                                                                |
+| `DELETE /editions/{editionId}/partner-sections/{sectionId}`  | partners=write               | `request.not-found`                                                                |
+| `POST /editions/{editionId}/partners`                        | partners=write               | `partner.limit-reached`, `request.not-found`                                       |
+| `PATCH /editions/{editionId}/partners/{partnerId}`           | partners=write               | `request.not-found`                                                                |
+| `DELETE /editions/{editionId}/partners/{partnerId}`          | partners=write               | `request.not-found`                                                                |
 | `PUT /editions/{editionId}/partners/{partnerId}/logo`        | partners=write; takes a file | `file.type-refused`, `file.too-large`, `file.limit-reached`, `storage.unavailable` |
-| `DELETE /editions/{editionId}/partners/{partnerId}/logo`     | partners=write               | `partner.not-found`                                                                |
+| `DELETE /editions/{editionId}/partners/{partnerId}/logo`     | partners=write               | `request.not-found`                                                                |
 | `GET /editions/{editionId}/partner-files/{fileId}/{variant}` | partners>=read               |                                                                                    |
 
-The list answers every section with every partner, hidden ones too, in the order of N2. A change
+A section or a partner not found in the edition of the path answers `request.not-found`, as
+any unknown address does. The list answers every section with every partner, hidden ones too, in the order of N2. A change
 of a partner's place names its new place among its section's partners.
 
 Public routes, without sign-in:

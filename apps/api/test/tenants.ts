@@ -270,6 +270,46 @@ export async function addConsent(
 const lastPlace = (table: string, editionId: string) =>
   sql`(select coalesce(max(position), 0) + 1 from ${sql.identifier(table)} where edition_id = ${editionId})`
 
+/** A section of an edition's partners as its row alone, last of the edition's sections. */
+export async function addPartnerSection(tenantId: string, editionId: string, name = 'Section') {
+  const [row] = await db.execute<{ id: string }>(sql`
+    insert into partner_sections (tenant_id, edition_id, name, position)
+    values (${tenantId}, ${editionId}, ${name}, ${lastPlace('partner_sections', editionId)})
+    returning id
+  `)
+  return row!.id
+}
+
+/** `count` partners of a section as their rows alone, in one statement, last in the section. */
+export async function addPartners(
+  tenantId: string,
+  editionId: string,
+  sectionId: string,
+  count: number,
+) {
+  await db.execute(sql`
+    insert into partners (tenant_id, edition_id, section_id, name, position)
+    select ${tenantId}, ${editionId}, ${sectionId}, 'Partner ' || n,
+      (select coalesce(max(position), 0) from partners where section_id = ${sectionId}) + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
+/** A partner with a logo as its rows alone, last in a new section: the file's row and its own. */
+export async function addPartnerWithLogo(tenantId: string, editionId: string) {
+  const sectionId = await addPartnerSection(tenantId, editionId)
+  await addPartners(tenantId, editionId, sectionId, 1)
+  const [partner] = await db.execute<{ id: string }>(
+    sql`select id from partners where section_id = ${sectionId}`,
+  )
+  const fileId = await addImage(tenantId, editionId, 'partner-logo')
+  await db.execute(sql`
+    insert into partner_logos (tenant_id, edition_id, partner_id, file_id)
+    values (${tenantId}, ${editionId}, ${partner!.id}, ${fileId})
+  `)
+  return { sectionId, partnerId: partner!.id, fileId }
+}
+
 /** An add-on of an edition as its row alone, last in the list: free and unlimited unless told. */
 export async function addAddOn(
   tenantId: string,
@@ -1208,6 +1248,10 @@ const CATALOG_TABLES = [
   ['ticket_type_perks', 'id'],
   ['ticket_type_add_ons', 'ticket_type_id, add_on_id'],
   ['ticket_type_merchandise_items', 'ticket_type_id, merchandise_item_id'],
+  // An edition's partners (docs/specs/0018-edition-partners.md), kept with the catalog's rows.
+  ['partner_sections', 'id'],
+  ['partners', 'id'],
+  ['partner_logos', 'partner_id'],
 ] as const
 
 /** A row as a refused write must leave it: what the trigger of its last change wrote aside. */

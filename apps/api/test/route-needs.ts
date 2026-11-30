@@ -21,6 +21,7 @@ const branding = (level: Level): Need => ({ scope: 'tenant', resource: 'branding
 const shop = (level: Level): Need => ({ scope: 'tenant', resource: 'shop', level })
 const program = (level: Level): Need => ({ scope: 'edition', resource: 'program', level })
 const tickets = (level: Level): Need => ({ scope: 'edition', resource: 'tickets', level })
+const partners = (level: Level): Need => ({ scope: 'edition', resource: 'partners', level })
 
 /** Tenant routes and what each needs; a head passes every one (PRODUCT.md 5). */
 export const tenantRequirements: Record<string, Need> = {
@@ -51,6 +52,16 @@ export const tenantRequirements: Record<string, Need> = {
   'shop.consents.create': tickets('write'),
   'shop.consents.update': tickets('write'),
   'shop.consents.remove': tickets('write'),
+  'partners.sections.list': partners('read'),
+  'partners.sections.create': partners('write'),
+  'partners.sections.update': partners('write'),
+  'partners.sections.remove': partners('write'),
+  'partners.partners.create': partners('write'),
+  'partners.partners.update': partners('write'),
+  'partners.partners.remove': partners('write'),
+  'partners.partners.putLogo': partners('write'),
+  'partners.partners.removeLogo': partners('write'),
+  'partners.partners.file': partners('read'),
   'catalog.addOns.list': tickets('read'),
   'catalog.addOns.create': tickets('write'),
   'catalog.addOns.update': tickets('write'),

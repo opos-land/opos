@@ -627,6 +627,14 @@ test('the pre-push hook runs its tasks with the remote cache, and on the local o
   )
 })
 
+test('the root typecheck, lint and test run two tasks at a time unless the environment says otherwise', () => {
+  const { scripts } = JSON.parse(read('../package.json'))
+  const cap = ' --concurrency="${TURBO_CONCURRENCY:-2}"'
+  assert.equal(scripts.typecheck, `turbo run typecheck${cap}`)
+  assert.equal(scripts.lint, `turbo run lint${cap}`)
+  assert.equal(scripts.test, `VITEST_MAX_WORKERS="\${VITEST_MAX_WORKERS:-4}" turbo run test${cap}`)
+})
+
 test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-commit', () => {
   const { hooks } = JSON.parse(read('../.claude/settings.json'))
   const commands = (event, matcher) =>

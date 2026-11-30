@@ -221,7 +221,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - `none < read < write`. A `head` passes every check; an expired membership counts as none, its
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
-  (`program`, `websiteContent`, `tickets`).
+  (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
 - A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
   of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
   row of another parent that a body names.
@@ -733,6 +733,10 @@ steps of [adding a feature](#adding-a-feature).
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
   is published, served under the convention's address by the identifier its row holds; before
   that the edition's orgs read it through a route of their own.
+- **Partners.** A partner stands in a section of its own edition and keeps its place within that
+  section; a section goes with its partners and their logos. A partner's logo is a file for
+  everyone on the same terms as an add-on's picture: once the partner is not hidden and its
+  edition is published.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its address and answer an unpublished edition and a suspended tenant as an unknown address; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same

@@ -1,6 +1,6 @@
 # Edition partners
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the team: an edition's partners are shown on the edition's page, part of the core
 - Decisions: [0117](../adr/0117-show-an-editions-partners-before-the-cms.md)
 
@@ -25,7 +25,7 @@ Every rule is the team's.
 | #   | Rule                                                                                                                                                                                    |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S1  | An edition's partners stand in sections: a section has a name of 1 to 80 characters, such as "Media partners" or "Sponsors", and a place among the edition's sections.                  |
-| S2  | An org with partners write access adds a section, renames it, moves it up or down among the sections and deletes it.                                                                    |
+| S2  | An org with edition page write access adds a section, renames it, moves it up or down among the sections and deletes it.                                                                |
 | S3  | Deleting a section deletes its partners and their logos with it. The panel asks first in a modal that names the section and how many partners go with it, and says it cannot be undone. |
 | S4  | An edition holds up to 20 sections.                                                                                                                                                     |
 
@@ -35,7 +35,7 @@ Every rule is the team's.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | P1  | A partner stands in one section of its edition and has a name of 1 to 120 characters, a size, large, medium or small, medium unless the org chooses another, and a place among its section's partners. |
 | P2  | A partner may have a link to its own site, an http or https address of up to 2000 characters, and a description of up to 300 characters.                                                               |
-| P3  | An org with partners write access adds a partner, changes it, moves it up or down, moves it to another section, hides it, shows it again and deletes it. Deleting it asks first in a modal.            |
+| P3  | An org with edition page write access adds a partner, changes it, moves it up or down, moves it to another section, hides it, shows it again and deletes it. Deleting it asks first in a modal.        |
 | P4  | A partner moved to another section stands last in it.                                                                                                                                                  |
 | P5  | A hidden partner stays in the panel as it was and is shown nowhere else.                                                                                                                               |
 | P6  | An edition holds up to 200 partners.                                                                                                                                                                   |
@@ -45,9 +45,9 @@ Every rule is the team's.
 | #   | Rule                                                                                                                                                            |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | L1  | A partner has at most one logo, an image the org uploads: JPEG, PNG or WebP of up to 2 MB. It is the partner's own: OPOS makes none and puts none in its place. |
-| L2  | An org with partners write access uploads, replaces and removes a partner's logo.                                                                               |
+| L2  | An org with edition page write access uploads, replaces and removes a partner's logo.                                                                           |
 | L3  | A replaced or removed logo is gone: its address answers as not found, and every page shows the new one or none.                                                 |
-| L4  | Anyone reads the logo of a partner shown on a published edition's page; an org with partners read access reads those of every partner of its edition.           |
+| L4  | Anyone reads the logo of a partner shown on a published edition's page; an org with edition page read access reads those of every partner of its edition.       |
 
 ### The edition's page
 
@@ -63,16 +63,16 @@ Every rule is the team's.
 
 | #   | Rule                                                                                                                                                                          |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| N1  | The edition's menu holds Partners on its own, for an org with partners read access, as it holds the programme.                                                                |
+| N1  | The edition's menu holds Partners in its folder Edition page, for an org with edition page read access.                                                                       |
 | N2  | The list shows each section under its name and its partners in a table, in the order the edition's page shows them; moving a partner moves it among the partners of its size. |
 | N3  | A section and a partner are each added and changed on a page of their own ([0066](../adr/0066-add-and-change-an-entity-on-a-page-of-its-own.md)).                             |
 
 ### The permission
 
-| #   | Rule                                                                                                                                                            |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | Partners is a permission of the edition level, none, read or write, beside the programme and the tickets; a head grants it as the others, and a head passes it. |
-| R2  | It grants nothing else, and no other permission grants it: an org with the programme or the tickets of an edition sees nothing of its partners in the panel.    |
+| #   | Rule                                                                                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | The partners are guarded by the permission of the edition's page, of the edition level, none, read or write, beside the programme and the tickets; a head grants it as the others, and a head passes it. |
+| R2  | It grants nothing of the programme or the tickets, and neither of them grants it: an org with the programme or the tickets of an edition sees nothing of its partners in the panel.                      |
 
 ### The glossary
 
@@ -93,7 +93,7 @@ Polish renders them "partner" and "sekcja partnerów".
 | `partners`         | edition | `section_id`, `name`, `url` and `description`, each empty when not set, `size`, `position` among its section's partners, `hidden_at` |
 | `partner_logos`    | edition | `partner_id`, `file_id`: a row a partner while it has a logo, added and deleted, so that no role updates a column pointing at a file |
 
-`edition_memberships` gains `partners_access`, `none` unless granted.
+`edition_memberships` gains `edition_page_access`, `none` unless granted.
 
 A partner points at its section by a composite foreign key with the edition and the tenant, and
 goes with it; a logo row goes with its partner.
@@ -114,18 +114,18 @@ size of D2 shows its own variant, drawn at twice the box the page gives it:
 
 Tenant routes:
 
-| Route                                                        | Needs                        | Refuses with                                                                       |
-| ------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /editions/{editionId}/partner-sections`                 | partners>=read               |                                                                                    |
-| `POST /editions/{editionId}/partner-sections`                | partners=write               | `partner-section.limit-reached`                                                    |
-| `PATCH /editions/{editionId}/partner-sections/{sectionId}`   | partners=write               | `request.not-found`                                                                |
-| `DELETE /editions/{editionId}/partner-sections/{sectionId}`  | partners=write               | `request.not-found`                                                                |
-| `POST /editions/{editionId}/partners`                        | partners=write               | `partner.limit-reached`, `request.not-found`                                       |
-| `PATCH /editions/{editionId}/partners/{partnerId}`           | partners=write               | `request.not-found`                                                                |
-| `DELETE /editions/{editionId}/partners/{partnerId}`          | partners=write               | `request.not-found`                                                                |
-| `PUT /editions/{editionId}/partners/{partnerId}/logo`        | partners=write; takes a file | `file.type-refused`, `file.too-large`, `file.limit-reached`, `storage.unavailable` |
-| `DELETE /editions/{editionId}/partners/{partnerId}/logo`     | partners=write               | `request.not-found`                                                                |
-| `GET /editions/{editionId}/partner-files/{fileId}/{variant}` | partners>=read               |                                                                                    |
+| Route                                                        | Needs                           | Refuses with                                                                       |
+| ------------------------------------------------------------ | ------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /editions/{editionId}/partner-sections`                 | editionPage>=read               |                                                                                    |
+| `POST /editions/{editionId}/partner-sections`                | editionPage=write               | `partner-section.limit-reached`                                                    |
+| `PATCH /editions/{editionId}/partner-sections/{sectionId}`   | editionPage=write               | `request.not-found`                                                                |
+| `DELETE /editions/{editionId}/partner-sections/{sectionId}`  | editionPage=write               | `request.not-found`                                                                |
+| `POST /editions/{editionId}/partners`                        | editionPage=write               | `partner.limit-reached`, `request.not-found`                                       |
+| `PATCH /editions/{editionId}/partners/{partnerId}`           | editionPage=write               | `request.not-found`                                                                |
+| `DELETE /editions/{editionId}/partners/{partnerId}`          | editionPage=write               | `request.not-found`                                                                |
+| `PUT /editions/{editionId}/partners/{partnerId}/logo`        | editionPage=write; takes a file | `file.type-refused`, `file.too-large`, `file.limit-reached`, `storage.unavailable` |
+| `DELETE /editions/{editionId}/partners/{partnerId}/logo`     | editionPage=write               | `request.not-found`                                                                |
+| `GET /editions/{editionId}/partner-files/{fileId}/{variant}` | editionPage>=read               |                                                                                    |
 
 A section or a partner not found in the edition of the path answers `request.not-found`, as
 any unknown address does. The list answers every section with every partner, hidden ones too, in the order of N2. A change
@@ -152,7 +152,7 @@ The panel, under the edition:
 | a new partner | `…/partners/new`                            | its section, name, size, link and description; then its own page          |
 | a partner     | `…/partners/<partner>`                      | the same, its logo with uploading, replacing and removing it; deleting it |
 
-The team's screens show partners among the permissions of an edition.
+The team's screens show the edition's page among the permissions of an edition.
 
 The portal: the edition's page shows its partners where the placeholder stands (D1-D5).
 
@@ -170,7 +170,7 @@ too.
   `partners` and at `uploaded_files (id, tenant_id, edition_id)`, so no row points into another
   tenant or another edition.
 - `partner_logos.file_id` joins `globalReads`, granted to `opos_app_global` alone, for the sweep of
-  file storage; `edition_memberships.partners_access` joins the columns it reads of a membership.
+  file storage; `edition_memberships.edition_page_access` joins the columns it reads of a membership.
 - A section or a partner named in a path is found inside the edition of the path: one of another
   edition answers as not found, as one that does not exist.
 - The public reads open the tenant from its slug and answer a published edition alone, and only
@@ -190,7 +190,7 @@ Integration, in `packages/db/test`:
 
 Integration, in `apps/api/test`:
 
-- Every route against every actor of the permission matrix, with `partners` at each level; the
+- Every route against every actor of the permission matrix, with `editionPage` at each level; the
   programme and the tickets at write grant none of it.
 - Order: a new section and a new partner stand last; moving and deleting leave no gap; a partner
   moved to another section stands last there; the list orders a section's partners by size, then

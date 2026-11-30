@@ -37,6 +37,7 @@ vi.mock('../../tenants', async (importOriginal) => ({
       edition: () => ({
         program: state.program,
         websiteContent: 'none',
+        partners: 'none',
         tickets: state.tickets,
       }),
       seesEdition: () => true,

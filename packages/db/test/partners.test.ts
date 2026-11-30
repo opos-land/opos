@@ -306,3 +306,32 @@ describe('the logo of a partner', () => {
     await expect(global`select name from partners`).rejects.toThrow(/permission denied/)
   })
 })
+
+// docs/specs/0018-edition-partners.md, R1: partners is a permission of the edition level.
+describe('the partners permission', () => {
+  it('is none until granted, and the application role grants it', async () => {
+    const tenant = await createTenant()
+    const edition = await createEdition(tenant.id)
+    await migrator`
+      insert into edition_memberships (tenant_id, tenant_membership_id, edition_id)
+      select ${tenant.id}, id, ${edition} from tenant_memberships where tenant_id = ${tenant.id}
+    `
+    const access = () =>
+      migrator<{ partners_access: string }[]>`
+        select partners_access from edition_memberships where edition_id = ${edition}
+      `
+    expect(await access()).toEqual([{ partners_access: 'none' }])
+
+    await inTenant(
+      tenant.id,
+      (sql) => sql`update edition_memberships set partners_access = 'write'
+        where edition_id = ${edition}`,
+    )
+
+    expect(await access()).toEqual([{ partners_access: 'write' }])
+    // The memberships of an account are read across tenants, its partners with them.
+    expect(
+      await global`select partners_access from edition_memberships where edition_id = ${edition}`,
+    ).toEqual([{ partners_access: 'write' }])
+  })
+})

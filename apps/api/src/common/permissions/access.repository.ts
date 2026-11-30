@@ -83,6 +83,7 @@ export class AccessRepository {
         membershipId: editionMemberships.id,
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,
+        partnersAccess: editionMemberships.partnersAccess,
         ticketsAccess: editionMemberships.ticketsAccess,
       })
       .from(editions)
@@ -95,9 +96,17 @@ export class AccessRepository {
       )
       .where(and(eq(editions.id, editionId), eq(editions.tenantId, currentTenantId)))
     if (!row) return undefined
-    const { membershipId: rowId, programAccess, websiteContentAccess, ticketsAccess } = row
-    if (!rowId || !programAccess || !websiteContentAccess || !ticketsAccess) return null
-    return { programAccess, websiteContentAccess, ticketsAccess }
+    const {
+      membershipId: rowId,
+      programAccess,
+      websiteContentAccess,
+      partnersAccess,
+      ticketsAccess,
+    } = row
+    if (!rowId || !programAccess || !websiteContentAccess || !partnersAccess || !ticketsAccess) {
+      return null
+    }
+    return { programAccess, websiteContentAccess, partnersAccess, ticketsAccess }
   }
 
   /** Every edition-level row of a membership, by edition id. */
@@ -108,6 +117,7 @@ export class AccessRepository {
         editionId: editionMemberships.editionId,
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,
+        partnersAccess: editionMemberships.partnersAccess,
         ticketsAccess: editionMemberships.ticketsAccess,
       })
       .from(editionMemberships)

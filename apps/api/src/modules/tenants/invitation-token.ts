@@ -20,7 +20,8 @@ export const invitationClaimsSchema = z.object({
     brandingAccess: level,
     shopConfigAccess: level,
   }),
-  editionPermissions: z.array(editionGrantSchema),
+  // An invitation signed before partners were a permission grants none of them.
+  editionPermissions: z.array(editionGrantSchema.extend({ partnersAccess: level.default('none') })),
   /** The expiry of the membership the invitation creates; `null` for none. */
   expiresAt: timestamp.nullable(),
   /** The membership that sent the invitation; it must still be able to send it at acceptance. */

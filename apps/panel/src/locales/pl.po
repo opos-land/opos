@@ -2428,6 +2428,18 @@ msgstr "Sparowany z telefonem"
 msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
 msgstr "Część adresu edycji w portalu: małe litery, cyfry i myślniki."
 
+#: src/features/team/components/permission-labels.tsx
+msgid "Partners"
+msgstr "Partnerzy"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Partners in {edition}"
+msgstr "Partnerzy w edycji {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Partners of {name}"
+msgstr "Partnerzy – {name}"
+
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
 msgstr "Hasło"

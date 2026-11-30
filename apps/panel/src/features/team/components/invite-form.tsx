@@ -27,6 +27,7 @@ import { invitationNotice } from '../model/invitation'
 import { LevelSelect } from './level-select'
 import {
   BrandingLabel,
+  PartnersLabel,
   ProgramLabel,
   SettingsLabel,
   ShopLabel,
@@ -45,6 +46,7 @@ const schema = z.object({
       editionId: z.string(),
       name: z.string(),
       programAccess: level,
+      partnersAccess: level,
       ticketsAccess: level,
     }),
   ),
@@ -71,6 +73,7 @@ export function InviteForm() {
       editionId: e.id,
       name: e.name,
       programAccess: 'none',
+      partnersAccess: 'none',
       ticketsAccess: 'none',
     })),
   })
@@ -101,10 +104,11 @@ export function InviteForm() {
     const expiresAt = values.expiresAt ? time.fromInput(values.expiresAt) : null
     if (values.expiresAt && !expiresAt) return form.setError('expiresAt', { type: 'zone' })
     const grants: EditionGrant[] = values.editions
-      .filter((e) => e.programAccess !== 'none' || e.ticketsAccess !== 'none')
+      .filter((e) => [e.programAccess, e.partnersAccess, e.ticketsAccess].some((l) => l !== 'none'))
       .map((e) => ({
         editionId: e.editionId,
         programAccess: e.programAccess,
+        partnersAccess: e.partnersAccess,
         ticketsAccess: e.ticketsAccess,
         websiteContentAccess: 'none',
       }))
@@ -185,6 +189,9 @@ export function InviteForm() {
                       <ProgramLabel />
                     </TableHead>
                     <TableHead scope="col">
+                      <PartnersLabel />
+                    </TableHead>
+                    <TableHead scope="col">
                       <TicketsLabel />
                     </TableHead>
                   </TableRow>
@@ -199,6 +206,12 @@ export function InviteForm() {
                           <LevelSelect
                             aria-label={t`Programme in ${edition}`}
                             {...form.register(`editions.${index}.programAccess`)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <LevelSelect
+                            aria-label={t`Partners in ${edition}`}
+                            {...form.register(`editions.${index}.partnersAccess`)}
                           />
                         </TableCell>
                         <TableCell>

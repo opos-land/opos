@@ -8,7 +8,11 @@ export type Need =
   | { scope: 'account' }
   | { scope: 'member' }
   | { scope: 'tenant'; resource: 'settings' | 'branding' | 'shop'; level: Level }
-  | { scope: 'edition'; resource: 'program' | 'websiteContent' | 'tickets'; level: Level }
+  | {
+      scope: 'edition'
+      resource: 'program' | 'websiteContent' | 'partners' | 'tickets'
+      level: Level
+    }
 
 const anyMember: Need = { scope: 'member' }
 const anyAccount: Need = { scope: 'account' }

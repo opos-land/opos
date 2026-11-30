@@ -68,7 +68,12 @@ const newAddress = () => {
   return address
 }
 
-const none = { programAccess: 'none', websiteContentAccess: 'none', ticketsAccess: 'none' } as const
+const none = {
+  programAccess: 'none',
+  websiteContentAccess: 'none',
+  partnersAccess: 'none',
+  ticketsAccess: 'none',
+} as const
 
 const invite = (who: Member, body: object, slug = a.slug) =>
   request(app.getHttpServer())
@@ -178,7 +183,12 @@ describe('inviting an address without an account', () => {
     // A tenant of its own: 50 editions, and this invitation outside the other tests' rate limit.
     const tenant = await tenantWithHead()
     const editions = await Promise.all(Array.from({ length: 50 }, () => addEdition(tenant.id)))
-    const all = { programAccess: 'write', websiteContentAccess: 'write', ticketsAccess: 'write' }
+    const all = {
+      programAccess: 'write',
+      websiteContentAccess: 'write',
+      partnersAccess: 'write',
+      ticketsAccess: 'write',
+    }
     const email = newAddress()
     await invite(
       tenant.head,

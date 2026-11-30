@@ -13,6 +13,7 @@ export const tenantResources = {
 export const editionResources = {
   program: 'programAccess',
   websiteContent: 'websiteContentAccess',
+  partners: 'partnersAccess',
   tickets: 'ticketsAccess',
 } as const
 

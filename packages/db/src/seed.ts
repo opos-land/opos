@@ -121,7 +121,12 @@ interface SeedMember {
   tenant?: { settingsAccess?: Access; brandingAccess?: Access; shopConfigAccess?: Access }
   editions?: Record<
     string,
-    { programAccess?: Access; websiteContentAccess?: Access; ticketsAccess?: Access }
+    {
+      programAccess?: Access
+      websiteContentAccess?: Access
+      partnersAccess?: Access
+      ticketsAccess?: Access
+    }
   >
 }
 
@@ -918,12 +923,15 @@ const TENANTS: SeedTenant[] = [
       },
     ],
     team: [
-      { email: 'program@convention-a.test', editions: { '2026': { programAccess: 'write' } } },
+      {
+        email: 'program@convention-a.test',
+        editions: { '2026': { programAccess: 'write', partnersAccess: 'write' } },
+      },
       { email: 'settings@convention-a.test', tenant: { settingsAccess: 'write' } },
       {
         email: 'viewer@convention-a.test',
         tenant: { settingsAccess: 'read' },
-        editions: { '2026': { programAccess: 'read' } },
+        editions: { '2026': { programAccess: 'read', partnersAccess: 'read' } },
       },
       {
         email: 'expired@convention-a.test',
@@ -1425,6 +1433,7 @@ async function seedTenant(spec: SeedTenant) {
         const editionAccess = {
           programAccess: permissions.programAccess ?? 'none',
           websiteContentAccess: permissions.websiteContentAccess ?? 'none',
+          partnersAccess: permissions.partnersAccess ?? 'none',
           ticketsAccess: permissions.ticketsAccess ?? 'none',
         }
         await tx

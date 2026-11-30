@@ -79,6 +79,7 @@ export type Request = { method: Method; path: string; body?: object }
 export const noEdition = {
   programAccess: 'none',
   websiteContentAccess: 'none',
+  partnersAccess: 'none',
   ticketsAccess: 'none',
 }
 

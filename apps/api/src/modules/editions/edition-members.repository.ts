@@ -24,6 +24,7 @@ export class EditionMembersRepository {
         },
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,
+        partnersAccess: editionMemberships.partnersAccess,
         ticketsAccess: editionMemberships.ticketsAccess,
       })
       .from(editionMemberships)

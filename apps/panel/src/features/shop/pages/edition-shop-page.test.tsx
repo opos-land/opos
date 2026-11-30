@@ -20,7 +20,12 @@ vi.mock('../../tenants', () => ({
     tenant: { slug: 'convention-a', name: 'Convention A' },
     access: {
       shop: state.shop,
-      edition: () => ({ program: 'none', websiteContent: 'none', tickets: state.tickets }),
+      edition: () => ({
+        program: 'none',
+        websiteContent: 'none',
+        partners: 'none',
+        tickets: state.tickets,
+      }),
     },
     api: {},
   }),

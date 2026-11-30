@@ -2428,6 +2428,18 @@ msgstr "Paired with a phone"
 msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
 msgstr "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
 
+#: src/features/team/components/permission-labels.tsx
+msgid "Partners"
+msgstr "Partners"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Partners in {edition}"
+msgstr "Partners in {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Partners of {name}"
+msgstr "Partners of {name}"
+
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
 msgstr "Password"

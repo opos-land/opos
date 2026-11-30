@@ -47,6 +47,7 @@ describe('tenantAccess', () => {
     expect(access.edition(EDITION_2026)).toEqual({
       program: 'write',
       websiteContent: 'write',
+      partners: 'write',
       tickets: 'write',
     })
     expect(access.seesEdition(EDITION_2025)).toBe(true)
@@ -87,6 +88,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'write',
             websiteContentAccess: 'none',
+            partnersAccess: 'none',
             ticketsAccess: 'write',
           },
         ],
@@ -135,6 +137,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'write',
             websiteContentAccess: 'none',
+            partnersAccess: 'none',
             ticketsAccess: 'none',
           },
         ],
@@ -146,6 +149,32 @@ describe('tenantAccess', () => {
     expect(access.seesEdition(EDITION_2025)).toBe(false)
   })
 
+  // docs/specs/0018-edition-partners.md, N1: an org who holds the partners alone sees the edition.
+  it('shows an org the edition whose partners it holds, and no more of it', () => {
+    const access = tenantAccess(
+      membership({
+        editions: [
+          {
+            editionId: EDITION_2026,
+            editionSlug: '2026',
+            programAccess: 'none',
+            websiteContentAccess: 'none',
+            partnersAccess: 'read',
+            ticketsAccess: 'none',
+          },
+        ],
+      }),
+    )
+
+    expect(access.edition(EDITION_2026)).toEqual({
+      program: 'none',
+      websiteContent: 'none',
+      partners: 'read',
+      tickets: 'none',
+    })
+    expect(access.seesEdition(EDITION_2026)).toBe(true)
+  })
+
   it('hides an edition whose row grants nothing', () => {
     const access = tenantAccess(
       membership({
@@ -155,6 +184,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'none',
             websiteContentAccess: 'none',
+            partnersAccess: 'none',
             ticketsAccess: 'none',
           },
         ],

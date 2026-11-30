@@ -596,6 +596,20 @@
       "when": 1796061383748,
       "tag": "0084_partners_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796061719141,
+      "tag": "0085_edition_memberships_partners_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796061720379,
+      "tag": "0086_edition_memberships_partners_access_privileges",
+      "breakpoints": true
     }
   ]
 }

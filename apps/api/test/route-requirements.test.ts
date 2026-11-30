@@ -140,7 +140,12 @@ function call(
 
 const below = (level: Level) => (level === 'write' ? 'read' : 'none')
 const tenantWrite = { settings: 'write', branding: 'write', shop: 'write' } as const
-const editionWrite = { program: 'write', websiteContent: 'write', tickets: 'write' } as const
+const editionWrite = {
+  program: 'write',
+  websiteContent: 'write',
+  partners: 'write',
+  tickets: 'write',
+} as const
 
 /** An org of tenant A holding the given permissions; edition ones apply to edition A. */
 async function org(

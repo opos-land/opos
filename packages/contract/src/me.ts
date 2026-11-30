@@ -70,6 +70,7 @@ export const membershipSchema = z.object({
       editionSlug: z.string(),
       programAccess: level,
       websiteContentAccess: level,
+      partnersAccess: level,
       ticketsAccess: level,
     }),
   ),

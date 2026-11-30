@@ -24,7 +24,12 @@ const org = (overrides: Partial<TenantMembership> = {}): TenantMembership => ({
   ...overrides,
 })
 const head = org({ role: 'head' })
-const none = { programAccess: 'none', websiteContentAccess: 'none', ticketsAccess: 'none' } as const
+const none = {
+  programAccess: 'none',
+  websiteContentAccess: 'none',
+  partnersAccess: 'none',
+  ticketsAccess: 'none',
+} as const
 const plain = { settingsAccess: 'none', brandingAccess: 'none', shopConfigAccess: 'none' } as const
 
 const code = (fn: () => void) => {

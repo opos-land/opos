@@ -16,6 +16,7 @@ import { LevelSelect } from './level-select'
 
 interface AccessValues {
   programAccess: EditionMember['programAccess']
+  partnersAccess: EditionMember['partnersAccess']
   ticketsAccess: EditionMember['ticketsAccess']
 }
 
@@ -36,6 +37,7 @@ export function EditionAccessRow({
   const queryClient = useQueryClient()
   const values: AccessValues = {
     programAccess: row?.programAccess ?? 'none',
+    partnersAccess: row?.partnersAccess ?? 'none',
     ticketsAccess: row?.ticketsAccess ?? 'none',
   }
   const form = useForm<AccessValues>({ values })
@@ -87,6 +89,13 @@ export function EditionAccessRow({
           aria-label={t`Programme of ${name}`}
           disabled={!editable}
           {...form.register('programAccess')}
+        />
+      </TableCell>
+      <TableCell>
+        <LevelSelect
+          aria-label={t`Partners of ${name}`}
+          disabled={!editable}
+          {...form.register('partnersAccess')}
         />
       </TableCell>
       <TableCell>

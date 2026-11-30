@@ -1,6 +1,6 @@
 # Public name
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the domain owner of profile ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions: [0116](../adr/0116-name-an-account-to-everyone-by-a-name-it-types.md)
 

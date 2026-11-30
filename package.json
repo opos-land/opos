@@ -46,7 +46,7 @@
     "deploy:secret:set": "node scripts/deploy.mjs secret:set",
     "deploy:secret:get": "node scripts/deploy.mjs secret:get",
     "deploy:cache:run": "node scripts/deploy.mjs cache:run",
-    "infra:check": "export TG_DOWNLOAD_DIR=\"$PWD/infra/.terragrunt-cache/check\" && tofu fmt -check -recursive infra && terragrunt hcl fmt --check --working-dir infra && terragrunt run --all --working-dir infra/live --no-auto-init --non-interactive --no-dependency-outputs -- init -backend=false -input=false -lockfile=readonly && terragrunt run --all --working-dir infra/live --no-auto-init --non-interactive --no-dependency-outputs -- validate",
+    "infra:check": "export TG_DOWNLOAD_DIR=\"$PWD/infra/.terragrunt-cache/check\" && tofu fmt -check -recursive infra && terragrunt hcl fmt --check --working-dir infra && terragrunt run --all --working-dir infra/live --no-auto-init --non-interactive --no-dependency-outputs -- init -backend=false -input=false -lockfile=readonly && terragrunt run --all --working-dir infra/live --no-auto-init --non-interactive --no-dependency-outputs -- validate && kustomize build infra/k8s/overlays/production | kubeconform -strict -summary -kubernetes-version 1.35.0 -schema-location default -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'",
     "infra:images": "infra/docker/check.sh",
     "infra:lock": "for module in infra/modules/*/; do tofu -chdir=\"$module\" providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 || exit 1; done",
     "infra:graph": "node scripts/infra-graph.mjs",

@@ -24,7 +24,6 @@ export function Placeholder({ children, className }: { children: ReactNode; clas
 
 const GUESTS = 4
 const CALLS = 3
-const PARTNERS = 6
 
 /** The guests of an edition, each on an index card with their picture and who they are. */
 export function GuestsPlaceholder({ id }: { id: string }) {
@@ -91,25 +90,6 @@ export function CallsPlaceholder({ id }: { id: string }) {
                 <Trans>What the organizers ask for, and until when.</Trans>
               </p>
             </div>
-          </li>
-        ))}
-      </ul>
-    </EditionBlock>
-  )
-}
-
-/** The partners of an edition, by their logos. */
-export function PartnersPlaceholder() {
-  return (
-    <EditionBlock title={<Trans>Partners of the edition</Trans>}>
-      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-4">
-        {Array.from({ length: PARTNERS }, (_, at) => (
-          <li
-            key={at}
-            data-placeholder=""
-            className="border-input text-muted-foreground grid h-16 place-items-center rounded-lg border border-dashed px-2 text-center text-xs font-semibold sm:h-18"
-          >
-            <Trans>Partner’s logo</Trans>
           </li>
         ))}
       </ul>

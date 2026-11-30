@@ -1224,11 +1224,7 @@ msgctxt "the status of an order"
 msgid "Paid"
 msgstr "Paid"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Partner’s logo"
-msgstr "Partner’s logo"
-
-#: src/features/conventions/components/edition-placeholders.tsx
+#: src/features/conventions/components/edition-partners.tsx
 msgid "Partners of the edition"
 msgstr "Partners of the edition"
 

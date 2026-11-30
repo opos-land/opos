@@ -5,6 +5,7 @@ import {
   conventionOptions,
   editionOptions,
   editionsOptions,
+  partnersOptions,
   programItemOptions,
   programItemsOptions,
 } from './conventions'
@@ -24,7 +25,7 @@ beforeEach(() => {
 
 // What each page reads, asked ahead by the links that lead to it: the same queries it asks itself.
 describe('prefetch', () => {
-  it("asks for what an edition's page reads, its shop's offer too", () => {
+  it("asks for what an edition's page reads, its partners and its shop's offer too", () => {
     prefetchEdition(client, 'convention-a', '2027')
 
     expect(keys()).toEqual([
@@ -32,6 +33,7 @@ describe('prefetch', () => {
       key(editionOptions('convention-a', '2027')),
       key(editionsOptions('convention-a')),
       key(programItemsOptions('convention-a', '2027')),
+      key(partnersOptions('convention-a', '2027')),
       JSON.stringify(
         accountApi.public.shop.queryKey({
           input: { params: { slug: 'convention-a', editionSlug: '2027' } },

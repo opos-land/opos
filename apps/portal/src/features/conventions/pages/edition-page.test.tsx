@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   edition: vi.fn(),
   editions: vi.fn(),
   items: vi.fn(),
+  partners: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
   prefetchEdition: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('../api/conventions', () => ({
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
   editionsOptions: () => ({ queryKey: ['editions'], queryFn: api.editions }),
   programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
+  partnersOptions: () => ({ queryKey: ['partners'], queryFn: api.partners }),
   likeOptions: () => ({ mutationFn: vi.fn() }),
   unlikeOptions: () => ({ mutationFn: vi.fn() }),
   publicKey: () => ['public'],
@@ -152,6 +154,7 @@ beforeEach(() => {
       item('quiet', '2027-06-02T09:00:00.000Z'),
       item('props', '2027-06-02T12:00:00.000Z', 5),
     ])
+  api.partners.mockReset().mockResolvedValue([])
   api.shopOpen = true
   api.offer = offer()
 })
@@ -429,13 +432,101 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    for (const name of ['Guests', 'Get involved', 'Partners of the edition']) {
+    for (const name of ['Guests', 'Get involved']) {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
     for (const name of ['About the edition', 'Getting there', 'Before you come']) {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
     expect(section('Programme').querySelector('[data-placeholder]')).toBeNull()
+  })
+
+  // docs/specs/0018-edition-partners.md, D1-D5.
+  it('shows the partners in their sections, the large ones first, each by its logo or its name', async () => {
+    api.partners.mockResolvedValue([
+      {
+        name: 'Sponsors',
+        partners: [
+          {
+            id: 'press',
+            name: 'Dragon Press',
+            size: 'large',
+            url: 'https://press.example',
+            description: 'Board games since 1999.',
+            logo: { fileId: 'file-press', width: 600, height: 300 },
+          },
+          {
+            id: 'tavern',
+            name: 'Tavern',
+            size: 'medium',
+            url: null,
+            description: 'Coffee and dice.',
+            logo: null,
+          },
+          {
+            id: 'workshop',
+            name: 'Workshop',
+            size: 'small',
+            url: null,
+            description: 'Shown nowhere.',
+            logo: { fileId: 'file-workshop', width: 200, height: 200 },
+          },
+        ],
+      },
+      {
+        name: 'Media partners',
+        partners: [
+          { id: 'radio', name: 'Radio', size: 'small', url: null, description: null, logo: null },
+        ],
+      },
+    ])
+    view()
+
+    await opened()
+    const partners = within(await screen.findByRole('region', { name: 'Partners of the edition' }))
+    expect(partners.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Sponsors',
+      'Media partners',
+    ])
+    expect(partners.queryByText('Partner’s logo')).toBeNull()
+
+    const press = partners.getByRole('img', { name: 'Dragon Press' })
+    expect(press.getAttribute('src')).toMatch(
+      /\/public\/tenants\/convention-a\/partner-files\/file-press\/large$/,
+    )
+    expect(press.getAttribute('width')).toBe('600')
+    const link = partners.getByRole('link', { name: 'Dragon Press' })
+    expect(link.getAttribute('href')).toBe('https://press.example')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noreferrer')
+    expect(partners.getByText('Board games since 1999.')).toBeDefined()
+    // The logo fits its box whatever its proportions: the box holds it in, and it shrinks to it.
+    expect(link.className).toMatch(/\bflex\b.*\boverflow-hidden\b/)
+    expect(press.className).toMatch(/\bmax-h-full\b/)
+
+    // A partner with no logo stands by its name; a medium one says its description.
+    expect(partners.getByText('Tavern')).toBeDefined()
+    expect(partners.getByText('Coffee and dice.')).toBeDefined()
+    expect(partners.queryByRole('link', { name: 'Tavern' })).toBeNull()
+
+    // A small one shows its logo alone.
+    expect(partners.getByRole('img', { name: 'Workshop' }).getAttribute('src')).toMatch(
+      /file-workshop\/small$/,
+    )
+    expect(partners.queryByText('Shown nowhere.')).toBeNull()
+    expect([...partners.getAllByRole('listitem')].map((item) => item.textContent)).toEqual([
+      'Board games since 1999.',
+      'TavernCoffee and dice.',
+      '',
+      'Radio',
+    ])
+  })
+
+  it('shows no part of partners for an edition that shows none', async () => {
+    view()
+
+    await opened()
+    expect(screen.queryByRole('heading', { name: 'Partners of the edition' })).toBeNull()
   })
 
   it('shows no picture for a convention with no logo', async () => {

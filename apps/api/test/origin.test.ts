@@ -57,6 +57,14 @@ describe('Origin of a request that changes state', () => {
     expect(res.body).toMatchObject({ code: 'request.origin-denied' })
   })
 
+  // Over https the session cookies carry __Host- (src/modules/auth/session-cookies.ts)
+  it('refuses a __Host- session cookie from a sibling subdomain of the site', async () => {
+    const res = await patch({ cookie: '__Host-opos_portal_access=anything', origin: env.API_URL })
+
+    expect(res.status).toBe(403)
+    expect(res.body).toMatchObject({ code: 'request.origin-denied' })
+  })
+
   it('looks at a request with a session cookie only', async () => {
     const res = await patch({ origin: 'https://evil.example' })
 

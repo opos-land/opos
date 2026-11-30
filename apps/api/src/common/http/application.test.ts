@@ -94,6 +94,10 @@ describe('requireOriginForSession', () => {
     'opos_panel_refresh',
     'opos_admin_access',
     'opos_admin_refresh',
+    // The names over https (modules/auth/session-cookies.ts)
+    '__Host-opos_portal_access',
+    '__Host-opos_panel_refresh',
+    '__Host-opos_admin_access',
   ])('counts %s as a session cookie', (name) => {
     expect(run('POST', { cookie: `a=b; ${name}=x` }).res.status).toHaveBeenCalledWith(403)
   })

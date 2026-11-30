@@ -44,9 +44,11 @@ export function applicationFromOrigin(origin: unknown, env: ApplicationUrls): Ap
   return APPLICATIONS.find((app) => originOf(app, env) === origin) ?? null
 }
 
-// Built from the list: a cookie pair left out here would pass the Origin check below.
+// Built from the list: a cookie pair left out here would pass the Origin check below. Over https
+// the names carry __Host- (modules/auth/session-cookies.ts), and a plain one is no session there,
+// but any of either counts.
 const SESSION_COOKIE = new RegExp(
-  `(?:^|;\\s*)opos_(?:${APPLICATIONS.join('|')})_(?:access|refresh)=`,
+  `(?:^|;\\s*)(?:__Host-)?opos_(?:${APPLICATIONS.join('|')})_(?:access|refresh)=`,
 )
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

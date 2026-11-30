@@ -250,6 +250,73 @@ The API and the tools reach the project through Supavisor's session mode, over I
 ([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If the tools container answers `tenant/user ... not found`,
 `supabase.pooler_host` of `env.yaml` names another region's host than the project's.
 
+## Production
+
+Production runs in a Kapsule cluster of its own: the units of `live/production` make the cluster,
+its add-ons, the buckets, the mail and the records of `opos.land` at Cloudflare; Argo CD deploys
+the workloads of [k8s](k8s) from the commit `release/production` names
+([spec 0017](../docs/specs/0017-production-deployment.md)). Its first deployment, by operators,
+never by an agent:
+
+1. **Projects.** An administrator of the Scaleway organisation makes the project
+   `opos-land-production` and writes its id into `scaleway.project_id` of `live/production/env.yaml`;
+   then `mise run deploy:bootstrap production`, which makes the state, the files project and the
+   backups project and writes their ids. Commit them.
+2. **Cloudflare.** In the dashboard of `opos.land`, make an API token that may edit the zone's DNS
+   and nothing else, and write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token
+   by hand alone.
+3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
+   `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
+   `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
+   `google-client-secret`, and `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)).
+4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
+   operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
+   `supabase`. The Google client is a production one, with the consent screen published.
+5. **The zone's own records.** `opos.land` already answers with records made by hand. Before the
+   `dns` unit's first apply, take its SPF record into the unit's state, since a zone holds one, and
+   remove the apex's `A` and `AAAA` records, which the unit replaces with the load balancer's:
+   `mise run deploy:import production dns cloudflare_dns_record.spf <zone id>/<record id>`. The
+   record ids are in Cloudflare's API, `GET /zones/<zone id>/dns_records`. The zone's MX records and
+   anything else the unit does not name stay as they are.
+6. **The operators' address**, where alerts and Let's Encrypt write, into `operators.email`.
+7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
+   buckets first, then the records, which wait up to an hour for Transactional Email's validation,
+   then the cluster's add-ons, then its configuration, Argo CD's root application among it.
+8. **The ruleset** that lets GitHub Actions alone update `release/production`, by an administrator
+   of the repository:
+   `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`.
+9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
+   passed, approve the `release-production` job in the environment `production`. It builds the
+   images, writes `release/production`, and waits for the API to name the commit.
+10. **Dev's copy and a drill** ([BACKUPS.md](BACKUPS.md)) before production is announced.
+
+Argo CD's view of a sync, through the operator's own key:
+
+```sh
+scw k8s kubeconfig install <cluster id>
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
+```
+
+| Check, after the first release                  | Expect                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application           |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address               |
+| `kubectl drain` of one node                     | every host keeps answering                                    |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
+| an uploaded image and a variant of it           | both answer                                                   |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
+| Cockpit's dashboards                            | the pods' logs, and a test alert at the operators' address    |
+
+- **A release** is CI's ([0117](../docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  The `release-production` workflow, started by hand on `main`, releases the head again, or, given
+  an earlier released commit, rolls back to it without building.
+- **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
+  `cluster-config`; the workloads read a changed setting at their next rollout.
+- **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
+  secret, started by an operator with `kubectl`.
+
 ## Secrets
 
 Every value is one secret in the project's Secret Manager. `env.yaml` names them:

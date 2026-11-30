@@ -1,0 +1,307 @@
+// The manifests Argo CD deploys into OPOS's namespace of production's cluster
+// (docs/specs/0017-production-deployment.md): each workload gets what its service of the compose
+// file gets, less what only Dev uses; each secret comes from production's Secret Manager through
+// External Secrets, and the postgres URL and the bucket's key reach only what needs them; each
+// image is a release's; the database steps run after a dump and before the workloads roll out.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { parse, parseAllDocuments } from 'yaml'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const read = (path) => readFileSync(join(ROOT, path), 'utf8')
+
+const BASE = 'infra/k8s/base'
+const OVERLAY = 'infra/k8s/overlays/production'
+const manifests = (dir) =>
+  readdirSync(join(ROOT, dir))
+    .filter((name) => name.endsWith('.yaml') && name !== 'kustomization.yaml')
+    .flatMap((name) => parseAllDocuments(read(join(dir, name))).map((doc) => doc.toJSON()))
+    .filter(Boolean)
+
+const resources = manifests(BASE)
+const of = (kind) => resources.filter((resource) => resource.kind === kind)
+const named = (kind, name) => {
+  const found = of(kind).find((resource) => resource.metadata.name === name)
+  assert.ok(found, `${kind} ${name}`)
+  return found
+}
+
+const env = parse(read('infra/live/production/env.yaml'))
+const compose = parse(read('infra/docker/compose.yaml')).services
+const stack = read('infra/live/production/terragrunt.stack.hcl')
+
+/** The pod template of a Deployment, a Job or a CronJob. */
+const podOf = (resource) =>
+  resource.kind === 'CronJob' ? resource.spec.jobTemplate.spec.template : resource.spec.template
+const containerOf = (resource) => {
+  const containers = podOf(resource).spec.containers
+  assert.equal(containers.length, 1, resource.metadata.name)
+  return containers[0]
+}
+const variables = (resource) =>
+  new Map(containerOf(resource).env.map((entry) => [entry.name, entry]))
+
+/** The workload of each service of the compose file, by its kind and name. */
+const WORKLOADS = {
+  api: ['Deployment', 'api'],
+  imgproxy: ['Deployment', 'imgproxy'],
+  portal: ['Deployment', 'portal'],
+  panel: ['Deployment', 'panel'],
+  admin: ['Deployment', 'admin'],
+  'portal-head': ['Deployment', 'portal-head'],
+  tools: ['Job', 'database-steps'],
+}
+const workloads = () =>
+  Object.entries(WORKLOADS).map(([service, [kind, name]]) => [service, named(kind, name)])
+
+// What only Dev's compose file gives: basic auth in front of the frontends, and the seed with what
+// it reaches, which the seed of production never runs (docs/specs/0017, P8)
+const DEV_ONLY = {
+  tools: [
+    'OPOS_SEED',
+    'SUPABASE_URL',
+    'SUPABASE_SECRET_KEY',
+    'PAYMENT_CREDENTIALS_KEY',
+    'S3_ENDPOINT',
+    'S3_REGION',
+    'S3_BUCKET',
+    'S3_ACCESS_KEY_ID',
+    'S3_SECRET_ACCESS_KEY',
+  ],
+  portal: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
+  panel: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
+  admin: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
+}
+
+/** Every value Secret Manager holds in production, by name: env.yaml's, and those the units make. */
+const SECRET_NAMES = new Set([
+  ...env.secrets.entered,
+  ...Object.keys(env.secrets.generated),
+  env.mail.smtp_secret,
+  env.files.key_secret,
+  env.supabase.secret_key_secret,
+  env.registry.pull_secret,
+  env.backups.write_secret,
+])
+
+/** The Secret Manager names an ExternalSecret reads, by the Kubernetes secret it makes. */
+const remoteNames = new Map(
+  of('ExternalSecret').map((external) => [
+    external.spec.target.name,
+    external.spec.data.map(({ remoteRef }) => remoteRef.key.replace(/^name:/, '')),
+  ]),
+)
+
+/** The Kubernetes secrets a workload's container reads, whatever the variable. */
+const secretsOf = (resource) =>
+  new Set(
+    containerOf(resource)
+      .env.map((entry) => entry.valueFrom?.secretKeyRef?.name)
+      .filter(Boolean),
+  )
+
+describe('the manifests of production', () => {
+  it("give each workload every variable its service of the compose file gets, less Dev's alone", () => {
+    for (const [service, resource] of workloads()) {
+      const given = variables(resource)
+      for (const name of Object.keys(compose[service].environment ?? {})) {
+        if (DEV_ONLY[service]?.includes(name)) {
+          assert.ok(!given.has(name), `${service} gets Dev's ${name}`)
+        } else {
+          assert.ok(given.has(name), `${service} lacks ${name}`)
+        }
+      }
+    }
+  })
+
+  it('name the released commit in each answer of the API and the frontends', () => {
+    for (const service of ['api', 'portal', 'panel', 'admin']) {
+      const commit = variables(named(...WORKLOADS[service])).get('SOURCE_COMMIT')
+      assert.deepEqual(
+        commit?.valueFrom?.fieldRef,
+        { fieldPath: "metadata.annotations['opos.land/commit']" },
+        service,
+      )
+    }
+  })
+
+  it('run imgproxy at the image and with the settings of the compose file', () => {
+    const imgproxy = named('Deployment', 'imgproxy')
+    assert.equal(containerOf(imgproxy).image, compose.imgproxy.image)
+    const given = variables(imgproxy)
+    for (const [name, value] of Object.entries(compose.imgproxy.environment)) {
+      if (!String(value).includes('${')) assert.equal(given.get(name)?.value, String(value), name)
+    }
+  })
+
+  it('run every other workload from an image of the release, named and tagged by the release', () => {
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      if (resource.metadata.name === 'imgproxy') continue
+      assert.match(containerOf(resource).image, /^opos-[a-z-]+$/, resource.metadata.name)
+    }
+  })
+
+  it('write no secret: every one comes from Secret Manager through External Secrets', () => {
+    assert.deepEqual(of('Secret'), [])
+    for (const external of of('ExternalSecret')) {
+      assert.deepEqual(external.spec.secretStoreRef, {
+        kind: 'ClusterSecretStore',
+        name: 'scaleway',
+      })
+      for (const { remoteRef } of external.spec.data) {
+        assert.match(remoteRef.key, /^name:/, external.metadata.name)
+        assert.ok(SECRET_NAMES.has(remoteRef.key.slice(5)), `${remoteRef.key} is in no env.yaml`)
+      }
+    }
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      for (const name of secretsOf(resource)) {
+        assert.ok(
+          remoteNames.has(name),
+          `${resource.metadata.name} reads ${name}, which nothing makes`,
+        )
+      }
+    }
+  })
+
+  // docs/specs/0017, X2
+  it('hand the postgres password to the database steps and the backup alone', () => {
+    const holders = [...remoteNames]
+      .filter(([, names]) => names.includes('supabase-db-password'))
+      .map(([secret]) => secret)
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      const holds = [...secretsOf(resource)].some((secret) => holders.includes(secret))
+      assert.equal(
+        holds,
+        ['database-steps', 'backup', 'backup-before-release'].includes(resource.metadata.name),
+        resource.metadata.name,
+      )
+    }
+  })
+
+  it("hand the bucket's key to the API alone, and imgproxy's key to the API and imgproxy alone", () => {
+    const holding = (remote) =>
+      [...of('Deployment'), ...of('Job'), ...of('CronJob')]
+        .filter((resource) =>
+          [...secretsOf(resource)].some((secret) => remoteNames.get(secret).includes(remote)),
+        )
+        .map((resource) => resource.metadata.name)
+        .sort()
+    assert.deepEqual(holding(env.files.key_secret), ['api'])
+    assert.deepEqual(holding('imgproxy-key'), ['api', 'imgproxy'])
+    assert.deepEqual(holding(env.backups.write_secret), ['backup', 'backup-before-release'])
+  })
+
+  it('read every plain setting from the settings the cluster-config unit writes', () => {
+    const settings = new Set(
+      [...stack.match(/settings = \{([\s\S]*?)\n {6}\}/)[1].matchAll(/^ {8}([A-Z0-9_]+) +=/gm)].map(
+        (match) => match[1],
+      ),
+    )
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      for (const entry of containerOf(resource).env) {
+        const ref = entry.valueFrom?.configMapKeyRef
+        if (!ref) continue
+        assert.equal(ref.name, 'opos-environment', entry.name)
+        assert.ok(
+          settings.has(ref.key),
+          `${resource.metadata.name} reads ${ref.key}, which no setting holds`,
+        )
+      }
+    }
+  })
+
+  // docs/specs/0017, P4
+  it('keep each Deployment in two replicas, one on each node, one of them through a disruption', () => {
+    const overlay = parse(read(`${OVERLAY}/kustomization.yaml`))
+    for (const deployment of of('Deployment')) {
+      const { name } = deployment.metadata
+      const replicas = overlay.replicas.find((entry) => entry.name === name)
+      assert.equal(replicas?.count, 2, name)
+      const [spread] = podOf(deployment).spec.topologySpreadConstraints
+      assert.equal(spread.topologyKey, 'kubernetes.io/hostname', name)
+      const budget = of('PodDisruptionBudget').find((pdb) => pdb.metadata.name === name)
+      assert.equal(budget?.spec.minAvailable, 1, name)
+      assert.deepEqual(budget.spec.selector, deployment.spec.selector, name)
+    }
+  })
+
+  it('run every container without root and without privileges', () => {
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      const pod = podOf(resource).spec.securityContext
+      assert.equal(pod.runAsNonRoot, true, resource.metadata.name)
+      assert.ok(Number.isInteger(pod.runAsUser), resource.metadata.name)
+      const container = containerOf(resource).securityContext
+      assert.equal(container.allowPrivilegeEscalation, false, resource.metadata.name)
+      assert.deepEqual(container.capabilities, { drop: ['ALL'] }, resource.metadata.name)
+    }
+  })
+
+  // docs/specs/0017, W4
+  it('dump the database, then run the database steps, before the workloads roll out', () => {
+    const wave = (resource) =>
+      Number(resource.metadata.annotations?.['argocd.argoproj.io/sync-wave'] ?? 0)
+    const backup = named('Job', 'backup-before-release')
+    const steps = named('Job', 'database-steps')
+    for (const job of [backup, steps]) {
+      assert.equal(job.metadata.annotations['argocd.argoproj.io/hook'], 'Sync')
+      assert.equal(job.spec.backoffLimit, 0, job.metadata.name)
+    }
+    assert.deepEqual(containerOf(backup).args, ['backup', 'release'])
+    assert.deepEqual(containerOf(steps).args, ['tools', 'once'])
+    for (const external of of('ExternalSecret')) assert.ok(wave(external) < wave(backup))
+    assert.ok(wave(backup) < wave(steps))
+    for (const deployment of of('Deployment')) assert.ok(wave(steps) < wave(deployment))
+  })
+
+  it('back up on the schedule of env.yaml', () => {
+    const overlay = read(`${OVERLAY}/kustomization.yaml`)
+    assert.ok(overlay.includes(`value: '${env.backups.schedule}'`))
+    assert.deepEqual(containerOf(named('CronJob', 'backup')).args, ['backup'])
+  })
+
+  it('route the hosts of env.yaml, each with its certificate', () => {
+    const [ingress] = of('Ingress')
+    const overlay = parse(read(`${OVERLAY}/kustomization.yaml`))
+    const hosts = [env.dns.zone, ...env.dns.hosts.map((label) => `${label}.${env.dns.zone}`)]
+    const patched = overlay.patches
+      .flatMap((patch) => parse(patch.patch))
+      .filter((operation) => operation.path.startsWith('/spec/rules/'))
+      .map((operation) => operation.value)
+    assert.deepEqual(patched.sort(), [...hosts].sort())
+    assert.equal(ingress.metadata.annotations['cert-manager.io/cluster-issuer'], 'letsencrypt')
+    assert.equal(ingress.spec.rules.length, hosts.length)
+  })
+
+  it('admit traffic to a workload only from what calls it', () => {
+    const policies = of('NetworkPolicy')
+    const deny = policies.find((policy) => policy.metadata.name === 'default-deny-ingress')
+    assert.deepEqual(deny.spec, { podSelector: {}, policyTypes: ['Ingress'] })
+    const from = (name) =>
+      policies
+        .filter(
+          (policy) => policy.spec.podSelector.matchLabels?.['app.kubernetes.io/name'] === name,
+        )
+        .flatMap((policy) => policy.spec.ingress.flatMap((rule) => rule.from))
+    assert.deepEqual(from('imgproxy'), [
+      { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api' } } },
+    ])
+    assert.deepEqual(from('portal-head'), [
+      { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'portal' } } },
+    ])
+  })
+
+  it('pull the images with the key that pulls alone', () => {
+    for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
+      if (resource.metadata.name === 'imgproxy') continue
+      assert.deepEqual(
+        podOf(resource).spec.imagePullSecrets,
+        [{ name: 'registry' }],
+        resource.metadata.name,
+      )
+    }
+    assert.deepEqual(remoteNames.get('registry'), [env.registry.pull_secret])
+  })
+})

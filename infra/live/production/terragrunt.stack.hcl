@@ -376,8 +376,7 @@ unit "cluster-config" {
         BACKUP_REGION        = dependency.backups.outputs.region
         BACKUP_BUCKET        = dependency.backups.outputs.bucket
         BACKUP_ACCESS_KEY_ID = dependency.shared.outputs.service_access_keys["backups-write"]
-        BACKUP_RECIPIENT     = local.backups.recipient
-        BACKUP_SCHEDULE      = local.backups.schedule
+        BACKUP_RECIPIENT     = try(coalesce(local.backups.recipient), "")
 
         REGISTRY = dependency.registry.outputs.endpoint
       }

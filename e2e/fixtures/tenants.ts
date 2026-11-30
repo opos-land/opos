@@ -40,6 +40,7 @@ export interface OrgInput {
 
 export interface EditionAccess {
   program?: Level
+  partners?: Level
   tickets?: Level
 }
 
@@ -130,9 +131,9 @@ export class TenantFactory {
   ) {
     await this.db.execute(sql`
       insert into edition_memberships (tenant_id, tenant_membership_id, edition_id,
-        program_access, tickets_access)
+        program_access, partners_access, tickets_access)
       values (${tenantId}, ${membershipId}, ${editionId}, ${access.program ?? 'none'},
-        ${access.tickets ?? 'none'})
+        ${access.partners ?? 'none'}, ${access.tickets ?? 'none'})
     `)
   }
 

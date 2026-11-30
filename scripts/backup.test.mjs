@@ -158,3 +158,38 @@ describe('the backup of production', () => {
     assert.notEqual(runBackup({ fail: 'curl' }).status, 0)
   })
 })
+
+// docs/adr/0114: Dev's server pulls each new dump with a key that only reads, keeps its copies three
+// months, and deletes none because the bucket did
+describe("Dev's copy of the backups", () => {
+  const compose = readFileSync(
+    fileURLToPath(new URL('../infra/modules/backups-pull/compose.yaml.tftpl', import.meta.url)),
+    'utf8',
+  )
+
+  it('copies new dumps and never removes or changes one it holds', () => {
+    assert.match(compose, /rclone copy /)
+    assert.doesNotMatch(compose, /rclone (sync|move|delete|purge|bisync)/)
+    assert.match(compose, /--immutable/)
+  })
+
+  it('removes a copy only once it is older than the retention', () => {
+    assert.match(
+      compose,
+      /find \/backups -name '\*\.dump\.age' -mtime \+\$\{retention_days\} -delete/,
+    )
+  })
+
+  it('reads the bucket with the read key, which the compose file never holds', () => {
+    assert.match(
+      compose,
+      /RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY: \$\$\{BACKUPS_SECRET_ACCESS_KEY\}/,
+    )
+    const dev = readFileSync(
+      fileURLToPath(new URL('../infra/live/dev/env.yaml', import.meta.url)),
+      'utf8',
+    )
+    assert.match(dev, /^ {2}image: rclone\/rclone:[\d.]+@sha256:[0-9a-f]{64}$/m)
+    assert.match(dev, /^ {4}- backups-read-key$/m)
+  })
+})

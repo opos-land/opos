@@ -287,6 +287,32 @@ unit "github" {
   }
 }
 
+# Dev's copy of production's backups, on the Coolify server; nothing while the read key is not set
+unit "backups-pull" {
+  source = "../../units/backups-pull"
+  path   = "backups-pull"
+
+  values = {
+    coolify_project_uuid = local.env.coolify.project_uuid
+    environment          = local.env.backups_pull.environment
+    server_uuid          = local.env.coolify.server_uuid
+    image                = local.env.backups_pull.image
+    bucket               = local.env.backups_pull.bucket
+    endpoint             = local.env.backups_pull.endpoint
+    bucket_region        = local.env.backups_pull.region
+    read_access_key      = try(coalesce(local.env.backups_pull.read_access_key), "")
+    read_key_secret      = local.env.backups_pull.read_key_secret
+    retention_days       = local.env.backups_pull.retention_days
+  }
+
+  # The key is read from the secrets
+  autoinclude {
+    dependencies {
+      paths = [unit.secrets.path]
+    }
+  }
+}
+
 # What only an administrator of the organisation applies: the deploy commands leave it out unless
 # it is named (mise run deploy:apply dev shared)
 unit "shared" {

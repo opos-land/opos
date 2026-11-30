@@ -18,13 +18,7 @@ describe('the public schemas', () => {
   it('give a speaker its public name and the identifier of its profile alone', () => {
     const speaker = publicProgramItemSchema.shape.speakers.element
 
-    expect(Object.keys(speaker.shape).sort()).toEqual([
-      'firstName',
-      'lastName',
-      'nameOrder',
-      'nickname',
-      'profileId',
-    ])
+    expect(Object.keys(speaker.shape).sort()).toEqual(['profileId', 'publicName'])
   })
 
   it('drop any other field of a speaker on the way out', () => {
@@ -36,11 +30,10 @@ describe('the public schemas', () => {
       endsAt: '2027-06-01T10:00:00Z',
       speakers: [
         {
-          firstName: 'Kasia',
-          nickname: null,
-          lastName: 'Mazur',
-          nameOrder: 'nickname-middle',
+          publicName: 'Mazurek',
           profileId: null,
+          firstName: 'Kasia',
+          lastName: 'Mazur',
           email: 'kasia@example.test',
           accountId: '0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f61',
         },
@@ -48,15 +41,7 @@ describe('the public schemas', () => {
       likeCount: 0,
     })
 
-    expect(item.speakers).toEqual([
-      {
-        firstName: 'Kasia',
-        nickname: null,
-        lastName: 'Mazur',
-        nameOrder: 'nickname-middle',
-        profileId: null,
-      },
-    ])
+    expect(item.speakers).toEqual([{ publicName: 'Mazurek', profileId: null }])
   })
 
   it('name the fields of a convention and an edition', () => {

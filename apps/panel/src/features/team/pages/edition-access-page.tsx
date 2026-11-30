@@ -1,4 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
+import { publicName } from '@opos/i18n/names'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -24,7 +25,7 @@ import { ProgramLabel, TicketsLabel } from '../components/permission-labels'
 
 /** Team members' permissions in one edition (`/access`). */
 export function EditionAccessPage() {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { editionSlug } = useParams()
   const { tenant, access, api } = useCurrentTenant()
   const accountId = useSession((state) => state.account?.id)
@@ -73,6 +74,9 @@ export function EditionAccessPage() {
                   <Trans>Member</Trans>
                 </TableHead>
                 <TableHead scope="col">
+                  <Trans>Public name</Trans>
+                </TableHead>
+                <TableHead scope="col">
                   <ProgramLabel />
                 </TableHead>
                 <TableHead scope="col">
@@ -105,9 +109,17 @@ export function EditionAccessPage() {
             <Trans>A head organizer already has access to every edition.</Trans>
           </p>
           <ul className="text-sm">
-            {heads.map((member) => (
-              <li key={member.id}>{memberName(member)}</li>
-            ))}
+            {heads.map((member) => {
+              const shownAs = publicName(i18n, member.account)
+              return (
+                <li key={member.id} className="flex flex-wrap gap-x-2">
+                  <span>{memberName(member)}</span>
+                  <span className="text-muted-foreground">
+                    <Trans>Public name: {shownAs}</Trans>
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </Section>
       )}

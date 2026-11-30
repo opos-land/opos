@@ -66,8 +66,8 @@ export function Publication({ profile }: { profile: MyProfile }) {
       </p>
       <p className="text-sm">
         <Trans>
-          Once published, anyone reads it, with no sign-in: your name, your avatar and what the
-          profile holds. Publish only what{' '}
+          Once published, anyone reads it, with no sign-in: your public name, your avatar and what
+          the profile holds. Publish only what{' '}
           <Link to={TERMS_PATH} className={linkClass}>
             the terms
           </Link>{' '}

@@ -162,7 +162,7 @@ describe('LogPage', () => {
         'Zamknięto zgłoszenie profilu',
         'Zdjęto profil',
         'Przywrócono profil',
-        'Wyczyszczono nazwę konta',
+        'Wyczyszczono nazwę publiczną konta',
       ])
     } finally {
       i18n.loadAndActivate({ locale: 'en', messages: {} })

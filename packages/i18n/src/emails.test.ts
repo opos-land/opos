@@ -97,7 +97,8 @@ describe('the emails to the account', () => {
       await sentences(nameClearedEmail({ reason: 'offensive', contact: CONTACT }))
     ).join('\n')
 
-    expect(text).toMatch(/cleared the name of your account/)
+    expect(text).toMatch(/cleared the public name of your account/)
+    expect(text).toMatch(/The public name of your account was cleared/)
     expect(text).toMatch(/do not allow an offensive, hateful or unlawful name/)
     expect(text).toMatch(/by a person, an administrator, and not by a program/)
     expect(text).toContain(CONTACT)

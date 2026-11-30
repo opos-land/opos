@@ -44,7 +44,7 @@ const ACTIONS: Record<AdminAction['action'], MessageDescriptor> = {
   'profile-report.close': msg`Closed a profile report`,
   'profile.take-down': msg`Took the profile down`,
   'profile.restore': msg`Restored the profile`,
-  'account.clear-name': msg`Cleared the name of the account`,
+  'account.clear-name': msg`Cleared the public name of the account`,
 }
 
 type Named = NonNullable<AdminAction['account']>

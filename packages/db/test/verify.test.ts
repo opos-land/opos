@@ -600,6 +600,8 @@ describe('verifyDatabase', () => {
 
     it.each([
       ['accounts', 'locale'],
+      ['accounts', 'first_name'],
+      ['accounts', 'last_name'],
       ['account_profiles', 'taken_down_note'],
       ['account_profiles', 'review_requested_at'],
       ['profile_reports', 'account_id'],
@@ -614,7 +616,8 @@ describe('verifyDatabase', () => {
 
     it.each([
       ['accounts', 'email'],
-      ['accounts', 'name_order'],
+      ['accounts', 'first_name'],
+      ['accounts', 'last_name'],
       ['account_profiles', 'description'],
       ['account_profiles', 'public_id'],
       ['profile_reports', 'note'],

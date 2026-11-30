@@ -29,9 +29,8 @@ async function register(onRegistered = vi.fn()) {
     </I18nProvider>,
   )
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText('First name'), 'Ada')
-  await user.type(screen.getByLabelText('Last name'), 'Lovelace')
   await user.type(screen.getByLabelText('Email'), 'ada@example.test')
+  await user.type(screen.getByLabelText('Public name (optional)'), 'Ada')
   await user.click(screen.getByRole('button', { name: 'Create an account' }))
   return onRegistered
 }
@@ -57,17 +56,42 @@ describe('RegisterForm', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('asks for the names and the address, and for no password', async () => {
+  // docs/specs/0017-public-name.md, G1 and U4.
+  it('asks for the address and the public name, and for no first or last name and no password', async () => {
     vi.mocked(signUp).mockResolvedValue(null)
 
     const onRegistered = await register()
 
     expect(screen.queryByLabelText('Password')).toBeNull()
+    expect(screen.queryByLabelText('First name')).toBeNull()
+    expect(screen.queryByLabelText('Last name')).toBeNull()
+    expect(
+      screen.getByText(
+        'How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.',
+      ),
+    ).toBeTruthy()
     expect(signUp).toHaveBeenCalledWith(
-      { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test' },
+      { email: 'ada@example.test', publicName: 'Ada' },
       '/schedule',
     )
     expect(onRegistered).toHaveBeenCalledWith('ada@example.test')
+  })
+
+  it('refuses a public name above 50 characters and sends nothing', async () => {
+    render(
+      <I18nProvider i18n={i18n}>
+        <MemoryRouter>
+          <RegisterForm returnTo="/schedule" onRegistered={vi.fn()} />
+        </MemoryRouter>
+      </I18nProvider>,
+    )
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Email'), 'ada@example.test')
+    await user.type(screen.getByLabelText('Public name (optional)'), 'x'.repeat(51))
+    await user.click(screen.getByRole('button', { name: 'Create an account' }))
+
+    expect(await screen.findByText('Enter up to 50 characters.')).toBeTruthy()
+    expect(signUp).not.toHaveBeenCalled()
   })
 
   it('shows the refusal by its code and stays', async () => {

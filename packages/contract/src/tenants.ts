@@ -24,11 +24,16 @@ export const updateTenantSchema = z
 
 export type UpdateTenant = z.infer<typeof updateTenantSchema>
 
+/**
+ * An account as the panel shows it: the email address, the first and the last name, and the
+ * public name it stands under in the programme (docs/specs/0017-public-name.md, F4).
+ */
 export const memberAccountSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
+  publicName: z.string().nullable(),
 })
 
 /** A team member as the team screen shows it; expired memberships included and flagged. */

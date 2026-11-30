@@ -18,8 +18,7 @@ const account = {
   email: 'anna@example.test',
   firstName: null,
   lastName: null,
-  nickname: null,
-  nameOrder: 'nickname-middle' as const,
+  publicName: null,
   locale: null,
   mfaEnabled: false,
 }

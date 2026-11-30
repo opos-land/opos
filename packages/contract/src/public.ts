@@ -12,7 +12,6 @@ import {
   startedAttemptSchema,
 } from './checkout'
 import { publicRoute, timestamp } from './common'
-import { nameOrderSchema } from './me'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
 
 // What a convention's page shows to anyone. A field added here is public at once.
@@ -132,15 +131,12 @@ export const editionListSchema = z.object({
 export type EditionList = z.infer<typeof editionListSchema>
 
 /**
- * A speaker as the programme shows it to anyone: the parts of its public name and their order,
- * and the identifier of its profile while that is published (docs/specs/0016-public-profile.md,
- * N5 and P11). Never the account's own identifier or its email address.
+ * A speaker as the programme shows it to anyone: its public name, and the identifier of its
+ * profile while that is published (docs/specs/0017-public-name.md, U2; 0016-public-profile.md,
+ * P11). Never the account's own identifier, its email address or its first and last name.
  */
 export const publicSpeakerSchema = z.object({
-  firstName: z.string().nullable(),
-  nickname: z.string().nullable(),
-  lastName: z.string().nullable(),
-  nameOrder: nameOrderSchema,
+  publicName: z.string().nullable(),
   profileId: z.uuid().nullable(),
 })
 

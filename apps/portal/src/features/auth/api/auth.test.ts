@@ -17,8 +17,7 @@ const me = {
   email: 'ada@example.test',
   firstName: null,
   lastName: null,
-  nickname: null,
-  nameOrder: 'nickname-middle' as const,
+  publicName: null,
   locale: null,
   theme: null,
   mfaEnabled: false,
@@ -54,34 +53,33 @@ afterEach(() => {
 })
 
 describe('signUp', () => {
-  it('sends the names and the address, in the active language, with no password', async () => {
+  it('sends the address and the public name, in the active language, with no password', async () => {
     const requests = stubApi()
 
-    const failure = await signUp(
-      { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test' },
-      '/schedule',
-    )
+    const failure = await signUp({ email: 'ada@example.test', publicName: 'Ada' }, '/schedule')
 
     expect(failure).toBeNull()
     expect(requests[0]!.method).toBe('POST')
     expect(new URL(requests[0]!.url).pathname).toBe('/auth/sign-up')
     expect(requests[0]!.headers.get('accept-language')).toBe('pl')
     expect(requests[0]!.credentials).toBe('include')
-    expect(await requests[0]!.json()).toEqual({
-      email: 'ada@example.test',
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-    })
+    expect(await requests[0]!.json()).toEqual({ email: 'ada@example.test', publicName: 'Ada' })
     expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBe('/schedule')
+  })
+
+  // docs/specs/0017-public-name.md, G1: the public name is optional.
+  it('sends no public name when none was typed', async () => {
+    const requests = stubApi()
+
+    await signUp({ email: 'ada@example.test', publicName: '  ' }, '/schedule')
+
+    expect(await requests[0]!.json()).toEqual({ email: 'ada@example.test' })
   })
 
   it('returns the failure and remembers no return', async () => {
     stubApi(json(503, { code: 'server.unavailable' }))
 
-    const failure = await signUp(
-      { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test' },
-      '/schedule',
-    )
+    const failure = await signUp({ email: 'ada@example.test', publicName: '' }, '/schedule')
 
     expect(failure).toMatchObject({ code: 'server.unavailable' })
     expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBeNull()

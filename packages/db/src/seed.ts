@@ -90,9 +90,8 @@ interface SeedAccount {
   email: string
   firstName: string
   lastName: string
-  /** The nickname of the public name, and where it stands; between the names when left out. */
-  nickname?: string
-  nameOrder?: 'nickname-middle' | 'nickname-last'
+  /** How everyone sees the account (docs/specs/0017-public-name.md); "Anon" when left out. */
+  publicName?: string
   theme?: 'light' | 'dark'
 }
 
@@ -366,8 +365,13 @@ const slot = (edition: Pick<SeedEdition, 'startsAt'>, index: number) => {
 }
 
 const ACCOUNTS: SeedAccount[] = [
-  { email: 'head@convention-a.test', firstName: 'Anna', lastName: 'Nowak' },
-  { email: 'program@convention-a.test', firstName: 'Piotr', lastName: 'Lis' },
+  {
+    email: 'head@convention-a.test',
+    firstName: 'Anna',
+    lastName: 'Nowak',
+    publicName: 'Ania Nowak',
+  },
+  { email: 'program@convention-a.test', firstName: 'Piotr', lastName: 'Lis', publicName: 'Lisu' },
   { email: 'settings@convention-a.test', firstName: 'Ewa', lastName: 'Wilk' },
   {
     email: 'viewer@convention-a.test',
@@ -379,13 +383,17 @@ const ACCOUNTS: SeedAccount[] = [
   { email: 'gate@convention-a.test', firstName: 'Ola', lastName: 'Kruk' },
   { email: 'head@convention-b.test', firstName: 'Joanna', lastName: 'Nowicka' },
   { email: 'head@convention-c.test', firstName: 'Igor', lastName: 'Bielik' },
-  { email: 'speaker@example.com', firstName: 'Kasia', lastName: 'Mazur', nickname: 'Mazurek' },
+  {
+    email: 'speaker@example.com',
+    firstName: 'Kasia',
+    lastName: 'Mazur',
+    publicName: 'Kasia „Mazurek” Mazur',
+  },
   {
     email: 'attendee@example.com',
     firstName: 'Jan',
     lastName: 'Kowal',
-    nickname: 'Jasiek',
-    nameOrder: 'nickname-last',
+    publicName: 'Jasiek',
   },
   { email: 'mfa@example.com', firstName: 'Maria', lastName: 'Zielińska' },
   { email: 'multi@example.com', firstName: 'Olga', lastName: 'Duda' },
@@ -1092,8 +1100,7 @@ async function ensureAccount(account: SeedAccount) {
     .set({
       firstName: account.firstName,
       lastName: account.lastName,
-      nickname: account.nickname ?? null,
-      nameOrder: account.nameOrder ?? 'nickname-middle',
+      publicName: account.publicName ?? null,
       locale: DEMO_LOCALE,
       theme: account.theme ?? null,
     })

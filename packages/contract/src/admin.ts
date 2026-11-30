@@ -1,7 +1,6 @@
 import { isTimeZone, SUPPORTED_LOCALES } from '@opos/i18n'
 import { z } from 'zod'
 import { adminRoute, timestamp } from './common'
-import { nameOrderSchema } from './me'
 import {
   avatarSchema,
   PROFILE_REPORT_REASONS,
@@ -109,12 +108,14 @@ const tenantParams = z.object({ params: z.object({ tenantId: z.uuid() }) })
 // The admin's side of the public profile (docs/specs/0016-public-profile.md, T1-T14): the reports
 // of profiles, the takedown of a profile and its restoring, and the clearing of an account's name.
 
-/** The parts of an account's public name, as a list of the admin application shows an account. */
-const publicNameSchema = z.object({
+/**
+ * The names of an account, as the admin application shows it: the first and the last name, which
+ * only the conventions and the admins see, and the public name (docs/specs/0017-public-name.md).
+ */
+const accountNamesSchema = z.object({
   firstName: z.string().nullable(),
-  nickname: z.string().nullable(),
   lastName: z.string().nullable(),
-  nameOrder: nameOrderSchema,
+  publicName: z.string().nullable(),
 })
 
 /** A report of a profile as the admin reads it: only here does anyone read what a report says. */
@@ -134,7 +135,7 @@ export type AdminProfileReport = z.infer<typeof adminProfileReportSchema>
 
 /** A row of the list of reports: the report, and the public name of the account it is about. */
 export const listedProfileReportSchema = adminProfileReportSchema.extend({
-  account: publicNameSchema,
+  account: accountNamesSchema,
 })
 
 export type ListedProfileReport = z.infer<typeof listedProfileReportSchema>
@@ -145,7 +146,7 @@ export const profileReportStates = ['open', 'closed'] as const
  * A profile as the admin sees it: as it is now, with no history of what it held. An account with
  * no profile yet shows an empty one, so that its name can be read and cleared.
  */
-export const adminProfileSchema = profileHeldSchema.extend(publicNameSchema.shape).extend({
+export const adminProfileSchema = profileHeldSchema.extend(accountNamesSchema.shape).extend({
   accountId: z.uuid(),
   email: z.string(),
   /**
@@ -165,7 +166,7 @@ export const adminProfileSchema = profileHeldSchema.extend(publicNameSchema.shap
 export type AdminProfile = z.infer<typeof adminProfileSchema>
 
 /** A row of the list of profiles taken down. */
-export const takenDownProfileSchema = publicNameSchema.extend({
+export const takenDownProfileSchema = accountNamesSchema.extend({
   accountId: z.uuid(),
   email: z.string(),
   avatar: avatarSchema.nullable(),
@@ -376,8 +377,7 @@ export const adminContract = {
     .route({
       method: 'POST',
       path: '/admin/accounts/{accountId}/clear-name',
-      summary:
-        "Clear an account's first name, nickname and last name; the account is told why and may enter a name again",
+      summary: "Clear an account's public name; the account is told why and may enter one again",
     })
     .input(accountParams.extend({ body: clearAccountNameSchema }))
     .output(moderatedProfileSchema),

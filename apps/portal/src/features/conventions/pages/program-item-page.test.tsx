@@ -26,15 +26,7 @@ const panel = {
   description: 'Coastlines and rivers.',
   startsAt: '2027-06-02T08:00:00.000Z',
   endsAt: '2027-06-02T09:00:00.000Z',
-  speakers: [
-    {
-      firstName: 'Kasia',
-      nickname: null,
-      lastName: 'Mazur',
-      nameOrder: 'nickname-middle' as const,
-      profileId: null,
-    },
-  ],
+  speakers: [{ publicName: 'Kasia Mazur', profileId: null }],
   likeCount: 1,
 }
 
@@ -126,19 +118,20 @@ describe('ProgramItemPage', () => {
     expect(await screen.findByText('like in edition-1, ended')).toBeDefined()
   })
 
+  // docs/specs/0017-public-name.md, U2 and U3: each as typed, one with none as Anon.
   it('names every speaker with the plural label', async () => {
     api.item.mockResolvedValue({
       ...panel,
       speakers: [
         ...panel.speakers,
-        { ...panel.speakers[0]!, firstName: 'Jan', nickname: 'Kowal', lastName: null },
-        { ...panel.speakers[0]!, firstName: null, lastName: null },
+        { ...panel.speakers[0]!, publicName: 'Kowal' },
+        { ...panel.speakers[0]!, publicName: null },
       ],
     })
     view()
 
     const names = await screen.findByText(/^Speakers:/)
-    expect(names.textContent).toBe('Speakers: Kasia Mazur, Jan “Kowal”, Anon')
+    expect(names.textContent).toBe('Speakers: Kasia Mazur, Kowal, Anon')
     // None of the three has a published profile.
     expect(screen.queryByRole('link', { name: 'Kasia Mazur' })).toBeNull()
   })
@@ -149,7 +142,7 @@ describe('ProgramItemPage', () => {
       ...panel,
       speakers: [
         { ...panel.speakers[0]!, profileId: 'p-1' },
-        { ...panel.speakers[0]!, firstName: 'Jan', lastName: 'Kowal' },
+        { ...panel.speakers[0]!, publicName: 'Jan Kowal' },
       ],
     })
     view()

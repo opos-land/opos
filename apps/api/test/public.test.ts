@@ -226,15 +226,7 @@ describe('the programme', () => {
         description: null,
         startsAt: '2027-06-01T09:00:00.000Z',
         endsAt: '2027-06-01T10:00:00.000Z',
-        speakers: [
-          {
-            firstName: 'Kasia',
-            nickname: null,
-            lastName: 'Mazur',
-            nameOrder: 'nickname-middle',
-            profileId: null,
-          },
-        ],
+        speakers: [{ publicName: null, profileId: null }],
         likeCount: 2,
       },
       {
@@ -262,15 +254,16 @@ describe('the programme', () => {
 
     for (const path of [itemsPath(t.slug, slug), `${itemsPath(t.slug, slug)}/${item}`]) {
       const body = JSON.stringify((await get(path).expect(200)).body)
-      for (const secret of [speaker.email, speaker.id, fan.email, fan.id]) {
+      // docs/specs/0017-public-name.md, F1: the first and the last name are never public.
+      for (const secret of [speaker.email, speaker.id, fan.email, fan.id, 'Kasia', 'Mazur']) {
         expect(body).not.toContain(secret)
       }
     }
   })
 
-  // docs/specs/0016-public-profile.md, N5: a speaker is shown by its public name, and one with no
-  // part of a name is listed all the same, for a page to name "Anon".
-  it('lists a speaker with no part of a name, whom a page names Anon', async () => {
+  // docs/specs/0017-public-name.md, U2 and U3: a speaker is shown by its public name, and one with
+  // none is listed all the same, for a page to name "Anon".
+  it('lists a speaker with no public name, whom a page names Anon', async () => {
     const t = await fresh()
     const { id: editionId, slug } = await published(t.id)
     const item = await addProgramItem(t.id, editionId)
@@ -279,34 +272,22 @@ describe('the programme', () => {
     const res = await get(`${itemsPath(t.slug, slug)}/${item}`).expect(200)
 
     expect(res.body).toMatchObject({
-      speakers: [
-        {
-          firstName: null,
-          nickname: null,
-          lastName: null,
-          nameOrder: 'nickname-middle',
-          profileId: null,
-        },
-      ],
+      speakers: [{ publicName: null, profileId: null }],
     })
   })
 
-  it('gives the nickname of a speaker and where the speaker put it', async () => {
+  it('gives the public name of a speaker as the speaker typed it', async () => {
     const t = await fresh()
     const { id: editionId, slug } = await published(t.id)
     const item = await addProgramItem(t.id, editionId)
     const speaker = await createAccount({ first_name: 'Kasia', last_name: 'Mazur' })
-    await asPostgres(
-      sql`update accounts set nickname = 'Mazurek', name_order = 'nickname-last' where id = ${speaker.id}`,
-    )
+    await asPostgres(sql`update accounts set public_name = 'Mazurek' where id = ${speaker.id}`)
     await addSpeaker(t.id, item, speaker.id)
 
     const res = await get(`${itemsPath(t.slug, slug)}/${item}`).expect(200)
 
     expect(res.body).toMatchObject({
-      speakers: [
-        { firstName: 'Kasia', nickname: 'Mazurek', lastName: 'Mazur', nameOrder: 'nickname-last' },
-      ],
+      speakers: [{ publicName: 'Mazurek', profileId: null }],
     })
   })
 

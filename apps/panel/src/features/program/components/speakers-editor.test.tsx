@@ -15,7 +15,13 @@ vi.mock('../api/program', () => ({
   programKey: () => ['program'],
 }))
 
-const account = (email: string) => ({ id: email, email, firstName: null, lastName: null })
+const account = (email: string) => ({
+  id: email,
+  email,
+  firstName: null,
+  lastName: null,
+  publicName: null,
+})
 
 const item = (speakers: ProgramItem['speakers'] = []): ProgramItem => ({
   id: 'item-1',
@@ -108,6 +114,21 @@ describe('SpeakersEditor', () => {
     expect(screen.getByText('a@x.test')).toBeDefined()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByLabelText('Speaker email')).toBeNull()
+  })
+
+  it('shows how each speaker stands in the programme, Anon for one with no public name', () => {
+    view({
+      item: item([
+        { ...account('a@x.test'), firstName: 'Kasia', lastName: 'Mazur', publicName: 'Kasia M.' },
+        account('b@x.test'),
+      ]),
+      canWrite: false,
+    })
+
+    const [named, anonymous] = screen.getAllByRole('listitem')
+    expect(named?.textContent).toContain('Kasia Mazur')
+    expect(named?.textContent).toContain('Public name: Kasia M.')
+    expect(anonymous?.textContent).toContain('Public name: Anon')
   })
 
   it('says when there are no speakers', () => {

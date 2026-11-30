@@ -30,12 +30,7 @@ const report = (override: Partial<ListedProfileReport> = {}): ListedProfileRepor
   email: 'someone@example.test',
   createdAt: '2026-11-20T10:00:00.000Z',
   closedAt: null,
-  account: {
-    firstName: 'Anna',
-    nickname: 'Lisek',
-    lastName: 'Nowak',
-    nameOrder: 'nickname-middle',
-  },
+  account: { firstName: 'Anna', lastName: 'Nowak', publicName: 'Lisek' },
   ...override,
 })
 
@@ -65,9 +60,9 @@ afterEach(cleanup)
 
 const rows = () => screen.getAllByRole('row').slice(1)
 
-// docs/specs/0016-public-profile.md, T1.
+// docs/specs/0016-public-profile.md, T1, and docs/specs/0017-public-name.md, F2.
 describe('ProfileReportsPage', () => {
-  it('lists the open reports with their reason, whose profile each is of and what it says', async () => {
+  it('lists the open reports with their reason, whose profile each is of by public name and first and last name, and what it says', async () => {
     load.mockResolvedValue([
       report(),
       report({
@@ -75,7 +70,7 @@ describe('ProfileReportsPage', () => {
         reason: 'spam',
         note: null,
         email: null,
-        account: { firstName: null, nickname: null, lastName: null, nameOrder: 'nickname-middle' },
+        account: { firstName: null, lastName: null, publicName: null },
       }),
     ])
     renderPage()
@@ -88,7 +83,8 @@ describe('ProfileReportsPage', () => {
     expect(load).toHaveBeenCalledWith('open', undefined)
     // The list is an index card, its tab saying which reports it holds.
     expect(screen.getByRole('region', { name: 'Open reports' }).contains(first!)).toBe(true)
-    expect(within(first!).getByRole('link', { name: 'Anna “Lisek” Nowak' })).toBeTruthy()
+    expect(within(first!).getByRole('link', { name: 'Lisek' })).toBeTruthy()
+    expect(within(first!).getByText('Anna Nowak')).toBeTruthy()
     expect(within(first!).getByText('Someone else’s picture or identity')).toBeTruthy()
     expect(within(first!).getByText('Not her picture.')).toBeTruthy()
     expect(within(first!).getByText('someone@example.test')).toBeTruthy()
@@ -100,7 +96,7 @@ describe('ProfileReportsPage', () => {
     load.mockResolvedValue([report()])
     renderPage()
 
-    const link = await screen.findByRole('link', { name: 'Anna “Lisek” Nowak' })
+    const link = await screen.findByRole('link', { name: 'Lisek' })
     expect(link.getAttribute('href')).toBe('/profile-reports/r-1')
   })
 
@@ -111,7 +107,7 @@ describe('ProfileReportsPage', () => {
     load.mockResolvedValue([report({ closedAt: '2026-11-21T10:00:00.000Z' })])
     await user.selectOptions(screen.getByLabelText('Show'), 'closed')
 
-    const link = await screen.findByRole('link', { name: 'Anna “Lisek” Nowak' })
+    const link = await screen.findByRole('link', { name: 'Lisek' })
     expect(screen.getByRole('region', { name: 'Closed reports' }).contains(link)).toBe(true)
     expect(screen.queryByRole('region', { name: 'Open reports' })).toBeNull()
     expect(load).toHaveBeenLastCalledWith('closed', undefined)

@@ -113,13 +113,10 @@ export const globalReads = [
   'account_files.account_id',
   'account_files.kind',
   'account_files.created_at',
-  // A published profile, read by anyone: the parts of the public name, what the profile holds and
-  // the pointer at the avatar. Never an email address, and nothing a takedown says.
+  // A published profile, read by anyone: the public name, what the profile holds and the pointer
+  // at the avatar. Never the first or the last name, an email address or what a takedown says.
   'accounts.id',
-  'accounts.first_name',
-  'accounts.last_name',
-  'accounts.nickname',
-  'accounts.name_order',
+  'accounts.public_name',
   'account_profiles.account_id',
   'account_profiles.public_id',
   'account_profiles.published_at',
@@ -154,8 +151,7 @@ export const adminReads = [
   'accounts.email',
   'accounts.first_name',
   'accounts.last_name',
-  'accounts.nickname',
-  'accounts.name_order',
+  'accounts.public_name',
   'accounts.email_confirmed_at',
   'accounts.locale',
   'accounts.mfa_enabled_at',
@@ -217,10 +213,8 @@ export const adminInserts = [
 export const adminUpdates = [
   'tenants.slug',
   'tenants.suspended_at',
-  // Clearing an account's name.
-  'accounts.first_name',
-  'accounts.last_name',
-  'accounts.nickname',
+  // Clearing an account's public name; never its first or last name.
+  'accounts.public_name',
   // Taking a profile down and restoring it; never what a profile says.
   'account_profiles.published_at',
   'account_profiles.taken_down_at',
@@ -307,8 +301,7 @@ const appUpdates = [
   'account_recovery_codes.used_at',
   'accounts.first_name',
   'accounts.last_name',
-  'accounts.nickname',
-  'accounts.name_order',
+  'accounts.public_name',
   'accounts.locale',
   'accounts.theme',
   'account_profiles.description',

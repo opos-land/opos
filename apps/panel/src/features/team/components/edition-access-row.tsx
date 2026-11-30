@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Edition, type EditionMember, type Member } from '@opos/contract'
+import { publicName } from '@opos/i18n/names'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Button, TableCell, TableHead, TableRow } from '../../../shared/ui'
@@ -30,7 +31,7 @@ export function EditionAccessRow({
   row: EditionMember | undefined
   isSelf: boolean
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { access, api } = useCurrentTenant()
   const queryClient = useQueryClient()
   const values: AccessValues = {
@@ -80,6 +81,7 @@ export function EditionAccessRow({
           </strong>
         )}
       </TableHead>
+      <TableCell>{publicName(i18n, member.account)}</TableCell>
       <TableCell>
         <LevelSelect
           aria-label={t`Programme of ${name}`}

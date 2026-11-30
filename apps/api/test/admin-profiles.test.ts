@@ -110,7 +110,7 @@ const actionsAbout = async (accountId: string) =>
 describe('the reports of profiles', () => {
   it('lists the open ones, the newest first, with what each says and whose profile it is of', async () => {
     const { account, agent, profileId } = await published()
-    await agent.patch('/me').send({ nickname: 'Lisek' }).expect(200)
+    await agent.patch('/me').send({ publicName: 'Lisek' }).expect(200)
     const email = reporter()
     await report(profileId, { reason: 'identity', note: 'Not her picture.', email })
     await report(profileId, { reason: 'spam' })
@@ -127,12 +127,7 @@ describe('the reports of profiles', () => {
         note: 'Not her picture.',
         email,
         closedAt: null,
-        account: {
-          firstName: 'Anna',
-          nickname: 'Lisek',
-          lastName: 'Nowak',
-          nameOrder: 'nickname-middle',
-        },
+        account: { firstName: 'Anna', lastName: 'Nowak', publicName: 'Lisek' },
       },
     ])
     expect(Date.parse(mine[0]!.createdAt)).toBeGreaterThanOrEqual(Date.parse(mine[1]!.createdAt))
@@ -245,9 +240,8 @@ describe('GET /admin/profiles/{accountId}', () => {
       accountId: account.id,
       email: account.email,
       firstName: 'Anna',
-      nickname: null,
       lastName: 'Nowak',
-      nameOrder: 'nickname-middle',
+      publicName: null,
       exists: true,
       profileId,
       published: true,
@@ -530,47 +524,46 @@ describe('restoring a profile', () => {
 })
 
 describe('clearing the name of an account', () => {
-  // T10.
-  it('takes the three parts away, blocks nothing and tells the account under which rule', async () => {
+  // docs/specs/0017-public-name.md, C1 and C2: the public name goes, the first and the last name,
+  // never public, stay.
+  it('takes the public name away, blocks nothing and tells the account under which rule', async () => {
     const { account, agent } = await someone()
-    await agent.patch('/me').send({ nickname: 'Lisek', nameOrder: 'nickname-last' }).expect(200)
+    await agent.patch('/me').send({ publicName: 'Lisek' }).expect(200)
 
     const res = await clearName(account.id, { reason: 'offensive' }).expect(200)
 
     expect(res.body).toMatchObject({
       emailSent: true,
-      profile: { accountId: account.id, firstName: null, nickname: null, lastName: null },
+      profile: { accountId: account.id, firstName: 'Anna', lastName: 'Nowak', publicName: null },
     })
     expect((await agent.get('/me')).body).toMatchObject({
-      firstName: null,
-      nickname: null,
-      lastName: null,
-      // The order is the account's choice, not a part of the name.
-      nameOrder: 'nickname-last',
+      firstName: 'Anna',
+      lastName: 'Nowak',
+      publicName: null,
     })
     expect(await actionsAbout(account.id)).toEqual([{ action: 'account.clear-name', by: admin.id }])
     const [told] = await waitForMail(account.email)
-    expect(told!.Subject).toBe('The name of your account was cleared')
+    expect(told!.Subject).toBe('The public name of your account was cleared')
     expect(told!.Text).toContain('do not allow an offensive, hateful or unlawful name')
     expect(told!.Text).toContain(CONTACT_EMAIL)
+    expect(told!.Text).toContain('cleared the public name of your account')
 
     // The account gives itself a name again.
-    await agent.patch('/me').send({ firstName: 'Ania' }).expect(200)
+    await agent.patch('/me').send({ publicName: 'Ania' }).expect(200)
   })
 
-  it('clears the name of a profile that is published, which then shows no part of a name', async () => {
-    const { account, profileId } = await published()
+  it('clears the name of a profile that is published, which then shows no public name', async () => {
+    const { account, agent, profileId } = await published()
+    await agent.patch('/me').send({ publicName: 'Lisek' }).expect(200)
 
     await clearName(account.id).expect(200)
 
     expect((await api().get(`/public/profiles/${profileId}`).expect(200)).body).toMatchObject({
-      firstName: null,
-      nickname: null,
-      lastName: null,
+      publicName: null,
     })
   })
 
-  it('changes nothing for an account with no part of a name', async () => {
+  it('changes nothing for an account with no public name', async () => {
     const { account } = await someone({})
     const entries = await countLoggedActions()
 

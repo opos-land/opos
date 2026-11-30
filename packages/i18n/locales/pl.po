@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
-#. A nickname in quotation marks, beside a first or a last name: Anna “Lisek” Nowak
-#: src/names.ts
-msgid "“{nickname}”"
-msgstr "„{nickname}”"
-
 #: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"
 msgstr "{editionName} już wkrótce: twój kod QR"
@@ -119,8 +114,8 @@ msgid "An administrator must have two-factor authentication on. Turn it on in th
 msgstr "Administrator musi mieć włączone uwierzytelnianie dwuskładnikowe. Włącz je w portalu, a potem poproś o ponowne nadanie roli."
 
 #: src/emails.ts
-msgid "An administrator of OPOS cleared the name of your account: your first name, nickname and last name. Until you enter a name again, others see you as “Anon”."
-msgstr "Administrator OPOS wyczyścił nazwę twojego konta: imię, ksywkę i nazwisko. Dopóki nie wpiszesz nazwy ponownie, inni widzą cię jako „Anon”."
+msgid "An administrator of OPOS cleared the public name of your account. Until you enter one again, others see you as “Anon”."
+msgstr "Administrator OPOS wyczyścił nazwę publiczną twojego konta. Dopóki nie wpiszesz jej ponownie, inni widzą cię jako „Anon”."
 
 #: src/emails.ts
 msgid "An administrator of OPOS restored your profile. It is not public yet: publish it on the profile page of your account when you are ready."
@@ -174,7 +169,7 @@ msgstr "Organizator konwentu {conventionName} zamienił wariant gadżetu w twoim
 msgid "An organizer of {conventionName} will get in touch with you. You do not need to pay again."
 msgstr "Organizator konwentu {conventionName} skontaktuje się z tobą. Nie musisz płacić ponownie."
 
-#. The public name of an account that gave no first name, nickname or last name
+#. The public name of an account that gave none
 #: src/names.ts
 msgid "Anon"
 msgstr "Anon"
@@ -778,7 +773,7 @@ msgctxt "export column"
 msgid "Provider"
 msgstr "Dostawca"
 
-#. Glossary term: public name (first name, nickname and last name in the chosen order)
+#. Glossary term: public name (the name an account gives itself for everyone to see)
 #: src/glossary.ts
 msgctxt "glossary"
 msgid "public name"
@@ -999,10 +994,6 @@ msgstr "Pieniądze są u konwentu. Zwróć je kupującemu u dostawcy płatności
 msgid "The money is with the convention. The order waits for an organizer to settle it."
 msgstr "Pieniądze trafiły do konwentu. Zamówienie czeka na decyzję organizatora."
 
-#: src/emails.ts
-msgid "The name of your account was cleared"
-msgstr "Nazwa twojego konta została wyczyszczona"
-
 #: src/errors.ts
 msgid "The new password must differ from the current one."
 msgstr "Nowe hasło musi różnić się od obecnego."
@@ -1054,6 +1045,10 @@ msgstr "Zgłoszony profil zostaje"
 #: src/emails.ts
 msgid "The profile you reported was taken down"
 msgstr "Zgłoszony profil został zdjęty"
+
+#: src/emails.ts
+msgid "The public name of your account was cleared"
+msgstr "Nazwa publiczna twojego konta została wyczyszczona"
 
 #: src/order-emails.ts
 msgid "The QR code of the order {number}"
@@ -1470,8 +1465,8 @@ msgstr "Możesz zmienić profil, a potem poprosić o sprawdzenie na stronie prof
 
 #. placeholder {0}: cleared.contact
 #: src/emails.ts
-msgid "You can enter your name again in your account settings. If you do not agree with the decision, write to {0}."
-msgstr "Nazwę możesz wpisać ponownie w ustawieniach konta. Jeśli nie zgadzasz się z decyzją, napisz na adres {0}."
+msgid "You can enter a public name again in your account settings. If you do not agree with the decision, write to {0}."
+msgstr "Nazwę publiczną możesz wpisać ponownie w ustawieniach konta. Jeśli nie zgadzasz się z decyzją, napisz na adres {0}."
 
 #: src/errors.ts
 msgid "You cannot change your own role or permissions, or remove yourself from the team."

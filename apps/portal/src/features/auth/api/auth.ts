@@ -34,11 +34,12 @@ export function signInWithGoogle(returnTo: string) {
 
 /**
  * Registration takes no password: the person chooses it once the link proves the address.
- * The names and the active language reach the account through the API.
+ * The public name, when one was typed, and the active language reach the account through the API.
  */
-export const signUp = ({ email, firstName, lastName }: Registration, returnTo: string) =>
+export const signUp = ({ email, publicName }: Registration, returnTo: string) =>
   attempt(async () => {
-    await accountClient.auth.signUp({ body: { email, firstName, lastName } })
+    const typed = publicName.trim()
+    await accountClient.auth.signUp({ body: typed ? { email, publicName: typed } : { email } })
     rememberAuthReturn(returnTo)
   })
 

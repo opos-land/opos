@@ -34,8 +34,10 @@ export function PrivacyPage() {
         <Points>
           <li>
             <Trans>
-              Your account: your first name, your nickname and your last name, your email address
-              and the interface language you choose.
+              Your account: your first and last name, your public name, your email address and the
+              interface language you choose. Only the organizers of the conventions you buy from or
+              work with, and the administrators of OPOS, see your first and last name; your public
+              name is read by anyone.
             </Trans>
           </li>
           <li>
@@ -108,10 +110,10 @@ export function PrivacyPage() {
           </li>
           <li>
             <Trans>
-              A published profile is read by anyone, with no sign-in: your name, your avatar and
-              what the profile holds. Your avatar is public from the moment you upload it, whether
-              or not your profile is published. Your name is shown on your profile and, when you are
-              a speaker, in the programme.
+              A published profile is read by anyone, with no sign-in: your public name, your avatar
+              and what the profile holds. Your avatar is public from the moment you upload it,
+              whether or not your profile is published. Your public name is shown on your profile
+              and, when you are a speaker, in the programme; your first and last name never are.
             </Trans>
           </li>
           <li>
@@ -122,7 +124,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <Trans>
-              If you sign in with Google, Google confirms your email address and gives us your name.
+              If you sign in with Google, Google confirms your email address and gives us your first
+              and last name, which never become your public name.
             </Trans>
           </li>
           <li>
@@ -226,8 +229,8 @@ export function PrivacyPage() {
             Under the GDPR you have the right to access your data, to correct it, to have it
             deleted, to restrict or object to its processing, and to lodge a complaint with the
             supervisory authority; in Poland that is the President of the Personal Data Protection
-            Office (UODO). You correct your name and delete your account yourself, in the account
-            settings.
+            Office (UODO). You correct your public name and your first and last name, and delete
+            your account yourself, in the account settings.
           </Trans>
         </p>
       </Part>

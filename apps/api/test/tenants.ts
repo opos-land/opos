@@ -1109,9 +1109,10 @@ export const accountByEmail = async (email: string) =>
       id: string
       firstName: string | null
       lastName: string | null
+      publicName: string | null
       locale: string | null
     }>(
-      sql`select id, first_name as "firstName", last_name as "lastName", locale from accounts where email = ${email}`,
+      sql`select id, first_name as "firstName", last_name as "lastName", public_name as "publicName", locale from accounts where email = ${email}`,
     )
   )[0]
 

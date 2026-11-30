@@ -196,7 +196,7 @@ describe('sign-up', () => {
   it('answers 202 for a new and for a registered address alike, and takes no password', async () => {
     const address = newAddress()
 
-    const first = await post('/auth/sign-up', { email: address, firstName: 'Anna' })
+    const first = await post('/auth/sign-up', { email: address, publicName: 'Anna' })
     const confirmed = await confirmedAccount()
     const registered = await post('/auth/sign-up', { email: confirmed.email })
 
@@ -207,19 +207,46 @@ describe('sign-up', () => {
     }
     const account = await accountByEmail(address)
     deleteLater(account!.id)
-    expect(account).toMatchObject({ firstName: 'Anna' })
+    expect(account).toMatchObject({ publicName: 'Anna' })
   })
 
-  it('stores the names and the locale detected from Accept-Language', async () => {
+  // docs/specs/0017-public-name.md, G1: the public name alone, never a first or a last name.
+  it('stores the public name and the locale detected from Accept-Language', async () => {
     const address = newAddress()
 
-    await post('/auth/sign-up', { email: address, firstName: 'Anna', lastName: 'Nowak' })
+    await post('/auth/sign-up', { email: address, publicName: ' Lisek ' })
       .set('Accept-Language', 'pl-PL,pl;q=0.9,en;q=0.5')
       .expect(202)
 
     const account = await accountByEmail(address)
     deleteLater(account!.id)
-    expect(account).toMatchObject({ firstName: 'Anna', lastName: 'Nowak', locale: 'pl' })
+    expect(account).toMatchObject({
+      publicName: 'Lisek',
+      firstName: null,
+      lastName: null,
+      locale: 'pl',
+    })
+  })
+
+  it('registers with no public name', async () => {
+    const address = newAddress()
+
+    await post('/auth/sign-up', { email: address }).expect(202)
+
+    const account = await accountByEmail(address)
+    deleteLater(account!.id)
+    expect(account).toMatchObject({ publicName: null, firstName: null, lastName: null })
+  })
+
+  it.each([
+    [{ firstName: 'Anna' }, 'firstName'],
+    [{ lastName: 'Nowak' }, 'lastName'],
+    [{ publicName: 'x'.repeat(51) }, 'publicName'],
+  ])('rejects %o with 400', async (body, field) => {
+    const res = await post('/auth/sign-up', { email: newAddress(), ...body })
+
+    expect(res.status).toBe(400)
+    expect(res.body).toMatchObject({ code: 'request.invalid', params: { field } })
   })
 
   it('rejects any password field with 400', async () => {
@@ -424,7 +451,7 @@ describe('the mail routes and the mail rate limit', () => {
     const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
 
     // Postgres takes no NUL in the metadata, so Supabase Auth fails its insert with a 500.
-    await post('/auth/sign-up', { email: newAddress(), firstName: 'Ola\u0000' }).expect(202)
+    await post('/auth/sign-up', { email: newAddress(), publicName: 'Ola\u0000' }).expect(202)
 
     expect(JSON.stringify(logged.mock.calls)).toContain('HTTP 500 unexpected_failure')
   })
@@ -511,7 +538,7 @@ describe('the mail routes and the mail rate limit', () => {
 describe('verify', () => {
   it('sets the pair of the calling application and answers the account', async () => {
     const address = newAddress()
-    await post('/auth/sign-up', { email: address, firstName: 'Ola' }).expect(202)
+    await post('/auth/sign-up', { email: address, publicName: 'Ola' }).expect(202)
     const { tokenHash, type } = await linkFor(address)
 
     const res = await post('/auth/verify', { tokenHash, type })
@@ -519,7 +546,7 @@ describe('verify', () => {
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({
       email: address,
-      firstName: 'Ola',
+      publicName: 'Ola',
       signInMethods: ['password'],
     })
     deleteLater((res.body as { id: string }).id)

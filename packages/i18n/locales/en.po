@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. A nickname in quotation marks, beside a first or a last name: Anna “Lisek” Nowak
-#: src/names.ts
-msgid "“{nickname}”"
-msgstr "“{nickname}”"
-
 #: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"
 msgstr "{editionName} starts soon: your QR code"
@@ -119,8 +114,8 @@ msgid "An administrator must have two-factor authentication on. Turn it on in th
 msgstr "An administrator must have two-factor authentication on. Turn it on in the portal, then ask for the role to be granted again."
 
 #: src/emails.ts
-msgid "An administrator of OPOS cleared the name of your account: your first name, nickname and last name. Until you enter a name again, others see you as “Anon”."
-msgstr "An administrator of OPOS cleared the name of your account: your first name, nickname and last name. Until you enter a name again, others see you as “Anon”."
+msgid "An administrator of OPOS cleared the public name of your account. Until you enter one again, others see you as “Anon”."
+msgstr "An administrator of OPOS cleared the public name of your account. Until you enter one again, others see you as “Anon”."
 
 #: src/emails.ts
 msgid "An administrator of OPOS restored your profile. It is not public yet: publish it on the profile page of your account when you are ready."
@@ -174,7 +169,7 @@ msgstr "An organizer of {conventionName} swapped a variant of the merchandise in
 msgid "An organizer of {conventionName} will get in touch with you. You do not need to pay again."
 msgstr "An organizer of {conventionName} will get in touch with you. You do not need to pay again."
 
-#. The public name of an account that gave no first name, nickname or last name
+#. The public name of an account that gave none
 #: src/names.ts
 msgid "Anon"
 msgstr "Anon"
@@ -778,7 +773,7 @@ msgctxt "export column"
 msgid "Provider"
 msgstr "Provider"
 
-#. Glossary term: public name (first name, nickname and last name in the chosen order)
+#. Glossary term: public name (the name an account gives itself for everyone to see)
 #: src/glossary.ts
 msgctxt "glossary"
 msgid "public name"
@@ -999,10 +994,6 @@ msgstr "The money is with the convention. Return it to the buyer at the payment 
 msgid "The money is with the convention. The order waits for an organizer to settle it."
 msgstr "The money is with the convention. The order waits for an organizer to settle it."
 
-#: src/emails.ts
-msgid "The name of your account was cleared"
-msgstr "The name of your account was cleared"
-
 #: src/errors.ts
 msgid "The new password must differ from the current one."
 msgstr "The new password must differ from the current one."
@@ -1054,6 +1045,10 @@ msgstr "The profile you reported stays"
 #: src/emails.ts
 msgid "The profile you reported was taken down"
 msgstr "The profile you reported was taken down"
+
+#: src/emails.ts
+msgid "The public name of your account was cleared"
+msgstr "The public name of your account was cleared"
 
 #: src/order-emails.ts
 msgid "The QR code of the order {number}"
@@ -1470,8 +1465,8 @@ msgstr "You can change your profile and then ask for a review on the profile pag
 
 #. placeholder {0}: cleared.contact
 #: src/emails.ts
-msgid "You can enter your name again in your account settings. If you do not agree with the decision, write to {0}."
-msgstr "You can enter your name again in your account settings. If you do not agree with the decision, write to {0}."
+msgid "You can enter a public name again in your account settings. If you do not agree with the decision, write to {0}."
+msgstr "You can enter a public name again in your account settings. If you do not agree with the decision, write to {0}."
 
 #: src/errors.ts
 msgid "You cannot change your own role or permissions, or remove yourself from the team."

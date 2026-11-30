@@ -41,6 +41,7 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
   await expect(menu.getByRole('link')).toHaveText([
     'Dashboard',
     'Programme',
+    'Partners',
     'Access',
     'Edition settings',
   ])
@@ -50,6 +51,7 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
   await expect(menu.getByRole('link')).toHaveText([
     'Dashboard',
     'Programme',
+    'Partners',
     'Orders',
     'Emails',
     'Sales',

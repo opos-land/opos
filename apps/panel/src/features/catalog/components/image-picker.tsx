@@ -1,5 +1,9 @@
 import { useLingui } from '@lingui/react/macro'
-import { MERCHANDISE_IMAGE_TYPES, type UploadedFile } from '@opos/contract'
+import {
+  MAX_MERCHANDISE_IMAGE_SIZE,
+  MERCHANDISE_IMAGE_TYPES,
+  type UploadedFile,
+} from '@opos/contract'
 import { type ReactNode, useState } from 'react'
 import { toUpload } from '../../../shared/lib/file-upload'
 import { notifyFailure } from '../../../shared/lib/notify'
@@ -7,21 +11,26 @@ import { Button, FormField, Input } from '../../../shared/ui'
 import { imageProblem } from '../model/merchandise'
 
 /**
- * Chooses an image for an item, a picture or a size chart, and hands it over as a route carries
- * it. A file of another type or over the limit is told beside the field and never sent.
+ * Chooses an image for an item, a picture or a size chart, or a partner's logo under its own
+ * `limit`, and hands it over as a route carries it. A file of another type or over the limit is
+ * told beside the field and never sent.
  */
 export function ImagePicker({
   label,
   submitLabel,
   pending,
+  limit = MAX_MERCHANDISE_IMAGE_SIZE,
   onSubmit,
 }: {
   label: string
   submitLabel: ReactNode
   pending: boolean
+  /** The largest file, in bytes. */
+  limit?: number
   onSubmit: (file: UploadedFile) => Promise<unknown>
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
+  const megabytes = i18n.number(limit / (1024 * 1024), { maximumFractionDigits: 1 })
   const [file, setFile] = useState<File | null>(null)
   const [problem, setProblem] = useState<'type' | 'size' | null>(null)
   // A new key empties the field once its file is sent.
@@ -30,7 +39,7 @@ export function ImagePicker({
   const [sending, setSending] = useState(false)
 
   const choose = (chosen: File | undefined) => {
-    const found = chosen ? imageProblem(chosen) : null
+    const found = chosen ? imageProblem(chosen, limit) : null
     setProblem(found)
     setFile(chosen && !found ? chosen : null)
   }
@@ -61,11 +70,11 @@ export function ImagePicker({
     <div className="flex max-w-lg flex-col gap-3">
       <FormField
         label={label}
-        hint={t`A JPEG, PNG or WebP image of up to 5 MB.`}
+        hint={t`A JPEG, PNG or WebP image of up to ${megabytes} MB.`}
         error={
           problem === 'type'
             ? t`Choose a JPEG, PNG or WebP image.`
-            : problem === 'size' && t`The image is over 5 MB. Choose a smaller one.`
+            : problem === 'size' && t`The image is over ${megabytes} MB. Choose a smaller one.`
         }
       >
         {(control) => (

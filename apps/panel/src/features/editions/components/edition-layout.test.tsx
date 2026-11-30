@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   editions: [] as Edition[],
   settings: 'none',
   program: 'none',
+  partners: 'none',
   tickets: 'none',
 }))
 
@@ -37,7 +38,7 @@ vi.mock('../../tenants', async (importOriginal) => ({
       edition: () => ({
         program: state.program,
         websiteContent: 'none',
-        partners: 'none',
+        partners: state.partners,
         tickets: state.tickets,
       }),
       seesEdition: () => true,
@@ -111,6 +112,7 @@ beforeEach(() => {
   state.editions = [edition('2027', 'Edition 2027'), edition('2026', 'Edition 2026')]
   state.settings = 'none'
   state.program = 'none'
+  state.partners = 'none'
   state.tickets = 'none'
 })
 
@@ -165,6 +167,7 @@ describe('EditionLayout', () => {
   it('keeps the folder of the shop between the programme and what belongs to the edition itself', () => {
     state.settings = 'write'
     state.program = 'write'
+    state.partners = 'write'
     state.tickets = 'write'
     view('/convention-a/editions/2026')
 
@@ -173,7 +176,19 @@ describe('EditionLayout', () => {
       within(menu)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Dashboard', 'Programme', 'Shop', 'Access', 'Edition settings'])
+    ).toEqual(['Dashboard', 'Programme', 'Partners', 'Shop', 'Access', 'Edition settings'])
+  })
+
+  // docs/specs/0018-edition-partners.md, N1: the partners stand on their own, as the programme.
+  it('shows an org with the partners alone only the dashboard and the partners', () => {
+    state.partners = 'read'
+    view('/convention-a/editions/2026')
+
+    expect(links('Edition 2026')).toEqual([
+      ['Dashboard', '/convention-a/editions/2026'],
+      ['Partners', '/convention-a/editions/2026/partners'],
+    ])
+    expect(folders('Edition 2026')).toEqual([])
   })
 
   it('opens the folder of the shop on a page of the shop, and marks the page in it', () => {

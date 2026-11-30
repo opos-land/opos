@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import {
   CalendarClockIcon,
+  HandshakeIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   Settings2Icon,
@@ -42,6 +43,11 @@ export function EditionLayout() {
             {atLeast(level.program, 'read') && (
               <SidebarLink to={`${base}/program`} icon={<CalendarClockIcon />}>
                 <Trans>Programme</Trans>
+              </SidebarLink>
+            )}
+            {atLeast(level.partners, 'read') && (
+              <SidebarLink to={`${base}/partners`} icon={<HandshakeIcon />}>
+                <Trans>Partners</Trans>
               </SidebarLink>
             )}
             {atLeast(level.tickets, 'read') && (

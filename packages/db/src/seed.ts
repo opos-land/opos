@@ -39,6 +39,8 @@ import {
   orderQrCodeOrders,
   orderQrCodes,
   orders,
+  partners,
+  partnerSections,
   paymentAttempts,
   paymentProviderAccounts,
   profileReports,
@@ -297,6 +299,21 @@ interface SeedEditionShop {
   scanners?: { name: string; revoked?: boolean }[]
 }
 
+/** A partner of a demo edition, by its name; medium unless sized, shown unless hidden. */
+interface SeedPartner {
+  name: string
+  size?: (typeof partners.size.enumValues)[number]
+  url?: string
+  description?: string
+  hidden?: boolean
+}
+
+/** A section of a demo edition's partners, with its partners in their order. */
+interface SeedPartnerSection {
+  name: string
+  partners: SeedPartner[]
+}
+
 interface SeedEdition {
   slug: string
   name: string
@@ -314,6 +331,8 @@ interface SeedEdition {
   program: SeedItem[]
   /** Left out, the edition has set nothing of its shop. */
   shop?: SeedEditionShop
+  /** Its partners' sections in their order (docs/specs/0018-edition-partners.md). */
+  partners?: SeedPartnerSection[]
 }
 
 /** What a demo convention has set of its shop: its seller's details and its provider account. */
@@ -865,6 +884,37 @@ const TENANTS: SeedTenant[] = [
           orders: DEMO_ORDERS,
           scanners: [{ name: 'Główne wejście' }, { name: 'Stoisko z gadżetami', revoked: true }],
         },
+        // No logo: the seed puts nothing in the bucket, so the partners stand by their names.
+        partners: [
+          {
+            name: 'Sponsorzy',
+            partners: [
+              {
+                name: 'Wydawnictwo Smocza Łuska',
+                size: 'large',
+                url: 'https://smocza-luska.example',
+                description: 'Wydawca gier fabularnych i planszowych, z nami od pierwszej edycji.',
+              },
+              {
+                name: 'Kawiarnia Pod Kostką',
+                description: 'Gry planszowe i kawa w centrum Poznania.',
+              },
+              { name: 'Pracownia Figurek Hebel', size: 'small' },
+              { name: 'Sklep Kość i Karta', size: 'small', hidden: true },
+            ],
+          },
+          {
+            name: 'Partnerzy medialni',
+            partners: [
+              {
+                name: 'Magazyn Kraina Fantastyki',
+                url: 'https://kraina-fantastyki.example',
+              },
+              { name: 'Podcast Rzut na Inicjatywę', size: 'small' },
+              { name: 'Radio Akademickie Fala', size: 'small' },
+            ],
+          },
+        ],
       },
     ],
     team: [
@@ -1324,6 +1374,11 @@ async function seedTenant(spec: SeedTenant) {
         await seedOrder(tx, { tenantId, editionId, conventionName: spec.name }, order)
       }
     }
+    for (const edition of spec.editions) {
+      if (edition.partners) {
+        await seedPartners(tx, tenantId, editionIds.get(edition.slug)!, edition.partners)
+      }
+    }
 
     // A head holds no permission of its own and never expires.
     const asHead = (id: string) => ({
@@ -1751,6 +1806,83 @@ const dayFromNow = (days: Days) => new Date((Math.floor(Date.now() / DAY) + days
  * still does. The lists that travel with a ticket type are written anew each run. Answers the size
  * charts the bucket is to hold.
  */
+/**
+ * The partners of a demo edition, set again as the list says: a section and a partner have no
+ * natural key, so their names identify them within the edition. One an org added stays, after
+ * the demo ones.
+ */
+async function seedPartners(
+  tx: Tx,
+  tenantId: string,
+  editionId: string,
+  sections: SeedPartnerSection[],
+) {
+  const at = { tenantId, editionId }
+  // The demo sections and partners take the first places; what an org added moves after them, so
+  // no two rows share a place on the way.
+  await tx
+    .update(partnerSections)
+    .set({ position: sql`${partnerSections.position} + 1000` })
+    .where(eq(partnerSections.editionId, editionId))
+  await tx
+    .update(partners)
+    .set({ position: sql`${partners.position} + 1000` })
+    .where(eq(partners.editionId, editionId))
+  for (const [index, section] of sections.entries()) {
+    const [existing] = await tx
+      .select({ id: partnerSections.id })
+      .from(partnerSections)
+      .where(and(eq(partnerSections.editionId, editionId), eq(partnerSections.name, section.name)))
+    const [saved] = existing
+      ? await tx
+          .update(partnerSections)
+          .set({ position: index + 1 })
+          .where(eq(partnerSections.id, existing.id))
+          .returning({ id: partnerSections.id })
+      : await tx
+          .insert(partnerSections)
+          .values({ ...at, name: section.name, position: index + 1 })
+          .returning({ id: partnerSections.id })
+    for (const [place, partner] of section.partners.entries()) {
+      const [held] = await tx
+        .select({ id: partners.id, hiddenAt: partners.hiddenAt })
+        .from(partners)
+        .where(and(eq(partners.editionId, editionId), eq(partners.name, partner.name)))
+      const values = {
+        sectionId: saved!.id,
+        size: partner.size ?? 'medium',
+        url: partner.url ?? null,
+        description: partner.description ?? null,
+        position: place + 1,
+        hiddenAt: partner.hidden ? (held?.hiddenAt ?? new Date()) : null,
+      }
+      if (held) await tx.update(partners).set(values).where(eq(partners.id, held.id))
+      else await tx.insert(partners).values({ ...at, name: partner.name, ...values })
+    }
+  }
+  await closeGaps(tx, editionId)
+}
+
+/** Numbers the sections of an edition and the partners of each section from one, in order. */
+async function closeGaps(tx: Tx, editionId: string) {
+  await tx.execute(sql`
+    update partner_sections s set position = o.place
+    from (
+      select id, row_number() over (order by position) as place
+      from partner_sections where edition_id = ${editionId}
+    ) o
+    where s.id = o.id and s.position <> o.place
+  `)
+  await tx.execute(sql`
+    update partners p set position = o.place
+    from (
+      select id, row_number() over (partition by section_id order by position) as place
+      from partners where edition_id = ${editionId}
+    ) o
+    where p.id = o.id and p.position <> o.place
+  `)
+}
+
 async function seedCatalog(
   tx: Tx,
   tenantId: string,

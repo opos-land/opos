@@ -582,6 +582,20 @@
       "when": 1796003420443,
       "tag": "0082_accounts_public_name_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796061374150,
+      "tag": "0083_partners",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796061383748,
+      "tag": "0084_partners_privileges",
+      "breakpoints": true
     }
   ]
 }

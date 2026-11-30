@@ -414,6 +414,35 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
+    // An edition's partners (docs/specs/0018-edition-partners.md): each grant they must not hold.
+    it.each([
+      ['the edition of a section', 'edition_id', 'partner_sections'],
+      ['the edition of a partner', 'edition_id', 'partners'],
+      ['the section of a partner', 'section_id', 'partners'],
+      ['the file of a logo', 'file_id', 'partner_logos'],
+      ['the partner of a logo', 'partner_id', 'partner_logos'],
+    ])('reports opos_app updating %s', async (_, column, table) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`grant update (${column}) on public.${table} to opos_app`),
+      )
+      expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
+    })
+
+    it.each([
+      ['partners', 'name'],
+      ['partner_logos', 'partner_id'],
+    ])(
+      'reports opos_app_global reading %s.%s, which no cross-tenant query needs',
+      async (table, column) => {
+        const problems = await problemsAfter((sql) =>
+          sql.unsafe(`grant select (${column}) on public.${table} to opos_app_global`),
+        )
+        expect(problems.join('\n')).toMatch(
+          new RegExp(`opos_app_global SELECT \\(${column}\\) on ${table}`),
+        )
+      },
+    )
+
     // A variant's values go with the variant or with the value, by the cascade of their keys:
     // the application role deletes none by itself, so a variant never loses one of its axes.
     it('reports opos_app deleting from merchandise_variant_values', async () => {

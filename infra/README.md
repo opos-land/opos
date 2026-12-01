@@ -281,9 +281,10 @@ never by an agent:
 7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
    buckets first, then the records, which wait up to an hour for Transactional Email's validation,
    then the cluster's add-ons, then its configuration, Argo CD's root application among it.
-8. **The ruleset** that lets GitHub Actions alone update `release/production`, by an administrator
-   of the repository:
-   `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`.
+8. **The rulesets** that let GitHub Actions alone update `release/production` and write a tag, by an
+   administrator of the repository:
+   `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`
+   and the same with `protect-release-tags.json`.
 9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
    passed, approve the `release-production` job in the environment `production`. It builds the
    images, writes `release/production`, and waits for the API to name the commit.

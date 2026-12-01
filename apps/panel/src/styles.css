@@ -263,7 +263,8 @@
   --map-rail: var(--input);
   --map-water-label: color-mix(in oklab, var(--muted-foreground) 60%, oklch(0.75 0.08 230));
 }
-.opos-map .maplibregl-canvas-container.maplibregl-interactive {
+/* While the map picks a point, it aims at it. */
+.opos-map-frame[data-picking] .maplibregl-canvas-container.maplibregl-interactive {
   cursor: crosshair;
 }
 
@@ -333,7 +334,7 @@
   pointer-events: none;
   color: var(--foreground);
 }
-.opos-map-frame:has(canvas:focus-visible) .opos-map-crosshair {
+.opos-map-frame[data-picking]:has(canvas:focus-visible) .opos-map-crosshair {
   display: block;
 }
 .opos-map-frame:has(canvas:focus-visible) .opos-map {

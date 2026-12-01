@@ -25,12 +25,12 @@ Every rule is the team's.
 
 ### The venue
 
-| #   | Rule                                                                                                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V1  | An edition's venue is the name of the place, its address, its city, its point on a map and a note on getting there of up to 300 characters, each optional.                          |
-| V2  | An org with edition page write access sets the venue and clears it, on the edition's map page; the edition's settings and the form of a new edition no longer hold it.              |
-| V3  | A point is set by a press on the map, which fills its latitude and longitude; nobody types them. With the keyboard, the arrows move the map and Enter sets the point at its centre. |
-| V4  | Nothing looks an address up: the point is where the org pressed.                                                                                                                    |
+| #   | Rule                                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1  | An edition's venue is the name of the place, its address, its city, its point on a map and a note on getting there of up to 300 characters, each optional.                                                                                                                                     |
+| V2  | An org with edition page write access sets the venue and clears it, on the edition's map page; the edition's settings and the form of a new edition no longer hold it.                                                                                                                         |
+| V3  | A point is set by a press on the map, which fills its latitude and longitude; nobody types them. The map sets or changes a point only after its button asks for it, once, and the button or Escape cancels. With the keyboard, the arrows move the map and Enter sets the point at its centre. |
+| V4  | Nothing looks an address up: the point is where the org pressed.                                                                                                                                                                                                                               |
 
 ### The travel options
 

@@ -132,10 +132,15 @@ export function SpotForm({
           </FormField>
         </div>
         <div className="flex min-w-0 flex-[999_1_24rem] flex-col gap-3">
-          <PointMap marks={marks} start={start} onPick={(point) => set({ point })} />
+          <PointMap
+            marks={marks}
+            start={start}
+            onPick={(point) => set({ point })}
+            pointed={fields.point !== null}
+          />
           <PointField
             point={fields.point}
-            hint={t`Press the map where it stands, and the coordinates fill in.`}
+            hint={t`Use the button on the map, then press the map where it stands, and the coordinates fill in.`}
             error={wrong('point') && t`Press the map where the spot stands.`}
           />
         </div>

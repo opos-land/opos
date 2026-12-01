@@ -97,12 +97,15 @@ export default function MaplibrePointMap({
   marks,
   start,
   onPick,
+  onCancel,
   words,
   locale,
 }: {
   marks: MapMarkView[]
   start: Point | null
+  /** Given while the map picks a point, and only then. */
   onPick: ((point: Point) => void) | undefined
+  onCancel: () => void
   words: MapWords
   locale: string
 }) {
@@ -110,8 +113,10 @@ export default function MaplibrePointMap({
   const [map, setMap] = useState<Map | null>(null)
   const [failed, setFailed] = useState(false)
   const pick = useRef(onPick)
+  const cancel = useRef(onCancel)
   useEffect(() => {
     pick.current = onPick
+    cancel.current = onCancel
   })
   const picking = onPick !== undefined
   // One holder for each mark's icon, which React fills through a portal.
@@ -180,12 +185,19 @@ export default function MaplibrePointMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, words])
 
-  // A press picks the point it was made at; Enter, the centre the map shows.
+  // While the map picks, it has the keyboard: a press picks the point it was made at, Enter the
+  // centre the map shows, and Escape stops picking.
   useEffect(() => {
     if (!map || !picking) return
     const pressed = (event: MapMouseEvent) => pick.current?.(pickedPoint(event.lngLat))
     const canvas = map.getCanvas()
+    canvas.focus()
     const typed = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        cancel.current()
+        return
+      }
       if (event.key !== 'Enter') return
       event.preventDefault()
       pick.current?.(pickedPoint(map.getCenter()))
@@ -230,7 +242,7 @@ export default function MaplibrePointMap({
   }
 
   return (
-    <div className="opos-map-frame relative">
+    <div className="opos-map-frame relative" data-picking={picking || undefined}>
       <div
         ref={container}
         className="opos-map aspect-[4/3] w-full overflow-hidden rounded-lg border"

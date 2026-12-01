@@ -244,7 +244,7 @@ function VenueForm({
           onClear={canWrite ? () => set({ point: null }) : undefined}
           hint={
             canWrite
-              ? t`Press the map beside where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps.`
+              ? t`Use the button on the map, then press the map where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps.`
               : t`The point puts the edition on the portal’s maps.`
           }
         />
@@ -284,6 +284,8 @@ function VenueForm({
           marks={marks}
           start={start}
           onPick={canWrite ? (point) => set({ point }) : undefined}
+          subject="venue"
+          pointed={fields.point !== null}
         />
         <p className="text-muted-foreground text-sm">
           <Trans>

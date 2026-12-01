@@ -724,6 +724,7 @@ msgstr "Buyers write to this address. The shop and its emails show it."
 #: src/features/catalog/components/add-on-form.tsx
 #: src/features/catalog/components/custom-field-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
+#: src/features/edition-map/components/point-map.tsx
 #: src/features/shop/components/consent-form.tsx
 #: src/shared/ui/irreversible-action.tsx
 msgid "Cancel"
@@ -763,6 +764,14 @@ msgstr "Car park"
 #: src/features/orders/components/order-changes.tsx
 msgid "Change the email"
 msgstr "Change the email"
+
+#: src/features/edition-map/components/point-map.tsx
+msgid "Change the point"
+msgstr "Change the point"
+
+#: src/features/edition-map/components/point-map.tsx
+msgid "Change the venue’s point"
+msgstr "Change the venue’s point"
 
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/orders/model/labels.ts
@@ -2158,10 +2167,6 @@ msgstr "Map"
 msgid "Map of the edition"
 msgstr "Map of the edition"
 
-#: src/features/edition-map/components/point-map.tsx
-msgid "Map of the edition. Press the map where the point stands, or move it with the arrow keys and press Enter to set the point at its centre."
-msgstr "Map of the edition. Press the map where the point stands, or move it with the arrow keys and press Enter to set the point at its centre."
-
 #. placeholder {0}: line.name
 #: src/features/orders/components/order-lines.tsx
 msgid "Mark {0} as handed out"
@@ -3031,17 +3036,9 @@ msgstr "Press the button to choose a new password."
 msgid "Press the button to confirm your address. Then you choose your password."
 msgstr "Press the button to confirm your address. Then you choose your password."
 
-#: src/features/edition-map/pages/map-page.tsx
-msgid "Press the map beside where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps."
-msgstr "Press the map beside where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps."
-
-#: src/features/edition-map/components/spot-form.tsx
-msgid "Press the map where it stands, and the coordinates fill in."
-msgstr "Press the map where it stands, and the coordinates fill in."
-
-#: src/features/edition-map/components/travel-option-form.tsx
-msgid "Press the map where it stands, and the coordinates fill in. Without a point, it stands in the list alone."
-msgstr "Press the map where it stands, and the coordinates fill in. Without a point, it stands in the list alone."
+#: src/features/edition-map/components/point-map.tsx
+msgid "Press the map where the point stands, or move the map with the arrow keys and press Enter to set its centre. Escape cancels."
+msgstr "Press the map where the point stands, or move the map with the arrow keys and press Enter to set its centre. Escape cancels."
 
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
@@ -3683,9 +3680,17 @@ msgstr "Set the logo"
 msgid "Set the picture"
 msgstr "Set the picture"
 
+#: src/features/edition-map/components/point-map.tsx
+msgid "Set the point"
+msgstr "Set the point"
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "Set the size chart"
 msgstr "Set the size chart"
+
+#: src/features/edition-map/components/point-map.tsx
+msgid "Set the venue’s point"
+msgstr "Set the venue’s point"
 
 #: src/features/editions/components/edition-layout.tsx
 #: src/features/team/components/permission-labels.tsx
@@ -5188,6 +5193,18 @@ msgstr "Use at least 8 characters."
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Use at most 72 bytes; some characters count for more than one."
 msgstr "Use at most 72 bytes; some characters count for more than one."
+
+#: src/features/edition-map/components/spot-form.tsx
+msgid "Use the button on the map, then press the map where it stands, and the coordinates fill in."
+msgstr "Use the button on the map, then press the map where it stands, and the coordinates fill in."
+
+#: src/features/edition-map/components/travel-option-form.tsx
+msgid "Use the button on the map, then press the map where it stands, and the coordinates fill in. Without a point, it stands in the list alone."
+msgstr "Use the button on the map, then press the map where it stands, and the coordinates fill in. Without a point, it stands in the list alone."
+
+#: src/features/edition-map/pages/map-page.tsx
+msgid "Use the button on the map, then press the map where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps."
+msgstr "Use the button on the map, then press the map where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps."
 
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Use the code of the app"

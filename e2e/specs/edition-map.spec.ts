@@ -15,6 +15,12 @@ async function pressMap(page: Page) {
   await canvas.click()
 }
 
+/** Asks the map to set a point with its button, then presses it in its middle. */
+async function setPoint(page: Page, button: string) {
+  await page.getByRole('button', { name: button }).click()
+  await pressMap(page)
+}
+
 test("an org sets an edition's venue and a tram stop on its map, and a visitor finds them", async ({
   page,
   accounts,
@@ -44,13 +50,17 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   await editionMenu.getByRole('button', { name: 'Edition page' }).click()
   await editionMenu.getByRole('link', { name: 'Map' }).click()
 
-  // The venue's point is where the map was pressed; nobody types it.
+  // The venue's point is where the map was pressed once its button asked for it; nobody types it,
+  // and a press on the map alone changes nothing.
   const venue = page.getByRole('region', { name: 'Venue' })
   await venue.getByLabel('Name of the place').fill('Hala Zabłocie')
   await venue.getByLabel('City').fill('Kraków')
   await expect(venue.getByText('No point yet')).toBeVisible()
   await pressMap(page)
+  await expect(venue.getByText('No point yet')).toBeVisible()
+  await setPoint(page, 'Set the venue’s point')
   await expect(venue.getByText(/^-?\d+(\.\d+)?, -?\d+(\.\d+)?$/)).toBeVisible()
+  await expect(venue.getByRole('button', { name: 'Change the venue’s point' })).toBeVisible()
   await venue.getByRole('button', { name: 'Save the venue' }).click()
   await expect(notification(page, 'success', 'The venue is saved.')).toBeVisible()
 
@@ -60,7 +70,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   await page.getByLabel('Name', { exact: true }).fill('Zabłocie')
   await page.getByLabel('Lines').fill('3, 9, 24')
   await page.getByLabel('Walk to the venue').fill('4')
-  await pressMap(page)
+  await setPoint(page, 'Set the point')
   await page.getByRole('button', { name: 'Add the travel option' }).click()
   await expect(notification(page, 'success', 'The travel option is added.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Zabłocie', level: 1 })).toBeVisible()

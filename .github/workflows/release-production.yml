@@ -58,10 +58,8 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     needs: [checks]
-    # The called job reads the secret of its environment only when the caller passes its secrets
-    # on, and writes release/production only with the right its caller grants
-    permissions:
-      contents: write
+    # The called job reads the secrets of its environment, the release App's key among them, only
+    # when the caller passes its secrets on
     uses: ./.github/workflows/_production-release.yml
     secrets: inherit
     with:

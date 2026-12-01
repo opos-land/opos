@@ -388,7 +388,8 @@ unit "cluster-config" {
 }
 
 # The release job's environment, which admits main alone and waits for a repository
-# administrator: the key that pushes to the registry and the registry's address
+# administrator: the key that pushes to the registry and the registry's address, and the release
+# App's key and client, which write release/production and the release's tags
 unit "github" {
   source = "../../units/github-actions"
   path   = "github"
@@ -401,7 +402,11 @@ unit "github" {
       (local.release.environment) = {
         branches = ["main"]
         reviewed = true
-        secrets  = { REGISTRY_PASSWORD = local.registry.push_secret }
+        secrets = {
+          REGISTRY_PASSWORD       = local.registry.push_secret
+          RELEASE_APP_PRIVATE_KEY = local.env.github.release_app.key_secret
+        }
+        variables = { RELEASE_APP_CLIENT_ID = local.env.github.release_app.client_id }
       }
     }
 

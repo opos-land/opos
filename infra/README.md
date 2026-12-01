@@ -281,10 +281,21 @@ never by an agent:
 7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
    buckets first, then the records, which wait up to an hour for Transactional Email's validation,
    then the cluster's add-ons, then its configuration, Argo CD's root application among it.
-8. **The rulesets** that let GitHub Actions alone update `release/production` and write a tag, by an
-   administrator of the repository:
+8. **The release App and the rulesets**, which let it alone update `release/production` and write a
+   tag ([0124](../docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)).
+   An owner of the organisation makes it at
+   `https://github.com/organizations/opos-land/settings/apps/new`: any homepage, the webhook off,
+   the repository permission Contents read and write and no other, installable only on this
+   account. Its id and client id go into `github.release_app` of `env.yaml` and its id into
+   `bypass_actors` of both `.github/rulesets/protect-release-*.json`; commit them. Install it on
+   `opos-land/opos` alone and generate a private key, then, with the `.pem` on one line:
+   `awk '{printf "%s\\n", $0}' <key>.pem`, enter it in
+   `mise run deploy:secret:set production release-app-private-key` and delete the file.
+   `deploy:apply production secrets` first when the secret is new, `deploy:apply production github`
+   after. An administrator of the repository then applies the rulesets:
    `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`
-   and the same with `protect-release-tags.json`.
+   and the same with `protect-release-tags.json`. A new key is made in the App's settings, entered
+   the same way and applied, and the old one deleted there.
 9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
    passed, approve the `release-production` job in the environment `production`. It builds the
    images, writes `release/production`, and waits for the API to name the commit.

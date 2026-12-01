@@ -30,11 +30,11 @@ locals {
       ]
       "dkim" = [
         for r in local.existing : r.id
-        if r.name == "${var.tem_dkim_name}.${var.zone}" && r.type == "TXT"
+        if r.name == local.dkim_name && r.type == "TXT"
       ]
       "dmarc" = [
         for r in local.existing : r.id
-        if r.name == "${var.tem_dmarc_name}.${var.zone}" && r.type == "TXT"
+        if r.name == local.dmarc_name && r.type == "TXT"
       ]
     },
     {

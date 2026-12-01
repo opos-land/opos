@@ -173,9 +173,9 @@ unit "dns" {
         domain_id = "fr-par/mock"
         records = {
           spf_config   = "include:_spf.mock.invalid"
-          dkim_name    = "mock._domainkey"
+          dkim_name    = "mock._domainkey.opos.land."
           dkim_config  = "mock"
-          dmarc_name   = "_dmarc"
+          dmarc_name   = "_dmarc.opos.land."
           dmarc_config = "v=DMARC1; p=none"
         }
       }

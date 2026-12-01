@@ -8,6 +8,21 @@
 locals {
   hosts = toset(concat([var.zone], [for label in var.host_labels : "${label}.${var.zone}"]))
 
+  # A TXT record's value as Cloudflare keeps it: quoted strings of at most 255 characters, joined
+  # by a space, so that a long one, such as the DKIM key, plans no change once written
+  txt = {
+    for key, value in {
+      spf   = local.spf
+      dkim  = var.tem_dkim_config
+      dmarc = var.tem_dmarc_config
+    } : key => join(" ", [for i in range(0, length(value), 255) : "\"${substr(value, i, 255)}\""])
+  }
+
+  # Transactional Email names its records in full, with the root's dot; a name within the zone
+  # is completed with it
+  dkim_name  = endswith(trimsuffix(var.tem_dkim_name, "."), ".${var.zone}") ? trimsuffix(var.tem_dkim_name, ".") : "${var.tem_dkim_name}.${var.zone}"
+  dmarc_name = endswith(trimsuffix(var.tem_dmarc_name, "."), ".${var.zone}") ? trimsuffix(var.tem_dmarc_name, ".") : "${var.tem_dmarc_name}.${var.zone}"
+
   # One SPF record holds every sender of the zone: the mail it already receives and sends, and
   # Transactional Email
   spf = join(" ", concat(
@@ -65,7 +80,7 @@ resource "cloudflare_dns_record" "spf" {
   zone_id = var.zone_id
   name    = var.zone
   type    = "TXT"
-  content = "\"${local.spf}\""
+  content = local.txt.spf
   ttl     = 3600
   comment = "Every sender of the zone, Transactional Email among them, written by OpenTofu"
 
@@ -79,9 +94,9 @@ resource "cloudflare_dns_record" "spf" {
 
 resource "cloudflare_dns_record" "dkim" {
   zone_id = var.zone_id
-  name    = "${var.tem_dkim_name}.${var.zone}"
+  name    = local.dkim_name
   type    = "TXT"
-  content = "\"${var.tem_dkim_config}\""
+  content = local.txt.dkim
   ttl     = 3600
   comment = "Transactional Email's key, written by OpenTofu"
 
@@ -95,9 +110,9 @@ resource "cloudflare_dns_record" "dkim" {
 
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = var.zone_id
-  name    = "${var.tem_dmarc_name}.${var.zone}"
+  name    = local.dmarc_name
   type    = "TXT"
-  content = "\"${var.tem_dmarc_config}\""
+  content = local.txt.dmarc
   ttl     = 3600
   comment = "What receivers do with mail that fails SPF and DKIM, written by OpenTofu"
 

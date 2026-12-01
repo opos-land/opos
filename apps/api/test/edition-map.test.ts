@@ -302,13 +302,22 @@ describe("an edition's spots", () => {
     expect(res.body).toMatchObject({ code: 'spot.limit-reached', params: { limit: MAX_SPOTS } })
   })
 
-  it("are none of another tenant's, whose identifiers answer as unknown", async () => {
-    const [a, b] = await Promise.all([convention(), convention()])
+  it('are found in the edition the path names alone, and none of another tenant', async () => {
+    const [c, b] = await Promise.all([convention(), convention()])
+    const other = await addEdition(c.t.id)
+    const mine = await c.addSpot('Mine')
     const theirs = await b.addSpot('Theirs')
 
-    await a.as('patch', `/spots/${theirs.id}`, { position: 1 }).expect(404)
-    await a.as('delete', `/spots/${theirs.id}`).expect(404)
-
+    for (const [id, at] of [
+      [mine.id, other],
+      ['no-uuid', c.edition],
+      [crypto.randomUUID(), c.edition],
+      [theirs.id, c.edition],
+    ] as const) {
+      await c.as('patch', `/spots/${id}`, { position: 1 }, at).expect(404)
+      await c.as('delete', `/spots/${id}`, undefined, at).expect(404)
+    }
+    expect(await c.spots()).toEqual([mine])
     expect(await b.spots()).toEqual([theirs])
   })
 })

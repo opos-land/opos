@@ -216,10 +216,15 @@ export const nodeFs = {
 
 /**
  * Runs a tool and returns its status and what it printed. A captured tool prints to this script;
- * one that does not, such as Terragrunt or a sign-in, has the terminal. Its errors always reach
- * the terminal; `input` goes to its standard input, the one way a secret reaches it.
+ * one that does not, such as Terragrunt or a sign-in, has the terminal. Its errors reach the
+ * terminal, unless `errors` asks for them as `stderr`; `input` goes to its standard input, the
+ * one way a secret reaches it.
  */
-export function nodeRun(file, args, { env = process.env, input, capture = true } = {}) {
+export function nodeRun(
+  file,
+  args,
+  { env = process.env, input, capture = true, errors = false } = {},
+) {
   const result = spawnSync(file, args, {
     env,
     input,
@@ -229,7 +234,7 @@ export function nodeRun(file, args, { env = process.env, input, capture = true }
     stdio: [
       input === undefined ? (capture ? 'ignore' : 'inherit') : 'pipe',
       capture ? 'pipe' : 'inherit',
-      'inherit',
+      errors ? 'pipe' : 'inherit',
     ],
   })
   if (result.error) {
@@ -237,7 +242,43 @@ export function nodeRun(file, args, { env = process.env, input, capture = true }
       `${file} could not run (${result.error.code}): run the deploy commands through mise, as mise run deploy:<command>`,
     )
   }
-  return { status: result.status, stdout: result.stdout ?? '' }
+  return {
+    status: result.status,
+    stdout: result.stdout ?? '',
+    ...(errors ? { stderr: result.stderr } : {}),
+  }
+}
+
+// Terragrunt's colours, which it prints whether or not a terminal reads them
+const COLOUR = /\x1b\[[0-9;]*m/g
+
+/**
+ * The units of a stack run that failed only because a unit they read is not applied yet, each with
+ * those units, read from Terragrunt's errors.
+ */
+export function waitingUnits(errors) {
+  const waiting = new Map()
+  const unapplied =
+    /resolving dependency "([^"]+)" outputs: \S+ is a dependency of \S*\/([^/\s]+)\/terragrunt\.hcl but detected no outputs/g
+  for (const [, dependency, unit] of errors.replace(COLOUR, '').matchAll(unapplied)) {
+    const reads = waiting.get(unit) ?? []
+    if (!reads.includes(dependency)) reads.push(dependency)
+    waiting.set(unit, reads)
+  }
+  return waiting
+}
+
+/** What Terragrunt printed as errors, but its error blocks: a line of ERROR and those under it. */
+export function withoutErrors(errors) {
+  let inError = false
+  return errors
+    .split('\n')
+    .filter((line) => {
+      const plain = line.replace(COLOUR, '')
+      if (/^\d{2}:\d{2}:\d{2}\.\d+ /.test(plain)) inError = /^\S+ ERROR /.test(plain)
+      return !inError
+    })
+    .join('\n')
 }
 
 /** Asks a question on the terminal; a hidden answer is not shown as it is typed. */
@@ -953,26 +994,61 @@ export async function deploy({
     if (mode === 'plan' && !values.save) {
       // Plans into a directory of its own, so that the plans --save kept stay, then shows the plan
       // of each unit that would change, read as JSON from OpenTofu and never written to disk: the
-      // JSON holds sensitive values in plain text
+      // JSON holds sensitive values in plain text. Exactly, as an apply's round does: a unit whose
+      // dependencies are not applied yet would plan against mocked outputs, which show nothing
+      // true and which a provider of the cluster refuses, so it is named as waiting instead.
       const shown = join(settings.live, '.terragrunt-cache', 'plan')
       const quiet = ['--log-level', 'warn', '--summary-disable']
       const showOf = (one, words) =>
         stackRun([one], [...quiet, '--tf-forward-stdout', '--out-dir', shown, '--', ...words])
+      const exact = { ...vars, DEPLOY_EXACT_PLAN: 'true' }
       fs.remove(shown)
       try {
-        run([...quiet, '--out-dir', shown, '--', 'plan'])
+        // A unit that failed is told apart by the plan it did not keep, not by the status. The
+        // plans as they ran are not shown, each is below; nor are the errors of a unit that waits
+        // for another, unless a unit failed for another reason
+        const { stderr } = runTool(
+          'terragrunt',
+          stackRun([filter], [...quiet, '--queue-ignore-errors', '--out-dir', shown, '--', 'plan']),
+          { env: exact, capture: true, errors: true },
+        )
+        const units = unit ? [unit] : stackUnits()
+        const planned = units.filter((one) =>
+          fs.exists(join(shown, '.terragrunt-stack', one, 'tfplan.tfplan')),
+        )
+        const reads = waitingUnits(stderr)
+        const waiting = units.filter((one) => !planned.includes(one) && reads.has(one))
+        const failed = units.filter((one) => !planned.includes(one) && !reads.has(one))
+        const printed = failed.length > 0 ? stderr : withoutErrors(stderr)
+        if (printed.trim()) trace(printed.trimEnd())
+        // Said after the plans, where it is read
+        const unplanned = () => {
+          if (waiting.length > 0) {
+            log(
+              `Not planned until the units they read are applied: ${waiting.map((one) => `${one} (${reads.get(one).join(', ')})`).join(', ')}`,
+            )
+          }
+          if (failed.length > 0) log(`Not planned, for the errors above: ${failed.join(', ')}`)
+        }
+        if (planned.length === 0) {
+          unplanned()
+          throw failure(
+            `No unit planned: see the errors above. A unit plans once the units it reads are applied: pnpm deploy:apply ${name}`,
+          )
+        }
         let changed = 0
-        for (const one of unit ? [unit] : stackUnits()) {
-          const json = runTool('terragrunt', showOf(one, ['show', '-json']), { env: vars })
+        for (const one of planned) {
+          const json = runTool('terragrunt', showOf(one, ['show', '-json']), { env: exact })
           if (json.status !== 0) {
             throw failure(`the plan of ${one} could not be shown`, json.status)
           }
           if (!changes(JSON.parse(json.stdout))) continue
           changed++
           log(`\n══════ ${one} ══════`)
-          interactive('terragrunt', showOf(one, ['show']), vars)
+          interactive('terragrunt', showOf(one, ['show']), exact)
         }
-        if (changed === 0) {
+        unplanned()
+        if (planned.length === units.length && changed === 0) {
           log(`No changes: applying ${name}${unit ? ` (${unit})` : ''} would change nothing`)
         }
       } finally {

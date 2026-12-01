@@ -3,13 +3,18 @@
 # beside it. The lookup runs on every plan; a record the state already holds is imported no more.
 # Records at other names, such as the zone's own mail, stay as they are.
 
+# One read for each type this unit looks at: the provider gives a CAA record's flags as a number and
+# every other record's as null, and OpenTofu cannot decode a list that holds both (provider 5.29.0)
 data "cloudflare_dns_records" "zone" {
+  for_each = toset(["A", "AAAA", "CNAME", "TXT", "CAA", "NS"])
+
   zone_id   = var.zone_id
+  type      = each.key
   max_items = 5000
 }
 
 locals {
-  existing = data.cloudflare_dns_records.zone.result
+  existing = flatten([for type, records in data.cloudflare_dns_records.zone : records.result])
 
   # The address of each record this unit writes, with the records already there that it replaces.
   # A host's A record replaces an A or a CNAME at its name: the zone answers with one of them.

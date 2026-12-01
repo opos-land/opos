@@ -123,7 +123,8 @@ unit "cluster" {
   values = {
     environment                   = "production"
     name                          = local.cluster.name
-    zone                          = local.env.scaleway.zone
+    region                        = local.cluster.region
+    zone                          = local.cluster.zone
     kubernetes_version            = local.cluster.kubernetes_version
     node_type                     = local.cluster.node_type
     node_count                    = local.cluster.node_count
@@ -221,7 +222,7 @@ unit "cluster-addons" {
         apiserver_url          = "https://mock.invalid:6443"
         cluster_ca_certificate = "bW9jaw=="
         ingress_ip_id          = "mock"
-        zone                   = "fr-par-1"
+        zone                   = "nl-ams-1"
         private_network_subnet = "172.16.16.0/22"
       }
       mock_outputs_allowed_terraform_commands = local.mockable

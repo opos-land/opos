@@ -21,7 +21,9 @@ Mutualized control plane costs nothing, has one API server and no SLA. If that c
 the running pods keep serving, and only deploys and rescheduling wait. Its nodes have no IPv6 and,
 by default, a dynamic public IPv4 each that serves their outbound traffic alone.
 
-The prices, from Scaleway's public catalog on 2026-11-30, `fr-par`, are monthly at 730 hours:
+The organisation is granted no Kapsule cluster in `fr-par`, and is granted them in `nl-ams`, whose
+round trip to the database in Frankfurt is as short. The prices, from Scaleway's public catalog on
+2026-11-30, are the same in `fr-par-1` and `nl-ams-1`, monthly at 730 hours:
 
 | Item                                 | Per month |
 | ------------------------------------ | --------- |
@@ -35,8 +37,9 @@ The prices, from Scaleway's public catalog on 2026-11-30, `fr-par`, are monthly 
 
 ## Decision
 
-- Production runs in a Kapsule cluster of its own in `fr-par`, with the Mutualized control plane, in
-  production's Scaleway project, in a Private Network.
+- Production runs in a Kapsule cluster of its own in `nl-ams`, with the Mutualized control plane, in
+  production's Scaleway project, in a Private Network. The project's other resources stay in
+  `fr-par`.
 - One pool of two DEV1-M nodes, with autohealing and automatic patch upgrades in a maintenance
   window. A node keeps its default public IPv4 for outbound traffic, and the cluster's security
   group refuses every inbound connection to it.

@@ -10,10 +10,11 @@ name: _production-release
 # administrators; OpenTofu writes its secret and variables
 # (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). A
 # push releases only while its commit is still the head of main. ci.yml calls it once the checks of
-# a push passed, release-production.yml when started by hand, each with secrets: inherit and the
-# right to write the repository's contents, which the job alone uses, for release/production and
-# the release's tag alone, which rulesets let GitHub Actions alone write. The underscore keeps it
-# apart in the list of workflows: it runs only when called.
+# a push passed, release-production.yml when started by hand, each with secrets: inherit. Its own
+# token only reads: it writes release/production and the release's tag as the organisation's
+# release App, the one actor their rulesets let past them, with a token it mints once the images
+# are pushed (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md). The
+# underscore keeps it apart in the list of workflows: it runs only when called.
 on:
   workflow_call:
     inputs:
@@ -35,8 +36,6 @@ jobs:
     environment:
       name: production
       url: ${{ vars.PORTAL_URL }}
-    permissions:
-      contents: write
     timeout-minutes: 60
     env:
       REGISTRY: ${{ vars.REGISTRY }}
@@ -46,6 +45,8 @@ jobs:
         with:
           ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 0
+          # The repository is public: git reads it with no token, and pushes with the App's alone
+          persist-credentials: false
 
       - name: release only the head of main, or an earlier commit of it
         shell: bash
@@ -117,17 +118,35 @@ jobs:
             fi
           done
 
+      - name: mint the release App's token
+        # The installation's token of this repository alone, its contents alone, for an hour: the
+        # write and the wait of at most 30 minutes before the release is named fit in it, and the
+        # action revokes it when the job ends. No step before this one holds it
+        id: app
+        if: env.SKIP != 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: write the release into release/production
         if: env.SKIP != 'true'
         shell: bash
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
           RELEASE_PATH: ${{ vars.RELEASE_PATH }}
         run: |
           node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # git pushes through gh, which reads the App's token from GH_TOKEN; the commit is the
+          # App's bot user's
+          gh auth setup-git
+          bot=$(gh api "/users/$APP_SLUG[bot]" --jq .id)
+          git config user.name "$APP_SLUG[bot]"
+          git config user.email "$bot+$APP_SLUG[bot]@users.noreply.github.com"
           # The branch holds the application of the release alone, with no history of main
           if git ls-remote --exit-code --heads origin "$RELEASE_BRANCH" >/dev/null; then
             git fetch --quiet --depth 1 origin "$RELEASE_BRANCH"
@@ -178,7 +197,7 @@ jobs:
         if: env.SKIP != 'true'
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           # The write of release/production left the checkout on that branch, which holds no script

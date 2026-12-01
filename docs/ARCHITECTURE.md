@@ -668,11 +668,13 @@ secret is stopped before it enters a commit
   with the four jobs green ([protect-main.json](../.github/rulesets/protect-main.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
-  `${{ github.* }}` to a `run` step only through `env`. Two kinds of job do more: the jobs that
-  check a release read the repository's Actions runs, and production's release job writes to
-  `release/production` and makes the release's tag alone, which rulesets let only GitHub Actions
-  write ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs),
-  [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)). The secrets a workflow reads are those
+  `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
+  repository's Actions runs too; no job's own token writes the repository. Production's release
+  job writes `release/production` and makes the release's tag as the organisation's release App,
+  the one actor their rulesets let past them, with a token it mints once the images are pushed
+  ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs),
+  [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md),
+  [0124](adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)). The secrets a workflow reads are those
   OpenTofu writes into GitHub, and the only cloud it reaches is production's registry, from that
   release job
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),

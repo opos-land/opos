@@ -52,7 +52,7 @@ function requiredChecks(rules) {
     .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context))
 }
 
-test('every workflow reads the repository, and only the release of production writes it', () => {
+test("every workflow reads the repository, and no job's own token writes it", () => {
   assert.deepEqual(Object.keys(workflows).sort(), [
     '_coolify-release.yml',
     '_production-release.yml',
@@ -63,35 +63,27 @@ test('every workflow reads the repository, and only the release of production wr
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
     assert.doesNotMatch(workflow, /id-token/, name)
+    // Production's release writes release/production and its tags as the release App, whose token
+    // it mints itself (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)
+    // (the App's token takes its right from an input of the action, permission-contents)
+    assert.doesNotMatch(workflow, /^ +(?!permission-)[\w-]+: write$/m, name)
   }
-  // The right to write the repository's contents, for release/production alone
-  // (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
-  // the production release's job, and the jobs that call it, since a called job has no right its
-  // caller lacks
-  const writers = Object.entries(workflows).flatMap(([name, workflow]) =>
-    [...workflow.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)]
-      .map((match) => match[1])
-      .filter((jobName) => /^ {6}contents: write$/m.test(job(jobName, workflow)))
-      .map((jobName) => `${name}:${jobName}`),
-  )
-  assert.deepEqual(writers.sort(), [
-    '_production-release.yml:release',
-    'ci.yml:release-production',
-    'release-production.yml:release',
-  ])
-  for (const [name, workflow] of Object.entries(workflows)) {
-    assert.equal(
-      (workflow.match(/: write$/gm) ?? []).length,
-      writers.filter((w) => w.startsWith(`${name}:`)).length,
-      name,
-    )
-  }
-  // No other job of ci widens it: the remote cache comes from the secrets of an environment, not a
-  // sign-in; and the job that calls Dev's release grants the called workflow nothing more
+  // No job widens the reading right: the remote cache comes from the secrets of an environment,
+  // not a sign-in; and the jobs that call a release grant the called workflow nothing more
   assert.doesNotMatch(coolifyRelease, /^ {4}permissions:/m)
-  for (const name of ['check', 'frontend', 'e2e', 'images', 'secrets', 'release']) {
+  assert.doesNotMatch(productionRelease, /^ {4}permissions:/m)
+  for (const name of [
+    'check',
+    'frontend',
+    'e2e',
+    'images',
+    'secrets',
+    'release',
+    'release-production',
+  ]) {
     assert.doesNotMatch(job(name), /^ {4}permissions:/m, name)
   }
+  assert.doesNotMatch(job('release', releaseProduction), /^ {4}permissions:/m)
 })
 
 // GitHub's list of workflows shows their names: each is its file's, and one that only another
@@ -846,6 +838,43 @@ test('the production release writes release/production alone, with the applicati
   assert.match(release, /git switch --quiet --orphan release/)
 })
 
+// docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md
+test('the production release writes as the release App, with a token it mints once the images are pushed', () => {
+  const release = job('release', productionRelease)
+  const steps = release.split(/^ {6}- /m)
+  const at = (name) => steps.findIndex((step) => step.startsWith(`name: ${name}`))
+  const mints = at('mint the release App')
+  assert.ok(mints > at('build and push the images of the commit'), 'no build step sees the token')
+  assert.ok(mints > at('find the images of an earlier commit'))
+  assert.ok(mints < at('write the release into release/production'))
+  const step = steps[mints]
+  assert.match(step, /^ {8}id: app$/m)
+  assert.match(step, /^ {8}if: env\.SKIP != 'true'$/m)
+  assert.match(step, /^ {8}uses: actions\/create-github-app-token@[0-9a-f]{40} # v\S+$/m)
+  assert.match(step, /^ {10}client-id: \$\{\{ vars\.RELEASE_APP_CLIENT_ID \}\}$/m)
+  assert.match(step, /^ {10}private-key: \$\{\{ secrets\.RELEASE_APP_PRIVATE_KEY \}\}$/m)
+  // This repository alone, and its contents alone
+  assert.match(step, /^ {10}permission-contents: write$/m)
+  assert.doesNotMatch(step, /owner:|repositories:|skip-token-revoke/)
+  assert.equal((step.match(/^ {10}permission-/gm) ?? []).length, 1)
+  // The checkout keeps no token, so git pushes with the App's alone
+  assert.match(release, /^ {10}persist-credentials: false$/m)
+  const write = steps[at('write the release into release/production')]
+  assert.match(write, /^ {10}GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}$/m)
+  assert.match(write, /^ {10}APP_SLUG: \$\{\{ steps\.app\.outputs\.app-slug \}\}$/m)
+  assert.match(write, /^ {10}gh auth setup-git$/m)
+  assert.match(write, /git config user\.name "\$APP_SLUG\[bot\]"/)
+  assert.doesNotMatch(release, /github-actions\[bot\]/)
+  // Only the steps after the token is minted hold it
+  const holders = steps
+    .map((text, index) => (/steps\.app\.outputs\.token/.test(text) ? index : -1))
+    .filter((index) => index >= 0)
+  assert.deepEqual(holders, [
+    at('write the release into release/production'),
+    at('name the release on GitHub'),
+  ])
+})
+
 // docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md
 test('the production release names a release on GitHub once production runs it', () => {
   const release = job('release', productionRelease)
@@ -857,7 +886,7 @@ test('the production release names a release on GitHub once production runs it',
   assert.ok(waits > 0 && names > waits, 'the release is named after production runs it')
   const step = steps[names]
   assert.match(step, /^ {8}if: env\.SKIP != 'true'$/m)
-  assert.match(step, /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+  assert.match(step, /^ {10}GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}$/m)
   assert.match(step, /^ {10}GH_REPO: \$\{\{ github\.repository \}\}$/m)
   // The write of release/production leaves the checkout on that branch, which holds no script
   assert.match(step, /^ {10}git switch --quiet --detach "\$COMMIT"$/m)
@@ -874,16 +903,33 @@ test('the production release names a release on GitHub once production runs it',
   )
 })
 
-test('a ruleset lets GitHub Actions alone make, move or delete a tag', () => {
+// The release App of production's env.yaml, the one actor the release's rulesets let past them;
+// GitHub refuses its own Actions app there, which no organisation installs
+// (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)
+const productionEnv = read('../infra/live/production/env.yaml')
+const releaseApp =
+  /^github:\n(?: .*\n)*? {2}release_app:\n((?: {4}.*\n)+)/m.exec(productionEnv)?.[1] ?? ''
+const releaseAppId = Number(/^ {4}id: (\d+)$/m.exec(releaseApp)?.[1])
+const RELEASE_APP_BYPASS = [
+  { actor_id: releaseAppId, actor_type: 'Integration', bypass_mode: 'always' },
+]
+
+test("production's env.yaml names the release App, its client and the secret of its key", () => {
+  assert.ok(Number.isSafeInteger(releaseAppId) && releaseAppId > 0, 'github.release_app.id')
+  assert.match(releaseApp, /^ {4}client_id: Iv\w+$/m)
+  assert.match(releaseApp, /^ {4}key_secret: release-app-private-key$/m)
+  // A person enters the key, which GitHub alone issues
+  assert.match(productionEnv, /^ {2}entered:\n(?: {4}- .*\n)*? {4}- release-app-private-key\n/m)
+})
+
+test('a ruleset lets the release App alone make, move or delete a tag', () => {
   const rules = JSON.parse(read('../.github/rulesets/protect-release-tags.json'))
   assert.equal(rules.target, 'tag')
   assert.equal(rules.enforcement, 'active')
   assert.deepEqual(rules.conditions.ref_name.include, ['~ALL'])
   const types = rules.rules.map((rule) => rule.type).sort()
   assert.deepEqual(types, ['creation', 'deletion', 'update'])
-  assert.deepEqual(rules.bypass_actors, [
-    { actor_id: 15368, actor_type: 'Integration', bypass_mode: 'always' },
-  ])
+  assert.deepEqual(rules.bypass_actors, RELEASE_APP_BYPASS)
 })
 
 test('ci releases a push to main once its checks passed, through the production release', () => {
@@ -920,26 +966,31 @@ test('release-production runs only by hand on main, and rolls back without build
   assert.match(release, /^ {6}build: \$\{\{ inputs\.commit == '' \}\}$/m)
 })
 
-test('OpenTofu gives the production release its key, its registry and its branch, behind a reviewer', () => {
+test('OpenTofu gives the production release its keys, its registry and its branch, behind a reviewer', () => {
   const stack = read('../infra/live/production/terragrunt.stack.hcl')
   assert.match(
     stack,
-    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets  = \{ REGISTRY_PASSWORD = local\.registry\.push_secret \}/,
+    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets = \{\n {10}REGISTRY_PASSWORD += local\.registry\.push_secret\n {10}RELEASE_APP_PRIVATE_KEY = local\.env\.github\.release_app\.key_secret\n {8}\}\n {8}variables = \{ RELEASE_APP_CLIENT_ID = local\.env\.github\.release_app\.client_id \}\n/,
   )
   for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
     assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
   }
-  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+  for (const name of [
+    'REGISTRY',
+    'API_URL',
+    'PORTAL_URL',
+    'RELEASE_BRANCH',
+    'RELEASE_PATH',
+    'RELEASE_APP_CLIENT_ID',
+  ]) {
     assert.match(productionRelease, new RegExp(`vars\\.${name}\\b`), name)
   }
 })
 
-test('a ruleset lets GitHub Actions alone update release/production, by fast-forward', () => {
+test('a ruleset lets the release App alone update release/production, by fast-forward', () => {
   const rules = JSON.parse(read('../.github/rulesets/protect-release-production.json'))
   assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/release/production'])
   const types = rules.rules.map((rule) => rule.type).sort()
   assert.deepEqual(types, ['creation', 'deletion', 'non_fast_forward', 'update'])
-  assert.deepEqual(rules.bypass_actors, [
-    { actor_id: 15368, actor_type: 'Integration', bypass_mode: 'always' },
-  ])
+  assert.deepEqual(rules.bypass_actors, RELEASE_APP_BYPASS)
 })

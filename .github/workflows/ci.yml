@@ -251,12 +251,11 @@ jobs:
     secrets: inherit
 
   # Production's release, once the checks of a push to main passed: it waits for a repository
-  # administrator in the environment production, and writes release/production alone
+  # administrator in the environment production, and writes release/production alone, as the
+  # release App, so it needs no right beyond reading
   release-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, frontend, e2e, images, secrets]
-    permissions:
-      contents: write
     uses: ./.github/workflows/_production-release.yml
     secrets: inherit
 

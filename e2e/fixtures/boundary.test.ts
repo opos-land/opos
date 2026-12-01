@@ -3,6 +3,7 @@ import { type PageRequest, requestsOutside } from './boundary'
 
 const panel = 'http://opos.localhost:5174'
 const portal = 'http://opos.localhost:5175'
+const admin = 'http://opos.localhost:5176'
 const api = 'http://api.opos.localhost:3001'
 const origins = { api, applications: [panel, portal] }
 
@@ -97,8 +98,9 @@ describe('requests outside the boundary', () => {
     ).toHaveLength(3)
   })
 
-  // docs/adr/0110: the tiles of the portal's maps are the one other origin a page asks.
-  it("lets the portal and its map's worker ask for the map's tiles, and no other application", () => {
+  // docs/adr/0126: the tiles of the maps of the portal and the panel are the one other origin a
+  // page asks.
+  it("lets the portal, the panel and their maps' workers ask for the tiles, and no other application", () => {
     const tiles = 'https://tiles.openfreemap.org'
     expect(
       requestsOutside(
@@ -106,9 +108,10 @@ describe('requests outside the boundary', () => {
           fetchFrom(portal, `${tiles}/styles/positron`),
           fetchFrom(null, `${tiles}/planet/20261126/14/9001/5402.pbf`),
           fetchFrom(panel, `${tiles}/styles/positron`),
+          fetchFrom(admin, `${tiles}/styles/positron`),
           fetchFrom(portal, 'https://tiles.openfreemap.org.example/styles/positron'),
         ],
-        { ...origins, maps: { tiles, application: portal } },
+        { ...origins, maps: { tiles, applications: [portal, panel] } },
       ),
     ).toEqual([`${tiles}/styles/positron`, 'https://tiles.openfreemap.org.example/styles/positron'])
   })

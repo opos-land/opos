@@ -56,15 +56,19 @@ export function PointMap({
     [t, picking],
   )
 
+  // The map takes its column's width up to 800 pixels: wider, it shows more streets than a
+  // point needs.
   return (
-    <Suspense fallback={<div className="opos-map aspect-[4/3] w-full rounded-lg border" />}>
-      <MaplibrePointMap
-        marks={marks}
-        start={start}
-        onPick={onPick}
-        words={words}
-        locale={activeLocale()}
-      />
-    </Suspense>
+    <div className="w-full max-w-200">
+      <Suspense fallback={<div className="opos-map aspect-[4/3] w-full rounded-lg border" />}>
+        <MaplibrePointMap
+          marks={marks}
+          start={start}
+          onPick={onPick}
+          words={words}
+          locale={activeLocale()}
+        />
+      </Suspense>
+    </div>
   )
 }

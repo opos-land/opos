@@ -7,7 +7,6 @@ import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  linkClass,
   LoadingView,
   NotFoundView,
   Page,
@@ -26,6 +25,7 @@ import {
   partnersOptions,
   programItemsOptions,
   questionsOptions,
+  gettingThereOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
@@ -37,8 +37,8 @@ import {
 } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionProgram } from '../components/edition-program'
+import { EditionGettingThere } from '../components/edition-getting-there'
 import { EditionQuestions } from '../components/edition-questions'
-import { VenueMap } from '../components/venue-map'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
@@ -62,7 +62,8 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
  * visitors ask while the edition shows one, its documents and the convention's other editions,
  * and its partners. The convention's logo stands beside
  * its name in the folder. What the API holds nothing for yet stands as a placeholder. An edition
- * with no venue set says nothing of a place.
+ * with no venue set says nothing of a place, and one with no venue, no travel option and no spot
+ * has no way there.
  */
 export function EditionPage() {
   const { t } = useLingui()
@@ -73,6 +74,7 @@ export function EditionPage() {
   const items = useQuery(programItemsOptions(tenantSlug, editionSlug))
   const partners = useQuery(partnersOptions(tenantSlug, editionSlug))
   const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
+  const gettingThere = useQuery(gettingThereOptions(tenantSlug, editionSlug))
   usePageTitle(edition.data?.name ?? convention.data?.name)
   const timeZone = convention.data?.timezone ?? 'UTC'
   const time = useConventionTime(timeZone)
@@ -88,23 +90,9 @@ export function EditionPage() {
   }
   if (convention.isPending || edition.isPending) return <LoadingView />
 
-  const {
-    id: editionId,
-    name,
-    startsAt,
-    endsAt,
-    venueName,
-    venueAddress,
-    venueCity,
-    venueLatitude,
-    venueLongitude,
-  } = edition.data
+  const { id: editionId, name, startsAt, endsAt, venueName, venueAddress, venueCity } = edition.data
   const venue = [venueName, venueAddress, venueCity].filter((part) => part !== null)
   const place = [venueName, venueCity].filter((part) => part !== null).join(', ')
-  const point =
-    venueLatitude !== null && venueLongitude !== null
-      ? { lat: venueLatitude, lng: venueLongitude }
-      : null
   const editionPath = `${base}/${editionSlug}`
   const ageBands = offer?.ageBands ?? null
   const teensFrom = ageBands?.teenFromAge
@@ -112,6 +100,10 @@ export function EditionPage() {
   // An edition that shows no question has no FAQ, and no link to it
   // (docs/specs/0019-edition-faq.md, D2).
   const asked = questions.data ?? []
+  // An edition with no venue, no travel option and no spot has no way there to show
+  // (docs/specs/0021-edition-map.md, D5).
+  const way = gettingThere.data ?? { travelOptions: [], spots: [] }
+  const hasWay = venue.length > 0 || way.travelOptions.length > 0 || way.spots.length > 0
 
   const parts = [
     { id: 'about', label: t`About` },
@@ -119,7 +111,7 @@ export function EditionPage() {
     { id: 'programme', label: t`Programme` },
     ...(shopOpen ? [{ id: 'tickets', label: t`Tickets` }] : []),
     { id: 'get-involved', label: t`Get involved` },
-    ...(venue.length > 0 ? [{ id: 'getting-there', label: t`Getting there` }] : []),
+    ...(hasWay ? [{ id: 'getting-there', label: t`Getting there` }] : []),
     ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
   ]
 
@@ -252,45 +244,9 @@ export function EditionPage() {
 
         <CallsPlaceholder id="get-involved" />
 
-        {venue.length > 0 && (
+        {hasWay && (
           <Part id="getting-there" title={<Trans>Getting there</Trans>}>
-            <div className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:gap-x-10">
-              {point && (
-                <div className="min-w-0 overflow-hidden rounded-lg lg:flex-[999_1_30rem]">
-                  <VenueMap
-                    lat={point.lat}
-                    lng={point.lng}
-                    name={venueName}
-                    address={venueAddress}
-                    city={venueCity}
-                  />
-                </div>
-              )}
-              <div className="flex min-w-0 flex-col gap-4 lg:flex-[1_1_18rem]">
-                <address className="flex flex-col not-italic">
-                  {venue.map((part, at) => (
-                    <span key={part} className={at === 0 ? 'text-lg font-extrabold' : undefined}>
-                      {part}
-                    </span>
-                  ))}
-                </address>
-                <Placeholder>
-                  <Trans>
-                    How to get here by public transport, by car and by bike will stand here.
-                  </Trans>
-                </Placeholder>
-                {point && (
-                  <a
-                    href={`https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}#map=17/${point.lat}/${point.lng}`}
-                    className={cn(linkClass, 'inline-flex min-h-11 items-center self-start')}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Trans>Open in OpenStreetMap</Trans>
-                  </a>
-                )}
-              </div>
-            </div>
+            <EditionGettingThere edition={edition.data} gettingThere={way} />
           </Part>
         )}
 

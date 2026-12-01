@@ -64,6 +64,10 @@ msgstr "{label} (unavailable)"
 msgid "{likes, plural, one {# like} other {# likes}}"
 msgstr "{likes, plural, one {# like} other {# likes}}"
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "{minutes} min walk"
+msgstr "{minutes} min walk"
+
 #: src/shared/ui/picture-gallery.tsx
 msgid "{n} of {count}"
 msgstr "{n} of {count}"
@@ -330,6 +334,21 @@ msgstr "Back to the shop"
 msgid "bank transfer"
 msgstr "bank transfer"
 
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Bike racks"
+msgstr "Bike racks"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Building"
+msgstr "Building"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Bus"
+msgstr "Bus"
+
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Buy a ticket"
 msgstr "Buy a ticket"
@@ -346,6 +365,10 @@ msgstr "Buy more"
 #: src/features/shop/components/steps-nav.tsx
 msgid "Buyer"
 msgstr "Buyer"
+
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "By car and bike"
+msgstr "By car and bike"
 
 #: src/features/auth/components/register-form.tsx
 msgid "By creating an account you accept the <0>terms</0> and confirm that you have read the <1>privacy policy</1>."
@@ -377,6 +400,11 @@ msgstr "Canceled"
 msgctxt "the status of an order"
 msgid "Canceled"
 msgstr "Canceled"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Car park"
+msgstr "Car park"
 
 #: src/features/profile/components/profile-summary.tsx
 msgid "Change your profile"
@@ -448,7 +476,6 @@ msgid "City or region"
 msgstr "City or region"
 
 #: src/features/conventions/components/editions-map.tsx
-#: src/features/conventions/components/venue-map.tsx
 #: src/shared/ui/dialog.tsx
 #: src/shared/ui/toast.tsx
 msgid "Close"
@@ -712,6 +739,11 @@ msgstr "Enter up to {max} characters."
 msgid "Enter your password."
 msgstr "Enter your password."
 
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Entrance"
+msgstr "Entrance"
+
 #: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Every price is a gross amount."
@@ -748,6 +780,11 @@ msgstr "Finish signing in"
 msgid "Finish signing in to like this item"
 msgstr "Finish signing in to like this item"
 
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "First aid"
+msgstr "First aid"
+
 #: src/features/account/components/name-form.tsx
 msgid "First and last name"
 msgstr "First and last name"
@@ -759,6 +796,11 @@ msgstr "First name"
 #: src/features/conventions/components/edition-program.tsx
 msgid "First on the programme"
 msgstr "First on the programme"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Food"
+msgstr "Food"
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"
@@ -845,10 +887,6 @@ msgstr "How OPOS handles your personal data is in the <0>privacy policy</0>."
 msgid "How OPOS handles your personal data."
 msgstr "How OPOS handles your personal data."
 
-#: src/features/conventions/pages/edition-page.tsx
-msgid "How to get here by public transport, by car and by bike will stand here."
-msgstr "How to get here by public transport, by car and by bike will stand here."
-
 #: src/features/landing/pages/organizers-page.tsx
 msgid "How to join OPOS"
 msgstr "How to join OPOS"
@@ -905,6 +943,11 @@ msgstr "In your order: {0}"
 #: src/features/shop/components/edition-tickets.tsx
 msgid "Includes: {perks}"
 msgstr "Includes: {perks}"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Information"
+msgstr "Information"
 
 #: src/features/profile/components/profile-form.tsx
 #: src/features/profile/pages/profile-page.tsx
@@ -986,9 +1029,9 @@ msgstr "Loading…"
 msgid "Map of the editions"
 msgstr "Map of the editions"
 
-#: src/features/conventions/components/venue-map.tsx
-msgid "Map of the venue"
-msgstr "Map of the venue"
+#: src/features/conventions/components/place-map.tsx
+msgid "Map of the venue and the way to it"
+msgstr "Map of the venue and the way to it"
 
 #: src/features/consent/model/tracker.ts
 msgid "Marketing"
@@ -1018,6 +1061,11 @@ msgstr "Merchandise is picked up at the convention. It is not shipped."
 #: src/features/conventions/components/edition-key-dates.tsx
 msgid "Merchandise pre-orders end at {deadline}"
 msgstr "Merchandise pre-orders end at {deadline}"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Metro"
+msgstr "Metro"
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "More for the order {firstNumber}"
@@ -1101,6 +1149,10 @@ msgstr "Notifications"
 msgid "now, until {until}"
 msgstr "now, until {until}"
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "On site"
+msgstr "On site"
+
 #: src/features/conventions/pages/edition-page.tsx
 msgid "On this page"
 msgstr "On this page"
@@ -1126,7 +1178,7 @@ msgstr "Only the organizers of the conventions you buy from or work with, and th
 msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
 msgstr "Open a convention’s programme and like the items you want to go to. The next ones will show here."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-getting-there.tsx
 msgid "Open in OpenStreetMap"
 msgstr "Open in OpenStreetMap"
 
@@ -1200,6 +1252,11 @@ msgstr "Order number: <0>{number}</0>"
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
 msgstr "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Other"
+msgstr "Other"
 
 #: src/features/conventions/components/edition-contacts.tsx
 #: src/features/conventions/pages/convention-page.tsx
@@ -1337,6 +1394,10 @@ msgstr "Public name"
 msgid "Public name (optional)"
 msgstr "Public name (optional)"
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "Public transport"
+msgstr "Public transport"
+
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"
 msgstr "Publish the profile"
@@ -1449,6 +1510,11 @@ msgstr "Resend QR code"
 #: src/server/routes.ts
 msgid "Reset your password"
 msgstr "Reset your password"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Route"
+msgstr "Route"
 
 #: src/app/layout.tsx
 #: src/features/landing/pages/organizers-page.tsx
@@ -1600,6 +1666,11 @@ msgstr "Size chart"
 msgid "Size chart: {0}"
 msgstr "Size chart: {0}"
 
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Sleeping room"
+msgstr "Sleeping room"
+
 #: src/features/shop/components/merch-step.tsx
 #: src/features/shop/components/ticket-state.tsx
 msgid "Sold out"
@@ -1632,6 +1703,10 @@ msgstr "Summary"
 #: src/features/shop/components/holder-step.tsx
 msgid "Supporter price"
 msgstr "Supporter price"
+
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "Take me there"
+msgstr "Take me there"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Teen"
@@ -1841,9 +1916,9 @@ msgstr "This action cannot be undone."
 msgid "This browser cannot draw the map. Every edition on it is also in the list."
 msgstr "This browser cannot draw the map. Every edition on it is also in the list."
 
-#: src/features/conventions/components/venue-map.tsx
-msgid "This browser cannot draw the map. The address is beside it."
-msgstr "This browser cannot draw the map. The address is beside it."
+#: src/features/conventions/components/place-map.tsx
+msgid "This browser cannot draw the map. The address and the way there are beside it."
+msgstr "This browser cannot draw the map. The address and the way there are beside it."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "This code cannot be used for this order."
@@ -1896,6 +1971,11 @@ msgstr "This ticket type is not sold for this age band. Ticket types sold for it
 #: src/features/shop/components/holder-step.tsx
 msgid "This value is not valid."
 msgstr "This value is not valid."
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a spot"
+msgid "Ticket desk"
+msgstr "Ticket desk"
 
 #: src/features/shop/components/steps-nav.tsx
 msgid "Ticket holder"
@@ -1966,6 +2046,16 @@ msgstr "Total due"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Total: {0}"
 msgstr "Total: {0}"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Train"
+msgstr "Train"
+
+#: src/features/conventions/components/place-kinds.tsx
+msgctxt "a travel option"
+msgid "Tram"
+msgstr "Tram"
 
 #: src/features/shop/pages/result-page.tsx
 #: src/shared/ui/messages.tsx
@@ -2172,7 +2262,7 @@ msgid "Where"
 msgstr "Where"
 
 #: src/features/conventions/components/editions-map.tsx
-#: src/features/conventions/components/venue-map.tsx
+#: src/features/conventions/components/place-map.tsx
 msgid "Who made the map"
 msgstr "Who made the map"
 
@@ -2398,11 +2488,11 @@ msgid "Your unused recovery codes: until you turn off two-factor authentication.
 msgstr "Your unused recovery codes: until you turn off two-factor authentication."
 
 #: src/features/conventions/components/editions-map.tsx
-#: src/features/conventions/components/venue-map.tsx
+#: src/features/conventions/components/place-map.tsx
 msgid "Zoom in"
 msgstr "Zoom in"
 
 #: src/features/conventions/components/editions-map.tsx
-#: src/features/conventions/components/venue-map.tsx
+#: src/features/conventions/components/place-map.tsx
 msgid "Zoom out"
 msgstr "Zoom out"

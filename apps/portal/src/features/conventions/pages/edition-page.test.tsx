@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   items: vi.fn(),
   partners: vi.fn(),
   questions: vi.fn(),
+  gettingThere: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
   prefetchEdition: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock('../api/conventions', () => ({
   programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
   partnersOptions: () => ({ queryKey: ['partners'], queryFn: api.partners }),
   questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
+  gettingThereOptions: () => ({ queryKey: ['gettingThere'], queryFn: api.gettingThere }),
   likeOptions: () => ({ mutationFn: vi.fn() }),
   unlikeOptions: () => ({ mutationFn: vi.fn() }),
   publicKey: () => ['public'],
@@ -53,10 +55,30 @@ vi.mock('../../shop', () => ({
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
 }))
-// MapLibre draws with WebGL on a real screen: here the map is where it stands.
-vi.mock('../components/venue-map', () => ({
-  VenueMap: ({ lat, lng }: { lat: number; lng: number }) => (
-    <div data-testid="venue-map" data-at={`${lat},${lng}`} />
+// MapLibre draws with WebGL on a real screen: here the map names its marks, each one a button
+// that chooses it, and the one chosen.
+vi.mock('../components/place-map', () => ({
+  PlaceMap: ({
+    marks,
+    chosen,
+    onChoose,
+  }: {
+    marks: { key: string; label: string; point: { latitude: number; longitude: number } }[]
+    chosen: string | null
+    onChoose: (key: string | null) => void
+  }) => (
+    <div data-testid="place-map" data-chosen={chosen ?? ''}>
+      {marks.map((mark) => (
+        <button
+          key={mark.key}
+          type="button"
+          data-at={`${mark.point.latitude},${mark.point.longitude}`}
+          onClick={() => onChoose(mark.key)}
+        >
+          {`Mark: ${mark.label}`}
+        </button>
+      ))}
+    </div>
   ),
 }))
 
@@ -76,8 +98,45 @@ const edition = (values: object = {}) => ({
   venueCity: 'Poznań',
   venueLatitude: 52.4064,
   venueLongitude: 16.9252,
+  venueNote: null,
   ...values,
 })
+
+const tram = {
+  id: '7b1c2b3d-0000-4000-8000-000000000001',
+  kind: 'tram',
+  name: 'Zabłocie',
+  lines: ['3', '9'],
+  walkMinutes: 4,
+  description: 'Towards the river.',
+  point: { latitude: 52.405, longitude: 16.926 },
+}
+const route = {
+  id: '7b1c2b3d-0000-4000-8000-000000000002',
+  kind: 'route',
+  name: 'From the main station',
+  lines: [],
+  walkMinutes: 15,
+  description: null,
+  point: null,
+}
+const carPark = {
+  id: '7b1c2b3d-0000-4000-8000-000000000003',
+  kind: 'car-park',
+  name: 'Hall car park',
+  lines: [],
+  walkMinutes: 1,
+  description: null,
+  point: { latitude: 52.407, longitude: 16.927 },
+}
+const gate = {
+  id: '8c1c2b3d-0000-4000-8000-000000000001',
+  kind: 'entrance',
+  name: 'Main entrance',
+  description: 'From the street.',
+  openingHours: 'Fri 16:00 – Sun 18:00',
+  point: { latitude: 52.4065, longitude: 16.9251 },
+}
 
 const item = (id: string, startsAt: string, likeCount = 0) => ({
   id,
@@ -168,6 +227,9 @@ beforeEach(() => {
       answer: 'Yes.',
     },
   ])
+  api.gettingThere
+    .mockReset()
+    .mockResolvedValue({ travelOptions: [tram, route, carPark], spots: [gate] })
   api.shopOpen = true
   api.offer = offer()
 })
@@ -276,6 +338,7 @@ describe('EditionPage', () => {
         venueLongitude: null,
       }),
     )
+    api.gettingThere.mockResolvedValue({ travelOptions: [], spots: [] })
     view()
     const heading = await opened()
     expect(screen.queryByText('Where')).toBeNull()
@@ -347,27 +410,97 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('link', { name: 'Tickets' })).toBeNull()
   })
 
-  it('shows the venue on a map with its address, and leads to it on OpenStreetMap', async () => {
+  // docs/specs/0021-edition-map.md, D1-D6.
+  it('shows the venue on a map with its address, and leads a phone to it', async () => {
+    api.edition.mockResolvedValue(edition({ venueNote: 'The car park fills up on Saturday.' }))
     view()
 
     await opened()
     const travel = within(section('Getting there'))
-    expect(travel.getByTestId('venue-map').getAttribute('data-at')).toBe('52.4064,16.9252')
+    expect(travel.getByRole('button', { name: 'Mark: Congress Hall' }).dataset.at).toBe(
+      '52.4064,16.9252',
+    )
     expect(travel.getByText('1 Main St')).toBeDefined()
+    expect(travel.getByRole('link', { name: 'Take me there' }).getAttribute('href')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=52.4064,16.9252',
+    )
     expect(travel.getByRole('link', { name: 'Open in OpenStreetMap' }).getAttribute('href')).toBe(
       'https://www.openstreetmap.org/?mlat=52.4064&mlon=16.9252#map=17/52.4064/16.9252',
     )
+    expect(travel.getByText('The car park fills up on Saturday.')).toBeDefined()
   })
 
-  it('names the address with no map for a venue with no point', async () => {
-    api.edition.mockResolvedValue(edition({ venueLatitude: null, venueLongitude: null }))
+  it('lists the travel options in their groups and the spots with their hours', async () => {
     view()
 
     await opened()
     const travel = within(section('Getting there'))
-    expect(travel.queryByTestId('venue-map')).toBeNull()
+    const transport = within(
+      travel.getByRole('heading', { name: 'Public transport' }).closest('div')!,
+    )
+    expect(transport.getByRole('button', { name: /Tram Zabłocie/ }).textContent).toContain('4 min')
+    expect(transport.getByText('From the main station')).toBeDefined()
+    expect(transport.getByText('3')).toBeDefined()
+    const byCar = within(travel.getByRole('heading', { name: 'By car and bike' }).closest('div')!)
+    expect(byCar.getByRole('button', { name: /Car park Hall car park/ })).toBeDefined()
+    const onSite = within(travel.getByRole('heading', { name: 'On site' }).closest('div')!)
+    expect(onSite.getByText('Fri 16:00 – Sun 18:00')).toBeDefined()
+    // A route stands on no point: it is no mark, and choosing it has nothing to mark.
+    expect(travel.queryByRole('button', { name: /From the main station/ })).toBeNull()
+    expect(travel.getAllByRole('button', { name: /^Mark: / })).toHaveLength(4)
+  })
+
+  it('marks a choice on the map and in the list, either way (D3)', async () => {
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    const entry = travel.getByRole('button', { name: /Tram Zabłocie/ })
+    expect(entry.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(entry)
+    expect(entry.getAttribute('aria-pressed')).toBe('true')
+    expect(travel.getByTestId('place-map').dataset.chosen).toBe(`travel-${tram.id}`)
+
+    fireEvent.click(travel.getByRole('button', { name: 'Mark: Entrance: Main entrance' }))
+    expect(entry.getAttribute('aria-pressed')).toBe('false')
+    expect(
+      travel.getByRole('button', { name: /Entrance Main entrance/ }).getAttribute('aria-pressed'),
+    ).toBe('true')
+  })
+
+  it('names the address with no map and no way there for a venue with no point', async () => {
+    api.edition.mockResolvedValue(edition({ venueLatitude: null, venueLongitude: null }))
+    api.gettingThere.mockResolvedValue({ travelOptions: [route], spots: [] })
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    expect(travel.queryByTestId('place-map')).toBeNull()
     expect(travel.getByText('1 Main St')).toBeDefined()
     expect(travel.queryByRole('link', { name: 'Open in OpenStreetMap' })).toBeNull()
+    expect(travel.queryByRole('link', { name: 'Take me there' })).toBeNull()
+    expect(travel.getByText('From the main station')).toBeDefined()
+  })
+
+  it('shows the way there of an edition with no venue set, and no part with nothing (D5)', async () => {
+    const nowhere = {
+      venueName: null,
+      venueAddress: null,
+      venueCity: null,
+      venueLatitude: null,
+      venueLongitude: null,
+    }
+    api.edition.mockResolvedValue(edition(nowhere))
+    const { unmount } = view()
+    await opened()
+    expect(await screen.findByRole('link', { name: 'Getting there' })).toBeDefined()
+    expect(within(section('Getting there')).getByTestId('place-map')).toBeDefined()
+    unmount()
+
+    api.gettingThere.mockResolvedValue({ travelOptions: [], spots: [] })
+    view()
+    await opened()
+    expect(document.getElementById('getting-there')).toBeNull()
   })
 
   it("shows the convention's logo in the folder, small, in the link to the convention's page", async () => {
@@ -475,10 +608,10 @@ describe('EditionPage', () => {
     for (const name of ['Guests', 'Get involved']) {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
-    for (const name of ['About the edition', 'Getting there']) {
-      expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
+    expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
+    for (const name of ['Programme', 'Getting there']) {
+      expect(section(name).querySelector('[data-placeholder]'), name).toBeNull()
     }
-    expect(section('Programme').querySelector('[data-placeholder]')).toBeNull()
   })
 
   // docs/specs/0018-edition-partners.md, D1-D5.

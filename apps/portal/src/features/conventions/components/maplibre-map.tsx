@@ -12,13 +12,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import {
-  bareStyle,
-  MAP_STYLE_URL,
-  type MapPalette,
-  type StyleSpecification,
-  themeStyle,
-} from '../model/map-style'
+import { bareStyle, MAP_STYLE_URL, type StyleSpecification, themeStyle } from '../model/map-style'
+import { readPalette } from './map-palette'
 
 // The worker is bundled with the portal and served from its own origin, which its
 // Content-Security-Policy allows with no more said.
@@ -63,49 +58,6 @@ const LIMITS: LngLatBoundsLike = [
 
 const PIN =
   '<svg aria-hidden="true" viewBox="-13 -42 26 43" width="26" height="43"><path d="M0 0C-1.5-6-12.5-17-12.5-28.5A12.5 12.5 0 1 1 12.5-28.5C12.5-17 1.5-6 0 0Z"/><circle cx="0" cy="-28.5" r="4.8"/></svg>'
-
-const PALETTE: Record<keyof MapPalette, string> = {
-  land: '--map-land',
-  water: '--map-water',
-  park: '--map-park',
-  built: '--map-built',
-  road: '--map-road',
-  roadCasing: '--map-road-casing',
-  rail: '--map-rail',
-  boundary: '--map-boundary',
-  label: '--map-label',
-  place: '--map-place',
-  waterLabel: '--map-water-label',
-  halo: '--map-halo',
-}
-
-/**
- * The colors of the map, read from its tokens in the stylesheet and written as MapLibre reads a
- * color: a token may mix colors in a space MapLibre does not know, which the browser resolves.
- */
-function readPalette(element: HTMLElement): MapPalette {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1
-  canvas.height = 1
-  const paint = canvas.getContext('2d', { willReadFrequently: true })
-  const probe = document.createElement('span')
-  element.append(probe)
-  const read = (token: string) => {
-    probe.style.color = `var(${token})`
-    const resolved = getComputedStyle(probe).color
-    if (!paint) return resolved
-    paint.clearRect(0, 0, 1, 1)
-    paint.fillStyle = resolved
-    paint.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data
-    return `rgba(${r}, ${g}, ${b}, ${Math.round(((a ?? 255) / 255) * 100) / 100})`
-  }
-  const palette = Object.fromEntries(
-    Object.entries(PALETTE).map(([key, token]) => [key, read(token)]),
-  ) as unknown as MapPalette
-  probe.remove()
-  return palette
-}
 
 const text = (className: string, content: string) => {
   const element = document.createElement('span')

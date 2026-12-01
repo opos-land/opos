@@ -40,6 +40,10 @@ export const programItemsOptions = (slug: string, editionSlug: string) =>
 export const partnersOptions = (slug: string, editionSlug: string) =>
   accountApi.public.partners.queryOptions({ input: { params: { slug, editionSlug } } })
 
+/** The way to a published edition's venue (docs/specs/0021-edition-map.md). */
+export const gettingThereOptions = (slug: string, editionSlug: string) =>
+  accountApi.public.gettingThere.queryOptions({ input: { params: { slug, editionSlug } } })
+
 /** The questions a published edition's page shows (docs/specs/0019-edition-faq.md). */
 export const questionsOptions = (slug: string, editionSlug: string) =>
   accountApi.public.questions.queryOptions({ input: { params: { slug, editionSlug } } })

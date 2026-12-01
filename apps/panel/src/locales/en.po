@@ -561,12 +561,16 @@ msgid "Another organizer"
 msgstr "Another organizer"
 
 #: src/features/catalog/components/custom-field-form.tsx
-#: src/features/faq/components/question-form.tsx
 msgid "Answer"
 msgstr "Answer"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgctxt "a custom field"
+msgid "Answer"
+msgstr "Answer"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
 msgid "Answer"
 msgstr "Answer"
 
@@ -2785,8 +2789,8 @@ msgid "Placed until"
 msgstr "Placed until"
 
 #: src/features/faq/components/question-form.tsx
-msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// becomes a link that opens in a new tab."
-msgstr "Plain text. An empty line starts a new paragraph, and a web address starting with https:// becomes a link that opens in a new tab."
+msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
+msgstr "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
 
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
@@ -2938,12 +2942,16 @@ msgid "Quantity"
 msgstr "Quantity"
 
 #: src/features/catalog/components/custom-field-form.tsx
-#: src/features/faq/components/question-form.tsx
 msgid "Question"
 msgstr "Question"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgctxt "a custom field"
+msgid "Question"
+msgstr "Question"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
 msgid "Question"
 msgstr "Question"
 

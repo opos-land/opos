@@ -112,6 +112,8 @@ describe('a new question', () => {
     await user.type(await screen.findByLabelText('Question'), ' Can I come in costume? ')
     await user.type(screen.getByLabelText('Answer'), 'Yes.{Enter}{Enter}Mind the props.')
     expect(screen.getByText('21 of 2000 characters')).toBeDefined()
+    // docs/specs/0019-edition-faq.md, A2: both kinds of web address become links.
+    expect(screen.getByText(/starting with https:\/\/ or http:\/\/ becomes a link/)).toBeDefined()
     // Once added, the list holds it, and its own page finds it there.
     readQuestions.mockResolvedValue([
       { id: 'q2', question: 'Can I come in costume?', answer: 'Yes.', position: 2, hidden: false },

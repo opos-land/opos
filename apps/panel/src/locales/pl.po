@@ -561,12 +561,16 @@ msgid "Another organizer"
 msgstr "Inny organizator"
 
 #: src/features/catalog/components/custom-field-form.tsx
-#: src/features/faq/components/question-form.tsx
 msgid "Answer"
 msgstr "Odpowiedź"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgctxt "a custom field"
+msgid "Answer"
+msgstr "Odpowiedź"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
 msgid "Answer"
 msgstr "Odpowiedź"
 
@@ -2785,8 +2789,8 @@ msgid "Placed until"
 msgstr "Złożone do"
 
 #: src/features/faq/components/question-form.tsx
-msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// becomes a link that opens in a new tab."
-msgstr "Zwykły tekst. Pusta linia zaczyna nowy akapit, a adres zaczynający się od https:// staje się linkiem otwieranym w nowej karcie."
+msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
+msgstr "Zwykły tekst. Pusty wiersz zaczyna nowy akapit, a adres zaczynający się od https:// lub http:// staje się linkiem otwieranym w nowej karcie."
 
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
@@ -2938,12 +2942,16 @@ msgid "Quantity"
 msgstr "Liczba"
 
 #: src/features/catalog/components/custom-field-form.tsx
-#: src/features/faq/components/question-form.tsx
 msgid "Question"
 msgstr "Pytanie"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgctxt "a custom field"
+msgid "Question"
+msgstr "Pytanie"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
 msgid "Question"
 msgstr "Pytanie"
 
@@ -4323,7 +4331,7 @@ msgstr "Pytanie zostało zapisane."
 
 #: src/features/faq/pages/faq-page.tsx
 msgid "The questions visitors ask, with your answers, on the edition’s page in the order of this list. A visitor opens each one to read its answer. While the page shows no question, it has no FAQ at all, and the shop links to it only once it does."
-msgstr "Pytania, które zadają odwiedzający, z Twoimi odpowiedziami, na stronie edycji w kolejności tej listy. Odwiedzający otwiera każde, aby przeczytać odpowiedź. Dopóki strona nie pokazuje żadnego pytania, nie ma na niej FAQ, a sklep linkuje do niego dopiero wtedy, gdy się pojawi."
+msgstr "Pytania, które zadają odwiedzający, wraz z twoimi odpowiedziami pojawiają się na stronie edycji w kolejności tej listy. Odwiedzający otwiera każde z nich, aby przeczytać odpowiedź. Dopóki strona nie pokazuje żadnego pytania, nie ma na niej FAQ, a sklep odsyła do niego dopiero wtedy, gdy się pojawi."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The reminder is saved."

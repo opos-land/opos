@@ -40,7 +40,7 @@ export function QuestionForm({
       }}
     >
       <FormField
-        label={t`Question`}
+        label={t({ message: 'Question', context: 'a question' })}
         hint={t`As a visitor would ask it, such as “Can I come in costume?”.`}
         error={wrong('question') && t`Enter a question of up to 200 characters, on one line.`}
       >
@@ -54,8 +54,8 @@ export function QuestionForm({
         )}
       </FormField>
       <FormField
-        label={t`Answer`}
-        hint={t`Plain text. An empty line starts a new paragraph, and a web address starting with https:// becomes a link that opens in a new tab.`}
+        label={t({ message: 'Answer', context: 'a question' })}
+        hint={t`Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab.`}
         error={wrong('answer') && t`Enter an answer of up to 2000 characters.`}
       >
         {(control) => (

@@ -140,7 +140,6 @@ describe('the offer of a shop', () => {
     await addTicketType(t.id, edition)
     await setCatalogSettings(t.id, edition, {
       salesClosedMessage: 'Tickets return in spring.',
-      faqUrl: 'https://convention.test/faq',
     })
     const slug = await editionSlugOf(t.slug)
 
@@ -148,11 +147,12 @@ describe('the offer of a shop', () => {
       .get(`/public/tenants/${t.slug}/editions/${slug}/shop`)
       .expect(200)
 
+    // docs/specs/0019-edition-faq.md, F1: the footer links the edition's questions instead.
+    expect(res.body).not.toHaveProperty('faqUrl')
     expect(res.body).toMatchObject({
       open: false,
       onSale: false,
       salesClosedMessage: 'Tickets return in spring.',
-      faqUrl: 'https://convention.test/faq',
       seller: null,
       provider: null,
       ticketTypes: [],

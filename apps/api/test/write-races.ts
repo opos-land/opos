@@ -173,7 +173,7 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.edition.update': (s) => ({
     method: 'patch',
     path: `/editions/${s.edition}/shop`,
-    body: { faqUrl: 'https://late.test/faq' },
+    body: { salesClosedMessage: 'Late.' },
   }),
   'shop.edition.open': (s) => ({ method: 'post', path: `/editions/${s.edition}/shop/open` }),
   // On a closed shop, which it leaves as it is: an open one would refuse the writes above that

@@ -26,8 +26,8 @@ export function settingsOf(body: UpdateEditionShop): EditionShopSettings {
 
 /**
  * The shop of an edition, behind the tickets permission of the edition
- * (docs/specs/0002-shop-setup.md): whether it is open, what opening asks for, its FAQ address and
- * the settings of the edition's catalog (docs/specs/0003-catalog.md). A tenant-level permission
+ * (docs/specs/0002-shop-setup.md): whether it is open, what opening asks for and the settings of
+ * the edition's catalog (docs/specs/0003-catalog.md). A tenant-level permission
  * grants none of it: an org with the shop permission alone opens no shop.
  */
 @Controller()
@@ -50,7 +50,6 @@ export class EditionShopController {
     return {
       open: shop.openedAt !== null,
       openedAt: shop.openedAt?.toISOString() ?? null,
-      faqUrl: shop.faqUrl,
       ageBands:
         shop.teenFromAge === null || shop.adultFromAge === null
           ? null

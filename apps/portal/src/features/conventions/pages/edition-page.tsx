@@ -40,6 +40,7 @@ import { EditionProgram } from '../components/edition-program'
 import { EditionQuestions } from '../components/edition-questions'
 import { VenueMap } from '../components/venue-map'
 import { useConventionTime } from '../hooks/use-convention-time'
+import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
 /** A part of the page that is one card, at its own address for the links under the folder. */
 function Part({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
@@ -78,6 +79,8 @@ export function EditionPage() {
   const shopOpen = useShopOpen(tenantSlug, editionSlug)
   const offer = useOffer(tenantSlug, editionSlug)
   const base = `/conventions/${tenantSlug}`
+  // A link to a part, such as the shop's to the questions, lands on it once it is drawn.
+  useScrollToPart()
 
   if (convention.isError || edition.isError) {
     const failed = convention.error ?? edition.error

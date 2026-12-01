@@ -27,7 +27,6 @@ export const editionShops = pgTable(
     editionId: uuid().primaryKey(),
     tenantId: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }),
-    faqUrl: text(),
     /** The age a teen starts at, on the edition's first day; below it a ticket holder is a child. */
     teenFromAge: integer(),
     /** The age an adult starts at. */

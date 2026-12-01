@@ -40,7 +40,6 @@ export type AgeBands = z.infer<typeof ageBandsSchema>
 export const editionShopSchema = z.object({
   open: z.boolean(),
   openedAt: timestamp.nullable(),
-  faqUrl: z.string().nullable(),
   /** Null until the edition sets them. */
   ageBands: ageBandsSchema.nullable(),
   /** The form a teen's guardian prints, when the edition gives one. */
@@ -74,13 +73,12 @@ export type EditionShop = z.infer<typeof editionShopSchema>
 const link = z.httpUrl().max(2000).nullable()
 
 /**
- * What an org sets of the shop: the address of the edition's FAQ, which the shop's footer links,
- * and the settings of the catalog. An address is a page on the web, or none; the two ages come
- * together, the second above the first.
+ * What an org sets of the shop: the settings of the catalog. An address is a page on the web, or
+ * none; the two ages come together, the second above the first. The edition's questions, which
+ * the shop's footer links, are written under its page (docs/specs/0019-edition-faq.md).
  */
 export const updateEditionShopSchema = z
   .strictObject({
-    faqUrl: link,
     ageBands: z
       .strictObject({
         teenFromAge: z.number().int().min(1).max(149),
@@ -224,7 +222,7 @@ export const editionShopRoutes = {
       method: 'PATCH',
       path: '/editions/{editionId}/shop',
       summary:
-        "Set the address of the edition's FAQ and the settings of its catalog: the ages of its age bands, the guardian consent form, the pre-order deadline, merch-only orders and the message of a shop with nothing on sale; needs tickets=write",
+        "Set the settings of the edition's catalog: the ages of its age bands, the guardian consent form, the pre-order deadline, merch-only orders and the message of a shop with nothing on sale; needs tickets=write",
     })
     .input(edition.extend({ body: updateEditionShopSchema }))
     .output(editionShopSchema),

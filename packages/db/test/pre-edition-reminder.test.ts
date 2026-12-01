@@ -80,7 +80,7 @@ describe('the editions whose reminder is due, across tenants', () => {
       'reminder_sent_at',
       'tenant_id',
     ])
-    for (const column of ['opening_hours', 'pickup_information', 'faq_url']) {
+    for (const column of ['opening_hours', 'pickup_information']) {
       await expect(
         global.unsafe(`select ${column} from edition_shops limit 1`),
         column,

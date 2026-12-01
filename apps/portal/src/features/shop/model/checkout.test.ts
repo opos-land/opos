@@ -50,7 +50,6 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   merchPreorderDeadline: null,
   merchOnly: true,
   discountCodesUsable: true,
-  faqUrl: null,
   seller: null,
   provider: {
     name: 'fake',

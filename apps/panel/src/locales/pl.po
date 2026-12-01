@@ -147,10 +147,6 @@ msgstr "Nowa edycja jest na początku nieaktywna i nieopublikowana."
 msgid "A new order link"
 msgstr "Nowy link do zamówienia"
 
-#: src/features/shop/pages/edition-shop-page.tsx
-msgid "A page with answers for buyers, linked from the shop’s footer. Leave it empty for none."
-msgstr "Strona z odpowiedziami dla kupujących, do której odsyła stopka sklepu. Zostaw pole puste, jeśli jej nie ma."
-
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
 msgstr "Kod parowania działa raz i jest pokazywany raz, więc kodu, z którym ten skaner został włączony, nie da się pokazać ponownie. Aby używać skanera ponownie na tym samym albo na innym telefonie, nadaj mu nowy kod."
@@ -411,10 +407,6 @@ msgstr "Dodano do zespołu: {name}. Ta osoba dostała o tym wiadomość e-mail."
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Address"
 msgstr "Adres"
-
-#: src/features/shop/pages/edition-shop-page.tsx
-msgid "Address of the FAQ"
-msgstr "Adres FAQ"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "Address of the guardian consent form"
@@ -1430,7 +1422,6 @@ msgid "Enter an address of up to 500 characters."
 msgstr "Podaj adres o długości do 500 znaków."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
-#: src/features/shop/pages/edition-shop-page.tsx
 msgid "Enter an address that starts with https:// or http://."
 msgstr "Podaj adres zaczynający się od https:// lub http://."
 
@@ -1573,7 +1564,6 @@ msgstr "Testowy dostawca (bez prawdziwych płatności)"
 #: src/features/editions/components/edition-layout.tsx
 #: src/features/faq/pages/faq-page.tsx
 #: src/features/faq/pages/question-page.tsx
-#: src/features/shop/pages/edition-shop-page.tsx
 msgid "FAQ"
 msgstr "FAQ"
 
@@ -3255,10 +3245,6 @@ msgstr "Zapisz sposób sprzedaży gadżetów"
 msgid "Save the add-on"
 msgstr "Zapisz dodatek"
 
-#: src/features/shop/pages/edition-shop-page.tsx
-msgid "Save the address"
-msgstr "Zapisz adres"
-
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "Save the age bands"
 msgstr "Zapisz przedziały wiekowe"
@@ -3711,10 +3697,6 @@ msgstr "Dodatek został dodany."
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "The add-on is saved."
 msgstr "Dodatek został zapisany."
-
-#: src/features/shop/pages/edition-shop-page.tsx
-msgid "The address of the FAQ is saved."
-msgstr "Adres FAQ został zapisany."
 
 #: src/features/program/components/speakers-editor.tsx
 msgid "The address of the speaker's confirmed account."

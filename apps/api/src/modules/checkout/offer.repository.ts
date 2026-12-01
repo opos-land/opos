@@ -27,7 +27,6 @@ export class OfferRepository {
       .tx()
       .select({
         openedAt: editionShops.openedAt,
-        faqUrl: editionShops.faqUrl,
         teenFromAge: editionShops.teenFromAge,
         adultFromAge: editionShops.adultFromAge,
         guardianConsentFormUrl: editionShops.guardianConsentFormUrl,

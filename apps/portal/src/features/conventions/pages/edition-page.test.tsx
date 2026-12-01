@@ -94,7 +94,6 @@ const offer = (values: object = {}) => ({
   ageBands: { teenFromAge: 13, adultFromAge: 18 },
   guardianConsentFormUrl: 'https://convention.test/consent.pdf',
   merchPreorderDeadline: null,
-  faqUrl: 'https://convention.test/faq',
   seller: {
     name: 'Seller Ltd',
     address: '2 Side St, Poznań',

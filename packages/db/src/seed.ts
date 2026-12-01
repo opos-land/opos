@@ -292,7 +292,6 @@ interface SeedDiscountCode {
 /** The shop of a demo edition: what opening asks of the edition, and whether it is open. */
 interface SeedEditionShop {
   open: boolean
-  faqUrl?: string
   documents: SeedDocument[]
   consents: SeedConsent[]
   /** Left out, the edition sells nothing. */
@@ -874,7 +873,6 @@ const TENANTS: SeedTenant[] = [
         // Open: every condition of opening holds.
         shop: {
           open: true,
-          faqUrl: 'https://convention-a.test/faq',
           documents: [
             demoDocument('shop-terms', 'Regulamin sklepu'),
             demoDocument('privacy-policy', 'Polityka prywatności'),
@@ -1835,14 +1833,12 @@ async function seedEditionShop(
   }
 
   // An open shop keeps the moment it was opened at.
-  const faqUrl = shop.faqUrl ?? null
   await tx
     .insert(editionShops)
-    .values({ tenantId, editionId, faqUrl, openedAt: shop.open ? new Date() : null })
+    .values({ tenantId, editionId, openedAt: shop.open ? new Date() : null })
     .onConflictDoUpdate({
       target: editionShops.editionId,
       set: {
-        faqUrl,
         openedAt: shop.open ? sql`coalesce(${editionShops.openedAt}, now())` : null,
       },
     })

@@ -26,6 +26,13 @@ export const editionOptions = (slug: string, editionSlug: string) =>
 export const offerOptions = (slug: string, editionSlug: string) =>
   accountApi.public.shop.queryOptions({ input: { params: { slug, editionSlug } } })
 
+/**
+ * The questions the edition's page shows, which the shop's footer links while there is one
+ * (docs/specs/0019-edition-faq.md, D4): the very query that page asks.
+ */
+export const questionsOptions = (slug: string, editionSlug: string) =>
+  accountApi.public.questions.queryOptions({ input: { params: { slug, editionSlug } } })
+
 export const offerKey = (slug: string, editionSlug: string) =>
   accountApi.public.shop.queryKey({ input: { params: { slug, editionSlug } } })
 

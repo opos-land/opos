@@ -537,7 +537,6 @@ export async function setCatalogSettings(
     merchPreorderDeadline?: string | null
     merchOnlyEnabled?: boolean
     salesClosedMessage?: string | null
-    faqUrl?: string | null
     teenFromAge?: number
     adultFromAge?: number
     guardianConsentFormUrl?: string
@@ -554,7 +553,6 @@ export async function setCatalogSettings(
       merch_preorder_deadline = ${values.merchPreorderDeadline ?? null},
       merch_only_enabled = ${values.merchOnlyEnabled ?? false},
       sales_closed_message = ${values.salesClosedMessage ?? null},
-      faq_url = ${values.faqUrl ?? null},
       teen_from_age = ${values.teenFromAge ?? null},
       adult_from_age = ${values.adultFromAge ?? null},
       guardian_consent_form_url = ${values.guardianConsentFormUrl ?? null},
@@ -987,8 +985,8 @@ export async function makeShopReady(tenantId: string, editionId: string) {
 /** The shop of the edition, as stored; undefined while nothing was set for it. */
 export const storedShop = async (editionId: string) =>
   (
-    await db.execute<{ openedAt: string | null; faqUrl: string | null }>(sql`
-      select opened_at as "openedAt", faq_url as "faqUrl"
+    await db.execute<{ openedAt: string | null }>(sql`
+      select opened_at as "openedAt"
       from edition_shops where edition_id = ${editionId}
     `)
   )[0]
@@ -1294,7 +1292,7 @@ export async function tenantState(tenantId: string) {
     sql`select id, kind from uploaded_files where tenant_id = ${tenantId} order by id`,
   )
   const shops = await db.execute(sql`
-    select edition_id, opened_at, faq_url, teen_from_age, adult_from_age,
+    select edition_id, opened_at, teen_from_age, adult_from_age,
       guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message
     from edition_shops
     where tenant_id = ${tenantId} order by edition_id

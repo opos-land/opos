@@ -555,11 +555,23 @@ describe('db:seed shop', () => {
       const a = await tenantId('convention-a')
       const edition = await editionId(a, '2026')
 
-      const [shop] = await migrator<{ opened_at: Date | null; faq_url: string | null }[]>`
-        select opened_at, faq_url from edition_shops where edition_id = ${edition}
+      const [shop] = await migrator<{ opened_at: Date | null }[]>`
+        select opened_at from edition_shops where edition_id = ${edition}
       `
       expect(shop!.opened_at).toBeInstanceOf(Date)
-      expect(shop!.faq_url).toMatch(/^https:/)
+      // Its questions answer what an address of an FAQ once did (docs/specs/0019-edition-faq.md).
+      const questions = await migrator<{ hidden: boolean }[]>`
+        select hidden_at is not null as hidden from edition_questions
+        where edition_id = ${edition} order by position
+      `
+      expect(questions.map((question) => question.hidden)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+      ])
       expect([...(await documents(edition))]).toEqual([
         { kind: 'shop-terms', versions: 1 },
         { kind: 'privacy-policy', versions: 1 },

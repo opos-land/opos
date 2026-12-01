@@ -624,6 +624,13 @@
       "when": 1796129225270,
       "tag": "0088_edition_questions_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796130400358,
+      "tag": "0089_edition_shops_drop_faq_url",
+      "breakpoints": true
     }
   ]
 }

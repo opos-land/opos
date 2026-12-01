@@ -153,7 +153,6 @@ describe('the shop of an edition', () => {
     expect(res.body).toEqual({
       open: false,
       openedAt: null,
-      faqUrl: null,
       ...noSettings,
       conditions: nothingMet,
     })
@@ -208,25 +207,9 @@ describe('the shop of an edition', () => {
     expect(res.body).toMatchObject({ conditions: nothingMet })
   })
 
-  it('sets the address of the FAQ, and clears it', async () => {
-    const c = await convention()
-
-    const set = await c.as('patch', '/shop', { faqUrl: 'https://convention.test/faq' }).expect(200)
-    expect(set.body).toMatchObject({ faqUrl: 'https://convention.test/faq', open: false })
-    expect((await c.as('get', '/shop')).body).toEqual(set.body)
-    expect(await storedShop(c.edition)).toMatchObject({ faqUrl: 'https://convention.test/faq' })
-
-    const kept = await c.as('patch', '/shop', {}).expect(200)
-    expect(kept.body).toEqual(set.body)
-
-    const cleared = await c.as('patch', '/shop', { faqUrl: null }).expect(200)
-    expect(cleared.body).toMatchObject({ faqUrl: null })
-  })
-
   it.each([
-    ['an address that is no link', { faqUrl: 'faq' }],
-    ['a link a browser would run', { faqUrl: 'javascript:alert(1)' }],
-    ['a link over 2000 characters', { faqUrl: `https://convention.test/${'a'.repeat(2000)}` }],
+    // docs/specs/0019-edition-faq.md, F1: the questions on the edition's page take its place.
+    ['an address of an FAQ', { faqUrl: 'https://convention.test/faq' }],
     ['a field of its own', { openedAt: new Date().toISOString() }],
   ])('refuses %s', async (_, body) => {
     const c = await convention()
@@ -287,7 +270,6 @@ describe('the shop of an edition', () => {
     expect(res.body).toEqual({
       open: true,
       openedAt: expect.any(String) as string,
-      faqUrl: null,
       ...noSettings,
       conditions: everythingMet,
     })
@@ -295,16 +277,16 @@ describe('the shop of an edition', () => {
     expect((await storedShop(c.edition))!.openedAt).not.toBeNull()
   })
 
-  it('keeps the moment it was opened when it is opened again, and its FAQ address', async () => {
+  it('keeps the moment it was opened when it is opened again, and its settings', async () => {
     const c = await convention()
     await makeShopReady(c.t.id, c.edition)
-    await c.as('patch', '/shop', { faqUrl: 'https://convention.test/faq' }).expect(200)
+    await c.as('patch', '/shop', { salesClosedMessage: 'Back soon.' }).expect(200)
     const first = await c.as('post', '/shop/open').expect(200)
 
     const again = await c.as('post', '/shop/open').expect(200)
 
     expect(again.body).toEqual(first.body)
-    expect(again.body).toMatchObject({ faqUrl: 'https://convention.test/faq' })
+    expect(again.body).toMatchObject({ salesClosedMessage: 'Back soon.' })
   })
 
   it('closes, and closing a closed shop answers the same', async () => {
@@ -352,7 +334,6 @@ describe('the shop of an edition', () => {
     expect(Object.keys(read.body as object).sort()).toEqual([
       'ageBands',
       'conditions',
-      'faqUrl',
       'guardianConsentFormUrl',
       'merchOnlyEnabled',
       'merchPreorderDeadline',
@@ -381,7 +362,7 @@ describe('the shop of an edition', () => {
     for (const [method, path, body] of [
       ['post', '/shop/open', undefined],
       ['post', '/shop/close', undefined],
-      ['patch', '/shop', { faqUrl: 'https://convention.test/faq' }],
+      ['patch', '/shop', { salesClosedMessage: 'Back soon.' }],
     ] as const) {
       const res = await c.as(method, path, body, reader)
       expect(res.status, path).toBe(403)

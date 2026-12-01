@@ -245,8 +245,8 @@ describe('connecting a Przelewy24 account', () => {
 
       const lines = warn.mock.calls.map((call) => String(call[0]))
       expect(lines).toEqual([
-        'The provider refused the credentials: Przelewy24 answered 401',
-        'The provider refused the credentials: the credentials do not name a Przelewy24 account',
+        'PUT /shop/provider-account: The provider refused the credentials: Przelewy24 answered 401 to payment/methods',
+        'PUT /shop/provider-account: The provider refused the credentials: the credentials do not name a Przelewy24 account',
       ])
       for (const secret of [account.crc, account.apiKey, 'another-key', String(account.posId)]) {
         expect(JSON.stringify(warn.mock.calls)).not.toContain(secret)
@@ -385,8 +385,8 @@ describe('a payment attempt at Przelewy24', () => {
   it('ends an attempt Przelewy24 refused to register as one nobody is asked about again', async () => {
     const s = await shop()
     const placed = await s.place()
-    // A merchant ID with a digit wrong: the access test, which takes the point of sale and the
-    // API key alone, went through.
+    // A merchant ID with a digit wrong: the check of the credentials, which takes the point of
+    // sale and the API key alone, went through.
     await connectAccount(s.t.id, 'przelewy24', {
       ...s.credentials,
       merchantId: String(s.account.merchantId + 500_000),
@@ -398,6 +398,33 @@ describe('a payment attempt at Przelewy24', () => {
     const [attempt] = await s.attempts()
     expect(attempt).toMatchObject({ status: 'ended', confirmed_at: null })
     expect(attempt!.rechecked_at).not.toBeNull()
+  })
+})
+
+// Which route failed, which call of Przelewy24 answered it and with what status: nothing of the
+// request or of the answer besides.
+describe('the log of a call Przelewy24 did not answer well', () => {
+  it('names the route and the call', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      p24.verificationDown = true
+      await notify(attemptId, p24.pay(attemptId)).expect(503)
+      p24.verificationDown = false
+      p24.down = true
+      await s.start(placed).expect(503)
+
+      const unavailable = 'The payment provider is unavailable: Przelewy24 answered 503 to'
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        `POST /payments/przelewy24/notifications/${attemptId}: ${unavailable} transaction/verify`,
+        expect.stringMatching(new RegExp(`^POST /\\S+: ${unavailable} transaction/by/sessionId$`)),
+      ])
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 

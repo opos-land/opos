@@ -235,6 +235,19 @@ export function toErrorResponse(exception: unknown): {
   return { status: 500, body: { code: 'server.error', message: 'Internal server error' } }
 }
 
+/**
+ * The request a log line is about: its method and path. The query stays out, as it may carry a
+ * token; the path holds identifiers alone.
+ */
+function routeOf(host: ArgumentsHost): string {
+  const http = host.switchToHttp() as Partial<ReturnType<ArgumentsHost['switchToHttp']>>
+  const request = http.getRequest?.<
+    { method?: string; originalUrl?: string; url?: string } | undefined
+  >()
+  const path = (request?.originalUrl ?? request?.url ?? '').split('?')[0]
+  return `${request?.method ?? '?'} ${path || '?'}`
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name)
@@ -257,16 +270,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return
     }
     const { status, body, headers } = toErrorResponse(exception)
+    const warn = (line: string) => this.logger.warn(`${routeOf(host)}: ${line}`)
     if (status >= 500) {
       const ended = gaveWay(exception)
       // The error itself holds the query and what it was sent with: the log gets its name alone.
-      if (ended) this.logger.warn(`A transaction gave way to another: ${ended}`)
+      if (ended) warn(`A transaction gave way to another: ${ended}`)
       else if (exception instanceof ApiError && exception.expected) {
-        this.logger.warn(exception.logLine)
+        warn(exception.logLine)
       } else this.logger.error(exception)
     } else if (exception instanceof ApiError && exception.flags.reason) {
       // A refusal whose reason the client is not told, such as what a payment provider answered.
-      this.logger.warn(exception.logLine)
+      warn(exception.logLine)
     }
     for (const [name, value] of Object.entries(headers ?? {})) response.setHeader(name, value)
     response.status(status).json(body)

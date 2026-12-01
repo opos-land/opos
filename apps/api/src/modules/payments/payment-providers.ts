@@ -49,6 +49,19 @@ export function providerModules(
   return new Map(modules.map((module) => [module.name, module]))
 }
 
+/**
+ * Why a call could not be made, as fetch says it in the code of its error's cause: a refused
+ * connection, an address that does not resolve, a connection that timed out. One of the codes
+ * Node and fetch give alone (`ECONNREFUSED`, `ERR_…`, `UND_ERR_…`), never the cause's message,
+ * which names the address.
+ */
+function causeCode(error: unknown): string | undefined {
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code
+  return typeof code === 'string' && /^(E[A-Z0-9]+|ERR_[A-Z0-9_]+|UND_ERR_[A-Z0-9_]+)$/.test(code)
+    ? code
+    : undefined
+}
+
 /** The payment providers of this environment, as the shop asks them. */
 @Injectable()
 export class PaymentProviders {
@@ -78,8 +91,8 @@ export class PaymentProviders {
   /**
    * Asks the provider's module, outside every transaction. A provider with no module here, and a
    * module that fails outright, are a provider out of reach, which `unavailable` answers. A
-   * module's error may quote the request it sent, so only its name goes on: no log line holds
-   * the credentials.
+   * module's error may quote the request it sent, so only its name and the code of its cause go
+   * on: no log line holds the credentials.
    */
   private async ask<T>(
     provider: PaymentProvider,
@@ -93,7 +106,8 @@ export class PaymentProviders {
       return await call(module)
     } catch (error) {
       const name = error instanceof Error ? error.name : 'a value that is no error'
-      return unavailable(`the provider's module threw ${name}`)
+      const code = causeCode(error)
+      return unavailable(`the provider's module threw ${name}${code ? ` (${code})` : ''}`)
     }
   }
 

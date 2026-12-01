@@ -92,6 +92,27 @@ describe('PaymentProviders', () => {
     expect(JSON.stringify(answer)).not.toContain('my-secret')
   })
 
+  // A call that could not be made: fetch says why in the code of its cause, such as a refused
+  // connection or an address that does not resolve. The code goes on, never the cause's message.
+  it.each([
+    ['ECONNREFUSED', "the provider's module threw TypeError (ECONNREFUSED)"],
+    ['UND_ERR_CONNECT_TIMEOUT', "the provider's module threw TypeError (UND_ERR_CONNECT_TIMEOUT)"],
+    ['key=my-secret', "the provider's module threw TypeError"],
+    // Shaped as a code, but none Node or fetch gives: a value of the request may hide in it.
+    ['MY_SECRET_ABC123', "the provider's module threw TypeError"],
+  ])('names the code %s of a call that could not be made when it is one', async (code, reason) => {
+    const cause = Object.assign(new Error('connect to my-secret.example:443'), { code })
+    const module = Object.assign(new FakeProvider(), {
+      connect: () => Promise.reject(new TypeError('fetch failed', { cause })),
+    })
+    const failing = new PaymentProviders(new Map([['fake', module]]))
+
+    const answer = await context.run(() => failing.connect('fake', { a: 'b' }), '127.0.0.1')
+
+    expect(answer).toEqual({ outcome: 'unavailable', reason })
+    expect(JSON.stringify(answer)).not.toContain('my-secret')
+  })
+
   it('names the providers the environment has a module of: no fake one on production', () => {
     expect(providers.names()).toEqual(['fake', 'przelewy24'])
     expect(

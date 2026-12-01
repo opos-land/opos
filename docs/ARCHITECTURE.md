@@ -347,7 +347,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   provider sends for every convention from a few addresses: they count against the client
   address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
-  logged whole, never sent in the body.
+  logged whole, never sent in the body. A warning about an error a request ended with names the
+  request's method and path, never its query.
 - A transaction Postgres ends for another to go on, the victim of a deadlock or one it could not
   serialise, is no unexpected error on any route: all of it is rolled back, the answer is `503`
   `request.busy` with `Retry-After`, as for a write that waited too long for its tenant, and the
@@ -720,8 +721,8 @@ steps of [adding a feature](#adding-a-feature).
   provider, loaded everywhere
   ([0054](adr/0054-take-the-first-payments-through-przelewy24.md)): its module holds no table,
   finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
-  the log but the answer's HTTP status, which says why credentials were refused or the provider
-  was out of reach.
+  the log but the call and the answer's HTTP status, or the code of the error of a call that
+  could not be made, which say why credentials were refused or the provider was out of reach.
   Only `local` and `dev` load a fake provider, and only there does a sandbox account connect.
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,

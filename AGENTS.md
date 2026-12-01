@@ -89,7 +89,7 @@ covers is asked of its owner, not invented.
 - Anchors updated together with headings.
 - Terminology strictly from the glossary: tenant, edition, programme item, speaker, like, review,
   ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth,
-  partner, partner section.
+  partner, partner section, question.
 
 ## Commits
 

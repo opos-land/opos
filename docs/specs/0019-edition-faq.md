@@ -1,6 +1,6 @@
 # Edition FAQ
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the team: an edition's questions are shown on the edition's page, part of the core
 - Decisions: [0118](../adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)
 

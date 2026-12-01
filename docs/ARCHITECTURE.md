@@ -737,6 +737,9 @@ steps of [adding a feature](#adding-a-feature).
   section; a section goes with its partners and their logos. A partner's logo is a file for
   everyone on the same terms as an add-on's picture: once the partner is not hidden and its
   edition is published.
+- **Questions.** A question stands in its own edition and keeps its place in the edition's one
+  list, which closes ranks when one goes; the public read answers the questions a published
+  edition shows, and none of a hidden one.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its address and answer an unpublished edition and a suspended tenant as an unknown address; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same

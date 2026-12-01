@@ -2,11 +2,13 @@
 # its environment. A unit of infra/units includes this file once an environment's stack has
 # generated it (docs/ARCHITECTURE.md, Environments).
 
+# The one place an environment is configured: plain settings and the names of its secrets. The
+# project's id is empty until an administrator makes the project, which validation alone runs
+# without.
 locals {
-  # The one place an environment is configured: plain settings and the names of its secrets.
   env        = yamldecode(file(find_in_parent_folders("env.yaml")))
   project    = local.env.scaleway.project
-  project_id = local.env.scaleway.project_id
+  project_id = try(coalesce(local.env.scaleway.project_id), "")
   region     = local.env.scaleway.region
 }
 
@@ -83,7 +85,7 @@ generate "scaleway" {
   if_exists = "overwrite_terragrunt"
   contents  = <<-EOF
     provider "scaleway" {
-      project_id = "${local.project_id}"
+      project_id = ${local.project_id == "" ? "null" : jsonencode(local.project_id)}
       region     = "${local.region}"
     }
   EOF

@@ -8,14 +8,17 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SUPABASE.md`                             | setting up a Supabase project by hand, and its access token                                                                                                                                              |
 | `COOLIFY.md`                              | setting up a project on the Coolify server and its tokens                                                                                                                                                |
+| `BACKUPS.md`                              | production's backups: the key pair that encrypts them, Dev's copy and the monthly restore drill                                                                                                          |
 | `root.hcl`                                | what every unit shares: the state, its encryption, the Scaleway provider                                                                                                                                 |
 | `coolify.hcl`                             | the Coolify provider, for the units that change Coolify                                                                                                                                                  |
 | `supabase.hcl`                            | the Supabase provider, for the units that change what is inside a Supabase project                                                                                                                       |
+| `cloudflare.hcl`                          | the Cloudflare provider, for the units that write the records of a zone at Cloudflare                                                                                                                    |
 | `modules/`                                | the OpenTofu modules, each with its committed provider lock file                                                                                                                                         |
 | `units/`                                  | the catalog: one unit per module, configured by the values a stack hands it                                                                                                                              |
 | `live/<environment>/env.yaml`             | the one place an environment is configured: plain settings and the names of its secrets                                                                                                                  |
 | `live/<environment>/terragrunt.stack.hcl` | the environment's units, generated into `.terragrunt-stack` on every run                                                                                                                                 |
 | `docker/`                                 | the images and the compose file of a deployment: the API, the database tools, and the panel, the portal and the admin application behind Caddy, and the server that fills the head of the portal's pages |
+| `k8s/`                                    | the manifests of OPOS's workloads in production's cluster, which Argo CD deploys from the commit `release/production` names                                                                              |
 
 ## Commands
 
@@ -30,13 +33,13 @@ or destroy, nor secret:get, which prints a secret.
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **On your machine, without signing in**                      |                                                                                                                                                                                                                                                                                                                                                                         |
-| `mise run infra:check`                                       | checks the format and validates every unit                                                                                                                                                                                                                                                                                                                              |
+| `mise run infra:check`                                       | checks the format, validates every unit, and builds production's manifests and checks them against the schemas of their kinds                                                                                                                                                                                                                                           |
 | `mise run infra:images`                                      | builds the images as the server does and tries the API and the frontends; CI's `images` job runs it on every run                                                                                                                                                                                                                                                        |
 | `mise run infra:lock`                                        | rewrites the modules' provider lock files after a provider's version changed                                                                                                                                                                                                                                                                                            |
 | `mise run infra:graph <environment> [--open]`                | writes `infra/live/<environment>/.terragrunt-graph.html`, a page to open in a browser with two views read from the code: the deployment, its containers, hosts, DNS records, secrets and what each reaches; and the stack, its units in apply order, what passes between them, their modules and the wiring mistakes it finds; `--open` opens it in the default browser |
 | **Signed in**                                                |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:login <environment>`                        | signs you in to Scaleway and GitHub, unless you are; the key lasts 12 hours                                                                                                                                                                                                                                                                                             |
-| `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                                                                                  |
+| `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                               |
 | `mise run deploy:apply <environment> [unit]`                 | plans, asks and applies those plans, in rounds while some units wait for others to be applied; `--saved` applies the plans `deploy:plan --save` kept; `--no-plan` asks once and applies with no plan shown; `--ref <ref>` deploys that branch or tag instead of env.yaml's, and CI's releases fail until an apply without it                                            |
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
@@ -246,6 +249,72 @@ Coolify, built on the server from the head of `develop`
 The API and the tools reach the project through Supavisor's session mode, over IPv4
 ([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If the tools container answers `tenant/user ... not found`,
 `supabase.pooler_host` of `env.yaml` names another region's host than the project's.
+
+## Production
+
+Production runs in a Kapsule cluster of its own: the units of `live/production` make the cluster,
+its add-ons, the buckets, the mail and the records of `opos.land` at Cloudflare; Argo CD deploys
+the workloads of [k8s](k8s) from the commit `release/production` names
+([spec 0020](../docs/specs/0020-production-deployment.md)). Its first deployment, by operators,
+never by an agent:
+
+1. **Projects.** An administrator of the Scaleway organisation makes the project
+   `opos-land-production` and writes its id into `scaleway.project_id` of `live/production/env.yaml`;
+   then `mise run deploy:bootstrap production`, which makes the state, the files project and the
+   backups project and writes their ids. Commit them.
+2. **Cloudflare.** In the dashboard of `opos.land`, make an API token that may edit the zone's DNS
+   and nothing else, and write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token
+   by hand alone.
+3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
+   `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
+   `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
+   `google-client-secret`, and `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)).
+4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
+   operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
+   `supabase`. The Google client is a production one, with the consent screen published.
+5. **The zone's own records.** `opos.land` already answers with records made by hand. The `dns`
+   unit adopts each one at a name it writes, the apex's `A` record and the SPF among them, and
+   changes it to what it says; its plan shows them as imported. It stops instead when a name holds
+   two records it would replace, or an `AAAA` record beside a host: delete the extra ones in
+   Cloudflare. The zone's MX records and anything else the unit does not name stay as they are.
+6. **The operators' address**, where alerts and Let's Encrypt write, into `operators.email`.
+7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
+   buckets first, then the records, which wait up to an hour for Transactional Email's validation,
+   then the cluster's add-ons, then its configuration, Argo CD's root application among it.
+8. **The ruleset** that lets GitHub Actions alone update `release/production`, by an administrator
+   of the repository:
+   `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`.
+9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
+   passed, approve the `release-production` job in the environment `production`. It builds the
+   images, writes `release/production`, and waits for the API to name the commit.
+10. **Dev's copy and a drill** ([BACKUPS.md](BACKUPS.md)) before production is announced.
+
+Argo CD's view of a sync, through the operator's own key:
+
+```sh
+scw k8s kubeconfig install <cluster id> region=nl-ams
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
+```
+
+| Check, after the first release                  | Expect                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application           |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address               |
+| `kubectl drain` of one node                     | every host keeps answering                                    |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
+| an uploaded image and a variant of it           | both answer                                                   |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
+| Cockpit's dashboards                            | the pods' logs, and a test alert at the operators' address    |
+
+- **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  The `release-production` workflow, started by hand on `main`, releases the head again, or, given
+  an earlier released commit, rolls back to it without building.
+- **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
+  `cluster-config`; the workloads read a changed setting at their next rollout.
+- **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
+  secret, started by an operator with `kubectl`.
 
 ## Secrets
 

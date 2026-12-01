@@ -4,9 +4,8 @@ import {
   ThrottlerModule,
   type ThrottlerModuleOptions,
 } from '@nestjs/throttler'
-import { type ApplicationUrls } from '../http/application'
 import { type AccessTokenVerifier } from '../guards/access-token'
-import { credentialOf, verifyOnce } from '../guards/request-credential'
+import { type CredentialEnv, credentialOf, verifyOnce } from '../guards/request-credential'
 
 /** How many requests one tracker makes within `ttl` milliseconds. */
 export interface RateLimit {
@@ -26,7 +25,7 @@ export const DEFAULT_RATE_LIMIT: RateLimit = { limit: 300, ttl: 60_000 }
  * so a forged claim never spends another account's requests.
  */
 export const rateLimitTracker =
-  (verifier: AccessTokenVerifier, env: ApplicationUrls): ThrottlerGetTrackerFunction =>
+  (verifier: AccessTokenVerifier, env: CredentialEnv): ThrottlerGetTrackerFunction =>
   async (req) => {
     const token = credentialOf(req as Parameters<typeof credentialOf>[0], env)
     const check = token ? await verifyOnce(req as object, verifier, token) : undefined
@@ -41,7 +40,7 @@ export const rateLimitTracker =
 export function rateLimitModule(
   verifier: AccessTokenVerifier,
   rateLimit: RateLimit,
-  env: ApplicationUrls,
+  env: CredentialEnv,
 ) {
   const options: ThrottlerModuleOptions = {
     throttlers: [{ name: 'default', ...rateLimit }],

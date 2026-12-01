@@ -1,0 +1,94 @@
+# Answers the document of each of the portal's pages with that page's head, read from the API's
+# public routes as anyone reads them, inside the cluster past the ingress controller
+# (docs/adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md). It holds no secret
+# and no session; only the portal reaches it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal-head
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: portal-head
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: portal-head
+    spec:
+      imagePullSecrets:
+        - name: registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: portal-head
+      containers:
+        - name: portal-head
+          image: opos-portal-head
+          ports:
+            - name: http
+              containerPort: 8081
+          env:
+            - name: PORT
+              value: '8081'
+            - name: PORTAL_URL
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: PORTAL_URL } }
+            - name: API_URL
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: API_URL } }
+            - name: API_INTERNAL_URL
+              value: http://api:3001
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal-head
+spec:
+  selector:
+    app.kubernetes.io/name: portal-head
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: portal-head
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: portal-head

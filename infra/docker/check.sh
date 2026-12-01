@@ -24,9 +24,10 @@ build() {
   docker build --quiet -f infra/docker/Dockerfile "$@" . >/dev/null
 }
 
-echo "Building the api, the tools, the panel, the portal with the server beside it and the admin application"
+echo "Building the api, the tools, the backup, the panel, the portal with the server beside it and the admin application"
 build --target api -t opos-api:check
 build --target tools -t opos-tools:check
+build --target backup -t opos-backup:check
 for app in panel portal admin; do
   build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" -t "opos-$app:check"
 done
@@ -53,6 +54,19 @@ if ! grep -q 'OPOS_APP_PASSWORD is not set' <<<"$log"; then
   echo "A step of the tools did not reach the validation of its environment" >&2
   exit 1
 fi
+
+# The backup holds the tools it drives, at the server's major version, and refuses to start
+# without its connection
+echo "Running the backup without its environment"
+log=$(docker run --rm opos-backup:check sh -c \
+  'pg_dump --version && age --version && curl --version && backup' 2>&1 || true)
+for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' 'backup needs PGHOST'; do
+  if ! grep -q "$expected" <<<"$log"; then
+    echo "$log" >&2
+    echo "The backup image did not show $expected" >&2
+    exit 1
+  fi
+done
 
 echo "Asking the portal for a route"
 docker run --rm -d --name "$name" -p 127.0.0.1:39080:8080 opos-portal:check >/dev/null
@@ -211,4 +225,4 @@ if docker run --rm -e HEAD_UPSTREAM='head 8081' opos-portal:check >/dev/null 2>&
   exit 1
 fi
 
-echo "The images build, the api resolves its imports, the tools run past pnpm's check, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone"
+echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone"

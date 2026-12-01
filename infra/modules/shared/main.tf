@@ -20,17 +20,18 @@ resource "scaleway_iam_policy" "operators" {
 
   rule {
     project_ids = [var.project_id]
-    permission_set_names = [
+    permission_set_names = concat([
       "SecretManagerFullAccess",
       "DomainsDNSFullAccess",
       "ObjectStorageFullAccess",
       "TransactionalEmailFullAccess",
-    ]
+    ], var.operator_permission_sets)
   }
 
-  # The files unit keeps the bucket's settings; the operators restore a removed file
+  # The files unit keeps the bucket's settings; the operators restore a removed file. The backups
+  # unit keeps the backups bucket, and the operators fetch a dump for a restore drill.
   rule {
-    project_ids          = [var.files_project_id]
+    project_ids          = compact([var.files_project_id, var.backups_project_id])
     permission_set_names = ["ObjectStorageFullAccess"]
   }
 }
@@ -125,5 +126,59 @@ resource "scaleway_iam_api_key" "files" {
 
   lifecycle {
     replace_triggered_by = [terraform_data.files_key_version]
+  }
+}
+
+# The keys of a running service beyond the API's two, each the key of an application of its own,
+# with the rights it names in one project, its secret key written straight into Secret Manager and
+# never into the state; raising its version replaces it. Production's: the release job's push to
+# the registry, the cluster's pull from it, External Secrets' read of the secrets, and the backup's
+# write and Dev's read of the backups bucket (docs/specs/0020-production-deployment.md).
+resource "scaleway_iam_application" "service" {
+  for_each = var.service_keys
+
+  name        = "${var.project}-${each.key}"
+  description = each.value.description
+}
+
+resource "scaleway_iam_policy" "service" {
+  for_each = var.service_keys
+
+  name           = "${var.project}-${each.key}"
+  description    = each.value.description
+  application_id = scaleway_iam_application.service[each.key].id
+
+  rule {
+    project_ids          = [coalesce(each.value.project_id, var.project_id)]
+    permission_set_names = each.value.permission_sets
+  }
+}
+
+resource "scaleway_secret" "service" {
+  for_each = var.service_keys
+
+  project_id = var.project_id
+  region     = var.region
+  name       = each.value.secret
+  path       = "/"
+  tags       = ["source:shared"]
+}
+
+resource "terraform_data" "service_key_version" {
+  for_each = var.service_keys
+
+  input = each.value.version
+}
+
+resource "scaleway_iam_api_key" "service" {
+  for_each = var.service_keys
+
+  application_id     = scaleway_iam_application.service[each.key].id
+  default_project_id = coalesce(each.value.project_id, var.project_id)
+  description        = each.value.description
+  secret_id          = scaleway_secret.service[each.key].id
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.service_key_version[each.key]]
   }
 }

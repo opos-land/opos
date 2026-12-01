@@ -1,0 +1,48 @@
+# Production's workloads: the base in OPOS's namespace, two replicas of each, at the hosts and on the
+# schedule of infra/live/production/env.yaml, which scripts/k8s.test.mjs holds them to. The
+# application of a release (release/production) gives the images and the commit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: opos
+resources:
+  - ../../base
+replicas:
+  - name: api
+    count: 2
+  - name: imgproxy
+    count: 2
+  - name: portal
+    count: 2
+  - name: panel
+    count: 2
+  - name: admin
+    count: 2
+  - name: portal-head
+    count: 2
+patches:
+  - target:
+      kind: Ingress
+      name: opos
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: opos.land
+      - op: replace
+        path: /spec/rules/1/host
+        value: panel.opos.land
+      - op: replace
+        path: /spec/rules/2/host
+        value: api.opos.land
+      - op: replace
+        path: /spec/rules/3/host
+        value: admin.opos.land
+      - op: replace
+        path: /spec/tls/0/hosts
+        value: [opos.land, panel.opos.land, api.opos.land, admin.opos.land]
+  - target:
+      kind: CronJob
+      name: backup
+    patch: |-
+      - op: replace
+        path: /spec/schedule
+        value: '15 */6 * * *'

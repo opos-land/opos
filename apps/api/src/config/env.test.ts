@@ -131,6 +131,23 @@ describe('loadEnv', () => {
     })
   })
 
+  // Production's replicas, and one more during a rollout, share Supavisor's pool of each role, so
+  // each process opens fewer connections than the default (docs/specs/0020-production-deployment.md, P6).
+  describe('DATABASE_POOL_MAX', () => {
+    it('is 10 by default and takes a smaller number', () => {
+      expect(loadEnv(valid).DATABASE_POOL_MAX).toBe(10)
+      expect(loadEnv({ ...valid, DATABASE_POOL_MAX: '5' }).DATABASE_POOL_MAX).toBe(5)
+    })
+
+    // The file sweep holds one connection of the global pool for its whole run, so a pool of one
+    // would leave nothing for the requests.
+    it('refuses fewer than two connections and what is not a whole number', () => {
+      for (const value of ['1', '0', '-3', '2.5', 'many']) {
+        expect(() => loadEnv({ ...valid, DATABASE_POOL_MAX: value })).toThrow(/DATABASE_POOL_MAX/)
+      }
+    })
+  })
+
   describe('RATE_LIMIT_DEFAULT', () => {
     it('is unset by default', () => {
       expect(loadEnv(valid).RATE_LIMIT_DEFAULT).toBeUndefined()

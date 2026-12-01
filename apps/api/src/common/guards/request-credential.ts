@@ -1,3 +1,4 @@
+import { type Env } from '../../config/env'
 import { readSessionCookies } from '../../modules/auth/session-cookies'
 import { type ApplicationUrls, applicationFromOrigin } from '../http/application'
 import { type AccessTokenVerifier, type TokenCheck } from './access-token'
@@ -11,9 +12,11 @@ interface CredentialRequest {
  * `Origin` names, and nothing else. A request without the `Origin` of an application has no
  * session cookie to read, and `Authorization` is read by the scanner's guard alone.
  */
-export function credentialOf(req: CredentialRequest, env: ApplicationUrls): string | undefined {
+export type CredentialEnv = ApplicationUrls & Pick<Env, 'API_URL'>
+
+export function credentialOf(req: CredentialRequest, env: CredentialEnv): string | undefined {
   const app = applicationFromOrigin(req.headers.origin, env)
-  return app ? readSessionCookies(req, app).access : undefined
+  return app ? readSessionCookies(req, app, env).access : undefined
 }
 
 const outcomes = new WeakMap<object, Map<string, Promise<TokenCheck>>>()

@@ -7,11 +7,15 @@ import { APP_DB, GLOBAL_DB } from './tokens'
 @Global()
 @Module({
   providers: [
-    { provide: APP_DB, inject: [ENV], useFactory: (env: Env) => appDb(env.DATABASE_URL) },
+    {
+      provide: APP_DB,
+      inject: [ENV],
+      useFactory: (env: Env) => appDb(env.DATABASE_URL, { max: env.DATABASE_POOL_MAX }),
+    },
     {
       provide: GLOBAL_DB,
       inject: [ENV],
-      useFactory: (env: Env) => globalDb(env.DATABASE_GLOBAL_URL),
+      useFactory: (env: Env) => globalDb(env.DATABASE_GLOBAL_URL, { max: env.DATABASE_POOL_MAX }),
     },
     GlobalDbService,
   ],

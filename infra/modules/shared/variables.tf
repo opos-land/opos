@@ -44,3 +44,27 @@ variable "files_key_version" {
   type        = number
   default     = 1
 }
+
+variable "backups_project_id" {
+  description = "The Scaleway project that holds the backups bucket alone, made by the bootstrap; null where the environment keeps none"
+  type        = string
+  default     = null
+}
+
+variable "operator_permission_sets" {
+  description = "What the operators may do in the project beyond secrets, DNS, Object Storage and mail, such as keep a cluster"
+  type        = list(string)
+  default     = []
+}
+
+variable "service_keys" {
+  description = "The keys of the running services beyond the API's, by name: their rights, in the environment's project unless another is named, and the secret that holds each"
+  type = map(object({
+    description     = string
+    permission_sets = list(string)
+    project_id      = optional(string)
+    secret          = string
+    version         = number
+  }))
+  default = {}
+}

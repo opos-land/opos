@@ -10,6 +10,9 @@ node = "24.15.0"
 "aqua:gruntwork-io/terragrunt" = "1.2.1"
 "aqua:scaleway/scaleway-cli" = "2.65.2"
 "aqua:cli/cli" = "2.103.3"
+# Build production's manifests and check them against the schemas of their kinds (infra:check)
+"aqua:kubernetes-sigs/kustomize" = "5.8.3"
+"aqua:yannh/kubeconform" = "0.8.0"
 # Lint the GitHub Actions workflows, actionlint, and the shell in them and in scripts, shellcheck
 "aqua:rhysd/actionlint" = "1.7.12"
 "aqua:koalaman/shellcheck" = "0.11.0"

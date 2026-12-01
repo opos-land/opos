@@ -85,11 +85,11 @@ function refusal(error: unknown): unknown {
 export class AdminDbService implements OnApplicationShutdown {
   private readonly db: Database
 
-  constructor(@Inject(ENV) env: Pick<Env, 'DATABASE_ADMIN_URL'>) {
+  constructor(@Inject(ENV) env: Pick<Env, 'DATABASE_ADMIN_URL' | 'DATABASE_POOL_MAX'>) {
     if (!env.DATABASE_ADMIN_URL) {
       throw new Error('The admin module needs DATABASE_ADMIN_URL, the connection of opos_admin')
     }
-    this.db = adminDb(env.DATABASE_ADMIN_URL)
+    this.db = adminDb(env.DATABASE_ADMIN_URL, { max: env.DATABASE_POOL_MAX })
   }
 
   async onApplicationShutdown() {

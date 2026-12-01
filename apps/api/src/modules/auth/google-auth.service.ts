@@ -15,6 +15,7 @@ import { AccountsRepository } from '../accounts/accounts.repository'
 import {
   type CookieRequest,
   type CookieResponse,
+  cookieName,
   parseCookies,
   setSessionCookies,
 } from './session-cookies'
@@ -22,11 +23,12 @@ import { GOOGLE_STORAGE_KEY, SupabaseAuthFactory } from './supabase-auth.factory
 
 /** The cookie that carries a Google sign-in from its start to its callback. */
 export const GOOGLE_COOKIE = 'opos_google'
+/** Its name, `__Host-` over https like the session's (session-cookies.ts). */
+export const googleCookieName = (env: Pick<Env, 'API_URL'>) => cookieName(GOOGLE_COOKIE, env)
 /** How long a Google sign-in may take from its start to its callback. */
 export const GOOGLE_FLOW_MS = 10 * 60 * 1000
 /** The cookie outlives the flow: a late callback still knows the application to return to. */
 export const GOOGLE_COOKIE_MAX_AGE_MS = 60 * 60 * 1000
-const GOOGLE_COOKIE_PATH = '/auth/google'
 
 /** What the cookie holds; `expiresAt` is in milliseconds since the epoch. */
 export interface GoogleFlow {
@@ -178,7 +180,7 @@ export class GoogleAuthService {
     return {
       httpOnly: true as const,
       sameSite: 'lax' as const,
-      path: GOOGLE_COOKIE_PATH,
+      path: '/',
       secure: new URL(this.env.API_URL).protocol === 'https:',
     }
   }
@@ -209,7 +211,7 @@ export class GoogleAuthService {
     }
 
     res.cookie(
-      GOOGLE_COOKIE,
+      googleCookieName(this.env),
       googleCookieValue({
         verifier,
         app: app.data,
@@ -230,8 +232,9 @@ export class GoogleAuthService {
     req: GoogleRequest,
   ): Promise<string> {
     const header = req.headers.cookie
-    const raw = typeof header === 'string' ? parseCookies(header).get(GOOGLE_COOKIE) : undefined
-    req.res.clearCookie(GOOGLE_COOKIE, this.cookieAttributes())
+    const name = googleCookieName(this.env)
+    const raw = typeof header === 'string' ? parseCookies(header).get(name) : undefined
+    req.res.clearCookie(name, this.cookieAttributes())
 
     const flow = parseGoogleCookie(raw)
     if (!flow) return googleFailureUrl('portal', GOOGLE_FAILED, this.env)

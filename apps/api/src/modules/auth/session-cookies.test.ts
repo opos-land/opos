@@ -66,7 +66,7 @@ describe('setSessionCookies', () => {
         options: {
           httpOnly: true,
           sameSite: 'strict',
-          path: '/auth',
+          path: '/',
           maxAge: 30 * 24 * 3600 * 1000,
           secure: false,
         },
@@ -91,6 +91,20 @@ describe('setSessionCookies', () => {
     expect(set[0]?.options.maxAge).toBe(500_000)
   })
 
+  // Dev's hosts sit under opos.land too and could set a cookie for the whole domain, which a
+  // browser refuses for a __Host- name (docs/ARCHITECTURE.md, Sessions and sign-in).
+  it('names the pair __Host- over https, on the path / with no Domain', () => {
+    const { res, set } = recorder()
+
+    setSessionCookies(res, 'portal', session, https, 1_900_000_000)
+
+    expect(set.map(({ name, options }) => [name, options.path, options.secure])).toEqual([
+      ['__Host-opos_portal_access', '/', true],
+      ['__Host-opos_portal_refresh', '/', true],
+    ])
+    expect(set.every(({ options }) => !('domain' in options))).toBe(true)
+  })
+
   it('is Secure when API_URL is https, and only then', () => {
     const secure = recorder()
     const plain = recorder()
@@ -111,12 +125,12 @@ describe('clearSessionCookies', () => {
 
     expect(cleared).toEqual([
       {
-        name: 'opos_portal_access',
+        name: '__Host-opos_portal_access',
         options: { httpOnly: true, sameSite: 'strict', path: '/', secure: true },
       },
       {
-        name: 'opos_portal_refresh',
-        options: { httpOnly: true, sameSite: 'strict', path: '/auth', secure: true },
+        name: '__Host-opos_portal_refresh',
+        options: { httpOnly: true, sameSite: 'strict', path: '/', secure: true },
       },
     ])
   })
@@ -129,24 +143,47 @@ describe('readSessionCookies', () => {
     const cookie =
       'opos_portal_access=p-a; opos_portal_refresh=p-r; opos_panel_access=n-a; opos_panel_refresh=n-r'
 
-    expect(readSessionCookies(req(cookie), 'portal')).toEqual({ access: 'p-a', refresh: 'p-r' })
-    expect(readSessionCookies(req(cookie), 'panel')).toEqual({ access: 'n-a', refresh: 'n-r' })
+    expect(readSessionCookies(req(cookie), 'portal', local)).toEqual({
+      access: 'p-a',
+      refresh: 'p-r',
+    })
+    expect(readSessionCookies(req(cookie), 'panel', local)).toEqual({
+      access: 'n-a',
+      refresh: 'n-r',
+    })
   })
 
   it('leaves out what is missing', () => {
-    expect(readSessionCookies(req(), 'portal')).toEqual({})
-    expect(readSessionCookies(req('opos_portal_refresh=r'), 'portal')).toEqual({ refresh: 'r' })
+    expect(readSessionCookies(req(), 'portal', local)).toEqual({})
+    expect(readSessionCookies(req('opos_portal_refresh=r'), 'portal', local)).toEqual({
+      refresh: 'r',
+    })
   })
 
   it('decodes a value and ignores unrelated and malformed cookies', () => {
-    expect(readSessionCookies(req('x=%E0%A4%A; opos_portal_access=a%2Bb; y'), 'portal')).toEqual({
+    expect(
+      readSessionCookies(req('x=%E0%A4%A; opos_portal_access=a%2Bb; y'), 'portal', local),
+    ).toEqual({
       access: 'a+b',
     })
   })
 
+  it('reads only the __Host- pair over https, never a cookie another host could set', () => {
+    const cookie = 'opos_portal_access=tossed; opos_portal_refresh=tossed'
+
+    expect(readSessionCookies(req(cookie), 'portal', https)).toEqual({})
+    expect(
+      readSessionCookies(
+        req(`${cookie}; __Host-opos_portal_access=a; __Host-opos_portal_refresh=r`),
+        'portal',
+        https,
+      ),
+    ).toEqual({ access: 'a', refresh: 'r' })
+  })
+
   it('takes the first of a name sent twice', () => {
     expect(
-      readSessionCookies(req('opos_portal_access=one; opos_portal_access=two'), 'portal'),
+      readSessionCookies(req('opos_portal_access=one; opos_portal_access=two'), 'portal', local),
     ).toEqual({
       access: 'one',
     })

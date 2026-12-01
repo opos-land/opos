@@ -16,6 +16,7 @@ const STACK_HCL = UNITS.map((unit) => `unit "${unit}" {\n  path = "${unit}"\n}\n
 const planned = (unit) => `${PLANS}/.terragrunt-stack/${unit}/tfplan.tfplan`
 const PROJECT_ID = '11111111-1111-1111-1111-111111111111'
 const FILES_ID = '22222222-2222-2222-2222-222222222222'
+const BACKUPS_ID = '33333333-3333-3333-3333-333333333333'
 const PASSPHRASE = 'p'.repeat(64)
 const NOW = Date.parse('2026-11-20T12:00:00Z')
 
@@ -114,9 +115,11 @@ function fakeTools(state = {}) {
         return ok(world.passphrase ? { data: world.passphrase } : {})
       case 'account project list':
         return ok(world.projects)
-      case 'account project create':
-        world.projects.push({ id: FILES_ID, name: value('name') })
-        return ok({ id: FILES_ID })
+      case 'account project create': {
+        const id = value('name').endsWith('-backups') ? BACKUPS_ID : FILES_ID
+        world.projects.push({ id, name: value('name') })
+        return ok({ id })
+      }
       case 'domain domain list':
         return ok(world.domains.map((domain) => ({ domain })))
       case 'domain external-domain register':
@@ -144,7 +147,14 @@ function fakeTools(state = {}) {
   }
 
   const run = (file, args, options = {}) => {
-    calls.push({ file, args, env: options.env, input: options.input, capture: options.capture })
+    calls.push({
+      file,
+      args,
+      env: options.env,
+      input: options.input,
+      capture: options.capture,
+      errors: options.errors,
+    })
     const line = `${file} ${args.join(' ')}`
     const failing = Object.keys(world.status).find((prefix) => line.startsWith(prefix))
     if (failing) return { status: world.status[failing], stdout: '' }
@@ -161,8 +171,28 @@ function fakeTools(state = {}) {
           ? UNITS.filter((unit) => unit !== 'shared')
           : filters
         const plans = world.rounds ? (world.rounds.shift() ?? []) : given
-        for (const unit of given.filter((name) => plans.includes(name))) world.keep(planned(unit))
-        return { status: plans.length < given.length ? 1 : 0, stdout: '' }
+        const out = args[args.indexOf('--out-dir') + 1]
+        for (const unit of given.filter((name) => plans.includes(name))) {
+          world.keep(`${out}/.terragrunt-stack/${unit}/tfplan.tfplan`)
+        }
+        // Terragrunt's errors: a unit whose dependency is not applied, or one broken otherwise
+        const unplanned = given.filter((name) => !plans.includes(name))
+        const stack = `${LIVE}/.terragrunt-stack`
+        const stderr = [
+          ...(unplanned.length > 0
+            ? [
+                '16:58:06.100 WARN   a warning of the run',
+                `\x1b[31m16:58:14.984 ERROR\x1b[0m  Run failed: ${unplanned.length} errors occurred:`,
+              ]
+            : []),
+          ...unplanned.map((name) =>
+            world.broken?.includes(name)
+              ? `* the configuration of ${name} is broken`
+              : `* resolving dependency "secrets" outputs: ${stack}/secrets/terragrunt.hcl is a dependency of ${stack}/${name}/terragrunt.hcl but detected no outputs. Either the target module has not been applied yet, or the module has no outputs.\n  consider using mock_outputs`,
+          ),
+          ...(unplanned.length > 0 ? ['16:58:15.000 WARN   another warning'] : []),
+        ].join('\n')
+        return { status: unplanned.length > 0 ? 1 : 0, stdout: 'the plans as they ran', stderr }
       }
       return { status: 0, stdout: '' }
     }
@@ -615,6 +645,50 @@ describe('bootstrap', () => {
     }
   })
 
+  // docs/specs/0020-production-deployment.md, P1: production's backups lie in a project of their own
+  it('makes the backups project where env.yaml names one, and writes its id there', async () => {
+    const files = {
+      [SETTINGS]: `${ENV_YAML}backups:\n  project: dev-opos-land-backups\n  project_id:\n`,
+    }
+    const { tools, out } = await call(['bootstrap', 'dev'], { files })
+
+    assert.ok(
+      lines(tools.calls, 'scw').some((line) =>
+        line.startsWith('account project create name=dev-opos-land-backups '),
+      ),
+    )
+    assert.equal(setting(files[SETTINGS], 'files', 'project_id'), FILES_ID)
+    assert.equal(setting(files[SETTINGS], 'backups', 'project_id'), BACKUPS_ID)
+    assert.match(out, /backups project: dev-opos-land-backups, 3{8}-/)
+  })
+
+  it('stops when env.yaml names another backups project than the one Scaleway holds', async () => {
+    const tools = fakeTools({ projects: [{ id: BACKUPS_ID, name: 'dev-opos-land-backups' }] })
+    const files = {
+      [SETTINGS]: `${ENV_YAML}backups:\n  project: dev-opos-land-backups\n  project_id: another-id\n`,
+    }
+    await assert.rejects(
+      call(['bootstrap', 'dev'], { tools, files }),
+      /backups\.project_id is another-id, but dev-opos-land-backups is 3{8}-/,
+    )
+  })
+
+  // docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md: production's records are written at Cloudflare by its dns unit, and Scaleway
+  // holds no domain of it
+  it('registers no domain for a zone whose records are at Cloudflare', async () => {
+    const files = {
+      [SETTINGS]: ENV_YAML.replace(
+        '  zone: dev.opos.land\n',
+        '  zone: opos.land\n  provider: cloudflare\n',
+      ),
+    }
+    const { tools, out } = await call(['bootstrap', 'dev'], { files })
+
+    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('domain ')))
+    assert.match(out, /records of opos\.land: written at Cloudflare by the dns unit/)
+    assert.doesNotMatch(out, /_scaleway-challenge/)
+  })
+
   it('asks for one environment', async () => {
     await assert.rejects(call(['bootstrap']), /usage: pnpm deploy:bootstrap <environment>/)
     await assert.rejects(call(['bootstrap', 'dev', 'prod']), /usage: pnpm deploy:bootstrap/)
@@ -686,15 +760,16 @@ describe('plan', () => {
   const show = (unit, json = '') =>
     `stack run --working-dir ${LIVE} --filter ${unit} ${QUIET} --tf-forward-stdout --out-dir ${SHOWN} -- show${json}`
 
-  it('plans every unit but shared, or one, without the dependencies fetched from the state', async () => {
+  it('plans every unit but shared, or one, exactly and without the dependencies fetched from the state', async () => {
     const { tools, removed } = await call(['plan', 'dev'])
     assert.deepEqual(lines(tools.calls, 'terragrunt'), [
-      `stack run --working-dir ${LIVE} --filter !shared ${QUIET} --out-dir ${SHOWN} -- plan`,
+      `stack run --working-dir ${LIVE} --filter !shared ${QUIET} --queue-ignore-errors --out-dir ${SHOWN} -- plan`,
       ...UNITS.filter((unit) => unit !== 'shared').map((unit) => show(unit, ' -json')),
     ])
     for (const terragrunt of tools.calls.filter(({ file }) => file === 'terragrunt')) {
       assert.equal(terragrunt.env.TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE, 'true')
-      assert.equal(terragrunt.env.DEPLOY_EXACT_PLAN, undefined)
+      // No mocked output: a plan of a unit whose dependencies are not applied shows nothing true
+      assert.equal(terragrunt.env.DEPLOY_EXACT_PLAN, 'true')
       assert.equal(terragrunt.env.DEPLOY_REF, undefined)
     }
     // The plans shown go, and those --save kept stay
@@ -702,7 +777,7 @@ describe('plan', () => {
 
     const one = await call(['plan', 'dev', 'files', '--ref', 'feat/x'])
     assert.deepEqual(lines(one.tools.calls, 'terragrunt'), [
-      `stack run --working-dir ${LIVE} --filter files ${QUIET} --out-dir ${SHOWN} -- plan`,
+      `stack run --working-dir ${LIVE} --filter files ${QUIET} --queue-ignore-errors --out-dir ${SHOWN} -- plan`,
       show('files', ' -json'),
     ])
     for (const terragrunt of one.tools.calls.filter(({ file }) => file === 'terragrunt')) {
@@ -734,8 +809,9 @@ describe('plan', () => {
     assert.doesNotMatch(out, /files|No changes/)
   })
 
-  it('says so when no unit would change', async () => {
-    const { out } = await call(['plan', 'dev'])
+  it('says so when no unit would change, and prints nothing else', async () => {
+    const { out, traced } = await call(['plan', 'dev'])
+    assert.deepEqual(traced, [])
     assert.match(out, /No changes: applying dev would change nothing/)
     const one = await call(['plan', 'dev', 'files'])
     assert.match(one.out, /No changes: applying dev \(files\) would change nothing/)
@@ -761,9 +837,53 @@ describe('plan', () => {
     )
   })
 
-  it('passes on the status of a plan that fails', async () => {
-    const tools = fakeTools({ status: { 'terragrunt stack run': 3 } })
-    await assert.rejects(call(['plan', 'dev'], { tools }), (error) => error.exitCode === 3)
+  it('shows the units that planned and names those waiting for units not applied yet', async () => {
+    const tools = fakeTools({
+      rounds: [['secrets', 'cache']],
+      plans: { cache: { resource_changes: [{ change: { actions: ['create'] } }] } },
+    })
+    const { out } = await call(['plan', 'dev'], { tools })
+    assert.deepEqual(lines(tools.calls, 'terragrunt').slice(1), [
+      show('secrets', ' -json'),
+      show('cache', ' -json'),
+      show('cache'),
+    ])
+    assert.match(
+      out,
+      /Not planned until the units they read are applied: mail \(secrets\), files \(secrets\), supabase \(secrets\), deployment \(secrets\), github \(secrets\)/,
+    )
+  })
+
+  it("keeps the plans as they ran and the waiting units' errors to itself, and passes on the rest", async () => {
+    const tools = fakeTools({ rounds: [['secrets', 'cache']] })
+    const { traced, out } = await call(['plan', 'dev'], { tools })
+    const [plan] = tools.calls.filter(({ file }) => file === 'terragrunt')
+    assert.equal(plan.capture, true)
+    assert.equal(plan.errors, true)
+    assert.doesNotMatch(out, /the plans as they ran/)
+    const printed = traced.join('\n')
+    assert.match(printed, /a warning of the run[\s\S]*another warning/)
+    assert.doesNotMatch(printed, /errors occurred|resolving dependency|mock_outputs/)
+  })
+
+  it('passes on every error when a unit failed for another reason than a dependency not applied', async () => {
+    const tools = fakeTools({ rounds: [['secrets', 'cache']], broken: ['files'] })
+    const { traced, out } = await call(['plan', 'dev'], { tools })
+    const printed = traced.join('\n')
+    assert.match(printed, /errors occurred[\s\S]*resolving dependency[\s\S]*files is broken/)
+    assert.match(out, /Not planned, for the errors above: files/)
+    assert.match(
+      out,
+      /Not planned until the units they read are applied: mail \(secrets\), supabase/,
+    )
+  })
+
+  it('fails when no unit planned', async () => {
+    const tools = fakeTools({ rounds: [[]] })
+    await assert.rejects(
+      call(['plan', 'dev', 'deployment'], { tools }),
+      /No unit planned: see the errors above. A unit plans once the units it reads are applied: pnpm deploy:apply dev/,
+    )
     assert.equal(lines(tools.calls, 'terragrunt').length, 1)
   })
 
@@ -1374,6 +1494,17 @@ describe('nodeRun', () => {
       },
     )
     assert.deepEqual(result, { status: 0, stdout: '' })
+  })
+
+  it('returns what the command printed as errors when asked to', () => {
+    const result = nodeRun(
+      process.execPath,
+      ['-e', 'console.error("wrong"); console.log("right")'],
+      {
+        errors: true,
+      },
+    )
+    assert.deepEqual(result, { status: 0, stdout: 'right\n', stderr: 'wrong\n' })
   })
 
   it('says to run through mise when a tool is missing', () => {

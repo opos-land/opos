@@ -280,7 +280,7 @@ describe('the compose file of a deployment', () => {
  * Runs the tools' entrypoint with pnpm, touch and sleep replaced by fakes that log their call, the
  * pnpm script named `fail` failing; returns the exit status and the calls in order.
  */
-function runTools({ seed, fail } = {}) {
+function runTools({ seed, fail, args = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'tools-'))
   const log = join(dir, 'log')
   for (const name of ['pnpm', 'touch', 'sleep']) {
@@ -293,7 +293,7 @@ function runTools({ seed, fail } = {}) {
   }
   const env = { PATH: `${dir}:${process.env.PATH}`, LOG: log, FAIL: fail ?? '' }
   if (seed !== undefined) env.OPOS_SEED = seed
-  const { status } = spawnSync('sh', [fileURLToPath(TOOLS)], { env })
+  const { status } = spawnSync('sh', [fileURLToPath(TOOLS), ...args], { env })
   const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []
   rmSync(dir, { recursive: true })
   return { status, calls }
@@ -321,6 +321,24 @@ describe('the database steps of a deployment', () => {
 
   it('refuses a switch that is neither true nor false', () => {
     const { status, calls } = runTools({ seed: 'yes' })
+    assert.notEqual(status, 0)
+    assert.deepEqual(calls, [])
+  })
+
+  // Production runs the steps as a hook of its release, a Job that must end
+  // (docs/specs/0020-production-deployment.md, W4).
+  it('ends after the steps, without getting ready, when run once', () => {
+    assert.deepEqual(runTools({ seed: 'false', args: ['once'] }), { status: 0, calls: STEPS })
+  })
+
+  it('fails a run once at the first failed step', () => {
+    const { status, calls } = runTools({ args: ['once'], fail: 'db:migrate' })
+    assert.notEqual(status, 0)
+    assert.deepEqual(calls, ['pnpm run db:roles', 'pnpm run db:migrate'])
+  })
+
+  it('refuses an argument other than once', () => {
+    const { status, calls } = runTools({ args: ['twice'] })
     assert.notEqual(status, 0)
     assert.deepEqual(calls, [])
   })

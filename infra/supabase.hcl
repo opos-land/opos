@@ -12,7 +12,7 @@ generate "supabase" {
   if_exists = "overwrite_terragrunt"
   contents  = <<-EOF
     ephemeral "scaleway_secret_version" "supabase_token" {
-      project_id  = "${local.env.scaleway.project_id}"
+      project_id  = ${try(jsonencode(coalesce(local.env.scaleway.project_id)), "null")}
       region      = "${local.env.scaleway.region}"
       secret_name = "${local.env.supabase.token_secret}"
       revision    = "latest_enabled"

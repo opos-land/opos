@@ -18,3 +18,19 @@ output "domain" {
   value       = scaleway_tem_domain.this.name
   depends_on  = [scaleway_tem_domain_validation.this]
 }
+
+output "domain_id" {
+  description = "Transactional Email's domain, which the dns unit validates where this unit writes no record"
+  value       = scaleway_tem_domain.this.id
+}
+
+output "records" {
+  description = "What the zone must hold to send from it, for the dns unit where this unit writes no record"
+  value = {
+    spf_config   = scaleway_tem_domain.this.spf_config
+    dkim_name    = scaleway_tem_domain.this.dkim_name
+    dkim_config  = scaleway_tem_domain.this.dkim_config
+    dmarc_name   = scaleway_tem_domain.this.dmarc_name
+    dmarc_config = scaleway_tem_domain.this.dmarc_config
+  }
+}

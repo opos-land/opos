@@ -1,21 +1,15 @@
 # What production's cluster holds once its add-ons run, from the settings of env.yaml and the other
-# units' outputs (docs/specs/0017-production-deployment.md): the namespace of OPOS's workloads and
-# its plain settings, the store External Secrets reads production's secrets from, the issuer of the
+# units' outputs (docs/specs/0017-production-deployment.md): the plain settings of OPOS's workloads,
+# in their namespace, which the cluster-addons unit makes, the store External Secrets reads production's secrets from, the issuer of the
 # hosts' certificates, and Argo CD's root application, which follows release/production. Each of
 # these kinds comes with an add-on, so this unit plans once the cluster-addons unit is applied.
-
-resource "kubernetes_namespace_v1" "opos" {
-  metadata {
-    name = var.namespace
-  }
-}
 
 # The plain settings the workloads read, never a secret: the addresses, the bucket, the relay, the
 # database's host and the backups' recipient. A change reaches the pods at their next rollout.
 resource "kubernetes_config_map_v1" "environment" {
   metadata {
     name      = "opos-environment"
-    namespace = kubernetes_namespace_v1.opos.metadata[0].name
+    namespace = var.namespace
   }
 
   data = var.settings
@@ -28,7 +22,7 @@ resource "kubernetes_manifest" "secret_store" {
     metadata   = { name = "scaleway" }
     spec = {
       # Only OPOS's namespace reads production's secrets through it
-      conditions = [{ namespaces = [kubernetes_namespace_v1.opos.metadata[0].name] }]
+      conditions = [{ namespaces = [var.namespace] }]
       provider = {
         scaleway = {
           region    = var.region

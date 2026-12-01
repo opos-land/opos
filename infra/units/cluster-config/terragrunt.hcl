@@ -1,6 +1,6 @@
-# What production's cluster holds once its add-ons run. Values: namespace, acme_email,
-# ingress_class, repository_url, release_branch, release_path. From other units' outputs, the
-# cluster's address, the settings and the store's credentials, come from the stack.
+# What production's cluster holds once its add-ons run. Values: acme_email, ingress_class,
+# repository_url, release_branch, release_path. From other units' outputs, the cluster's address,
+# the workloads' namespace, the settings and the store's credentials, come from the stack.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -13,7 +13,6 @@ terraform {
 }
 
 inputs = {
-  namespace      = values.namespace
   acme_email     = values.acme_email
   ingress_class  = values.ingress_class
   repository_url = values.repository_url

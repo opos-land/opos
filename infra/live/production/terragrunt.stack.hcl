@@ -207,11 +207,12 @@ unit "cluster-addons" {
   path   = "cluster-addons"
 
   values = {
-    cluster_name       = local.cluster.name
-    charts             = local.cluster.charts
-    load_balancer_type = local.cluster.load_balancer_type
-    eso_key_secret     = local.env.external_secrets.key_secret
-    log_namespaces     = local.cockpit.log_namespaces
+    cluster_name        = local.cluster.name
+    charts              = local.cluster.charts
+    load_balancer_type  = local.cluster.load_balancer_type
+    eso_key_secret      = local.env.external_secrets.key_secret
+    workloads_namespace = local.env.deployment.namespace
+    log_namespaces      = local.cockpit.log_namespaces
   }
 
   autoinclude {
@@ -265,7 +266,6 @@ unit "cluster-config" {
   path   = "cluster-config"
 
   values = {
-    namespace      = local.env.deployment.namespace
     acme_email     = local.env.operators.email
     ingress_class  = "traefik"
     repository_url = "https://github.com/${local.env.github.repository}"
@@ -289,6 +289,7 @@ unit "cluster-config" {
 
       mock_outputs = {
         secret_store_credentials = { namespace = "external-secrets", name = "mock" }
+        workloads_namespace      = "opos"
         argo_cd_namespace        = "argocd"
       }
       mock_outputs_allowed_terraform_commands = local.mockable
@@ -353,6 +354,7 @@ unit "cluster-config" {
       cluster_ca_certificate   = dependency.cluster.outputs.cluster_ca_certificate
       secret_store_credentials = dependency.cluster_addons.outputs.secret_store_credentials
       argo_cd_namespace        = dependency.cluster_addons.outputs.argo_cd_namespace
+      namespace                = dependency.cluster_addons.outputs.workloads_namespace
 
       settings = {
         OPOS_ENV          = "production"

@@ -1,7 +1,8 @@
 # What production's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
 # (docs/specs/0017-production-deployment.md, W1): the ingress controller behind the load balancer,
 # cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs to
-# Cockpit. The resources that need their kinds, the issuer, the secret store and Argo CD's root
+# Cockpit. An install or upgrade that fails is rolled back, so that the next apply starts clean.
+# The resources that need their kinds, the issuer, the secret store and Argo CD's root
 # application, are the cluster-config unit's.
 
 locals {
@@ -28,6 +29,7 @@ resource "helm_release" "traefik" {
   namespace        = "traefik"
   create_namespace = true
   wait             = true
+  atomic           = true
 
   values = [yamlencode(merge(local.traefik_spread, {
     deployment          = { replicas = 2 }
@@ -60,10 +62,8 @@ resource "helm_release" "traefik" {
       }
     }
     ingressRoute = { dashboard = { enabled = false } }
-    logs = {
-      general = { format = "json" }
-      access  = { enabled = true, format = "json" }
-    }
+    log          = { format = "json" }
+    accessLog    = { enabled = true, format = "json" }
   }))]
 }
 
@@ -75,6 +75,7 @@ resource "helm_release" "cert_manager" {
   namespace        = "cert-manager"
   create_namespace = true
   wait             = true
+  atomic           = true
 
   values = [yamlencode({
     crds = { enabled = true, keep = true }
@@ -92,6 +93,7 @@ resource "helm_release" "external_secrets" {
   namespace        = "external-secrets"
   create_namespace = true
   wait             = true
+  atomic           = true
 
   values = [yamlencode({ installCRDs = true })]
 }
@@ -126,6 +128,7 @@ resource "helm_release" "argo_cd" {
   namespace        = "argocd"
   create_namespace = true
   wait             = true
+  atomic           = true
 
   values = [yamlencode({
     dex           = { enabled = false }
@@ -135,6 +138,13 @@ resource "helm_release" "argo_cd" {
       cm     = { "admin.enabled" = true, "timeout.reconciliation" = "120s" }
     }
   })]
+}
+
+# OPOS's workloads, which Argo CD deploys; made here so that the log agent's rules can name it
+resource "kubernetes_namespace_v1" "opos" {
+  metadata {
+    name = var.workloads_namespace
+  }
 }
 
 # The pods' logs, pushed to Cockpit with a token that writes logs alone
@@ -163,6 +173,29 @@ resource "helm_release" "alloy" {
   version    = var.charts.alloy
   namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
   wait       = true
+  atomic     = true
+
+  # The chart writes its rules into each namespace it ships, which must exist first
+  depends_on = [
+    helm_release.traefik,
+    helm_release.cert_manager,
+    helm_release.external_secrets,
+    helm_release.argo_cd,
+    kubernetes_namespace_v1.opos,
+  ]
+
+  lifecycle {
+    precondition {
+      condition = alltrue([for ns in var.log_namespaces : contains([
+        helm_release.traefik.namespace,
+        helm_release.cert_manager.namespace,
+        helm_release.external_secrets.namespace,
+        helm_release.argo_cd.namespace,
+        kubernetes_namespace_v1.opos.metadata[0].name,
+      ], ns)])
+      error_message = "Each namespace whose logs are shipped is one this unit makes."
+    }
+  }
 
   values = [yamlencode({
     # One reader of every pod's log through the API, so no line is sent twice

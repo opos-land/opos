@@ -75,6 +75,11 @@ variable "logs_token" {
   sensitive   = true
 }
 
+variable "workloads_namespace" {
+  description = "The namespace of OPOS's workloads, which Argo CD deploys into"
+  type        = string
+}
+
 variable "log_namespaces" {
   description = "The namespaces whose pods' logs go to Cockpit"
   type        = list(string)

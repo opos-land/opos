@@ -40,6 +40,13 @@ import {
 } from '../features/orders'
 import { DiscountCodePage, DiscountCodesPage, NewDiscountCodePage } from '../features/discounts'
 import { FaqPage, NewQuestionPage, QuestionPage } from '../features/faq'
+import {
+  MapPage,
+  NewSpotPage,
+  NewTravelOptionPage,
+  SpotPage,
+  TravelOptionPage,
+} from '../features/edition-map'
 import { SalesPage } from '../features/sales'
 import { EditionScannerPage, NewScannerPage, ScannerPage, ScannersPage } from '../features/scanner'
 import {
@@ -176,6 +183,11 @@ export const router = createBrowserRouter([
                   { path: 'faq', element: <FaqPage /> },
                   { path: 'faq/new', element: <NewQuestionPage /> },
                   { path: 'faq/:questionId', element: <QuestionPage /> },
+                  { path: 'map', element: <MapPage /> },
+                  { path: 'map/travel-options/new', element: <NewTravelOptionPage /> },
+                  { path: 'map/travel-options/:travelOptionId', element: <TravelOptionPage /> },
+                  { path: 'map/spots/new', element: <NewSpotPage /> },
+                  { path: 'map/spots/:spotId', element: <SpotPage /> },
                   { path: 'shop', element: <EditionShopPage /> },
                   { path: 'documents', element: <EditionDocumentsPage /> },
                   { path: 'documents/new', element: <NewDocumentPage /> },

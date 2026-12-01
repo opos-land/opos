@@ -180,8 +180,9 @@ describe('EditionLayout', () => {
     ).toEqual(['Dashboard', 'Programme', 'Edition page', 'Shop', 'Access', 'Edition settings'])
   })
 
-  // docs/specs/0018-edition-partners.md, N1, and docs/specs/0019-edition-faq.md, N1: the parts
-  // of the edition's page stand in a folder, the FAQ after the partners.
+  // docs/specs/0018-edition-partners.md, N1, docs/specs/0019-edition-faq.md, N1, and
+  // docs/specs/0021-edition-map.md, N1: the parts of the edition's page stand in a folder, the FAQ
+  // after the partners and the map after the FAQ.
   it('folds the parts of the edition page into a folder for an org who holds the page alone', async () => {
     state.editionPage = 'read'
     view('/convention-a/editions/2026')
@@ -193,6 +194,7 @@ describe('EditionLayout', () => {
       ['Dashboard', '/convention-a/editions/2026'],
       ['Partners', '/convention-a/editions/2026/partners'],
       ['FAQ', '/convention-a/editions/2026/faq'],
+      ['Map', '/convention-a/editions/2026/map'],
     ])
   })
 

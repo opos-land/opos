@@ -116,16 +116,16 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   await expect(notification(page, 'success', 'The logo is saved.')).toBeVisible()
   await expect(page.getByRole('img', { name: `The logo of ${tenant.name}` })).toBeVisible()
 
+  // The venue is set on the edition's map (docs/specs/0021-edition-map.md, V2).
   await switchPanelArea(page, edition.name)
-  await page
-    .getByRole('navigation', { name: edition.name })
-    .getByRole('link', { name: 'Edition settings' })
-    .click()
-  const data = page.getByRole('region', { name: 'Edition data' })
-  await data.getByLabel('Venue', { exact: true }).fill('Old Brewery Hall')
-  await data.getByLabel('City').fill('Gniezno')
-  await data.getByRole('button', { name: 'Save' }).click()
-  await expect(notification(page, 'success', 'The edition is saved.')).toBeVisible()
+  const editionMenu = page.getByRole('navigation', { name: edition.name })
+  await editionMenu.getByRole('button', { name: 'Edition page' }).click()
+  await editionMenu.getByRole('link', { name: 'Map' }).click()
+  const venueForm = page.getByRole('region', { name: 'Venue' })
+  await venueForm.getByLabel('Name of the place').fill('Old Brewery Hall')
+  await venueForm.getByLabel('City').fill('Gniezno')
+  await venueForm.getByRole('button', { name: 'Save the venue' }).click()
+  await expect(notification(page, 'success', 'The venue is saved.')).toBeVisible()
 
   await page.goto(portalUrl('/'))
   const found = await row(coming(page), edition.name)

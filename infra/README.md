@@ -272,12 +272,11 @@ never by an agent:
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
-5. **The zone's own records.** `opos.land` already answers with records made by hand. Before the
-   `dns` unit's first apply, take its SPF record into the unit's state, since a zone holds one, and
-   remove the apex's `A` and `AAAA` records, which the unit replaces with the load balancer's:
-   `mise run deploy:import production dns cloudflare_dns_record.spf <zone id>/<record id>`. The
-   record ids are in Cloudflare's API, `GET /zones/<zone id>/dns_records`. The zone's MX records and
-   anything else the unit does not name stay as they are.
+5. **The zone's own records.** `opos.land` already answers with records made by hand. The `dns`
+   unit adopts each one at a name it writes, the apex's `A` record and the SPF among them, and
+   changes it to what it says; its plan shows them as imported. It stops instead when a name holds
+   two records it would replace, or an `AAAA` record beside a host: delete the extra ones in
+   Cloudflare. The zone's MX records and anything else the unit does not name stay as they are.
 6. **The operators' address**, where alerts and Let's Encrypt write, into `operators.email`.
 7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
    buckets first, then the records, which wait up to an hour for Transactional Email's validation,

@@ -3,7 +3,7 @@
 # hosts, pointing at the load balancer; the records Transactional Email needs to send from the
 # zone; a CAA record that admits Let's Encrypt alone; and the delegation of Dev's zone. DNS only:
 # Cloudflare proxies nothing. Records this unit does not name, such as the zone's own mail, stay
-# as they are.
+# as they are, and those it writes that the zone already held it adopts (adopt.tf).
 
 locals {
   hosts = toset(concat([var.zone], [for label in var.host_labels : "${label}.${var.zone}"]))
@@ -27,6 +27,17 @@ resource "cloudflare_dns_record" "host" {
   proxied = false
   ttl     = 300
   comment = "Production's load balancer, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["host:${each.value}"]) <= 1
+      error_message = "The zone holds more than one A or CNAME record at ${each.value}; delete all but one in Cloudflare, which this unit then adopts (adopt.tf)."
+    }
+    precondition {
+      condition     = !contains(local.stray_aaaa, each.value)
+      error_message = "The zone holds an AAAA record at ${each.value}, which would send IPv6 visitors past the load balancer; delete it in Cloudflare."
+    }
+  }
 }
 
 resource "cloudflare_dns_record" "caa" {
@@ -35,6 +46,13 @@ resource "cloudflare_dns_record" "caa" {
   type    = "CAA"
   ttl     = 3600
   comment = "Only Let's Encrypt issues the zone's certificates, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["caa"]) <= 1
+      error_message = "The zone holds more than one CAA issue record at the zone; delete all but one in Cloudflare, which this unit then adopts (adopt.tf)."
+    }
+  }
 
   data = {
     flags = 0
@@ -50,6 +68,13 @@ resource "cloudflare_dns_record" "spf" {
   content = "\"${local.spf}\""
   ttl     = 3600
   comment = "Every sender of the zone, Transactional Email among them, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["spf"]) <= 1
+      error_message = "The zone holds more than one SPF record; delete all but one in Cloudflare, which this unit then adopts (adopt.tf)."
+    }
+  }
 }
 
 resource "cloudflare_dns_record" "dkim" {
@@ -59,6 +84,13 @@ resource "cloudflare_dns_record" "dkim" {
   content = "\"${var.tem_dkim_config}\""
   ttl     = 3600
   comment = "Transactional Email's key, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["dkim"]) <= 1
+      error_message = "The zone holds more than one TXT record at the DKIM name; delete all but one in Cloudflare, which this unit then adopts (adopt.tf)."
+    }
+  }
 }
 
 resource "cloudflare_dns_record" "dmarc" {
@@ -68,6 +100,13 @@ resource "cloudflare_dns_record" "dmarc" {
   content = "\"${var.tem_dmarc_config}\""
   ttl     = 3600
   comment = "What receivers do with mail that fails SPF and DKIM, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["dmarc"]) <= 1
+      error_message = "The zone holds more than one TXT record at the DMARC name; delete all but one in Cloudflare, which this unit then adopts (adopt.tf)."
+    }
+  }
 }
 
 # Dev's zone is Scaleway's, in Dev's project (docs/adr/0119)
@@ -80,6 +119,13 @@ resource "cloudflare_dns_record" "delegation" {
   content = each.value
   ttl     = 86400
   comment = "Dev's zone at Scaleway, written by OpenTofu"
+
+  lifecycle {
+    precondition {
+      condition     = length(local.candidates["delegation:${each.value}"]) <= 1
+      error_message = "The zone holds the NS record ${each.value} of Dev's zone more than once; delete all but one in Cloudflare."
+    }
+  }
 }
 
 # Waits until Scaleway has seen the mail records; mail is refused before

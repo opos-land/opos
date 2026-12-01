@@ -6,6 +6,11 @@ packages:
 # Never install anything published within the last 7 days (value in minutes).
 # A grace window against hijacked publisher accounts and versions pulled right after release.
 minimumReleaseAge: 10080
+# Urgent fixes let in before the release age, each by its exact version.
+minimumReleaseAgeExclude:
+  # GHSA-ghv9-86vm-4v8m (critical), published 2026-11-28; its npm gitHead matches the v7.1.2 tag.
+  # Drop after 2026-12-06, when the version passes the release age.
+  - cross-spawn@7.1.2
 
 # Versions from the engines field are required, not advisory.
 engineStrict: true
@@ -57,6 +62,9 @@ catalog:
 
 # Security fixes for transitive dependencies whose parents pin a vulnerable version.
 overrides:
+  # GHSA-ghv9-86vm-4v8m; eslint, shadcn and execa accept ^7.0.x, the patched range starts at 7.1.0.
+  # Drop when none of them resolves below 7.1.0.
+  'cross-spawn@<7.1.0': 7.1.2
   # GHSA-r3ph-w7gj-g6xm; @nestjs/swagger 11 pins js-yaml 5.3.0.
   '@nestjs/swagger>js-yaml': ^5.4.1
   # @nestjs/platform-express 11 pins multer 2.4.0 (GHSA-q7qp-rjg7-q26m).

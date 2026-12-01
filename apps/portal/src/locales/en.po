@@ -331,10 +331,6 @@ msgid "bank transfer"
 msgstr "bank transfer"
 
 #: src/features/conventions/pages/edition-page.tsx
-msgid "Before you come"
-msgstr "Before you come"
-
-#: src/features/conventions/pages/edition-page.tsx
 msgid "Buy a ticket"
 msgstr "Buy a ticket"
 
@@ -1712,10 +1708,6 @@ msgstr "The number of likes of a programme item is public. Who liked it is never
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "The order expired"
-
-#: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
-msgstr "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "The organizers’ description of the edition will stand here."

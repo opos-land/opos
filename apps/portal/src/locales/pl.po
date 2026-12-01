@@ -331,10 +331,6 @@ msgid "bank transfer"
 msgstr "przelew bankowy"
 
 #: src/features/conventions/pages/edition-page.tsx
-msgid "Before you come"
-msgstr "Zanim przyjedziesz"
-
-#: src/features/conventions/pages/edition-page.tsx
 msgid "Buy a ticket"
 msgstr "Kup akredytację"
 
@@ -1712,10 +1708,6 @@ msgstr "Liczba polubień punktu programu jest publiczna. To, kto go polubił, ni
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "Zamówienie wygasło"
-
-#: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
-msgstr "Tu pojawią się odpowiedzi organizatorów na pytania odwiedzających, na przykład jak wejść na konwent i co ze sobą zabrać."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "The organizers’ description of the edition will stand here."

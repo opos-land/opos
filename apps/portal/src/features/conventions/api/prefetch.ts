@@ -5,6 +5,7 @@ import {
   editionOptions,
   editionsOptions,
   partnersOptions,
+  questionsOptions,
   programItemOptions,
   programItemsOptions,
 } from './conventions'
@@ -14,7 +15,7 @@ import {
 
 /**
  * An edition's page: its convention, the edition, the convention's editions, the programme, the
- * partners and the shop's offer.
+ * partners, the questions and the shop's offer.
  */
 export function prefetchEdition(client: QueryClient, slug: string, editionSlug: string) {
   void client.prefetchQuery(conventionOptions(slug))
@@ -22,6 +23,7 @@ export function prefetchEdition(client: QueryClient, slug: string, editionSlug: 
   void client.prefetchQuery(editionsOptions(slug))
   void client.prefetchQuery(programItemsOptions(slug, editionSlug))
   void client.prefetchQuery(partnersOptions(slug, editionSlug))
+  void client.prefetchQuery(questionsOptions(slug, editionSlug))
   prefetchOffer(client, slug, editionSlug)
 }
 

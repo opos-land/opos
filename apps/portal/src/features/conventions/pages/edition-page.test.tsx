@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   editions: vi.fn(),
   items: vi.fn(),
   partners: vi.fn(),
+  questions: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
   prefetchEdition: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('../api/conventions', () => ({
   editionsOptions: () => ({ queryKey: ['editions'], queryFn: api.editions }),
   programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
   partnersOptions: () => ({ queryKey: ['partners'], queryFn: api.partners }),
+  questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
   likeOptions: () => ({ mutationFn: vi.fn() }),
   unlikeOptions: () => ({ mutationFn: vi.fn() }),
   publicKey: () => ['public'],
@@ -155,6 +157,18 @@ beforeEach(() => {
       item('props', '2027-06-02T12:00:00.000Z', 5),
     ])
   api.partners.mockReset().mockResolvedValue([])
+  api.questions.mockReset().mockResolvedValue([
+    {
+      id: '5a1c2b3d-0000-4000-8000-000000000001',
+      question: 'How do I get in?',
+      answer: 'Show the QR code at the gate.\n\nThe rules are at https://convention.test/rules.',
+    },
+    {
+      id: '5a1c2b3d-0000-4000-8000-000000000002',
+      question: 'Can I come in costume?',
+      answer: 'Yes.',
+    },
+  ])
   api.shopOpen = true
   api.offer = offer()
 })
@@ -207,7 +221,7 @@ describe('EditionPage', () => {
   it('leads under the folder to each part of the page', async () => {
     view()
 
-    await screen.findByRole('heading', { name: 'Programme', level: 2 })
+    await screen.findByRole('heading', { name: 'Frequently asked questions', level: 2 })
     const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
     expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '#about',
@@ -416,15 +430,42 @@ describe('EditionPage', () => {
     expect(screen.queryByText('Age')).toBeNull()
   })
 
-  it("answers the visitor's questions with the organizers' page of them", async () => {
+  // docs/specs/0019-edition-faq.md, D1-D3 and A1-A2.
+  it('answers the questions visitors ask, each closed until it is opened', async () => {
     view()
 
-    await opened()
-    expect(
-      within(section('Before you come'))
-        .getByRole('link', { name: 'Frequently asked questions' })
-        .getAttribute('href'),
-    ).toBe('https://convention.test/faq')
+    const faq = within(await screen.findByRole('region', { name: 'Frequently asked questions' }))
+    const questions = faq.getAllByRole('group')
+    expect(questions.map((question) => question.querySelector('summary')!.textContent)).toEqual([
+      'How do I get in?',
+      'Can I come in costume?',
+    ])
+    expect(questions.every((question) => !question.hasAttribute('open'))).toBe(true)
+    fireEvent.click(faq.getByText('How do I get in?'))
+    expect(questions[0]!.hasAttribute('open')).toBe(true)
+    const answer = questions[0]!.querySelectorAll('p')
+    expect([...answer].map((paragraph) => paragraph.textContent)).toEqual([
+      'Show the QR code at the gate.',
+      'The rules are at https://convention.test/rules.',
+    ])
+    const link = faq.getByRole('link', { name: 'https://convention.test/rules' })
+    expect(link.getAttribute('href')).toBe('https://convention.test/rules')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noreferrer')
+    // The organizers' answers stand here alone: no address of an FAQ elsewhere.
+    expect(faq.queryByRole('link', { name: 'Frequently asked questions' })).toBeNull()
+  })
+
+  // docs/specs/0019-edition-faq.md, D2.
+  it('has no questions and no link to them for an edition that shows none', async () => {
+    api.questions.mockResolvedValue([])
+    view()
+
+    await screen.findByRole('heading', { name: 'Programme', level: 2 })
+    expect(screen.queryByRole('region', { name: 'Frequently asked questions' })).toBeNull()
+    expect(document.getElementById('questions')).toBeNull()
+    const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
+    expect(nav.queryByRole('link', { name: 'Questions' })).toBeNull()
   })
 
   // The parts the API holds nothing for yet stand as placeholders, marked as such, until it does.
@@ -435,7 +476,7 @@ describe('EditionPage', () => {
     for (const name of ['Guests', 'Get involved']) {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
-    for (const name of ['About the edition', 'Getting there', 'Before you come']) {
+    for (const name of ['About the edition', 'Getting there']) {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
     expect(section('Programme').querySelector('[data-placeholder]')).toBeNull()

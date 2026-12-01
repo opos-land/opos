@@ -428,9 +428,24 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
+    // An edition's map (docs/specs/0021-edition-map.md): an entry never moves to another edition.
+    it.each([
+      ['the edition of a travel option', 'edition_id', 'edition_travel_options'],
+      ['the tenant of a travel option', 'tenant_id', 'edition_travel_options'],
+      ['the edition of a spot', 'edition_id', 'edition_spots'],
+      ['the tenant of a spot', 'tenant_id', 'edition_spots'],
+    ])('reports opos_app updating %s', async (_, column, table) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`grant update (${column}) on public.${table} to opos_app`),
+      )
+      expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
+    })
+
     it.each([
       ['partners', 'name'],
       ['partner_logos', 'partner_id'],
+      ['edition_travel_options', 'name'],
+      ['edition_spots', 'name'],
     ])(
       'reports opos_app_global reading %s.%s, which no cross-tenant query needs',
       async (table, column) => {

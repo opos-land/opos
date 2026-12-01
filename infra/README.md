@@ -292,7 +292,7 @@ never by an agent:
 Argo CD's view of a sync, through the operator's own key:
 
 ```sh
-scw k8s kubeconfig install <cluster id>
+scw k8s kubeconfig install <cluster id> region=nl-ams
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
 ```

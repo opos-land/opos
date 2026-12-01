@@ -32,6 +32,10 @@ msgstr "{count, plural, one {Uprawnienia w edycji} few {Uprawnienia w edycjach} 
 msgid "{ends}, a day after the edition’s last day"
 msgstr "{ends}, dzień po ostatnim dniu edycji"
 
+#: src/features/faq/components/question-form.tsx
+msgid "{length} of {max} characters"
+msgstr "{length} z {max} znaków"
+
 #: src/features/program/components/speakers-editor.tsx
 msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
 msgstr "{limit, plural, one {Punkt programu może mieć do # prelegenta.} few {Punkt programu może mieć do # prelegentów.} many {Punkt programu może mieć do # prelegentów.} other {Punkt programu może mieć do # prelegentów.}}"
@@ -122,6 +126,10 @@ msgstr "Główny organizator ma wszystkie uprawnienia w każdej edycji, a jego d
 #: src/features/team/components/invite-form.tsx
 msgid "A head organizer has every permission, in every edition, and never expires."
 msgstr "Główny organizator ma wszystkie uprawnienia w każdej edycji, a jego dostęp nigdy nie wygasa."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "A hidden question stays here as it is, and visitors do not see it. While the edition’s page shows no question, it has no FAQ at all."
+msgstr "Ukryte pytanie zostaje tutaj bez zmian, a odwiedzający go nie widzą. Dopóki strona edycji nie pokazuje żadnego pytania, nie ma na niej FAQ."
 
 #: src/features/catalog/components/image-picker.tsx
 msgid "A JPEG, PNG or WebP image of up to {megabytes} MB."
@@ -258,6 +266,7 @@ msgstr "Konto"
 #: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/catalog/pages/ticket-types-page.tsx
 #: src/features/discounts/pages/discount-codes-page.tsx
+#: src/features/faq/pages/faq-page.tsx
 #: src/features/orders/components/order-lines.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
@@ -350,6 +359,10 @@ msgstr "Dodaj partnera"
 #: src/features/catalog/components/pictures-editor.tsx
 msgid "Add the picture"
 msgstr "Dodaj zdjęcie"
+
+#: src/features/faq/pages/new-question-page.tsx
+msgid "Add the question"
+msgstr "Dodaj pytanie"
 
 #: src/features/partners/pages/new-section-page.tsx
 msgid "Add the section"
@@ -472,6 +485,11 @@ msgstr "Wszyscy partnerzy"
 msgid "All programme items"
 msgstr "Wszystkie punkty programu"
 
+#: src/features/faq/pages/new-question-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "All questions"
+msgstr "Wszystkie pytania"
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 #: src/features/scanner/pages/new-scanner-page.tsx
 msgid "All scanners"
@@ -551,6 +569,7 @@ msgid "Another organizer"
 msgstr "Inny organizator"
 
 #: src/features/catalog/components/custom-field-form.tsx
+#: src/features/faq/components/question-form.tsx
 msgid "Answer"
 msgstr "Odpowiedź"
 
@@ -583,6 +602,10 @@ msgstr "Klucz API"
 msgctxt "a discount code"
 msgid "Applies to"
 msgstr "Dotyczy"
+
+#: src/features/faq/components/question-form.tsx
+msgid "As a visitor would ask it, such as “Can I come in costume?”."
+msgstr "Tak, jak zadałby je odwiedzający, na przykład „Czy mogę przyjść w przebraniu?”."
 
 #: src/features/catalog/components/sensitive-data-notice.tsx
 msgid "Ask for nothing sensitive"
@@ -1024,6 +1047,14 @@ msgstr "Usuń punkt programu"
 msgid "Delete the programme item {title}?"
 msgstr "Usunąć punkt programu „{title}”?"
 
+#: src/features/faq/pages/question-page.tsx
+msgid "Delete the question"
+msgstr "Usuń pytanie"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Delete the question “{wording}”?"
+msgstr "Usunąć pytanie „{wording}”?"
+
 #: src/features/partners/pages/section-page.tsx
 msgid "Delete the section"
 msgstr "Usuń sekcję"
@@ -1067,6 +1098,10 @@ msgstr "Usunięcia partnera nie można cofnąć. Aby na jakiś czas zdjąć go z
 #: src/features/program/pages/program-item-page.tsx
 msgid "Deleting a programme item cannot be undone."
 msgstr "Usunięcia punktu programu nie można cofnąć."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
+msgstr "Usunięcia pytania nie można cofnąć. Aby zdjąć je ze strony na jakiś czas, ukryj je."
 
 #: src/features/partners/pages/section-page.tsx
 msgid "Deleting a section cannot be undone, and its partners go with it. To keep a partner, move it to another section on its own page first."
@@ -1340,6 +1375,10 @@ msgstr "Podaj nazwę."
 msgid "Enter a number of up to 50 characters."
 msgstr "Podaj numer o długości do 50 znaków."
 
+#: src/features/faq/components/question-form.tsx
+msgid "Enter a question of up to 200 characters, on one line."
+msgstr "Wpisz pytanie o długości do 200 znaków, w jednym wierszu."
+
 #: src/features/program/components/program-item-form.tsx
 msgid "Enter a title of 3 to 200 characters."
 msgstr "Podaj tytuł o długości od 3 do 200 znaków."
@@ -1403,6 +1442,10 @@ msgstr "Podaj kwotę większą od zera, na przykład 40 albo 40,50."
 #: src/features/catalog/components/item-form.tsx
 msgid "Enter an amount, such as 40 or 40.50."
 msgstr "Podaj kwotę, na przykład 40 albo 40,50."
+
+#: src/features/faq/components/question-form.tsx
+msgid "Enter an answer of up to 2000 characters."
+msgstr "Wpisz odpowiedź o długości do 2000 znaków."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an email address, or leave the field empty."
@@ -1527,6 +1570,9 @@ msgstr "Nieudana"
 msgid "Fake provider (no real payments)"
 msgstr "Testowy dostawca (bez prawdziwych płatności)"
 
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "FAQ"
 msgstr "FAQ"
@@ -1652,6 +1698,12 @@ msgstr "Ukryty"
 msgid "Hidden from the page"
 msgstr "Ukryty na stronie"
 
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgctxt "a question"
+msgid "Hidden from the page"
+msgstr "Ukryte na stronie"
+
 #: src/features/shop/pages/edition-documents-page.tsx
 msgctxt "a consent"
 msgid "Hidden from the shop"
@@ -1687,6 +1739,8 @@ msgstr "Ukryty w sklepie"
 msgid "Hidden: the shop does not show the ticket type"
 msgstr "Ukryty: sklep nie pokazuje tego rodzaju akredytacji"
 
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 msgid "Hide from the page"
 msgstr "Ukryj na stronie"
@@ -2066,6 +2120,7 @@ msgid "Most in a single order"
 msgstr "Najwięcej w jednym zamówieniu"
 
 #: src/features/catalog/components/list-actions.tsx
+#: src/features/faq/pages/faq-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Move down"
@@ -2092,6 +2147,7 @@ msgid "Move the section up"
 msgstr "Przesuń sekcję w górę"
 
 #: src/features/catalog/components/list-actions.tsx
+#: src/features/faq/pages/faq-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Move up"
@@ -2232,6 +2288,11 @@ msgstr "Nowy punkt programu"
 msgid "New QR code for the new email"
 msgstr "Nowy kod QR na nowy adres"
 
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/new-question-page.tsx
+msgid "New question"
+msgstr "Nowe pytanie"
+
 #: src/features/partners/pages/new-section-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 msgid "New section"
@@ -2334,6 +2395,11 @@ msgstr "Bez akredytacji: same gadżety"
 msgid "No version is published yet."
 msgstr "Nie opublikowano jeszcze żadnej wersji."
 
+#: src/features/faq/pages/faq-page.tsx
+msgctxt "a place in a list"
+msgid "No."
+msgstr "Lp."
+
 #: src/features/orders/pages/order-page.tsx
 #: src/features/shop/components/consent-form.tsx
 msgid "None"
@@ -2396,6 +2462,10 @@ msgstr "Liczba miejsc"
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "Off: merchandise is bought with a ticket"
 msgstr "Wyłączone: gadżety kupuje się razem z akredytacją"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "On the edition’s page"
+msgstr "Na stronie edycji"
 
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "On: the shop also takes an order with no ticket"
@@ -2724,6 +2794,10 @@ msgstr "Złożone od"
 msgid "Placed until"
 msgstr "Złożone do"
 
+#: src/features/faq/components/question-form.tsx
+msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// becomes a link that opens in a new tab."
+msgstr "Zwykły tekst. Pusta linia zaczyna nowy akapit, a adres zaczynający się od https:// staje się linkiem otwieranym w nowej karcie."
+
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
 msgstr "ID sklepu"
@@ -2874,6 +2948,7 @@ msgid "Quantity"
 msgstr "Liczba"
 
 #: src/features/catalog/components/custom-field-form.tsx
+#: src/features/faq/components/question-form.tsx
 msgid "Question"
 msgstr "Pytanie"
 
@@ -2881,6 +2956,20 @@ msgstr "Pytanie"
 msgctxt "a custom field"
 msgid "Question"
 msgstr "Pytanie"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/new-question-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "Question and answer"
+msgstr "Pytanie i odpowiedź"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "Questions"
+msgstr "Pytania"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "Questions of the edition’s FAQ"
+msgstr "Pytania FAQ edycji"
 
 #: src/features/orders/pages/email-page.tsx
 msgid "Queued"
@@ -3231,6 +3320,10 @@ msgstr "Zapisz hasło"
 msgid "Save the password and join the team"
 msgstr "Zapisz hasło i dołącz do zespołu"
 
+#: src/features/faq/pages/question-page.tsx
+msgid "Save the question"
+msgstr "Zapisz pytanie"
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Save the reminder"
 msgstr "Zapisz przypomnienie"
@@ -3378,6 +3471,8 @@ msgstr "Krótki opis"
 msgid "Show in the shop"
 msgstr "Pokaż w sklepie"
 
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 msgid "Show on the page"
 msgstr "Pokaż na stronie"
@@ -3409,6 +3504,11 @@ msgstr "Wyświetlany w sklepie obok nazwy, do 300 znaków."
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
 msgstr "Wyświetlany zamiast produktów, gdy sklep jest zamknięty albo nic nie jest w sprzedaży; do 1000 znaków. Zostaw pole puste, a sklep pokaże własną krótką informację."
+
+#: src/features/faq/pages/question-page.tsx
+msgctxt "a question"
+msgid "Shown on the page"
+msgstr "Widoczne na stronie"
 
 #: src/features/catalog/components/add-on-form.tsx
 msgid "Shown to the buyer, up to 1000 characters."
@@ -3825,6 +3925,10 @@ msgstr "Edycja nie ma jeszcze sekcji partnerów. Najpierw dodaj sekcję, potem p
 msgid "The edition has no partner sections yet. Add a section first."
 msgstr "Edycja nie ma jeszcze sekcji partnerów. Najpierw dodaj sekcję."
 
+#: src/features/faq/pages/faq-page.tsx
+msgid "The edition has no questions yet. Add the first one, and the edition’s page shows the FAQ."
+msgstr "Edycja nie ma jeszcze pytań. Dodaj pierwsze, a strona edycji pokaże FAQ."
+
 #: src/features/scanner/pages/scanners-page.tsx
 msgid "The edition has no scanners yet."
 msgstr "Edycja nie ma jeszcze skanerów."
@@ -3858,6 +3962,10 @@ msgstr "Edycja musi kończyć się po swoim początku."
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "The edition sells nothing yet. Add a ticket type first."
 msgstr "Edycja jeszcze niczego nie sprzedaje. Najpierw dodaj rodzaj akredytacji."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "The edition’s page stops showing it and its answer. This cannot be undone."
+msgstr "Strona edycji przestanie pokazywać je razem z odpowiedzią. Tego nie można cofnąć."
 
 #: src/features/partners/pages/partner-page.tsx
 msgid "The edition’s page stops showing it, and its logo is deleted with it."
@@ -4217,6 +4325,23 @@ msgstr "Kod QR i link do zamówienia są pominięte: widzi je tylko odbiorca. W 
 #: src/features/scanner/components/pairing-code.tsx
 msgid "The QR code that pairs a phone with {name}"
 msgstr "Kod QR, który paruje telefon ze skanerem {name}"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "The question “{wording}” is deleted."
+msgstr "Pytanie „{wording}” zostało usunięte."
+
+#: src/features/faq/pages/new-question-page.tsx
+msgid "The question is added."
+msgstr "Pytanie zostało dodane."
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "The question is saved."
+msgstr "Pytanie zostało zapisane."
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "The questions visitors ask, with your answers, on the edition’s page in the order of this list. A visitor opens each one to read its answer. While the page shows no question, it has no FAQ at all, and the shop links to it only once it does."
+msgstr "Pytania, które zadają odwiedzający, z Twoimi odpowiedziami, na stronie edycji w kolejności tej listy. Odwiedzający otwiera każde, aby przeczytać odpowiedź. Dopóki strona nie pokazuje żadnego pytania, nie ma na niej FAQ, a sklep linkuje do niego dopiero wtedy, gdy się pojawi."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The reminder is saved."
@@ -4867,6 +4992,10 @@ msgstr "O co posiadacza akredytacji pyta się przy składaniu zamówienia, na pr
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "What the code applies to"
 msgstr "Czego dotyczy kod"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "What the FAQ is"
+msgstr "Czym jest FAQ"
 
 #: src/features/orders/pages/order-page.tsx
 msgid "What the order holds"

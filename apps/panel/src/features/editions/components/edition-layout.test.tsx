@@ -179,7 +179,8 @@ describe('EditionLayout', () => {
     ).toEqual(['Dashboard', 'Programme', 'Edition page', 'Shop', 'Access', 'Edition settings'])
   })
 
-  // docs/specs/0018-edition-partners.md, N1: the parts of the edition's page stand in a folder.
+  // docs/specs/0018-edition-partners.md, N1, and docs/specs/0019-edition-faq.md, N1: the parts
+  // of the edition's page stand in a folder, the FAQ after the partners.
   it('folds the parts of the edition page into a folder for an org who holds the page alone', async () => {
     state.editionPage = 'read'
     view('/convention-a/editions/2026')
@@ -190,6 +191,7 @@ describe('EditionLayout', () => {
     expect(links('Edition 2026')).toEqual([
       ['Dashboard', '/convention-a/editions/2026'],
       ['Partners', '/convention-a/editions/2026/partners'],
+      ['FAQ', '/convention-a/editions/2026/faq'],
     ])
   })
 

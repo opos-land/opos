@@ -18,6 +18,7 @@ import {
   addOrder,
   addOrg,
   addPartnerWithLogo,
+  addQuestions,
   addProgramItem,
   addScanner,
   addTicketType,
@@ -58,6 +59,7 @@ export interface Setup {
   consent: string
   addOn: string
   partners: { section: string; partner: string }
+  question: string
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
@@ -246,6 +248,20 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'partners.partners.removeLogo': (s) => ({
     method: 'delete',
     path: `/editions/${s.edition}/partners/${s.partners.partner}/logo`,
+  }),
+  'questions.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/questions`,
+    body: { question: 'Late?', answer: 'Late.' },
+  }),
+  'questions.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/questions/${s.question}`,
+    body: { answer: 'Late.' },
+  }),
+  'questions.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/questions/${s.question}`,
   }),
   'catalog.addOns.create': (s) => ({
     method: 'post',
@@ -465,8 +481,9 @@ export function writeRaces(app: NestExpressApplication) {
    * A tenant whose org holds settings=write, branding=write, shop=write, program=write,
    * editionPage=write and tickets=write, another org to act on, a programme item, a logo,
    * everything opening the shop asks for, a document of the edition's own, a consent, an
-   * add-on, a partner with its logo in a section, a custom field and a merchandise item with a
-   * value, its variant, its size chart and a picture, and a ticket type with a price tier.
+   * add-on, a partner with its logo in a section, a question, a custom field and a merchandise
+   * item with a value, its variant, its size chart and a picture, and a ticket type with a price
+   * tier.
    */
   async function setup(): Promise<Setup> {
     const [head, actor, other, newcomer] = await (accounts ??= Promise.all([
@@ -497,6 +514,8 @@ export function writeRaces(app: NestExpressApplication) {
     const addOn = await addAddOn(t.id, edition)
     await addAddOnPicture(t.id, edition, addOn)
     const partner = await addPartnerWithLogo(t.id, edition)
+    await addQuestions(t.id, edition, 1)
+    const [question] = await storedRows('edition_questions', t.id)
     const customField = await addCustomField(t.id, edition)
     const merch = await addMerchandiseItem(t.id, edition, { sized: true, pictures: 1 })
     const ticketType = await addTicketType(t.id, edition)
@@ -530,6 +549,7 @@ export function writeRaces(app: NestExpressApplication) {
       consent,
       addOn,
       partners: { section: partner.sectionId, partner: partner.partnerId },
+      question: String(question!.id),
       customField,
       merch,
       ticketType,

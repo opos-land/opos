@@ -40,6 +40,8 @@ describe('glossary', () => {
     // The terms an edition's partners bring.
     ['partner', 'partner', 'partner'],
     ['partnerSection', 'partner section', 'sekcja partnerów'],
+    // The term an edition's FAQ brings.
+    ['question', 'question', 'pytanie'],
   ] as const)('renders %s as its one word in each language', async (term, en, pl) => {
     const i18n = setupI18n()
 

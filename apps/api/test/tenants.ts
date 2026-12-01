@@ -310,6 +310,16 @@ export async function addPartnerWithLogo(tenantId: string, editionId: string) {
   return { sectionId, partnerId: partner!.id, fileId }
 }
 
+/** `count` questions of an edition as their rows alone, in one statement, last in the list. */
+export async function addQuestions(tenantId: string, editionId: string, count: number) {
+  await db.execute(sql`
+    insert into edition_questions (tenant_id, edition_id, question, answer, position)
+    select ${tenantId}, ${editionId}, 'Question ' || n || '?', 'An answer.',
+      (select coalesce(max(position), 0) from edition_questions where edition_id = ${editionId}) + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
 /** An add-on of an edition as its row alone, last in the list: free and unlimited unless told. */
 export async function addAddOn(
   tenantId: string,
@@ -1252,6 +1262,8 @@ const CATALOG_TABLES = [
   ['partner_sections', 'id'],
   ['partners', 'id'],
   ['partner_logos', 'partner_id'],
+  // An edition's questions (docs/specs/0019-edition-faq.md).
+  ['edition_questions', 'id'],
 ] as const
 
 /** A row as a refused write must leave it: what the trigger of its last change wrote aside. */

@@ -81,7 +81,7 @@ export type Request = { method: Method; path: string; body?: object }
 export const noEdition = {
   programAccess: 'none',
   websiteContentAccess: 'none',
-  partnersAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'none',
 }
 
@@ -463,7 +463,7 @@ export function writeRaces(app: NestExpressApplication) {
 
   /**
    * A tenant whose org holds settings=write, branding=write, shop=write, program=write,
-   * partners=write and tickets=write, another org to act on, a programme item, a logo,
+   * editionPage=write and tickets=write, another org to act on, a programme item, a logo,
    * everything opening the shop asks for, a document of the edition's own, a consent, an
    * add-on, a partner with its logo in a section, a custom field and a merchandise item with a
    * value, its variant, its size chart and a picture, and a ticket type with a price tier.
@@ -484,7 +484,7 @@ export function writeRaces(app: NestExpressApplication) {
     })
     await addEditionAccess(t.id, orgId, edition, {
       program: 'write',
-      partners: 'write',
+      editionPage: 'write',
       tickets: 'write',
     })
     const otherId = await addOrg(t.id, other)

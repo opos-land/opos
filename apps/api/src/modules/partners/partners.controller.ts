@@ -11,8 +11,8 @@ import { ServesFile, TakesFile } from '../files/takes-file.decorator'
 import { PartnersRepository } from './partners.repository'
 
 /**
- * The partners of an edition, in the sections the organizers name, behind the partners
- * permission of the edition (docs/specs/0018-edition-partners.md). A partner has one logo, put and
+ * The partners of an edition, in the sections the organizers name, behind the permission of the
+ * edition's page (docs/specs/0018-edition-partners.md). A partner has one logo, put and
  * taken away with its file in the transaction of its route.
  */
 @Controller()
@@ -29,7 +29,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.sections.list)
-  @RequireEdition('partners', 'read')
+  @RequireEdition('editionPage', 'read')
   listSections() {
     return implement(contract.partners.sections.list).handler(({ input }) =>
       this.partners.sections(input.params.editionId),
@@ -37,7 +37,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.sections.create)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   createSection() {
     return implement(contract.partners.sections.create).handler(({ input }) =>
       this.partners.createSection(input.params.editionId, input.body.name),
@@ -45,7 +45,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.sections.update)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   updateSection() {
     return implement(contract.partners.sections.update).handler(({ input }) =>
       this.partners.updateSection(input.params.editionId, input.params.sectionId, input.body),
@@ -53,7 +53,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.sections.remove)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   removeSection() {
     return implement(contract.partners.sections.remove).handler(async ({ input }) => {
       const { editionId, sectionId } = input.params
@@ -63,7 +63,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.partners.create)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   create() {
     return implement(contract.partners.partners.create).handler(({ input }) =>
       this.partners.create(input.params.editionId, input.body),
@@ -71,7 +71,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.partners.update)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   update() {
     return implement(contract.partners.partners.update).handler(({ input }) =>
       this.partners.update(input.params.editionId, input.params.partnerId, input.body),
@@ -79,7 +79,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.partners.remove)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   remove() {
     return implement(contract.partners.partners.remove).handler(async ({ input }) => {
       const { editionId, partnerId } = input.params
@@ -96,7 +96,7 @@ export class PartnersController {
    * sweep removes the bytes.
    */
   @Implement(contract.partners.partners.putLogo)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   @TakesFile(PARTNER_LOGO_KIND)
   putLogo() {
     return implement(contract.partners.partners.putLogo).handler(async ({ input }) => {
@@ -111,7 +111,7 @@ export class PartnersController {
   }
 
   @Implement(contract.partners.partners.removeLogo)
-  @RequireEdition('partners', 'write')
+  @RequireEdition('editionPage', 'write')
   removeLogo() {
     return implement(contract.partners.partners.removeLogo).handler(async ({ input }) => {
       const { editionId, partnerId } = input.params
@@ -129,7 +129,7 @@ export class PartnersController {
    * storage is then read outside every transaction. No cache keeps the answer.
    */
   @Implement(contract.partners.partners.file)
-  @RequireEdition('partners', 'read')
+  @RequireEdition('editionPage', 'read')
   @ServesFile()
   file() {
     return implement(contract.partners.partners.file).handler(async ({ input }) => {

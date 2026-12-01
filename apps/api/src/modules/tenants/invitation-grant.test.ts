@@ -7,7 +7,7 @@ const edition = {
   editionId: randomUUID(),
   programAccess: 'write',
   websiteContentAccess: 'none',
-  partnersAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'read',
 } as const
 

@@ -7,5 +7,5 @@ export const SettingsLabel = () => <Trans>Settings</Trans>
 export const BrandingLabel = () => <Trans>Branding</Trans>
 export const ShopLabel = () => <Trans>Shop</Trans>
 export const ProgramLabel = () => <Trans>Programme</Trans>
-export const PartnersLabel = () => <Trans>Partners</Trans>
+export const EditionPageLabel = () => <Trans>Edition page</Trans>
 export const TicketsLabel = () => <Trans>Tickets</Trans>

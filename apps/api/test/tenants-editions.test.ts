@@ -72,7 +72,7 @@ describe('permission matrix (settings)', () => {
   const none = {
     programAccess: 'none',
     websiteContentAccess: 'none',
-    partnersAccess: 'none',
+    editionPageAccess: 'none',
     ticketsAccess: 'none',
   }
   // Each allowed call is harmless to the shared fixtures and answers exactly `allowed`.
@@ -193,7 +193,7 @@ describe('tenant isolation by path id', () => {
   const none = {
     programAccess: 'none',
     websiteContentAccess: 'none',
-    partnersAccess: 'none',
+    editionPageAccess: 'none',
     ticketsAccess: 'none',
   }
 
@@ -309,7 +309,7 @@ describe('anti-escalation', () => {
     const program = (programAccess: string) => ({
       programAccess,
       websiteContentAccess: 'none',
-      partnersAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     })
     const editionPath = `/editions/${editionA}/members/${lastingId}`
@@ -611,7 +611,7 @@ describe('concurrency', () => {
     const body = {
       programAccess: 'write',
       websiteContentAccess: 'none',
-      partnersAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     }
     const pending = call(t.head, 'put', `/editions/${edition}/members/${orgId}`, body, t.slug).then(
@@ -869,7 +869,7 @@ describe('edition members', () => {
   const none = {
     programAccess: 'none',
     websiteContentAccess: 'none',
-    partnersAccess: 'none',
+    editionPageAccess: 'none',
     ticketsAccess: 'none',
   }
 
@@ -897,22 +897,22 @@ describe('edition members', () => {
   it('grants an org the partners of an edition and shows them in the lists', async () => {
     await call(a.head, 'put', `/editions/${editionA}/members/${targetId}`, {
       ...none,
-      partnersAccess: 'write',
+      editionPageAccess: 'write',
     }).expect(200)
 
     const list = (await call(a.head, 'get', `/editions/${editionA}/members`)).body as {
       tenantMembershipId: string
-      partnersAccess: string
+      editionPageAccess: string
     }[]
     expect(list.find((m) => m.tenantMembershipId === targetId)).toMatchObject({
-      partnersAccess: 'write',
+      editionPageAccess: 'write',
       programAccess: 'none',
     })
     const own = (await call(target, 'get', '/me/memberships')).body as {
-      editions: { editionId: string; partnersAccess: string }[]
+      editions: { editionId: string; editionPageAccess: string }[]
     }[]
     expect(own[0]!.editions).toContainEqual(
-      expect.objectContaining({ editionId: editionA, partnersAccess: 'write' }),
+      expect.objectContaining({ editionId: editionA, editionPageAccess: 'write' }),
     )
 
     await call(a.head, 'delete', `/editions/${editionA}/members/${targetId}`).expect(204)
@@ -1019,7 +1019,7 @@ describe('the public name in the panel', () => {
     await call(a.head, 'put', `/editions/${editionA}/members/${namedId}`, {
       programAccess: 'read',
       websiteContentAccess: 'none',
-      partnersAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     }).expect(200)
     const expected = {

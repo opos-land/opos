@@ -17,7 +17,7 @@ import { SectionForm } from '../components/section-form'
 
 /**
  * A new section of an edition’s partners (`/editions/:editionSlug/partners/sections/new`), for a
- * member with partners=write in the edition. It takes the last place of the sections, and the
+ * member with editionPage=write in the edition. It takes the last place of the sections, and the
  * member is led back to the list.
  */
 export function NewSectionPage() {
@@ -40,7 +40,7 @@ export function NewSectionPage() {
 
   if (isPending) return <LoadingView />
   if (isError) return <ErrorMessage error={error} />
-  if (!edition || !atLeast(access.edition(edition.id).partners, 'write')) {
+  if (!edition || !atLeast(access.edition(edition.id).editionPage, 'write')) {
     return <NoPermissionView />
   }
 

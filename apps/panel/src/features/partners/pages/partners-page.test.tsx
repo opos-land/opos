@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PartnersPage } from './partners-page'
 
-const state = vi.hoisted(() => ({ partners: 'none' }))
+const state = vi.hoisted(() => ({ editionPage: 'none' }))
 const readSections = vi.hoisted(() => vi.fn())
 const updateSection = vi.hoisted(() => vi.fn())
 const updatePartner = vi.hoisted(() => vi.fn())
@@ -21,7 +21,7 @@ vi.mock('../../tenants', () => ({
       edition: () => ({
         program: 'write',
         websiteContent: 'none',
-        partners: state.partners,
+        editionPage: state.editionPage,
         tickets: 'write',
       }),
     },
@@ -100,7 +100,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  state.partners = 'write'
+  state.editionPage = 'write'
   readSections.mockResolvedValue(sections)
   updateSection.mockResolvedValue({})
   updatePartner.mockResolvedValue({})
@@ -113,7 +113,7 @@ afterEach(() => {
 
 describe('the partners page', () => {
   it('shows nothing to a member without the partners of the edition', async () => {
-    state.partners = 'none'
+    state.editionPage = 'none'
 
     view()
 
@@ -217,7 +217,7 @@ describe('the partners page', () => {
   })
 
   it('shows a reader the partners with no way to change them', async () => {
-    state.partners = 'read'
+    state.editionPage = 'read'
 
     view()
 

@@ -98,7 +98,7 @@ export const editionMemberSchema = z.object({
   account: memberAccountSchema,
   programAccess: level,
   websiteContentAccess: level,
-  partnersAccess: level,
+  editionPageAccess: level,
   ticketsAccess: level,
 })
 
@@ -108,7 +108,7 @@ export const editionAccessSchema = z
   .object({
     programAccess: level,
     websiteContentAccess: level,
-    partnersAccess: level,
+    editionPageAccess: level,
     ticketsAccess: level,
   })
   .strict()

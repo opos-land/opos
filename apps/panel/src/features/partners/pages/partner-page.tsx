@@ -26,7 +26,7 @@ import { partnerFields } from '../model/partner-form'
 
 /**
  * One partner of an edition (`/editions/:editionSlug/partners/:partnerId`), for a member with
- * partners=write in the edition: its fields, its section among them, its logo and its deletion.
+ * editionPage=write in the edition: its fields, its section among them, its logo and its deletion.
  * Its place among the partners of its size, and whether the edition’s page shows it, are changed
  * in the list.
  */
@@ -37,7 +37,7 @@ export function PartnerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
-  const canWrite = edition ? atLeast(access.edition(edition.id).partners, 'write') : false
+  const canWrite = edition ? atLeast(access.edition(edition.id).editionPage, 'write') : false
   const sections = useQuery({
     ...partnerSectionsOptions(api, edition?.id ?? ''),
     enabled: canWrite,

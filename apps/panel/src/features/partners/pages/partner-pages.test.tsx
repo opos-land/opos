@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { NewPartnerPage } from './new-partner-page'
 import { PartnerPage } from './partner-page'
 
-const state = vi.hoisted(() => ({ partners: 'write' }))
+const state = vi.hoisted(() => ({ editionPage: 'write' }))
 const readSections = vi.hoisted(() => vi.fn())
 const createPartner = vi.hoisted(() => vi.fn())
 const updatePartner = vi.hoisted(() => vi.fn())
@@ -25,7 +25,7 @@ vi.mock('../../tenants', () => ({
       edition: () => ({
         program: 'none',
         websiteContent: 'none',
-        partners: state.partners,
+        editionPage: state.editionPage,
         tickets: 'none',
       }),
     },
@@ -97,7 +97,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  state.partners = 'write'
+  state.editionPage = 'write'
   readSections.mockResolvedValue([
     { id: 'sponsors', name: 'Sponsors', partners: [tavern] },
     { id: 'media', name: 'Media partners', partners: [] },
@@ -213,7 +213,7 @@ describe('a partner', () => {
   })
 
   it('is no page for a member who only reads the partners', async () => {
-    state.partners = 'read'
+    state.editionPage = 'read'
 
     view(`${base}/tavern`)
 

@@ -3,8 +3,8 @@ import { expect, test } from '../fixtures'
 import { picture } from '../fixtures/documents'
 import { notification, panelUrl, portalUrl, signInToPanel } from '../fixtures/ui'
 
-// An edition's partners (docs/specs/0018-edition-partners.md): an org who holds the partners of
-// an edition alone names their sections and adds the partners in the panel, and a visitor sees
+// An edition's partners (docs/specs/0018-edition-partners.md): an org who holds the edition's page
+// of an edition alone names their sections and adds the partners in the panel, and a visitor sees
 // them on the edition's page, the large ones first.
 
 const menu = (page: Page, edition: string) => page.getByRole('navigation', { name: edition })
@@ -23,13 +23,14 @@ test('an org adds the partners of an edition, and a visitor sees them on its pag
     isPublished: true,
   })
   const membership = await tenants.addOrg(tenant.id, org.id)
-  await tenants.addEditionAccess(tenant.id, membership, edition.id, { partners: 'write' })
+  await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'write' })
 
-  // The partners stand in the edition's menu on their own: the org opens nothing else of it.
+  // The partners stand in the folder of the edition's page: the org opens nothing else of it.
   await signInToPanel(page, org.email, org.password)
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}`))
   const editionMenu = menu(page, edition.name)
-  await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard', 'Partners'])
+  await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard'])
+  await editionMenu.getByRole('button', { name: 'Edition page' }).click()
   await editionMenu.getByRole('link', { name: 'Partners' }).click()
   await expect(page.getByText(/has no partner sections yet/)).toBeVisible()
 

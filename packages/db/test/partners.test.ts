@@ -317,21 +317,21 @@ describe('the partners permission', () => {
       select ${tenant.id}, id, ${edition} from tenant_memberships where tenant_id = ${tenant.id}
     `
     const access = () =>
-      migrator<{ partners_access: string }[]>`
-        select partners_access from edition_memberships where edition_id = ${edition}
+      migrator<{ edition_page_access: string }[]>`
+        select edition_page_access from edition_memberships where edition_id = ${edition}
       `
-    expect(await access()).toEqual([{ partners_access: 'none' }])
+    expect(await access()).toEqual([{ edition_page_access: 'none' }])
 
     await inTenant(
       tenant.id,
-      (sql) => sql`update edition_memberships set partners_access = 'write'
+      (sql) => sql`update edition_memberships set edition_page_access = 'write'
         where edition_id = ${edition}`,
     )
 
-    expect(await access()).toEqual([{ partners_access: 'write' }])
+    expect(await access()).toEqual([{ edition_page_access: 'write' }])
     // The memberships of an account are read across tenants, its partners with them.
     expect(
-      await global`select partners_access from edition_memberships where edition_id = ${edition}`,
-    ).toEqual([{ partners_access: 'write' }])
+      await global`select edition_page_access from edition_memberships where edition_id = ${edition}`,
+    ).toEqual([{ edition_page_access: 'write' }])
   })
 })

@@ -1194,6 +1194,19 @@ msgstr "Edition"
 msgid "Edition data"
 msgstr "Edition data"
 
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Edition page"
+msgstr "Edition page"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Edition page in {edition}"
+msgstr "Edition page in {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Edition page of {name}"
+msgstr "Edition page of {name}"
+
 #: src/features/shop/model/documents.ts
 msgid "Edition rules"
 msgstr "Edition rules"
@@ -2617,17 +2630,8 @@ msgstr "Partner section"
 #: src/features/partners/pages/partner-page.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/partners/pages/section-page.tsx
-#: src/features/team/components/permission-labels.tsx
 msgid "Partners"
 msgstr "Partners"
-
-#: src/features/team/components/invite-form.tsx
-msgid "Partners in {edition}"
-msgstr "Partners in {edition}"
-
-#: src/features/team/components/edition-access-row.tsx
-msgid "Partners of {name}"
-msgstr "Partners of {name}"
 
 #: src/features/partners/pages/partners-page.tsx
 msgctxt "a section of partners"

@@ -65,7 +65,7 @@ const access: EditionMember = {
   account: named.account,
   programAccess: 'write',
   websiteContentAccess: 'none',
-  partnersAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'read',
 }
 
@@ -121,7 +121,7 @@ describe('EditionAccessPage', () => {
       'Member',
       'Public name',
       'Programme',
-      'Partners',
+      'Edition page',
       'Tickets',
       'Actions',
     ])
@@ -133,7 +133,7 @@ describe('EditionAccessPage', () => {
     view()
 
     const tom = await row(/Tom Baker/)
-    await user.selectOptions(within(tom).getByLabelText('Partners of Tom Baker'), 'write')
+    await user.selectOptions(within(tom).getByLabelText('Edition page of Tom Baker'), 'write')
     await user.click(within(tom).getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => expect(putEditionMember).toHaveBeenCalled())
@@ -141,7 +141,7 @@ describe('EditionAccessPage', () => {
       params: { editionId: 'edition-1', tenantMembershipId: named.id },
       body: {
         programAccess: 'write',
-        partnersAccess: 'write',
+        editionPageAccess: 'write',
         ticketsAccess: 'read',
         websiteContentAccess: 'none',
       },

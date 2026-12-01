@@ -1107,14 +1107,14 @@ export async function addEditionAccess(
   tenantId: string,
   membershipId: string,
   editionId: string,
-  access: { program?: Level; websiteContent?: Level; partners?: Level; tickets?: Level },
+  access: { program?: Level; websiteContent?: Level; editionPage?: Level; tickets?: Level },
 ) {
   await db.execute(sql`
     insert into edition_memberships
       (tenant_id, tenant_membership_id, edition_id, program_access, website_content_access,
-        partners_access, tickets_access)
+        edition_page_access, tickets_access)
     values (${tenantId}, ${membershipId}, ${editionId}, ${access.program ?? 'none'},
-      ${access.websiteContent ?? 'none'}, ${access.partners ?? 'none'}, ${access.tickets ?? 'none'})
+      ${access.websiteContent ?? 'none'}, ${access.editionPage ?? 'none'}, ${access.tickets ?? 'none'})
   `)
 }
 
@@ -1314,7 +1314,7 @@ export async function tenantState(tenantId: string) {
   `)
   const editionMemberships = await db.execute(sql`
     select tenant_membership_id, edition_id, program_access, website_content_access,
-      partners_access, tickets_access
+      edition_page_access, tickets_access
     from edition_memberships where tenant_id = ${tenantId} order by tenant_membership_id, edition_id
   `)
   const programItems = await db.execute(sql`
@@ -1424,11 +1424,11 @@ export async function storedMembership(tenantId: string, accountId: string) {
     editionId: string
     programAccess: string
     websiteContentAccess: string
-    partnersAccess: string
+    editionPageAccess: string
     ticketsAccess: string
   }>(sql`
     select edition_id as "editionId", program_access as "programAccess",
-      website_content_access as "websiteContentAccess", partners_access as "partnersAccess",
+      website_content_access as "websiteContentAccess", edition_page_access as "editionPageAccess",
       tickets_access as "ticketsAccess"
     from edition_memberships where tenant_membership_id = ${membership.id}
   `)

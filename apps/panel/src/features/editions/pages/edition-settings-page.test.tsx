@@ -39,7 +39,7 @@ vi.mock('../../tenants', () => ({
       edition: () => ({
         program: state.program,
         websiteContent: 'none',
-        partners: 'none',
+        editionPage: 'none',
         tickets: 'none',
       }),
     },

@@ -71,7 +71,7 @@ const newAddress = () => {
 const none = {
   programAccess: 'none',
   websiteContentAccess: 'none',
-  partnersAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'none',
 } as const
 
@@ -186,7 +186,7 @@ describe('inviting an address without an account', () => {
     const all = {
       programAccess: 'write',
       websiteContentAccess: 'write',
-      partnersAccess: 'write',
+      editionPageAccess: 'write',
       ticketsAccess: 'write',
     }
     const email = newAddress()

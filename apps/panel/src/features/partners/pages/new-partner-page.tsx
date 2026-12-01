@@ -18,7 +18,7 @@ import { emptyPartner } from '../model/partner-form'
 
 /**
  * A new partner of an edition (`/editions/:editionSlug/partners/new`), for a member with
- * partners=write in the edition, in the section `?section=` names or else the first one. It
+ * editionPage=write in the edition, in the section `?section=` names or else the first one. It
  * takes the last place of its section, and the member is led to its own page, where its logo is
  * set.
  */
@@ -30,7 +30,7 @@ export function NewPartnerPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
-  const canWrite = edition ? atLeast(access.edition(edition.id).partners, 'write') : false
+  const canWrite = edition ? atLeast(access.edition(edition.id).editionPage, 'write') : false
   const sections = useQuery({
     ...partnerSectionsOptions(api, edition?.id ?? ''),
     enabled: canWrite,

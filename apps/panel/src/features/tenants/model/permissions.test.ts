@@ -47,7 +47,7 @@ describe('tenantAccess', () => {
     expect(access.edition(EDITION_2026)).toEqual({
       program: 'write',
       websiteContent: 'write',
-      partners: 'write',
+      editionPage: 'write',
       tickets: 'write',
     })
     expect(access.seesEdition(EDITION_2025)).toBe(true)
@@ -88,7 +88,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'write',
             websiteContentAccess: 'none',
-            partnersAccess: 'none',
+            editionPageAccess: 'none',
             ticketsAccess: 'write',
           },
         ],
@@ -137,7 +137,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'write',
             websiteContentAccess: 'none',
-            partnersAccess: 'none',
+            editionPageAccess: 'none',
             ticketsAccess: 'none',
           },
         ],
@@ -159,7 +159,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'none',
             websiteContentAccess: 'none',
-            partnersAccess: 'read',
+            editionPageAccess: 'read',
             ticketsAccess: 'none',
           },
         ],
@@ -169,7 +169,7 @@ describe('tenantAccess', () => {
     expect(access.edition(EDITION_2026)).toEqual({
       program: 'none',
       websiteContent: 'none',
-      partners: 'read',
+      editionPage: 'read',
       tickets: 'none',
     })
     expect(access.seesEdition(EDITION_2026)).toBe(true)
@@ -184,7 +184,7 @@ describe('tenantAccess', () => {
             editionSlug: '2026',
             programAccess: 'none',
             websiteContentAccess: 'none',
-            partnersAccess: 'none',
+            editionPageAccess: 'none',
             ticketsAccess: 'none',
           },
         ],

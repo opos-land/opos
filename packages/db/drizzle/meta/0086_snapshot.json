@@ -2100,8 +2100,8 @@
           "notNull": true,
           "default": "'none'"
         },
-        "partners_access": {
-          "name": "partners_access",
+        "edition_page_access": {
+          "name": "edition_page_access",
           "type": "permission_level",
           "typeSchema": "public",
           "primaryKey": false,

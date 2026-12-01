@@ -41,8 +41,8 @@ import { placeAmongSize } from '../model/places'
  * name (docs/specs/0018-edition-partners.md, N1-N3): each section under its name, its partners in
  * a table in the order the edition’s page shows them, the large ones first. A member who may
  * change them moves a section, moves and hides a partner among those of its size here, and opens
- * a section's or a partner’s own page to change it. Reading needs partners>=read in the edition,
- * changing partners=write.
+ * a section's or a partner’s own page to change it. Reading needs editionPage>=read in the edition,
+ * changing editionPage=write.
  */
 export function PartnersPage() {
   const { t } = useLingui()
@@ -50,7 +50,7 @@ export function PartnersPage() {
   const { tenant, access, api } = useCurrentTenant()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
   usePageTitle(t`Partners`, edition?.name ?? tenant.name)
-  const level = edition ? access.edition(edition.id).partners : 'none'
+  const level = edition ? access.edition(edition.id).editionPage : 'none'
   const canRead = atLeast(level, 'read')
   const sections = useQuery({
     ...partnerSectionsOptions(api, edition?.id ?? ''),

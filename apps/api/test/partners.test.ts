@@ -31,7 +31,7 @@ import {
 
 // An edition's partners (docs/specs/0018-edition-partners.md): sections an org names and orders,
 // the partners in them with a size, a link and a description, each with one logo, behind the
-// partners permission of the edition, and shown to everyone on a published edition's page. Which
+// permission of the edition's page, and shown to everyone on a published edition's page. Which
 // permission each route needs is checked in route-requirements.test.ts; these cover what the
 // routes do.
 
@@ -383,7 +383,7 @@ describe('the logo of a partner', () => {
     ).logo!.fileId
     await c.as('patch', `/partners/${p.id}`, { hidden: true }).expect(200)
     const [reader, stranger] = [await member(), await member()]
-    await addEditionAccess(c.t.id, await addOrg(c.t.id, reader), c.edition, { partners: 'read' })
+    await addEditionAccess(c.t.id, await addOrg(c.t.id, reader), c.edition, { editionPage: 'read' })
     await addEditionAccess(c.t.id, await addOrg(c.t.id, stranger), c.edition, {
       program: 'write',
       tickets: 'write',

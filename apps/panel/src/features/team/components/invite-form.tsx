@@ -27,7 +27,7 @@ import { invitationNotice } from '../model/invitation'
 import { LevelSelect } from './level-select'
 import {
   BrandingLabel,
-  PartnersLabel,
+  EditionPageLabel,
   ProgramLabel,
   SettingsLabel,
   ShopLabel,
@@ -46,7 +46,7 @@ const schema = z.object({
       editionId: z.string(),
       name: z.string(),
       programAccess: level,
-      partnersAccess: level,
+      editionPageAccess: level,
       ticketsAccess: level,
     }),
   ),
@@ -73,7 +73,7 @@ export function InviteForm() {
       editionId: e.id,
       name: e.name,
       programAccess: 'none',
-      partnersAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     })),
   })
@@ -104,11 +104,13 @@ export function InviteForm() {
     const expiresAt = values.expiresAt ? time.fromInput(values.expiresAt) : null
     if (values.expiresAt && !expiresAt) return form.setError('expiresAt', { type: 'zone' })
     const grants: EditionGrant[] = values.editions
-      .filter((e) => [e.programAccess, e.partnersAccess, e.ticketsAccess].some((l) => l !== 'none'))
+      .filter((e) =>
+        [e.programAccess, e.editionPageAccess, e.ticketsAccess].some((l) => l !== 'none'),
+      )
       .map((e) => ({
         editionId: e.editionId,
         programAccess: e.programAccess,
-        partnersAccess: e.partnersAccess,
+        editionPageAccess: e.editionPageAccess,
         ticketsAccess: e.ticketsAccess,
         websiteContentAccess: 'none',
       }))
@@ -189,7 +191,7 @@ export function InviteForm() {
                       <ProgramLabel />
                     </TableHead>
                     <TableHead scope="col">
-                      <PartnersLabel />
+                      <EditionPageLabel />
                     </TableHead>
                     <TableHead scope="col">
                       <TicketsLabel />
@@ -210,8 +212,8 @@ export function InviteForm() {
                         </TableCell>
                         <TableCell>
                           <LevelSelect
-                            aria-label={t`Partners in ${edition}`}
-                            {...form.register(`editions.${index}.partnersAccess`)}
+                            aria-label={t`Edition page in ${edition}`}
+                            {...form.register(`editions.${index}.editionPageAccess`)}
                           />
                         </TableCell>
                         <TableCell>

@@ -27,7 +27,7 @@ const head = org({ role: 'head' })
 const none = {
   programAccess: 'none',
   websiteContentAccess: 'none',
-  partnersAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'none',
 } as const
 const plain = { settingsAccess: 'none', brandingAccess: 'none', shopConfigAccess: 'none' } as const

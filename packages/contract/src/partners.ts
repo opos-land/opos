@@ -6,7 +6,7 @@ import { plainLine } from './text'
 
 // An edition's partners (docs/specs/0018-edition-partners.md): sections the organizers name and
 // order, the partners in them with a size, a link and a description, and one logo a partner,
-// behind the partners permission of the edition.
+// behind the permission of the edition's page.
 
 /** How prominently the edition's page shows a partner, the largest first. */
 export const PARTNER_SIZES = ['large', 'medium', 'small'] as const
@@ -119,7 +119,7 @@ export const partnersContract = {
         method: 'GET',
         path: '/editions/{editionId}/partner-sections',
         summary:
-          "The edition's sections in their order with their partners, hidden ones too; needs partners>=read",
+          "The edition's sections in their order with their partners, hidden ones too; needs editionPage>=read",
       })
       .input(edition)
       .output(z.array(partnerSectionSchema)),
@@ -128,7 +128,7 @@ export const partnersContract = {
         method: 'POST',
         path: '/editions/{editionId}/partner-sections',
         successStatus: 201,
-        summary: 'Add a section last, up to the limit of an edition; needs partners=write',
+        summary: 'Add a section last, up to the limit of an edition; needs editionPage=write',
       })
       .input(edition.extend({ body: createPartnerSectionSchema }))
       .output(partnerSectionSchema),
@@ -136,7 +136,7 @@ export const partnersContract = {
       .route({
         method: 'PATCH',
         path: '/editions/{editionId}/partner-sections/{sectionId}',
-        summary: 'Rename a section or move it to a place; needs partners=write',
+        summary: 'Rename a section or move it to a place; needs editionPage=write',
       })
       .input(section.extend({ body: updatePartnerSectionSchema }))
       .output(partnerSectionSchema),
@@ -145,7 +145,7 @@ export const partnersContract = {
         method: 'DELETE',
         path: '/editions/{editionId}/partner-sections/{sectionId}',
         successStatus: 204,
-        summary: 'Delete a section, its partners and their logos with it; needs partners=write',
+        summary: 'Delete a section, its partners and their logos with it; needs editionPage=write',
       })
       .input(section),
   },
@@ -156,7 +156,7 @@ export const partnersContract = {
         path: '/editions/{editionId}/partners',
         successStatus: 201,
         summary:
-          'Add a partner last in its section, up to the limit of an edition; needs partners=write',
+          'Add a partner last in its section, up to the limit of an edition; needs editionPage=write',
       })
       .input(edition.extend({ body: createPartnerSchema }))
       .output(partnerSchema),
@@ -165,7 +165,7 @@ export const partnersContract = {
         method: 'PATCH',
         path: '/editions/{editionId}/partners/{partnerId}',
         summary:
-          'Change a partner, move it to a place or another section, hide it or show it; needs partners=write',
+          'Change a partner, move it to a place or another section, hide it or show it; needs editionPage=write',
       })
       .input(partner.extend({ body: updatePartnerSchema }))
       .output(partnerSchema),
@@ -174,7 +174,7 @@ export const partnersContract = {
         method: 'DELETE',
         path: '/editions/{editionId}/partners/{partnerId}',
         successStatus: 204,
-        summary: 'Delete a partner, its logo and the file of it with it; needs partners=write',
+        summary: 'Delete a partner, its logo and the file of it with it; needs editionPage=write',
       })
       .input(partner),
     putLogo: tenantRoute
@@ -182,7 +182,7 @@ export const partnersContract = {
       .route({
         method: 'PUT',
         path: '/editions/{editionId}/partners/{partnerId}/logo',
-        summary: 'Set the logo of a partner, in place of the one it had; needs partners=write',
+        summary: 'Set the logo of a partner, in place of the one it had; needs editionPage=write',
       })
       .input(partner.extend({ body: putPartnerLogoSchema }))
       .output(partnerSchema),
@@ -191,7 +191,7 @@ export const partnersContract = {
         method: 'DELETE',
         path: '/editions/{editionId}/partners/{partnerId}/logo',
         successStatus: 204,
-        summary: 'Remove the logo of a partner, its file with it; needs partners=write',
+        summary: 'Remove the logo of a partner, its file with it; needs editionPage=write',
       })
       .input(partner),
     file: tenantRoute
@@ -201,7 +201,7 @@ export const partnersContract = {
         path: '/editions/{editionId}/partner-files/{fileId}/{variant}',
         outputStructure: 'detailed',
         summary:
-          "The logo of one of the edition's partners in one of its sizes, of a hidden partner too; needs partners>=read",
+          "The logo of one of the edition's partners in one of its sizes, of a hidden partner too; needs editionPage>=read",
       })
       .input(
         z.object({

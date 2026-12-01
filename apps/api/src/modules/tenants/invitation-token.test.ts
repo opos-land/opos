@@ -22,7 +22,7 @@ const claims: InvitationClaims = {
       editionId: randomUUID(),
       programAccess: 'write',
       websiteContentAccess: 'none',
-      partnersAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     },
   ],
@@ -117,10 +117,12 @@ describe('invitation tokens', () => {
   })
 
   // An invitation sent before the partners were a permission still opens, granting none of them.
-  it('read a grant sent before the partners permission as granting none of it', async () => {
+  it("read a grant sent before the permission of the edition's page as granting none of it", async () => {
     const before = {
       ...claims,
-      editionPermissions: claims.editionPermissions.map(({ partnersAccess: _, ...grant }) => grant),
+      editionPermissions: claims.editionPermissions.map(
+        ({ editionPageAccess: _, ...grant }) => grant,
+      ),
     }
     const token = await new SignJWT(before)
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -147,7 +149,7 @@ describe('invitation tokens', () => {
         editionId: randomUUID(),
         programAccess: 'write',
         websiteContentAccess: 'write',
-        partnersAccess: 'write',
+        editionPageAccess: 'write',
         ticketsAccess: 'write',
       })),
     })

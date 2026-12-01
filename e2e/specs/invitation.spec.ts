@@ -108,7 +108,7 @@ test.describe('organizer invitation to an address without an account', () => {
             programAccess: 'read',
             ticketsAccess: 'none',
             websiteContentAccess: 'none',
-            partnersAccess: 'none',
+            editionPageAccess: 'none',
           },
         ],
       },

@@ -145,7 +145,7 @@ const tenantWrite = { settings: 'write', branding: 'write', shop: 'write' } as c
 const editionWrite = {
   program: 'write',
   websiteContent: 'write',
-  partners: 'write',
+  editionPage: 'write',
   tickets: 'write',
 } as const
 

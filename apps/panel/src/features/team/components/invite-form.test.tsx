@@ -65,7 +65,7 @@ describe('InviteForm', () => {
     render(ui())
 
     await user.type(screen.getByLabelText('Email'), 'new@x.test')
-    await user.selectOptions(screen.getByLabelText('Partners in Spring edition'), 'write')
+    await user.selectOptions(screen.getByLabelText('Edition page in Spring edition'), 'write')
     await user.click(screen.getByRole('button', { name: /invit/i }))
 
     await vi.waitFor(() => expect(invite).toHaveBeenCalled())
@@ -73,7 +73,7 @@ describe('InviteForm', () => {
       {
         editionId: 'edition-1',
         programAccess: 'none',
-        partnersAccess: 'write',
+        editionPageAccess: 'write',
         ticketsAccess: 'none',
         websiteContentAccess: 'none',
       },

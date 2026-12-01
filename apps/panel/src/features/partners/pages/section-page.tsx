@@ -24,7 +24,7 @@ import { SectionForm } from '../components/section-form'
 
 /**
  * One section of an edition’s partners (`/editions/:editionSlug/partners/sections/:sectionId`),
- * for a member with partners=write in the edition: its name and its deletion, which takes its
+ * for a member with editionPage=write in the edition: its name and its deletion, which takes its
  * partners and their logos with it (docs/specs/0018-edition-partners.md, S3). Its place among the
  * sections is changed in the list.
  */
@@ -35,7 +35,7 @@ export function SectionPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
-  const canWrite = edition ? atLeast(access.edition(edition.id).partners, 'write') : false
+  const canWrite = edition ? atLeast(access.edition(edition.id).editionPage, 'write') : false
   const sections = useQuery({
     ...partnerSectionsOptions(api, edition?.id ?? ''),
     enabled: canWrite,

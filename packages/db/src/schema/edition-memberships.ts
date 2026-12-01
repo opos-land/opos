@@ -14,7 +14,7 @@ export const editionMemberships = pgTable(
     programAccess: permissionLevel().notNull().default('none'),
     websiteContentAccess: permissionLevel().notNull().default('none'),
     // docs/specs/0018-edition-partners.md, R1.
-    partnersAccess: permissionLevel().notNull().default('none'),
+    editionPageAccess: permissionLevel().notNull().default('none'),
     ticketsAccess: permissionLevel().notNull().default('none'),
     ...timestamps,
   },

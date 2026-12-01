@@ -1,1 +1,0 @@
-ALTER TABLE "edition_memberships" ADD COLUMN "partners_access" "permission_level" DEFAULT 'none' NOT NULL;

@@ -74,7 +74,7 @@ export const editionGrantSchema = z
     editionId: z.uuid(),
     programAccess: level,
     websiteContentAccess: level,
-    partnersAccess: level,
+    editionPageAccess: level,
     ticketsAccess: level,
   })
   .strict()

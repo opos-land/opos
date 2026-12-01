@@ -145,6 +145,17 @@ describe("an edition's questions", () => {
     }
     expect(await c.listed()).toEqual([mine])
   })
+
+  it("are none of another tenant's, whose identifiers answer as unknown", async () => {
+    const [a, b] = await Promise.all([convention(), convention()])
+    const theirs = await b.add('Theirs?', 'Theirs.')
+
+    await a.as('patch', `/questions/${theirs.id}`, { hidden: true }).expect(404)
+    await a.as('delete', `/questions/${theirs.id}`).expect(404)
+
+    expect(await b.listed()).toEqual([theirs])
+    expect(await a.listed()).toEqual([])
+  })
 })
 
 describe("an edition's questions as everyone reads them", () => {
@@ -168,6 +179,10 @@ describe("an edition's questions as everyone reads them", () => {
       { id: last.id, question: 'Last?', answer: 'No.' },
       { id: first.id, question: 'First?', answer: 'Yes.' },
     ])
+
+    // Another convention's address answers nothing of this edition.
+    const other = await convention()
+    await publicly(other.t.slug, slug).expect(404)
 
     await suspend(c.t.id)
     await publicly(c.t.slug, slug).expect(404)

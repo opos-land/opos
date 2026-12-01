@@ -50,7 +50,7 @@ data "github_collaborators" "admins" {
 # An environment with branches admits a run of those branches alone, an administrator's included;
 # one without admits every run of the repository. A pull request's ref is never a branch's. A
 # reviewed one waits for one of the repository's administrators to approve each run, production's
-# release (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
+# release (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
 resource "github_repository_environment" "this" {
   for_each = var.environments
 

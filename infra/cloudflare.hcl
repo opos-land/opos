@@ -1,5 +1,5 @@
 # For the units that write the records of a zone at Cloudflare, beside root.hcl
-# (docs/adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md). The
+# (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md). The
 # token may edit the zone's DNS and nothing else; it is read from Secret Manager for the length of
 # a run and never reaches the state. It reaches the whole zone, so only production's project holds
 # it.

@@ -1,6 +1,6 @@
 # Dev's copy of production's backups on the Coolify server
 # (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0017-production-deployment.md, B2). Production holds no credential to this server: the
+# docs/specs/0020-production-deployment.md, B2). Production holds no credential to this server: the
 # server reads the bucket with a key of production's that only reads it, which an operator of both
 # environments enters here. Until production's key is written into env.yaml, the unit makes
 # nothing, so Dev's applies go on before production exists.

@@ -1,5 +1,5 @@
 // The backup of production (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-// docs/specs/0017-production-deployment.md, B1 and X4): an encrypted dump of public, auth and
+// docs/specs/0020-production-deployment.md, B1 and X4): an encrypted dump of public, auth and
 // drizzle into the backups bucket, run every six hours and before every release. The script runs
 // with pg_dump, age, curl and date replaced by fakes that log their call.
 import assert from 'node:assert/strict'

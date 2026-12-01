@@ -1,5 +1,5 @@
 # The database steps of a release, after the dump and before the workloads roll out
-# (docs/specs/0017-production-deployment.md, W4): the runtime roles, the pending migrations and the
+# (docs/specs/0020-production-deployment.md, W4): the runtime roles, the pending migrations and the
 # check that every table keeps the tenant isolation rules (infra/docker/tools.sh). A failure stops
 # the release, and the previous one keeps serving. The seed never runs here.
 apiVersion: batch/v1

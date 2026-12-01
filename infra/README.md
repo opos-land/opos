@@ -255,7 +255,7 @@ The API and the tools reach the project through Supavisor's session mode, over I
 Production runs in a Kapsule cluster of its own: the units of `live/production` make the cluster,
 its add-ons, the buckets, the mail and the records of `opos.land` at Cloudflare; Argo CD deploys
 the workloads of [k8s](k8s) from the commit `release/production` names
-([spec 0017](../docs/specs/0017-production-deployment.md)). Its first deployment, by operators,
+([spec 0020](../docs/specs/0020-production-deployment.md)). Its first deployment, by operators,
 never by an agent:
 
 1. **Projects.** An administrator of the Scaleway organisation makes the project
@@ -308,7 +308,7 @@ kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
 | the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
 | Cockpit's dashboards                            | the pods' logs, and a test alert at the operators' address    |
 
-- **A release** is CI's ([0117](../docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+- **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given
   an earlier released commit, rolls back to it without building.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or

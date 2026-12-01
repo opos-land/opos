@@ -1,5 +1,5 @@
 # What production's cluster holds once its add-ons run, from the settings of env.yaml and the other
-# units' outputs (docs/specs/0017-production-deployment.md): the plain settings of OPOS's workloads,
+# units' outputs (docs/specs/0020-production-deployment.md): the plain settings of OPOS's workloads,
 # in their namespace, which the cluster-addons unit makes, the store External Secrets reads production's secrets from, the issuer of the
 # hosts' certificates, and Argo CD's root application, which follows release/production. Each of
 # these kinds comes with an add-on, so this unit plans once the cluster-addons unit is applied.
@@ -48,7 +48,7 @@ resource "kubernetes_manifest" "secret_store" {
 }
 
 # Let's Encrypt, by the HTTP challenge through the ingress controller: the cluster holds no DNS
-# credential (docs/adr/0116)
+# credential (docs/adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)
 resource "kubernetes_manifest" "issuer" {
   manifest = {
     apiVersion = "cert-manager.io/v1"
@@ -69,7 +69,7 @@ resource "kubernetes_manifest" "issuer" {
 
 # The root application: release/production holds the application of the released commit, which
 # Argo CD then deploys into OPOS's namespace
-# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)
+# (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)
 resource "kubernetes_manifest" "root" {
   manifest = {
     apiVersion = "argoproj.io/v1alpha1"

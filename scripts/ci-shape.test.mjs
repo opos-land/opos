@@ -65,7 +65,7 @@ test('every workflow reads the repository, and only the release of production wr
     assert.doesNotMatch(workflow, /id-token/, name)
   }
   // The right to write the repository's contents, for release/production alone
-  // (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
+  // (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
   // the production release's job, and the jobs that call it, since a called job has no right its
   // caller lacks
   const writers = Object.entries(workflows).flatMap(([name, workflow]) =>
@@ -806,7 +806,7 @@ test('a unit puts off reading a generated secret it reads anew, or whose number 
   }
 })
 
-// docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md
+// docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md
 const CALLS_THE_PRODUCTION_RELEASE =
   /^ {4}uses: \.\/\.github\/workflows\/_production-release\.yml\n {4}secrets: inherit$/m
 

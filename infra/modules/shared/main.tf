@@ -133,7 +133,7 @@ resource "scaleway_iam_api_key" "files" {
 # with the rights it names in one project, its secret key written straight into Secret Manager and
 # never into the state; raising its version replaces it. Production's: the release job's push to
 # the registry, the cluster's pull from it, External Secrets' read of the secrets, and the backup's
-# write and Dev's read of the backups bucket (docs/specs/0017-production-deployment.md).
+# write and Dev's read of the backups bucket (docs/specs/0020-production-deployment.md).
 resource "scaleway_iam_application" "service" {
   for_each = var.service_keys
 

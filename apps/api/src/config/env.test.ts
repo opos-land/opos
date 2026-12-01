@@ -132,7 +132,7 @@ describe('loadEnv', () => {
   })
 
   // Production's replicas, and one more during a rollout, share Supavisor's pool of each role, so
-  // each process opens fewer connections than the default (docs/specs/0017, P6).
+  // each process opens fewer connections than the default (docs/specs/0020-production-deployment.md, P6).
   describe('DATABASE_POOL_MAX', () => {
     it('is 10 by default and takes a smaller number', () => {
       expect(loadEnv(valid).DATABASE_POOL_MAX).toBe(10)

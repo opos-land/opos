@@ -1,5 +1,5 @@
 # Production's backups (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0017-production-deployment.md, B1 and B2): private, in the project the bootstrap made
+# docs/specs/0020-production-deployment.md, B1 and B2): private, in the project the bootstrap made
 # for it alone, encrypted at rest, each dump kept three months. A dump is ciphertext already; the
 # keys that write and read it are the shared unit's.
 

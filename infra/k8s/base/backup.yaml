@@ -1,5 +1,5 @@
 # Production's backup (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0017-production-deployment.md, B1): an encrypted dump of public, auth and drizzle into
+# docs/specs/0020-production-deployment.md, B1): an encrypted dump of public, auth and drizzle into
 # the backups bucket, on the schedule of env.yaml and before every release
 # (infra/docker/backup.sh). The job holds the age public key alone, never the identity that opens a
 # dump.

@@ -5,7 +5,7 @@
 # the API starts only once this container is healthy. It then stays up, as the place where the
 # admin's scripts run (docs/ARCHITECTURE.md, Applications and packages). `tools once` runs the
 # same steps and ends, as the hook of a release in production's cluster
-# (docs/specs/0017-production-deployment.md, W4).
+# (docs/specs/0020-production-deployment.md, W4).
 set -eu
 
 once=false

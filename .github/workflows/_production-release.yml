@@ -6,7 +6,7 @@ name: _production-release
 # steps and rolls the release out. The job waits for production's API to name the commit in its
 # X-Opos-Commit header. It runs in the environment production, which admits main alone and waits
 # for one of the repository's administrators; OpenTofu writes its secret and variables
-# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). A
+# (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). A
 # push releases only while its commit is still the head of main. ci.yml calls it once the checks of
 # a push passed, release-production.yml when started by hand, each with secrets: inherit and the
 # right to write the repository's contents, which the job alone uses, for release/production alone,

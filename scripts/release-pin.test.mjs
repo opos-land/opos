@@ -14,7 +14,7 @@ const ENV = {
 }
 
 describe('releaseApplication', () => {
-  // docs/adr/0117: the manifests and the images Argo CD deploys come from one commit
+  // docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md: the manifests and the images Argo CD deploys come from one commit
   it('deploys the overlay and every image at the released commit', () => {
     const application = parse(releaseApplication(ENV))
 

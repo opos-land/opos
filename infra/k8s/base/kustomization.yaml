@@ -1,5 +1,5 @@
 # OPOS's workloads in production's cluster, which Argo CD deploys from the commit
-# release/production names (docs/specs/0017-production-deployment.md). The images are named
+# release/production names (docs/specs/0020-production-deployment.md). The images are named
 # opos-<image> alone: the application of the release gives each its registry and its commit, and
 # annotates every pod with the commit, which the API and the frontends name in X-Opos-Commit. The
 # plain settings come from the opos-environment ConfigMap of the cluster-config unit, the secrets

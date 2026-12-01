@@ -1,4 +1,4 @@
-# 0117. Release production as images of CI that Argo CD deploys from a pin branch
+# 0120. Release production as images of CI that Argo CD deploys from a pin branch
 
 - Status: Accepted
 - Date: 2026-11-30
@@ -9,7 +9,7 @@ A push to `main` deploys production behind a reviewer
 ([0017](0017-integrate-on-develop-and-release-through-main.md)), and a dump comes before every
 release ([0033](0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)).
 Production runs in a Kapsule cluster
-([0116](0116-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)),
+([0119](0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)),
 which has no server to build images on. The frontends bake the API's address into their bundles, so
 an environment needs its own build of them. The API and the tools images are the same for every
 environment.
@@ -73,11 +73,11 @@ The repository is public, so a process in the cluster reads it with no credentia
   releases, and the API's `X-Opos-Commit` names the same commit.
 - CI reaches Scaleway for the first time, through a key that only pushes images. It is copied into
   the GitHub environment `production`, which admits `main` alone
-  ([0118](0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
+  ([0121](0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - A change to an add-on of the cluster is an operator's apply, after its review on `develop`, and
   never waits for a release.
 - Every release is built anew in CI, which the reviewer waits for.
 - A failed migration leaves production on the previous release, with whatever the migration had
   committed. The dump the hook made just before is the way back.
 - Not built yet: the workflow, the ruleset, the manifests, the registry and Argo CD
-  ([spec 0017 Production deployment](../specs/0017-production-deployment.md)).
+  ([spec 0020 Production deployment](../specs/0020-production-deployment.md)).

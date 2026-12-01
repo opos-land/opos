@@ -1,5 +1,5 @@
 # The records of production's zone at Cloudflare
-# (docs/adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md): the
+# (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md): the
 # hosts, pointing at the load balancer; the records Transactional Email needs to send from the
 # zone; a CAA record that admits Let's Encrypt alone; and the delegation of Dev's zone. DNS only:
 # Cloudflare proxies nothing. Records this unit does not name, such as the zone's own mail, stay
@@ -124,7 +124,7 @@ resource "cloudflare_dns_record" "dmarc" {
   }
 }
 
-# Dev's zone is Scaleway's, in Dev's project (docs/adr/0119)
+# Dev's zone is Scaleway's, in Dev's project (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
 resource "cloudflare_dns_record" "delegation" {
   for_each = toset(var.delegation_name_servers)
 

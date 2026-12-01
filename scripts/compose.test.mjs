@@ -326,7 +326,7 @@ describe('the database steps of a deployment', () => {
   })
 
   // Production runs the steps as a hook of its release, a Job that must end
-  // (docs/specs/0017-production-deployment.md, W4).
+  // (docs/specs/0020-production-deployment.md, W4).
   it('ends after the steps, without getting ready, when run once', () => {
     assert.deepEqual(runTools({ seed: 'false', args: ['once'] }), { status: 0, calls: STEPS })
   })

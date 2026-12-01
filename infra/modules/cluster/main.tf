@@ -1,5 +1,5 @@
-# Production's Kapsule cluster (docs/adr/0116-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md,
-# docs/specs/0017-production-deployment.md, P2): the Mutualized control plane, which costs
+# Production's Kapsule cluster (docs/adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md,
+# docs/specs/0020-production-deployment.md, P2): the Mutualized control plane, which costs
 # nothing, and one pool of nodes in a Private Network. A node keeps a public IPv4 for its outbound
 # traffic alone; Kapsule's security group drops every inbound connection to it. What runs on the
 # cluster is the add-ons' unit's and Argo CD's.

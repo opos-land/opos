@@ -1,5 +1,5 @@
 # What production's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
-# (docs/specs/0017-production-deployment.md, W1): the ingress controller behind the load balancer,
+# (docs/specs/0020-production-deployment.md, W1): the ingress controller behind the load balancer,
 # cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs to
 # Cockpit. An install or upgrade that fails is rolled back, so that the next apply starts clean.
 # The resources that need their kinds, the issuer, the secret store and Argo CD's root
@@ -83,7 +83,7 @@ resource "helm_release" "cert_manager" {
 }
 
 # External Secrets reads the secrets of production's project with a key that may do nothing else
-# (docs/adr/0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md).
+# (docs/adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md).
 # Its namespace runs nothing else, since whoever reads the namespace's secrets reads that key.
 resource "helm_release" "external_secrets" {
   name             = "external-secrets"
@@ -118,7 +118,7 @@ resource "kubernetes_secret_v1" "eso" {
 }
 
 # Argo CD deploys what infra/k8s describes at the commit release/production names
-# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). It
+# (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). It
 # reads the public repository with no credential; its web view is reached by a port-forward alone.
 resource "helm_release" "argo_cd" {
   name             = "argo-cd"

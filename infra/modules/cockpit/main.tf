@@ -1,4 +1,4 @@
-# Production's logs and alerts in Scaleway Cockpit (docs/specs/0017-production-deployment.md, O1
+# Production's logs and alerts in Scaleway Cockpit (docs/specs/0020-production-deployment.md, O1
 # and O2): a source the pods' logs are pushed to, kept a short time; the token the log agent
 # pushes with, which may write logs and nothing else; and the alerts Scaleway keeps for
 # Kubernetes, sent to the operators by mail.

@@ -1,4 +1,4 @@
-# 0116. Host production on Kapsule with the shared control plane and two nodes behind a load balancer
+# 0119. Host production on Kapsule with the shared control plane and two nodes behind a load balancer
 
 - Status: Accepted
 - Date: 2026-11-30
@@ -86,4 +86,4 @@ round trip to the database in Frankfurt is as short. The prices, from Scaleway's
 - With the control plane down, nothing deploys and a lost pod is not replaced. The load balancer and
   the pods on the remaining node keep serving.
 - Not built yet: the cluster, its add-ons and the manifests
-  ([spec 0017 Production deployment](../specs/0017-production-deployment.md)).
+  ([spec 0020 Production deployment](../specs/0020-production-deployment.md)).

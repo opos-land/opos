@@ -1,6 +1,6 @@
 # Production: its cluster and what the cluster runs beside OPOS's workloads, the bucket, the backups,
 # the mail, the records of its zone and what CI reads in GitHub, made from the units of infra/units
-# with the settings of env.yaml (docs/specs/0017-production-deployment.md). The units are generated
+# with the settings of env.yaml (docs/specs/0020-production-deployment.md). The units are generated
 # into .terragrunt-stack on every run and never committed. What runs in OPOS's namespace is Argo
 # CD's, from the commit release/production names.
 

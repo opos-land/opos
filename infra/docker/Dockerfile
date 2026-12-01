@@ -3,7 +3,7 @@
 # The images of a deployment, built from the repository at the deployed commit: on Dev's server
 # (docs/adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md), and
 # in CI for production
-# (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
+# (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
 # The build context is the repository root:
 #
 #   docker build -f infra/docker/Dockerfile --target api .

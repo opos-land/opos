@@ -1,4 +1,4 @@
-# 0118. Keep every secret in Scaleway Secret Manager and read production's into its cluster through External Secrets
+# 0121. Keep every secret in Scaleway Secret Manager and read production's into its cluster through External Secrets
 
 - Status: Accepted
 - Date: 2026-11-30
@@ -9,9 +9,9 @@
 keeps each value in the Secret Manager of its environment's project. OpenTofu copies the values the
 containers use into Coolify and those CI uses into GitHub, and CI never reaches Scaleway. Production
 now runs in a Kapsule cluster
-([0116](0116-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)),
+([0119](0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)),
 with no Coolify, and is released as images CI pushes to Scaleway's registry
-([0117](0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+([0120](0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
 
 External Secrets Operator runs in a cluster and keeps a Kubernetes secret equal to a value in an
 external store, Scaleway Secret Manager among them. It signs in with a key of its own and renders a
@@ -88,4 +88,4 @@ value through a template. The rest of 0036 holds as it was.
 - Making a key needs rights in the organisation, so each key belongs to the unit only an
   administrator applies.
 - Not built yet: External Secrets, its key and production's secrets
-  ([spec 0017 Production deployment](../specs/0017-production-deployment.md)).
+  ([spec 0020 Production deployment](../specs/0020-production-deployment.md)).

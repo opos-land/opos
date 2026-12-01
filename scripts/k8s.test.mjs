@@ -1,5 +1,5 @@
 // The manifests Argo CD deploys into OPOS's namespace of production's cluster
-// (docs/specs/0017-production-deployment.md): each workload gets what its service of the compose
+// (docs/specs/0020-production-deployment.md): each workload gets what its service of the compose
 // file gets, less what only Dev uses; each secret comes from production's Secret Manager through
 // External Secrets, and the postgres URL and the bucket's key reach only what needs them; each
 // image is a release's; the database steps run after a dump and before the workloads roll out.
@@ -58,7 +58,7 @@ const workloads = () =>
   Object.entries(WORKLOADS).map(([service, [kind, name]]) => [service, named(kind, name)])
 
 // What only Dev's compose file gives: basic auth in front of the frontends, and the seed with what
-// it reaches, which the seed of production never runs (docs/specs/0017, P8)
+// it reaches, which the seed of production never runs (docs/specs/0020-production-deployment.md, P8)
 const DEV_ONLY = {
   tools: [
     'OPOS_SEED',
@@ -166,7 +166,7 @@ describe('the manifests of production', () => {
     }
   })
 
-  // docs/specs/0017, X2
+  // docs/specs/0020-production-deployment.md, X2
   it('hand the postgres password to the database steps and the backup alone', () => {
     const holders = [...remoteNames]
       .filter(([, names]) => names.includes('supabase-db-password'))
@@ -213,7 +213,7 @@ describe('the manifests of production', () => {
     }
   })
 
-  // docs/specs/0017, P4
+  // docs/specs/0020-production-deployment.md, P4
   it('keep each Deployment in two replicas, one on each node, one of them through a disruption', () => {
     const overlay = parse(read(`${OVERLAY}/kustomization.yaml`))
     for (const deployment of of('Deployment')) {
@@ -239,7 +239,7 @@ describe('the manifests of production', () => {
     }
   })
 
-  // docs/specs/0017, W4
+  // docs/specs/0020-production-deployment.md, W4
   it('dump the database, then run the database steps, before the workloads roll out', () => {
     const wave = (resource) =>
       Number(resource.metadata.annotations?.['argocd.argoproj.io/sync-wave'] ?? 0)

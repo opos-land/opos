@@ -1,6 +1,6 @@
 #!/bin/sh
 # Production's backup (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0017-production-deployment.md, B1 and X4): a dump of public, auth and drizzle,
+# docs/specs/0020-production-deployment.md, B1 and X4): a dump of public, auth and drizzle,
 # encrypted to the backups' age public key before it leaves the job, uploaded into the backups
 # bucket. `backup` runs on its schedule, `backup release` before a release, each named apart.
 #

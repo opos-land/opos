@@ -157,7 +157,7 @@ After a deployment, by hand: the checks of [infra/README.md](../../infra/README.
 ## Out of scope
 
 - Production's hosting, its first deployment and its backups:
-  [spec 0017 Production deployment](0017-production-deployment.md).
+  [spec 0020 Production deployment](0020-production-deployment.md).
 - Copying the bucket into the backups.
 - A CDN in front of the API.
 - The scripts inside the images, `infra/docker/*.sh`.

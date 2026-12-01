@@ -645,7 +645,7 @@ describe('bootstrap', () => {
     }
   })
 
-  // docs/specs/0017-production-deployment.md, P1: production's backups lie in a project of their own
+  // docs/specs/0020-production-deployment.md, P1: production's backups lie in a project of their own
   it('makes the backups project where env.yaml names one, and writes its id there', async () => {
     const files = {
       [SETTINGS]: `${ENV_YAML}backups:\n  project: dev-opos-land-backups\n  project_id:\n`,
@@ -673,7 +673,7 @@ describe('bootstrap', () => {
     )
   })
 
-  // docs/adr/0119: production's records are written at Cloudflare by its dns unit, and Scaleway
+  // docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md: production's records are written at Cloudflare by its dns unit, and Scaleway
   // holds no domain of it
   it('registers no domain for a zone whose records are at Cloudflare', async () => {
     const files = {

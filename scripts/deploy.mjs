@@ -616,7 +616,7 @@ export async function deploy({
       // A project that holds one bucket alone, found by its name; the units read its id from
       // env.yaml, which this writes once and checks after. The bucket of uploaded files has one in
       // every environment, the backups in production
-      // (docs/specs/0017-production-deployment.md, P1).
+      // (docs/specs/0020-production-deployment.md, P1).
       const next = () => {
         log(
           `next: pnpm deploy:login ${settings.name}, pnpm deploy:apply ${settings.name} shared, then`,
@@ -653,7 +653,7 @@ export async function deploy({
       if (backupsProject) holdingProject('backups', backupsProject, 'bucket of backups')
 
       // A zone at Cloudflare is written there by the environment's dns unit, and Scaleway holds no
-      // domain of it (docs/adr/0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
+      // domain of it (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
       if (settings.get('dns', 'provider') === 'cloudflare') {
         log(`records of ${zone}: written at Cloudflare by the dns unit`)
         next()

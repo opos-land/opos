@@ -1,4 +1,4 @@
-# 0119. Write the records of `opos.land` at Cloudflare from production's OpenTofu
+# 0122. Write the records of `opos.land` at Cloudflare from production's OpenTofu
 
 - Status: Accepted
 - Date: 2026-11-30
@@ -30,7 +30,7 @@ zone.
 - The token is a Cloudflare API token that may edit the DNS of the `opos.land` zone and nothing
   else. It is entered into production's Secret Manager and read for the length of an operator's run
   alone, like the other providers' tokens
-  ([0118](0118-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
+  ([0121](0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - `dev.opos.land` stays a zone of its own in Dev's Scaleway project, and Dev's records are written
   there by Dev's units. No credential of Dev reaches the `opos.land` zone, and Dev's project never
   holds a zone of production.
@@ -61,4 +61,4 @@ zone.
 - Scaleway removes an external domain that stops pointing at its name servers for 14 days, and its
   zone with it: the `NS` records of `dev` in the `opos.land` zone keep Dev's addresses alive.
 - Not built yet: `dev` among the reserved tenant slugs, the Cloudflare provider and production's
-  records ([spec 0017 Production deployment](../specs/0017-production-deployment.md)).
+  records ([spec 0020 Production deployment](../specs/0020-production-deployment.md)).

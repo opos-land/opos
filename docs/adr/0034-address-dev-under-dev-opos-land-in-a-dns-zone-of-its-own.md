@@ -1,6 +1,6 @@
 # 0034. Address Dev under `dev.opos.land`, in a DNS zone of its own
 
-- Status: Superseded by [0119](0119-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
+- Status: Superseded by [0122](0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
 - Date: 2026-11-13
 
 ## Context

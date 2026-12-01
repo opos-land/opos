@@ -1,6 +1,6 @@
 // The application of a release of production, which CI's release job writes into the branch
 // release/production and Argo CD deploys
-// (docs/adr/0117-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
+// (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md):
 // production's overlay at the released commit, every image of the release from the registry at
 // that commit, and the commit on every pod, which the API and the frontends name in X-Opos-Commit.
 // Reads COMMIT, REGISTRY and REPOSITORY from the environment and prints the file.

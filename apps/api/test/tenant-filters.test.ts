@@ -9,6 +9,7 @@ import { MyOrdersRepository } from '../src/modules/buyer-orders/my-orders.reposi
 import { OrderLinksRepository } from '../src/modules/buyer-orders/order-links.repository'
 import { OfferRepository } from '../src/modules/checkout/offer.repository'
 import { OrdersRepository } from '../src/modules/checkout/orders.repository'
+import { PartnersRepository } from '../src/modules/partners/partners.repository'
 import { PaymentsRepository } from '../src/modules/checkout/payments.repository'
 import { RemindersRepository } from '../src/modules/reminders/reminders.repository'
 import { ScannersRepository } from '../src/modules/scanner/scanners.repository'
@@ -28,6 +29,7 @@ import {
   addOrder,
   addOrderLinkWithToken,
   addOrg,
+  addPartnerWithLogo,
   addQrCode,
   addScanner,
   addTicketType,
@@ -144,6 +146,20 @@ describe('the picture of an add-on that is for everyone', () => {
     const find = (tenantId: string) =>
       withoutRls(a.id, (tx) =>
         new AddOnsRepository(contextOf(tx)).shownPictureFile(tenantId, fileId),
+      )
+
+    expect(await find(a.id)).toBeUndefined()
+    expect(await find(b.id)).toEqual({ fileId, editionId: editionOfB })
+  })
+})
+
+describe('the logo of a partner that is for everyone', () => {
+  it("finds no logo of another tenant in this tenant's transaction", async () => {
+    await setPublished(editionOfB, true)
+    const { fileId } = await addPartnerWithLogo(b.id, editionOfB)
+    const find = (tenantId: string) =>
+      withoutRls(a.id, (tx) =>
+        new PartnersRepository(contextOf(tx)).shownLogoFile(tenantId, fileId),
       )
 
     expect(await find(a.id)).toBeUndefined()

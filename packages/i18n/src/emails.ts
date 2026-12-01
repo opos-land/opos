@@ -148,13 +148,13 @@ export const profileRestoredEmail: NoticeContent = {
   note: msg`Your avatar was removed when the profile was taken down. You can upload one again.`,
 }
 
-/** To the account: an admin cleared its first name, nickname and last name. */
+/** To the account: an admin cleared its public name (docs/specs/0017-public-name.md, C2). */
 export const nameClearedEmail = (cleared: { reason: string; contact: string }): NoticeContent => ({
-  subject: msg`The name of your account was cleared`,
-  body: msg`An administrator of OPOS cleared the name of your account: your first name, nickname and last name. Until you enter a name again, others see you as “Anon”.`,
+  subject: msg`The public name of your account was cleared`,
+  body: msg`An administrator of OPOS cleared the public name of your account. Until you enter one again, others see you as “Anon”.`,
   details: [
     ...(nameRules[cleared.reason] ? [nameRules[cleared.reason]!] : []),
     takedownFacts.byAPerson,
   ],
-  note: msg`You can enter your name again in your account settings. If you do not agree with the decision, write to ${cleared.contact}.`,
+  note: msg`You can enter a public name again in your account settings. If you do not agree with the decision, write to ${cleared.contact}.`,
 })

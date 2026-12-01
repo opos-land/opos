@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Member } from '@opos/contract'
+import { publicName } from '@opos/i18n/names'
 import {
   Badge,
   LinkRow,
@@ -25,6 +26,7 @@ function LevelText({ member, level }: { member: Member; level: Member['settingsA
 /**
  * The team, one row per membership. Where the panel offers a change (`canManage`), the whole row
  * opens the member's page; the name inside it stays the link a keyboard and a screen reader reach.
+ * The public name stands beside the first and last name, as the programme shows the account.
  */
 export function MembersTable({
   members,
@@ -33,7 +35,7 @@ export function MembersTable({
   members: Member[]
   accountId: string | undefined
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { tenant, access } = useCurrentTenant()
   const time = useTenantTime()
 
@@ -43,6 +45,9 @@ export function MembersTable({
         <TableRow>
           <TableHead scope="col">
             <Trans>Member</Trans>
+          </TableHead>
+          <TableHead scope="col">
+            <Trans>Public name</Trans>
           </TableHead>
           <TableHead scope="col">
             <Trans>Role</Trans>
@@ -83,6 +88,7 @@ export function MembersTable({
                   </span>
                 )}
               </TableHead>
+              <TableCell>{publicName(i18n, member.account)}</TableCell>
               <TableCell>
                 {member.role === 'head' ? <Trans>Head organizer</Trans> : <Trans>Organizer</Trans>}
               </TableCell>

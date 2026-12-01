@@ -7,7 +7,7 @@ const SEED: ListedSeed = {
     { email: 'head@a.test', firstName: 'Anna', lastName: 'Nowak' },
     { email: 'program@a.test', firstName: 'Piotr', lastName: 'Lis' },
     { email: 'old@a.test', firstName: 'Marek', lastName: 'Sowa' },
-    { email: 'speaker@example.com', firstName: 'Kasia', lastName: 'Mazur', nickname: 'Mazurek' },
+    { email: 'speaker@example.com', firstName: 'Kasia', lastName: 'Mazur', publicName: 'Mazurek' },
     { email: 'fan@example.com', firstName: 'Jan', lastName: 'Kowal' },
   ],
   admin: { email: 'admin@example.com', firstName: 'Adam', lastName: 'Wrona' },
@@ -103,7 +103,7 @@ describe('listSeed', () => {
         'org of a: settings read, 2026 program write, 2026 website content read',
       ],
       ['old@a.test', 'Marek Sowa', 'expired org of a: shop config write'],
-      ['speaker@example.com', 'Kasia "Mazurek" Mazur', 'speaker of 2 programme items'],
+      ['speaker@example.com', 'Kasia Mazur ("Mazurek")', 'speaker of 2 programme items'],
       ['fan@example.com', 'Jan Kowal', '2 likes; 1 order; two-factor authentication'],
       ['admin@example.com', 'Adam Wrona', 'admin; two-factor authentication; local only'],
     ])

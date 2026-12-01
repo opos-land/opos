@@ -192,10 +192,16 @@ export function takenByAxes(
   return sizeCharts ? 'size-charts' : null
 }
 
-/** Why a chosen file cannot be a picture or a size chart, before it is sent; null when it can. */
-export function imageProblem(file: Pick<File, 'type' | 'size'>): 'type' | 'size' | null {
+/**
+ * Why a chosen file cannot be a picture or a size chart, or a logo under its own `limit`, before
+ * it is sent; null when it can.
+ */
+export function imageProblem(
+  file: Pick<File, 'type' | 'size'>,
+  limit = MAX_MERCHANDISE_IMAGE_SIZE,
+): 'type' | 'size' | null {
   if (!(MERCHANDISE_IMAGE_TYPES as readonly string[]).includes(file.type)) return 'type'
-  return file.size > MAX_MERCHANDISE_IMAGE_SIZE ? 'size' : null
+  return file.size > limit ? 'size' : null
 }
 
 /** The fields of an item as a form holds them: text, as a person types it. */

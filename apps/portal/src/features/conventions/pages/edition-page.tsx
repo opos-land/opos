@@ -23,7 +23,9 @@ import {
   conventionOptions,
   editionOptions,
   editionsOptions,
+  partnersOptions,
   programItemsOptions,
+  questionsOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
@@ -31,12 +33,14 @@ import { EditionKeyDates } from '../components/edition-key-dates'
 import {
   CallsPlaceholder,
   GuestsPlaceholder,
-  PartnersPlaceholder,
   Placeholder,
 } from '../components/edition-placeholders'
+import { EditionPartners } from '../components/edition-partners'
 import { EditionProgram } from '../components/edition-program'
+import { EditionQuestions } from '../components/edition-questions'
 import { VenueMap } from '../components/venue-map'
 import { useConventionTime } from '../hooks/use-convention-time'
+import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
 /** A part of the page that is one card, at its own address for the links under the folder. */
 function Part({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
@@ -54,8 +58,9 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
  * takes place, in the convention's time zone, leads to its shop while it is open and to its
  * programme, and keeps its key dates on a card; pills under it lead to each part of the page.
  * The parts: the edition in short, its guests, its programme, its tickets while the shop is
- * open, the calls to take part, the way to its venue, the visitor's questions, its documents
- * and the convention's other editions, and its partners. The convention's logo stands beside
+ * open, the calls to take part, the way to its venue, the organizers' answers to the questions
+ * visitors ask while the edition shows one, its documents and the convention's other editions,
+ * and its partners. The convention's logo stands beside
  * its name in the folder. What the API holds nothing for yet stands as a placeholder. An edition
  * with no venue set says nothing of a place.
  */
@@ -66,12 +71,16 @@ export function EditionPage() {
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
   const editions = useQuery(editionsOptions(tenantSlug))
   const items = useQuery(programItemsOptions(tenantSlug, editionSlug))
+  const partners = useQuery(partnersOptions(tenantSlug, editionSlug))
+  const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
   usePageTitle(edition.data?.name ?? convention.data?.name)
   const timeZone = convention.data?.timezone ?? 'UTC'
   const time = useConventionTime(timeZone)
   const shopOpen = useShopOpen(tenantSlug, editionSlug)
   const offer = useOffer(tenantSlug, editionSlug)
   const base = `/conventions/${tenantSlug}`
+  // A link to a part, such as the shop's to the questions, lands on it once it is drawn.
+  useScrollToPart()
 
   if (convention.isError || edition.isError) {
     const failed = convention.error ?? edition.error
@@ -100,6 +109,9 @@ export function EditionPage() {
   const ageBands = offer?.ageBands ?? null
   const teensFrom = ageBands?.teenFromAge
   const teensTo = ageBands && ageBands.adultFromAge - 1
+  // An edition that shows no question has no FAQ, and no link to it
+  // (docs/specs/0019-edition-faq.md, D2).
+  const asked = questions.data ?? []
 
   const parts = [
     { id: 'about', label: t`About` },
@@ -108,7 +120,7 @@ export function EditionPage() {
     ...(shopOpen ? [{ id: 'tickets', label: t`Tickets` }] : []),
     { id: 'get-involved', label: t`Get involved` },
     ...(venue.length > 0 ? [{ id: 'getting-there', label: t`Getting there` }] : []),
-    { id: 'questions', label: t`Questions` },
+    ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
   ]
 
   return (
@@ -282,24 +294,11 @@ export function EditionPage() {
           </Part>
         )}
 
-        <Part id="questions" title={<Trans>Before you come</Trans>}>
-          <Placeholder>
-            <Trans>
-              The organizers’ answers to the questions visitors ask, such as how to get in and what
-              to bring, will stand here.
-            </Trans>
-          </Placeholder>
-          {offer?.faqUrl && (
-            <a
-              href={offer.faqUrl}
-              className={cn(linkClass, 'inline-flex min-h-11 items-center self-start')}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Trans>Frequently asked questions</Trans>
-            </a>
-          )}
-        </Part>
+        {asked.length > 0 && (
+          <Part id="questions" title={<Trans>Frequently asked questions</Trans>}>
+            <EditionQuestions questions={asked} />
+          </Part>
+        )}
 
         <EditionContacts
           tenantSlug={tenantSlug}
@@ -309,7 +308,7 @@ export function EditionPage() {
           timeZone={timeZone}
         />
 
-        <PartnersPlaceholder />
+        {partners.data && <EditionPartners tenantSlug={tenantSlug} sections={partners.data} />}
       </div>
     </Page>
   )

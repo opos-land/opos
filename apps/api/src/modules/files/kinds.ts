@@ -12,6 +12,9 @@ import {
   MAX_PROFILE_AVATAR_SIZE,
   MERCHANDISE_IMAGE_TYPES,
   type MerchandiseImageVariant,
+  MAX_PARTNER_LOGO_SIZE,
+  PARTNER_LOGO_TYPES,
+  type PartnerSize,
   PROFILE_AVATAR_TYPES,
 } from '@opos/contract'
 import {
@@ -20,6 +23,7 @@ import {
   editionDocumentVersions,
   merchandiseItemPictures,
   merchandiseSizeCharts,
+  partnerLogos,
   tenantLogos,
 } from '@opos/db'
 import { type AnyPgColumn } from 'drizzle-orm/pg-core'
@@ -165,6 +169,21 @@ export const FILE_KINDS: readonly FileKind[] = [
     pointer: addOnPictures.fileId,
     variants: merchandiseVariants,
   },
+  // A partner's logo (docs/specs/0018-edition-partners.md, L1): an edition's image, for everyone
+  // once its partner is shown on a published edition's page, in the size of each partner, drawn
+  // at twice its box; small also in the panel's list, so it is made with the upload.
+  {
+    name: 'partner-logo',
+    owner: 'edition',
+    types: PARTNER_LOGO_TYPES,
+    maxSize: MAX_PARTNER_LOGO_SIZE,
+    pointer: partnerLogos.fileId,
+    variants: {
+      small: { width: 280, height: 210, fit: 'inside', withUpload: true },
+      medium: { width: 400, height: 300, fit: 'inside' },
+      large: { width: 640, height: 480, fit: 'inside' },
+    } satisfies Record<PartnerSize, VariantDeclaration>,
+  },
   // An account's avatar (docs/specs/0016-public-profile.md): for everyone from its upload, a
   // square cut from the middle of the picture; large on a profile's page, which a page shows
   // first, small in a list.
@@ -193,6 +212,9 @@ export const SIZE_CHART_KIND = 'merchandise-size-chart'
 
 /** The kind of the picture of an add-on. */
 export const ADD_ON_PICTURE_KIND = 'add-on-picture'
+
+/** The kind of a partner's logo. */
+export const PARTNER_LOGO_KIND = 'partner-logo'
 
 /** The kind of an account's avatar. */
 export const AVATAR_KIND = 'profile-avatar'

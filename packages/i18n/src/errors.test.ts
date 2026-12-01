@@ -160,6 +160,11 @@ describe('errorMessage', () => {
     ['consent.too-many', 'Ta edycja osiągnęła limit zgód: 30.'],
     ['scanner.limit-reached', 'Ta edycja osiągnęła limit włączonych skanerów: 30.'],
     ['catalog.limit-reached', 'Ta lista osiągnęła limit pozycji: 30.'],
+    // An edition's partners (docs/specs/0018-edition-partners.md, S4 and P6).
+    ['partner-section.limit-reached', 'Ta edycja osiągnęła limit sekcji partnerów: 30.'],
+    ['partner.limit-reached', 'Ta edycja osiągnęła limit partnerów: 30.'],
+    // An edition's questions (docs/specs/0019-edition-faq.md, Q5).
+    ['question.limit-reached', 'Ta edycja osiągnęła limit pytań: 30.'],
   ] as const)('says %s in Polish, with the limit', async (code, text) => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

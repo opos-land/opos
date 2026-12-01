@@ -1,0 +1,5 @@
+export { NewPartnerPage } from './pages/new-partner-page'
+export { NewSectionPage } from './pages/new-section-page'
+export { PartnerPage } from './pages/partner-page'
+export { PartnersPage } from './pages/partners-page'
+export { SectionPage } from './pages/section-page'

@@ -39,8 +39,16 @@ import {
   ProductionNumbersPage,
 } from '../features/orders'
 import { DiscountCodePage, DiscountCodesPage, NewDiscountCodePage } from '../features/discounts'
+import { FaqPage, NewQuestionPage, QuestionPage } from '../features/faq'
 import { SalesPage } from '../features/sales'
 import { EditionScannerPage, NewScannerPage, ScannerPage, ScannersPage } from '../features/scanner'
+import {
+  NewPartnerPage,
+  NewSectionPage,
+  PartnerPage,
+  PartnersPage,
+  SectionPage,
+} from '../features/partners'
 import { NewProgramItemPage, ProgramItemPage, ProgramPage } from '../features/program'
 import {
   ConsentPage,
@@ -160,6 +168,14 @@ export const router = createBrowserRouter([
                   { path: 'program', element: <ProgramPage /> },
                   { path: 'program/new', element: <NewProgramItemPage /> },
                   { path: 'program/:programItemId', element: <ProgramItemPage /> },
+                  { path: 'partners', element: <PartnersPage /> },
+                  { path: 'partners/new', element: <NewPartnerPage /> },
+                  { path: 'partners/sections/new', element: <NewSectionPage /> },
+                  { path: 'partners/sections/:sectionId', element: <SectionPage /> },
+                  { path: 'partners/:partnerId', element: <PartnerPage /> },
+                  { path: 'faq', element: <FaqPage /> },
+                  { path: 'faq/new', element: <NewQuestionPage /> },
+                  { path: 'faq/:questionId', element: <QuestionPage /> },
                   { path: 'shop', element: <EditionShopPage /> },
                   { path: 'documents', element: <EditionDocumentsPage /> },
                   { path: 'documents/new', element: <NewDocumentPage /> },

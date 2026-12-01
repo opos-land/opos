@@ -48,7 +48,7 @@ describe('db:seed', { timeout: 30_000 }, () => {
     expect(result.status).toBe(0)
     expect(result.stdout).toMatch(/^Every account signs in with the password password123\.$/m)
     expect(result.stdout).toMatch(
-      /^ {2}head@convention-a\.test +Anna Nowak +head of convention-a$/m,
+      /^ {2}head@convention-a\.test +Anna Nowak \("Ania Nowak"\) +head of convention-a$/m,
     )
     expect(result.stdout).toMatch(/^ {2}convention-c +Konwent C +pl, Europe\/Warsaw +suspended$/m)
   })
@@ -293,8 +293,8 @@ describe('db:seed run twice', () => {
   })
 })
 
-// The demo of the public profile (docs/specs/0016-public-profile.md, Seed): a name with a nickname
-// in each order, a published profile with an avatar, one never published, one taken down that
+// The demo of the public profile (docs/specs/0016-public-profile.md and 0017-public-name.md, Seed):
+// a public name that is a first and a last name, one that is a nickname and none, a published profile with an avatar, one never published, one taken down that
 // asks for a review, and the reports of the published one.
 describe('db:seed profiles', () => {
   const env = (name: string) => process.env[name]!
@@ -312,7 +312,7 @@ describe('db:seed profiles', () => {
   const profileOf = async (email: string) =>
     (
       await migrator`
-        select p.*, a.id as account, a.nickname, a.name_order, v.file_id
+        select p.*, a.id as account, a.first_name, a.public_name, v.file_id
         from accounts a
         left join account_profiles p on p.account_id = a.id
         left join account_avatars v on v.account_id = a.id
@@ -321,20 +321,23 @@ describe('db:seed profiles', () => {
     )[0]!
 
   it(
-    'gives demo accounts a nickname, between the names and after them',
+    'gives demo accounts a public name of their names, a nickname, or none',
     { timeout: 120_000 },
     async () => {
       expect(runSeed('local').status).toBe(0)
 
       expect(await profileOf('speaker@example.com')).toMatchObject({
-        nickname: 'Mazurek',
-        name_order: 'nickname-middle',
+        first_name: 'Kasia',
+        public_name: 'Kasia „Mazurek” Mazur',
       })
       expect(await profileOf('attendee@example.com')).toMatchObject({
-        nickname: 'Jasiek',
-        name_order: 'nickname-last',
+        first_name: 'Jan',
+        public_name: 'Jasiek',
       })
-      expect(await profileOf('head@convention-a.test')).toMatchObject({ nickname: null })
+      expect(await profileOf('settings@convention-a.test')).toMatchObject({
+        first_name: 'Ewa',
+        public_name: null,
+      })
     },
   )
 
@@ -552,11 +555,23 @@ describe('db:seed shop', () => {
       const a = await tenantId('convention-a')
       const edition = await editionId(a, '2026')
 
-      const [shop] = await migrator<{ opened_at: Date | null; faq_url: string | null }[]>`
-        select opened_at, faq_url from edition_shops where edition_id = ${edition}
+      const [shop] = await migrator<{ opened_at: Date | null }[]>`
+        select opened_at from edition_shops where edition_id = ${edition}
       `
       expect(shop!.opened_at).toBeInstanceOf(Date)
-      expect(shop!.faq_url).toMatch(/^https:/)
+      // Its questions answer what an address of an FAQ once did (docs/specs/0019-edition-faq.md).
+      const questions = await migrator<{ hidden: boolean }[]>`
+        select hidden_at is not null as hidden from edition_questions
+        where edition_id = ${edition} order by position
+      `
+      expect(questions.map((question) => question.hidden)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+      ])
       expect([...(await documents(edition))]).toEqual([
         { kind: 'shop-terms', versions: 1 },
         { kind: 'privacy-policy', versions: 1 },
@@ -1541,6 +1556,66 @@ describe('db:seed venue points', () => {
       { edition: 'convention-c/2026', city: 'Wrocław', latitude: 51.1079, longitude: 17.0385 },
     ])
   })
+})
+
+// The partners of the coming demo edition (docs/specs/0018-edition-partners.md): two sections,
+// partners of every size and one hidden, with no logo, as the seed puts none in the bucket. A run
+// sets them again as the list says, whatever an org changed since.
+describe('db:seed partners', () => {
+  const partnersOf = () =>
+    migrator<
+      {
+        section: string
+        sectionAt: number
+        name: string
+        size: string
+        at: number
+        hidden: boolean
+        url: string | null
+        logo: boolean
+      }[]
+    >`
+      select s.name as section, s.position as "sectionAt", p.name, p.size, p.position as at,
+        p.hidden_at is not null as hidden, p.url,
+        exists (select 1 from partner_logos l where l.partner_id = p.id) as logo
+      from partners p
+      join partner_sections s on s.id = p.section_id
+      join editions e on e.id = p.edition_id
+      join tenants t on t.id = e.tenant_id
+      where t.slug = 'convention-a' and e.slug = '2026'
+      order by s.position, p.position
+    `
+
+  it(
+    'gives the coming edition sections of partners of every size, one hidden',
+    { timeout: 120_000 },
+    async () => {
+      const first = runSeed('local')
+      expect(first.status, first.stderr).toBe(0)
+      const seeded = await partnersOf()
+
+      expect([...new Set(seeded.map((partner) => partner.section))]).toEqual([
+        'Sponsorzy',
+        'Partnerzy medialni',
+      ])
+      expect(new Set(seeded.map((partner) => partner.size))).toEqual(
+        new Set(['large', 'medium', 'small']),
+      )
+      expect(seeded.filter((partner) => partner.hidden)).toHaveLength(1)
+      expect(seeded.some((partner) => partner.url !== null)).toBe(true)
+      expect(seeded.some((partner) => partner.logo)).toBe(false)
+
+      await migrator`
+        update partners p set position = position + 10, hidden_at = null, size = 'small'
+        from editions e join tenants t on t.id = e.tenant_id
+        where e.id = p.edition_id and t.slug = 'convention-a' and e.slug = '2026'
+      `
+      const again = runSeed('local')
+      expect(again.status, again.stderr).toBe(0)
+
+      expect(await partnersOf()).toEqual(seeded)
+    },
+  )
 })
 
 // A suspended convention with a head of its own, for the admin application, the panel and the

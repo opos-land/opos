@@ -45,10 +45,7 @@ const item = {
 
 const profile = {
   profileId: PROFILE,
-  firstName: 'Anna',
-  nickname: 'Lisek',
-  lastName: 'Nowak',
-  nameOrder: 'nickname-middle' as const,
+  publicName: 'Lisek z lasu',
   avatar: { fileId: AVATAR },
   description: 'I run games.\nMostly horror.',
   pronouns: null,
@@ -335,12 +332,12 @@ describe('pageHead', () => {
       status: 200,
       locale: 'pl',
       application: 'OPOS',
-      parts: ['Anna “Lisek” Nowak'],
+      parts: ['Lisek z lasu'],
       description: 'I run games. Mostly horror.',
       path: `/profiles/${PROFILE}`,
       image: {
         url: `${API}/public/avatar-files/${AVATAR}/large`,
-        alt: 'Avatar of Anna “Lisek” Nowak',
+        alt: 'Avatar of Lisek z lasu',
       },
       noIndex: true,
     })

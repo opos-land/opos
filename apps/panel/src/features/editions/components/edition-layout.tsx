@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import {
   CalendarClockIcon,
+  PanelsTopLeftIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   Settings2Icon,
@@ -17,7 +18,9 @@ import { useEditionBySlug } from '../hooks/use-editions'
  * why.
  *
  * Everything of the shop stands in one folder: what was sold, what is sold, and what the shop is
- * set up with, its own page last under the name of its settings.
+ * set up with, its own page last under the name of its settings. What an org writes for the
+ * edition's page in the portal stands in a folder of its own, its partners first and its FAQ
+ * after them.
  */
 export function EditionLayout() {
   const { editionSlug } = useParams()
@@ -43,6 +46,16 @@ export function EditionLayout() {
               <SidebarLink to={`${base}/program`} icon={<CalendarClockIcon />}>
                 <Trans>Programme</Trans>
               </SidebarLink>
+            )}
+            {atLeast(level.editionPage, 'read') && (
+              <SidebarFolder
+                icon={<PanelsTopLeftIcon />}
+                title={<Trans>Edition page</Trans>}
+                links={[
+                  { to: `${base}/partners`, label: <Trans>Partners</Trans> },
+                  { to: `${base}/faq`, label: <Trans>FAQ</Trans> },
+                ]}
+              />
             )}
             {atLeast(level.tickets, 'read') && (
               <SidebarFolder

@@ -1,7 +1,7 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type MyProfile } from '@opos/contract'
-import { type NameParts } from '@opos/i18n/names'
+import { type PublicNamed } from '@opos/i18n/names'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -18,7 +18,7 @@ import { AccountAvatar } from './account-avatar'
  * removed. It is public from its upload, which the form says before it takes a file. A replaced
  * or removed avatar is gone, so both ask first.
  */
-export function AvatarForm({ profile, name }: { profile: MyProfile; name: NameParts }) {
+export function AvatarForm({ profile, name }: { profile: MyProfile; name: PublicNamed }) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)

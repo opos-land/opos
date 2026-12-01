@@ -270,6 +270,56 @@ export async function addConsent(
 const lastPlace = (table: string, editionId: string) =>
   sql`(select coalesce(max(position), 0) + 1 from ${sql.identifier(table)} where edition_id = ${editionId})`
 
+/** A section of an edition's partners as its row alone, last of the edition's sections. */
+export async function addPartnerSection(tenantId: string, editionId: string, name = 'Section') {
+  const [row] = await db.execute<{ id: string }>(sql`
+    insert into partner_sections (tenant_id, edition_id, name, position)
+    values (${tenantId}, ${editionId}, ${name}, ${lastPlace('partner_sections', editionId)})
+    returning id
+  `)
+  return row!.id
+}
+
+/** `count` partners of a section as their rows alone, in one statement, last in the section. */
+export async function addPartners(
+  tenantId: string,
+  editionId: string,
+  sectionId: string,
+  count: number,
+) {
+  await db.execute(sql`
+    insert into partners (tenant_id, edition_id, section_id, name, position)
+    select ${tenantId}, ${editionId}, ${sectionId}, 'Partner ' || n,
+      (select coalesce(max(position), 0) from partners where section_id = ${sectionId}) + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
+/** A partner with a logo as its rows alone, last in a new section: the file's row and its own. */
+export async function addPartnerWithLogo(tenantId: string, editionId: string) {
+  const sectionId = await addPartnerSection(tenantId, editionId)
+  await addPartners(tenantId, editionId, sectionId, 1)
+  const [partner] = await db.execute<{ id: string }>(
+    sql`select id from partners where section_id = ${sectionId}`,
+  )
+  const fileId = await addImage(tenantId, editionId, 'partner-logo')
+  await db.execute(sql`
+    insert into partner_logos (tenant_id, edition_id, partner_id, file_id)
+    values (${tenantId}, ${editionId}, ${partner!.id}, ${fileId})
+  `)
+  return { sectionId, partnerId: partner!.id, fileId }
+}
+
+/** `count` questions of an edition as their rows alone, in one statement, last in the list. */
+export async function addQuestions(tenantId: string, editionId: string, count: number) {
+  await db.execute(sql`
+    insert into edition_questions (tenant_id, edition_id, question, answer, position)
+    select ${tenantId}, ${editionId}, 'Question ' || n || '?', 'An answer.',
+      (select coalesce(max(position), 0) from edition_questions where edition_id = ${editionId}) + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
 /** An add-on of an edition as its row alone, last in the list: free and unlimited unless told. */
 export async function addAddOn(
   tenantId: string,
@@ -487,7 +537,6 @@ export async function setCatalogSettings(
     merchPreorderDeadline?: string | null
     merchOnlyEnabled?: boolean
     salesClosedMessage?: string | null
-    faqUrl?: string | null
     teenFromAge?: number
     adultFromAge?: number
     guardianConsentFormUrl?: string
@@ -504,7 +553,6 @@ export async function setCatalogSettings(
       merch_preorder_deadline = ${values.merchPreorderDeadline ?? null},
       merch_only_enabled = ${values.merchOnlyEnabled ?? false},
       sales_closed_message = ${values.salesClosedMessage ?? null},
-      faq_url = ${values.faqUrl ?? null},
       teen_from_age = ${values.teenFromAge ?? null},
       adult_from_age = ${values.adultFromAge ?? null},
       guardian_consent_form_url = ${values.guardianConsentFormUrl ?? null},
@@ -937,8 +985,8 @@ export async function makeShopReady(tenantId: string, editionId: string) {
 /** The shop of the edition, as stored; undefined while nothing was set for it. */
 export const storedShop = async (editionId: string) =>
   (
-    await db.execute<{ openedAt: string | null; faqUrl: string | null }>(sql`
-      select opened_at as "openedAt", faq_url as "faqUrl"
+    await db.execute<{ openedAt: string | null }>(sql`
+      select opened_at as "openedAt"
       from edition_shops where edition_id = ${editionId}
     `)
   )[0]
@@ -1067,13 +1115,14 @@ export async function addEditionAccess(
   tenantId: string,
   membershipId: string,
   editionId: string,
-  access: { program?: Level; websiteContent?: Level; tickets?: Level },
+  access: { program?: Level; websiteContent?: Level; editionPage?: Level; tickets?: Level },
 ) {
   await db.execute(sql`
     insert into edition_memberships
-      (tenant_id, tenant_membership_id, edition_id, program_access, website_content_access, tickets_access)
+      (tenant_id, tenant_membership_id, edition_id, program_access, website_content_access,
+        edition_page_access, tickets_access)
     values (${tenantId}, ${membershipId}, ${editionId}, ${access.program ?? 'none'},
-      ${access.websiteContent ?? 'none'}, ${access.tickets ?? 'none'})
+      ${access.websiteContent ?? 'none'}, ${access.editionPage ?? 'none'}, ${access.tickets ?? 'none'})
   `)
 }
 
@@ -1109,9 +1158,10 @@ export const accountByEmail = async (email: string) =>
       id: string
       firstName: string | null
       lastName: string | null
+      publicName: string | null
       locale: string | null
     }>(
-      sql`select id, first_name as "firstName", last_name as "lastName", locale from accounts where email = ${email}`,
+      sql`select id, first_name as "firstName", last_name as "lastName", public_name as "publicName", locale from accounts where email = ${email}`,
     )
   )[0]
 
@@ -1206,6 +1256,12 @@ const CATALOG_TABLES = [
   ['ticket_type_perks', 'id'],
   ['ticket_type_add_ons', 'ticket_type_id, add_on_id'],
   ['ticket_type_merchandise_items', 'ticket_type_id, merchandise_item_id'],
+  // An edition's partners (docs/specs/0018-edition-partners.md), kept with the catalog's rows.
+  ['partner_sections', 'id'],
+  ['partners', 'id'],
+  ['partner_logos', 'partner_id'],
+  // An edition's questions (docs/specs/0019-edition-faq.md).
+  ['edition_questions', 'id'],
 ] as const
 
 /** A row as a refused write must leave it: what the trigger of its last change wrote aside. */
@@ -1236,7 +1292,7 @@ export async function tenantState(tenantId: string) {
     sql`select id, kind from uploaded_files where tenant_id = ${tenantId} order by id`,
   )
   const shops = await db.execute(sql`
-    select edition_id, opened_at, faq_url, teen_from_age, adult_from_age,
+    select edition_id, opened_at, teen_from_age, adult_from_age,
       guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message
     from edition_shops
     where tenant_id = ${tenantId} order by edition_id
@@ -1267,7 +1323,8 @@ export async function tenantState(tenantId: string) {
     from tenant_memberships where tenant_id = ${tenantId} order by id
   `)
   const editionMemberships = await db.execute(sql`
-    select tenant_membership_id, edition_id, program_access, website_content_access, tickets_access
+    select tenant_membership_id, edition_id, program_access, website_content_access,
+      edition_page_access, tickets_access
     from edition_memberships where tenant_id = ${tenantId} order by tenant_membership_id, edition_id
   `)
   const programItems = await db.execute(sql`
@@ -1377,10 +1434,12 @@ export async function storedMembership(tenantId: string, accountId: string) {
     editionId: string
     programAccess: string
     websiteContentAccess: string
+    editionPageAccess: string
     ticketsAccess: string
   }>(sql`
     select edition_id as "editionId", program_access as "programAccess",
-      website_content_access as "websiteContentAccess", tickets_access as "ticketsAccess"
+      website_content_access as "websiteContentAccess", edition_page_access as "editionPageAccess",
+      tickets_access as "ticketsAccess"
     from edition_memberships where tenant_membership_id = ${membership.id}
   `)
   return { ...membership, editions: [...editions] }

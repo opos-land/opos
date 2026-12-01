@@ -55,11 +55,26 @@ describe('PrivacyPage', () => {
   it('says what a profile holds and that the account publishes it', () => {
     const page = text()
 
-    expect(page).toContain('your nickname')
     expect(page).toContain(
       'Your profile, if you fill it in: a description, pronouns, a city or region, links and interests, and your avatar.',
     )
     expect(page).toContain('private until you publish it')
+  })
+
+  // docs/specs/0017-public-name.md, Screens: the privacy page.
+  it('says who sees the first and the last name, and that anyone reads the public name', () => {
+    const page = text()
+
+    expect(page).not.toContain('nickname')
+    expect(page).toContain(
+      'Your account: your first and last name, your public name, your email address and the interface language you choose.',
+    )
+    expect(page).toContain(
+      'Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone.',
+    )
+    expect(page).toContain(
+      'Your public name is shown on your profile and, when you are a speaker, in the programme; your first and last name never are.',
+    )
   })
 
   it('says who reads a published profile, an avatar and the public name', () => {

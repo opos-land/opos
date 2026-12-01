@@ -22,7 +22,7 @@ test.describe('team management in the panel', () => {
     const head = await accounts.create({ metadata: { first_name: 'Hanna', last_name: 'Head' } })
     const tenant = await tenants.create({ headEmail: head.email })
     const colleague = await accounts.create({
-      metadata: { first_name: 'Celina', last_name: 'Colleague' },
+      metadata: { first_name: 'Celina', last_name: 'Colleague', public_name: 'Cela' },
     })
     const team = panelUrl(`/${tenant.slug}/settings/team`)
 
@@ -51,8 +51,10 @@ test.describe('team management in the panel', () => {
     await expect(own.getByText('(you)')).toBeVisible()
     await expect(own.getByRole('link')).toHaveCount(0)
 
+    // docs/specs/0017-public-name.md, F4: how the member stands in the programme.
     const row = memberRow(page, colleague.email)
     await expect(row.getByRole('cell')).toHaveText([
+      'Cela',
       'Organizer',
       'Read',
       'No access',
@@ -68,7 +70,7 @@ test.describe('team management in the panel', () => {
     await expect(
       notification(page, 'success', 'The membership is saved: Celina Colleague.'),
     ).toBeVisible()
-    await expect(row.getByRole('cell').nth(1)).toHaveText('Write')
+    await expect(row.getByRole('cell').nth(2)).toHaveText('Write')
     expect(await tenants.membership(tenant.id, colleague.id)).toMatchObject({
       settingsAccess: 'write',
     })

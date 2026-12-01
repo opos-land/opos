@@ -5,7 +5,7 @@ import { invitationNotice } from './invitation'
 
 const member: Member = {
   id: 'm-1',
-  account: { id: 'a-1', email: 'ann@x.test', firstName: 'Ann', lastName: 'Lee' },
+  account: { id: 'a-1', email: 'ann@x.test', firstName: 'Ann', lastName: 'Lee', publicName: null },
   role: 'org',
   settingsAccess: 'none',
   brandingAccess: 'none',

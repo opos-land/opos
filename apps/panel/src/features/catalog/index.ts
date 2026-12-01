@@ -16,3 +16,6 @@ export {
   ticketTypesOptions,
 } from './api/catalog'
 export { useMoney } from './hooks/use-money'
+// The image of a row of the edition, chosen and shown as the catalog's are: a partner's logo.
+export { CatalogImage } from './components/catalog-image'
+export { ImagePicker } from './components/image-picker'

@@ -304,8 +304,8 @@ export class GlobalDbService {
   }
 
   /**
-   * A published profile by its public identifier, for anyone: the parts of its account's public
-   * name, what the profile holds and the file of its avatar. Bound by the account's own
+   * A published profile by its public identifier, for anyone: its account's public name, what the
+   * profile holds and the file of its avatar; never the first or the last name. Bound by the account's own
    * publication (docs/adr/0071-let-anyone-read-the-profile-an-account-published.md): a profile
    * that is withdrawn or taken down, which the database never holds as published, is not found,
    * and neither the account's identifier nor its email address is read. What it answers is the
@@ -315,10 +315,7 @@ export class GlobalDbService {
     const [row] = await this.db
       .select({
         profileId: accountProfiles.publicId,
-        firstName: accounts.firstName,
-        nickname: accounts.nickname,
-        lastName: accounts.lastName,
-        nameOrder: accounts.nameOrder,
+        publicName: accounts.publicName,
         avatarFileId: accountAvatars.fileId,
         description: accountProfiles.description,
         pronouns: accountProfiles.pronouns,
@@ -423,6 +420,7 @@ export class GlobalDbService {
         editionSlug: editions.slug,
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,
+        editionPageAccess: editionMemberships.editionPageAccess,
         ticketsAccess: editionMemberships.ticketsAccess,
       })
       .from(editionMemberships)

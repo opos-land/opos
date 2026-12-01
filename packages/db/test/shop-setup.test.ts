@@ -121,14 +121,24 @@ describe('payment_provider_accounts', () => {
 })
 
 describe('edition_shops', () => {
+  // docs/specs/0019-edition-faq.md, F1: the questions on the edition's page take its place.
+  it('holds no address of an FAQ', async () => {
+    expect(
+      await migrator`
+        select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = 'edition_shops' and column_name = 'faq_url'
+      `,
+    ).toHaveLength(0)
+  })
+
   it('holds one row an edition, closed until it is opened', async () => {
     const { tenant, edition } = await tenantWithEdition()
     await migrator`insert into edition_shops (tenant_id, edition_id) values (${tenant.id}, ${edition})`
 
     const [row] = await migrator`
-      select opened_at, faq_url from edition_shops where edition_id = ${edition}
+      select opened_at from edition_shops where edition_id = ${edition}
     `
-    expect(row).toEqual({ opened_at: null, faq_url: null })
+    expect(row).toEqual({ opened_at: null })
     await expect(
       migrator`insert into edition_shops (tenant_id, edition_id) values (${tenant.id}, ${edition})`,
     ).rejects.toThrow(/edition_shops_pkey/)

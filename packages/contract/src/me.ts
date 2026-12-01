@@ -4,17 +4,8 @@ import { accountRoute, level, timestamp } from './common'
 import { plainLine } from './text'
 
 const name = plainLine(100)
-const nickname = plainLine(50)
-
-/**
- * Where the nickname stands in an account's public name: between the first and the last name, or
- * after them.
- */
-export const NAME_ORDERS = ['nickname-middle', 'nickname-last'] as const
-
-export const nameOrderSchema = z.enum(NAME_ORDERS)
-
-export type NameOrder = z.infer<typeof nameOrderSchema>
+/** How everyone sees the account, as it typed it (docs/specs/0017-public-name.md, U1). */
+export const publicNameSchema = plainLine(50)
 
 /** An interface theme an account can choose. */
 export const themeSchema = z.enum(['light', 'dark'])
@@ -24,10 +15,11 @@ export type Theme = z.infer<typeof themeSchema>
 export const accountSchema = z.object({
   id: z.uuid(),
   email: z.string(),
+  /** For the conventions and the admins alone, never public. */
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
-  nickname: z.string().nullable(),
-  nameOrder: nameOrderSchema,
+  /** `null` is shown as "Anon". */
+  publicName: z.string().nullable(),
   /** The account's interface language; `null` means none chosen, and the interface shows Polish. */
   locale: z.enum(SUPPORTED_LOCALES).nullable(),
   /** The account's interface theme; `null` means follow the system's. */
@@ -52,8 +44,7 @@ export const updateAccountSchema = z
   .object({
     firstName: name.nullable(),
     lastName: name.nullable(),
-    nickname: nickname.nullable(),
-    nameOrder: nameOrderSchema,
+    publicName: publicNameSchema.nullable(),
     locale: z.enum(SUPPORTED_LOCALES).nullable(),
     theme: themeSchema.nullable(),
   })
@@ -79,6 +70,7 @@ export const membershipSchema = z.object({
       editionSlug: z.string(),
       programAccess: level,
       websiteContentAccess: level,
+      editionPageAccess: level,
       ticketsAccess: level,
     }),
   ),
@@ -107,7 +99,7 @@ export const meContract = {
       method: 'PATCH',
       path: '/me',
       summary:
-        'Change the name, its nickname and order, the interface language or the theme of the signed-in account',
+        'Change the first and the last name, the public name, the interface language or the theme of the signed-in account',
     })
     .input(z.object({ body: updateAccountSchema }))
     .output(accountSchema),

@@ -1,0 +1,1 @@
+ALTER TABLE "edition_memberships" ADD COLUMN "edition_page_access" "permission_level" DEFAULT 'none' NOT NULL;

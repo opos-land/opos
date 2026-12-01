@@ -34,7 +34,6 @@ export const offer = (changes: Partial<Offer> = {}): Offer => ({
   merchPreorderDeadline: null,
   merchOnly: true,
   discountCodesUsable: true,
-  faqUrl: 'https://convention.test/faq',
   seller: {
     name: 'Seller Ltd',
     address: '1 Main St',

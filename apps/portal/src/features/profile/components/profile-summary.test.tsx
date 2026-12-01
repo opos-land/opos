@@ -21,7 +21,8 @@ const empty: MyProfile = {
 
 const state = vi.hoisted((): { profile: MyProfile | undefined } => ({ profile: undefined }))
 
-const anna = { firstName: 'Anna', nickname: null, lastName: 'Nowak', nameOrder: 'nickname-middle' }
+// docs/specs/0017-public-name.md, U5 and F1: the initials come from the public name alone.
+const anna = { firstName: 'Zofia', lastName: 'Kowal', publicName: 'Anna Nowak' }
 
 vi.mock('../api/profile', () => ({
   // The account as `GET /me` answers it, which saving a name on the same page writes into.
@@ -76,7 +77,7 @@ describe('ProfileSummary', () => {
 
     // What saving the name does: the answer goes into the cached account.
     act(() => {
-      client.setQueryData(['me'], { ...anna, firstName: 'Zofia', lastName: 'Kowal' })
+      client.setQueryData(['me'], { ...anna, publicName: 'Zuza Kwiatek' })
     })
 
     expect(await screen.findByText('ZK')).toBeTruthy()

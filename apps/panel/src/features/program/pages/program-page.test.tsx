@@ -39,7 +39,9 @@ const panel: ProgramItem = {
   description: null,
   startsAt: '2027-05-01T08:00:00.000Z',
   endsAt: '2027-05-01T09:00:00.000Z',
-  speakers: [{ id: 'a', email: 'a@x.test', firstName: 'Kasia', lastName: 'Mazur' }],
+  speakers: [
+    { id: 'a', email: 'a@x.test', firstName: 'Kasia', lastName: 'Mazur', publicName: null },
+  ],
 }
 
 function setEdition(edition: { id: string; name: string; slug: string } | undefined) {

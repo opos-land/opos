@@ -8,7 +8,11 @@ export type Need =
   | { scope: 'account' }
   | { scope: 'member' }
   | { scope: 'tenant'; resource: 'settings' | 'branding' | 'shop'; level: Level }
-  | { scope: 'edition'; resource: 'program' | 'websiteContent' | 'tickets'; level: Level }
+  | {
+      scope: 'edition'
+      resource: 'program' | 'websiteContent' | 'editionPage' | 'tickets'
+      level: Level
+    }
 
 const anyMember: Need = { scope: 'member' }
 const anyAccount: Need = { scope: 'account' }
@@ -17,6 +21,7 @@ const branding = (level: Level): Need => ({ scope: 'tenant', resource: 'branding
 const shop = (level: Level): Need => ({ scope: 'tenant', resource: 'shop', level })
 const program = (level: Level): Need => ({ scope: 'edition', resource: 'program', level })
 const tickets = (level: Level): Need => ({ scope: 'edition', resource: 'tickets', level })
+const editionPage = (level: Level): Need => ({ scope: 'edition', resource: 'editionPage', level })
 
 /** Tenant routes and what each needs; a head passes every one (PRODUCT.md 5). */
 export const tenantRequirements: Record<string, Need> = {
@@ -47,6 +52,20 @@ export const tenantRequirements: Record<string, Need> = {
   'shop.consents.create': tickets('write'),
   'shop.consents.update': tickets('write'),
   'shop.consents.remove': tickets('write'),
+  'partners.sections.list': editionPage('read'),
+  'partners.sections.create': editionPage('write'),
+  'partners.sections.update': editionPage('write'),
+  'partners.sections.remove': editionPage('write'),
+  'partners.partners.create': editionPage('write'),
+  'partners.partners.update': editionPage('write'),
+  'partners.partners.remove': editionPage('write'),
+  'partners.partners.putLogo': editionPage('write'),
+  'partners.partners.removeLogo': editionPage('write'),
+  'partners.partners.file': editionPage('read'),
+  'questions.list': editionPage('read'),
+  'questions.create': editionPage('write'),
+  'questions.update': editionPage('write'),
+  'questions.remove': editionPage('write'),
   'catalog.addOns.list': tickets('read'),
   'catalog.addOns.create': tickets('write'),
   'catalog.addOns.update': tickets('write'),

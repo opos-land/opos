@@ -45,6 +45,9 @@ const publicRoutes = [
   'public.documentVersion',
   'public.merchandiseFile',
   'public.addOnFile',
+  'public.partners',
+  'public.partnerFile',
+  'public.questions',
   'public.shop',
   'public.shopQuote',
   'public.placeOrder',
@@ -140,7 +143,12 @@ function call(
 
 const below = (level: Level) => (level === 'write' ? 'read' : 'none')
 const tenantWrite = { settings: 'write', branding: 'write', shop: 'write' } as const
-const editionWrite = { program: 'write', websiteContent: 'write', tickets: 'write' } as const
+const editionWrite = {
+  program: 'write',
+  websiteContent: 'write',
+  editionPage: 'write',
+  tickets: 'write',
+} as const
 
 /** An org of tenant A holding the given permissions; edition ones apply to edition A. */
 async function org(

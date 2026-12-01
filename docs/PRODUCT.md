@@ -106,10 +106,13 @@ a ticket; what the scene calls accreditation is the ticket.
 | **manual order**              | a sale made outside the shop, recorded by an org: at a desk, by invoice or complimentary           |
 | **discount code**             | a code a buyer enters at checkout to lower the price of an order, down to free entry               |
 | **profile**                   | what an account shows of itself to everyone once it publishes it                                   |
-| **public name**               | an account's first name, nickname and last name in the order it chose; "Anon" with none            |
+| **public name**               | the name an account gives itself for everyone to see; "Anon" with none                             |
 | **avatar**                    | an account's picture, public from its upload                                                       |
 | **profile report**            | a notice from anyone that a published profile should not be there                                  |
 | **platform's terms**          | the rules of using OPOS that an account accepts when it is created                                 |
+| **partner**                   | an organization an edition thanks on its page, by its logo                                         |
+| **partner section**           | a named group of an edition's partners, such as its sponsors                                       |
+| **question**                  | a question visitors ask an edition's organizers, with their answer, on the edition's page          |
 
 The roles are not exclusive: one account can be a head, an org, an attendee and a speaker, each in a
 different convention.
@@ -130,10 +133,10 @@ owns; the accounts stay ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)
 **OPOS does not touch the conventions' money.** Ticket payments go straight to a payment provider
 account the convention owns, and OPOS charges no fees.
 
-| Convention level                                                            | Edition level                                                                              |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| name, address, custom domain, language, time zone                           | venue, programme items, speakers, likes, reviews                                           |
-| team, shop (payment provider account, seller's details, currency), branding | the shop with its documents and consents, tickets, attendee registrations, website content |
+| Convention level                                                            | Edition level                                                                                                   |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| name, address, custom domain, language, time zone                           | venue, programme items, speakers, likes, reviews                                                                |
+| team, shop (payment provider account, seller's details, currency), branding | the shop with its documents and consents, tickets, attendee registrations, partners, questions, website content |
 
 The panel keeps the levels apart, so the organizers of one edition never meet the convention's
 management: an edition opens to an org with a permission in it or read access to settings, the
@@ -149,10 +152,10 @@ permissions open.
 An org holds permissions **per resource** on two levels, each **none** (the default), **read** or
 **write**: a new org has no access until granted, and need not have it in every edition.
 
-| Level      | Permissions                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo) |
-| edition    | programme, tickets (the edition's shop, sales and scanners), website content                 |
+| Level      | Permissions                                                                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo)                                                                                              |
+| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners and its questions, [0117](adr/0117-show-an-editions-partners-before-the-cms.md)), website content |
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
@@ -190,16 +193,16 @@ convention sends up to 20 an hour.
 
 ## 6. Addresses and domains
 
-| Address                                        | What is there                                                             | MVP |
-| ---------------------------------------------- | ------------------------------------------------------------------------- | --- |
-| `opos.land`                                    | the portal: the editions of every convention, coming and past             | yes |
-| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up      | yes |
-| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place, its programme, its shop | yes |
-| `opos.land/profiles/<profile>`                 | a profile its account published                                           | yes |
-| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                      | yes |
-| `api.opos.land`                                | the API; public documentation at `/docs`                                  | yes |
-| `<convention>.opos.land`, a custom domain      | the public convention website                                             | no  |
-| `admin.opos.land`                              | the admin application                                                     | yes |
+| Address                                        | What is there                                                                                          | MVP |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --- |
+| `opos.land`                                    | the portal: the editions of every convention, coming and past                                          | yes |
+| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                   | yes |
+| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place, its programme, its shop, its questions, its partners | yes |
+| `opos.land/profiles/<profile>`                 | a profile its account published                                                                        | yes |
+| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                   | yes |
+| `api.opos.land`                                | the API; public documentation at `/docs`                                                               | yes |
+| `<convention>.opos.land`, a custom domain      | the public convention website                                                                          | no  |
+| `admin.opos.land`                              | the admin application                                                                                  | yes |
 
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
@@ -251,6 +254,20 @@ its owner's rules and is built one [spec](specs/README.md) at a time.
 | booths    | exhibitor booths, at the venue and virtual                   | no  |
 | friends   | connections between users                                    | no  |
 
+**Partners.** An edition thanks its partners on its page ahead of the CMS, with rules the team
+sets ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)). The organizers group them in sections they name and order, and give each
+partner a size, large, medium or small: a section shows its large partners first, the medium ones
+under them and the small ones last. A partner is shown by its own logo, or by its name where it
+has none, and its link opens its site in a new tab, from which nothing is fetched. A hidden
+partner, and a section that shows none, stays off the page.
+
+**Questions.** An edition answers the questions visitors ask on its page, in place of a link to an
+FAQ elsewhere ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)). The
+organizers keep them in one list in their order; each question opens to its answer, plain text
+whose empty lines start paragraphs and whose web addresses become links that open in a new tab,
+from which nothing is fetched. A hidden question stays off the page, and an edition that shows
+none has no questions on its page at all; the shop's footer links them while there is one.
+
 **Likes.** A signed-in user likes programme items of a published edition, before or during it, and
 can take a like back. The like count is public; who liked an item is not.
 
@@ -266,14 +283,15 @@ set by the programme's domain owner. Any shape keeps these rules:
 publish, on a page of its own in the portal that a speaker's name in the programme leads to. The
 rules are the domain owner's:
 
-| Rule        | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public name | a first name, a nickname and a last name, each optional, in the order the account chose; with none, "Anon". It stands wherever the account is named to everyone, a speaker in the programme too. The panel and the admin application show the first and the last name with the email address                                                                                                                                                                                                                                           |
-| Profile     | a description, pronouns, a city or region, links and interests from the platform's list, each optional and shown as written; never an email address, an age or anything the account did                                                                                                                                                                                                                                                                                                                                                |
-| Publication | private until its account publishes it, and withdrawn at any time with what it holds kept. Anyone reads a published profile, with no sign-in, at an address whose random identifier never changes and is not the account's; search engines are asked to leave it out. A withdrawn, a taken-down and an unknown profile answer alike ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md))                                                                                                                             |
-| Avatar      | one picture, the account's own to upload, replace and remove, of itself or one it may show; public from its upload, whether or not the profile is published. An account with none is shown by its initials                                                                                                                                                                                                                                                                                                                             |
-| Report      | anyone reports a published profile, with no sign-in: a reason, and a note and an email address when the sender gives them. Who gave an address is told that the report arrived and what came of it, in a fixed text. A closed report is removed twelve months after its closing ([0073](adr/0073-take-a-profile-report-from-anyone-and-answer-who-left-an-address.md))                                                                                                                                                                 |
-| Takedown    | the admin takes a profile down under a rule of the platform's terms: it stops being public, cannot be published and loses its avatar, and its account is told what was done, why, that a person decided and how to contest it. The account changes the profile and asks for a review; a restored profile is published by its account alone. The admin changes nothing a profile says, and clears a name that breaks the terms, which blocks nothing ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)) |
+| Rule                | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public name         | one text the account types, optional, shown as typed; with none, "Anon". It stands wherever the account is named to everyone, a speaker in the programme too. Registration asks for the email address and the public name alone ([0116](adr/0116-name-an-account-to-everyone-by-a-name-it-types.md))                                                                                                                                                                                                                                          |
+| First and last name | optional, and never public: the orgs of the conventions the account deals with and the admins see them. The panel shows the first and the last name with the email address and the public name; a checkout fills the ticket holder's name in from them                                                                                                                                                                                                                                                                                        |
+| Profile             | a description, pronouns, a city or region, links and interests from the platform's list, each optional and shown as written; never an email address, an age or anything the account did                                                                                                                                                                                                                                                                                                                                                       |
+| Publication         | private until its account publishes it, and withdrawn at any time with what it holds kept. Anyone reads a published profile, with no sign-in, at an address whose random identifier never changes and is not the account's; search engines are asked to leave it out. A withdrawn, a taken-down and an unknown profile answer alike ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md))                                                                                                                                    |
+| Avatar              | one picture, the account's own to upload, replace and remove, of itself or one it may show; public from its upload, whether or not the profile is published. An account with none is shown by the initials of its public name                                                                                                                                                                                                                                                                                                                 |
+| Report              | anyone reports a published profile, with no sign-in: a reason, and a note and an email address when the sender gives them. Who gave an address is told that the report arrived and what came of it, in a fixed text. A closed report is removed twelve months after its closing ([0073](adr/0073-take-a-profile-report-from-anyone-and-answer-who-left-an-address.md))                                                                                                                                                                        |
+| Takedown            | the admin takes a profile down under a rule of the platform's terms: it stops being public, cannot be published and loses its avatar, and its account is told what was done, why, that a person decided and how to contest it. The account changes the profile and asks for a review; a restored profile is published by its account alone. The admin changes nothing a profile says, and clears a public name that breaks the terms, which blocks nothing ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)) |
 
 **Tickets.** What is sold, on what terms, and how tickets reach the buyer and are checked are set by
 the domain owner of tickets. Any shape keeps these rules:
@@ -464,7 +482,8 @@ and in Poznań.
 
 ## 10. Personal data and privacy
 
-OPOS stores an attendee's name, email address and activity, and what the account put on its profile;
+OPOS stores an attendee's first and last name, public name, email address and activity, and what
+the account put on its profile; only the public name and a published profile are read by anyone;
 payment details stay with the payment provider. With an order it stores what the convention needs of
 its ticket holder: a name or nickname when the buyer gives one, an age band, the answers to the
 edition's custom fields, the consents accepted and the buyer's email address. Of a payment it keeps
@@ -538,13 +557,14 @@ interface language.
 - Polish and English; language and time zone per convention
 - Sign-in by email or Google, confirmation and reset by email, two-factor authentication
 - The list of every convention's published editions on the portal's home page; an edition's page
-  with its venue and the convention's logo
+  with its venue, the convention's logo, the edition's partners ([0117](adr/0117-show-an-editions-partners-before-the-cms.md))
+  and its questions ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md))
 - The programme with speakers on the edition's programme page, likes, personal schedule, reviews
 - Tickets and merchandise ([0085](adr/0085-sell-merchandise-in-the-mvp.md)) sold to the
   convention's own account and checked at the venue; discount
   codes, down to free entry; sales made outside the shop recorded as manual orders; attendee
   registrations
-- The public profile: a public name with a nickname, an avatar, a profile an account publishes,
+- The public profile: a public name the account types, an avatar, a profile an account publishes,
   its reports and its takedown by the admin
 - Account deletion; a privacy policy and the platform's terms linked from registration
 - File uploads, as far as a feature's spec asks for them

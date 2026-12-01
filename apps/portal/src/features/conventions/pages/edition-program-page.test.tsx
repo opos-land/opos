@@ -35,15 +35,7 @@ const item = (id: string, startsAt: string, likeCount = 0) => ({
   description: null,
   startsAt,
   endsAt: new Date(new Date(startsAt).getTime() + 3_600_000).toISOString(),
-  speakers: [
-    {
-      firstName: 'Kasia',
-      nickname: null,
-      lastName: 'Mazur',
-      nameOrder: 'nickname-middle' as const,
-      profileId: null,
-    },
-  ],
+  speakers: [{ publicName: 'Kasia Mazur', profileId: null }],
   likeCount,
 })
 

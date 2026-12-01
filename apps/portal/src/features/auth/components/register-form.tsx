@@ -9,8 +9,8 @@ import { signUp } from '../api/auth'
 import { registrationSchema } from '../model/registration'
 
 /**
- * Registration: the names and the address, no password; it is chosen once the link
- * proves the address. `onRegistered` gets the address the link went to.
+ * Registration: the address and the public name, no first or last name and no password; the
+ * password is chosen once the link proves the address (docs/specs/0017-public-name.md, G1, U4). `onRegistered` gets the address the link went to.
  */
 export function RegisterForm({
   returnTo,
@@ -23,9 +23,11 @@ export function RegisterForm({
   const [error, setError] = useState<unknown>(null)
   const form = useForm({
     resolver: zodResolver(registrationSchema),
-    defaultValues: { firstName: '', lastName: '', email: '' },
+    defaultValues: { email: '', publicName: '' },
   })
   const { errors, isSubmitting } = form.formState
+  // The longest public name an account holds (docs/specs/0017-public-name.md, U1).
+  const max = 50
 
   const submit = form.handleSubmit(async (values) => {
     setError(null)
@@ -36,16 +38,6 @@ export function RegisterForm({
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-      <FormField label={t`First name`} error={errors.firstName && t`Enter 1 to 100 characters.`}>
-        {(control) => (
-          <Input {...control} {...form.register('firstName')} autoComplete="given-name" />
-        )}
-      </FormField>
-      <FormField label={t`Last name`} error={errors.lastName && t`Enter 1 to 100 characters.`}>
-        {(control) => (
-          <Input {...control} {...form.register('lastName')} autoComplete="family-name" />
-        )}
-      </FormField>
       <FormField label={t`Email`} error={errors.email && t`Enter a valid email address.`}>
         {(control) => (
           <Input
@@ -55,6 +47,20 @@ export function RegisterForm({
             autoComplete="email"
             inputMode="email"
           />
+        )}
+      </FormField>
+      <FormField
+        label={t`Public name (optional)`}
+        hint={t`How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.`}
+        error={
+          errors.publicName &&
+          (errors.publicName.type === 'too_big'
+            ? t`Enter up to ${max} characters.`
+            : t`This field holds a character that cannot be seen. Type it again.`)
+        }
+      >
+        {(control) => (
+          <Input {...control} {...form.register('publicName')} autoComplete="nickname" />
         )}
       </FormField>
       <p className="text-muted-foreground text-sm">

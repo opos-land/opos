@@ -69,7 +69,12 @@ const slug = () => randomUUID().slice(0, 8)
 const window = { startsAt: '2027-06-01T09:00:00Z', endsAt: '2027-06-03T18:00:00Z' }
 
 describe('permission matrix (settings)', () => {
-  const none = { programAccess: 'none', websiteContentAccess: 'none', ticketsAccess: 'none' }
+  const none = {
+    programAccess: 'none',
+    websiteContentAccess: 'none',
+    editionPageAccess: 'none',
+    ticketsAccess: 'none',
+  }
   // Each allowed call is harmless to the shared fixtures and answers exactly `allowed`.
   const endpoints: {
     name: string
@@ -185,7 +190,12 @@ describe('permission matrix (settings)', () => {
 })
 
 describe('tenant isolation by path id', () => {
-  const none = { programAccess: 'none', websiteContentAccess: 'none', ticketsAccess: 'none' }
+  const none = {
+    programAccess: 'none',
+    websiteContentAccess: 'none',
+    editionPageAccess: 'none',
+    ticketsAccess: 'none',
+  }
 
   it("answers 404 for another tenant's member and edition on every route", async () => {
     const calls = [
@@ -299,6 +309,7 @@ describe('anti-escalation', () => {
     const program = (programAccess: string) => ({
       programAccess,
       websiteContentAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     })
     const editionPath = `/editions/${editionA}/members/${lastingId}`
@@ -597,7 +608,12 @@ describe('concurrency', () => {
     const orgId = await addOrg(t.id, await member())
     const commit = await holdOpen((sql) => sql`delete from editions where id = ${edition}`)
 
-    const body = { programAccess: 'write', websiteContentAccess: 'none', ticketsAccess: 'none' }
+    const body = {
+      programAccess: 'write',
+      websiteContentAccess: 'none',
+      editionPageAccess: 'none',
+      ticketsAccess: 'none',
+    }
     const pending = call(t.head, 'put', `/editions/${edition}/members/${orgId}`, body, t.slug).then(
       (res) => res,
     )
@@ -850,7 +866,12 @@ describe('editions', () => {
 })
 
 describe('edition members', () => {
-  const none = { programAccess: 'none', websiteContentAccess: 'none', ticketsAccess: 'none' }
+  const none = {
+    programAccess: 'none',
+    websiteContentAccess: 'none',
+    editionPageAccess: 'none',
+    ticketsAccess: 'none',
+  }
 
   it('grants an org access to an edition and shows it in their memberships', async () => {
     await call(a.head, 'put', `/editions/${editionA}/members/${targetId}`, {
@@ -870,6 +891,40 @@ describe('edition members', () => {
     )
 
     await call(a.head, 'delete', `/editions/${editionA}/members/${targetId}`).expect(204)
+  })
+
+  // docs/specs/0018-edition-partners.md, R1: partners is a permission of the edition level.
+  it('grants an org the partners of an edition and shows them in the lists', async () => {
+    await call(a.head, 'put', `/editions/${editionA}/members/${targetId}`, {
+      ...none,
+      editionPageAccess: 'write',
+    }).expect(200)
+
+    const list = (await call(a.head, 'get', `/editions/${editionA}/members`)).body as {
+      tenantMembershipId: string
+      editionPageAccess: string
+    }[]
+    expect(list.find((m) => m.tenantMembershipId === targetId)).toMatchObject({
+      editionPageAccess: 'write',
+      programAccess: 'none',
+    })
+    const own = (await call(target, 'get', '/me/memberships')).body as {
+      editions: { editionId: string; editionPageAccess: string }[]
+    }[]
+    expect(own[0]!.editions).toContainEqual(
+      expect.objectContaining({ editionId: editionA, editionPageAccess: 'write' }),
+    )
+
+    await call(a.head, 'delete', `/editions/${editionA}/members/${targetId}`).expect(204)
+  })
+
+  it('refuses an edition access that leaves the partners out', async () => {
+    const res = await call(a.head, 'put', `/editions/${editionA}/members/${targetId}`, {
+      programAccess: 'read',
+      websiteContentAccess: 'none',
+      ticketsAccess: 'none',
+    })
+    expect(res.status).toBe(400)
   })
 
   it('refuses a head as a target and caps an org at their own edition access', async () => {
@@ -947,5 +1002,42 @@ describe('edition members', () => {
 
     const body = { ...none, programAccess: 'write', ticketsAccess: 'write' }
     await call(actor, 'put', `/editions/${edition}/members/${heldId}`, body, t.slug).expect(200)
+  })
+})
+
+// docs/specs/0017-public-name.md, F4: the panel shows how a member stands to everyone, beside the
+// first and the last name.
+describe('the public name in the panel', () => {
+  it('lists a member of the tenant and of an edition with the public name', async () => {
+    const named = await member()
+    await request(app.getHttpServer())
+      .patch('/me')
+      .use(session(named.token))
+      .send({ firstName: 'Kasia', lastName: 'Mazur', publicName: 'Mazurek' })
+      .expect(200)
+    const namedId = await addOrg(a.id, named)
+    await call(a.head, 'put', `/editions/${editionA}/members/${namedId}`, {
+      programAccess: 'read',
+      websiteContentAccess: 'none',
+      editionPageAccess: 'none',
+      ticketsAccess: 'none',
+    }).expect(200)
+    const expected = {
+      id: named.id,
+      email: named.email,
+      firstName: 'Kasia',
+      lastName: 'Mazur',
+      publicName: 'Mazurek',
+    }
+
+    const members = (await call(a.head, 'get', '/tenants/current/members').expect(200)).body as {
+      account: { id: string }
+    }[]
+    expect(members.find((listed) => listed.account.id === named.id)?.account).toEqual(expected)
+    const editionMembers = (await call(a.head, 'get', `/editions/${editionA}/members`).expect(200))
+      .body as { account: { id: string } }[]
+    expect(editionMembers.find((listed) => listed.account.id === named.id)?.account).toEqual(
+      expected,
+    )
   })
 })

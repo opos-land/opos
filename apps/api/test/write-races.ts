@@ -17,6 +17,8 @@ import {
   addMerchandiseItem,
   addOrder,
   addOrg,
+  addPartnerWithLogo,
+  addQuestions,
   addProgramItem,
   addScanner,
   addTicketType,
@@ -56,6 +58,8 @@ export interface Setup {
   document: string
   consent: string
   addOn: string
+  partners: { section: string; partner: string }
+  question: string
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
@@ -79,6 +83,7 @@ export type Request = { method: Method; path: string; body?: object }
 export const noEdition = {
   programAccess: 'none',
   websiteContentAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'none',
 }
 
@@ -168,7 +173,7 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.edition.update': (s) => ({
     method: 'patch',
     path: `/editions/${s.edition}/shop`,
-    body: { faqUrl: 'https://late.test/faq' },
+    body: { salesClosedMessage: 'Late.' },
   }),
   'shop.edition.open': (s) => ({ method: 'post', path: `/editions/${s.edition}/shop/open` }),
   // On a closed shop, which it leaves as it is: an open one would refuse the writes above that
@@ -206,6 +211,57 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.consents.remove': (s) => ({
     method: 'delete',
     path: `/editions/${s.edition}/consents/${s.consent}`,
+  }),
+  'partners.sections.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/partner-sections`,
+    body: { name: 'Late' },
+  }),
+  'partners.sections.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/partner-sections/${s.partners.section}`,
+    body: { name: 'Late' },
+  }),
+  'partners.sections.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/partner-sections/${s.partners.section}`,
+  }),
+  'partners.partners.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/partners`,
+    body: { sectionId: s.partners.section, name: 'Late' },
+  }),
+  'partners.partners.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/partners/${s.partners.partner}`,
+    body: { name: 'Late' },
+  }),
+  'partners.partners.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/partners/${s.partners.partner}`,
+  }),
+  'partners.partners.putLogo': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/partners/${s.partners.partner}/logo`,
+    body: { file: upload(png(40, 20), 'image/png', 'late.png') },
+  }),
+  'partners.partners.removeLogo': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/partners/${s.partners.partner}/logo`,
+  }),
+  'questions.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/questions`,
+    body: { question: 'Late?', answer: 'Late.' },
+  }),
+  'questions.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/questions/${s.question}`,
+    body: { answer: 'Late.' },
+  }),
+  'questions.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/questions/${s.question}`,
   }),
   'catalog.addOns.create': (s) => ({
     method: 'post',
@@ -422,11 +478,12 @@ export function writeRaces(app: NestExpressApplication) {
   let accounts: Promise<[Member, Member, Member, Member]> | undefined
 
   /**
-   * A tenant whose org holds settings=write, branding=write, shop=write, program=write and
-   * tickets=write, another org to act on, a programme item, a logo, everything opening the
-   * shop asks for, a document of the edition's own, a consent, an add-on, a custom field and
-   * a merchandise item with a value, its variant, its size chart and a picture, and a ticket
-   * type with a price tier.
+   * A tenant whose org holds settings=write, branding=write, shop=write, program=write,
+   * editionPage=write and tickets=write, another org to act on, a programme item, a logo,
+   * everything opening the shop asks for, a document of the edition's own, a consent, an
+   * add-on, a partner with its logo in a section, a question, a custom field and a merchandise
+   * item with a value, its variant, its size chart and a picture, and a ticket type with a price
+   * tier.
    */
   async function setup(): Promise<Setup> {
     const [head, actor, other, newcomer] = await (accounts ??= Promise.all([
@@ -442,7 +499,11 @@ export function writeRaces(app: NestExpressApplication) {
       branding: 'write',
       shop: 'write',
     })
-    await addEditionAccess(t.id, orgId, edition, { program: 'write', tickets: 'write' })
+    await addEditionAccess(t.id, orgId, edition, {
+      program: 'write',
+      editionPage: 'write',
+      tickets: 'write',
+    })
     const otherId = await addOrg(t.id, other)
     await addEditionAccess(t.id, otherId, edition, {})
     const item = await addProgramItem(t.id, edition)
@@ -452,6 +513,9 @@ export function writeRaces(app: NestExpressApplication) {
     const consent = await addConsent(t.id, edition)
     const addOn = await addAddOn(t.id, edition)
     await addAddOnPicture(t.id, edition, addOn)
+    const partner = await addPartnerWithLogo(t.id, edition)
+    await addQuestions(t.id, edition, 1)
+    const [question] = await storedRows('edition_questions', t.id)
     const customField = await addCustomField(t.id, edition)
     const merch = await addMerchandiseItem(t.id, edition, { sized: true, pictures: 1 })
     const ticketType = await addTicketType(t.id, edition)
@@ -484,6 +548,8 @@ export function writeRaces(app: NestExpressApplication) {
       document,
       consent,
       addOn,
+      partners: { section: partner.sectionId, partner: partner.partnerId },
+      question: String(question!.id),
       customField,
       merch,
       ticketType,

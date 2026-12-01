@@ -48,7 +48,6 @@ export const offerSchema = z.object({
    * its window and with a use left. It names no code, and says nothing of what one applies to.
    */
   discountCodesUsable: z.boolean(),
-  faqUrl: z.string().nullable(),
   /** The seller's details, which the shop's footer shows. */
   seller: z
     .object({

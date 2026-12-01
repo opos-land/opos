@@ -18,7 +18,12 @@ vi.mock('../../tenants', () => ({
   useCurrentTenant: () => ({
     tenant: { slug: 'convention-a', name: 'Convention A' },
     access: {
-      edition: () => ({ program: 'none', websiteContent: 'none', tickets: state.tickets }),
+      edition: () => ({
+        program: 'none',
+        websiteContent: 'none',
+        editionPage: 'none',
+        tickets: state.tickets,
+      }),
     },
     api: {},
   }),
@@ -50,7 +55,6 @@ vi.mock('../api/catalog', () => ({
 const shop = (fields: object = {}) => ({
   open: false,
   openedAt: null,
-  faqUrl: null,
   ageBands: null,
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,

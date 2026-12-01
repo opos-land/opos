@@ -222,7 +222,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - `none < read < write`. A `head` passes every check; an expired membership counts as none, its
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
-  (`program`, `websiteContent`, `tickets`).
+  (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
 - A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
   of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
   row of another parent that a body names.
@@ -487,8 +487,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   has: the wording of the provider's consent, and where the money of a payment is. An email about
   a takedown quotes the admin's sentence for the account as it was written, marked as a quote.
 - An account is named to everyone by `publicName` of [names.ts](../packages/i18n/src/names.ts)
-  alone: it quotes the nickname as the reader's language does and names an account with no part
-  of a name "Anon".
+  alone: it shows the public name as the account typed it and names an account with none "Anon".
+  No read that answers the public selects the first or the last name: the role that reads a
+  published profile cannot read them, and the programme, read in the tenant transaction, selects
+  the public name alone
+  ([0116](adr/0116-name-an-account-to-everyone-by-a-name-it-types.md)).
 - Dates go through `Intl` with an explicit time zone: a tenant's dates, programme times included,
   in the tenant's `timezone`, never the browser's; a date with no tenant, such as an invitation's
   expiry, in the browser's. Numbers go through `Intl.NumberFormat`, money in minor units with its
@@ -748,6 +751,13 @@ steps of [adding a feature](#adding-a-feature).
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
   is published, served under the convention's address by the identifier its row holds; before
   that the edition's orgs read it through a route of their own.
+- **Partners.** A partner stands in a section of its own edition and keeps its place within that
+  section; a section goes with its partners and their logos. A partner's logo is a file for
+  everyone on the same terms as an add-on's picture: once the partner is not hidden and its
+  edition is published.
+- **Questions.** A question stands in its own edition and keeps its place in the edition's one
+  list, which closes ranks when one goes; the public read answers the questions a published
+  edition shows, and none of a hidden one.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its address and answer an unpublished edition and a suspended tenant as an unknown address; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same

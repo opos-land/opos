@@ -47,7 +47,13 @@ const none = { settingsAccess: 'none', brandingAccess: 'none', shopConfigAccess:
 
 const head: Member = {
   id: 'm-head',
-  account: { id: 'a-head', email: 'hanna@x.test', firstName: 'Hanna', lastName: 'Head' },
+  account: {
+    id: 'a-head',
+    email: 'hanna@x.test',
+    firstName: 'Hanna',
+    lastName: 'Head',
+    publicName: null,
+  },
   role: 'head',
   ...none,
   expiresAt: null,
@@ -55,7 +61,13 @@ const head: Member = {
 }
 const self: Member = {
   id: 'm-self',
-  account: { id: 'a-self', email: 'sam@x.test', firstName: 'Sam', lastName: 'Self' },
+  account: {
+    id: 'a-self',
+    email: 'sam@x.test',
+    firstName: 'Sam',
+    lastName: 'Self',
+    publicName: null,
+  },
   role: 'org',
   ...none,
   settingsAccess: 'write',
@@ -64,7 +76,13 @@ const self: Member = {
 }
 const org: Member = {
   id: 'm-org',
-  account: { id: 'a-org', email: 'tom@x.test', firstName: 'Tom', lastName: 'Baker' },
+  account: {
+    id: 'a-org',
+    email: 'tom@x.test',
+    firstName: 'Tom',
+    lastName: 'Baker',
+    publicName: null,
+  },
   role: 'org',
   ...none,
   settingsAccess: 'read',

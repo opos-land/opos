@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { msg } from '@lingui/core/macro'
-import { publicName } from '@opos/i18n/names'
+import { interestNames } from '@opos/i18n/profiles'
 import { describe, expect, it, vi } from 'vitest'
 import { devDocument } from './dev-site'
 import { createSite } from './site'
 
-const nameOrder = 'nickname-middle'
 const INDEX = '<!doctype html><html lang="pl"><head><title>OPOS</title></head><body></body></html>'
 const options = { origin: 'http://opos.localhost:5174', apiUrl: 'http://api.opos.invalid:1' }
 
@@ -16,11 +15,10 @@ describe('createSite', () => {
 
     expect(en._(msg`Programme`)).toBe('Programme')
     expect(pl._(msg`Programme`)).not.toBe('Programme')
-    // The shared catalog, which the portal's own does not hold: each language quotes a nickname
-    // its own way
-    const name = { firstName: 'Anna', nickname: 'Lisek', lastName: 'Nowak', nameOrder } as const
-    expect(publicName(en, name)).toBe('Anna “Lisek” Nowak')
-    expect(publicName(pl, name)).not.toBe(publicName(en, name))
+    // The shared catalog, which the portal's own does not hold
+    const interest = interestNames['board-games']!
+    expect(en._(interest)).toBe('Board games')
+    expect(pl._(interest)).not.toBe(en._(interest))
   })
 
   it("gives the pages' addresses under the origin and the pictures' under the API's", async () => {

@@ -7,7 +7,7 @@ interface ListedAccount {
   email: string
   firstName: string
   lastName: string
-  nickname?: string
+  publicName?: string
 }
 
 interface ListedProfile {
@@ -86,9 +86,8 @@ function columns(rows: string[][]) {
 }
 
 function name(account: ListedAccount) {
-  return account.nickname
-    ? `${account.firstName} "${account.nickname}" ${account.lastName}`
-    : `${account.firstName} ${account.lastName}`
+  const full = `${account.firstName} ${account.lastName}`
+  return account.publicName ? `${full} ("${account.publicName}")` : full
 }
 
 function permissions(member: ListedMember) {

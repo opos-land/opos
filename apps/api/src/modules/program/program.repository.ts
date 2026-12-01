@@ -52,6 +52,7 @@ export class ProgramRepository {
         email: accounts.email,
         firstName: accounts.firstName,
         lastName: accounts.lastName,
+        publicName: accounts.publicName,
       })
       .from(programItemSpeakers)
       .innerJoin(accounts, eq(accounts.id, programItemSpeakers.accountId))

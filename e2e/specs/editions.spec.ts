@@ -45,7 +45,7 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
     'Edition settings',
   ])
   // Everything of the shop is folded into one folder, which opens to its sections.
-  await expect(menu.getByRole('button')).toHaveText(['Shop'])
+  await expect(menu.getByRole('button')).toHaveText(['Edition page', 'Shop'])
   await menu.getByRole('button', { name: 'Shop' }).click()
   await expect(menu.getByRole('link')).toHaveText([
     'Dashboard',

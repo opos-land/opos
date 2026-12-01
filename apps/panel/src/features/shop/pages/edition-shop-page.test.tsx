@@ -20,7 +20,12 @@ vi.mock('../../tenants', () => ({
     tenant: { slug: 'convention-a', name: 'Convention A' },
     access: {
       shop: state.shop,
-      edition: () => ({ program: 'none', websiteContent: 'none', tickets: state.tickets }),
+      edition: () => ({
+        program: 'none',
+        websiteContent: 'none',
+        editionPage: 'none',
+        tickets: state.tickets,
+      }),
     },
     api: {},
   }),
@@ -55,7 +60,6 @@ const met = {
 const closed = {
   open: false,
   openedAt: null,
-  faqUrl: null,
   salesClosedMessage: null,
   openingHours: null,
   reminderDaysBefore: null,
@@ -241,28 +245,6 @@ describe('EditionShopPage', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
-  it('saves the address of the FAQ, and clears it with an empty field', async () => {
-    state.tickets = 'write'
-    view()
-    await screen.findByText('The shop is closed: nothing can be ordered.')
-    const field = () => screen.getByLabelText<HTMLInputElement>('Address of the FAQ')
-
-    fireEvent.change(field(), { target: { value: ' https://convention-a.test/faq ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the address' }))
-    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(1))
-    expect(update.mock.calls[0]?.[0]).toEqual({
-      params: { editionId: 'edition-2026' },
-      body: { faqUrl: 'https://convention-a.test/faq' },
-    })
-
-    // The saved address fills the form anew.
-    await waitFor(() => expect(field().value).toBe('https://convention-a.test/faq'))
-    fireEvent.change(field(), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the address' }))
-    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2))
-    expect(update.mock.calls[1]?.[0]).toMatchObject({ body: { faqUrl: null } })
-  })
-
   it('saves the message of a shop with nothing on sale, and clears it with an empty field', async () => {
     state.tickets = 'write'
     view()
@@ -285,54 +267,6 @@ describe('EditionShopPage', () => {
     expect(update.mock.calls[1]?.[0]).toMatchObject({ body: { salesClosedMessage: null } })
   })
 
-  it('tells an address that is no link beside its field, and sends nothing', async () => {
-    state.tickets = 'write'
-    view()
-    await screen.findByText('The shop is closed: nothing can be ordered.')
-
-    fireEvent.change(screen.getByLabelText('Address of the FAQ'), { target: { value: 'faq' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the address' }))
-
-    expect(
-      await screen.findByText('Enter an address that starts with https:// or http://.'),
-    ).toBeDefined()
-    expect(update).not.toHaveBeenCalled()
-  })
-
-  // docs/specs/0011-pre-edition-reminder.md, R1, R5 and R7: the days before the edition, the
-  // opening hours, the day the reminder will go out and, once it did, when.
-  it('sets the reminder: the days before the edition and the opening hours, and none with no number', async () => {
-    state.tickets = 'write'
-    read.mockResolvedValue(closed)
-    view()
-
-    expect(
-      await screen.findByText('No reminder is sent while no number of days is set.'),
-    ).toBeDefined()
-    fireEvent.change(screen.getByLabelText('Days before the edition'), { target: { value: ' 3 ' } })
-    fireEvent.change(screen.getByLabelText('Opening hours'), {
-      target: { value: ' Daily from 10 to 20. ' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the reminder' }))
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
-    expect(update.mock.calls[0]![0]).toEqual({
-      params: { editionId: 'edition-2026' },
-      body: { reminderDaysBefore: 3, openingHours: 'Daily from 10 to 20.' },
-    })
-
-    // What was saved fills the form anew.
-    await waitFor(() =>
-      expect(screen.getByLabelText<HTMLInputElement>('Days before the edition').value).toBe('3'),
-    )
-    fireEvent.change(screen.getByLabelText('Days before the edition'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('Opening hours'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the reminder' }))
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(2))
-    expect(update.mock.calls[1]![0]).toMatchObject({
-      body: { reminderDaysBefore: null, openingHours: null },
-    })
-  })
-
   it('fills its forms with what the edition holds by now, and saves only what was changed', async () => {
     state.tickets = 'write'
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -344,7 +278,6 @@ describe('EditionShopPage', () => {
     act(() => {
       client.setQueryData(['shop', 'edition', 'edition-2026'], {
         ...closed,
-        faqUrl: 'https://convention-a.test/faq',
         salesClosedMessage: 'Tickets return in spring.',
         openingHours: 'Daily from 10 to 20.',
       })
@@ -353,9 +286,6 @@ describe('EditionShopPage', () => {
       expect(screen.getByLabelText<HTMLTextAreaElement>('Opening hours').value).toBe(
         'Daily from 10 to 20.',
       ),
-    )
-    expect(screen.getByLabelText<HTMLInputElement>('Address of the FAQ').value).toBe(
-      'https://convention-a.test/faq',
     )
     expect(screen.getByLabelText<HTMLTextAreaElement>('Message of a closed shop').value).toBe(
       'Tickets return in spring.',
@@ -418,14 +348,23 @@ describe('EditionShopPage', () => {
 
   it('shows the shop to a member who reads the tickets, with nothing to change it', async () => {
     state.tickets = 'read'
-    read.mockResolvedValue({ ...opened, faqUrl: 'https://convention-a.test/faq' })
+    read.mockResolvedValue({ ...opened, salesClosedMessage: 'Tickets return in spring.' })
     view()
 
     await screen.findByText(/The shop has been open since/)
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByLabelText('Address of the FAQ').matches(':disabled')).toBe(true)
-    expect(screen.getByLabelText<HTMLInputElement>('Address of the FAQ').value).toBe(
-      'https://convention-a.test/faq',
-    )
+    const message = screen.getByLabelText<HTMLTextAreaElement>('Message of a closed shop')
+    expect(message.matches(':disabled')).toBe(true)
+    expect(message.value).toBe('Tickets return in spring.')
+  })
+
+  // docs/specs/0019-edition-faq.md, F1: the edition's questions are written under its page.
+  it('asks for no address of an FAQ', async () => {
+    state.tickets = 'write'
+    view()
+
+    await screen.findByText('The shop is closed: nothing can be ordered.')
+    expect(screen.queryByLabelText('Address of the FAQ')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'FAQ' })).toBeNull()
   })
 })

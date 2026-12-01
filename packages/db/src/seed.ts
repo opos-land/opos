@@ -22,6 +22,7 @@ import {
   editionDocumentVersions,
   editionMemberships,
   editions,
+  editionQuestions,
   editionShops,
   merchandiseItemPictures,
   merchandiseItems,
@@ -39,6 +40,8 @@ import {
   orderQrCodeOrders,
   orderQrCodes,
   orders,
+  partners,
+  partnerSections,
   paymentAttempts,
   paymentProviderAccounts,
   profileReports,
@@ -90,9 +93,8 @@ interface SeedAccount {
   email: string
   firstName: string
   lastName: string
-  /** The nickname of the public name, and where it stands; between the names when left out. */
-  nickname?: string
-  nameOrder?: 'nickname-middle' | 'nickname-last'
+  /** How everyone sees the account (docs/specs/0017-public-name.md); "Anon" when left out. */
+  publicName?: string
   theme?: 'light' | 'dark'
 }
 
@@ -120,7 +122,12 @@ interface SeedMember {
   tenant?: { settingsAccess?: Access; brandingAccess?: Access; shopConfigAccess?: Access }
   editions?: Record<
     string,
-    { programAccess?: Access; websiteContentAccess?: Access; ticketsAccess?: Access }
+    {
+      programAccess?: Access
+      websiteContentAccess?: Access
+      editionPageAccess?: Access
+      ticketsAccess?: Access
+    }
   >
 }
 
@@ -285,7 +292,6 @@ interface SeedDiscountCode {
 /** The shop of a demo edition: what opening asks of the edition, and whether it is open. */
 interface SeedEditionShop {
   open: boolean
-  faqUrl?: string
   documents: SeedDocument[]
   consents: SeedConsent[]
   /** Left out, the edition sells nothing. */
@@ -296,6 +302,28 @@ interface SeedEditionShop {
   discountCodes?: SeedDiscountCode[]
   /** The scanners the edition's head enabled; a phone was paired with each, so none opens. */
   scanners?: { name: string; revoked?: boolean }[]
+}
+
+/** A partner of a demo edition, by its name; medium unless sized, shown unless hidden. */
+interface SeedPartner {
+  name: string
+  size?: (typeof partners.size.enumValues)[number]
+  url?: string
+  description?: string
+  hidden?: boolean
+}
+
+/** A section of a demo edition's partners, with its partners in their order. */
+interface SeedPartnerSection {
+  name: string
+  partners: SeedPartner[]
+}
+
+/** A question of a demo edition's FAQ, by its wording; shown unless hidden. */
+interface SeedQuestion {
+  question: string
+  answer: string
+  hidden?: boolean
 }
 
 interface SeedEdition {
@@ -315,6 +343,10 @@ interface SeedEdition {
   program: SeedItem[]
   /** Left out, the edition has set nothing of its shop. */
   shop?: SeedEditionShop
+  /** Its partners' sections in their order (docs/specs/0018-edition-partners.md). */
+  partners?: SeedPartnerSection[]
+  /** Its questions in their order (docs/specs/0019-edition-faq.md). */
+  questions?: SeedQuestion[]
 }
 
 /** What a demo convention has set of its shop: its seller's details and its provider account. */
@@ -366,8 +398,13 @@ const slot = (edition: Pick<SeedEdition, 'startsAt'>, index: number) => {
 }
 
 const ACCOUNTS: SeedAccount[] = [
-  { email: 'head@convention-a.test', firstName: 'Anna', lastName: 'Nowak' },
-  { email: 'program@convention-a.test', firstName: 'Piotr', lastName: 'Lis' },
+  {
+    email: 'head@convention-a.test',
+    firstName: 'Anna',
+    lastName: 'Nowak',
+    publicName: 'Ania Nowak',
+  },
+  { email: 'program@convention-a.test', firstName: 'Piotr', lastName: 'Lis', publicName: 'Lisu' },
   { email: 'settings@convention-a.test', firstName: 'Ewa', lastName: 'Wilk' },
   {
     email: 'viewer@convention-a.test',
@@ -379,13 +416,17 @@ const ACCOUNTS: SeedAccount[] = [
   { email: 'gate@convention-a.test', firstName: 'Ola', lastName: 'Kruk' },
   { email: 'head@convention-b.test', firstName: 'Joanna', lastName: 'Nowicka' },
   { email: 'head@convention-c.test', firstName: 'Igor', lastName: 'Bielik' },
-  { email: 'speaker@example.com', firstName: 'Kasia', lastName: 'Mazur', nickname: 'Mazurek' },
+  {
+    email: 'speaker@example.com',
+    firstName: 'Kasia',
+    lastName: 'Mazur',
+    publicName: 'Kasia „Mazurek” Mazur',
+  },
   {
     email: 'attendee@example.com',
     firstName: 'Jan',
     lastName: 'Kowal',
-    nickname: 'Jasiek',
-    nameOrder: 'nickname-last',
+    publicName: 'Jasiek',
   },
   { email: 'mfa@example.com', firstName: 'Maria', lastName: 'Zielińska' },
   { email: 'multi@example.com', firstName: 'Olga', lastName: 'Duda' },
@@ -832,7 +873,6 @@ const TENANTS: SeedTenant[] = [
         // Open: every condition of opening holds.
         shop: {
           open: true,
-          faqUrl: 'https://convention-a.test/faq',
           documents: [
             demoDocument('shop-terms', 'Regulamin sklepu'),
             demoDocument('privacy-policy', 'Polityka prywatności'),
@@ -857,15 +897,80 @@ const TENANTS: SeedTenant[] = [
           orders: DEMO_ORDERS,
           scanners: [{ name: 'Główne wejście' }, { name: 'Stoisko z gadżetami', revoked: true }],
         },
+        // No logo: the seed puts nothing in the bucket, so the partners stand by their names.
+        partners: [
+          {
+            name: 'Sponsorzy',
+            partners: [
+              {
+                name: 'Wydawnictwo Smocza Łuska',
+                size: 'large',
+                url: 'https://smocza-luska.example',
+                description: 'Wydawca gier fabularnych i planszowych, z nami od pierwszej edycji.',
+              },
+              {
+                name: 'Kawiarnia Pod Kostką',
+                description: 'Gry planszowe i kawa w centrum Poznania.',
+              },
+              { name: 'Pracownia Figurek Hebel', size: 'small' },
+              { name: 'Sklep Kość i Karta', size: 'small', hidden: true },
+            ],
+          },
+          {
+            name: 'Partnerzy medialni',
+            partners: [
+              {
+                name: 'Magazyn Kraina Fantastyki',
+                url: 'https://kraina-fantastyki.example',
+              },
+              { name: 'Podcast Rzut na Inicjatywę', size: 'small' },
+              { name: 'Radio Akademickie Fala', size: 'small' },
+            ],
+          },
+        ],
+        questions: [
+          {
+            question: 'Jak wejść na konwent?',
+            answer:
+              'Pokaż przy wejściu kod QR z zamówienia, w telefonie albo wydrukowany. Dostaniesz opaskę, którą nosisz do końca konwentu.\n\nJeśli kupujesz bilet na miejscu, kasa przy głównym wejściu jest otwarta przez cały czas trwania konwentu.',
+          },
+          {
+            question: 'Czy mogę przyjść w przebraniu?',
+            answer:
+              'Tak, cosplay jest mile widziany. Repliki broni muszą być wykonane z lekkich materiałów i nie mogą przypominać prawdziwej broni.',
+          },
+          {
+            question: 'Czy nastolatek może przyjść bez rodzica?',
+            answer:
+              'Tak, jeśli przyniesie pisemną zgodę opiekuna. Wzór zgody znajdziesz na https://convention-a.test/zgoda.',
+          },
+          {
+            question: 'Gdzie zostawię bagaż?',
+            answer: 'Przy szatni na parterze działa przechowalnia bagażu, czynna do 22:00.',
+          },
+          {
+            question: 'Czy można nocować na miejscu?',
+            answer:
+              'Tak, w sleeproomie, z dodatkiem do biletu. Zabierz karimatę i śpiwór; sleeproom jest otwarty od 20:00 do 9:00.',
+          },
+          {
+            question: 'Czy będzie strefa gier planszowych?',
+            answer: 'Tak, przez cały konwent, z wypożyczalnią gier.',
+            hidden: true,
+          },
+        ],
       },
     ],
     team: [
-      { email: 'program@convention-a.test', editions: { '2026': { programAccess: 'write' } } },
+      {
+        email: 'program@convention-a.test',
+        editions: { '2026': { programAccess: 'write', editionPageAccess: 'write' } },
+      },
       { email: 'settings@convention-a.test', tenant: { settingsAccess: 'write' } },
       {
         email: 'viewer@convention-a.test',
         tenant: { settingsAccess: 'read' },
-        editions: { '2026': { programAccess: 'read' } },
+        editions: { '2026': { programAccess: 'read', editionPageAccess: 'read' } },
       },
       {
         email: 'expired@convention-a.test',
@@ -1092,8 +1197,7 @@ async function ensureAccount(account: SeedAccount) {
     .set({
       firstName: account.firstName,
       lastName: account.lastName,
-      nickname: account.nickname ?? null,
-      nameOrder: account.nameOrder ?? 'nickname-middle',
+      publicName: account.publicName ?? null,
       locale: DEMO_LOCALE,
       theme: account.theme ?? null,
     })
@@ -1317,6 +1421,14 @@ async function seedTenant(spec: SeedTenant) {
         await seedOrder(tx, { tenantId, editionId, conventionName: spec.name }, order)
       }
     }
+    for (const edition of spec.editions) {
+      if (edition.partners) {
+        await seedPartners(tx, tenantId, editionIds.get(edition.slug)!, edition.partners)
+      }
+      if (edition.questions) {
+        await seedQuestions(tx, tenantId, editionIds.get(edition.slug)!, edition.questions)
+      }
+    }
 
     // A head holds no permission of its own and never expires.
     const asHead = (id: string) => ({
@@ -1363,6 +1475,7 @@ async function seedTenant(spec: SeedTenant) {
         const editionAccess = {
           programAccess: permissions.programAccess ?? 'none',
           websiteContentAccess: permissions.websiteContentAccess ?? 'none',
+          editionPageAccess: permissions.editionPageAccess ?? 'none',
           ticketsAccess: permissions.ticketsAccess ?? 'none',
         }
         await tx
@@ -1720,14 +1833,12 @@ async function seedEditionShop(
   }
 
   // An open shop keeps the moment it was opened at.
-  const faqUrl = shop.faqUrl ?? null
   await tx
     .insert(editionShops)
-    .values({ tenantId, editionId, faqUrl, openedAt: shop.open ? new Date() : null })
+    .values({ tenantId, editionId, openedAt: shop.open ? new Date() : null })
     .onConflictDoUpdate({
       target: editionShops.editionId,
       set: {
-        faqUrl,
         openedAt: shop.open ? sql`coalesce(${editionShops.openedAt}, now())` : null,
       },
     })
@@ -1744,6 +1855,132 @@ const dayFromNow = (days: Days) => new Date((Math.floor(Date.now() / DAY) + days
  * still does. The lists that travel with a ticket type are written anew each run. Answers the size
  * charts the bucket is to hold.
  */
+/**
+ * The partners of a demo edition, set again as the list says: a section and a partner have no
+ * natural key, so their names identify them within the edition. One an org added stays, after
+ * the demo ones.
+ */
+async function seedPartners(
+  tx: Tx,
+  tenantId: string,
+  editionId: string,
+  sections: SeedPartnerSection[],
+) {
+  const at = { tenantId, editionId }
+  // The demo sections and partners take the first places; what an org added moves after them, so
+  // no two rows share a place on the way.
+  await tx
+    .update(partnerSections)
+    .set({ position: sql`${partnerSections.position} + 1000` })
+    .where(eq(partnerSections.editionId, editionId))
+  await tx
+    .update(partners)
+    .set({ position: sql`${partners.position} + 1000` })
+    .where(eq(partners.editionId, editionId))
+  for (const [index, section] of sections.entries()) {
+    const [existing] = await tx
+      .select({ id: partnerSections.id })
+      .from(partnerSections)
+      .where(and(eq(partnerSections.editionId, editionId), eq(partnerSections.name, section.name)))
+    const [saved] = existing
+      ? await tx
+          .update(partnerSections)
+          .set({ position: index + 1 })
+          .where(eq(partnerSections.id, existing.id))
+          .returning({ id: partnerSections.id })
+      : await tx
+          .insert(partnerSections)
+          .values({ ...at, name: section.name, position: index + 1 })
+          .returning({ id: partnerSections.id })
+    for (const [place, partner] of section.partners.entries()) {
+      const [held] = await tx
+        .select({ id: partners.id, hiddenAt: partners.hiddenAt })
+        .from(partners)
+        .where(and(eq(partners.editionId, editionId), eq(partners.name, partner.name)))
+      const values = {
+        sectionId: saved!.id,
+        size: partner.size ?? 'medium',
+        url: partner.url ?? null,
+        description: partner.description ?? null,
+        position: place + 1,
+        hiddenAt: partner.hidden ? (held?.hiddenAt ?? new Date()) : null,
+      }
+      if (held) await tx.update(partners).set(values).where(eq(partners.id, held.id))
+      else await tx.insert(partners).values({ ...at, name: partner.name, ...values })
+    }
+  }
+  await closeGaps(tx, editionId)
+}
+
+/**
+ * The questions of a demo edition, set again as the list says: a question has no natural key, so
+ * its wording identifies it within the edition. One an org added stays, after the demo ones.
+ */
+async function seedQuestions(
+  tx: Tx,
+  tenantId: string,
+  editionId: string,
+  questions: SeedQuestion[],
+) {
+  // The demo questions take the first places; what an org added moves after them, so no two rows
+  // share a place on the way.
+  await tx
+    .update(editionQuestions)
+    .set({ position: sql`${editionQuestions.position} + 1000` })
+    .where(eq(editionQuestions.editionId, editionId))
+  for (const [place, question] of questions.entries()) {
+    const [held] = await tx
+      .select({ id: editionQuestions.id, hiddenAt: editionQuestions.hiddenAt })
+      .from(editionQuestions)
+      .where(
+        and(
+          eq(editionQuestions.editionId, editionId),
+          eq(editionQuestions.question, question.question),
+        ),
+      )
+    const values = {
+      answer: question.answer,
+      position: place + 1,
+      hiddenAt: question.hidden ? (held?.hiddenAt ?? new Date()) : null,
+    }
+    if (held) {
+      await tx.update(editionQuestions).set(values).where(eq(editionQuestions.id, held.id))
+    } else {
+      await tx
+        .insert(editionQuestions)
+        .values({ tenantId, editionId, question: question.question, ...values })
+    }
+  }
+  await tx.execute(sql`
+    update edition_questions q set position = o.place
+    from (
+      select id, row_number() over (order by position) as place
+      from edition_questions where edition_id = ${editionId}
+    ) o
+    where q.id = o.id and q.position <> o.place
+  `)
+}
+
+/** Numbers the sections of an edition and the partners of each section from one, in order. */
+async function closeGaps(tx: Tx, editionId: string) {
+  await tx.execute(sql`
+    update partner_sections s set position = o.place
+    from (
+      select id, row_number() over (order by position) as place
+      from partner_sections where edition_id = ${editionId}
+    ) o
+    where s.id = o.id and s.position <> o.place
+  `)
+  await tx.execute(sql`
+    update partners p set position = o.place
+    from (
+      select id, row_number() over (partition by section_id order by position) as place
+      from partners where edition_id = ${editionId}
+    ) o
+    where p.id = o.id and p.position <> o.place
+  `)
+}
+
 async function seedCatalog(
   tx: Tx,
   tenantId: string,

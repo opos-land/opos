@@ -24,14 +24,15 @@ import {
   TableRow,
 } from '../../../shared/ui'
 import { profileReportsOptions } from '../api/profiles'
-import { shownMoment } from '../model/shown'
+import { privateName, shownMoment } from '../model/shown'
 
 type State = (typeof profileReportStates)[number]
 
 /**
  * `/profile-reports`: the reports of profiles, the open ones first shown and the closed ones when
- * asked, the newest on top and the older ones a page at a time. A row opens its report
- * (docs/specs/0016-public-profile.md, T1).
+ * asked, the newest on top and the older ones a page at a time. A row names the account by its
+ * public name and its first and last name, and opens its report
+ * (docs/specs/0016-public-profile.md, T1; docs/specs/0017-public-name.md, F2).
  */
 export function ProfileReportsPage() {
   const { t, i18n } = useLingui()
@@ -81,6 +82,9 @@ export function ProfileReportsPage() {
                   <Trans>Profile of</Trans>
                 </TableHead>
                 <TableHead>
+                  <Trans>First and last name</Trans>
+                </TableHead>
+                <TableHead>
                   <Trans>Reason</Trans>
                 </TableHead>
                 <TableHead>
@@ -102,6 +106,7 @@ export function ProfileReportsPage() {
                       {publicName(i18n, report.account)}
                     </RowLink>
                   </TableCell>
+                  <TableCell>{privateName(report.account)}</TableCell>
                   <TableCell>{i18n._(reportReasonNames[report.reason]!)}</TableCell>
                   <TableCell className="max-w-xs truncate">{report.note}</TableCell>
                   <TableCell>{report.email}</TableCell>

@@ -128,16 +128,16 @@ msgid "A personal schedule, built by liking programme items."
 msgstr "A personal schedule, built by liking programme items."
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "A profile and a name are your own. They hold no picture, name or identity of someone else."
-msgstr "A profile and a name are your own. They hold no picture, name or identity of someone else."
+msgid "A profile and a public name are your own. They hold no picture, name or identity of someone else."
+msgstr "A profile and a public name are your own. They hold no picture, name or identity of someone else."
 
 #: src/features/profile/components/publication.tsx
 msgid "A profile taken down cannot be published until an administrator restores it."
 msgstr "A profile taken down cannot be published until an administrator restores it."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "A published profile is read by anyone, with no sign-in: your name, your avatar and what the profile holds. Your avatar is public from the moment you upload it, whether or not your profile is published. Your name is shown on your profile and, when you are a speaker, in the programme."
-msgstr "A published profile is read by anyone, with no sign-in: your name, your avatar and what the profile holds. Your avatar is public from the moment you upload it, whether or not your profile is published. Your name is shown on your profile and, when you are a speaker, in the programme."
+msgid "A published profile is read by anyone, with no sign-in: your public name, your avatar and what the profile holds. Your avatar is public from the moment you upload it, whether or not your profile is published. Your public name is shown on your profile and, when you are a speaker, in the programme; your first and last name never are."
+msgstr "A published profile is read by anyone, with no sign-in: your public name, your avatar and what the profile holds. Your avatar is public from the moment you upload it, whether or not your profile is published. Your public name is shown on your profile and, when you are a speaker, in the programme; your first and last name never are."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "A report of a profile: until twelve months after it was closed, or until the account whose profile it was about is deleted."
@@ -202,10 +202,6 @@ msgstr "Add-ons"
 #: src/features/shop/components/holder-step.tsx
 msgid "Adult"
 msgstr "Adult"
-
-#: src/features/account/components/name-form.tsx
-msgid "After the first and the last name"
-msgstr "After the first and the last name"
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Age"
@@ -333,14 +329,6 @@ msgstr "Back to the shop"
 #: src/features/shop/pages/shop-page.tsx
 msgid "bank transfer"
 msgstr "bank transfer"
-
-#: src/features/conventions/pages/edition-page.tsx
-msgid "Before you come"
-msgstr "Before you come"
-
-#: src/features/account/components/name-form.tsx
-msgid "Between the first and the last name"
-msgstr "Between the first and the last name"
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Buy a ticket"
@@ -669,10 +657,6 @@ msgstr "Enlarge the picture of {name}"
 msgid "Enlarge the picture of {name}, {0}"
 msgstr "Enlarge the picture of {name}, {0}"
 
-#: src/features/auth/components/register-form.tsx
-msgid "Enter 1 to 100 characters."
-msgstr "Enter 1 to 100 characters."
-
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
@@ -719,6 +703,7 @@ msgid "Enter up to {0} characters."
 msgstr "Enter up to {0} characters."
 
 #: src/features/account/components/name-form.tsx
+#: src/features/auth/components/register-form.tsx
 #: src/features/profile/components/profile-form.tsx
 msgid "Enter up to {max} characters."
 msgstr "Enter up to {max} characters."
@@ -764,7 +749,10 @@ msgid "Finish signing in to like this item"
 msgstr "Finish signing in to like this item"
 
 #: src/features/account/components/name-form.tsx
-#: src/features/auth/components/register-form.tsx
+msgid "First and last name"
+msgstr "First and last name"
+
+#: src/features/account/components/name-form.tsx
 msgid "First name"
 msgstr "First name"
 
@@ -840,6 +828,11 @@ msgstr "Guest’s photo"
 msgid "Guests"
 msgstr "Guests"
 
+#: src/features/account/components/name-form.tsx
+#: src/features/auth/components/register-form.tsx
+msgid "How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme."
+msgstr "How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "How long we keep it"
 msgstr "How long we keep it"
@@ -889,8 +882,8 @@ msgid "If you report a profile: the reason, your note and the email address, if 
 msgstr "If you report a profile: the reason, your note and the email address, if you give one. Only the administrators of OPOS read them."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "If you sign in with Google, Google confirms your email address and gives us your name."
-msgstr "If you sign in with Google, Google confirms your email address and gives us your name."
+msgid "If you sign in with Google, Google confirms your email address and gives us your first and last name, which never become your public name."
+msgstr "If you sign in with Google, Google confirms your email address and gives us your first and last name, which never become your public name."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "If you turn on two-factor authentication: the secret of your authenticator app, kept by our sign-in service, and ten one-time recovery codes, of which we keep only their hashes: nobody can read a code back, you included."
@@ -957,7 +950,6 @@ msgid "Language"
 msgstr "Language"
 
 #: src/features/account/components/name-form.tsx
-#: src/features/auth/components/register-form.tsx
 msgid "Last name"
 msgstr "Last name"
 
@@ -1053,10 +1045,6 @@ msgstr "Next"
 msgid "Next picture"
 msgstr "Next picture"
 
-#: src/features/account/components/name-form.tsx
-msgid "Nickname"
-msgstr "Nickname"
-
 #: src/features/auth/pages/login-page.tsx
 msgid "No account yet? <0>Create an account</0>"
 msgstr "No account yet? <0>Create an account</0>"
@@ -1118,8 +1106,8 @@ msgid "On this page"
 msgstr "On this page"
 
 #: src/features/profile/components/publication.tsx
-msgid "Once published, anyone reads it, with no sign-in: your name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
-msgstr "Once published, anyone reads it, with no sign-in: your name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
+msgid "Once published, anyone reads it, with no sign-in: your public name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
+msgstr "Once published, anyone reads it, with no sign-in: your public name, your avatar and what the profile holds. Publish only what <0>the terms</0> allow."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "One account for every convention"
@@ -1129,6 +1117,10 @@ msgstr "One account for every convention"
 #: src/features/landing/pages/organizers-page.tsx
 msgid "One account for every convention on OPOS."
 msgstr "One account for every convention on OPOS."
+
+#: src/features/account/components/name-form.tsx
+msgid "Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name."
+msgstr "Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
@@ -1228,11 +1220,7 @@ msgctxt "the status of an order"
 msgid "Paid"
 msgstr "Paid"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Partner’s logo"
-msgstr "Partner’s logo"
-
-#: src/features/conventions/components/edition-placeholders.tsx
+#: src/features/conventions/components/edition-partners.tsx
 msgid "Partners of the edition"
 msgstr "Partners of the edition"
 
@@ -1340,6 +1328,14 @@ msgstr "Programme"
 #: src/features/profile/components/profile-form.tsx
 msgid "Pronouns"
 msgstr "Pronouns"
+
+#: src/features/account/components/name-form.tsx
+msgid "Public name"
+msgstr "Public name"
+
+#: src/features/auth/components/register-form.tsx
+msgid "Public name (optional)"
+msgstr "Public name (optional)"
 
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"
@@ -1714,10 +1710,6 @@ msgid "The order expired"
 msgstr "The order expired"
 
 #: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
-msgstr "The organizers’ answers to the questions visitors ask, such as how to get in and what to bring, will stand here."
-
-#: src/features/conventions/pages/edition-page.tsx
 msgid "The organizers’ description of the edition will stand here."
 msgstr "The organizers’ description of the edition will stand here."
 
@@ -1833,8 +1825,8 @@ msgid "They change nothing else of what a profile says."
 msgstr "They change nothing else of what a profile says."
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "They may clear the name of an account. You may enter a name again that keeps these rules."
-msgstr "They may clear the name of an account. You may enter a name again that keeps these rules."
+msgid "They may clear the public name of an account. You may enter a public name again that keeps these rules."
+msgstr "They may clear the public name of an account. You may enter a public name again that keeps these rules."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "They may take a profile down: it stops being public, its avatar is removed and it cannot be published until they restore it."
@@ -1858,6 +1850,7 @@ msgid "This code cannot be used for this order."
 msgstr "This code cannot be used for this order."
 
 #: src/features/account/components/name-form.tsx
+#: src/features/auth/components/register-form.tsx
 #: src/features/profile/components/profile-form.tsx
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "This field holds a character that cannot be seen. Type it again."
@@ -2031,8 +2024,8 @@ msgid "under {teenFromAge}"
 msgstr "under {teenFromAge}"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your name and delete your account yourself, in the account settings."
-msgstr "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your name and delete your account yourself, in the account settings."
+msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
+msgstr "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
 
 #: src/features/conventions/components/edition-directory.tsx
 msgid "Under way now"
@@ -2178,10 +2171,6 @@ msgstr "When you help organize a convention: your membership in its team and you
 msgid "Where"
 msgstr "Where"
 
-#: src/features/account/components/name-form.tsx
-msgid "Where the nickname stands"
-msgstr "Where the nickname stands"
-
 #: src/features/conventions/components/editions-map.tsx
 #: src/features/conventions/components/venue-map.tsx
 msgid "Who made the map"
@@ -2272,8 +2261,8 @@ msgid "Your account has been deleted."
 msgstr "Your account has been deleted."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Your account: your first name, your nickname and your last name, your email address and the interface language you choose."
-msgstr "Your account: your first name, your nickname and your last name, your email address and the interface language you choose."
+msgid "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
+msgstr "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Your address {email} is confirmed. Choose the password you will sign in with."
@@ -2312,17 +2301,9 @@ msgstr "Your name"
 msgid "Your name is saved."
 msgstr "Your name is saved."
 
-#: src/features/landing/pages/terms-page.tsx
-msgid "Your name is shown wherever your account is named to everyone, and your avatar is public from the moment you upload it. Your profile is private until you publish it. What you show there is yours to choose, within these rules:"
-msgstr "Your name is shown wherever your account is named to everyone, and your avatar is public from the moment you upload it. Your profile is private until you publish it. What you show there is yours to choose, within these rules:"
-
 #: src/features/shop/components/holder-step.tsx
 msgid "Your name or nickname (optional)"
 msgstr "Your name or nickname (optional)"
-
-#: src/features/landing/pages/terms-page.tsx
-msgid "Your name, your avatar and your profile"
-msgstr "Your name, your avatar and your profile"
 
 #: src/features/shop/components/summary-step.tsx
 #: src/features/shop/pages/checkout-page.tsx
@@ -2387,6 +2368,14 @@ msgstr "Your profile is saved."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your profile, if you fill it in: a description, pronouns, a city or region, links and interests, and your avatar. The profile is private until you publish it, and you withdraw it whenever you like."
 msgstr "Your profile, if you fill it in: a description, pronouns, a city or region, links and interests, and your avatar. The profile is private until you publish it, and you withdraw it whenever you like."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Your public name is shown wherever your account is named to everyone, and your avatar is public from the moment you upload it. Your profile is private until you publish it. What you show there is yours to choose, within these rules:"
+msgstr "Your public name is shown wherever your account is named to everyone, and your avatar is public from the moment you upload it. Your profile is private until you publish it. What you show there is yours to choose, within these rules:"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Your public name, your avatar and your profile"
+msgstr "Your public name, your avatar and your profile"
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "Your QR code"

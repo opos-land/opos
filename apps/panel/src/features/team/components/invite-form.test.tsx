@@ -58,6 +58,28 @@ describe('InviteForm', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('new@x.test')
   })
 
+  // docs/specs/0018-edition-partners.md, R1: the partners of an edition are granted with it.
+  it('invites an org to the partners of an edition', async () => {
+    const user = userEvent.setup()
+    setEditions([spring])
+    render(ui())
+
+    await user.type(screen.getByLabelText('Email'), 'new@x.test')
+    await user.selectOptions(screen.getByLabelText('Edition page in Spring edition'), 'write')
+    await user.click(screen.getByRole('button', { name: /invit/i }))
+
+    await vi.waitFor(() => expect(invite).toHaveBeenCalled())
+    expect((invite.mock.calls[0]?.[0] as { body: { editions: unknown[] } }).body.editions).toEqual([
+      {
+        editionId: 'edition-1',
+        programAccess: 'none',
+        editionPageAccess: 'write',
+        ticketsAccess: 'none',
+        websiteContentAccess: 'none',
+      },
+    ])
+  })
+
   it('invites an org with the convention-level permissions it sets, the branding among them', async () => {
     const user = userEvent.setup()
     setEditions([])

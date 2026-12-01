@@ -32,17 +32,24 @@ vi.mock('../api/members', () => ({
   membersOptions: () => ({ queryKey: ['members'], queryFn: list }),
 }))
 
-const account = (id: string, email: string, firstName: string, lastName: string) => ({
+const account = (
+  id: string,
+  email: string,
+  firstName: string,
+  lastName: string,
+  publicName: string | null,
+) => ({
   id,
   email,
   firstName,
   lastName,
+  publicName,
 })
 const none = { settingsAccess: 'none', brandingAccess: 'none', shopConfigAccess: 'none' } as const
 
 const head: Member = {
   id: 'm-head',
-  account: account('a-head', 'hanna@x.test', 'Hanna', 'Head'),
+  account: account('a-head', 'hanna@x.test', 'Hanna', 'Head', 'Hanna H.'),
   role: 'head',
   ...none,
   expiresAt: null,
@@ -50,7 +57,7 @@ const head: Member = {
 }
 const self: Member = {
   id: 'm-self',
-  account: account('a-self', 'sam@x.test', 'Sam', 'Self'),
+  account: account('a-self', 'sam@x.test', 'Sam', 'Self', null),
   role: 'org',
   ...none,
   settingsAccess: 'write',
@@ -59,7 +66,7 @@ const self: Member = {
 }
 const org: Member = {
   id: 'm-org',
-  account: account('a-org', 'tom@x.test', 'Tom', 'Baker'),
+  account: account('a-org', 'tom@x.test', 'Tom', 'Baker', 'Mapmaker Tom'),
   role: 'org',
   ...none,
   settingsAccess: 'read',
@@ -121,6 +128,7 @@ describe('TeamPage', () => {
     view()
 
     expect(cells(await row(/Tom Baker/))).toEqual([
+      'Mapmaker Tom',
       'Organizer',
       'Read',
       'No access',
@@ -129,6 +137,7 @@ describe('TeamPage', () => {
     ])
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Member',
+      'Public name',
       'Role',
       'Settings',
       'Branding',
@@ -144,12 +153,20 @@ describe('TeamPage', () => {
     view()
 
     expect(cells(await row(/Hanna Head/))).toEqual([
+      'Hanna H.',
       'Head organizer',
       'Full access',
       'Full access',
       'Full access',
       'No end date',
     ])
+  })
+
+  it('shows a member with no public name as Anon', async () => {
+    access.settings = 'read'
+    view()
+
+    expect(cells(await row(/Sam Self/))[0]).toBe('Anon')
   })
 
   it('marks the own membership', async () => {

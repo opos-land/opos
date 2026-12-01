@@ -28,13 +28,14 @@ import { adminProfileOptions } from '../api/profiles'
 import { ClearName } from '../components/clear-name'
 import { RestoreProfile } from '../components/restore-profile'
 import { TakeDownProfile } from '../components/take-down-profile'
-import { avatarUrl, shownMoment } from '../model/shown'
+import { avatarUrl, privateName, shownMoment } from '../model/shown'
 
 /**
  * `/profiles/:accountId`: a profile as it is now, with no history of what it held: the public
- * name, the avatar from its public address, what the profile holds, its state and its reports;
- * and what an admin does about it: takes it down, restores it, clears the account's name. The
- * admin changes nothing a profile says (docs/specs/0016-public-profile.md, T2-T13).
+ * name, the account's first and last name and address, the avatar from its public address, what
+ * the profile holds, its state and its reports; and what an admin does about it: takes it down,
+ * restores it, clears the account's public name. The admin changes nothing a profile says
+ * (docs/specs/0016-public-profile.md, T2-T13; docs/specs/0017-public-name.md, F2 and C1).
  */
 export function ProfilePage() {
   const { t, i18n } = useLingui()
@@ -56,7 +57,8 @@ export function ProfilePage() {
   }
   const { data } = profile
   const { takedown } = data
-  const named = data.firstName !== null || data.nickname !== null || data.lastName !== null
+  const named = Boolean(data.publicName?.trim())
+  const known = privateName(data)
   const holdsNothing =
     !data.description &&
     !data.pronouns &&
@@ -70,6 +72,7 @@ export function ProfilePage() {
         title={name}
         description={
           <span className="flex flex-wrap items-center gap-2">
+            {known && <span>{known}</span>}
             <code>{data.email}</code>
             {takedown ? (
               <Badge variant="destructive">
@@ -234,21 +237,21 @@ export function ProfilePage() {
         )}
       </Section>
 
-      <Section title={<Trans>Name</Trans>}>
+      <Section title={<Trans>Public name</Trans>}>
         {named ? (
           <div className="flex flex-col items-start gap-4">
             <p className="text-sm">
               <Trans>
-                A name stands wherever the account is named to everyone, in the programme too,
-                whether or not the profile is public. Clearing it blocks nothing: the account may
-                enter a name again.
+                The public name stands wherever the account is named to everyone, in the programme
+                too, whether or not the profile is public. Clearing it blocks nothing: the account
+                may enter a public name again.
               </Trans>
             </p>
             <ClearName profile={data} name={name} />
           </div>
         ) : (
           <p className="text-muted-foreground text-sm">
-            <Trans>This account has no part of a name.</Trans>
+            <Trans>This account has no public name.</Trans>
           </p>
         )}
       </Section>

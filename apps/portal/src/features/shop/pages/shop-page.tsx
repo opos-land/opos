@@ -17,7 +17,7 @@ import {
   Page,
   plateLinkClass,
 } from '../../../shared/ui'
-import { offerOptions } from '../api/shop'
+import { offerOptions, questionsOptions } from '../api/shop'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
 import { documentVersionUrl } from '../model/files'
@@ -43,6 +43,7 @@ export function ShopPage() {
   const { t } = useLingui()
   const { tenantSlug = '', editionSlug = '' } = useParams()
   const offer = useQuery(offerOptions(tenantSlug, editionSlug))
+  const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
   usePageTitle(t`Shop`)
   const money = useMoney(offer.data?.currency ?? 'PLN')
   const methodName = useMethodName()
@@ -54,6 +55,7 @@ export function ShopPage() {
   }
   if (offer.isPending) return <LoadingView />
   const { data } = offer
+  const asked = (questions.data?.length ?? 0) > 0
   const selling = data.open && data.onSale
   const methods = data.provider?.methods.map(methodName).join(', ') ?? ''
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
@@ -189,7 +191,7 @@ export function ShopPage() {
               )}
             </div>
           )}
-          {(data.documents.length > 0 || data.faqUrl) && (
+          {(data.documents.length > 0 || asked) && (
             <div className="flex flex-col gap-0.5">
               <h2 className="mb-0.5 font-bold">
                 <Trans>Documents</Trans>
@@ -207,11 +209,11 @@ export function ShopPage() {
                     </a>
                   </li>
                 ))}
-                {data.faqUrl && (
+                {asked && (
                   <li>
-                    <a href={data.faqUrl} className={rowLink} target="_blank" rel="noreferrer">
+                    <Link to={`${base}#questions`} className={rowLink}>
                       <Trans>Frequently asked questions</Trans>
-                    </a>
+                    </Link>
                   </li>
                 )}
               </ul>

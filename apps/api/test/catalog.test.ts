@@ -349,14 +349,14 @@ describe("the settings of an edition's catalog", () => {
     const c = await convention()
     await c.as('patch', '/shop', {
       ageBands: { teenFromAge: 13, adultFromAge: 18 },
-      faqUrl: 'https://convention.test/faq',
+      guardianConsentFormUrl: 'https://convention.test/consent.pdf',
       merchOnlyEnabled: true,
     })
 
     const changed = await c.as('patch', '/shop', { salesClosedMessage: ' See you soon. ' })
     expect(changed.body).toMatchObject({
       ageBands: { teenFromAge: 13, adultFromAge: 18 },
-      faqUrl: 'https://convention.test/faq',
+      guardianConsentFormUrl: 'https://convention.test/consent.pdf',
       merchOnlyEnabled: true,
       salesClosedMessage: 'See you soon.',
     })
@@ -366,7 +366,10 @@ describe("the settings of an edition's catalog", () => {
       salesClosedMessage: null,
       merchOnlyEnabled: false,
     })
-    expect(cleared.body).toMatchObject({ ...unset, faqUrl: 'https://convention.test/faq' })
+    expect(cleared.body).toMatchObject({
+      ...unset,
+      guardianConsentFormUrl: 'https://convention.test/consent.pdf',
+    })
   })
 
   it.each([

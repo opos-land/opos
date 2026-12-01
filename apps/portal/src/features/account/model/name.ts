@@ -1,38 +1,35 @@
-import { type Account, isPlainLine, nameOrderSchema, type UpdateAccount } from '@opos/contract'
+import { type Account, isPlainLine, type UpdateAccount } from '@opos/contract'
 import { z } from 'zod'
 
-const part = (max: number) => z.string().trim().max(max).refine(isPlainLine)
+const line = (max: number) => z.string().trim().max(max).refine(isPlainLine)
 
 /**
- * The parts of the name as the form edits them, and their order; an empty field clears its part
- * (`PATCH /me`).
+ * The names as the form edits them: the first and the last name, which only the conventions see,
+ * and the public name everyone sees; an empty field clears its name (`PATCH /me`).
  */
 export const nameSchema = z.object({
-  firstName: part(100),
-  nickname: part(50),
-  lastName: part(100),
-  nameOrder: nameOrderSchema,
+  firstName: line(100),
+  lastName: line(100),
+  publicName: line(50),
 })
 
 export type Name = z.infer<typeof nameSchema>
 
 export const nameValues = (account: Account): Name => ({
   firstName: account.firstName ?? '',
-  nickname: account.nickname ?? '',
   lastName: account.lastName ?? '',
-  nameOrder: account.nameOrder,
+  publicName: account.publicName ?? '',
 })
 
-/** The body of `PATCH /me` for the edited name: an emptied part is `null`. */
+/** The body of `PATCH /me` for the edited names: an emptied one is `null`. */
 export const nameUpdate = (name: Name): UpdateAccount => ({
   firstName: name.firstName.trim() || null,
-  nickname: name.nickname.trim() || null,
   lastName: name.lastName.trim() || null,
-  nameOrder: name.nameOrder,
+  publicName: name.publicName.trim() || null,
 })
 
 /**
- * What is wrong with a part, by the kind of its validation error: it is too long, or it holds a
+ * What is wrong with a name, by the kind of its validation error: it is too long, or it holds a
  * control character or one that turns the direction of the text, which nobody sees in a field.
  */
 export const nameProblem = (error: { type?: string | number } | undefined) =>

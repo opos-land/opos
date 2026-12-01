@@ -26,9 +26,8 @@ interface PageState {
     id: string
     email: string
     firstName: string | null
-    nickname: string | null
     lastName: string | null
-    nameOrder: 'nickname-middle' | 'nickname-last'
+    publicName: string | null
   }
 }
 
@@ -37,10 +36,9 @@ const state = vi.hoisted((): PageState => ({
   account: {
     id: 'user-anna',
     email: 'anna@example.test',
-    firstName: 'Anna',
-    nickname: null,
-    lastName: 'Nowak',
-    nameOrder: 'nickname-middle',
+    firstName: 'Zofia',
+    lastName: 'Kowal',
+    publicName: 'Anna Nowak',
   },
 }))
 
@@ -183,6 +181,10 @@ describe('MyProfilePage: publishing', () => {
     const user = await openPage()
 
     expect(screen.getByText('Your profile is private: only you see it.')).toBeTruthy()
+    // docs/specs/0017-public-name.md, U2: the public name, never the first and last name.
+    expect(
+      screen.getByText(/Once published, anyone reads it, with no sign-in: your public name,/),
+    ).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Publish the profile' }))
 
     await waitFor(() => expect(api.publish).toHaveBeenCalledOnce())

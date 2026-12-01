@@ -3,7 +3,9 @@ import { mfaContract } from './auth-mfa'
 import { meSchema } from './me'
 import { accountRoute, publicRoute, withErrors } from './common'
 
-const name = z.string().trim().min(1).max(100)
+// The public name of a sign-up reaches accounts through the auth.users trigger, which takes the
+// hidden characters out, so the API refuses only what the column cannot hold.
+const publicName = z.string().trim().min(1).max(50)
 
 /**
  * An address Supabase Auth would answer `validation_failed` for is `400` `request.invalid` here:
@@ -11,9 +13,12 @@ const name = z.string().trim().min(1).max(100)
  */
 export const emailSchema = z.string().trim().min(1).max(255).pipe(z.email())
 
-/** A sign-up takes no password: the person chooses it once the link proves the address. */
+/**
+ * A sign-up takes no password: the person chooses it once the link proves the address. It takes
+ * the public name alone, and no first or last name (docs/specs/0017-public-name.md, G1).
+ */
 export const signUpSchema = z
-  .object({ email: emailSchema, firstName: name.optional(), lastName: name.optional() })
+  .object({ email: emailSchema, publicName: publicName.optional() })
   .strict()
 
 export const emailBodySchema = z.object({ email: emailSchema }).strict()

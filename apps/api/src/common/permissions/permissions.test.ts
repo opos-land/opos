@@ -15,6 +15,7 @@ const membership = (overrides: Partial<TenantMembership> = {}): TenantMembership
 const edition = (overrides: Partial<EditionAccess> = {}): EditionAccess => ({
   programAccess: 'none',
   websiteContentAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'none',
   ...overrides,
 })
@@ -63,5 +64,29 @@ describe('decideEdition', () => {
     expect(decideEdition(membership(), edition({ ticketsAccess: held }), 'tickets', required)).toBe(
       decision,
     )
+  })
+  // docs/specs/0018-edition-partners.md, R1-R2: the edition's page, which no other permission grants.
+  it.each([
+    ['none', 'read', 'forbidden'],
+    ['read', 'read', 'allow'],
+    ['read', 'write', 'forbidden'],
+    ['write', 'write', 'allow'],
+  ] as const)('editionPage=%s against %s -> %s', (held, required, decision) => {
+    expect(
+      decideEdition(membership(), edition({ editionPageAccess: held }), 'editionPage', required),
+    ).toBe(decision)
+  })
+
+  it("grants the edition's page by no other permission, nor any other by it", () => {
+    const everyOther = edition({
+      programAccess: 'write',
+      websiteContentAccess: 'write',
+      ticketsAccess: 'write',
+    })
+    expect(decideEdition(membership(), everyOther, 'editionPage', 'read')).toBe('forbidden')
+    const page = edition({ editionPageAccess: 'write' })
+    for (const resource of ['program', 'websiteContent', 'tickets'] as const) {
+      expect(decideEdition(membership(), page, resource, 'read')).toBe('forbidden')
+    }
   })
 })

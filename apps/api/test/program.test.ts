@@ -331,14 +331,25 @@ describe('speakers', () => {
     expect(await stored(other.id)).toEqual(other)
   })
 
-  it('shows a speaker by account, with the names', async () => {
+  // docs/specs/0017-public-name.md, F4: with the public name the programme shows.
+  it('shows a speaker by account, with the names and the public name', async () => {
     const item = await create()
-    const speaker = await createAccount({ first_name: 'Kasia', last_name: 'Mazur' })
+    const speaker = await createAccount({
+      first_name: 'Kasia',
+      last_name: 'Mazur',
+      public_name: 'Mazurek',
+    })
 
     const res = await put(item.id, [speaker.email]).expect(200)
 
     expect((res.body as Item).speakers).toEqual([
-      { id: speaker.id, email: speaker.email, firstName: 'Kasia', lastName: 'Mazur' },
+      {
+        id: speaker.id,
+        email: speaker.email,
+        firstName: 'Kasia',
+        lastName: 'Mazur',
+        publicName: 'Mazurek',
+      },
     ])
   })
 

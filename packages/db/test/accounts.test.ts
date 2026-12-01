@@ -79,6 +79,28 @@ describe('accounts mirror auth.users', () => {
     })
   })
 
+  // docs/specs/0017-public-name.md, U1: the public name of the sign-up form, cleaned like a name.
+  it('takes the public name of the sign-up and keeps hidden characters out of it', async () => {
+    const user = await createUser({ public_name: ' \u202ELi\u0007sek\u2069 ' })
+
+    const [row] = await migrator`select public_name from accounts where id = ${user.id}`
+    expect(row).toEqual({ public_name: 'Lisek' })
+  })
+
+  it('fills no public name from a Google full name', async () => {
+    const user = await createUser({ full_name: 'Jan Kowalski' })
+
+    const [row] = await migrator`select first_name, public_name from accounts where id = ${user.id}`
+    expect(row).toEqual({ first_name: 'Jan', public_name: null })
+  })
+
+  it('takes a public name made of hidden characters alone as none', async () => {
+    const user = await createUser({ public_name: '\u202E \u0001' })
+
+    const [row] = await migrator`select public_name from accounts where id = ${user.id}`
+    expect(row).toEqual({ public_name: null })
+  })
+
   it('follows an email change', async () => {
     const user = await createUser()
     const email = `Changed-${user.id.slice(0, 8)}@Example.test`
@@ -370,38 +392,39 @@ describe('accounts constraints', () => {
     ).rejects.toThrow(/invalid input value for enum theme/)
   })
 
-  // docs/specs/0016-public-profile.md, N1 and N2.
-  it('starts an account with no nickname and the nickname between the names', async () => {
+  // docs/specs/0017-public-name.md, U1.
+  it('starts an account with no public name', async () => {
     const user = await createUser()
 
-    expect(await migrator`select nickname, name_order from accounts where id = ${user.id}`).toEqual(
-      [{ nickname: null, name_order: 'nickname-middle' }],
-    )
+    expect(await migrator`select public_name from accounts where id = ${user.id}`).toEqual([
+      { public_name: null },
+    ])
   })
 
-  it('refuses an order of the name other than the two', async () => {
+  it('refuses an empty public name and one over 50 characters', async () => {
     const user = await createUser()
 
-    await migrator`update accounts set name_order = 'nickname-last' where id = ${user.id}`
-    await expect(
-      migrator`update accounts set name_order = 'nickname-first' where id = ${user.id}`,
-    ).rejects.toThrow(/invalid input value for enum name_order/)
-  })
-
-  it('refuses an empty nickname and one over 50 characters', async () => {
-    const user = await createUser()
-
-    await migrator`update accounts set nickname = ${'x'.repeat(50)} where id = ${user.id}`
-    for (const nickname of ['', 'x'.repeat(51)]) {
+    await migrator`update accounts set public_name = ${'x'.repeat(50)} where id = ${user.id}`
+    for (const publicName of ['', 'x'.repeat(51)]) {
       await expect(
-        migrator`update accounts set nickname = ${nickname} where id = ${user.id}`,
-      ).rejects.toThrow(/accounts_nickname_length/)
+        migrator`update accounts set public_name = ${publicName} where id = ${user.id}`,
+      ).rejects.toThrow(/accounts_public_name_length/)
     }
+  })
+
+  it('holds no nickname and no order of the name any more', async () => {
+    const columns = await migrator`
+      select column_name from information_schema.columns
+      where table_schema = 'public' and table_name = 'accounts'
+        and column_name in ('nickname', 'name_order')
+    `
+    expect(columns).toEqual([])
+    expect(await migrator`select 1 from pg_type where typname = 'name_order'`).toEqual([])
   })
 })
 
 describe('accounts on the runtime roles', () => {
-  it('lets opos_app read every column and change only the names, their order, the locale and the theme', async () => {
+  it('lets opos_app read every column and change only the names, the locale and the theme', async () => {
     const user = await createUser()
 
     await app`update accounts set first_name = 'Ola', last_name = 'Lis', locale = 'en', theme = 'dark' where id = ${user.id}`
@@ -410,9 +433,9 @@ describe('accounts on the runtime roles', () => {
       last_name: 'Lis',
       locale: 'en',
     })
-    await app`update accounts set nickname = 'Lisek', name_order = 'nickname-last' where id = ${user.id}`
-    expect(await app`select nickname, name_order from accounts where id = ${user.id}`).toEqual([
-      { nickname: 'Lisek', name_order: 'nickname-last' },
+    await app`update accounts set public_name = 'Lisek' where id = ${user.id}`
+    expect(await app`select public_name from accounts where id = ${user.id}`).toEqual([
+      { public_name: 'Lisek' },
     ])
     expect(await app`select theme from accounts where id = ${user.id}`).toEqual([{ theme: 'dark' }])
     await app`update accounts set theme = null where id = ${user.id}`

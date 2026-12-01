@@ -11,17 +11,20 @@ export const atLeast = (level: Level, required: Level) => rank[level] >= rank[re
 export interface EditionAccess {
   program: Level
   websiteContent: Level
+  editionPage: Level
   tickets: Level
 }
 
 const NO_EDITION_ACCESS: EditionAccess = {
   program: 'none',
   websiteContent: 'none',
+  editionPage: 'none',
   tickets: 'none',
 }
 const HEAD_EDITION_ACCESS: EditionAccess = {
   program: 'write',
   websiteContent: 'write',
+  editionPage: 'write',
   tickets: 'write',
 }
 
@@ -71,6 +74,7 @@ export function tenantAccess(membership: Membership): TenantAccess {
       ? {
           program: row.programAccess,
           websiteContent: row.websiteContentAccess,
+          editionPage: row.editionPageAccess,
           tickets: row.ticketsAccess,
         }
       : NO_EDITION_ACCESS
@@ -84,8 +88,8 @@ export function tenantAccess(membership: Membership): TenantAccess {
     edition,
     seesEdition: (editionId) =>
       atLeast(settings, 'read') ||
-      ((e) => [e.program, e.websiteContent, e.tickets])(edition(editionId)).some((level) =>
-        atLeast(level, 'read'),
+      ((e) => [e.program, e.websiteContent, e.editionPage, e.tickets])(edition(editionId)).some(
+        (level) => atLeast(level, 'read'),
       ),
     seesConventionSettings: settingsEntry !== null,
     settingsEntry,

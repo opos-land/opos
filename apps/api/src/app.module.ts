@@ -37,6 +37,7 @@ import { BuyerOrdersModule } from './modules/buyer-orders/buyer-orders.module'
 import { CheckoutModule } from './modules/checkout/checkout.module'
 import { DiscountCodesModule } from './modules/discount-codes/discount-codes.module'
 import { OrderManagementModule } from './modules/order-management/order-management.module'
+import { PartnersModule } from './modules/partners/partners.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
 import { SalesModule } from './modules/sales/sales.module'
 import { ScannerModule } from './modules/scanner/scanner.module'
@@ -49,6 +50,7 @@ import { PaymentsModule } from './modules/payments/payments.module'
 import { ProfilesModule } from './modules/profiles/profiles.module'
 import { ProgramModule } from './modules/program/program.module'
 import { PublicModule } from './modules/public/public.module'
+import { QuestionsModule } from './modules/questions/questions.module'
 import { ShopModule } from './modules/shop/shop.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 
@@ -92,6 +94,8 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         EngagementModule,
         ShopModule,
         CatalogModule,
+        PartnersModule,
+        QuestionsModule,
         CheckoutModule,
         OrderManagementModule,
         DiscountCodesModule,

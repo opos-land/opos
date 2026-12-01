@@ -561,6 +561,76 @@
       "when": 1795972494296,
       "tag": "0079_edition_list_ticket_sales_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796003410724,
+      "tag": "0080_accounts_drop_nickname",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796003411711,
+      "tag": "0081_accounts_public_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796003420443,
+      "tag": "0082_accounts_public_name_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796061374150,
+      "tag": "0083_partners",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796061383748,
+      "tag": "0084_partners_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796061719141,
+      "tag": "0085_edition_memberships_edition_page_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796061720379,
+      "tag": "0086_edition_memberships_edition_page_access_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796129221623,
+      "tag": "0087_edition_questions",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796129225270,
+      "tag": "0088_edition_questions_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796130400358,
+      "tag": "0089_edition_shops_drop_faq_url",
+      "breakpoints": true
     }
   ]
 }

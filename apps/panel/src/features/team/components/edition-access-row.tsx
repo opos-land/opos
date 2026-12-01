@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Edition, type EditionMember, type Member } from '@opos/contract'
+import { publicName } from '@opos/i18n/names'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Button, TableCell, TableHead, TableRow } from '../../../shared/ui'
@@ -15,6 +16,7 @@ import { LevelSelect } from './level-select'
 
 interface AccessValues {
   programAccess: EditionMember['programAccess']
+  editionPageAccess: EditionMember['editionPageAccess']
   ticketsAccess: EditionMember['ticketsAccess']
 }
 
@@ -30,11 +32,12 @@ export function EditionAccessRow({
   row: EditionMember | undefined
   isSelf: boolean
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { access, api } = useCurrentTenant()
   const queryClient = useQueryClient()
   const values: AccessValues = {
     programAccess: row?.programAccess ?? 'none',
+    editionPageAccess: row?.editionPageAccess ?? 'none',
     ticketsAccess: row?.ticketsAccess ?? 'none',
   }
   const form = useForm<AccessValues>({ values })
@@ -80,11 +83,19 @@ export function EditionAccessRow({
           </strong>
         )}
       </TableHead>
+      <TableCell>{publicName(i18n, member.account)}</TableCell>
       <TableCell>
         <LevelSelect
           aria-label={t`Programme of ${name}`}
           disabled={!editable}
           {...form.register('programAccess')}
+        />
+      </TableCell>
+      <TableCell>
+        <LevelSelect
+          aria-label={t`Edition page of ${name}`}
+          disabled={!editable}
+          {...form.register('editionPageAccess')}
         />
       </TableCell>
       <TableCell>

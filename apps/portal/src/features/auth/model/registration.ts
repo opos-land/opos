@@ -1,16 +1,14 @@
-import { newPasswordSchema } from '@opos/contract'
+import { isPlainLine, newPasswordSchema } from '@opos/contract'
 import { z } from 'zod'
 
-const name = z.string().trim().min(1).max(100)
-
 /**
- * The registration form: the names follow the account's limits in `PATCH /me`. It asks
- * for no password, which is chosen once the link proves the address.
+ * The registration form: the address and the public name, which follows the account's limits in
+ * `PATCH /me` and may stay empty (docs/specs/0017-public-name.md, G1). It asks for no first or
+ * last name, and no password, which is chosen once the link proves the address.
  */
 export const registrationSchema = z.object({
-  firstName: name,
-  lastName: name,
   email: z.email(),
+  publicName: z.string().trim().max(50).refine(isPlainLine),
 })
 
 export type Registration = z.infer<typeof registrationSchema>

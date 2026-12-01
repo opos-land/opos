@@ -153,7 +153,7 @@ export class AuthService {
 
   async signUp(
     req: CookieRequest,
-    body: { email: string; firstName?: string; lastName?: string },
+    body: { email: string; publicName?: string },
     acceptLanguage: string | undefined,
   ): Promise<void> {
     const app = await this.publicRoute(req)
@@ -164,8 +164,7 @@ export class AuthService {
       options: {
         emailRedirectTo: this.confirmUrl(app),
         data: {
-          ...(body.firstName ? { first_name: body.firstName } : {}),
-          ...(body.lastName ? { last_name: body.lastName } : {}),
+          ...(body.publicName ? { public_name: body.publicName } : {}),
           locale: detectLocale({ acceptLanguage }),
         },
       },

@@ -56,7 +56,7 @@ async function report(
 
 test.describe('the public profile', () => {
   test(
-    'a new account sets a nickname, fills its profile in, uploads an avatar and publishes; a visitor reads it until it is withdrawn',
+    'a new account registers with a public name, adds its names, fills its profile in, uploads an avatar and publishes; a visitor reads it until it is withdrawn',
     { tag: '@mobile' },
     async ({ page, newContext, accounts }) => {
       const email = accounts.freshEmail('profile')
@@ -68,8 +68,7 @@ test.describe('the public profile', () => {
         '/terms',
       )
       await expect(page.getByRole('link', { name: 'privacy policy', exact: true })).toBeVisible()
-      await page.getByLabel('First name').fill('Ada')
-      await page.getByLabel('Last name').fill('Lovelace')
+      await page.getByLabel('Public name (optional)').fill('Countess')
       await page.getByLabel('Email', { exact: true }).fill(email)
       await page.getByRole('button', { name: 'Create an account' }).click()
       await page.goto(confirmLinkIn(await waitForMail(email)))
@@ -79,13 +78,15 @@ test.describe('the public profile', () => {
       await page.getByRole('button', { name: 'Save the password' }).click()
       await expect(page).toHaveURL(portalUrl('/account'))
 
-      // The nickname, after the names: the form shows the public name before it is saved.
+      // The public name of the registration; the first and the last name, for the conventions
+      // alone, change nothing of it (docs/specs/0017-public-name.md, F1).
       const name = page
         .locator('form')
-        .filter({ has: page.getByLabel('Nickname', { exact: true }) })
-      await name.getByLabel('Nickname', { exact: true }).fill('Countess')
-      await name.getByLabel('Where the nickname stands').selectOption('nickname-last')
-      await expect(name.getByText('Ada Lovelace “Countess”')).toBeVisible()
+        .filter({ has: page.getByLabel('Public name', { exact: true }) })
+      await expect(name.getByLabel('Public name', { exact: true })).toHaveValue('Countess')
+      await name.getByLabel('First name').fill('Ada')
+      await name.getByLabel('Last name').fill('Lovelace')
+      await expect(name.getByText('Countess', { exact: true })).toBeVisible()
       await name.getByRole('button', { name: 'Save', exact: true }).click()
       await expect(notification(page, 'success', 'Your name is saved.')).toBeVisible()
 
@@ -110,9 +111,8 @@ test.describe('the public profile', () => {
       const outside = await newContext()
       const visitor = await outside.newPage()
       await visitor.goto(address)
-      await expect(
-        visitor.getByRole('heading', { name: 'Ada Lovelace “Countess”', level: 1 }),
-      ).toBeVisible()
+      await expect(visitor.getByRole('heading', { name: 'Countess', level: 1 })).toBeVisible()
+      await expect(visitor.getByText('Lovelace')).toHaveCount(0)
       await expect(visitor.getByText('she/her')).toBeVisible()
       await expect(visitor.getByText('London')).toBeVisible()
       await expect(visitor.getByText('Runs a book club.')).toBeVisible()
@@ -123,7 +123,7 @@ test.describe('the public profile', () => {
         'rel',
         /nofollow/,
       )
-      await expectLoaded(visitor, 'Avatar of Ada Lovelace “Countess”')
+      await expectLoaded(visitor, 'Avatar of Countess')
       // The page asks search engines to leave it out.
       await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 
@@ -161,25 +161,27 @@ test.describe('the public profile', () => {
     const outside = await newContext()
     const visitor = await outside.newPage()
     await visitor.goto(itemPage)
-    // No profile is published yet: both are named, neither is a link.
-    await expect(visitor.getByText('Speakers: Kasia Mazur, Anon')).toBeVisible()
-    await expect(visitor.getByRole('link', { name: 'Kasia Mazur' })).toHaveCount(0)
+    // Neither has a public name yet: the first and the last name are never shown (F1).
+    await expect(visitor.getByText('Speakers: Anon, Anon')).toBeVisible()
+    await expect(visitor.getByText('Kasia')).toHaveCount(0)
 
     await signInToPortal(page, named.email, named.password)
-    const name = page.locator('form').filter({ has: page.getByLabel('Nickname', { exact: true }) })
-    await name.getByLabel('Nickname', { exact: true }).fill('Mazurek')
+    const name = page
+      .locator('form')
+      .filter({ has: page.getByLabel('Public name', { exact: true }) })
+    await name.getByLabel('Public name', { exact: true }).fill('Kasia „Mazurek” Mazur')
     await name.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(notification(page, 'success', 'Your name is saved.')).toBeVisible()
     await page.goto(portalUrl('/account/profile'))
     const address = await publish(page)
 
     await visitor.reload()
-    await expect(visitor.getByText('Speakers: Kasia “Mazurek” Mazur, Anon')).toBeVisible()
+    await expect(visitor.getByText('Speakers: Kasia „Mazurek” Mazur, Anon')).toBeVisible()
     await expect(visitor.getByRole('link', { name: 'Anon' })).toHaveCount(0)
-    await visitor.getByRole('link', { name: 'Kasia “Mazurek” Mazur' }).click()
+    await visitor.getByRole('link', { name: 'Kasia „Mazurek” Mazur' }).click()
     await expect(visitor).toHaveURL(address)
     await expect(
-      visitor.getByRole('heading', { name: 'Kasia “Mazurek” Mazur', level: 1 }),
+      visitor.getByRole('heading', { name: 'Kasia „Mazurek” Mazur', level: 1 }),
     ).toBeVisible()
     await expect(visitor.getByText('This profile holds nothing yet.')).toBeVisible()
     await outside.close()
@@ -194,7 +196,7 @@ test.describe('the public profile', () => {
   }) => {
     const admin = await admins.create()
     const account = await accounts.create({
-      metadata: { first_name: 'Rita', last_name: 'Reported' },
+      metadata: { first_name: 'Rita', last_name: 'Reported', public_name: 'Rita Reported' },
     })
     const reporter = accounts.freshEmail('reporter')
     const sentence = 'A profile is not a place to sell dice.'
@@ -301,7 +303,7 @@ test.describe('the public profile', () => {
     const admin = await admins.create()
     const head = await accounts.create()
     const speaker = await accounts.create({
-      metadata: { first_name: 'Borys', last_name: 'Borrowed' },
+      metadata: { first_name: 'Borys', last_name: 'Borrowed', public_name: 'Borys Borrowed' },
     })
     const tenant = await tenants.create({ headEmail: head.email, timezone: 'Europe/Warsaw' })
     const edition = await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
@@ -342,15 +344,15 @@ test.describe('the public profile', () => {
     await page.getByLabel('Email address of the account').fill(speaker.email)
     await page.getByRole('button', { name: 'Open the account' }).click()
     await expect(page.getByRole('heading', { name: 'Borys Borrowed', level: 1 })).toBeVisible()
-    await page.getByRole('button', { name: 'Clear the name' }).click()
+    await page.getByRole('button', { name: 'Clear the public name' }).click()
     const modal = page.getByRole('alertdialog')
     await modal.getByLabel('Reason').selectOption({ label: 'Someone else’s picture or identity' })
-    await modal.getByRole('button', { name: 'Clear the name' }).click()
+    await modal.getByRole('button', { name: 'Clear the public name' }).click()
     await expect(
-      notification(page, 'success', 'The name is cleared, and the account got an email'),
+      notification(page, 'success', 'The public name is cleared, and the account got an email'),
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Anon', level: 1 })).toBeVisible()
-    await expect(page.getByText('This account has no part of a name.')).toBeVisible()
+    await expect(page.getByText('This account has no public name.')).toBeVisible()
     await waitForMail(speaker.email)
 
     await visitor.goto(itemPage)
@@ -361,7 +363,7 @@ test.describe('the public profile', () => {
     await page.getByRole('link', { name: 'Log', exact: true }).click()
     const logged = page.getByRole('row').filter({ hasText: speaker.email })
     await expect(logged).toHaveCount(2)
-    await expect(logged.nth(0)).toContainText('Cleared the name of the account')
+    await expect(logged.nth(0)).toContainText('Cleared the public name of the account')
     await expect(logged.nth(1)).toContainText('Closed a profile report')
     await outside.close()
   })

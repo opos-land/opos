@@ -164,7 +164,7 @@ export const glossary = {
   publicName: msg({
     message: 'public name',
     context: 'glossary',
-    comment: 'Glossary term: public name (first name, nickname and last name in the chosen order)',
+    comment: 'Glossary term: public name (the name an account gives itself for everyone to see)',
   }),
   avatar: msg({
     message: 'avatar',
@@ -180,6 +180,22 @@ export const glossary = {
     message: 'terms',
     context: 'glossary',
     comment: "Glossary term: platform's terms (the rules of using OPOS an account accepts)",
+  }),
+  partner: msg({
+    message: 'partner',
+    context: 'glossary',
+    comment: 'Glossary term: partner (an organization an edition thanks on its page)',
+  }),
+  partnerSection: msg({
+    message: 'partner section',
+    context: 'glossary',
+    comment: "Glossary term: partner section (a named group of an edition's partners)",
+  }),
+  question: msg({
+    message: 'question',
+    context: 'glossary',
+    comment:
+      "Glossary term: question (a question visitors ask an edition's organizers, with their answer, on the edition's page)",
   }),
 }
 

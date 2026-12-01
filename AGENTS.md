@@ -88,7 +88,8 @@ covers is asked of its owner, not invented.
   ([0032](docs/adr/0032-space-markdown-tables-into-aligned-columns.md)).
 - Anchors updated together with headings.
 - Terminology strictly from the glossary: tenant, edition, programme item, speaker, like, review,
-  ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth.
+  ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth,
+  partner, partner section, question.
 
 ## Commits
 

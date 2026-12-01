@@ -8,10 +8,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { ids, offer } from './offer.fixture'
 import { ShopPage } from './shop-page'
 
-const api = vi.hoisted(() => ({ offer: vi.fn() }))
+const api = vi.hoisted(() => ({ offer: vi.fn(), questions: vi.fn() }))
 
 vi.mock('../api/shop', () => ({
   offerOptions: () => ({ queryKey: ['offer'], queryFn: api.offer }),
+  questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
 }))
 
 const view = () =>
@@ -35,6 +36,11 @@ beforeAll(() => {
 
 beforeEach(() => {
   api.offer.mockReset().mockResolvedValue(offer())
+  api.questions
+    .mockReset()
+    .mockResolvedValue([
+      { id: '5a1c2b3d-0000-4000-8000-000000000001', question: 'How?', answer: 'So.' },
+    ])
 })
 
 afterEach(cleanup)
@@ -116,12 +122,22 @@ describe('ShopPage', () => {
     expect(screen.getByRole('link', { name: 'Shop terms' }).getAttribute('href')).toMatch(
       new RegExp(`/public/tenants/convention-a/document-versions/${ids.termsVersion}$`),
     )
-    expect(
-      screen.getByRole('link', { name: 'Frequently asked questions' }).getAttribute('href'),
-    ).toBe('https://convention.test/faq')
+    // docs/specs/0019-edition-faq.md, D4: the questions on the edition's page, in this tab.
+    const faq = await screen.findByRole('link', { name: 'Frequently asked questions' })
+    expect(faq.getAttribute('href')).toBe('/conventions/convention-a/2027#questions')
+    expect(faq.getAttribute('target')).toBeNull()
     expect(screen.getByRole('link', { name: 'Provider terms' }).getAttribute('href')).toBe(
       'https://provider.test/terms',
     )
+  })
+
+  // docs/specs/0019-edition-faq.md, D4.
+  it('says nothing of questions while the edition shows none', async () => {
+    api.questions.mockResolvedValue([])
+    view()
+
+    await screen.findByRole('link', { name: 'Shop terms' })
+    expect(screen.queryByRole('link', { name: 'Frequently asked questions' })).toBeNull()
   })
 
   it('sets the payment, the documents and the seller apart, each under its heading', async () => {

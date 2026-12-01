@@ -240,9 +240,10 @@ export function toErrorResponse(exception: unknown): {
  * token; the path holds identifiers alone.
  */
 function routeOf(host: ArgumentsHost): string {
-  const request = host
-    .switchToHttp()
-    .getRequest<{ method?: string; originalUrl?: string; url?: string } | undefined>()
+  const http = host.switchToHttp() as Partial<ReturnType<ArgumentsHost['switchToHttp']>>
+  const request = http.getRequest?.<
+    { method?: string; originalUrl?: string; url?: string } | undefined
+  >()
   const path = (request?.originalUrl ?? request?.url ?? '').split('?')[0]
   return `${request?.method ?? '?'} ${path || '?'}`
 }

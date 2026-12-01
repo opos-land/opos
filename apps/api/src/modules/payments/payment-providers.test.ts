@@ -98,6 +98,8 @@ describe('PaymentProviders', () => {
     ['ECONNREFUSED', "the provider's module threw TypeError (ECONNREFUSED)"],
     ['UND_ERR_CONNECT_TIMEOUT', "the provider's module threw TypeError (UND_ERR_CONNECT_TIMEOUT)"],
     ['key=my-secret', "the provider's module threw TypeError"],
+    // Shaped as a code, but none Node or fetch gives: a value of the request may hide in it.
+    ['MY_SECRET_ABC123', "the provider's module threw TypeError"],
   ])('names the code %s of a call that could not be made when it is one', async (code, reason) => {
     const cause = Object.assign(new Error('connect to my-secret.example:443'), { code })
     const module = Object.assign(new FakeProvider(), {

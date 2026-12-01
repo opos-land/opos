@@ -49,17 +49,20 @@ export function providerModules(
   return new Map(modules.map((module) => [module.name, module]))
 }
 
-/** The payment providers of this environment, as the shop asks them. */
 /**
  * Why a call could not be made, as fetch says it in the code of its error's cause: a refused
- * connection, an address that does not resolve, a connection that timed out. A code alone, never
- * the cause's message, which names the address.
+ * connection, an address that does not resolve, a connection that timed out. One of the codes
+ * Node and fetch give alone (`ECONNREFUSED`, `ERR_…`, `UND_ERR_…`), never the cause's message,
+ * which names the address.
  */
 function causeCode(error: unknown): string | undefined {
   const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code
-  return typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,40}$/.test(code) ? code : undefined
+  return typeof code === 'string' && /^(E[A-Z0-9]+|ERR_[A-Z0-9_]+|UND_ERR_[A-Z0-9_]+)$/.test(code)
+    ? code
+    : undefined
 }
 
+/** The payment providers of this environment, as the shop asks them. */
 @Injectable()
 export class PaymentProviders {
   constructor(

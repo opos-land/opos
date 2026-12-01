@@ -348,6 +348,38 @@ describe('HttpExceptionFilter on a 4xx', () => {
     warn.mockRestore()
   })
 
+  // A host with no request, such as one a test builds from the response alone: the warning
+  // still goes out, with no route.
+  it('logs the reason of an ApiError where the host has no request', () => {
+    const response = {
+      headersSent: false,
+      writableEnded: false,
+      destroy: vi.fn(),
+      setHeader: vi.fn(),
+      status: vi.fn(() => ({ json: vi.fn() })),
+    }
+    const bare = {
+      switchToHttp: () => ({ getResponse: () => response }),
+    } as unknown as ArgumentsHost
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      new HttpExceptionFilter().catch(
+        new ApiError(422, 'provider.credentials-refused', 'Refused', undefined, undefined, {
+          reason: 'Przelewy24 answered 401 to payment/methods',
+        }),
+        bare,
+      )
+
+      expect(response.status).toHaveBeenCalledWith(422)
+      expect(warn.mock.calls).toEqual([
+        ['? ?: Refused: Przelewy24 answered 401 to payment/methods'],
+      ])
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('logs nothing of one that holds no reason', () => {
     const { host: missing } = host()
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})

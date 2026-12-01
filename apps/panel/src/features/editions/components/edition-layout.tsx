@@ -19,7 +19,8 @@ import { useEditionBySlug } from '../hooks/use-editions'
  *
  * Everything of the shop stands in one folder: what was sold, what is sold, and what the shop is
  * set up with, its own page last under the name of its settings. What an org writes for the
- * edition's page in the portal stands in a folder of its own, its partners first.
+ * edition's page in the portal stands in a folder of its own, its partners first and its FAQ
+ * after them.
  */
 export function EditionLayout() {
   const { editionSlug } = useParams()
@@ -50,7 +51,10 @@ export function EditionLayout() {
               <SidebarFolder
                 icon={<PanelsTopLeftIcon />}
                 title={<Trans>Edition page</Trans>}
-                links={[{ to: `${base}/partners`, label: <Trans>Partners</Trans> }]}
+                links={[
+                  { to: `${base}/partners`, label: <Trans>Partners</Trans> },
+                  { to: `${base}/faq`, label: <Trans>FAQ</Trans> },
+                ]}
               />
             )}
             {atLeast(level.tickets, 'read') && (

@@ -41,7 +41,6 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   merchPreorderDeadline: null,
   merchOnly: true,
   discountCodesUsable: true,
-  faqUrl: null,
   seller: null,
   provider: null,
   documents: [],
@@ -148,6 +147,8 @@ const cart = (changes: Partial<Cart> = {}): Cart => ({
 describe('the offer of a shop', () => {
   it('is what the fixture of these tests holds', () => {
     expect(offerSchema.safeParse(offer()).success).toBe(true)
+    // docs/specs/0019-edition-faq.md, F1: the footer links the edition's questions instead.
+    expect(Object.keys(offerSchema.shape)).not.toContain('faqUrl')
   })
 
   // The shop never shows how much stock or capacity is left: what it says of a variant is the

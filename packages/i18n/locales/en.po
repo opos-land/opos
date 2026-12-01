@@ -802,6 +802,12 @@ msgctxt "export column"
 msgid "Quantity"
 msgstr "Quantity"
 
+#. Glossary term: question (a question visitors ask an edition's organizers, with their answer, on the edition's page)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "question"
+msgstr "question"
+
 #: src/exports.ts
 msgctxt "export value: a payment attempt"
 msgid "Refused"
@@ -1185,6 +1191,10 @@ msgstr "This edition has reached its limit of partner sections: {limit}."
 #: src/errors.ts
 msgid "This edition has reached its limit of partners: {limit}."
 msgstr "This edition has reached its limit of partners: {limit}."
+
+#: src/errors.ts
+msgid "This edition has reached its limit of questions: {limit}."
+msgstr "This edition has reached its limit of questions: {limit}."
 
 #: src/errors.ts
 msgid "This edition has reached the limit of consents: {limit}."

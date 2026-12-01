@@ -39,6 +39,7 @@ import {
   ProductionNumbersPage,
 } from '../features/orders'
 import { DiscountCodePage, DiscountCodesPage, NewDiscountCodePage } from '../features/discounts'
+import { FaqPage, NewQuestionPage, QuestionPage } from '../features/faq'
 import { SalesPage } from '../features/sales'
 import { EditionScannerPage, NewScannerPage, ScannerPage, ScannersPage } from '../features/scanner'
 import {
@@ -172,6 +173,9 @@ export const router = createBrowserRouter([
                   { path: 'partners/sections/new', element: <NewSectionPage /> },
                   { path: 'partners/sections/:sectionId', element: <SectionPage /> },
                   { path: 'partners/:partnerId', element: <PartnerPage /> },
+                  { path: 'faq', element: <FaqPage /> },
+                  { path: 'faq/new', element: <NewQuestionPage /> },
+                  { path: 'faq/:questionId', element: <QuestionPage /> },
                   { path: 'shop', element: <EditionShopPage /> },
                   { path: 'documents', element: <EditionDocumentsPage /> },
                   { path: 'documents/new', element: <NewDocumentPage /> },

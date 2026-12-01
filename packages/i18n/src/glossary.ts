@@ -191,6 +191,12 @@ export const glossary = {
     context: 'glossary',
     comment: "Glossary term: partner section (a named group of an edition's partners)",
   }),
+  question: msg({
+    message: 'question',
+    context: 'glossary',
+    comment:
+      "Glossary term: question (a question visitors ask an edition's organizers, with their answer, on the edition's page)",
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

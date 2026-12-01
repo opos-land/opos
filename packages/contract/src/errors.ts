@@ -76,6 +76,7 @@ export const errorCodes = [
   'catalog.limit-reached',
   'partner-section.limit-reached',
   'partner.limit-reached',
+  'question.limit-reached',
   'ticket-type.tiers-overlap',
   'catalog.in-use',
   'catalog.below-held',

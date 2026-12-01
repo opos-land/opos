@@ -1,6 +1,6 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type EditionShop, SHOP_CONDITIONS, updateEditionShopSchema } from '@opos/contract'
+import { type EditionShop, SHOP_CONDITIONS } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -36,9 +36,8 @@ import { CONDITION_LABELS, missingConditions } from '../model/documents'
 /**
  * The shop of an edition (`/editions/:editionSlug/shop`): whether it is open, what opening asks
  * for, each condition as met or missing, the message of a shop with nothing on sale, the
- * address of its FAQ, the reminder before the edition and, last, where its payment provider is
- * set. Reading needs tickets>=read
- * in the edition, changing tickets=write. Of the convention's provider account and seller's
+ * reminder before the edition and, last, where its payment provider is set. Reading needs
+ * tickets>=read in the edition, changing tickets=write. Of the convention's provider account and seller's
  * details it shows a yes or a no, and leads to them only who holds the shop permission.
  */
 export function EditionShopPage() {
@@ -76,12 +75,6 @@ export function EditionShopPage() {
           {/* What the edition holds by now fills each form anew. */}
           <ClosedMessage
             key={`message ${shop.data.salesClosedMessage ?? ''}`}
-            shop={shop.data}
-            editionId={edition.id}
-            canWrite={canWrite}
-          />
-          <Faq
-            key={`faq ${shop.data.faqUrl ?? ''}`}
             shop={shop.data}
             editionId={edition.id}
             canWrite={canWrite}
@@ -306,72 +299,6 @@ function ClosedMessage({
           <div>
             <Button type="submit" disabled={update.isPending}>
               <Trans>Save the message</Trans>
-            </Button>
-          </div>
-        )}
-      </form>
-    </Section>
-  )
-}
-
-/** The address of the edition's FAQ, which the shop's footer links. */
-function Faq({
-  shop,
-  editionId,
-  canWrite,
-}: {
-  shop: EditionShop
-  editionId: string
-  canWrite: boolean
-}) {
-  const { t } = useLingui()
-  const { api } = useCurrentTenant()
-  const queryClient = useQueryClient()
-  const [value, setValue] = useState(shop.faqUrl ?? '')
-  const [invalid, setInvalid] = useState(false)
-  const update = useMutation({
-    ...updateEditionShopOptions(api),
-    meta: { success: msg`The address of the FAQ is saved.` },
-    onSuccess: (saved) =>
-      queryClient.setQueryData(editionShopOptions(api, editionId).queryKey, saved),
-  })
-
-  const save = () => {
-    const parsed = updateEditionShopSchema.safeParse({ faqUrl: value.trim() || null })
-    setInvalid(!parsed.success)
-    if (parsed.success) update.mutate({ params: { editionId }, body: parsed.data })
-  }
-
-  return (
-    <Section title={<Trans>FAQ</Trans>}>
-      <form
-        noValidate
-        className="flex max-w-lg flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save()
-        }}
-      >
-        <FieldSet disabled={!canWrite}>
-          <FormField
-            label={t`Address of the FAQ`}
-            hint={t`A page with answers for buyers, linked from the shop’s footer. Leave it empty for none.`}
-            error={invalid && t`Enter an address that starts with https:// or http://.`}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                type="url"
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-              />
-            )}
-          </FormField>
-        </FieldSet>
-        {canWrite && (
-          <div>
-            <Button type="submit" disabled={update.isPending}>
-              <Trans>Save the address</Trans>
             </Button>
           </div>
         )}

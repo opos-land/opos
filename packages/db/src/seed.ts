@@ -22,6 +22,7 @@ import {
   editionDocumentVersions,
   editionMemberships,
   editions,
+  editionQuestions,
   editionShops,
   merchandiseItemPictures,
   merchandiseItems,
@@ -291,7 +292,6 @@ interface SeedDiscountCode {
 /** The shop of a demo edition: what opening asks of the edition, and whether it is open. */
 interface SeedEditionShop {
   open: boolean
-  faqUrl?: string
   documents: SeedDocument[]
   consents: SeedConsent[]
   /** Left out, the edition sells nothing. */
@@ -319,6 +319,13 @@ interface SeedPartnerSection {
   partners: SeedPartner[]
 }
 
+/** A question of a demo edition's FAQ, by its wording; shown unless hidden. */
+interface SeedQuestion {
+  question: string
+  answer: string
+  hidden?: boolean
+}
+
 interface SeedEdition {
   slug: string
   name: string
@@ -338,6 +345,8 @@ interface SeedEdition {
   shop?: SeedEditionShop
   /** Its partners' sections in their order (docs/specs/0018-edition-partners.md). */
   partners?: SeedPartnerSection[]
+  /** Its questions in their order (docs/specs/0019-edition-faq.md). */
+  questions?: SeedQuestion[]
 }
 
 /** What a demo convention has set of its shop: its seller's details and its provider account. */
@@ -864,7 +873,6 @@ const TENANTS: SeedTenant[] = [
         // Open: every condition of opening holds.
         shop: {
           open: true,
-          faqUrl: 'https://convention-a.test/faq',
           documents: [
             demoDocument('shop-terms', 'Regulamin sklepu'),
             demoDocument('privacy-policy', 'Polityka prywatności'),
@@ -918,6 +926,37 @@ const TENANTS: SeedTenant[] = [
               { name: 'Podcast Rzut na Inicjatywę', size: 'small' },
               { name: 'Radio Akademickie Fala', size: 'small' },
             ],
+          },
+        ],
+        questions: [
+          {
+            question: 'Jak wejść na konwent?',
+            answer:
+              'Pokaż przy wejściu kod QR z zamówienia, w telefonie albo wydrukowany. Dostaniesz opaskę, którą nosisz do końca konwentu.\n\nJeśli kupujesz bilet na miejscu, kasa przy głównym wejściu jest otwarta przez cały czas trwania konwentu.',
+          },
+          {
+            question: 'Czy mogę przyjść w przebraniu?',
+            answer:
+              'Tak, cosplay jest mile widziany. Repliki broni muszą być wykonane z lekkich materiałów i nie mogą przypominać prawdziwej broni.',
+          },
+          {
+            question: 'Czy nastolatek może przyjść bez rodzica?',
+            answer:
+              'Tak, jeśli przyniesie pisemną zgodę opiekuna. Wzór zgody znajdziesz na https://convention-a.test/zgoda.',
+          },
+          {
+            question: 'Gdzie zostawię bagaż?',
+            answer: 'Przy szatni na parterze działa przechowalnia bagażu, czynna do 22:00.',
+          },
+          {
+            question: 'Czy można nocować na miejscu?',
+            answer:
+              'Tak, w sleeproomie, z dodatkiem do biletu. Zabierz karimatę i śpiwór; sleeproom jest otwarty od 20:00 do 9:00.',
+          },
+          {
+            question: 'Czy będzie strefa gier planszowych?',
+            answer: 'Tak, przez cały konwent, z wypożyczalnią gier.',
+            hidden: true,
           },
         ],
       },
@@ -1386,6 +1425,9 @@ async function seedTenant(spec: SeedTenant) {
       if (edition.partners) {
         await seedPartners(tx, tenantId, editionIds.get(edition.slug)!, edition.partners)
       }
+      if (edition.questions) {
+        await seedQuestions(tx, tenantId, editionIds.get(edition.slug)!, edition.questions)
+      }
     }
 
     // A head holds no permission of its own and never expires.
@@ -1791,14 +1833,12 @@ async function seedEditionShop(
   }
 
   // An open shop keeps the moment it was opened at.
-  const faqUrl = shop.faqUrl ?? null
   await tx
     .insert(editionShops)
-    .values({ tenantId, editionId, faqUrl, openedAt: shop.open ? new Date() : null })
+    .values({ tenantId, editionId, openedAt: shop.open ? new Date() : null })
     .onConflictDoUpdate({
       target: editionShops.editionId,
       set: {
-        faqUrl,
         openedAt: shop.open ? sql`coalesce(${editionShops.openedAt}, now())` : null,
       },
     })
@@ -1870,6 +1910,55 @@ async function seedPartners(
     }
   }
   await closeGaps(tx, editionId)
+}
+
+/**
+ * The questions of a demo edition, set again as the list says: a question has no natural key, so
+ * its wording identifies it within the edition. One an org added stays, after the demo ones.
+ */
+async function seedQuestions(
+  tx: Tx,
+  tenantId: string,
+  editionId: string,
+  questions: SeedQuestion[],
+) {
+  // The demo questions take the first places; what an org added moves after them, so no two rows
+  // share a place on the way.
+  await tx
+    .update(editionQuestions)
+    .set({ position: sql`${editionQuestions.position} + 1000` })
+    .where(eq(editionQuestions.editionId, editionId))
+  for (const [place, question] of questions.entries()) {
+    const [held] = await tx
+      .select({ id: editionQuestions.id, hiddenAt: editionQuestions.hiddenAt })
+      .from(editionQuestions)
+      .where(
+        and(
+          eq(editionQuestions.editionId, editionId),
+          eq(editionQuestions.question, question.question),
+        ),
+      )
+    const values = {
+      answer: question.answer,
+      position: place + 1,
+      hiddenAt: question.hidden ? (held?.hiddenAt ?? new Date()) : null,
+    }
+    if (held) {
+      await tx.update(editionQuestions).set(values).where(eq(editionQuestions.id, held.id))
+    } else {
+      await tx
+        .insert(editionQuestions)
+        .values({ tenantId, editionId, question: question.question, ...values })
+    }
+  }
+  await tx.execute(sql`
+    update edition_questions q set position = o.place
+    from (
+      select id, row_number() over (order by position) as place
+      from edition_questions where edition_id = ${editionId}
+    ) o
+    where q.id = o.id and q.position <> o.place
+  `)
 }
 
 /** Numbers the sections of an edition and the partners of each section from one, in order. */

@@ -53,7 +53,6 @@ vi.mock('../api/catalog', () => ({
 const shop = (fields: object = {}) => ({
   open: false,
   openedAt: null,
-  faqUrl: null,
   ageBands: null,
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,

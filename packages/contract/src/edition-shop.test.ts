@@ -37,7 +37,6 @@ describe('the shop of an edition', () => {
     expect(Object.keys(editionShopSchema.shape).sort()).toEqual([
       'ageBands',
       'conditions',
-      'faqUrl',
       'guardianConsentFormUrl',
       'merchOnlyEnabled',
       'merchPreorderDeadline',
@@ -54,7 +53,6 @@ describe('the shop of an edition', () => {
       editionShopSchema.safeParse({
         open: false,
         openedAt: null,
-        faqUrl: null,
         ageBands: null,
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
@@ -75,11 +73,10 @@ describe('the shop of an edition', () => {
     )
   })
 
-  it('takes the address of the FAQ as a page on the web, or none', () => {
-    expect(updateEditionShopSchema.parse({ faqUrl: 'https://convention.test/faq' })).toEqual({
-      faqUrl: 'https://convention.test/faq',
-    })
-    expect(updateEditionShopSchema.parse({ faqUrl: null })).toEqual({ faqUrl: null })
+  // docs/specs/0019-edition-faq.md, F1: the questions on the edition's page take its place.
+  it('takes no address of an FAQ', () => {
+    refused(updateEditionShopSchema.safeParse({ faqUrl: 'https://convention.test/faq' }))
+    refused(updateEditionShopSchema.safeParse({ faqUrl: null }))
     expect(updateEditionShopSchema.parse({})).toEqual({})
   })
 
@@ -147,10 +144,13 @@ describe('the shop of an edition', () => {
   })
 
   it.each([
-    ['an address that is no link', { faqUrl: 'faq' }],
-    ['a link a browser would run', { faqUrl: 'javascript:alert(1)' }],
-    ['a link to a file of the device', { faqUrl: 'file:///etc/passwd' }],
-    ['a link over 2000 characters', { faqUrl: `https://convention.test/${'a'.repeat(2000)}` }],
+    ['an address that is no link', { guardianConsentFormUrl: 'consent' }],
+    ['a link a browser would run', { guardianConsentFormUrl: 'javascript:alert(1)' }],
+    ['a link to a file of the device', { guardianConsentFormUrl: 'file:///etc/passwd' }],
+    [
+      'a link over 2000 characters',
+      { guardianConsentFormUrl: `https://convention.test/${'a'.repeat(2000)}` },
+    ],
     ['the moment it was opened', { openedAt: '2027-06-01T08:00:00.000Z' }],
   ])('refuses %s', (_, body) => {
     refused(updateEditionShopSchema.safeParse(body))

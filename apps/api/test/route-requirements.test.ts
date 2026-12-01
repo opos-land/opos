@@ -47,6 +47,7 @@ const publicRoutes = [
   'public.addOnFile',
   'public.partners',
   'public.partnerFile',
+  'public.questions',
   'public.shop',
   'public.shopQuote',
   'public.placeOrder',

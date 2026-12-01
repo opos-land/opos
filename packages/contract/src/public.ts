@@ -14,6 +14,7 @@ import {
 import { publicRoute, timestamp } from './common'
 import { partnerLogoSchema, PARTNER_SIZES } from './partners'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
+import { questionSchema } from './questions'
 
 // What a convention's page shows to anyone. A field added here is public at once.
 
@@ -61,6 +62,14 @@ export const publicPartnerSectionSchema = z.object({
 })
 
 export type PublicPartnerSection = z.infer<typeof publicPartnerSectionSchema>
+
+/**
+ * A question a published edition shows, by its wording and its answer
+ * (docs/specs/0019-edition-faq.md, D1).
+ */
+export const publicQuestionSchema = questionSchema.pick({ id: true, question: true, answer: true })
+
+export type PublicQuestion = z.infer<typeof publicQuestionSchema>
 
 /**
  * A row of the list of editions on the portal's home page: a published edition and its convention,
@@ -280,6 +289,14 @@ export const publicContract = {
     })
     .input(merchandiseFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
+  questions: publicRoute
+    .route({
+      method: 'GET',
+      path: '/public/tenants/{slug}/editions/{editionSlug}/questions',
+      summary: 'The questions a published edition shows, in their order; no sign-in',
+    })
+    .input(edition)
+    .output(z.array(publicQuestionSchema)),
   shop: publicRoute
     .route({
       method: 'GET',

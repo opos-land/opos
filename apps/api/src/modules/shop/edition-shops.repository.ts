@@ -5,7 +5,6 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 
 export interface StoredEditionShop {
   openedAt: Date | null
-  faqUrl: string | null
   teenFromAge: number | null
   adultFromAge: number | null
   guardianConsentFormUrl: string | null
@@ -23,7 +22,6 @@ export type EditionShopSettings = Partial<Omit<StoredEditionShop, 'openedAt' | '
 
 const columns = {
   openedAt: editionShops.openedAt,
-  faqUrl: editionShops.faqUrl,
   teenFromAge: editionShops.teenFromAge,
   adultFromAge: editionShops.adultFromAge,
   guardianConsentFormUrl: editionShops.guardianConsentFormUrl,
@@ -39,7 +37,6 @@ const columns = {
 /** A shop nothing was set for: closed, with no setting of its own. */
 const UNSET: StoredEditionShop = {
   openedAt: null,
-  faqUrl: null,
   teenFromAge: null,
   adultFromAge: null,
   guardianConsentFormUrl: null,

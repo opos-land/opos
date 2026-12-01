@@ -65,7 +65,6 @@ export class OfferService {
     const footer = {
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      faqUrl: shop?.faqUrl ?? null,
       seller: open ? await this.offers.seller(tenantId) : null,
       provider:
         provider && pages

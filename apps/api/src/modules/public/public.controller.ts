@@ -11,6 +11,7 @@ import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { FilesService } from '../files/files.service'
 import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND, PARTNER_LOGO_KIND } from '../files/kinds'
 import { PartnersRepository } from '../partners/partners.repository'
+import { QuestionsRepository } from '../questions/questions.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
@@ -31,6 +32,7 @@ export class PublicController {
     private readonly merchandise: MerchandiseRepository,
     private readonly addOns: AddOnsRepository,
     private readonly partners: PartnersRepository,
+    private readonly questions: QuestionsRepository,
   ) {}
 
   private tenant(slug: string) {
@@ -214,6 +216,17 @@ export class PublicController {
       this.inConvention(input.params.slug, async () => {
         const edition = await this.repository.edition(input.params.editionSlug)
         return this.partners.shown(edition.id)
+      }),
+    )
+  }
+
+  /** The questions a published edition's page shows (docs/specs/0019-edition-faq.md, D1-D2). */
+  @Implement(contract.public.questions)
+  shownQuestions() {
+    return implement(contract.public.questions).handler(({ input }) =>
+      this.inConvention(input.params.slug, async () => {
+        const edition = await this.repository.edition(input.params.editionSlug)
+        return this.questions.shown(edition.id)
       }),
     )
   }

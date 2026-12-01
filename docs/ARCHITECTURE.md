@@ -552,6 +552,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   database, runs the database steps and rolls the release out. A migration keeps the release still
   running working, and a rollback writes an earlier released commit
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  Once production runs a commit, CI names it a GitHub release, the latest, tagged with its day in
+  UTC (`2026.12.05`, then `2026.12.05.2`); a commit released before is its earlier release again
+  ([0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)).
 - Secrets belong to one environment each and are never committed. A deployed environment keeps each
   in the Secret Manager of its own Scaleway project. An operator signs in with a key of their own
   that expires the same day. OpenTofu copies what CI uses into GitHub, a value only some branches
@@ -667,8 +670,9 @@ secret is stopped before it enters a commit
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. Two kinds of job do more: the jobs that
   check a release read the repository's Actions runs, and production's release job writes to
-  `release/production` alone, which a ruleset lets only GitHub Actions update
-  ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs)). The secrets a workflow reads are those
+  `release/production` and makes the release's tag alone, which rulesets let only GitHub Actions
+  write ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs),
+  [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)). The secrets a workflow reads are those
   OpenTofu writes into GitHub, and the only cloud it reaches is production's registry, from that
   release job
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),

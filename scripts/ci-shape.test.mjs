@@ -846,6 +846,46 @@ test('the production release writes release/production alone, with the applicati
   assert.match(release, /git switch --quiet --orphan release/)
 })
 
+// docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md
+test('the production release names a release on GitHub once production runs it', () => {
+  const release = job('release', productionRelease)
+  const steps = release.split(/^ {6}- /m)
+  const waits = steps.findIndex((step) =>
+    step.startsWith('name: wait for production to run the commit'),
+  )
+  const names = steps.findIndex((step) => step.startsWith('name: name the release on GitHub'))
+  assert.ok(waits > 0 && names > waits, 'the release is named after production runs it')
+  const step = steps[names]
+  assert.match(step, /^ {8}if: env\.SKIP != 'true'$/m)
+  assert.match(step, /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+  assert.match(step, /^ {10}GH_REPO: \$\{\{ github\.repository \}\}$/m)
+  // The write of release/production leaves the checkout on that branch, which holds no script
+  assert.match(step, /^ {10}git switch --quiet --detach "\$COMMIT"$/m)
+  // A commit released before is that release again; a new one takes the next tag of its day
+  assert.match(
+    step,
+    /git tag --list --points-at "\$COMMIT" \| node scripts\/release-tag\.mjs earlier/,
+  )
+  assert.match(step, /gh release edit "\$earlier" --latest/)
+  assert.match(step, /git tag --list \| node scripts\/release-tag\.mjs next/)
+  assert.match(
+    step,
+    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --generate-notes --latest/,
+  )
+})
+
+test('a ruleset lets GitHub Actions alone make, move or delete a tag', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-release-tags.json'))
+  assert.equal(rules.target, 'tag')
+  assert.equal(rules.enforcement, 'active')
+  assert.deepEqual(rules.conditions.ref_name.include, ['~ALL'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['creation', 'deletion', 'update'])
+  assert.deepEqual(rules.bypass_actors, [
+    { actor_id: 15368, actor_type: 'Integration', bypass_mode: 'always' },
+  ])
+})
+
 test('ci releases a push to main once its checks passed, through the production release', () => {
   const release = job('release-production')
   assert.match(

@@ -4,14 +4,16 @@ name: _production-release
 # production's registry tagged with it, and writes the application of the release into the branch
 # release/production, which Argo CD follows; Argo CD then dumps the database, runs the database
 # steps and rolls the release out. The job waits for production's API to name the commit in its
-# X-Opos-Commit header. It runs in the environment production, which admits main alone and waits
-# for one of the repository's administrators; OpenTofu writes its secret and variables
+# X-Opos-Commit header, then names the release on GitHub with a tag of its day
+# (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md). It runs in the
+# environment production, which admits main alone and waits for one of the repository's
+# administrators; OpenTofu writes its secret and variables
 # (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). A
 # push releases only while its commit is still the head of main. ci.yml calls it once the checks of
 # a push passed, release-production.yml when started by hand, each with secrets: inherit and the
-# right to write the repository's contents, which the job alone uses, for release/production alone,
-# which a ruleset lets GitHub Actions alone update. The underscore keeps it apart in the list of
-# workflows: it runs only when called.
+# right to write the repository's contents, which the job alone uses, for release/production and
+# the release's tag alone, which rulesets let GitHub Actions alone write. The underscore keeps it
+# apart in the list of workflows: it runs only when called.
 on:
   workflow_call:
     inputs:
@@ -167,3 +169,27 @@ jobs:
             fi
             sleep 20
           done
+
+      - name: name the release on GitHub
+        # Once production runs it, a release is GitHub's latest: a commit released before, as a
+        # rollback, is its earlier release again; a new one takes the tag of its day, with GitHub's
+        # notes of the pull requests since the previous release
+        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)
+        if: env.SKIP != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The write of release/production left the checkout on that branch, which holds no script
+          git switch --quiet --detach "$COMMIT"
+          git fetch --quiet --tags origin
+          earlier=$(git tag --list --points-at "$COMMIT" | node scripts/release-tag.mjs earlier)
+          if [ -n "$earlier" ]; then
+            gh release edit "$earlier" --latest
+            echo "$COMMIT is the release $earlier again"
+            exit 0
+          fi
+          tag=$(git tag --list | node scripts/release-tag.mjs next)
+          gh release create "$tag" --target "$COMMIT" --title "$tag" --generate-notes --latest
+          echo "$COMMIT is the release $tag"

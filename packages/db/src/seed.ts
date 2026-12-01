@@ -928,7 +928,7 @@ const TENANTS: SeedTenant[] = [
           { kind: 'building', name: 'Hala 5: strefa gier', point: [52.4058, 16.9241] },
           {
             kind: 'sleeping-room',
-            name: 'Sala sypialna w szkole',
+            name: 'Sala noclegowa w szkole',
             description: 'Szkoła przy ul. Przykładowej 18. Zabierz karimatę i śpiwór.',
             openingHours: 'pt 22:00 – nd 12:00',
             point: [52.408, 16.9225],

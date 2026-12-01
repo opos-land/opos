@@ -40,7 +40,7 @@ provider "registry.opentofu.org/hashicorp/random" {
 
 provider "registry.opentofu.org/scaleway/scaleway" {
   version     = "2.93.0"
-  constraints = "2.92.1"
+  constraints = "2.93.0"
   hashes = [
     "h1:++RusqBd7MFDoa1x+Pu5G6FSREgqIv6D1eP1h6n3AEo=",
     "h1:1gm+KIUc06gm18QwW0q/PGIjBidCyeQYCK4+qqYqDdk=",

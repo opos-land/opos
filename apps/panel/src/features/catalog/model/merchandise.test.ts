@@ -394,6 +394,12 @@ describe('an image chosen for an item', () => {
     expect(imageProblem(file('application/pdf'))).toBe('type')
     expect(imageProblem(file('image/png', MAX_MERCHANDISE_IMAGE_SIZE + 1))).toBe('size')
   })
+  // A partner's logo is chosen the same way, under the 2 MB of a logo.
+  it('is held to a smaller limit where the image is a logo', () => {
+    const logoLimit = 2 * 1024 * 1024
+    expect(imageProblem(file('image/png', logoLimit), logoLimit)).toBeNull()
+    expect(imageProblem(file('image/png', logoLimit + 1), logoLimit)).toBe('size')
+  })
 })
 
 describe('the form of a merchandise item', () => {

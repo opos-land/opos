@@ -1,6 +1,6 @@
 import { pgTable, uuid } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { defineKinds, type FileKind, MAX_VARIANTS } from './kinds'
+import { defineKinds, FILE_KINDS, type FileKind, MAX_VARIANTS, PARTNER_LOGO_KIND } from './kinds'
 
 const holders = pgTable('holders', { fileId: uuid() })
 
@@ -69,5 +69,19 @@ describe('defineKinds', () => {
     ],
   ])('refuses %s', (_, kinds) => {
     expect(() => defineKinds(kinds)).toThrow()
+  })
+})
+
+// docs/specs/0018-edition-partners.md, Files: each size of a partner shows its own variant, drawn
+// at twice the place the edition's page gives its logo.
+describe("the variants of a partner's logo", () => {
+  it('hold twice the place of each size of a partner', () => {
+    const kind = FILE_KINDS.find((entry) => entry.name === PARTNER_LOGO_KIND)
+
+    expect(kind?.variants).toEqual({
+      small: { width: 280, height: 210, fit: 'inside', withUpload: true },
+      medium: { width: 400, height: 300, fit: 'inside' },
+      large: { width: 640, height: 480, fit: 'inside' },
+    })
   })
 })

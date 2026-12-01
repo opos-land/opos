@@ -706,6 +706,18 @@ msgctxt "export column"
 msgid "Paid amount"
 msgstr "Zapłacona kwota"
 
+#. Glossary term: partner (an organization an edition thanks on its page)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "partner"
+msgstr "partner"
+
+#. Glossary term: partner section (a named group of an edition's partners)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "partner section"
+msgstr "sekcja partnerów"
+
 #. Glossary term: payment (money a payment provider reports for an order)
 #: src/glossary.ts
 msgctxt "glossary"
@@ -1165,6 +1177,14 @@ msgstr "Ta edycja ma zamówienia, więc nie można jej usunąć."
 #: src/errors.ts
 msgid "This edition has reached its limit of enabled scanners: {limit}."
 msgstr "Ta edycja osiągnęła limit włączonych skanerów: {limit}."
+
+#: src/errors.ts
+msgid "This edition has reached its limit of partner sections: {limit}."
+msgstr "Ta edycja osiągnęła limit sekcji partnerów: {limit}."
+
+#: src/errors.ts
+msgid "This edition has reached its limit of partners: {limit}."
+msgstr "Ta edycja osiągnęła limit partnerów: {limit}."
 
 #: src/errors.ts
 msgid "This edition has reached the limit of consents: {limit}."

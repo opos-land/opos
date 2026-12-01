@@ -23,6 +23,7 @@ import {
   conventionOptions,
   editionOptions,
   editionsOptions,
+  partnersOptions,
   programItemsOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
@@ -31,9 +32,9 @@ import { EditionKeyDates } from '../components/edition-key-dates'
 import {
   CallsPlaceholder,
   GuestsPlaceholder,
-  PartnersPlaceholder,
   Placeholder,
 } from '../components/edition-placeholders'
+import { EditionPartners } from '../components/edition-partners'
 import { EditionProgram } from '../components/edition-program'
 import { VenueMap } from '../components/venue-map'
 import { useConventionTime } from '../hooks/use-convention-time'
@@ -66,6 +67,7 @@ export function EditionPage() {
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
   const editions = useQuery(editionsOptions(tenantSlug))
   const items = useQuery(programItemsOptions(tenantSlug, editionSlug))
+  const partners = useQuery(partnersOptions(tenantSlug, editionSlug))
   usePageTitle(edition.data?.name ?? convention.data?.name)
   const timeZone = convention.data?.timezone ?? 'UTC'
   const time = useConventionTime(timeZone)
@@ -309,7 +311,7 @@ export function EditionPage() {
           timeZone={timeZone}
         />
 
-        <PartnersPlaceholder />
+        {partners.data && <EditionPartners tenantSlug={tenantSlug} sections={partners.data} />}
       </div>
     </Page>
   )

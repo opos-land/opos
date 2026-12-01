@@ -37,6 +37,9 @@ describe('glossary', () => {
     ['avatar', 'avatar', 'awatar'],
     ['profileReport', 'profile report', 'zgłoszenie profilu'],
     ['platformTerms', 'terms', 'regulamin'],
+    // The terms an edition's partners bring.
+    ['partner', 'partner', 'partner'],
+    ['partnerSection', 'partner section', 'sekcja partnerów'],
   ] as const)('renders %s as its one word in each language', async (term, en, pl) => {
     const i18n = setupI18n()
 

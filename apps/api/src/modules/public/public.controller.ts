@@ -9,7 +9,8 @@ import { LogoRepository } from '../branding/logo.repository'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { FilesService } from '../files/files.service'
-import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND } from '../files/kinds'
+import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND, PARTNER_LOGO_KIND } from '../files/kinds'
+import { PartnersRepository } from '../partners/partners.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
@@ -29,6 +30,7 @@ export class PublicController {
     private readonly documents: DocumentsRepository,
     private readonly merchandise: MerchandiseRepository,
     private readonly addOns: AddOnsRepository,
+    private readonly partners: PartnersRepository,
   ) {}
 
   private tenant(slug: string) {
@@ -193,6 +195,46 @@ export class PublicController {
       if (!shown) throw notFound('file')
       const file = await this.files
         .open(ADD_ON_PICTURE_KIND, shown.fileId, {
+          variant,
+          editionId: shown.editionId,
+          tenantId: tenant.id,
+        })
+        .catch(suspendedAsNotFound('convention'))
+      return this.files.answer(file, { forEveryone: true })
+    })
+  }
+
+  /**
+   * The partners a published edition's page shows (docs/specs/0018-edition-partners.md, D1-D4):
+   * the sections that show one, each with the partners it shows.
+   */
+  @Implement(contract.public.partners)
+  partnerSections() {
+    return implement(contract.public.partners).handler(({ input }) =>
+      this.inConvention(input.params.slug, async () => {
+        const edition = await this.repository.edition(input.params.editionSlug)
+        return this.partners.shown(edition.id)
+      }),
+    )
+  }
+
+  /**
+   * The logo of a partner, for anyone, once the partner is shown on a published edition's page
+   * (docs/specs/0018-edition-partners.md, L4): a hidden partner's, an unpublished edition's and
+   * another convention's file are unknown addresses. Checked and read as an add-on's picture is.
+   */
+  @Implement(contract.public.partnerFile)
+  partnerFile() {
+    return implement(contract.public.partnerFile).handler(async ({ input }) => {
+      const { slug, fileId, variant } = input.params
+      const tenant = await this.tenant(slug)
+      if (!isUuid(fileId)) throw notFound('file')
+      const shown = await this.context
+        .withTenant(tenant.id, () => this.partners.shownLogoFile(tenant.id, fileId))
+        .catch(suspendedAsNotFound('convention'))
+      if (!shown) throw notFound('file')
+      const file = await this.files
+        .open(PARTNER_LOGO_KIND, shown.fileId, {
           variant,
           editionId: shown.editionId,
           tenantId: tenant.id,

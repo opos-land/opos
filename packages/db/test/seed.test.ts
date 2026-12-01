@@ -1546,6 +1546,66 @@ describe('db:seed venue points', () => {
   })
 })
 
+// The partners of the coming demo edition (docs/specs/0018-edition-partners.md): two sections,
+// partners of every size and one hidden, with no logo, as the seed puts none in the bucket. A run
+// sets them again as the list says, whatever an org changed since.
+describe('db:seed partners', () => {
+  const partnersOf = () =>
+    migrator<
+      {
+        section: string
+        sectionAt: number
+        name: string
+        size: string
+        at: number
+        hidden: boolean
+        url: string | null
+        logo: boolean
+      }[]
+    >`
+      select s.name as section, s.position as "sectionAt", p.name, p.size, p.position as at,
+        p.hidden_at is not null as hidden, p.url,
+        exists (select 1 from partner_logos l where l.partner_id = p.id) as logo
+      from partners p
+      join partner_sections s on s.id = p.section_id
+      join editions e on e.id = p.edition_id
+      join tenants t on t.id = e.tenant_id
+      where t.slug = 'convention-a' and e.slug = '2026'
+      order by s.position, p.position
+    `
+
+  it(
+    'gives the coming edition sections of partners of every size, one hidden',
+    { timeout: 120_000 },
+    async () => {
+      const first = runSeed('local')
+      expect(first.status, first.stderr).toBe(0)
+      const seeded = await partnersOf()
+
+      expect([...new Set(seeded.map((partner) => partner.section))]).toEqual([
+        'Sponsorzy',
+        'Partnerzy medialni',
+      ])
+      expect(new Set(seeded.map((partner) => partner.size))).toEqual(
+        new Set(['large', 'medium', 'small']),
+      )
+      expect(seeded.filter((partner) => partner.hidden)).toHaveLength(1)
+      expect(seeded.some((partner) => partner.url !== null)).toBe(true)
+      expect(seeded.some((partner) => partner.logo)).toBe(false)
+
+      await migrator`
+        update partners p set position = position + 10, hidden_at = null, size = 'small'
+        from editions e join tenants t on t.id = e.tenant_id
+        where e.id = p.edition_id and t.slug = 'convention-a' and e.slug = '2026'
+      `
+      const again = runSeed('local')
+      expect(again.status, again.stderr).toBe(0)
+
+      expect(await partnersOf()).toEqual(seeded)
+    },
+  )
+})
+
 // A suspended convention with a head of its own, for the admin application, the panel and the
 // portal to show; the other two are not suspended, whatever was done to them since the last run.
 describe('db:seed suspended tenant', () => {

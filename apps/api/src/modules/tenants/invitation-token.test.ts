@@ -22,6 +22,7 @@ const claims: InvitationClaims = {
       editionId: randomUUID(),
       programAccess: 'write',
       websiteContentAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     },
   ],
@@ -115,6 +116,27 @@ describe('invitation tokens', () => {
     expect(await code(verifyInvitation(hs512, key))).toBe('invitation.invalid')
   })
 
+  // An invitation sent before the partners were a permission still opens, granting none of them.
+  it("read a grant sent before the permission of the edition's page as granting none of it", async () => {
+    const before = {
+      ...claims,
+      editionPermissions: claims.editionPermissions.map(
+        ({ editionPageAccess: _, ...grant }) => grant,
+      ),
+    }
+    const token = await new SignJWT(before)
+      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+      .setJti(randomUUID())
+      .setAudience('opos:invitation')
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(key)
+
+    const { claims: read } = await verifyInvitation(token, key)
+
+    expect(read.editionPermissions).toEqual(claims.editionPermissions)
+  })
+
   it('fit the largest invitation the request schema accepts within the token limit', async () => {
     const body = inviteMemberSchema.parse({
       email: `${'a'.repeat(241)}@example.test`,
@@ -127,6 +149,7 @@ describe('invitation tokens', () => {
         editionId: randomUUID(),
         programAccess: 'write',
         websiteContentAccess: 'write',
+        editionPageAccess: 'write',
         ticketsAccess: 'write',
       })),
     })

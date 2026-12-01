@@ -16,7 +16,12 @@ vi.mock('../../tenants', () => ({
   useCurrentTenant: () => ({
     tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
     access: {
-      edition: () => ({ program: 'none', websiteContent: 'none', tickets: state.tickets }),
+      edition: () => ({
+        program: 'none',
+        websiteContent: 'none',
+        editionPage: 'none',
+        tickets: state.tickets,
+      }),
     },
     api: {},
   }),

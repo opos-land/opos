@@ -420,6 +420,7 @@ export class GlobalDbService {
         editionSlug: editions.slug,
         programAccess: editionMemberships.programAccess,
         websiteContentAccess: editionMemberships.websiteContentAccess,
+        editionPageAccess: editionMemberships.editionPageAccess,
         ticketsAccess: editionMemberships.ticketsAccess,
       })
       .from(editionMemberships)

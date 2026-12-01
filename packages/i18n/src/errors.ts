@@ -64,6 +64,8 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'document.too-many-versions': msg`This document has reached the limit of versions: {limit}.`,
   'consent.too-many': msg`This edition has reached the limit of consents: {limit}.`,
   'catalog.limit-reached': msg`This list has reached its limit of entries: {limit}.`,
+  'partner-section.limit-reached': msg`This edition has reached its limit of partner sections: {limit}.`,
+  'partner.limit-reached': msg`This edition has reached its limit of partners: {limit}.`,
   'ticket-type.tiers-overlap': msg`Two price tiers cover the same time. A ticket type has one price at a time: change the dates so that the tiers do not overlap.`,
   'catalog.in-use': msg`This change would delete something an order holds. Hide it instead: it leaves the offer and stays on its orders.`,
   'catalog.below-held': msg`Orders already hold more than this limit: {held}. Set the limit to at least that number.`,

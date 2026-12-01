@@ -181,6 +181,16 @@ export const glossary = {
     context: 'glossary',
     comment: "Glossary term: platform's terms (the rules of using OPOS an account accepts)",
   }),
+  partner: msg({
+    message: 'partner',
+    context: 'glossary',
+    comment: 'Glossary term: partner (an organization an edition thanks on its page)',
+  }),
+  partnerSection: msg({
+    message: 'partner section',
+    context: 'glossary',
+    comment: "Glossary term: partner section (a named group of an edition's partners)",
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

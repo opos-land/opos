@@ -98,13 +98,19 @@ export const editionMemberSchema = z.object({
   account: memberAccountSchema,
   programAccess: level,
   websiteContentAccess: level,
+  editionPageAccess: level,
   ticketsAccess: level,
 })
 
 export type EditionMember = z.infer<typeof editionMemberSchema>
 
 export const editionAccessSchema = z
-  .object({ programAccess: level, websiteContentAccess: level, ticketsAccess: level })
+  .object({
+    programAccess: level,
+    websiteContentAccess: level,
+    editionPageAccess: level,
+    ticketsAccess: level,
+  })
   .strict()
 
 const edition = z.object({ params: z.object({ editionId: z.string() }) })

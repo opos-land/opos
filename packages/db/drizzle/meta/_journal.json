@@ -582,6 +582,34 @@
       "when": 1796003420443,
       "tag": "0082_accounts_public_name_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796061374150,
+      "tag": "0083_partners",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796061383748,
+      "tag": "0084_partners_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796061719141,
+      "tag": "0085_edition_memberships_edition_page_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796061720379,
+      "tag": "0086_edition_memberships_edition_page_access_privileges",
+      "breakpoints": true
     }
   ]
 }

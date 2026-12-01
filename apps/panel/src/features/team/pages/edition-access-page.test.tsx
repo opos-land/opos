@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import { type EditionMember, type Member } from '@opos/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,7 @@ import { EditionAccessPage } from './edition-access-page'
 
 const members = vi.hoisted(() => vi.fn())
 const editionMembers = vi.hoisted(() => vi.fn())
+const putEditionMember = vi.hoisted(() => vi.fn())
 
 vi.mock('../../editions', () => ({ useEditionBySlug: vi.fn() }))
 vi.mock('../../tenants', async () => {
@@ -24,7 +26,7 @@ vi.mock('../../tenants', async () => {
     membershipsKey: () => ['memberships'],
     useCurrentTenant: () => ({
       tenant: { slug: 'convention-a', name: 'Convention A' },
-      access: { settings: 'read', isHead: false },
+      access: { settings: 'write', isHead: false },
       api: {},
     }),
   }
@@ -33,7 +35,7 @@ vi.mock('../api/members', () => ({
   membersOptions: () => ({ queryKey: ['members'], queryFn: members }),
   editionMembersOptions: () => ({ queryKey: ['edition-members'], queryFn: editionMembers }),
   editionMembersKey: () => ['edition-members'],
-  putEditionMemberOptions: () => ({ mutationFn: vi.fn() }),
+  putEditionMemberOptions: () => ({ mutationFn: putEditionMember }),
   removeEditionMemberOptions: () => ({ mutationFn: vi.fn() }),
 }))
 
@@ -63,6 +65,7 @@ const access: EditionMember = {
   account: named.account,
   programAccess: 'write',
   websiteContentAccess: 'none',
+  editionPageAccess: 'none',
   ticketsAccess: 'read',
 }
 
@@ -93,6 +96,7 @@ beforeEach(() => {
   members.mockResolvedValue([head, named, anonymous])
   editionMembers.mockReset()
   editionMembers.mockResolvedValue([access])
+  putEditionMember.mockReset().mockResolvedValue(access)
   vi.mocked(useEditionBySlug).mockReturnValue({
     edition: { id: 'edition-1', name: 'Convention A 2027', slug: '2027' },
     isPending: false,
@@ -117,9 +121,31 @@ describe('EditionAccessPage', () => {
       'Member',
       'Public name',
       'Programme',
+      'Edition page',
       'Tickets',
       'Actions',
     ])
+  })
+
+  // docs/specs/0018-edition-partners.md, R1: the partners are set beside the other permissions.
+  it("saves an organizer's partners with the rest of the edition access", async () => {
+    const user = userEvent.setup()
+    view()
+
+    const tom = await row(/Tom Baker/)
+    await user.selectOptions(within(tom).getByLabelText('Edition page of Tom Baker'), 'write')
+    await user.click(within(tom).getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(putEditionMember).toHaveBeenCalled())
+    expect(putEditionMember.mock.calls[0]?.[0]).toEqual({
+      params: { editionId: 'edition-1', tenantMembershipId: named.id },
+      body: {
+        programAccess: 'write',
+        editionPageAccess: 'write',
+        ticketsAccess: 'read',
+        websiteContentAccess: 'none',
+      },
+    })
   })
 
   it('shows an organizer with no public name as Anon', async () => {

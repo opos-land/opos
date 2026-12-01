@@ -4,6 +4,7 @@ import {
   conventionOptions,
   editionOptions,
   editionsOptions,
+  partnersOptions,
   programItemOptions,
   programItemsOptions,
 } from './conventions'
@@ -11,12 +12,16 @@ import {
 // What a page of a convention reads, asked ahead by a link that leads to it (`PrefetchLink`):
 // the very queries the page asks itself, so it opens with their answers.
 
-/** An edition's page: its convention, the edition, the convention's editions, the programme and the shop's offer. */
+/**
+ * An edition's page: its convention, the edition, the convention's editions, the programme, the
+ * partners and the shop's offer.
+ */
 export function prefetchEdition(client: QueryClient, slug: string, editionSlug: string) {
   void client.prefetchQuery(conventionOptions(slug))
   void client.prefetchQuery(editionOptions(slug, editionSlug))
   void client.prefetchQuery(editionsOptions(slug))
   void client.prefetchQuery(programItemsOptions(slug, editionSlug))
+  void client.prefetchQuery(partnersOptions(slug, editionSlug))
   prefetchOffer(client, slug, editionSlug)
 }
 

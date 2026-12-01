@@ -63,6 +63,9 @@ const covered = [
   ['discount_code_ticket_types', 'tenant_id'],
   ['discount_code_add_ons', 'tenant_id'],
   ['discount_code_merchandise_items', 'tenant_id'],
+  ['partner_sections', 'tenant_id'],
+  ['partners', 'tenant_id'],
+  ['partner_logos', 'tenant_id'],
 ] as const
 
 class Rollback extends Error {}
@@ -77,7 +80,7 @@ let b: Awaited<ReturnType<typeof createTenant>>
  * version and a consent, and a catalog: a ticket type with a tier, a supporter price and a perk,
  * an add-on and an item it offers, the item's axis, value, variant, picture and size chart, and a
  * custom field, and an order: with a line, an answer, a consent, an account, a QR code, a payment
- * attempt, an email and a link.
+ * attempt, an email and a link, and a partner section with a partner and its logo.
  */
 async function populated() {
   const tenant = await createTenant()
@@ -133,7 +136,63 @@ async function populated() {
     values (${tenant.id}, ${edition}, ${terms!.id}, 'I accept the terms.', true, 1)
   `
   await catalog(tenant.id, edition)
+  await partners(tenant.id, edition)
   return tenant
+}
+
+/** A row in every table of an edition's partners (docs/specs/0018-edition-partners.md). */
+async function partners(tenantId: string, edition: string) {
+  const [section] = await migrator<{ id: string }[]>`
+    insert into partner_sections (tenant_id, edition_id, name, position)
+    values (${tenantId}, ${edition}, 'Sponsors', 1)
+    returning id
+  `
+  const [partner] = await migrator<{ id: string }[]>`
+    insert into partners (tenant_id, edition_id, section_id, name, position)
+    values (${tenantId}, ${edition}, ${section!.id}, 'Partner', 1)
+    returning id
+  `
+  const [file] = await migrator<{ id: string }[]>`
+    insert into uploaded_files
+      (tenant_id, edition_id, kind, content_type, size, sha256, name, width, height)
+    values (${tenantId}, ${edition}, 'partner-logo', 'image/png', 1, ${'0'.repeat(64)},
+      'l.png', 4, 3)
+    returning id
+  `
+  await migrator`
+    insert into partner_logos (tenant_id, edition_id, partner_id, file_id)
+    values (${tenantId}, ${edition}, ${partner!.id}, ${file!.id})
+  `
+}
+
+/**
+ * An insert into each table of an edition's partners, written for the tenant `tenantId` with the
+ * rows that tenant already holds: what another tenant's transaction must be refused.
+ */
+async function foreignPartnerRows(tenantId: string, edition: string) {
+  const [section] = await migrator<{ id: string }[]>`
+    select id from partner_sections where tenant_id = ${tenantId} limit 1
+  `
+  const [partner] = await migrator<{ id: string }[]>`
+    select id from partners where tenant_id = ${tenantId} limit 1
+  `
+  const [file] = await migrator<{ id: string }[]>`
+    insert into uploaded_files
+      (tenant_id, edition_id, kind, content_type, size, sha256, name, width, height)
+    values (${tenantId}, ${edition}, 'partner-logo', 'image/png', 1, ${'0'.repeat(64)},
+      'f.png', 4, 3)
+    returning id
+  `
+  const at = `'${tenantId}', '${edition}'`
+  return [
+    `insert into partner_sections (tenant_id, edition_id, name, position)
+     values (${at}, 'Foreign', 9)`,
+    `insert into partners (tenant_id, edition_id, section_id, name, position)
+     values (${at}, '${section!.id}', 'Foreign', 9)`,
+    // It would also break a key of its own; RLS refuses it before it is checked.
+    `insert into partner_logos (tenant_id, edition_id, partner_id, file_id)
+     values (${at}, '${partner!.id}', '${file!.id}')`,
+  ]
 }
 
 /** A row in every table of the catalog (docs/specs/0003-catalog.md). */
@@ -694,6 +753,7 @@ describe('tenant isolation', () => {
        values ('${a.id}', '${edition!.id}', 'Foreign', false, 9)`,
       ...(await foreignCatalogRows(a.id, edition!.id)),
       ...(await foreignOrderRows(a.id, edition!.id)),
+      ...(await foreignPartnerRows(a.id, edition!.id)),
     ]) {
       await expect(inTenant(b.id, (sql) => sql.unsafe(statement))).rejects.toThrow(
         /row-level security/,

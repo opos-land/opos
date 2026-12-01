@@ -16,6 +16,10 @@ msgstr "“Sold” counts what paid orders hold, manual ones among them. “Pend
 msgid "{0}: any variant"
 msgstr "{0}: any variant"
 
+#: src/features/partners/pages/section-page.tsx
+msgid "{count, plural, =0 {The edition’s page stops showing it.} one {The edition’s page stops showing it, and its # partner and its logo go with it.} other {The edition’s page stops showing it, and its # partners and their logos go with it.}}"
+msgstr "{count, plural, =0 {The edition’s page stops showing it.} one {The edition’s page stops showing it, and its # partner and its logo go with it.} other {The edition’s page stops showing it, and its # partners and their logos go with it.}}"
+
 #: src/features/orders/components/orders-in-review.tsx
 msgid "{count, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for an organizer to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for an organizer to mark them paid or decline them.}}"
 msgstr "{count, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for an organizer to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for an organizer to mark them paid or decline them.}}"
@@ -119,13 +123,13 @@ msgstr "A head organizer has every permission in every edition and never expires
 msgid "A head organizer has every permission, in every edition, and never expires."
 msgstr "A head organizer has every permission, in every edition, and never expires."
 
+#: src/features/catalog/components/image-picker.tsx
+msgid "A JPEG, PNG or WebP image of up to {megabytes} MB."
+msgstr "A JPEG, PNG or WebP image of up to {megabytes} MB."
+
 #: src/features/branding/pages/branding-page.tsx
 msgid "A JPEG, PNG or WebP image of up to 2 MB."
 msgstr "A JPEG, PNG or WebP image of up to 2 MB."
-
-#: src/features/catalog/components/image-picker.tsx
-msgid "A JPEG, PNG or WebP image of up to 5 MB."
-msgstr "A JPEG, PNG or WebP image of up to 5 MB."
 
 #: src/features/editions/pages/new-edition-page.tsx
 msgid "A new edition starts inactive and unpublished."
@@ -255,6 +259,7 @@ msgstr "Account"
 #: src/features/catalog/pages/ticket-types-page.tsx
 #: src/features/discounts/pages/discount-codes-page.tsx
 #: src/features/orders/components/order-lines.tsx
+#: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Actions"
@@ -284,6 +289,10 @@ msgstr "Active"
 #: src/features/program/components/speakers-editor.tsx
 msgid "Add"
 msgstr "Add"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Add a partner"
+msgstr "Add a partner"
 
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Add a perk"
@@ -334,9 +343,17 @@ msgctxt "a merchandise item"
 msgid "Add the item"
 msgstr "Add the item"
 
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "Add the partner"
+msgstr "Add the partner"
+
 #: src/features/catalog/components/pictures-editor.tsx
 msgid "Add the picture"
 msgstr "Add the picture"
+
+#: src/features/partners/pages/new-section-page.tsx
+msgid "Add the section"
+msgstr "Add the section"
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Add the ticket type"
@@ -442,6 +459,13 @@ msgstr "All emails"
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "All merchandise"
 msgstr "All merchandise"
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "All partners"
+msgstr "All partners"
 
 #: src/features/program/pages/new-program-item-page.tsx
 #: src/features/program/pages/program-item-page.tsx
@@ -695,6 +719,10 @@ msgstr "Choose a PDF file."
 #: src/features/shop/pages/document-page.tsx
 msgid "Choose a PDF of up to 10 MB."
 msgstr "Choose a PDF of up to 10 MB."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Choose a section."
+msgstr "Choose a section."
 
 #: src/features/orders/pages/manual-order-page.tsx
 msgid "Choose a ticket type or merchandise to record a sale."
@@ -980,6 +1008,14 @@ msgstr "Delete the item"
 msgid "Delete the item “{name}”?"
 msgstr "Delete the item “{name}”?"
 
+#: src/features/partners/pages/partner-page.tsx
+msgid "Delete the partner"
+msgstr "Delete the partner"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "Delete the partner “{name}”?"
+msgstr "Delete the partner “{name}”?"
+
 #: src/features/program/pages/program-item-page.tsx
 msgid "Delete the programme item"
 msgstr "Delete the programme item"
@@ -987,6 +1023,14 @@ msgstr "Delete the programme item"
 #: src/features/program/pages/program-item-page.tsx
 msgid "Delete the programme item {title}?"
 msgstr "Delete the programme item {title}?"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Delete the section"
+msgstr "Delete the section"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Delete the section “{name}”?"
+msgstr "Delete the section “{name}”?"
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Delete the ticket type"
@@ -1016,9 +1060,17 @@ msgstr "Deleting a custom field cannot be undone. To stop asking for a while, hi
 msgid "Deleting a document cannot be undone. To take it out of the shop for a while, hide it in the list of documents instead."
 msgstr "Deleting a document cannot be undone. To take it out of the shop for a while, hide it in the list of documents instead."
 
+#: src/features/partners/pages/partner-page.tsx
+msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
+msgstr "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
+
 #: src/features/program/pages/program-item-page.tsx
 msgid "Deleting a programme item cannot be undone."
 msgstr "Deleting a programme item cannot be undone."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Deleting a section cannot be undone, and its partners go with it. To keep a partner, move it to another section on its own page first."
+msgstr "Deleting a section cannot be undone, and its partners go with it. To keep a partner, move it to another section on its own page first."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Deleting a ticket type cannot be undone. To take it out of the shop for a while, hide it in the list of ticket types instead."
@@ -1038,6 +1090,7 @@ msgstr "Deleting an item cannot be undone. To take it out of the shop for a whil
 
 #: src/features/catalog/components/add-on-form.tsx
 #: src/features/catalog/components/item-form.tsx
+#: src/features/partners/components/partner-form.tsx
 #: src/features/program/components/program-item-form.tsx
 msgid "Description"
 msgstr "Description"
@@ -1127,6 +1180,10 @@ msgstr "Each list is a file a spreadsheet opens, with the orders as they are now
 msgid "Each tier is a gross price from one moment until another. At a moment no tier covers, the ticket type is not on sale."
 msgstr "Each tier is a gross price from one moment until another. At a moment no tier covers, the ticket type is not on sale."
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "Edit the section"
+msgstr "Edit the section"
+
 #: src/features/editions/pages/editions-page.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Edition"
@@ -1136,6 +1193,19 @@ msgstr "Edition"
 #: src/features/editions/pages/new-edition-page.tsx
 msgid "Edition data"
 msgstr "Edition data"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Edition page"
+msgstr "Edition page"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Edition page in {edition}"
+msgstr "Edition page in {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Edition page of {name}"
+msgstr "Edition page of {name}"
 
 #: src/features/shop/model/documents.ts
 msgid "Edition rules"
@@ -1246,11 +1316,19 @@ msgstr "Enter a date and a time, or leave it empty."
 msgid "Enter a date and time in the future."
 msgstr "Enter a date and time in the future."
 
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter a name of up to 120 characters."
+msgstr "Enter a name of up to 120 characters."
+
 #: src/features/editions/components/edition-form.tsx
 #: src/features/shop/components/seller-section.tsx
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Enter a name of up to 200 characters."
 msgstr "Enter a name of up to 200 characters."
+
+#: src/features/partners/components/section-form.tsx
+msgid "Enter a name of up to 80 characters."
+msgstr "Enter a name of up to 80 characters."
 
 #: src/features/catalog/components/add-on-form.tsx
 #: src/features/catalog/components/item-form.tsx
@@ -1277,6 +1355,10 @@ msgstr "Enter a valid date and time."
 #: src/features/team/components/invite-form.tsx
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter a web address starting with https:// or http://."
+msgstr "Enter a web address starting with https:// or http://."
 
 #: src/features/catalog/components/item-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1337,6 +1419,10 @@ msgstr "Enter each supporter price as an amount above zero, each once."
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Enter it again to confirm it is you."
 msgstr "Enter it again to confirm it is you."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter one line of up to 300 characters."
+msgstr "Enter one line of up to 300 characters."
 
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Enter one of the recovery codes you saved. It turns two-factor authentication off."
@@ -1562,6 +1648,10 @@ msgctxt "a variant"
 msgid "Hidden"
 msgstr "Hidden"
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "Hidden from the page"
+msgstr "Hidden from the page"
+
 #: src/features/shop/pages/edition-documents-page.tsx
 msgctxt "a consent"
 msgid "Hidden from the shop"
@@ -1597,6 +1687,10 @@ msgstr "Hidden from the shop"
 msgid "Hidden: the shop does not show the ticket type"
 msgstr "Hidden: the shop does not show the ticket type"
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "Hide from the page"
+msgstr "Hide from the page"
+
 #: src/features/catalog/components/list-actions.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Hide from the shop"
@@ -1609,6 +1703,10 @@ msgstr "Higher amounts a buyer may choose instead of the price of the tier. The 
 #: src/features/orders/pages/orders-page.tsx
 msgid "Holds"
 msgstr "Holds"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "How large the edition’s page shows the logo. The large ones stand at the top of the section."
+msgstr "How large the edition’s page shows the logo. The large ones stand at the top of the section."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "How many days before the first day of the edition the reminder goes out, from 1 to 60. Leave it empty to send none."
@@ -1712,6 +1810,11 @@ msgstr "Items of the edition"
 msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 msgstr "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 
+#: src/features/partners/components/partner-logo.tsx
+msgctxt "a logo of a partner"
+msgid "Its file is deleted with it."
+msgstr "Its file is deleted with it."
+
 #: src/features/catalog/components/pictures-editor.tsx
 msgctxt "a picture"
 msgid "Its file is deleted with it."
@@ -1773,6 +1876,15 @@ msgstr "Kind"
 msgid "Language"
 msgstr "Language"
 
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Large"
+msgstr "Large"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Large: at the top of its section"
+msgstr "Large: at the top of its section"
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "Last hand-out"
 msgstr "Last hand-out"
@@ -1811,6 +1923,15 @@ msgstr "Limited places: {capacity}"
 msgid "Limited: a set number of places"
 msgstr "Limited: a set number of places"
 
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Link"
+msgstr "Link"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Link to its site"
+msgstr "Link to its site"
+
 #: src/features/shop/components/consent-form.tsx
 msgid "Linked document"
 msgstr "Linked document"
@@ -1829,12 +1950,23 @@ msgid "Loading…"
 msgstr "Loading…"
 
 #: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+msgid "Logo"
+msgstr "Logo"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
 msgid "Logo"
 msgstr "Logo"
 
 #: src/features/branding/pages/branding-page.tsx
 msgid "Logo file"
 msgstr "Logo file"
+
+#: src/features/partners/components/partner-logo.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "Logo of {name}"
+msgstr "Logo of {name}"
 
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Long description"
@@ -1853,6 +1985,15 @@ msgstr "Mark as handed out"
 #: src/features/orders/components/order-changes.tsx
 msgid "Mark as paid"
 msgstr "Mark as paid"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Medium"
+msgstr "Medium"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Medium: under the large ones"
+msgstr "Medium: under the large ones"
 
 #: src/features/team/components/members-table.tsx
 #: src/features/team/pages/edition-access-page.tsx
@@ -1925,6 +2066,7 @@ msgid "Most in a single order"
 msgstr "Most in a single order"
 
 #: src/features/catalog/components/list-actions.tsx
+#: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Move down"
 msgstr "Move down"
@@ -1941,7 +2083,16 @@ msgstr "Move picture {number} up"
 msgid "Move the order {number} to {next}?"
 msgstr "Move the order {number} to {next}?"
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "Move the section down"
+msgstr "Move the section down"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Move the section up"
+msgstr "Move the section up"
+
 #: src/features/catalog/components/list-actions.tsx
+#: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Move up"
 msgstr "Move up"
@@ -1952,7 +2103,14 @@ msgstr "Move up"
 #: src/features/catalog/pages/merchandise-page.tsx
 #: src/features/catalog/pages/ticket-types-page.tsx
 #: src/features/editions/components/edition-form.tsx
+#: src/features/partners/components/partner-form.tsx
+#: src/features/partners/components/section-form.tsx
 #: src/features/tenants/pages/settings-page.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
 msgid "Name"
 msgstr "Name"
 
@@ -2038,6 +2196,10 @@ msgctxt "a merchandise item"
 msgid "New item"
 msgstr "New item"
 
+#: src/features/partners/components/partner-logo.tsx
+msgid "New logo"
+msgstr "New logo"
+
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "New manual order"
@@ -2046,6 +2208,11 @@ msgstr "New manual order"
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "New pairing code"
 msgstr "New pairing code"
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "New partner"
+msgstr "New partner"
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "New password"
@@ -2064,6 +2231,11 @@ msgstr "New programme item"
 #: src/features/orders/model/labels.ts
 msgid "New QR code for the new email"
 msgstr "New QR code for the new email"
+
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "New section"
+msgstr "New section"
 
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "New size chart of {label}"
@@ -2113,6 +2285,10 @@ msgstr "No limit"
 msgid "No limit: anyone may take it"
 msgstr "No limit: anyone may take it"
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "No logo"
+msgstr "No logo"
+
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "No name"
 msgstr "No name"
@@ -2120,6 +2296,10 @@ msgstr "No name"
 #: src/features/orders/pages/orders-page.tsx
 msgid "No order matches."
 msgstr "No order matches."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "No partner stands in this section yet."
+msgstr "No partner stands in this section yet."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "No payment provider account is connected."
@@ -2281,6 +2461,10 @@ msgstr "Optional"
 msgid "Optional, in the convention's time zone, {zone}."
 msgstr "Optional, in the convention's time zone, {zone}."
 
+#: src/features/partners/components/partner-form.tsx
+msgid "Optional, one line of up to 300 characters, shown under the logo of a large or medium partner."
+msgstr "Optional, one line of up to 300 characters, shown under the logo of a large or medium partner."
+
 #: src/features/shop/components/consent-form.tsx
 msgid "Optional: the buyer can order without accepting the consent"
 msgstr "Optional: the buyer can order without accepting the consent"
@@ -2288,6 +2472,10 @@ msgstr "Optional: the buyer can order without accepting the consent"
 #: src/features/catalog/components/custom-field-form.tsx
 msgid "Optional: the buyer can order without answering"
 msgstr "Optional: the buyer can order without answering"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Optional. The logo leads there in a new tab."
+msgstr "Optional. The logo leads there in a new tab."
 
 #: src/features/auth/pages/login-page.tsx
 msgid "or"
@@ -2427,6 +2615,28 @@ msgstr "Paired with a phone"
 #: src/features/editions/components/edition-form.tsx
 msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
 msgstr "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+msgid "Partner data"
+msgstr "Partner data"
+
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "Partner section"
+msgstr "Partner section"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "Partners"
+msgstr "Partners"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a section of partners"
+msgid "Partners of {name}"
+msgstr "Partners of {name}"
 
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Password"
@@ -2786,10 +2996,16 @@ msgid "Remove supporter price {number}"
 msgstr "Remove supporter price {number}"
 
 #: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
 msgid "Remove the logo"
 msgstr "Remove the logo"
 
 #: src/features/branding/pages/branding-page.tsx
+msgid "Remove the logo of {name}?"
+msgstr "Remove the logo of {name}?"
+
+#: src/features/partners/components/partner-logo.tsx
+msgctxt "a logo of a partner"
 msgid "Remove the logo of {name}?"
 msgstr "Remove the logo of {name}?"
 
@@ -2831,6 +3047,7 @@ msgid "Replace the credentials of the payment provider account?"
 msgstr "Replace the credentials of the payment provider account?"
 
 #: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
 msgid "Replace the logo"
 msgstr "Replace the logo"
 
@@ -3002,6 +3219,10 @@ msgstr "Save the message"
 msgid "Save the name"
 msgstr "Save the name"
 
+#: src/features/partners/pages/partner-page.tsx
+msgid "Save the partner"
+msgstr "Save the partner"
+
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Save the password"
 msgstr "Save the password"
@@ -3013,6 +3234,10 @@ msgstr "Save the password and join the team"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Save the reminder"
 msgstr "Save the reminder"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Save the section"
+msgstr "Save the section"
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Save the ticket type"
@@ -3071,6 +3296,10 @@ msgstr "Search"
 msgid "Secret: <0>{secret}</0>"
 msgstr "Secret: <0>{secret}</0>"
 
+#: src/features/partners/components/partner-form.tsx
+msgid "Section"
+msgstr "Section"
+
 #: src/features/orders/components/orders-in-review.tsx
 msgid "See the orders"
 msgstr "See the orders"
@@ -3106,6 +3335,10 @@ msgstr "Sentence"
 #: src/features/shop/components/consent-form.tsx
 msgid "Sentence the buyer accepts"
 msgstr "Sentence the buyer accepts"
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "Set the logo"
+msgstr "Set the logo"
 
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Set the picture"
@@ -3144,6 +3377,10 @@ msgstr "Short description"
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Show in the shop"
 msgstr "Show in the shop"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Show on the page"
+msgstr "Show on the page"
 
 #: src/features/catalog/components/add-on-form.tsx
 msgid "Show the places left when fewer than"
@@ -3207,6 +3444,15 @@ msgstr "Sign out and use another account"
 msgid "Signing in no longer asks for a code, and the codes of your authenticator app and the recovery codes stop working. Turning it on again starts with a new QR code."
 msgstr "Signing in no longer asks for a code, and the codes of your authenticator app and the recovery codes stop working. Turning it on again starts with a new QR code."
 
+#: src/features/partners/components/partner-form.tsx
+msgid "Size"
+msgstr "Size"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Size"
+msgstr "Size"
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "Size chart of {label}"
 msgstr "Size chart of {label}"
@@ -3214,6 +3460,15 @@ msgstr "Size chart of {label}"
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "Size charts"
 msgstr "Size charts"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Small"
+msgstr "Small"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Small: last in its section"
+msgstr "Small: last in its section"
 
 #: src/features/sales/components/sales-over-time.tsx
 msgctxt "sales, up to a day"
@@ -3562,6 +3817,14 @@ msgstr "The edition has no merchandise yet."
 msgid "The edition has no merchandise."
 msgstr "The edition has no merchandise."
 
+#: src/features/partners/pages/partners-page.tsx
+msgid "The edition has no partner sections yet. Add a section first, then the partners in it."
+msgstr "The edition has no partner sections yet. Add a section first, then the partners in it."
+
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "The edition has no partner sections yet. Add a section first."
+msgstr "The edition has no partner sections yet. Add a section first."
+
 #: src/features/scanner/pages/scanners-page.tsx
 msgid "The edition has no scanners yet."
 msgstr "The edition has no scanners yet."
@@ -3596,6 +3859,10 @@ msgstr "The edition must end after it starts."
 msgid "The edition sells nothing yet. Add a ticket type first."
 msgstr "The edition sells nothing yet. Add a ticket type first."
 
+#: src/features/partners/pages/partner-page.tsx
+msgid "The edition’s page stops showing it, and its logo is deleted with it."
+msgstr "The edition’s page stops showing it, and its logo is deleted with it."
+
 #: src/features/orders/components/order-changes.tsx
 msgid "The email is changed, and both addresses are told."
 msgstr "The email is changed, and both addresses are told."
@@ -3620,9 +3887,13 @@ msgstr "The hand-out is marked."
 msgid "The hand-out mark is taken back."
 msgstr "The hand-out mark is taken back."
 
+#: src/features/partners/components/section-form.tsx
+msgid "The heading the partners stand under, such as Sponsors or Media partners."
+msgstr "The heading the partners stand under, such as Sponsors or Media partners."
+
 #: src/features/catalog/components/image-picker.tsx
-msgid "The image is over 5 MB. Choose a smaller one."
-msgstr "The image is over 5 MB. Choose a smaller one."
+msgid "The image is over {megabytes} MB. Choose a smaller one."
+msgstr "The image is over {megabytes} MB. Choose a smaller one."
 
 #: src/features/account/pages/account-page.tsx
 #: src/features/language/components/language-switcher.tsx
@@ -3681,10 +3952,12 @@ msgid "The legal entity that runs the convention and sells its tickets."
 msgstr "The legal entity that runs the convention and sells its tickets."
 
 #: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
 msgid "The logo is removed."
 msgstr "The logo is removed."
 
 #: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
 msgid "The logo is saved."
 msgstr "The logo is saved."
 
@@ -3801,6 +4074,31 @@ msgstr "The orders of this edition sent no email yet."
 #: src/features/orders/pages/order-page.tsx
 msgid "The organizers"
 msgstr "The organizers"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "The partner “{name}” is deleted."
+msgstr "The partner “{name}” is deleted."
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "The partner has no logo."
+msgstr "The partner has no logo."
+
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "The partner is added."
+msgstr "The partner is added."
+
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "The partner is saved."
+msgstr "The partner is saved."
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "The partner’s own logo, which the edition’s page shows at the partner’s size. Without one the page shows the partner’s name. It is for everyone once the partner is shown on a published edition’s page."
+msgstr "The partner’s own logo, which the edition’s page shows at the partner’s size. Without one the page shows the partner’s name. It is for everyone once the partner is shown on a published edition’s page."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "The partners stand at the end of the edition’s page, in the sections you name here, such as sponsors or media partners. In each section the large partners stand at the top, the medium ones under them and the small ones last."
+msgstr "The partners stand at the end of the edition’s page, in the sections you name here, such as sponsors or media partners. In each section the large partners stand at the top, the medium ones under them and the small ones last."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."
@@ -3959,6 +4257,22 @@ msgstr "The scanner is enabled. Pair a phone with its code now."
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "The scanner is revoked."
 msgstr "The scanner is revoked."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "The section “{name}” is deleted."
+msgstr "The section “{name}” is deleted."
+
+#: src/features/partners/pages/new-section-page.tsx
+msgid "The section is added."
+msgstr "The section is added."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "The section is moved."
+msgstr "The section is moved."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "The section is saved."
+msgstr "The section is saved."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "The seller’s details are saved."
@@ -4537,6 +4851,10 @@ msgstr "What merchandise is"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "What opening the shop needs"
 msgstr "What opening the shop needs"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "What partners are"
+msgstr "What partners are"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "What the checkout asks a ticket holder beyond the name, the email and the age band, in the order below. The answers stay with the order, in your convention."

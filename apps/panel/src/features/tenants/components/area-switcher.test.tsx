@@ -57,6 +57,7 @@ const programOrg = membership('convention-a', 'Convention A', {
       editionSlug: '2026',
       programAccess: 'write',
       websiteContentAccess: 'none',
+      editionPageAccess: 'none',
       ticketsAccess: 'none',
     },
   ],

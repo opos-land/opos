@@ -46,6 +46,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isWhole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value)
 
+/**
+ * Why a call did not answer well, for the log: the call and the status alone, as nothing else of
+ * a request or an answer is logged.
+ */
+const answered = (call: string, status: number) => `Przelewy24 answered ${status} to ${call}`
+
 /** The `data` of an answer of the API, when it has one. */
 const dataOf = (body: unknown) => (isRecord(body) && isRecord(body.data) ? body.data : undefined)
 
@@ -94,9 +100,9 @@ export class Przelewy24Provider implements PaymentProviderModule {
     }
     // Also until the address the API calls from is entered in Przelewy24's panel.
     if (answer.status === 401 || answer.status === 403) {
-      return { outcome: 'refused', reason: `Przelewy24 answered ${answer.status}` }
+      return { outcome: 'refused', reason: answered('payment/methods', answer.status) }
     }
-    return { outcome: 'unavailable', reason: `Przelewy24 answered ${answer.status}` }
+    return { outcome: 'unavailable', reason: answered('payment/methods', answer.status) }
   }
 
   missing(credentials: Credentials): string[] {
@@ -156,10 +162,10 @@ export class Przelewy24Provider implements PaymentProviderModule {
     // An answer that the request is at fault, such as a merchant or a signature that does not
     // match: no transaction was registered. Any other answer does not say whether one was.
     if (answer.status >= 400 && answer.status < 500) {
-      return { outcome: 'refused', reason: `Przelewy24 answered ${answer.status}` }
+      return { outcome: 'refused', reason: answered('transaction/register', answer.status) }
     }
     if (answer.status !== 200 || typeof token !== 'string' || token === '') {
-      return { outcome: 'unavailable', reason: `Przelewy24 answered ${answer.status}` }
+      return { outcome: 'unavailable', reason: answered('transaction/register', answer.status) }
     }
     return {
       outcome: 'started',
@@ -328,7 +334,7 @@ export class Przelewy24Provider implements PaymentProviderModule {
     if (answer.status === 200 && dataOf(answer.body)?.status === 'success') {
       return { outcome: 'settled' }
     }
-    return { outcome: 'unavailable', reason: `Przelewy24 answered ${answer.status}` }
+    return { outcome: 'unavailable', reason: answered('transaction/verify', answer.status) }
   }
 
   /**
@@ -350,7 +356,7 @@ export class Przelewy24Provider implements PaymentProviderModule {
     if (answer.status === 404) return { state: 'not-paid' }
     const data = dataOf(answer.body)
     if (answer.status !== 200 || !data || !isWhole(data.status)) {
-      return { state: 'unavailable', reason: `Przelewy24 answered ${answer.status}` }
+      return { state: 'unavailable', reason: answered('transaction/by/sessionId', answer.status) }
     }
     if (data.status === STATUS.none || data.status === STATUS.returned) return { state: 'not-paid' }
     if (

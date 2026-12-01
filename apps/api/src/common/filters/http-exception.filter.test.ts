@@ -11,6 +11,10 @@ import { z } from 'zod'
 import { ApiError, unavailable } from '../errors/api-error'
 import { HttpExceptionFilter, postgresCode, toErrorResponse } from './http-exception.filter'
 
+// The request a logged error answered: its route goes to the log, its query never does.
+const request = { method: 'POST', originalUrl: '/editions/e1/orders/o1/attempts?token=secret' }
+const route = 'POST /editions/e1/orders/o1/attempts'
+
 describe('toErrorResponse', () => {
   it('keeps the code and params of an ApiError', () => {
     expect(toErrorResponse(new ApiError(409, 'request.invalid', 'Taken', { slug: 'x' }))).toEqual({
@@ -235,7 +239,9 @@ describe('HttpExceptionFilter on an expected 5xx', () => {
     }
     return {
       response,
-      host: { switchToHttp: () => ({ getResponse: () => response }) } as unknown as ArgumentsHost,
+      host: {
+        switchToHttp: () => ({ getResponse: () => response, getRequest: () => request }),
+      } as unknown as ArgumentsHost,
     }
   }
 
@@ -250,7 +256,7 @@ describe('HttpExceptionFilter on an expected 5xx', () => {
     )
     expect(response.status).toHaveBeenCalledWith(503)
     expect(error).not.toHaveBeenCalled()
-    expect(warn).toHaveBeenCalledWith('Busy')
+    expect(warn).toHaveBeenCalledWith(`${route}: Busy`)
     error.mockRestore()
     warn.mockRestore()
   })
@@ -264,7 +270,7 @@ describe('HttpExceptionFilter on an expected 5xx', () => {
     new HttpExceptionFilter().catch(unavailable('fetch failed: connect ECONNREFUSED'), cut)
 
     expect(warn).toHaveBeenCalledWith(
-      'Supabase Auth is unavailable: fetch failed: connect ECONNREFUSED',
+      `${route}: Supabase Auth is unavailable: fetch failed: connect ECONNREFUSED`,
     )
     expect(JSON.stringify(json.mock.calls)).not.toContain('ECONNREFUSED')
     warn.mockRestore()
@@ -287,7 +293,7 @@ describe('HttpExceptionFilter on an expected 5xx', () => {
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ code: 'request.busy' }))
     expect(error).not.toHaveBeenCalled()
     // Neither the query nor what it was sent with: the name of the error alone.
-    expect(warn.mock.calls).toEqual([[`A transaction gave way to another: ${name}`]])
+    expect(warn.mock.calls).toEqual([[`${route}: A transaction gave way to another: ${name}`]])
     error.mockRestore()
     warn.mockRestore()
   })
@@ -318,7 +324,9 @@ describe('HttpExceptionFilter on a 4xx', () => {
     return {
       json,
       response,
-      host: { switchToHttp: () => ({ getResponse: () => response }) } as unknown as ArgumentsHost,
+      host: {
+        switchToHttp: () => ({ getResponse: () => response, getRequest: () => request }),
+      } as unknown as ArgumentsHost,
     }
   }
 
@@ -334,7 +342,8 @@ describe('HttpExceptionFilter on a 4xx', () => {
     )
 
     expect(response.status).toHaveBeenCalledWith(422)
-    expect(warn.mock.calls).toEqual([['Refused: Przelewy24 answered 401']])
+    expect(warn.mock.calls).toEqual([[`${route}: Refused: Przelewy24 answered 401`]])
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('secret')
     expect(JSON.stringify(json.mock.calls)).not.toContain('answered')
     warn.mockRestore()
   })

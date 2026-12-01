@@ -10,7 +10,7 @@ import {
 } from '../src/modules/payments/przelewy24/signature'
 
 // A stand-in for Przelewy24's REST API that answers as its documentation says (version 1.0.18):
-// the access test, the registration of a transaction, its verification and its state by session.
+// the payment methods, the registration of a transaction, its verification and its state by session.
 // What a buyer does at the provider, a test does here, and gets the notification Przelewy24
 // would send, signed with the account's CRC key.
 
@@ -187,10 +187,6 @@ export class Przelewy24StandIn {
     )
     if (!account) return { status: 401, body: { error: 'Incorrect authentication', code: 401 } }
 
-    // The sandbox refuses the access test to credentials its other routes take: it is not served.
-    if (method === 'GET' && path === '/api/v1/testAccess') {
-      return { status: 401, body: { error: 'Incorrect authentication', code: 401 } }
-    }
     if (method === 'GET' && path === '/api/v1/payment/methods/pl') {
       return {
         status: 200,

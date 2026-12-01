@@ -12,7 +12,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { Button, FormField, Input } from '../../../shared/ui'
 import { type SpotFields, type SpotProblem, spotBody } from '../model/map-forms'
 import { SPOT_KIND_VIEW } from './kinds'
-import { type Edited, KindChoice, PointField, useEditionMarks } from './map-parts'
+import { type Edited, KindChoice, PointField, useEditionMarks, useMarkLabel } from './map-parts'
 import { PointMap } from './point-map'
 
 /**
@@ -40,6 +40,7 @@ export function SpotForm({
   onSubmit: (body: CreateSpot) => void
 }) {
   const { t, i18n } = useLingui()
+  const markLabel = useMarkLabel()
   const [fields, setFields] = useState(initial)
   const [problems, setProblems] = useState<SpotProblem[]>([])
   const wrong = (field: SpotProblem) => problems.includes(field)
@@ -50,10 +51,10 @@ export function SpotForm({
       shape: 'spot',
       id,
       point: fields.point,
-      label: `${i18n._(label)}: ${fields.name.trim() || t`New spot`}`,
+      label: markLabel(i18n._(label), fields.name.trim() || t`New spot`),
       icon: <Icon aria-hidden="true" />,
     }),
-    [id, fields.point, fields.name, label, Icon, i18n, t],
+    [id, fields.point, fields.name, label, Icon, i18n, t, markLabel],
   )
   const marks = useEditionMarks(edition, travelOptions, spots, edited)
   const [start] = useState(

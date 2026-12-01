@@ -275,7 +275,7 @@ describe('a travel option', () => {
     view(`${base}/travel-options/t1`)
 
     await user.click(await screen.findByRole('button', { name: 'Delete the travel option' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete the travel option Zabłocie?' })
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete the travel option “Zabłocie”?' })
     expect(dialog.textContent).toContain('This cannot be undone.')
     await user.click(within(dialog).getByRole('button', { name: 'Delete the travel option' }))
 
@@ -338,7 +338,7 @@ describe('a spot', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Delete the spot' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Delete the spot Wejście główne?' })
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete the spot “Wejście główne”?' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete the spot' }))
     expect(await screen.findByText('the map page')).toBeDefined()
     expect(removeSpot).toHaveBeenCalled()

@@ -31,7 +31,10 @@ export const pickedPoint = ({ lat, lng }: { lat: number; lng: number }): Point =
   longitude: rounded(lng),
 })
 
-/** A point as the form shows it: its latitude, then its longitude. */
+/**
+ * A point as the form shows it: its latitude, then its longitude, with decimal points in every
+ * language, as maps write coordinates; decimal commas would run into the comma between them.
+ */
 export const formatPoint = ({ latitude, longitude }: Point) =>
   `${String(rounded(latitude))}, ${String(rounded(longitude))}`
 

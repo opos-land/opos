@@ -99,7 +99,7 @@ export function TravelOptionPage() {
         <div>
           <IrreversibleAction
             label={<Trans>Delete the travel option</Trans>}
-            title={<Trans>Delete the travel option {name}?</Trans>}
+            title={<Trans>Delete the travel option “{name}”?</Trans>}
             action={<Trans>Delete the travel option</Trans>}
             onConfirm={() => remove.mutateAsync({ params })}
           >

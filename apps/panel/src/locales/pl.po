@@ -32,6 +32,11 @@ msgstr "{count, plural, one {Uprawnienia w edycji} few {Uprawnienia w edycjach} 
 msgid "{ends}, a day after the edition’s last day"
 msgstr "{ends}, dzień po ostatnim dniu edycji"
 
+#: src/features/edition-map/components/map-parts.tsx
+msgctxt "a mark on the map"
+msgid "{kind}: {name}"
+msgstr "{kind}: {name}"
+
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/faq/components/question-form.tsx
 msgid "{length} of {max} characters"
@@ -1103,8 +1108,8 @@ msgid "Delete the spot"
 msgstr "Usuń punkt"
 
 #: src/features/edition-map/pages/spot-page.tsx
-msgid "Delete the spot {name}?"
-msgstr "Usunąć punkt {name}?"
+msgid "Delete the spot “{name}”?"
+msgstr "Usunąć punkt „{name}”?"
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Delete the ticket type"
@@ -1119,8 +1124,8 @@ msgid "Delete the travel option"
 msgstr "Usuń dojazd"
 
 #: src/features/edition-map/pages/travel-option-page.tsx
-msgid "Delete the travel option {name}?"
-msgstr "Usunąć dojazd {name}?"
+msgid "Delete the travel option “{name}”?"
+msgstr "Usunąć dojazd „{name}”?"
 
 #: src/features/shop/pages/consent-page.tsx
 msgid "Delete this consent?"
@@ -1160,7 +1165,7 @@ msgstr "Usunięcia sekcji nie można cofnąć, a razem z nią znikają jej partn
 
 #: src/features/edition-map/pages/spot-page.tsx
 msgid "Deleting a spot cannot be undone."
-msgstr "Usunięcia punktu nie da się cofnąć."
+msgstr "Usunięcia punktu nie można cofnąć."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Deleting a ticket type cannot be undone. To take it out of the shop for a while, hide it in the list of ticket types instead."
@@ -1168,7 +1173,7 @@ msgstr "Usunięcia rodzaju akredytacji nie można cofnąć. Jeśli ma zniknąć 
 
 #: src/features/edition-map/pages/travel-option-page.tsx
 msgid "Deleting a travel option cannot be undone."
-msgstr "Usunięcia dojazdu nie da się cofnąć."
+msgstr "Usunięcia dojazdu nie można cofnąć."
 
 #: src/features/catalog/pages/add-on-page.tsx
 msgid "Deleting an add-on cannot be undone. To take it out of the shop for a while, hide it in the list of add-ons instead."
@@ -1402,7 +1407,7 @@ msgstr "Podaj od 4 do 40 liter, cyfr i myślników."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Enter a city of up to 100 characters."
-msgstr "Wpisz miasto, do 100 znaków."
+msgstr "Podaj nazwę miasta o długości do 100 znaków."
 
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "Enter a date and a time, or leave it empty."
@@ -1415,12 +1420,12 @@ msgstr "Podaj przyszłą datę i godzinę."
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Enter a description of up to 200 characters, on one line."
-msgstr "Wpisz opis, do 200 znaków, w jednym wierszu."
+msgstr "Podaj opis o długości do 200 znaków, w jednym wierszu."
 
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Enter a name of up to 100 characters, on one line."
-msgstr "Wpisz nazwę, do 100 znaków, w jednym wierszu."
+msgstr "Podaj nazwę o długości do 100 znaków, w jednym wierszu."
 
 #: src/features/partners/components/partner-form.tsx
 msgid "Enter a name of up to 120 characters."
@@ -1445,7 +1450,7 @@ msgstr "Podaj nazwę."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Enter a note of up to 300 characters."
-msgstr "Wpisz wskazówkę, do 300 znaków."
+msgstr "Podaj wskazówkę o długości do 300 znaków."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter a number of up to 50 characters."
@@ -1499,7 +1504,7 @@ msgstr "Podaj liczbę całkowitą albo zostaw pole puste."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Enter an address of up to 300 characters."
-msgstr "Wpisz adres, do 300 znaków."
+msgstr "Podaj adres o długości do 300 znaków."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an address of up to 500 characters."
@@ -1552,7 +1557,7 @@ msgstr "Wpisz jeden ze swoich kodów odzyskiwania."
 
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Enter opening hours of up to 100 characters, on one line."
-msgstr "Wpisz godziny otwarcia, do 100 znaków, w jednym wierszu."
+msgstr "Podaj godziny otwarcia o długości do 100 znaków, w jednym wierszu."
 
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Enter the code from your authenticator app to finish signing in."
@@ -1579,7 +1584,7 @@ msgstr "Podaj stan magazynowy każdego istniejącego wariantu jako liczbę całk
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Enter up to 12 lines of up to 10 characters each."
-msgstr "Wpisz do 12 linii, każdą do 10 znaków."
+msgstr "Podaj do 12 linii o długości do 10 znaków każda."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "Enter when the code starts to be valid and when it stops, the end later."
@@ -1591,7 +1596,7 @@ msgstr "Podaj początek i koniec sprzedaży; koniec musi być późniejszy niż 
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Enter whole minutes, from 1 to 120."
-msgstr "Wpisz pełne minuty, od 1 do 120."
+msgstr "Podaj liczbę minut jako liczbę całkowitą od 1 do 120."
 
 #: src/features/auth/components/sign-in-form.tsx
 msgid "Enter your password."
@@ -1604,7 +1609,7 @@ msgstr "Wejście"
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Entrances, the ticket desk, other buildings and the sleeping room, each on its point and with its opening hours."
-msgstr "Wejścia, kasa, inne budynki i sala sypialna, każde w swoim położeniu na mapie i z godzinami otwarcia."
+msgstr "Wejścia, akredytacja, inne budynki i sala noclegowa – każdy punkt ze swoim położeniem na mapie i godzinami otwarcia."
 
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "Entries and items"
@@ -2572,7 +2577,7 @@ msgstr "Jeszcze żadnego: gadżetu nie można kupić"
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Not on the map"
-msgstr "Poza mapą"
+msgstr "Bez położenia"
 
 #: src/features/editions/components/edition-status.tsx
 msgid "Not published"
@@ -2720,11 +2725,11 @@ msgstr "Opcjonalnie, jedno zdanie, na przykład jak go znaleźć."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Optional, one sentence, such as which way to get off."
-msgstr "Opcjonalnie, jedno zdanie, na przykład w którą stronę wysiąść."
+msgstr "Opcjonalnie, jedno zdanie, na przykład w którą stronę iść po wyjściu."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Optional, such as that the car park fills up on Saturday. It stands under the travel options."
-msgstr "Opcjonalnie, na przykład że w sobotę parking się zapełnia. Stoi pod listą dojazdów."
+msgstr "Opcjonalnie, na przykład że w sobotę parking się zapełnia. Pojawia się pod listą dojazdów."
 
 #: src/features/shop/components/consent-form.tsx
 msgid "Optional: the buyer can order without accepting the consent"
@@ -3028,15 +3033,15 @@ msgstr "Naciśnij przycisk, aby potwierdzić adres. Potem wybierzesz hasło."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Press the map beside where the entrance is, and the coordinates fill in. The point puts the edition on the portal’s maps."
-msgstr "Kliknij mapę obok w miejscu wejścia, a współrzędne uzupełnią się same. Położenie umieszcza edycję na mapach portalu."
+msgstr "Kliknij mapę przy wejściu, a współrzędne uzupełnią się same. Położenie umieszcza edycję na mapach portalu."
 
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where it stands, and the coordinates fill in."
-msgstr "Kliknij mapę w tym miejscu, a współrzędne uzupełnią się same."
+msgstr "Kliknij mapę tam, gdzie się znajduje, a współrzędne uzupełnią się same."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Press the map where it stands, and the coordinates fill in. Without a point, it stands in the list alone."
-msgstr "Kliknij mapę w tym miejscu, a współrzędne uzupełnią się same. Bez położenia dojazd stoi tylko na liście."
+msgstr "Kliknij mapę tam, gdzie się znajduje, a współrzędne uzupełnią się same. Bez położenia dojazd widać tylko na liście."
 
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
@@ -3805,7 +3810,7 @@ msgstr "Tabele rozmiarów"
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a spot"
 msgid "Sleeping room"
-msgstr "Sala sypialna"
+msgstr "Sala noclegowa"
 
 #: src/features/partners/pages/partners-page.tsx
 msgctxt "a partner"
@@ -4238,7 +4243,7 @@ msgstr "Strona edycji przestanie pokazywać je razem z odpowiedzią. Tego nie mo
 #: src/features/edition-map/pages/spot-page.tsx
 #: src/features/edition-map/pages/travel-option-page.tsx
 msgid "The edition’s page stops showing it and its point on the map. This cannot be undone."
-msgstr "Strona edycji przestanie go pokazywać, także na mapie. Tego nie da się cofnąć."
+msgstr "Strona edycji przestanie go pokazywać, także na mapie. Tego nie można cofnąć."
 
 #: src/features/partners/pages/partner-page.tsx
 msgid "The edition’s page stops showing it, and its logo is deleted with it."
@@ -4825,7 +4830,7 @@ msgstr "Miejsce zostało zapisane."
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "The venue, the travel options and the spots stand in the part Getting there of the edition’s page, on a map and in lists. The venue shows on the portal’s home page map too."
-msgstr "Miejsce, dojazdy i punkty stoją w części Dojazd strony edycji, na mapie i na listach. Miejsce widać też na mapie strony głównej portalu."
+msgstr "Miejsce, dojazdy i punkty pojawiają się w części Dojazd strony edycji, na mapie i na listach. Miejsce widać też na mapie strony głównej portalu."
 
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "The way merchandise sells is saved."
@@ -4935,7 +4940,7 @@ msgstr "Dostęp tego skanera został cofnięty albo wygasł, więc skaner nie do
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a spot"
 msgid "Ticket desk"
-msgstr "Kasa"
+msgstr "Akredytacja"
 
 #: src/features/orders/pages/manual-order-page.tsx
 #: src/features/orders/pages/order-page.tsx

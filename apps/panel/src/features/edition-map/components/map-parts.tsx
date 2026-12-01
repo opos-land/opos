@@ -2,7 +2,7 @@ import { useLingui } from '@lingui/react/macro'
 import { type Edition, type Point, type Spot, type TravelOption } from '@opos/contract'
 import { type MessageDescriptor } from '@lingui/core'
 import { type LucideIcon } from 'lucide-react'
-import { type ReactNode, useId, useMemo } from 'react'
+import { type ReactNode, useCallback, useId, useMemo } from 'react'
 import { Button } from '../../../shared/ui'
 import { formatPoint } from '../model/map-forms'
 import { SPOT_KIND_VIEW, TRAVEL_OPTION_KIND_VIEW } from './kinds'
@@ -102,6 +102,16 @@ export function PointField({
   )
 }
 
+/** What a mark says it is: the kind, then the name, in one message a translator can reorder. */
+export function useMarkLabel() {
+  const { t } = useLingui()
+  return useCallback(
+    (kind: string, name: string) =>
+      t({ message: `${kind}: ${name}`, context: 'a mark on the map' }),
+    [t],
+  )
+}
+
 /** What is being set on the map: the venue's point, or a travel option's or a spot's. */
 export type Edited =
   | { shape: 'venue'; point: Point | null }
@@ -126,6 +136,7 @@ export function useEditionMarks(
   edited: Edited,
 ): MapMarkView[] {
   const { t, i18n } = useLingui()
+  const markLabel = useMarkLabel()
   return useMemo(() => {
     const rest = edited !== null && edited.shape !== 'venue' ? 'dimmed' : 'normal'
     const marks: MapMarkView[] = []
@@ -154,7 +165,7 @@ export function useEditionMarks(
         point: option.point,
         shape: 'travel',
         icon: <Icon aria-hidden="true" />,
-        label: `${i18n._(label)}: ${option.name}`,
+        label: markLabel(i18n._(label), option.name),
         state: rest,
       })
     }
@@ -166,7 +177,7 @@ export function useEditionMarks(
         point: spot.point,
         shape: 'spot',
         icon: <Icon aria-hidden="true" />,
-        label: `${i18n._(label)}: ${spot.name}`,
+        label: markLabel(i18n._(label), spot.name),
         state: rest,
       })
     }
@@ -181,5 +192,5 @@ export function useEditionMarks(
       })
     }
     return marks
-  }, [edition, travelOptions, spots, edited, t, i18n])
+  }, [edition, travelOptions, spots, edited, t, i18n, markLabel])
 }

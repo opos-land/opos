@@ -16,7 +16,7 @@ import {
   travelOptionBody,
 } from '../model/map-forms'
 import { TRAVEL_OPTION_KIND_VIEW } from './kinds'
-import { type Edited, KindChoice, PointField, useEditionMarks } from './map-parts'
+import { type Edited, KindChoice, PointField, useEditionMarks, useMarkLabel } from './map-parts'
 import { PointMap } from './point-map'
 
 /**
@@ -45,6 +45,7 @@ export function TravelOptionForm({
   onSubmit: (body: CreateTravelOption) => void
 }) {
   const { t, i18n } = useLingui()
+  const markLabel = useMarkLabel()
   const [fields, setFields] = useState(initial)
   const [problems, setProblems] = useState<TravelOptionProblem[]>([])
   const wrong = (field: TravelOptionProblem) => problems.includes(field)
@@ -57,10 +58,10 @@ export function TravelOptionForm({
       shape: 'travel',
       id,
       point: pointed ? fields.point : null,
-      label: `${i18n._(label)}: ${fields.name.trim() || t`New travel option`}`,
+      label: markLabel(i18n._(label), fields.name.trim() || t`New travel option`),
       icon: <Icon aria-hidden="true" />,
     }),
-    [id, pointed, fields.point, fields.name, label, Icon, i18n, t],
+    [id, pointed, fields.point, fields.name, label, Icon, i18n, t, markLabel],
   )
   const marks = useEditionMarks(edition, travelOptions, spots, edited)
   const [start] = useState(

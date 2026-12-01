@@ -98,7 +98,7 @@ export function SpotPage() {
         <div>
           <IrreversibleAction
             label={<Trans>Delete the spot</Trans>}
-            title={<Trans>Delete the spot {name}?</Trans>}
+            title={<Trans>Delete the spot “{name}”?</Trans>}
             action={<Trans>Delete the spot</Trans>}
             onConfirm={() => remove.mutateAsync({ params })}
           >

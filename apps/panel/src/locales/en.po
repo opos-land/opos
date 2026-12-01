@@ -32,6 +32,11 @@ msgstr "{count, plural, one {Permissions in the edition} other {Permissions in t
 msgid "{ends}, a day after the edition’s last day"
 msgstr "{ends}, a day after the edition’s last day"
 
+#: src/features/edition-map/components/map-parts.tsx
+msgctxt "a mark on the map"
+msgid "{kind}: {name}"
+msgstr "{kind}: {name}"
+
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/faq/components/question-form.tsx
 msgid "{length} of {max} characters"
@@ -1103,8 +1108,8 @@ msgid "Delete the spot"
 msgstr "Delete the spot"
 
 #: src/features/edition-map/pages/spot-page.tsx
-msgid "Delete the spot {name}?"
-msgstr "Delete the spot {name}?"
+msgid "Delete the spot “{name}”?"
+msgstr "Delete the spot “{name}”?"
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Delete the ticket type"
@@ -1119,8 +1124,8 @@ msgid "Delete the travel option"
 msgstr "Delete the travel option"
 
 #: src/features/edition-map/pages/travel-option-page.tsx
-msgid "Delete the travel option {name}?"
-msgstr "Delete the travel option {name}?"
+msgid "Delete the travel option “{name}”?"
+msgstr "Delete the travel option “{name}”?"
 
 #: src/features/shop/pages/consent-page.tsx
 msgid "Delete this consent?"

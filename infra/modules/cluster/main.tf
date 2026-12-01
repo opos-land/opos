@@ -47,8 +47,9 @@ resource "scaleway_k8s_cluster" "this" {
   }
 }
 
-# Two nodes, so that a node lost leaves a replica of every workload. An upgrade adds a node before
-# it takes one away, so the workloads keep both replicas while it runs.
+# Two nodes, so that a node lost leaves a replica of every workload. An upgrade adds a node and
+# drains at most one, the fewest Kapsule takes; the workloads' disruption budgets keep a replica of
+# each running while a node drains.
 resource "scaleway_k8s_pool" "this" {
   cluster_id  = scaleway_k8s_cluster.this.id
   name        = "${var.name}-nodes"
@@ -66,7 +67,7 @@ resource "scaleway_k8s_pool" "this" {
 
   upgrade_policy {
     max_surge       = 1
-    max_unavailable = 0
+    max_unavailable = 1
   }
 
   tags = ["environment:${var.environment}"]

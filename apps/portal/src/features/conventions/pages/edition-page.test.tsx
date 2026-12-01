@@ -468,6 +468,16 @@ describe('EditionPage', () => {
     ).toBe('true')
   })
 
+  it('names the pin of a venue with no name and no city as the venue', async () => {
+    api.edition.mockResolvedValue(edition({ venueName: null, venueCity: null }))
+    view()
+
+    await opened()
+    expect(
+      within(section('Getting there')).getByRole('button', { name: 'Mark: The venue' }),
+    ).toBeDefined()
+  })
+
   it('names the address with no map and no way there for a venue with no point', async () => {
     api.edition.mockResolvedValue(edition({ venueLatitude: null, venueLongitude: null }))
     api.gettingThere.mockResolvedValue({ travelOptions: [route], spots: [] })

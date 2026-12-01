@@ -55,6 +55,11 @@ msgstr "{editionName}, złożone {placed}"
 msgid "{editionName}, placed {placed}, for {holderName}"
 msgstr "{editionName}, złożone {placed}, dla: {holderName}"
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgctxt "a mark on the map"
+msgid "{kind}: {name}"
+msgstr "{kind}: {name}"
+
 #: src/features/shop/components/merch-step.tsx
 msgid "{label} (unavailable)"
 msgstr "{label} (niedostępny)"
@@ -1031,7 +1036,11 @@ msgstr "Mapa edycji"
 
 #: src/features/conventions/components/place-map.tsx
 msgid "Map of the venue and the way to it"
-msgstr "Mapa miejsca i dojazdu"
+msgstr "Mapa miejsca i dojazdów"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Maps"
+msgstr "Mapy"
 
 #: src/features/consent/model/tracker.ts
 msgid "Marketing"
@@ -1396,7 +1405,7 @@ msgstr "Nazwa publiczna (opcjonalnie)"
 
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "Public transport"
-msgstr "Komunikacja"
+msgstr "Komunikacja publiczna"
 
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"
@@ -1669,7 +1678,7 @@ msgstr "Tabela rozmiarów: {0}"
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "Sleeping room"
-msgstr "Sala sypialna"
+msgstr "Sala noclegowa"
 
 #: src/features/shop/components/merch-step.tsx
 #: src/features/shop/components/ticket-state.tsx
@@ -1764,12 +1773,8 @@ msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "The maps of the portal"
-msgstr "Mapy w portalu"
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom ich wskazania. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
+msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
 
 #: src/features/landing/pages/landing-page.tsx
 #: src/features/schedule/components/next-in-schedule.tsx
@@ -1879,6 +1884,10 @@ msgstr "Czas na opłacenie tego zamówienia minął. Nie pobrano żadnych pieni�
 msgid "The total of your order changed to {0}. Check it and place the order again to confirm."
 msgstr "Kwota zamówienia zmieniła się na {0}. Sprawdź ją i złóż zamówienie ponownie, żeby ją potwierdzić."
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "The venue"
+msgstr "Miejsce"
+
 #: src/features/conventions/pages/program-item-page.tsx
 msgid "The whole programme"
 msgstr "Cały program"
@@ -1975,7 +1984,7 @@ msgstr "Ta wartość jest nieprawidłowa."
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "Ticket desk"
-msgstr "Kasa"
+msgstr "Akredytacja"
 
 #: src/features/shop/components/steps-nav.tsx
 msgid "Ticket holder"

@@ -29,7 +29,10 @@ export function EditionGettingThere({
   >
   gettingThere: PublicGettingThere
 }) {
-  const { i18n } = useLingui()
+  const { t, i18n } = useLingui()
+  // The kind, then the name, in one message a translator can reorder.
+  const markLabel = (kind: string, name: string) =>
+    t({ message: `${kind}: ${name}`, context: 'a mark on the map' })
   const [chosen, setChosen] = useState<string | null>(null)
   const { venueName, venueAddress, venueCity, venueLatitude, venueLongitude, venueNote } = edition
   const venue = [venueName, venueAddress, venueCity].filter((part) => part !== null)
@@ -49,7 +52,7 @@ export function EditionGettingThere({
         point,
         shape: 'venue',
         icon: null,
-        label: venueName ?? venueCity ?? '',
+        label: venueName ?? venueCity ?? t`The venue`,
       })
     }
     for (const option of travelOptions) {
@@ -60,7 +63,7 @@ export function EditionGettingThere({
         point: option.point,
         shape: 'travel',
         icon: <Icon aria-hidden="true" />,
-        label: `${i18n._(label)}: ${option.name}`,
+        label: markLabel(i18n._(label), option.name),
       })
     }
     for (const spot of spots) {
@@ -70,13 +73,13 @@ export function EditionGettingThere({
         point: spot.point,
         shape: 'spot',
         icon: <Icon aria-hidden="true" />,
-        label: `${i18n._(label)}: ${spot.name}`,
+        label: markLabel(i18n._(label), spot.name),
       })
     }
     return placed
     // The point is new on each render; its two numbers are what it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venueLatitude, venueLongitude, venueName, venueCity, travelOptions, spots, i18n])
+  }, [venueLatitude, venueLongitude, venueName, venueCity, travelOptions, spots, i18n, t])
 
   return (
     <div className="flex flex-col gap-8">

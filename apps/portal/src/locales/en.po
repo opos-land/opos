@@ -55,6 +55,11 @@ msgstr "{editionName}, placed {placed}"
 msgid "{editionName}, placed {placed}, for {holderName}"
 msgstr "{editionName}, placed {placed}, for {holderName}"
 
+#: src/features/conventions/components/edition-getting-there.tsx
+msgctxt "a mark on the map"
+msgid "{kind}: {name}"
+msgstr "{kind}: {name}"
+
 #: src/features/shop/components/merch-step.tsx
 msgid "{label} (unavailable)"
 msgstr "{label} (unavailable)"
@@ -1033,6 +1038,10 @@ msgstr "Map of the editions"
 msgid "Map of the venue and the way to it"
 msgstr "Map of the venue and the way to it"
 
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Maps"
+msgstr "Maps"
+
 #: src/features/consent/model/tracker.ts
 msgid "Marketing"
 msgstr "Marketing"
@@ -1764,10 +1773,6 @@ msgid "The interface theme is saved."
 msgstr "The interface theme is saved."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "The maps of the portal"
-msgstr "The maps of the portal"
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
 msgstr "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
 
@@ -1878,6 +1883,10 @@ msgstr "The time to pay for this order has ended. Nothing was charged."
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The total of your order changed to {0}. Check it and place the order again to confirm."
 msgstr "The total of your order changed to {0}. Check it and place the order again to confirm."
+
+#: src/features/conventions/components/edition-getting-there.tsx
+msgid "The venue"
+msgstr "The venue"
 
 #: src/features/conventions/pages/program-item-page.tsx
 msgid "The whole programme"

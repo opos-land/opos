@@ -200,7 +200,7 @@ export function PrivacyPage() {
         </p>
       </Part>
 
-      <Part title={<Trans>The maps of the portal</Trans>}>
+      <Part title={<Trans>Maps</Trans>}>
         <p>
           <Trans>
             The maps of the portal, on the home page and on an edition’s page, and the map in the

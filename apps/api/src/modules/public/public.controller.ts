@@ -12,6 +12,7 @@ import { FilesService } from '../files/files.service'
 import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND, PARTNER_LOGO_KIND } from '../files/kinds'
 import { PartnersRepository } from '../partners/partners.repository'
 import { QuestionsRepository } from '../questions/questions.repository'
+import { EditionMapRepository } from '../edition-map/edition-map.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { PublicConvention } from './public-convention'
 import { PublicRepository } from './public.repository'
@@ -33,6 +34,7 @@ export class PublicController {
     private readonly addOns: AddOnsRepository,
     private readonly partners: PartnersRepository,
     private readonly questions: QuestionsRepository,
+    private readonly map: EditionMapRepository,
   ) {}
 
   private tenant(slug: string) {
@@ -227,6 +229,17 @@ export class PublicController {
       this.inConvention(input.params.slug, async () => {
         const edition = await this.repository.edition(input.params.editionSlug)
         return this.questions.shown(edition.id)
+      }),
+    )
+  }
+
+  /** The way to a published edition's venue (docs/specs/0021-edition-map.md, D1-D2). */
+  @Implement(contract.public.gettingThere)
+  gettingThere() {
+    return implement(contract.public.gettingThere).handler(({ input }) =>
+      this.inConvention(input.params.slug, async () => {
+        const edition = await this.repository.edition(input.params.editionSlug)
+        return this.map.gettingThere(edition.id)
       }),
     )
   }

@@ -771,10 +771,6 @@ msgstr "Choose your password"
 msgid "Chosen once: a consent links its document for good."
 msgstr "Chosen once: a consent links its document for good."
 
-#: src/features/editions/components/edition-form.tsx
-msgid "City"
-msgstr "City"
-
 #: src/shared/ui/sheet.tsx
 #: src/shared/ui/toast.tsx
 msgid "Close"
@@ -890,10 +886,6 @@ msgstr "Convention settings"
 #: src/features/tenants/components/area-switcher.tsx
 msgid "Conventions"
 msgstr "Conventions"
-
-#: src/features/editions/components/edition-form.tsx
-msgid "Coordinates"
-msgstr "Coordinates"
 
 #: src/features/shop/model/providers.ts
 msgid "CRC key"
@@ -1335,10 +1327,6 @@ msgstr "Ends earlier (optional)"
 msgid "Enter 4 to 40 letters, digits and hyphens."
 msgstr "Enter 4 to 40 letters, digits and hyphens."
 
-#: src/features/editions/components/edition-form.tsx
-msgid "Enter a city of up to 100 characters."
-msgstr "Enter a city of up to 100 characters."
-
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "Enter a date and a time, or leave it empty."
 msgstr "Enter a date and a time, or leave it empty."
@@ -1417,10 +1405,6 @@ msgstr "Enter a whole number of places."
 msgid "Enter a whole number, or leave it empty."
 msgstr "Enter a whole number, or leave it empty."
 
-#: src/features/editions/components/edition-form.tsx
-msgid "Enter an address of up to 300 characters."
-msgstr "Enter an address of up to 300 characters."
-
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an address of up to 500 characters."
 msgstr "Enter an address of up to 500 characters."
@@ -1478,10 +1462,6 @@ msgstr "Enter the code from your authenticator app to finish signing in."
 #: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Enter the end date and time."
-
-#: src/features/editions/components/edition-form.tsx
-msgid "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
-msgstr "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
 
 #: src/features/account/components/two-factor-card.tsx
 #: src/features/auth/pages/mfa-page.tsx
@@ -2924,10 +2904,6 @@ msgctxt "a document"
 msgid "Published"
 msgstr "Published"
 
-#: src/features/editions/components/edition-form.tsx
-msgid "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
-msgstr "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
-
 #: src/features/orders/pages/order-page.tsx
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "QR code"
@@ -4091,10 +4067,6 @@ msgstr "The name is saved, and the buyer is told."
 msgid "The name is saved."
 msgstr "The name is saved."
 
-#: src/features/editions/components/edition-form.tsx
-msgid "The name of the place the edition takes place in. The portal shows the venue on the edition's page."
-msgstr "The name of the place the edition takes place in. The portal shows the venue on the edition's page."
-
 #: src/features/shop/pages/document-page.tsx
 msgid "The new version of “{documentTitle}” is published."
 msgstr "The new version of “{documentTitle}” is published."
@@ -4266,10 +4238,6 @@ msgstr "The picture is saved."
 #: src/features/catalog/components/item-form.tsx
 msgid "The pictures are illustrative"
 msgstr "The pictures are illustrative"
-
-#: src/features/editions/components/edition-form.tsx
-msgid "The portal shows the city on the list of editions too."
-msgstr "The portal shows the city on the list of editions too."
 
 #: src/features/branding/pages/branding-page.tsx
 msgid "The portal shows the logo beside the convention’s name: on the list of editions, on the convention’s page and on the page of each edition."
@@ -4876,14 +4844,6 @@ msgstr "Variants"
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "Variants and stock"
 msgstr "Variants and stock"
-
-#: src/features/editions/components/edition-form.tsx
-msgid "Venue"
-msgstr "Venue"
-
-#: src/features/editions/components/edition-form.tsx
-msgid "Venue address"
-msgstr "Venue address"
 
 #: src/features/shop/pages/document-page.tsx
 msgctxt "a document"

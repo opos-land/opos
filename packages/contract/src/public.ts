@@ -15,6 +15,7 @@ import { publicRoute, timestamp } from './common'
 import { partnerLogoSchema, PARTNER_SIZES } from './partners'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
 import { questionSchema } from './questions'
+import { spotSchema, travelOptionSchema } from './edition-map'
 
 // What a convention's page shows to anyone. A field added here is public at once.
 
@@ -39,6 +40,7 @@ export const publicEditionSchema = z.object({
   venueCity: z.string().nullable(),
   venueLatitude: z.number().nullable(),
   venueLongitude: z.number().nullable(),
+  venueNote: z.string().nullable(),
 })
 
 export type PublicEdition = z.infer<typeof publicEditionSchema>
@@ -70,6 +72,17 @@ export type PublicPartnerSection = z.infer<typeof publicPartnerSectionSchema>
 export const publicQuestionSchema = questionSchema.pick({ id: true, question: true, answer: true })
 
 export type PublicQuestion = z.infer<typeof publicQuestionSchema>
+
+/**
+ * The way to a published edition's venue (docs/specs/0021-edition-map.md, D1-D2): its travel
+ * options and its spots in their order, without their places.
+ */
+export const publicGettingThereSchema = z.object({
+  travelOptions: z.array(travelOptionSchema.omit({ position: true })),
+  spots: z.array(spotSchema.omit({ position: true })),
+})
+
+export type PublicGettingThere = z.infer<typeof publicGettingThereSchema>
 
 /**
  * A row of the list of editions on the portal's home page: a published edition and its convention,
@@ -297,6 +310,15 @@ export const publicContract = {
     })
     .input(edition)
     .output(z.array(publicQuestionSchema)),
+  gettingThere: publicRoute
+    .route({
+      method: 'GET',
+      path: '/public/tenants/{slug}/editions/{editionSlug}/getting-there',
+      summary:
+        "The travel options and the spots of a published edition's venue, in their order; no sign-in",
+    })
+    .input(edition)
+    .output(publicGettingThereSchema),
   shop: publicRoute
     .route({
       method: 'GET',

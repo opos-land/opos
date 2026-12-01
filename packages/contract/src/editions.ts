@@ -21,6 +21,7 @@ export const editionSchema = z.object({
   venueCity: z.string().nullable(),
   venueLatitude: z.number().nullable(),
   venueLongitude: z.number().nullable(),
+  venueNote: z.string().nullable(),
 })
 
 export type Edition = z.infer<typeof editionSchema>
@@ -32,66 +33,23 @@ const editionFields = z.object({
   endsAt: timestamp,
 })
 
-/** A part of the venue: text when given, null to clear it, never an empty text. */
-const venuePart = (max: number) => z.string().trim().min(1).max(max).nullable().optional()
-
-/**
- * A coordinate of the venue's point on a map, in degrees: a number no further from zero than
- * `limit` when given, null to clear it. The database holds the same ranges as the check
- * editions_venue_point_in_range.
- */
-const coordinate = (limit: number) => z.number().min(-limit).max(limit).nullable().optional()
-
-/**
- * Where an edition takes place: the name of the place, its address and its city, each optional,
- * and its point on a map, a latitude and a longitude that go together.
- */
-const venueFields = {
-  venueName: venuePart(200),
-  venueAddress: venuePart(300),
-  venueCity: venuePart(100),
-  venueLatitude: coordinate(90),
-  venueLongitude: coordinate(180),
-}
-
-/**
- * The point is whole: a request gives both coordinates, clears both with null or leaves both out.
- * The issue names the coordinate the request gives less of than the other. The database holds the
- * same rule as the check editions_venue_point_whole.
- */
-const wholeVenuePoint = (
-  venue: { venueLatitude?: number | null; venueLongitude?: number | null },
-  ctx: z.core.$RefinementCtx,
-) => {
-  const given = (coordinate: number | null | undefined) =>
-    coordinate === undefined ? 0 : coordinate === null ? 1 : 2
-  const latitude = given(venue.venueLatitude)
-  const longitude = given(venue.venueLongitude)
-  if (latitude === longitude) return
-  ctx.addIssue({
-    code: 'custom',
-    path: [latitude < longitude ? 'venueLatitude' : 'venueLongitude'],
-    message: 'venueLatitude and venueLongitude are set together and cleared together',
-  })
-}
-
 export const endsAfterStart = (e: { startsAt?: string; endsAt?: string }) =>
   !e.startsAt || !e.endsAt || new Date(e.endsAt) > new Date(e.startsAt)
 export const endsAfterStartIssue = { message: 'endsAt must be after startsAt', path: ['endsAt'] }
 
+/**
+ * A new edition: its address, name and dates. Its venue is set on its map page
+ * (docs/specs/0021-edition-map.md, V2).
+ */
 export const createEditionSchema = editionFields
-  .extend(venueFields)
   .strict()
   .refine(endsAfterStart, endsAfterStartIssue)
-  .superRefine(wholeVenuePoint)
 
 export const updateEditionSchema = editionFields
   .extend({ isPublished: z.boolean() })
   .partial()
-  .extend(venueFields)
   .strict()
   .refine(endsAfterStart, endsAfterStartIssue)
-  .superRefine(wholeVenuePoint)
 
 export const editionMemberSchema = z.object({
   tenantMembershipId: z.uuid(),

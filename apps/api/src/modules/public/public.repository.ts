@@ -25,6 +25,7 @@ const editionColumns = {
   venueCity: editions.venueCity,
   venueLatitude: editions.venueLatitude,
   venueLongitude: editions.venueLongitude,
+  venueNote: editions.venueNote,
 }
 
 const itemColumns = {

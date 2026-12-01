@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type Edition } from '@opos/contract'
+import { type Edition, type SetVenue } from '@opos/contract'
 import { editions, refusedByOrder, tenants } from '@opos/db'
 import { and, desc, eq, ne } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
@@ -19,18 +19,7 @@ const columns = {
   venueCity: editions.venueCity,
   venueLatitude: editions.venueLatitude,
   venueLongitude: editions.venueLongitude,
-}
-
-/**
- * The venue as a request gives it: a part left out stays as it is, null clears it. The two
- * coordinates of its point come together or not at all, which the contract sees to.
- */
-interface Venue {
-  venueName?: string | null
-  venueAddress?: string | null
-  venueCity?: string | null
-  venueLatitude?: number | null
-  venueLongitude?: number | null
+  venueNote: editions.venueNote,
 }
 
 type Row = Omit<Edition, 'startsAt' | 'endsAt'> & { startsAt: Date; endsAt: Date }
@@ -96,7 +85,7 @@ export class EditionsRepository {
   }
 
   /** A taken slug violates editions_tenant_slug_unique, which the filter answers with 409. */
-  async create(values: { slug: string; name: string; startsAt: string; endsAt: string } & Venue) {
+  async create(values: { slug: string; name: string; startsAt: string; endsAt: string }) {
     const [row] = await this.context
       .tx()
       .insert(editions)
@@ -105,11 +94,6 @@ export class EditionsRepository {
         name: values.name,
         startsAt: new Date(values.startsAt),
         endsAt: new Date(values.endsAt),
-        venueName: values.venueName,
-        venueAddress: values.venueAddress,
-        venueCity: values.venueCity,
-        venueLatitude: values.venueLatitude,
-        venueLongitude: values.venueLongitude,
         tenantId: this.context.tenant().id,
       })
       .returning(columns)
@@ -125,7 +109,7 @@ export class EditionsRepository {
       startsAt?: string
       endsAt?: string
       isPublished?: boolean
-    } & Venue,
+    },
   ) {
     if (Object.keys(changes).length === 0) return this.get(id)
     const [row] = await this.context
@@ -135,6 +119,22 @@ export class EditionsRepository {
       .where(eq(editions.id, id))
       .returning(columns)
     // Deleted by a concurrent request after get(): the edition no longer exists.
+    if (!row) throw notFound('edition')
+    return toEdition(row)
+  }
+
+  /**
+   * Sets the venue whole (docs/specs/0021-edition-map.md, V1-V3): its parts, its point and its
+   * note. The two coordinates come together or not at all, which the contract sees to.
+   */
+  async setVenue(id: string, venue: SetVenue) {
+    const [row] = await this.context
+      .tx()
+      .update(editions)
+      .set(venue)
+      .where(eq(editions.id, id))
+      .returning(columns)
+    // Deleted by a concurrent request after the guard found it: the edition no longer exists.
     if (!row) throw notFound('edition')
     return toEdition(row)
   }

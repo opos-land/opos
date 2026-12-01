@@ -24,6 +24,7 @@ const edition: Edition = {
   venueCity: 'Poznań',
   venueLatitude: 52.4064,
   venueLongitude: 16.9252,
+  venueNote: null,
 }
 
 vi.mock('../hooks/use-editions', () => ({
@@ -140,74 +141,14 @@ describe('EditionSettingsPage', () => {
     })
   })
 
-  it('shows the venue and saves it with the data of the edition, a cleared part as none', async () => {
-    state.settings = 'write'
-    update.mockResolvedValue(edition)
-    view()
-
-    expect(screen.getByLabelText<HTMLInputElement>('Venue').value).toBe('Congress Hall')
-    expect(screen.getByLabelText<HTMLInputElement>('Venue address').value).toBe('1 Main St')
-    fireEvent.change(screen.getByLabelText('Venue address'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Gniezno' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await vi.waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls[0]?.[0]).toMatchObject({
-      params: { editionId: 'edition-1' },
-      body: { venueName: 'Congress Hall', venueAddress: null, venueCity: 'Gniezno' },
-    })
-  })
-
-  it('shows the point of the venue and saves it as its two coordinates', async () => {
-    state.settings = 'write'
-    update.mockResolvedValue(edition)
-    view()
-
-    const field = screen.getByLabelText<HTMLInputElement>('Coordinates')
-    expect(field.value).toBe('52.4064, 16.9252')
-    expect(field.getAttribute('aria-describedby')).toBe(
-      screen.getByText(
-        /^Puts the edition on the portal's maps: its home page's and the edition's own\./,
-      ).id,
-    )
-    fireEvent.change(field, { target: { value: '50.0755, 14.4378' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await vi.waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls[0]?.[0]).toMatchObject({
-      params: { editionId: 'edition-1' },
-      body: { venueLatitude: 50.0755, venueLongitude: 14.4378 },
-    })
-  })
-
-  it('takes the edition off the map when the coordinates are emptied', async () => {
-    state.settings = 'write'
-    update.mockResolvedValue(edition)
-    view()
-
-    fireEvent.change(screen.getByLabelText('Coordinates'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await vi.waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls[0]?.[0]).toMatchObject({
-      body: { venueLatitude: null, venueLongitude: null },
-    })
-  })
-
-  it('says how to write the coordinates it cannot read, and saves nothing', async () => {
+  // The venue is set on the edition's map page (docs/specs/0021-edition-map.md, V2).
+  it('holds no venue', () => {
     state.settings = 'write'
     view()
 
-    const field = screen.getByLabelText('Coordinates')
-    fireEvent.change(field, { target: { value: 'Poznań, the old brewery' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    const error = await screen.findByText(
-      'Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180.',
-    )
-    expect(field.getAttribute('aria-invalid')).toBe('true')
-    expect(field.getAttribute('aria-describedby')).toContain(error.id)
-    expect(update).not.toHaveBeenCalled()
+    for (const label of ['Venue', 'Venue address', 'City', 'Coordinates']) {
+      expect(screen.queryByLabelText(label)).toBeNull()
+    }
   })
 
   it('deletes the edition once its modal is confirmed, then leads to the editions', async () => {

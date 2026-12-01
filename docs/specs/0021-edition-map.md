@@ -1,6 +1,6 @@
 # Edition map
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the team: an edition's venue and the way to it are shown on the edition's page,
   part of the core
 - Decisions: [0126](../adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md),

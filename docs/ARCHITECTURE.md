@@ -464,9 +464,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   panel and the admin application hold no tracker; `src/app/third-party.test.ts` of each
   application enforces it
   ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The one other
-  origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the portal's map,
-  which the portal's Content-Security-Policy alone admits
-  ([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)).
+  origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the maps of the
+  portal and the panel, which their Content-Security-Policy admits and the admin application's
+  does not ([0126](adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
 
 ## Localization
 
@@ -768,6 +768,11 @@ steps of [adding a feature](#adding-a-feature).
 - **Questions.** A question stands in its own edition and keeps its place in the edition's one
   list, which closes ranks when one goes; the public read answers the questions a published
   edition shows, and none of a hidden one.
+- **The way there.** A travel option and a spot stand in their own edition and keep their places
+  in the edition's list of each, which closes ranks when one goes; a route stands on no point,
+  and only a stop or a station names lines, which the contract and the database both refuse
+  otherwise. The venue is the edition's, written by a route of its own behind the permission of
+  the edition's page, which the edition's settings no longer write.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its address and answer an unpublished edition and a suspended tenant as an unknown address; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same

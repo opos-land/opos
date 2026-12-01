@@ -89,7 +89,7 @@ covers is asked of its owner, not invented.
 - Anchors updated together with headings.
 - Terminology strictly from the glossary: tenant, edition, programme item, speaker, like, review,
   ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth,
-  partner, partner section, question.
+  partner, partner section, question, travel option, spot.
 
 ## Commits
 
@@ -268,11 +268,11 @@ storage of such a tool. It becomes an entry of `TRACKERS` in
 script loaded in `load` through `loadScript`, its purpose in a Lingui macro with its `pl`
 translation, its cookies named; the banner, the privacy settings and the withdrawal then cover it
 with no change, and the banner shows only while the list holds an entry. Never a tag manager, which
-loads tools out of the list's sight. The one exception is the tiles of the portal's map, with
-their style, glyphs and sprites, from `tiles.openfreemap.org`
-([0110](docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
+loads tools out of the list's sight. The one exception is the tiles of the maps of the portal and
+the panel, with their style, glyphs and sprites, from `tiles.openfreemap.org`
+([0126](docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
 and change `docs/PRODUCT.md` 10 and the privacy page with it, in a decision record. **The panel and
-the admin application hold no tracker.** `src/app/third-party.test.ts` of each application refuses a
+the admin application hold no tracker**: the panel's map asks the same tiles alone. `src/app/third-party.test.ts` of each application refuses a
 script or an iframe created outside the consent feature and anything loaded from another origin by
 `index.html` or a stylesheet
 ([0026](docs/adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)).

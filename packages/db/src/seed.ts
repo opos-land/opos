@@ -24,6 +24,8 @@ import {
   editions,
   editionQuestions,
   editionShops,
+  editionSpots,
+  editionTravelOptions,
   merchandiseItemPictures,
   merchandiseItems,
   merchandiseOptionAxes,
@@ -326,6 +328,25 @@ interface SeedQuestion {
   hidden?: boolean
 }
 
+/** A travel option of a demo edition, by its name; a route has no point. */
+interface SeedTravelOption {
+  kind: (typeof editionTravelOptions.$inferInsert)['kind']
+  name: string
+  lines?: string[]
+  walkMinutes?: number
+  description?: string
+  point?: [latitude: number, longitude: number]
+}
+
+/** A spot of a demo edition's map, by its name. */
+interface SeedSpot {
+  kind: (typeof editionSpots.$inferInsert)['kind']
+  name: string
+  description?: string
+  openingHours?: string
+  point: [latitude: number, longitude: number]
+}
+
 interface SeedEdition {
   slug: string
   name: string
@@ -347,6 +368,11 @@ interface SeedEdition {
   partners?: SeedPartnerSection[]
   /** Its questions in their order (docs/specs/0019-edition-faq.md). */
   questions?: SeedQuestion[]
+  /** A note on getting to the venue (docs/specs/0021-edition-map.md). */
+  venueNote?: string
+  /** Its travel options and its spots in their order (docs/specs/0021-edition-map.md). */
+  travelOptions?: SeedTravelOption[]
+  spots?: SeedSpot[]
 }
 
 /** What a demo convention has set of its shop: its seller's details and its provider account. */
@@ -852,6 +878,62 @@ const TENANTS: SeedTenant[] = [
         venueCity: 'Poznań',
         venueLatitude: 52.4064,
         venueLongitude: 16.9252,
+        venueNote: 'W sobotę parking przy hali zwykle jest pełny, lepiej przyjechać tramwajem.',
+        travelOptions: [
+          {
+            kind: 'tram',
+            name: 'Targi',
+            lines: ['2', '5', '13'],
+            walkMinutes: 4,
+            description: 'Wysiądź w stronę hal, wejście jest po drugiej stronie ulicy.',
+            point: [52.4072, 16.9238],
+          },
+          {
+            kind: 'bus',
+            name: 'Przykładowa',
+            lines: ['167', '174'],
+            walkMinutes: 3,
+            point: [52.4056, 16.927],
+          },
+          { kind: 'train', name: 'Poznań Główny', walkMinutes: 12, point: [52.4022, 16.9116] },
+          {
+            kind: 'route',
+            name: 'Z dworca Poznań Główny',
+            walkMinutes: 12,
+            description: 'Wyjdź na zachodnią stronę, przejdź kładką nad torami i idź prosto.',
+          },
+          {
+            kind: 'car-park',
+            name: 'Parking przy hali 3',
+            walkMinutes: 1,
+            description: 'Płatny, otwarty przez całą dobę.',
+            point: [52.406, 16.9262],
+          },
+          { kind: 'bike-racks', name: 'Stojaki przy wejściu', point: [52.4065, 16.9255] },
+        ],
+        spots: [
+          {
+            kind: 'entrance',
+            name: 'Wejście główne',
+            openingHours: 'pt 16:00 – nd 18:00',
+            point: [52.4066, 16.925],
+          },
+          {
+            kind: 'ticket-desk',
+            name: 'Kasa i akredytacja',
+            description: 'W holu, po lewej od wejścia.',
+            openingHours: 'pt 14:00–22:00, sob–nd 9:00–20:00',
+            point: [52.4065, 16.9248],
+          },
+          { kind: 'building', name: 'Hala 5: strefa gier', point: [52.4058, 16.9241] },
+          {
+            kind: 'sleeping-room',
+            name: 'Sala sypialna w szkole',
+            description: 'Szkoła przy ul. Przykładowej 18. Zabierz karimatę i śpiwór.',
+            openingHours: 'pt 22:00 – nd 12:00',
+            point: [52.408, 16.9225],
+          },
+        ],
         program: [
           { title: 'Ceremonia otwarcia' },
           {
@@ -1364,6 +1446,7 @@ async function seedTenant(spec: SeedTenant) {
             venueCity: edition.venueCity,
             venueLatitude: edition.venueLatitude,
             venueLongitude: edition.venueLongitude,
+            venueNote: edition.venueNote ?? null,
           },
         })
         .returning({ id: editions.id })
@@ -1427,6 +1510,12 @@ async function seedTenant(spec: SeedTenant) {
       }
       if (edition.questions) {
         await seedQuestions(tx, tenantId, editionIds.get(edition.slug)!, edition.questions)
+      }
+      if (edition.travelOptions) {
+        await seedTravelOptions(tx, tenantId, editionIds.get(edition.slug)!, edition.travelOptions)
+      }
+      if (edition.spots) {
+        await seedSpots(tx, tenantId, editionIds.get(edition.slug)!, edition.spots)
       }
     }
 
@@ -1958,6 +2047,94 @@ async function seedQuestions(
       from edition_questions where edition_id = ${editionId}
     ) o
     where q.id = o.id and q.position <> o.place
+  `)
+}
+
+/**
+ * The travel options of a demo edition, set again as the list says: a travel option has no natural
+ * key, so its name identifies it within the edition. One an org added stays, after the demo ones.
+ */
+async function seedTravelOptions(
+  tx: Tx,
+  tenantId: string,
+  editionId: string,
+  travelOptions: SeedTravelOption[],
+) {
+  // The demo entries take the first places; what an org added moves after them, so no two rows
+  // share a place on the way.
+  await tx
+    .update(editionTravelOptions)
+    .set({ position: sql`${editionTravelOptions.position} + 1000` })
+    .where(eq(editionTravelOptions.editionId, editionId))
+  for (const [place, option] of travelOptions.entries()) {
+    const [held] = await tx
+      .select({ id: editionTravelOptions.id })
+      .from(editionTravelOptions)
+      .where(
+        and(
+          eq(editionTravelOptions.editionId, editionId),
+          eq(editionTravelOptions.name, option.name),
+        ),
+      )
+    const values = {
+      kind: option.kind,
+      lines: option.lines ?? [],
+      walkMinutes: option.walkMinutes ?? null,
+      description: option.description ?? null,
+      latitude: option.point?.[0] ?? null,
+      longitude: option.point?.[1] ?? null,
+      position: place + 1,
+    }
+    if (held) {
+      await tx.update(editionTravelOptions).set(values).where(eq(editionTravelOptions.id, held.id))
+    } else {
+      await tx
+        .insert(editionTravelOptions)
+        .values({ tenantId, editionId, name: option.name, ...values })
+    }
+  }
+  await tx.execute(sql`
+    update edition_travel_options o set position = n.place
+    from (
+      select id, row_number() over (order by position) as place
+      from edition_travel_options where edition_id = ${editionId}
+    ) n
+    where o.id = n.id and o.position <> n.place
+  `)
+}
+
+/** The spots of a demo edition, set again as the list says, by their names, as travel options are. */
+async function seedSpots(tx: Tx, tenantId: string, editionId: string, spots: SeedSpot[]) {
+  await tx
+    .update(editionSpots)
+    .set({ position: sql`${editionSpots.position} + 1000` })
+    .where(eq(editionSpots.editionId, editionId))
+  for (const [place, spot] of spots.entries()) {
+    const [held] = await tx
+      .select({ id: editionSpots.id })
+      .from(editionSpots)
+      .where(and(eq(editionSpots.editionId, editionId), eq(editionSpots.name, spot.name)))
+    const values = {
+      kind: spot.kind,
+      description: spot.description ?? null,
+      openingHours: spot.openingHours ?? null,
+      latitude: spot.point[0],
+      longitude: spot.point[1],
+      position: place + 1,
+    }
+    if (held) {
+      await tx.update(editionSpots).set(values).where(eq(editionSpots.id, held.id))
+    } else {
+      await tx.insert(editionSpots).values({ tenantId, editionId, name: spot.name, ...values })
+    }
+  }
+  await tx.execute(sql`
+    update edition_spots s set position = n.place
+    from (
+      select id, row_number() over (order by position) as place
+      from edition_spots where edition_id = ${editionId}
+    ) n
+    where s.id = n.id and s.position <> n.place
   `)
 }
 

@@ -27,6 +27,8 @@ e2e/test-results/
 .terragrunt-stack/
 .terragrunt-plans/
 .terragrunt-graph.html
+# The kubeconfig pnpm tool:argo writes beside an environment's settings
+.kubeconfig.yaml
 *.tfstate
 *.tfstate.*
 *.tfplan

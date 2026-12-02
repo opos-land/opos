@@ -253,3 +253,13 @@ description = "Run turbo tasks writing to an environment's remote cache: <enviro
 run = "pnpm deploy:cache:run"
 raw_args = true
 raw = true
+
+# The operators' tools of a deployed environment: each opens a tool the environment runs, under the
+# operator's own key, and changes nothing in it.
+
+["tool:argo"]
+description = "Open Argo CD of an environment by a port-forward and print its admin password: <environment>"
+run = "pnpm tool:argo"
+raw_args = true
+raw = true
+hide = true

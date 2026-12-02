@@ -195,6 +195,20 @@ export function withSetting(text, block, key, value) {
   return lines.join('\n')
 }
 
+/**
+ * The variables that point scw at the operator's profile of an environment, `project`: its config
+ * file of the deploy commands' own, and their file of scw's own settings, both in the person's
+ * directory of scw's files.
+ */
+export function operatorProfile(env, environment, project) {
+  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
+  return {
+    SCW_PROFILE: project,
+    SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${environment}.yaml`),
+    SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
+  }
+}
+
 /** Whether a plan, as `tofu show -json` prints it, changes a resource or an output. */
 export const changes = (plan) =>
   [
@@ -442,21 +456,13 @@ export async function deploy({
     if (status !== 0) throw failure(`${file} ${words.join(' ')} failed`, status)
   }
 
-  /** The directory of scw's files: the person's own, and the deploy commands' beside them. */
-  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
-
   /**
    * The variables of a run under the operator's own key; signed out, the profile alone. scw's own
    * settings come from a file of the deploy commands' too, so that none of the person's, such as
    * installing autocomplete at every sign-in, applies.
    */
   function operator(settings, { signedOut = false } = {}) {
-    const vars = {
-      ...env,
-      SCW_PROFILE: settings.project,
-      SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${settings.name}.yaml`),
-      SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
-    }
+    const vars = { ...env, ...operatorProfile(env, settings.name, settings.project) }
     if (signedOut) return vars
     const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
     if (accessKey.status !== 0 || accessKey.stdout.trim() === '') {

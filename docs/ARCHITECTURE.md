@@ -577,8 +577,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 ## Tooling and versions
 
 - [mise.toml](../mise.toml) pins Node, the Supabase CLI, gitleaks, the linters and the tools of the
-  deploy commands: OpenTofu, Terragrunt and the CLIs of Scaleway and GitHub. `packageManager` pins
-  pnpm, `engines` repeats Node and pnpm, and a mismatch aborts the install.
+  deploy commands: OpenTofu, Terragrunt and the CLIs of Scaleway and GitHub, and kubectl.
+  `packageManager` pins pnpm, `engines` repeats Node and pnpm, and a mismatch aborts the install.
 - [mise.lock](../mise.lock) holds every tool's download and its checksum for each platform of
   `lockfile_platforms`, and changes in the same commit as a pin; an install checks the download
   against it, and CI installs from it alone, refusing a tool it does not hold
@@ -589,9 +589,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   which turbo hashes, and [mise-tasks.test.mjs](../scripts/mise-tasks.test.mjs) keeps both lists
   equal ([0024](adr/0024-list-the-root-commands-as-mise-tasks-that-run-the-pnpm-scripts.md)). A
   command's prefix names what it acts on, `stack` the local stack, `infra` the code in `infra/`
-  without a sign-in and `deploy` a deployed environment, and the command has one name in its root
-  script, its task, its script's file, its messages and the documents
-  ([0079](adr/0079-name-the-root-commands-by-what-they-act-on.md)). Every task runs the root
+  without a sign-in, `deploy` a deployed environment and `tool` a tool a deployed environment runs,
+  opened for an operator with nothing changed, and the command has one name in its root script, its
+  task, its script's file, its messages and the documents
+  ([0127](adr/0127-name-the-operators-tools-of-a-deployed-environment-with-tool.md)). Every task runs the root
   script of its name and nothing else, so `pnpm <name>` and `mise run <name>` do the same. A task's
   description fits one row of the list; who may run a command and what its flags do are its
   `--help`, which `mise run` hands on to a script that answers it. The

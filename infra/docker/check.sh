@@ -96,7 +96,8 @@ expect() {
 expect "content-type: text/html"
 # The portal may call the tiles of its map, as the panel may and the admin application may not
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
-expect "strict-transport-security:"
+expect "strict-transport-security: max-age=63072000; includeSubDomains"
+expect "x-frame-options: DENY"
 expect "x-content-type-options: nosniff"
 # The portal runs without a commit, as a build outside a deployment does
 expect "x-opos-commit: unknown"

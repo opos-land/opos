@@ -407,10 +407,12 @@ test('no job starts the stack through compose', () => {
   assert.doesNotMatch(ci, /docker compose/)
 })
 
-// The runner hands out ports of its ephemeral range to outgoing connections, the image pulls of
-// stack:init among them; one of them on a port of the stack fails supabase start with "address
-// already in use". Reserved, they stay out of that range
-test('check and e2e reserve every port of the local Supabase stack before stack:init', () => {
+// The runner hands out ports of its ephemeral range to outgoing connections; one on a port of the
+// stack fails supabase start with "address already in use", and a closed one keeps its port in
+// TIME_WAIT for 60 seconds, which blocks the bind even with SO_REUSEADDR. Reserved in the job's
+// first step, the ports stay out of every connection the job's steps open; the wait outlasts those
+// the runner opened before the first step
+test('check and e2e reserve every port of the local Supabase stack first, and wait for them to be free', () => {
   const ports = [
     ...read('../supabase/config.toml').matchAll(/^(?:shadow_|smtp_)?port = (\d+)$/gm),
   ].map((match) => Number(match[1]))
@@ -421,7 +423,18 @@ test('check and e2e reserve every port of the local Supabase stack before stack:
     assert.ok(match, name)
     const [low, high] = [Number(match[1]), Number(match[2])]
     for (const port of ports) assert.ok(low <= port && port <= high, `${name}: ${port}`)
-    assert.ok(match.index < steps.indexOf('- run: pnpm stack:init'), name)
+    const first = /^ {6}- /m.exec(steps.slice(steps.indexOf('    steps:')))
+    assert.ok(first, name)
+    assert.equal(
+      steps.indexOf('- run: sudo sysctl', steps.indexOf('    steps:')),
+      steps.indexOf('    steps:') + first.index + 6,
+      `${name}: the reservation is the first step`,
+    )
+    const filter = `sport >= :${low} and sport <= :${high}`
+    const wait = steps.indexOf(`ss -Htan '( ${filter} )'`)
+    assert.ok(wait > match.index, `${name}: waits for the reserved ports to be free`)
+    assert.ok(wait < steps.indexOf('- run: pnpm stack:init'), name)
+    assert.ok(steps.includes(`sudo ss -Htanp '( ${filter} )'`), `${name}: names what holds a port`)
   }
 })
 
@@ -893,6 +906,15 @@ test('the production release is a workflow only other workflows call, in the env
   // A commit of main alone; a push releases only the head, a newer push releases itself
   assert.match(release, /git merge-base --is-ancestor "\$COMMIT" origin\/main/)
   assert.match(release, /git\/ref\/heads\/main/)
+})
+
+// docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md
+test('the production releases run one at a time, the one running never cancelled', () => {
+  const release = job('release', productionRelease)
+  assert.match(
+    release,
+    /^ {4}concurrency:\n {6}group: production-release\n {6}cancel-in-progress: false$/m,
+  )
 })
 
 test('the production release signs in to the registry with the key on stdin, never in argv', () => {

@@ -8,3 +8,8 @@ output "logs_token" {
   value       = scaleway_cockpit_token.logs.secret_key
   sensitive   = true
 }
+
+output "logs_dashboard_url" {
+  description = "The dashboard of the pods' logs in Cockpit's Grafana, which Argo CD's links open"
+  value       = grafana_dashboard.pods_logs.url
+}

@@ -121,6 +121,18 @@ const HELP = {
     ],
     who: 'Run by an operator, under their own key.',
   },
+  'admin:grant': {
+    synopsis: '<environment> <email>',
+    about:
+      "Grants the admin role to the account with this email, which has confirmed it, signs in with a password and has two-factor authentication on: runs pnpm db:admin:grant in a Job of the released tools image in the environment's cluster, prints its log and deletes it.",
+    who: OPERATOR,
+  },
+  'admin:revoke': {
+    synopsis: '<environment> <email>',
+    about:
+      "Takes the admin role away from the account with this email: runs pnpm db:admin:revoke in a Job of the released tools image in the environment's cluster, prints its log and deletes it.",
+    who: OPERATOR,
+  },
 }
 const COMMANDS = [...Object.keys(HELP), 'state-passphrase'].join(', ')
 const isHelp = (arg) => arg === '--help' || arg === '-h'
@@ -391,21 +403,26 @@ export async function deploy({
     // A new version of a secret, its value in the body of a request to Secret Manager's API with
     // the profile's own key: scw takes a value from a file alone, and Node hands a child its input
     // on a socket, which Linux does not open as /dev/stdin
-    const store = async (secretId, region, value, { disablePrevious }) => {
+    /** The profile's own secret key, for a request or a provider scw does not make itself. */
+    const secretKey = () => {
       const key = run('scw', ['config', 'get', 'secret-key'], { env: vars })
       if (key.status !== 0) throw failure('scw config get secret-key failed', key.status)
+      return key.stdout.trim()
+    }
+    const store = async (secretId, region, value, { disablePrevious }) => {
+      const key = secretKey()
       const path = `secret-manager/v1beta1/regions/${region}/secrets/${secretId}/versions`
       trace(`+ POST ${path}${disablePrevious ? ' disable_previous' : ''}`)
       return request(`https://api.scaleway.com/${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': key.stdout.trim() },
+        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': key },
         body: JSON.stringify({
           data: Buffer.from(value).toString('base64'),
           disable_previous: disablePrevious,
         }),
       })
     }
-    return { read, change, store }
+    return { read, change, store, secretKey }
   }
 
   /**
@@ -702,6 +719,9 @@ export async function deploy({
     'access:grant': () => access('grant'),
     'access:revoke': () => access('revoke'),
 
+    'admin:grant': () => adminRole('grant'),
+    'admin:revoke': () => adminRole('revoke'),
+
     plan: () => stack('plan'),
     apply: () => stack('apply'),
 
@@ -896,6 +916,109 @@ export async function deploy({
     },
   }
 
+  // Grants the admin role or takes it away (docs/ARCHITECTURE.md, Applications and packages): the
+  // script runs as postgres, whose password the cluster alone holds, so it runs there, in a Job made
+  // from the pod of the release's database steps, with their image, secrets and security. The Job
+  // is not Argo CD's to track, and is deleted once its log is printed; its TTL deletes it if this
+  // command is stopped first. Dev has no cluster: there the tools container runs the script.
+  async function adminRole(action) {
+    if (rest.length !== 2 || !/^[^\s@]+@[^\s@]+$/.test(rest[1])) throw misuse()
+    const [name, email] = rest
+    const settings = environment(name)
+    const cluster = settings.get('cluster', 'name')
+    const region = settings.get('cluster', 'region')
+    if (!cluster || !region) {
+      throw failure(
+        `${name} has no cluster: run pnpm db:admin:${action} in its tools container (infra/README.md)`,
+        2,
+      )
+    }
+    const vars = operator(settings)
+
+    // The cluster's kubeconfig beside the environment's settings, where tool:argo writes it; it
+    // holds no secret, since kubectl asks scw for a token on every call. scw's name filter matches
+    // a part of the name.
+    const id = scw(vars)
+      .read([
+        'k8s',
+        'cluster',
+        'list',
+        `region=${region}`,
+        `name=${cluster}`,
+        `project-id=${settings.projectId}`,
+      ])
+      .find((candidate) => candidate.name === cluster)?.id
+    if (!id)
+      throw failure(`no cluster ${cluster} in ${region}: apply the cluster unit of ${name} first`)
+    const got = run('scw', ['k8s', 'kubeconfig', 'get', id, `region=${region}`], { env: vars })
+    if (got.status !== 0) throw failure(`scw k8s kubeconfig get ${id} failed`, got.status)
+    const kubeconfig = join(settings.live, '.kubeconfig.yaml')
+    fs.write(kubeconfig, got.stdout, { mode: 0o600 })
+    // The namespace of infra/k8s/overlays/production
+    const kubectl = (words, input) =>
+      run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', 'opos', ...words], {
+        env: vars,
+        input,
+      })
+
+    const steps = kubectl(['get', 'job', 'database-steps', '--output', 'json'])
+    if (steps.status !== 0) {
+      throw failure(
+        'no Job database-steps in the namespace opos: the grant runs in its pod, which a release makes',
+      )
+    }
+    const pod = JSON.parse(steps.stdout).spec.template.spec
+    const labels = { 'app.kubernetes.io/name': 'admin-role' }
+    const job = {
+      apiVersion: 'batch/v1',
+      kind: 'Job',
+      metadata: { generateName: `admin-${action}-`, labels },
+      spec: {
+        backoffLimit: 0,
+        activeDeadlineSeconds: 300,
+        ttlSecondsAfterFinished: 600,
+        template: {
+          metadata: { labels },
+          spec: {
+            ...pod,
+            containers: [
+              {
+                ...pod.containers[0],
+                name: 'admin-role',
+                args: ['pnpm', 'run', `db:admin:${action}`, '--email', email],
+              },
+            ],
+          },
+        },
+      },
+    }
+    trace(`+ kubectl create Job admin-${action}-… in ${cluster}`)
+    const created = kubectl(['create', '--filename', '-', '--output', 'name'], JSON.stringify(job))
+    if (created.status !== 0) throw failure(`kubectl create failed`, created.status)
+    const made = created.stdout.trim()
+
+    try {
+      // Its deadline and the pull of its image, polled every 2 s
+      const WAIT = 330
+      let ended = ''
+      for (let polls = 0; polls < WAIT / 2 && !ended; polls++) {
+        if (polls > 0) await sleep(2000)
+        const types = kubectl([
+          'get',
+          made,
+          '--output',
+          'jsonpath={.status.conditions[?(@.status=="True")].type}',
+        ]).stdout.split(/\s+/)
+        ended = types.find((type) => type === 'Complete' || type === 'Failed') ?? ''
+      }
+      log(kubectl(['logs', made]).stdout.trimEnd())
+      if (!ended) throw failure(`${made} did not end within ${WAIT} s`)
+      if (ended === 'Failed') throw failure(`${made} failed: its log is above`)
+    } finally {
+      kubectl(['delete', made, '--wait=false'])
+    }
+  }
+
   // Lets people run the deploy commands of an environment, or stops them: puts them into its
   // operators' group or takes them out of it. The shared unit makes the group and leaves its
   // members alone, so that who they are stays out of the repository. Run by an administrator, with
@@ -962,6 +1085,14 @@ export async function deploy({
     }
     const filter = unit ?? '!shared'
     if (!unit || unit === 'supabase') await trySupabaseToken(settings, vars)
+    // Grafana's provider of the cockpit unit signs in to Cockpit's Grafana with the operator's own
+    // key, an ephemeral variable of the unit, so it reaches neither a plan nor the state
+    const withCockpit = /^unit "cockpit"/m.test(
+      fs.read(join(settings.live, 'terragrunt.stack.hcl')),
+    )
+    if (withCockpit && (!unit || unit === 'cockpit')) {
+      vars.TF_VAR_operator_secret_key = scw(vars).secretKey()
+    }
     const plans = join(settings.live, '.terragrunt-plans')
     const withUnit = unit ? `${unit} ` : ''
     const stackRun = (filters, words) => [

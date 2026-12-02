@@ -36,6 +36,12 @@ jobs:
     environment:
       name: production
       url: ${{ vars.PORTAL_URL }}
+    # One release at a time, whichever workflow calls it: two at once would race on
+    # release/production and take the same tag of the day. The one running is never cancelled; a
+    # newer one waiting replaces an older one waiting
+    concurrency:
+      group: production-release
+      cancel-in-progress: false
     timeout-minutes: 60
     env:
       REGISTRY: ${{ vars.REGISTRY }}

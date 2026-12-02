@@ -102,8 +102,8 @@ describe('smtpOptions', () => {
     expect(smtpOptions(env)).toMatchObject({ secure: false, requireTLS: false })
   })
 
-  it('uses implicit TLS on port 465', () => {
-    expect(smtpOptions({ ...mailpit, OPOS_ENV: 'production', SMTP_PORT: 465 })).toMatchObject({
+  it.each([465, 2465])('uses implicit TLS on port %i', (port) => {
+    expect(smtpOptions({ ...mailpit, OPOS_ENV: 'production', SMTP_PORT: port })).toMatchObject({
       secure: true,
       requireTLS: false,
     })

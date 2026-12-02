@@ -243,8 +243,9 @@ unit "cluster-addons" {
       config_path = unit.cockpit.path
 
       mock_outputs = {
-        logs_push_url = "https://mock.invalid/loki/api/v1/push"
-        logs_token    = "mock"
+        logs_push_url      = "https://mock.invalid/loki/api/v1/push"
+        logs_token         = "mock"
+        logs_dashboard_url = "https://mock.invalid/d/opos-pods-logs/opos-pods-logs"
       }
       mock_outputs_allowed_terraform_commands = local.mockable
     }
@@ -258,6 +259,7 @@ unit "cluster-addons" {
       eso_access_key         = dependency.shared.outputs.service_access_keys["external-secrets"]
       logs_push_url          = dependency.cockpit.outputs.logs_push_url
       logs_token             = dependency.cockpit.outputs.logs_token
+      logs_dashboard_url     = dependency.cockpit.outputs.logs_dashboard_url
     }
   }
 }
@@ -313,7 +315,7 @@ unit "cluster-config" {
 
       mock_outputs = {
         smtp_host = "smtp.mock.invalid"
-        smtp_port = 465
+        smtp_port = 2465
         smtp_user = "mock"
       }
       mock_outputs_allowed_terraform_commands = local.mockable

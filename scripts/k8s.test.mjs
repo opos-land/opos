@@ -275,6 +275,53 @@ describe('the manifests of production', () => {
     assert.equal(ingress.spec.rules.length, hosts.length)
   })
 
+  // docs/adr/0131-add-the-security-headers-of-every-host-at-productions-ingress-controller.md
+  it('answer every host with the security headers the frontends send on their own', () => {
+    const [ingress] = of('Ingress')
+    const middleware = named('Middleware', 'security-headers')
+    assert.equal(middleware.apiVersion, 'traefik.io/v1alpha1')
+    assert.equal(
+      ingress.metadata.annotations['traefik.ingress.kubernetes.io/router.middlewares'],
+      `${env.deployment.namespace}-security-headers@kubernetescrd`,
+    )
+    // The ingress names the middleware: Argo CD applies it first, so no router goes without it
+    const wave = (resource) =>
+      Number(resource.metadata.annotations?.['argocd.argoproj.io/sync-wave'] ?? 0)
+    assert.ok(wave(middleware) < wave(ingress))
+
+    // The headers as Traefik writes them, each replacing the one the workload sent
+    const headers = middleware.spec.headers
+    const sent = Object.fromEntries(
+      Object.entries({
+        'Strict-Transport-Security': `max-age=${headers.stsSeconds}${headers.stsIncludeSubdomains ? '; includeSubDomains' : ''}${headers.stsPreload ? '; preload' : ''}`,
+        'X-Frame-Options': headers.frameDeny ? 'DENY' : undefined,
+        'X-Content-Type-Options': headers.contentTypeNosniff ? 'nosniff' : undefined,
+        'Referrer-Policy': headers.referrerPolicy,
+        'Permissions-Policy': headers.permissionsPolicy,
+        ...headers.customResponseHeaders,
+      }).filter(([, value]) => value),
+    )
+    assert.deepEqual(sent, {
+      'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+    })
+    // Express names itself on the API; the middleware takes that away
+    assert.deepEqual(
+      Object.entries(headers.customResponseHeaders).filter(([, value]) => value === ''),
+      [['X-Powered-By', '']],
+    )
+    // The frontends' Caddyfile sends the same on Dev, where no such middleware stands before them
+    const caddy = read('infra/docker/Caddyfile')
+    for (const [name, value] of Object.entries(sent)) {
+      const line = caddy.match(new RegExp(`^\\s*${name} (.+)$`, 'm'))?.[1]
+      assert.equal(line?.replace(/^"(.*)"$/, '$1'), value, name)
+    }
+  })
+
   it('admit traffic to a workload only from what calls it', () => {
     const policies = of('NetworkPolicy')
     const deny = policies.find((policy) => policy.metadata.name === 'default-deny-ingress')
@@ -347,5 +394,100 @@ describe("production's logs", () => {
     const outputs = read('infra/modules/cockpit/outputs.tf')
     assert.match(outputs, /value += scaleway_cockpit_source\.logs\.push_url\n/)
     assert.doesNotMatch(outputs, /loki\/api\/v1\/push/)
+  })
+
+  const cockpit = read('infra/modules/cockpit/main.tf')
+
+  // Grafana picks up Cockpit's sources and Scaleway's dashboards only on a sync
+  it('sync the data sources into Grafana whenever the source or the alert manager is replaced', () => {
+    const sync = cockpit.match(/resource "terraform_data" "grafana_sync" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(sync)
+    assert.match(
+      sync,
+      /triggers_replace = \[\s*scaleway_cockpit_source\.logs\.id,\s*scaleway_cockpit_alert_manager\.this\.id,?\s*\]/,
+    )
+    assert.match(
+      sync,
+      /command = "scw cockpit grafana sync-data-sources project-id=\$\{var\.project_id\}"/,
+    )
+  })
+
+  it("sign in to Grafana with the operator's key, which reaches neither a plan nor the state", () => {
+    const variable = read('infra/modules/cockpit/variables.tf').match(
+      /variable "operator_secret_key" \{[\s\S]*?\n\}/,
+    )?.[0]
+    assert.ok(variable)
+    assert.match(variable, /ephemeral += true/)
+    assert.match(variable, /sensitive += true/)
+    const provider = read('infra/modules/cockpit/providers.tf')
+    assert.match(provider, /auth += "anonymous"/)
+    assert.match(provider, /"X-Auth-Token" = var\.operator_secret_key/)
+  })
+
+  /** The dashboard of the pods' logs, as the cockpit module fills its template. */
+  const dashboard = JSON.parse(
+    read('infra/modules/cockpit/pods-logs.json.tftpl').replaceAll(
+      '${source}',
+      'opos-production-pods',
+    ),
+  )
+  const variableNames = dashboard.templating.list.map((variable) => variable.name)
+  const queries = [
+    ...dashboard.panels.flatMap((panel) => panel.targets.map((target) => target.expr)),
+    ...dashboard.templating.list.map((variable) => variable.definition).filter(Boolean),
+  ]
+
+  it("show the pods' logs in a dashboard of the source alone, by the labels the agent sets", () => {
+    assert.match(
+      cockpit,
+      /templatefile\("\$\{path\.module\}\/pods-logs\.json\.tftpl", \{\s*source = scaleway_cockpit_source\.logs\.name\s*\}\)/,
+    )
+    const source = dashboard.templating.list.find((variable) => variable.type === 'datasource')
+    assert.deepEqual([source.query, source.regex], ['loki', '/opos-production-pods/'])
+    const agent = read('infra/modules/cluster-addons/alloy.alloy')
+    const labels = new Set(
+      [...agent.matchAll(/target_label {2}= "(\w+)"/g)].map((match) => match[1]),
+    )
+    const used = new Set(
+      queries.flatMap((query) => [...query.matchAll(/(\w+)=~/g)].map((m) => m[1])),
+    )
+    assert.ok(used.size > 0)
+    for (const label of used) assert.ok(labels.has(label), label)
+    for (const label of used) assert.ok(variableNames.includes(label), label)
+  })
+
+  // Loki's source reads a variable's query as { type, label, stream }, type 1 asking a label's
+  // values: any other shape lists nothing, and the variable offers All alone
+  it('list the values of each label the dashboard filters by, within the labels chosen before', () => {
+    const labelValues = dashboard.templating.list.filter((variable) => variable.type === 'query')
+    assert.ok(labelValues.length > 0)
+    labelValues.forEach((variable, index) => {
+      const { type, label, stream } = variable.query
+      assert.deepEqual([type, label], [1, variable.name], variable.name)
+      const before = labelValues.slice(0, index).map((earlier) => earlier.name)
+      const filters = stream ? [...stream.matchAll(/(\w+)=~"\$(\w+)"/g)] : []
+      assert.deepEqual(
+        filters.map(([, name, value]) => [name, value]),
+        before.map((name) => [name, name]),
+        variable.name,
+      )
+      assert.equal(
+        variable.definition,
+        stream ? `label_values(${stream}, ${label})` : `label_values(${label})`,
+      )
+    })
+  })
+
+  // Argo CD's resource and application links open the dashboard on what they are shown beside
+  it('link each pod, workload and the application in Argo CD to its logs in the dashboard', () => {
+    const addons = read('infra/modules/cluster-addons/main.tf')
+    const links = addons.match(/logs_links = \{[\s\S]*?\n {2}\}/)?.[0]
+    assert.ok(links)
+    const params = [...links.matchAll(/[?&]var-(\w+)=/g)].map((match) => match[1])
+    assert.ok(params.length >= 9)
+    for (const name of params) assert.ok(variableNames.includes(name), name)
+    assert.match(addons, /"resource\.links" += yamlencode\(local\.logs_links\.resource\)/)
+    assert.match(addons, /"application\.links" += yamlencode\(local\.logs_links\.application\)/)
+    assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
   })
 })

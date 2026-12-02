@@ -530,16 +530,23 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
+- Every name under `opos.land`, Dev's included, serves https alone with a valid certificate: every
+  host answers with HSTS that includes the subdomains. Production's ingress controller writes the
+  security headers of every host over the workloads', and the frontends send the same on Dev
+  ([0131](adr/0131-add-the-security-headers-of-every-host-at-productions-ingress-controller.md)).
 - A working checkout never points at Dev or production: no `supabase link`, remote URL, project
   reference or token in a `.env` or `mise.local.toml`. The `db:*` scripts, the seed and the schema
   tests refuse a remote host unless `OPOS_ENV` names its environment
   ([migration-url.ts](../packages/db/src/migration-url.ts)).
 - The infrastructure of Dev and production changes only through the `deploy:*` commands, which
   apply the OpenTofu units from an operator's machine, under their own identity; no workflow runs
-  them, and an agent never runs one that applies, destroys, imports or sets a secret
+  them, and an agent never runs one that applies, destroys, imports, sets a secret, or grants or
+  takes away the admin role
   ([0035](adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)). What
   runs in OPOS's namespace of production's cluster is what `infra/k8s` describes at the commit
-  `release/production` names, and Argo CD alone applies it; the cluster's add-ons are the units'
+  `release/production` names, and Argo CD alone applies it, but for the Job of
+  `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
+  database steps and is deleted once it ends; the cluster's add-ons are the units'
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
 - A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
   they passed, through a push to Coolify's webhook signed with a secret that can deploy and change

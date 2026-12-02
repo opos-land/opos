@@ -25,9 +25,15 @@
 		# Pictures also from that API, which serves every uploaded file, a convention's logo for one.
 		# Styles may be inline: the notifications inject theirs.
 		Content-Security-Policy "default-src 'self'; connect-src 'self' {$API_ORIGIN}{$MAP_ORIGIN}; img-src 'self' data: {$API_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-		Strict-Transport-Security "max-age=63072000"
+		# The headers production's ingress controller writes over these for every host
+		# (infra/k8s/base/security-headers.yaml), sent here for Dev, where nothing stands before them.
+		# Every host under the zone serves https alone; the panel's scanner reads tickets through the camera.
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Frame-Options DENY
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy same-origin
 		# The commit the deployment built, which web.sh sets
 		X-Opos-Commit "{$SOURCE_COMMIT}"
 		-Server

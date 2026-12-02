@@ -61,8 +61,25 @@ export function checkMigrations({ journal, files, baseJournal, baseFiles }) {
   return problems
 }
 
-/** The journal entries and the .sql files of `ref`, or of the working tree when `ref` is null. */
+/**
+ * The journal entries and the .sql files of `ref`, or of the working tree when `ref` is null. A
+ * commit from before the first migration holds none to keep; a ref that is no commit throws.
+ */
 function loadMigrations(ref, root) {
+  if (ref !== null) {
+    const git = (...args) =>
+      execFileSync('git', args, {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+    git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`)
+    try {
+      git('cat-file', '-e', `${ref}:${directory}`)
+    } catch {
+      return { journal: [], files: new Map() }
+    }
+  }
   const read = (path) =>
     ref === null
       ? readFileSync(join(root, path), 'utf8')

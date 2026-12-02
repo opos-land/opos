@@ -1,0 +1,32 @@
+# The release of production: the commit e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7 of main, written by CI's release job.
+# A rollback writes an earlier released commit here, through the release-production workflow.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opos
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/opos-land/opos
+    targetRevision: e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+    path: infra/k8s/overlays/production
+    kustomize:
+      images:
+        - opos-api=rg.fr-par.scw.cloud/opos-production/opos-api:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-tools=rg.fr-par.scw.cloud/opos-production/opos-tools:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-backup=rg.fr-par.scw.cloud/opos-production/opos-backup:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-portal=rg.fr-par.scw.cloud/opos-production/opos-portal:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-panel=rg.fr-par.scw.cloud/opos-production/opos-panel:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-admin=rg.fr-par.scw.cloud/opos-production/opos-admin:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+        - opos-portal-head=rg.fr-par.scw.cloud/opos-production/opos-portal-head:e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7
+      commonAnnotations:
+        opos.land/commit: 'e1e9eb5892ad11ef1b1fc82bf7e911ba0c15ade7'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: opos
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+

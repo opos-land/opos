@@ -1,4 +1,4 @@
-# 0132. Run e2e only on a push, a pull request into main and Dependabot's
+# 0134. Run e2e only on a push, a pull request into main and Dependabot's
 
 - Status: Accepted
 - Date: 2026-12-02

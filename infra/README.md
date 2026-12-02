@@ -296,8 +296,9 @@ never by an agent:
    `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`
    and the same with `protect-release-tags.json`. A new key is made in the App's settings, entered
    the same way and applied, and the old one deleted there.
-9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
-   passed, approve the `release-production` job in the environment `production`. It builds the
+9. **The first release.** A pull request from `develop` into `main`, merged with a merge commit;
+   once its checks passed, or were skipped on the tree `develop`'s push checked, approve the
+   `release-production` job in the environment `production`. It builds the
    images, writes `release/production`, and waits for the API to name the commit.
 10. **Dev's copy and a drill** ([BACKUPS.md](BACKUPS.md)) before production is announced.
 

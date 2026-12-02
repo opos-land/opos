@@ -21,7 +21,36 @@ env:
   MISE_LOCKED: 'true'
 
 jobs:
+  # A release merges develop's head into main with a merge commit. When the merge holds exactly the
+  # tree of that head and ci's run of develop's push of it passed, that run checked the very files
+  # main now holds: the push to main names it, skips its checks and releases at once. A failed
+  # lookup names nothing, and the push is checked itself (scripts/release-checks.mjs;
+  # docs/adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md). The job
+  # runs on every event, and only its steps stand aside: skipped, it would skip Dev's release too.
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.develop.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+      # Node of the runner: the script needs no dependency
+      - id: develop
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/release-checks.mjs develop "$COMMIT" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+
   check:
+    needs: [tested]
+    if: ${{ !cancelled() && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     # The remote cache of turbo comes from an environment OpenTofu writes. Only a push to develop or
     # main can enter cache-write, by the environment's own branch policy; any other run of this
@@ -153,6 +182,8 @@ jobs:
   # The tests of the three frontends, which need no stack: on check's runner, which hosts it, they
   # would take the cores the API tests and their deadlines count on. The same remote cache as check.
   frontend:
+    needs: [tested]
+    if: ${{ !cancelled() && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     environment:
       name: ${{ github.event_name == 'push' && 'cache-write' || 'cache-read' }}
@@ -206,8 +237,8 @@ jobs:
   # Skipped by its `if`, the job passes the check the ruleset requires; it runs whenever scope did
   # not answer false: on a push, and when scope failed
   e2e:
-    needs: [scope]
-    if: ${{ !cancelled() && needs.scope.outputs.e2e != 'false' }}
+    needs: [scope, tested]
+    if: ${{ !cancelled() && needs.scope.outputs.e2e != 'false' && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -235,6 +266,8 @@ jobs:
   # show: the API finds its imports, the frontends serve their routes and ask for basic auth when
   # given a password (infra/docker/check.sh). The deployed images are built on the server.
   images:
+    needs: [tested]
+    if: ${{ !cancelled() && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -250,17 +283,19 @@ jobs:
     uses: ./.github/workflows/_coolify-release.yml
     secrets: inherit
 
-  # Production's release, once the checks of a push to main passed: it waits for a repository
-  # administrator in the environment production, and writes release/production alone, as the
-  # release App, so it needs no right beyond reading
+  # Production's release, once the checks of a push to main passed, or skipped on a tree develop's
+  # push checked: it waits for a repository administrator in the environment production, and
+  # writes release/production alone, as the release App, so it needs no right beyond reading
   release-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, frontend, e2e, images, secrets]
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [tested, check, frontend, e2e, images, secrets]
     uses: ./.github/workflows/_production-release.yml
     secrets: inherit
 
   # Secrets in the tree and in the whole history, and dependencies with a known high advisory.
   secrets:
+    needs: [tested]
+    if: ${{ !cancelled() && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     # The workflow's list without gitleaks, which mise installs at the version of mise.toml
     env:

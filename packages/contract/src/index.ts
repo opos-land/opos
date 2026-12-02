@@ -5,6 +5,7 @@ import { myOrdersContract, orderLinksContract } from './buyer-orders'
 import { catalogContract } from './catalog'
 import { checkoutContract, paymentsContract } from './checkout'
 import { discountCodesContract } from './discount-codes'
+import { spotsContract, travelOptionsContract, venueContract } from './edition-map'
 import { editionsContract } from './editions'
 import { engagementContract } from './engagement'
 import { healthContract } from './health'
@@ -37,6 +38,9 @@ export const contract = {
   catalog: catalogContract,
   partners: partnersContract,
   questions: questionsContract,
+  venue: venueContract,
+  travelOptions: travelOptionsContract,
+  spots: spotsContract,
   checkout: checkoutContract,
   orders: ordersContract,
   orderLinks: orderLinksContract,
@@ -61,6 +65,7 @@ export * from './catalog'
 export * from './checkout'
 export * from './common'
 export * from './discount-codes'
+export * from './edition-map'
 export * from './edition-shop'
 export * from './editions'
 export * from './engagement'

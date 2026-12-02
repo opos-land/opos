@@ -54,6 +54,7 @@ export function EditionLayout() {
                 links={[
                   { to: `${base}/partners`, label: <Trans>Partners</Trans> },
                   { to: `${base}/faq`, label: <Trans>FAQ</Trans> },
+                  { to: `${base}/map`, label: <Trans>Map</Trans> },
                 ]}
               />
             )}

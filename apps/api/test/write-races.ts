@@ -19,6 +19,8 @@ import {
   addOrg,
   addPartnerWithLogo,
   addQuestions,
+  addSpots,
+  addTravelOptions,
   addProgramItem,
   addScanner,
   addTicketType,
@@ -60,6 +62,8 @@ export interface Setup {
   addOn: string
   partners: { section: string; partner: string }
   question: string
+  travelOption: string
+  spot: string
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
@@ -262,6 +266,46 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'questions.remove': (s) => ({
     method: 'delete',
     path: `/editions/${s.edition}/questions/${s.question}`,
+  }),
+  'venue.set': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/venue`,
+    body: {
+      venueName: 'Late Hall',
+      venueAddress: null,
+      venueCity: null,
+      venueLatitude: null,
+      venueLongitude: null,
+      venueNote: null,
+    },
+  }),
+  'travelOptions.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/travel-options`,
+    body: { kind: 'bus', name: 'Late' },
+  }),
+  'travelOptions.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/travel-options/${s.travelOption}`,
+    body: { kind: 'bus', name: 'Late' },
+  }),
+  'travelOptions.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/travel-options/${s.travelOption}`,
+  }),
+  'spots.create': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/spots`,
+    body: { kind: 'food', name: 'Late', point: { latitude: 50, longitude: 19 } },
+  }),
+  'spots.update': (s) => ({
+    method: 'patch',
+    path: `/editions/${s.edition}/spots/${s.spot}`,
+    body: { kind: 'food', name: 'Late', point: { latitude: 50, longitude: 19 } },
+  }),
+  'spots.remove': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/spots/${s.spot}`,
   }),
   'catalog.addOns.create': (s) => ({
     method: 'post',
@@ -481,9 +525,9 @@ export function writeRaces(app: NestExpressApplication) {
    * A tenant whose org holds settings=write, branding=write, shop=write, program=write,
    * editionPage=write and tickets=write, another org to act on, a programme item, a logo,
    * everything opening the shop asks for, a document of the edition's own, a consent, an
-   * add-on, a partner with its logo in a section, a question, a custom field and a merchandise
-   * item with a value, its variant, its size chart and a picture, and a ticket type with a price
-   * tier.
+   * add-on, a partner with its logo in a section, a question, a travel option, a spot, a custom
+   * field and a merchandise item with a value, its variant, its size chart and a picture, and a
+   * ticket type with a price tier.
    */
   async function setup(): Promise<Setup> {
     const [head, actor, other, newcomer] = await (accounts ??= Promise.all([
@@ -516,6 +560,10 @@ export function writeRaces(app: NestExpressApplication) {
     const partner = await addPartnerWithLogo(t.id, edition)
     await addQuestions(t.id, edition, 1)
     const [question] = await storedRows('edition_questions', t.id)
+    await addTravelOptions(t.id, edition, 1)
+    const [travelOption] = await storedRows('edition_travel_options', t.id)
+    await addSpots(t.id, edition, 1)
+    const [spot] = await storedRows('edition_spots', t.id)
     const customField = await addCustomField(t.id, edition)
     const merch = await addMerchandiseItem(t.id, edition, { sized: true, pictures: 1 })
     const ticketType = await addTicketType(t.id, edition)
@@ -550,6 +598,8 @@ export function writeRaces(app: NestExpressApplication) {
       addOn,
       partners: { section: partner.sectionId, partner: partner.partnerId },
       question: String(question!.id),
+      travelOption: String(travelOption!.id),
+      spot: String(spot!.id),
       customField,
       merch,
       ticketType,

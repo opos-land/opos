@@ -23,6 +23,7 @@ const edition: Edition = {
   venueCity: null,
   venueLatitude: null,
   venueLongitude: null,
+  venueNote: null,
 }
 
 vi.mock('../hooks/use-editions', () => ({

@@ -165,6 +165,9 @@ describe('errorMessage', () => {
     ['partner.limit-reached', 'Ta edycja osiągnęła limit partnerów: 30.'],
     // An edition's questions (docs/specs/0019-edition-faq.md, Q5).
     ['question.limit-reached', 'Ta edycja osiągnęła limit pytań: 30.'],
+    // An edition's map (docs/specs/0021-edition-map.md, T5 and S4).
+    ['travel-option.limit-reached', 'Ta edycja osiągnęła limit dojazdów: 30.'],
+    ['spot.limit-reached', 'Ta edycja osiągnęła limit punktów: 30.'],
   ] as const)('says %s in Polish, with the limit', async (code, text) => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

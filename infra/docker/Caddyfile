@@ -21,7 +21,7 @@
 (headers) {
 	header {
 		# Scripts only from the application itself, calls only to it and to the API it was built for,
-		# and from the portal to the tiles of its map, which web.sh names in MAP_ORIGIN.
+		# and from the portal and the panel to the tiles of their maps, which web.sh names in MAP_ORIGIN.
 		# Pictures also from that API, which serves every uploaded file, a convention's logo for one.
 		# Styles may be inline: the notifications inject theirs.
 		Content-Security-Policy "default-src 'self'; connect-src 'self' {$API_ORIGIN}{$MAP_ORIGIN}; img-src 'self' data: {$API_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

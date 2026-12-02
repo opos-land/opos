@@ -140,7 +140,7 @@ export const test = base.extend<ScenarioOptions & ScenarioFixtures, WorkerFixtur
           applications: [stack.panel, stack.portal, stack.admin].map((url) => new URL(url).origin),
           maps: {
             tiles: 'https://tiles.openfreemap.org',
-            application: new URL(stack.portal).origin,
+            applications: [stack.portal, stack.panel].map((url) => new URL(url).origin),
           },
         }),
         'requests outside the origin of their page and the API',

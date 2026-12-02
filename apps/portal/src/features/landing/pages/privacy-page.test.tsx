@@ -96,13 +96,16 @@ describe('PrivacyPage', () => {
     expect(text()).toContain('your profile with its avatar')
   })
 
-  // docs/adr/0110: the map's tiles come from OpenFreeMap with no consent asked.
-  it('names the service the map loads from, what it receives and that it keeps no address', () => {
+  // docs/adr/0126: the maps' tiles come from OpenFreeMap with no consent asked.
+  it('names the service the maps load from, what it receives and that it keeps no address', () => {
     const page = text()
 
     expect(page).toContain('OpenFreeMap')
-    // Every map of the portal: the home page's and an edition's.
-    expect(page).toContain('The maps of the portal, on the home page and on an edition’s page,')
+    // Every map: the portal's, on the home page and an edition's, and the panel's.
+    expect(page).toContain(
+      'The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue',
+    )
+    expect(page).toContain('and in letting organizers set it')
     expect(page).toContain('your IP address and what your browser says of itself')
     expect(page).toContain('keeps no IP address in its access logs')
     expect(page).toContain('sets no cookie')

@@ -229,3 +229,152 @@
     @apply shadow-sm;
   }
 }
+
+/*
+ * The map of an edition, which MapLibre draws from OpenFreeMap's tiles as the portal's map does
+ * (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md). It paints
+ * each layer of the tiles in a map token below, read when the map is made and again when the theme
+ * changes. MapLibre's own stylesheet is in no layer, so neither are these rules, which go before it
+ * by their weight.
+ */
+.opos-map {
+  --map-land: color-mix(in oklab, var(--background) 62%, var(--secondary));
+  --map-water: color-mix(in oklab, var(--secondary) 50%, oklch(0.8 0.05 225));
+  --map-park: color-mix(in oklab, var(--map-land) 80%, oklch(0.84 0.06 160));
+  --map-built: color-mix(in oklab, var(--map-land) 92%, var(--foreground));
+  --map-road: var(--card);
+  --map-road-casing: var(--border);
+  --map-rail: color-mix(in oklab, var(--border) 70%, var(--foreground));
+  --map-boundary: var(--input);
+  --map-label: var(--muted-foreground);
+  --map-place: var(--foreground);
+  --map-water-label: color-mix(in oklab, var(--muted-foreground) 55%, oklch(0.45 0.09 235));
+  --map-halo: var(--background);
+  background: var(--map-land);
+  color: var(--foreground);
+  font: inherit;
+}
+.dark .opos-map {
+  --map-land: color-mix(in oklab, var(--background) 78%, var(--secondary));
+  --map-water: color-mix(in oklab, var(--background) 55%, oklch(0.36 0.06 235));
+  --map-park: color-mix(in oklab, var(--map-land) 85%, oklch(0.42 0.06 160));
+  --map-built: color-mix(in oklab, var(--map-land) 90%, var(--foreground));
+  --map-road: color-mix(in oklab, var(--card) 65%, var(--input));
+  --map-rail: var(--input);
+  --map-water-label: color-mix(in oklab, var(--muted-foreground) 60%, oklch(0.75 0.08 230));
+}
+/* While the map picks a point, it aims at it. */
+.opos-map-frame[data-picking] .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+
+/* The venue's pin, standing on its point. */
+.opos-map .map-pin {
+  width: 26px;
+  height: 43px;
+}
+.opos-map .map-pin > svg {
+  display: block;
+  fill: var(--primary);
+  stroke: color-mix(in oklab, var(--foreground) 35%, transparent);
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 2px oklch(0 0 0 / 0.25));
+}
+.opos-map .map-pin circle {
+  fill: var(--card);
+  stroke: none;
+}
+
+/* A travel option's mark is outlined, a spot's filled; never a circle. */
+.opos-map .map-mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid var(--primary);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--primary-text);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+.opos-map .map-mark-spot {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.opos-map .map-mark > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The point being set is the color of a choice; the others step back. */
+.opos-map .map-edited > svg {
+  fill: var(--highlight);
+}
+.opos-map .map-edited circle {
+  fill: var(--highlight-foreground);
+}
+.opos-map .map-mark.map-edited {
+  border-color: var(--highlight-foreground);
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+}
+.opos-map .map-dimmed {
+  opacity: 0.45;
+}
+
+/* The centre a press of Enter sets the point at, shown while the map has the keyboard. */
+.opos-map-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  width: 28px;
+  height: 28px;
+  translate: -50% -50%;
+  pointer-events: none;
+  color: var(--foreground);
+}
+.opos-map-frame[data-picking]:has(canvas:focus-visible) .opos-map-crosshair {
+  display: block;
+}
+.opos-map-frame:has(canvas:focus-visible) .opos-map {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The zoom buttons and the credits, on the card of the theme. */
+.opos-map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 2px solid color-mix(in oklab, var(--foreground) 22%, transparent);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: none;
+}
+.opos-map .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+  background-color: var(--card);
+}
+.opos-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border);
+}
+.opos-map .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--secondary);
+}
+.opos-map .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+.dark .opos-map .maplibregl-ctrl-icon,
+.dark .opos-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.opos-map .maplibregl-ctrl-attrib,
+.opos-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.75rem;
+}
+.opos-map .maplibregl-ctrl-attrib a {
+  color: var(--primary-text);
+}

@@ -310,6 +310,27 @@ export async function addPartnerWithLogo(tenantId: string, editionId: string) {
   return { sectionId, partnerId: partner!.id, fileId }
 }
 
+/** `count` trams of an edition as their rows alone, in one statement, last in the list. */
+export async function addTravelOptions(tenantId: string, editionId: string, count: number) {
+  await db.execute(sql`
+    insert into edition_travel_options (tenant_id, edition_id, kind, name, position)
+    select ${tenantId}, ${editionId}, 'tram', 'Stop ' || n,
+      (select coalesce(max(position), 0) from edition_travel_options where edition_id = ${editionId})
+        + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
+/** `count` entrances of an edition as their rows alone, in one statement, last in the list. */
+export async function addSpots(tenantId: string, editionId: string, count: number) {
+  await db.execute(sql`
+    insert into edition_spots (tenant_id, edition_id, kind, name, latitude, longitude, position)
+    select ${tenantId}, ${editionId}, 'entrance', 'Gate ' || n, 50, 19,
+      (select coalesce(max(position), 0) from edition_spots where edition_id = ${editionId}) + n
+    from generate_series(1, ${count}) as n
+  `)
+}
+
 /** `count` questions of an edition as their rows alone, in one statement, last in the list. */
 export async function addQuestions(tenantId: string, editionId: string, count: number) {
   await db.execute(sql`
@@ -1262,6 +1283,9 @@ const CATALOG_TABLES = [
   ['partner_logos', 'partner_id'],
   // An edition's questions (docs/specs/0019-edition-faq.md).
   ['edition_questions', 'id'],
+  // An edition's map (docs/specs/0021-edition-map.md).
+  ['edition_travel_options', 'id'],
+  ['edition_spots', 'id'],
 ] as const
 
 /** A row as a refused write must leave it: what the trigger of its last change wrote aside. */
@@ -1274,7 +1298,7 @@ export async function tenantState(tenantId: string) {
   )
   const editions = await db.execute(sql`
     select id, slug, name, starts_at, ends_at, is_active, is_published,
-      venue_name, venue_address, venue_city, venue_latitude, venue_longitude
+      venue_name, venue_address, venue_city, venue_latitude, venue_longitude, venue_note
     from editions where tenant_id = ${tenantId} order by id
   `)
   const logos = await db.execute(

@@ -94,7 +94,7 @@ expect() {
   fi
 }
 expect "content-type: text/html"
-# The portal alone may call the tiles of its map
+# The portal may call the tiles of its map, as the panel may and the admin application may not
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "strict-transport-security:"
 expect "x-content-type-options: nosniff"

@@ -9,5 +9,7 @@ import { EditionsRepository } from './editions.repository'
   imports: [TenantsModule],
   controllers: [EditionsController, EditionMembersController],
   providers: [EditionsRepository, EditionMembersRepository],
+  // The map page sets the venue of an edition (docs/specs/0021-edition-map.md).
+  exports: [EditionsRepository],
 })
 export class EditionsModule {}

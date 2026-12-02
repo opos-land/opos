@@ -51,6 +51,7 @@ import { ProfilesModule } from './modules/profiles/profiles.module'
 import { ProgramModule } from './modules/program/program.module'
 import { PublicModule } from './modules/public/public.module'
 import { QuestionsModule } from './modules/questions/questions.module'
+import { EditionMapModule } from './modules/edition-map/edition-map.module'
 import { ShopModule } from './modules/shop/shop.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 
@@ -96,6 +97,7 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         CatalogModule,
         PartnersModule,
         QuestionsModule,
+        EditionMapModule,
         CheckoutModule,
         OrderManagementModule,
         DiscountCodesModule,

@@ -293,6 +293,9 @@
 /* A pin: its mark standing on the point, its label beside it. */
 .opos-map .map-pin {
   position: relative;
+  /* Above the squares of the travel options and the spots, which stand close to the venue, and
+     below the map's controls. */
+  z-index: 1;
   width: 26px;
   height: 43px;
   padding: 0;
@@ -351,6 +354,53 @@
   font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The marks of the way to a venue (docs/specs/0021-edition-map.md, D2-D3): a travel option's is
+ * outlined, a spot's filled, never a circle; the chosen one, like a chosen pin, is the color of a
+ * choice.
+ */
+.opos-map .map-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid var(--primary);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--primary-text);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 25%, transparent);
+  cursor: pointer;
+}
+.opos-map .map-mark-spot {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.opos-map .map-mark > svg {
+  width: 16px;
+  height: 16px;
+}
+.opos-map .map-mark:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.opos-map .map-mark.map-chosen {
+  z-index: 2;
+  border-color: var(--highlight-foreground);
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+}
+.opos-map .map-pin.map-chosen > svg {
+  fill: var(--highlight);
+}
+.opos-map .map-pin.map-chosen circle {
+  fill: var(--highlight-foreground);
+}
+.opos-map .map-pin:focus-visible > svg {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* The zoom buttons and the credits, on the card of the theme. */

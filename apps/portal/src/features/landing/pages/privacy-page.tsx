@@ -200,16 +200,18 @@ export function PrivacyPage() {
         </p>
       </Part>
 
-      <Part title={<Trans>The maps of the portal</Trans>}>
+      <Part title={<Trans>Maps</Trans>}>
         <p>
           <Trans>
-            The maps of the portal, on the home page and on an edition’s page, are drawn from the
-            tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads,
-            your browser asks OpenFreeMap for them, which hands it your IP address and what your
-            browser says of itself, as any website you open does. OpenFreeMap sets no cookie and
-            keeps no IP address in its access logs; its error logs keep one for 7 days, and for at
-            most 30 during a security incident. We use it on our legitimate interest in showing you
-            where the conventions take place. How OpenFreeMap handles the data is in{' '}
+            The maps of the portal, on the home page and on an edition’s page, and the map in the
+            panel on which organizers set the way to their venue are drawn from the tiles of
+            OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your
+            browser asks OpenFreeMap for them, which hands it your IP address and what your browser
+            says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP
+            address in its access logs; its error logs keep one for 7 days, and for at most 30
+            during a security incident. We use it on our legitimate interest in showing you where
+            the conventions take place and in letting organizers set it. How OpenFreeMap handles the
+            data is in{' '}
             <a
               href="https://openfreemap.org/privacy/"
               className={linkClass}

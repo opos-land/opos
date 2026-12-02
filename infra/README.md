@@ -309,6 +309,14 @@ the admin's password and opens `http://localhost:8080` through a port-forward, w
 It leaves the cluster's kubeconfig in `infra/live/production/.kubeconfig.yaml`, for `kubectl` by
 hand.
 
+The pods' logs are in Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in
+with the operator's Scaleway account), in the dashboard OPOS pods' logs of the folder OPOS; Argo
+CD's Logs in Cockpit opens it on a pod, a workload or the whole application. The cockpit unit
+writes the dashboard with the operator's own key, which the deploy commands hand it as an ephemeral
+variable, and syncs Grafana's data sources after it replaces the source or the alert manager. A
+dashboard of Scaleway's that shows no data comes back after a sync:
+`scw cockpit grafana sync-data-sources project-id=<project id>`.
+
 | Check, after the first release                  | Expect                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------- |
 | `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
@@ -318,7 +326,7 @@ hand.
 | a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
 | an uploaded image and a variant of it           | both answer                                                   |
 | the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
-| Cockpit's dashboards                            | the pods' logs, and a test alert at the operators' address    |
+| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address   |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

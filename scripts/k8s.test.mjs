@@ -348,4 +348,77 @@ describe("production's logs", () => {
     assert.match(outputs, /value += scaleway_cockpit_source\.logs\.push_url\n/)
     assert.doesNotMatch(outputs, /loki\/api\/v1\/push/)
   })
+
+  const cockpit = read('infra/modules/cockpit/main.tf')
+
+  // Grafana picks up Cockpit's sources and Scaleway's dashboards only on a sync
+  it('sync the data sources into Grafana whenever the source or the alert manager is replaced', () => {
+    const sync = cockpit.match(/resource "terraform_data" "grafana_sync" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(sync)
+    assert.match(
+      sync,
+      /triggers_replace = \[\s*scaleway_cockpit_source\.logs\.id,\s*scaleway_cockpit_alert_manager\.this\.id,?\s*\]/,
+    )
+    assert.match(
+      sync,
+      /command = "scw cockpit grafana sync-data-sources project-id=\$\{var\.project_id\}"/,
+    )
+  })
+
+  it("sign in to Grafana with the operator's key, which reaches neither a plan nor the state", () => {
+    const variable = read('infra/modules/cockpit/variables.tf').match(
+      /variable "operator_secret_key" \{[\s\S]*?\n\}/,
+    )?.[0]
+    assert.ok(variable)
+    assert.match(variable, /ephemeral += true/)
+    assert.match(variable, /sensitive += true/)
+    const provider = read('infra/modules/cockpit/providers.tf')
+    assert.match(provider, /auth += "anonymous"/)
+    assert.match(provider, /"X-Auth-Token" = var\.operator_secret_key/)
+  })
+
+  /** The dashboard of the pods' logs, as the cockpit module fills its template. */
+  const dashboard = JSON.parse(
+    read('infra/modules/cockpit/pods-logs.json.tftpl').replaceAll(
+      '${source}',
+      'opos-production-pods',
+    ),
+  )
+  const variableNames = dashboard.templating.list.map((variable) => variable.name)
+  const queries = [
+    ...dashboard.panels.flatMap((panel) => panel.targets.map((target) => target.expr)),
+    ...dashboard.templating.list.map((variable) => variable.definition).filter(Boolean),
+  ]
+
+  it("show the pods' logs in a dashboard of the source alone, by the labels the agent sets", () => {
+    assert.match(
+      cockpit,
+      /templatefile\("\$\{path\.module\}\/pods-logs\.json\.tftpl", \{\s*source = scaleway_cockpit_source\.logs\.name\s*\}\)/,
+    )
+    const source = dashboard.templating.list.find((variable) => variable.type === 'datasource')
+    assert.deepEqual([source.query, source.regex], ['loki', '/opos-production-pods/'])
+    const agent = read('infra/modules/cluster-addons/alloy.alloy')
+    const labels = new Set(
+      [...agent.matchAll(/target_label {2}= "(\w+)"/g)].map((match) => match[1]),
+    )
+    const used = new Set(
+      queries.flatMap((query) => [...query.matchAll(/(\w+)=~/g)].map((m) => m[1])),
+    )
+    assert.ok(used.size > 0)
+    for (const label of used) assert.ok(labels.has(label), label)
+    for (const label of used) assert.ok(variableNames.includes(label), label)
+  })
+
+  // Argo CD's resource and application links open the dashboard on what they are shown beside
+  it('link each pod, workload and the application in Argo CD to its logs in the dashboard', () => {
+    const addons = read('infra/modules/cluster-addons/main.tf')
+    const links = addons.match(/logs_links = \{[\s\S]*?\n {2}\}/)?.[0]
+    assert.ok(links)
+    const params = [...links.matchAll(/[?&]var-(\w+)=/g)].map((match) => match[1])
+    assert.ok(params.length >= 9)
+    for (const name of params) assert.ok(variableNames.includes(name), name)
+    assert.match(addons, /"resource\.links" += yamlencode\(local\.logs_links\.resource\)/)
+    assert.match(addons, /"application\.links" += yamlencode\(local\.logs_links\.application\)/)
+    assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
+  })
 })

@@ -1,6 +1,6 @@
 output "logs_push_url" {
-  description = "Where the log agent pushes the pods' logs, Loki's push path appended"
-  value       = "${scaleway_cockpit_source.logs.push_url}/loki/api/v1/push"
+  description = "Where the log agent pushes the pods' logs, Loki's push path included"
+  value       = scaleway_cockpit_source.logs.push_url
 }
 
 output "logs_token" {

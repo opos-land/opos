@@ -343,7 +343,7 @@ test('check and e2e set up the stack with stack:init, before the database steps'
 // A pull request into any branch but main never runs it, Dependabot's aside, which always does: a
 // push to develop does, before Dev's release
 // (docs/adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md,
-// docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
+// docs/adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
 test("e2e runs on a push, on Dependabot's pull request, and on one into main unless its scope says it cannot fail it", () => {
   const e2e = job('e2e')
   assert.deepEqual(needs(e2e), ['scope', 'tested'])
@@ -454,7 +454,7 @@ test('secrets reads the whole history', () => {
 // A push, a pull request into main and Dependabot's compute every task themselves: what operators'
 // machines wrote to the remote cache only ever stands in on another pull request into develop
 // (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md,
-// docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
+// docs/adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
 const FORCE =
   /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \|\| github\.base_ref == 'main' \|\| github\.event\.pull_request\.user\.login == 'dependabot\[bot\]' \}\}$/m
 

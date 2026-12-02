@@ -674,7 +674,7 @@ secret is stopped before it enters a commit
   `main`; any other PR into `develop` or another branch skips it, and its author runs
   `pnpm test:e2e` locally when the change touches a flow. Dependabot's PR runs every turbo task of
   `check` and `frontend` too, uncached and not only what it affects
-  ([0132](adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)).
+  ([0134](adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)).
   On a PR into `main` it runs only when the change touches a path it reads; one confined to the
   documents, the deployment, the agents' configuration, the other workflows or the tooling scripts
   skips it, which passes its required check. What it does not read is listed in

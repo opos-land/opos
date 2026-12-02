@@ -252,7 +252,7 @@ jobs:
   # Dependabot's pull request, and on a pull request into main whenever scope did not answer false;
   # any other pull request into develop or another branch leaves it to develop's push, before Dev's
   # release
-  # (docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
+  # (docs/adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
   e2e:
     needs: [scope, tested]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]') && needs.scope.outputs.e2e != 'false' && needs.tested.outputs.run == '' }}

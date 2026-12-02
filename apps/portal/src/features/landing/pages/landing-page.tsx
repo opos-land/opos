@@ -46,7 +46,8 @@ function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
         </dt>
         <dd className={text}>
           <Trans>
-            Publish a name, an avatar and what you are into, when you want other fans to find you.
+            Publish a public name, an avatar and what you are into, when you want other fans to find
+            you.
           </Trans>
         </dd>
       </div>

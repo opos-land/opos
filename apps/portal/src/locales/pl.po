@@ -99,7 +99,7 @@ msgstr "Link do zamówienia działa przez ograniczony czas. Możemy wysłać now
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "A page for the convention and for each edition: when and where it takes place, the way there and its shop."
-msgstr "Strona konwentu i każdej edycji: kiedy i gdzie się odbywa, jak tam dotrzeć i jej sklep."
+msgstr "Strona konwentu i każdej edycji: kiedy i gdzie się odbywa, dojazd i jej sklep."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "A profile and a public name are your own. They hold no picture, name or identity of someone else."
@@ -1318,8 +1318,8 @@ msgid "Public transport"
 msgstr "Komunikacja publiczna"
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "Publish a name, an avatar and what you are into, when you want other fans to find you."
-msgstr "Opublikuj nazwę, awatar i to, czym się interesujesz, gdy chcesz, żeby inni fani cię znaleźli."
+msgid "Publish a public name, an avatar and what you are into, when you want other fans to find you."
+msgstr "Opublikuj nazwę publiczną, awatar i to, czym się interesujesz, gdy chcesz, żeby inni fani cię znaleźli."
 
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"

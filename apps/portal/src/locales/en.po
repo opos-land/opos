@@ -1318,8 +1318,8 @@ msgid "Public transport"
 msgstr "Public transport"
 
 #: src/features/landing/pages/landing-page.tsx
-msgid "Publish a name, an avatar and what you are into, when you want other fans to find you."
-msgstr "Publish a name, an avatar and what you are into, when you want other fans to find you."
+msgid "Publish a public name, an avatar and what you are into, when you want other fans to find you."
+msgstr "Publish a public name, an avatar and what you are into, when you want other fans to find you."
 
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"

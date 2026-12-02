@@ -245,6 +245,28 @@ test('--base still refuses what a force-push dropped, whose merge base lacks it'
   assert.match(lines.join('\n'), /0001_b.*never removed or reordered/)
 })
 
+test('--base passes against a ref that predates the migrations, which holds none to keep', () => {
+  const { git, commit, check } = repository(['0000_a'])
+  git('checkout', '-q', '--orphan', 'before')
+  git('rm', '-q', '-r', '--cached', 'packages/db/drizzle')
+  git('commit', '-q', '--allow-empty', '-m', 'a main from before the first migration')
+  const before = git('rev-parse', 'HEAD')
+  git('checkout', '-q', '-f', 'base')
+  commit(['0000_a', '0001_b'], 'the migrations that main has not yet received')
+
+  assert.deepEqual(check('--base', before), { code: 0, lines: [] })
+})
+
+test('--base still refuses a ref it cannot resolve, naming it', () => {
+  const { check } = repository(['0000_a'])
+
+  const { code, lines } = check('--base', 'origin/does-not-exist-anywhere')
+
+  assert.equal(code, 1)
+  assert.equal(lines.length, 1)
+  assert.match(lines[0], /origin\/does-not-exist-anywhere/)
+})
+
 test('--merge-base refuses a ref it cannot resolve, naming it', () => {
   const { check } = repository(['0000_a'])
 

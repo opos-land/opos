@@ -84,3 +84,8 @@ variable "log_namespaces" {
   description = "The namespaces whose pods' logs go to Cockpit"
   type        = list(string)
 }
+
+variable "logs_dashboard_url" {
+  description = "The dashboard of the pods' logs in Cockpit's Grafana, which Argo CD's links open"
+  type        = string
+}

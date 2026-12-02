@@ -961,6 +961,41 @@ describe("Supabase's access token", () => {
   })
 })
 
+// infra/modules/cockpit: Grafana's provider signs in to Cockpit's Grafana with the operator's key
+describe("the operator's key for Grafana", () => {
+  const files = () => ({
+    [SETTINGS]: ENV_YAML,
+    [STACK]: `${STACK_HCL}\nunit "cockpit" {\n  path = "cockpit"\n}\n`,
+  })
+  const keys = (calls) =>
+    calls
+      .filter(({ file }) => file === 'terragrunt')
+      .map(({ env }) => env.TF_VAR_operator_secret_key)
+
+  it('reaches every run of a plan or an apply that reaches the cockpit unit', async () => {
+    for (const args of [
+      ['plan', 'dev'],
+      ['plan', 'dev', 'cockpit'],
+      ['apply', 'dev', '--no-plan'],
+    ]) {
+      const { tools } = await call(args, { files: files(), answers: ['y'] })
+      const handed = keys(tools.calls)
+      assert.ok(handed.length > 0, args.join(' '))
+      assert.ok(
+        handed.every((key) => key === 'operator-secret'),
+        args.join(' '),
+      )
+    }
+  })
+
+  it('reaches no run of another unit, nor of a stack without Cockpit', async () => {
+    const other = await call(['plan', 'dev', 'files'], { files: files() })
+    assert.ok(keys(other.tools.calls).every((key) => key === undefined))
+    const without = await call(['plan', 'dev'])
+    assert.ok(keys(without.tools.calls).every((key) => key === undefined))
+  })
+})
+
 describe('apply', () => {
   it('plans one unit, asks once, then applies exactly that plan', async () => {
     const { tools, asked, removed } = await call(['apply', 'dev', 'files'], { answers: ['y'] })

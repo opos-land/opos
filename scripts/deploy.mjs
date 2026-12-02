@@ -391,21 +391,26 @@ export async function deploy({
     // A new version of a secret, its value in the body of a request to Secret Manager's API with
     // the profile's own key: scw takes a value from a file alone, and Node hands a child its input
     // on a socket, which Linux does not open as /dev/stdin
-    const store = async (secretId, region, value, { disablePrevious }) => {
+    /** The profile's own secret key, for a request or a provider scw does not make itself. */
+    const secretKey = () => {
       const key = run('scw', ['config', 'get', 'secret-key'], { env: vars })
       if (key.status !== 0) throw failure('scw config get secret-key failed', key.status)
+      return key.stdout.trim()
+    }
+    const store = async (secretId, region, value, { disablePrevious }) => {
+      const key = secretKey()
       const path = `secret-manager/v1beta1/regions/${region}/secrets/${secretId}/versions`
       trace(`+ POST ${path}${disablePrevious ? ' disable_previous' : ''}`)
       return request(`https://api.scaleway.com/${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': key.stdout.trim() },
+        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': key },
         body: JSON.stringify({
           data: Buffer.from(value).toString('base64'),
           disable_previous: disablePrevious,
         }),
       })
     }
-    return { read, change, store }
+    return { read, change, store, secretKey }
   }
 
   /**
@@ -962,6 +967,14 @@ export async function deploy({
     }
     const filter = unit ?? '!shared'
     if (!unit || unit === 'supabase') await trySupabaseToken(settings, vars)
+    // Grafana's provider of the cockpit unit signs in to Cockpit's Grafana with the operator's own
+    // key, an ephemeral variable of the unit, so it reaches neither a plan nor the state
+    const withCockpit = /^unit "cockpit"/m.test(
+      fs.read(join(settings.live, 'terragrunt.stack.hcl')),
+    )
+    if (withCockpit && (!unit || unit === 'cockpit')) {
+      vars.TF_VAR_operator_secret_key = scw(vars).secretKey()
+    }
     const plans = join(settings.live, '.terragrunt-plans')
     const withUnit = unit ? `${unit} ` : ''
     const stackRun = (filters, words) => [

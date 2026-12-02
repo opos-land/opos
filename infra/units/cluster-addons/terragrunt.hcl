@@ -1,6 +1,7 @@
 # What production's cluster runs beside OPOS's workloads, and their namespace. Values: cluster_name,
 # charts, load_balancer_type, eso_key_secret, workloads_namespace, log_namespaces. From other units' outputs, the cluster's
-# address, the load balancer's IP, External Secrets' access key and Cockpit's, come from the stack.
+# address, the load balancer's IP, External Secrets' access key and Cockpit's push address, token
+# and dashboard of the logs, come from the stack.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")

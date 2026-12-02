@@ -37,3 +37,10 @@ variable "alert_emails" {
     error_message = "An alert reaches at least one address."
   }
 }
+
+variable "operator_secret_key" {
+  description = "The operator's own secret key, which Grafana's provider signs in to Cockpit's Grafana with; the deploy commands hand it over"
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+}

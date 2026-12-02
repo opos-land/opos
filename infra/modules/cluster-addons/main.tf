@@ -6,6 +6,30 @@
 # application, are the cluster-config unit's.
 
 locals {
+  # Argo CD's links to the dashboard of the pods' logs in Cockpit's Grafana: a pod's own, a
+  # workload's by the app its pods carry, the application's by its namespace
+  # (https://argo-cd.readthedocs.io/en/stable/operator-manual/deep_links/)
+  logs_links = {
+    resource = [
+      {
+        title = "Logs in Cockpit"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.resource.metadata.namespace}}&var-app=$__all&var-pod={{.resource.metadata.name}}"
+        if    = "resource.kind == \"Pod\""
+      },
+      {
+        title = "Logs in Cockpit"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.resource.metadata.namespace}}&var-app={{index .resource.spec.template.metadata.labels \"app.kubernetes.io/name\"}}&var-pod=$__all"
+        if    = "resource.kind in [\"Deployment\", \"Job\"]"
+      },
+    ]
+    application = [
+      {
+        title = "Logs in Cockpit"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.app.spec.destination.namespace}}&var-app=$__all&var-pod=$__all"
+      },
+    ]
+  }
+
   # Two of each, one on each node, so a node lost leaves one answering
   traefik_spread = {
     topologySpreadConstraints = [{
@@ -137,7 +161,12 @@ resource "helm_release" "argo_cd" {
     notifications = { enabled = false }
     configs = {
       params = { "server.insecure" = true }
-      cm     = { "admin.enabled" = true, "timeout.reconciliation" = "120s" }
+      cm = {
+        "admin.enabled"          = true
+        "timeout.reconciliation" = "120s"
+        "resource.links"         = yamlencode(local.logs_links.resource)
+        "application.links"      = yamlencode(local.logs_links.application)
+      }
     }
   })]
 }

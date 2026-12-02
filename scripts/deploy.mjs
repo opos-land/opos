@@ -36,7 +36,7 @@ const HELP = {
   login: {
     synopsis: '<environment>',
     about:
-      'Signs you in to Scaleway and GitHub as yourself for the deploy commands of an environment, unless you already are. The Scaleway key lasts 12 hours.',
+      'Signs you in to Scaleway and GitHub as yourself for the deploy commands of an environment, unless you already are. The Scaleway key lasts 24 hours.',
     who: 'Run by an operator or an administrator, as themselves.',
   },
   bootstrap: {
@@ -193,6 +193,20 @@ export function withSetting(text, block, key, value) {
   if (index === undefined) throw new Error(`env.yaml holds no ${block}.${key}`)
   lines[index] = `  ${key}: ${value}`
   return lines.join('\n')
+}
+
+/**
+ * The variables that point scw at the operator's profile of an environment, `project`: its config
+ * file of the deploy commands' own, and their file of scw's own settings, both in the person's
+ * directory of scw's files.
+ */
+export function operatorProfile(env, environment, project) {
+  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
+  return {
+    SCW_PROFILE: project,
+    SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${environment}.yaml`),
+    SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
+  }
 }
 
 /** Whether a plan, as `tofu show -json` prints it, changes a resource or an output. */
@@ -442,21 +456,13 @@ export async function deploy({
     if (status !== 0) throw failure(`${file} ${words.join(' ')} failed`, status)
   }
 
-  /** The directory of scw's files: the person's own, and the deploy commands' beside them. */
-  const scwDir = join(env.XDG_CONFIG_HOME ?? join(env.HOME ?? homedir(), '.config'), 'scw')
-
   /**
    * The variables of a run under the operator's own key; signed out, the profile alone. scw's own
    * settings come from a file of the deploy commands' too, so that none of the person's, such as
    * installing autocomplete at every sign-in, applies.
    */
   function operator(settings, { signedOut = false } = {}) {
-    const vars = {
-      ...env,
-      SCW_PROFILE: settings.project,
-      SCW_CONFIG_PATH: join(scwDir, `opos-deploy-${settings.name}.yaml`),
-      SCW_CLI_CONFIG_PATH: join(scwDir, 'opos-deploy-cli.yaml'),
-    }
+    const vars = { ...env, ...operatorProfile(env, settings.name, settings.project) }
     if (signedOut) return vars
     const accessKey = run('scw', ['config', 'get', 'access-key'], { env: vars })
     if (accessKey.status !== 0 || accessKey.stdout.trim() === '') {
@@ -510,7 +516,7 @@ export async function deploy({
 
   const commands = {
     // Signs the operator in, each unless already signed in: to Scaleway through the browser, with a
-    // key that belongs to the environment's project and expires after 12 hours; to GitHub through
+    // key that belongs to the environment's project and expires after 24 hours; to GitHub through
     // its CLI. Nothing is written to the repository.
     async login() {
       if (rest.length !== 1) throw misuse()
@@ -533,7 +539,7 @@ export async function deploy({
         const profileYaml = `profiles:\n  ${settings.project}:\n    send_telemetry: false\n`
         fs.write(vars.SCW_CONFIG_PATH, profileYaml, { mode: 0o600 })
         fs.write(vars.SCW_CLI_CONFIG_PATH, 'install_autocomplete: false\n')
-        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h']
+        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+24h']
         const { status } = run('scw', login, { env: vars, input: '', capture: false })
         if (status !== 0) throw failure(`scw ${login.join(' ')} failed`, status)
       }

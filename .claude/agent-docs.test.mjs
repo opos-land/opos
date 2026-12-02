@@ -235,6 +235,9 @@ test('settings deny the real .env files and printing a secret, and leave templat
     'Bash(mise run deploy:secret:get:*)',
     'Bash(pnpm deploy:secret:get:*)',
     'Bash(node scripts/deploy.mjs secret:get:*)',
+    'Bash(mise run tool:argo:*)',
+    'Bash(pnpm tool:argo:*)',
+    'Bash(node scripts/tool-argo.mjs:*)',
   ])
   assert.ok(
     deny.every((rule) => !rule.includes('.env.')),

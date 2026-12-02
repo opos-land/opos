@@ -16,7 +16,7 @@ concurrency:
 # mise installs every tool of mise.toml but these: no job runs a deploy command or infra:check, and the secrets job
 # enables gitleaks itself
 env:
-  MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks
+  MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks
   # Every download is checked against its checksum in mise.lock, and a tool missing there fails
   MISE_LOCKED: 'true'
 
@@ -305,7 +305,7 @@ jobs:
     runs-on: ubuntu-latest
     # The workflow's list without gitleaks, which mise installs at the version of mise.toml
     env:
-      MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:rhysd/actionlint,aqua:koalaman/shellcheck
+      MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

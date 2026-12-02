@@ -50,6 +50,7 @@
     "infra:images": "infra/docker/check.sh",
     "infra:lock": "for module in infra/modules/*/; do tofu -chdir=\"$module\" providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 || exit 1; done",
     "infra:graph": "node scripts/infra-graph.mjs",
+    "tool:argo": "node scripts/tool-argo.mjs",
     "stack:init": "node scripts/stack-init.mjs",
     "stack:up": "supabase start && docker compose -p opos-local --env-file apps/api/.env -f infra/local/compose.yaml up -d --wait",
     "stack:down": "docker compose -p opos-local --env-file apps/api/.env -f infra/local/compose.yaml down && supabase stop",

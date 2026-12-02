@@ -275,3 +275,9 @@ run = "pnpm tool:argo"
 raw_args = true
 raw = true
 hide = true
+
+["tool:kubeconfig"]
+description = "Write the kubeconfig of an environment's cluster, for kubectl by hand: <environment>"
+run = "pnpm tool:kubeconfig"
+raw_args = true
+raw = true

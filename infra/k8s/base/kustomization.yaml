@@ -17,5 +17,6 @@ resources:
   - imgproxy.yaml
   - frontends.yaml
   - portal-head.yaml
+  - security-headers.yaml
   - ingress.yaml
   - network-policies.yaml

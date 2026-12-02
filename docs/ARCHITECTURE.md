@@ -530,6 +530,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
+- Every name under `opos.land`, Dev's included, serves https alone with a valid certificate: every
+  host answers with HSTS that includes the subdomains. Production's ingress controller writes the
+  security headers of every host over the workloads', and the frontends send the same on Dev
+  ([0131](adr/0131-add-the-security-headers-of-every-host-at-productions-ingress-controller.md)).
 - A working checkout never points at Dev or production: no `supabase link`, remote URL, project
   reference or token in a `.env` or `mise.local.toml`. The `db:*` scripts, the seed and the schema
   tests refuse a remote host unless `OPOS_ENV` names its environment

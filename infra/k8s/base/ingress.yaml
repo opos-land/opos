@@ -1,6 +1,7 @@
 # The four hosts (docs/PRODUCT.md, 6), each with a certificate of Let's Encrypt through the issuer
 # of the cluster-config unit, over https alone: the ingress controller redirects http. The overlay
-# names the hosts of env.yaml.
+# names the hosts of env.yaml. The security-headers middleware answers every host, named here with
+# OPOS's namespace, which the overlay gives.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -9,6 +10,7 @@ metadata:
     cert-manager.io/cluster-issuer: letsencrypt
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: 'true'
+    traefik.ingress.kubernetes.io/router.middlewares: opos-security-headers@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:

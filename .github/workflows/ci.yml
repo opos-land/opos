@@ -60,6 +60,9 @@ jobs:
       name: ${{ github.event_name == 'push' && 'cache-write' || 'cache-read' }}
       deployment: false
     steps:
+      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
+      # connections before any step opens one: a connection on one of them fails supabase start
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # turbo --affected diffs against main and needs the history
@@ -113,9 +116,16 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
       - run: pnpm i18n:check
-      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
-      # connections: an image pull of stack:init on one of them fails supabase start
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # A connection the runner opened before the reservation keeps its port while it lives and 60
+      # seconds after it closes, which fails supabase start; wait it out, or name what holds it
+      - run: |
+          for _ in $(seq 90); do
+            [ -z "$(ss -Htan '( sport >= :54320 and sport <= :54329 )')" ] && exit 0
+            sleep 1
+          done
+          echo '::error::A socket still holds a port of the local stack after 90 seconds'
+          sudo ss -Htanp '( sport >= :54320 and sport <= :54329 )'
+          exit 1
       # The .env files, the signing key, the CLI's local stack and the roles
       - run: pnpm stack:init
       - run: pnpm db:migrate
@@ -244,14 +254,24 @@ jobs:
     if: ${{ !cancelled() && needs.scope.outputs.e2e != 'false' && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
+      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
+      # connections before any step opens one: a connection on one of them fails supabase start
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
       - run: pnpm install --frozen-lockfile
       # The applications' dev addresses
       - run: echo '127.0.0.1 api.opos.localhost panel.opos.localhost admin.opos.localhost opos.localhost' | sudo tee -a /etc/hosts
-      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
-      # connections: an image pull of stack:init on one of them fails supabase start
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # A connection the runner opened before the reservation keeps its port while it lives and 60
+      # seconds after it closes, which fails supabase start; wait it out, or name what holds it
+      - run: |
+          for _ in $(seq 90); do
+            [ -z "$(ss -Htan '( sport >= :54320 and sport <= :54329 )')" ] && exit 0
+            sleep 1
+          done
+          echo '::error::A socket still holds a port of the local stack after 90 seconds'
+          sudo ss -Htanp '( sport >= :54320 and sport <= :54329 )'
+          exit 1
       # The .env files, the signing key, the CLI's local stack and the roles
       - run: pnpm stack:init
       - run: pnpm db:migrate

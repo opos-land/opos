@@ -1,5 +1,5 @@
-# Production's logs and alerts in Cockpit. Values: name, log_retention_days, alert_products,
-# alert_emails.
+# Production's logs and alerts in Cockpit, in the cluster's region. Values: name, region,
+# log_retention_days, alert_products, alert_emails.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -13,6 +13,7 @@ terraform {
 
 inputs = {
   name               = values.name
+  region             = values.region
   log_retention_days = values.log_retention_days
   alert_products     = values.alert_products
   alert_emails       = values.alert_emails

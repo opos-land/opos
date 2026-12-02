@@ -141,6 +141,7 @@ unit "cockpit" {
 
   values = {
     name               = local.cluster.name
+    region             = local.cluster.region
     log_retention_days = local.cockpit.log_retention_days
     alert_products     = local.cockpit.alert_products
     alert_emails       = compact([local.env.operators.email])

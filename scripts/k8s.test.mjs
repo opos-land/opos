@@ -305,3 +305,19 @@ describe('the manifests of production', () => {
     assert.deepEqual(remoteNames.get('registry'), [env.registry.pull_secret])
   })
 })
+
+// The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
+describe("production's logs", () => {
+  it("keep Cockpit's source, token and alerts in the cluster's region", () => {
+    const unit = stack.match(/unit "cockpit" \{[\s\S]*?\n\}/)[0]
+    assert.match(unit, /^ {4}region +=\s*local\.cluster\.region$/m)
+    assert.match(read('infra/units/cockpit/terragrunt.hcl'), /^ {2}region +=\s*values\.region$/m)
+  })
+
+  // The source's push_url already ends with Loki's push path
+  it("push to the source's push URL as the provider gives it", () => {
+    const outputs = read('infra/modules/cockpit/outputs.tf')
+    assert.match(outputs, /value += scaleway_cockpit_source\.logs\.push_url\n/)
+    assert.doesNotMatch(outputs, /loki\/api\/v1\/push/)
+  })
+})

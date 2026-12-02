@@ -343,7 +343,7 @@ describe('EditionPage', () => {
     const heading = await opened()
     expect(screen.queryByText('Where')).toBeNull()
     expect(document.getElementById('getting-there')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Getting there' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Map' })).toBeNull()
     // The folder names the dates alone.
     expect(heading.closest('header')!.textContent).not.toContain('·')
   })
@@ -416,7 +416,13 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
+    expect(
+      travel.getByText(
+        'Where the edition takes place, how to get there and what you find on site.',
+      ),
+    ).toBeDefined()
+    expect(travel.getByRole('heading', { name: 'Getting there', level: 3 })).toBeDefined()
     expect(travel.getByRole('button', { name: 'Mark: Congress Hall' }).dataset.at).toBe(
       '52.4064,16.9252',
     )
@@ -434,7 +440,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
     const transport = within(
       travel.getByRole('heading', { name: 'Public transport' }).closest('div')!,
     )
@@ -457,7 +463,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
     const entry = travel.getByRole('button', { name: /^Zabłocie Tram/ })
     expect(entry.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(entry)
@@ -475,7 +481,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
     const frame = travel.getByTestId('place-map').parentElement!
     const scrolled = vi.fn()
     frame.scrollIntoView = scrolled
@@ -497,7 +503,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
     const lead = travel.getByRole('link', { name: 'Take me there' })
     expect(
       lead.compareDocumentPosition(travel.getByTestId('place-map')) &
@@ -510,9 +516,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    expect(
-      within(section('Getting there')).getByRole('button', { name: 'Mark: The venue' }),
-    ).toBeDefined()
+    expect(within(section('Map')).getByRole('button', { name: 'Mark: The venue' })).toBeDefined()
   })
 
   it('names the address with no map and no way there for a venue with no point', async () => {
@@ -521,7 +525,7 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    const travel = within(section('Getting there'))
+    const travel = within(section('Map'))
     expect(travel.queryByTestId('place-map')).toBeNull()
     expect(travel.getByText('1 Main St')).toBeDefined()
     expect(travel.queryByRole('link', { name: 'Open in OpenStreetMap' })).toBeNull()
@@ -540,8 +544,8 @@ describe('EditionPage', () => {
     api.edition.mockResolvedValue(edition(nowhere))
     const { unmount } = view()
     await opened()
-    expect(await screen.findByRole('link', { name: 'Getting there' })).toBeDefined()
-    expect(within(section('Getting there')).getByTestId('place-map')).toBeDefined()
+    expect(await screen.findByRole('link', { name: 'Map' })).toBeDefined()
+    expect(within(section('Map')).getByTestId('place-map')).toBeDefined()
     unmount()
 
     api.gettingThere.mockResolvedValue({ travelOptions: [], spots: [] })
@@ -656,7 +660,7 @@ describe('EditionPage', () => {
       expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
     }
     expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
-    for (const name of ['Programme', 'Getting there']) {
+    for (const name of ['Programme', 'Map']) {
       expect(section(name).querySelector('[data-placeholder]'), name).toBeNull()
     }
   })

@@ -38,10 +38,10 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'write' })
   const editionPage = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
 
-  // With no venue and nothing on the way to it, the edition's page has no part Getting there.
+  // With no venue and nothing on the way to it, the edition's page has no part Map.
   await page.goto(editionPage)
   await expect(page.getByRole('heading', { name: edition.name, level: 1 })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Getting there' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Map', exact: true })).toHaveCount(0)
 
   // The map stands in the folder of the edition's page, after the FAQ.
   await signInToPanel(page, org.email, org.password)
@@ -77,7 +77,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
 
   // A visitor finds both on the edition's page, chooses the stop and is led to the venue.
   await page.goto(editionPage)
-  const part = page.getByRole('region', { name: 'Getting there' })
+  const part = page.getByRole('region', { name: 'Map', exact: true })
   await expect(part.getByText('Hala Zabłocie')).toBeVisible()
   const stop = part.getByRole('button', { name: /^Zabłocie Tram/ })
   await expect(stop).toContainText('4 min walk')
@@ -93,7 +93,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   )
   await expect(
     page.getByRole('navigation', { name: 'On this page' }).getByRole('link', {
-      name: 'Getting there',
+      name: 'Map',
     }),
   ).toHaveAttribute('href', '#getting-there')
 })

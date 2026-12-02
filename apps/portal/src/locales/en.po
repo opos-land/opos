@@ -1035,6 +1035,10 @@ msgstr "Links"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Map"
+msgstr "Map"
+
 #: src/features/conventions/components/editions-map.tsx
 msgid "Map of the editions"
 msgstr "Map of the editions"
@@ -2274,6 +2278,10 @@ msgstr "When you help organize a convention: your membership in its team and you
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Where"
 msgstr "Where"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "Where the edition takes place, how to get there and what you find on site."
+msgstr "Where the edition takes place, how to get there and what you find on site."
 
 #: src/features/conventions/components/editions-map.tsx
 #: src/features/conventions/components/place-map.tsx

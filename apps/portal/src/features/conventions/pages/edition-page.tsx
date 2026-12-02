@@ -37,16 +37,20 @@ import {
 } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionProgram } from '../components/edition-program'
+import { EditionBlock } from '../components/edition-block'
 import { EditionGettingThere } from '../components/edition-getting-there'
 import { EditionQuestions } from '../components/edition-questions'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
+/** The spacing and type of a card that is a whole part of the page. */
+const PART_CARD = 'gap-5 p-5 text-base lg:p-7'
+
 /** A part of the page that is one card, at its own address for the links under the folder. */
 function Part({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <div id={id} className="scroll-mt-6">
-      <Section title={title} className="gap-5 p-5 text-base lg:p-7">
+      <Section title={title} className={PART_CARD}>
         {children}
       </Section>
     </div>
@@ -111,7 +115,7 @@ export function EditionPage() {
     { id: 'programme', label: t`Programme` },
     ...(shopOpen ? [{ id: 'tickets', label: t`Tickets` }] : []),
     { id: 'get-involved', label: t`Get involved` },
-    ...(hasWay ? [{ id: 'getting-there', label: t`Getting there` }] : []),
+    ...(hasWay ? [{ id: 'getting-there', label: t`Map` }] : []),
     ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
   ]
 
@@ -245,9 +249,19 @@ export function EditionPage() {
         <CallsPlaceholder id="get-involved" />
 
         {hasWay && (
-          <Part id="getting-there" title={<Trans>Getting there</Trans>}>
-            <EditionGettingThere edition={edition.data} gettingThere={way} />
-          </Part>
+          <EditionBlock
+            id="getting-there"
+            title={<Trans>Map</Trans>}
+            lead={
+              <Trans>
+                Where the edition takes place, how to get there and what you find on site.
+              </Trans>
+            }
+          >
+            <Section level={3} title={<Trans>Getting there</Trans>} className={PART_CARD}>
+              <EditionGettingThere edition={edition.data} gettingThere={way} />
+            </Section>
+          </EditionBlock>
         )}
 
         {asked.length > 0 && (

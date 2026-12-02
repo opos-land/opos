@@ -25,7 +25,7 @@ graph LR
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase address or key                                                                                                                                      |
 | `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                         |
-| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages, likes, schedule; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                            |
+| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                             |
 | `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the reset of an account's two-factor authentication, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                                                                                  |
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
@@ -705,10 +705,13 @@ secret is stopped before it enters a commit
 
 ## Modules waiting for their domain owner
 
-Reviews and attendee registrations get no code until their domain owner sets their rules in the
-module's [spec](specs/README.md)
+The programme, reviews and attendee registrations get no new code until their domain owner sets
+their rules in the module's [spec](specs/README.md)
 ([PRODUCT.md](PRODUCT.md#7-modules), [0019](adr/0019-documents-hold-rules-the-code-holds-the-rest.md));
-the lasting ones land here. The tickets module has its owner's rules and is built one spec at a
+the lasting ones land here. The programme built before its owner keeps its routes, its tables and
+the `program` level in the API and the database, while the portal and the panel show none of it:
+the panel neither shows nor grants `program`, and that level alone opens no edition there
+([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)). The tickets module has its owner's rules and is built one spec at a
 time, the [shop's setup](specs/0002-shop-setup.md), the [catalog](specs/0003-catalog.md),
 [checkout and orders](specs/0004-checkout-and-orders.md),
 [order management](specs/0006-order-management.md) and the [scanner](specs/0007-scanner.md) so
@@ -719,6 +722,7 @@ steps of [adding a feature](#adding-a-feature).
 
 | Module                 | Rules any shape keeps                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| programme              | invariant 8; organizer routes need `program`                                                    |
 | reviews                | invariant 8; deleted with the item or the author's account; organizer routes need `program`     |
 | tickets                | invariants 9, 10, 15 and 16; organizer routes need `tickets`, the provider configuration `shop` |
 | scanner                | invariants 10 and 11                                                                            |

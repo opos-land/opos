@@ -4,8 +4,10 @@ output "smtp_host" {
 }
 
 output "smtp_port" {
-  description = "The relay's port with TLS from the first byte, which the API prefers"
-  value       = scaleway_tem_domain.this.smtps_port
+  # Scaleway drops outbound SMTP on 25, 465 and 587 from its own servers, production's Kapsule
+  # nodes among them; the relay's alternative port with TLS from the first byte stays open
+  description = "The relay's alternative port with TLS from the first byte, which the API prefers"
+  value       = scaleway_tem_domain.this.smtps_port_alternative
 }
 
 output "smtp_user" {

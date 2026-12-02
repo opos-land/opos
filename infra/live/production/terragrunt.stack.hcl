@@ -315,7 +315,7 @@ unit "cluster-config" {
 
       mock_outputs = {
         smtp_host = "smtp.mock.invalid"
-        smtp_port = 465
+        smtp_port = 2465
         smtp_user = "mock"
       }
       mock_outputs_allowed_terraform_commands = local.mockable

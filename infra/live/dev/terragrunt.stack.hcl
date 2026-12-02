@@ -197,7 +197,7 @@ unit "deployment" {
 
       mock_outputs = {
         smtp_host = "smtp.example.invalid"
-        smtp_port = 465
+        smtp_port = 2465
         smtp_user = "mock-user"
       }
       mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]

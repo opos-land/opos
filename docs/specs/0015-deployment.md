@@ -110,7 +110,7 @@ Each runs as `mise run deploy:<name>` or `pnpm deploy:<name>`, through `scripts/
 | `bootstrap`     | administrator | the state's bucket and passphrase, the files project, the domain                                        |
 | `access:grant`  | administrator | puts people into the operators' group                                                                   |
 | `access:revoke` | administrator | takes people out of it                                                                                  |
-| `login`         | operator      | signs in to Scaleway, with a key of the environment's project for 12 hours, and to GitHub               |
+| `login`         | operator      | signs in to Scaleway, with a key of the environment's project for 24 hours, and to GitHub               |
 | `plan`          | operator      | plans every unit but `shared`, or one; `--save` keeps exact plans                                       |
 | `apply`         | operator      | plans, asks, applies those plans, in rounds; `--saved`, `--no-plan`; `--ref` runs another branch or tag |
 | `destroy`       | operator      | destroys one unit after showing its plan                                                                |

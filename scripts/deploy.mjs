@@ -36,7 +36,7 @@ const HELP = {
   login: {
     synopsis: '<environment>',
     about:
-      'Signs you in to Scaleway and GitHub as yourself for the deploy commands of an environment, unless you already are. The Scaleway key lasts 12 hours.',
+      'Signs you in to Scaleway and GitHub as yourself for the deploy commands of an environment, unless you already are. The Scaleway key lasts 24 hours.',
     who: 'Run by an operator or an administrator, as themselves.',
   },
   bootstrap: {
@@ -516,7 +516,7 @@ export async function deploy({
 
   const commands = {
     // Signs the operator in, each unless already signed in: to Scaleway through the browser, with a
-    // key that belongs to the environment's project and expires after 12 hours; to GitHub through
+    // key that belongs to the environment's project and expires after 24 hours; to GitHub through
     // its CLI. Nothing is written to the repository.
     async login() {
       if (rest.length !== 1) throw misuse()
@@ -539,7 +539,7 @@ export async function deploy({
         const profileYaml = `profiles:\n  ${settings.project}:\n    send_telemetry: false\n`
         fs.write(vars.SCW_CONFIG_PATH, profileYaml, { mode: 0o600 })
         fs.write(vars.SCW_CLI_CONFIG_PATH, 'install_autocomplete: false\n')
-        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+12h']
+        const login = [...profile, 'login', `project-id=${settings.projectId}`, 'expires-at=+24h']
         const { status } = run('scw', login, { env: vars, input: '', capture: false })
         if (status !== 0) throw failure(`scw ${login.join(' ')} failed`, status)
       }

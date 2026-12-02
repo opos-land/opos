@@ -12,9 +12,15 @@ type SmtpEnv = Pick<Env, 'OPOS_ENV' | 'SMTP_HOST' | 'SMTP_PORT' | 'SMTP_USER' | 
 
 export type SmtpOptions = SMTPTransportOptions & { host: string; port: number }
 
-/** The SMTP connection settings: implicit TLS on 465, mandatory STARTTLS on any other port. */
+/**
+ * The ports that speak TLS from the first byte: the standard one, and the alternative one of
+ * Scaleway's Transactional Email, which Scaleway's own servers may reach.
+ */
+const IMPLICIT_TLS_PORTS = new Set([465, 2465])
+
+/** The SMTP connection settings: implicit TLS on its ports, mandatory STARTTLS on any other. */
 export function smtpOptions(env: SmtpEnv): SmtpOptions {
-  const secure = env.SMTP_PORT === 465
+  const secure = IMPLICIT_TLS_PORTS.has(env.SMTP_PORT)
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,

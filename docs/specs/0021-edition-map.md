@@ -3,8 +3,8 @@
 - Status: Implemented
 - Domain owner: the team: an edition's venue and the way to it are shown on the edition's page,
   part of the core
-- Decisions: [0126](../adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md),
-  [0127](../adr/0127-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)
+- Decisions: [0129](../adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md),
+  [0130](../adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)
 
 ## Goal
 

@@ -466,7 +466,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The one other
   origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the maps of the
   portal and the panel, which their Content-Security-Policy admits and the admin application's
-  does not ([0126](adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
+  does not ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
 
 ## Localization
 

@@ -96,7 +96,7 @@ describe('PrivacyPage', () => {
     expect(text()).toContain('your profile with its avatar')
   })
 
-  // docs/adr/0126: the maps' tiles come from OpenFreeMap with no consent asked.
+  // docs/adr/0129: the maps' tiles come from OpenFreeMap with no consent asked.
   it('names the service the maps load from, what it receives and that it keeps no address', () => {
     const page = text()
 

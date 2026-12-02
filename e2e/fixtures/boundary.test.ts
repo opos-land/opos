@@ -98,7 +98,7 @@ describe('requests outside the boundary', () => {
     ).toHaveLength(3)
   })
 
-  // docs/adr/0126: the tiles of the maps of the portal and the panel are the one other origin a
+  // docs/adr/0129: the tiles of the maps of the portal and the panel are the one other origin a
   // page asks.
   it("lets the portal, the panel and their maps' workers ask for the tiles, and no other application", () => {
     const tiles = 'https://tiles.openfreemap.org'

@@ -1,4 +1,4 @@
-# 0126. Draw the maps of the portal and the panel on OpenFreeMap's tiles
+# 0129. Draw the maps of the portal and the panel on OpenFreeMap's tiles
 
 - Status: Accepted
 - Date: 2026-12-01

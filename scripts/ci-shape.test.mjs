@@ -908,6 +908,15 @@ test('the production release is a workflow only other workflows call, in the env
   assert.match(release, /git\/ref\/heads\/main/)
 })
 
+// docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md
+test('the production releases run one at a time, the one running never cancelled', () => {
+  const release = job('release', productionRelease)
+  assert.match(
+    release,
+    /^ {4}concurrency:\n {6}group: production-release\n {6}cancel-in-progress: false$/m,
+  )
+})
+
 test('the production release signs in to the registry with the key on stdin, never in argv', () => {
   const release = job('release', productionRelease)
   assert.match(release, /^ {10}REGISTRY_PASSWORD: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}$/m)

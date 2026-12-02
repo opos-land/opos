@@ -407,6 +407,24 @@ test('no job starts the stack through compose', () => {
   assert.doesNotMatch(ci, /docker compose/)
 })
 
+// The runner hands out ports of its ephemeral range to outgoing connections, the image pulls of
+// stack:init among them; one of them on a port of the stack fails supabase start with "address
+// already in use". Reserved, they stay out of that range
+test('check and e2e reserve every port of the local Supabase stack before stack:init', () => {
+  const ports = [
+    ...read('../supabase/config.toml').matchAll(/^(?:shadow_|smtp_)?port = (\d+)$/gm),
+  ].map((match) => Number(match[1]))
+  assert.ok(ports.length > 0)
+  for (const name of ['check', 'e2e']) {
+    const steps = job(name)
+    const match = /sudo sysctl -w net\.ipv4\.ip_local_reserved_ports=(\d+)-(\d+)/.exec(steps)
+    assert.ok(match, name)
+    const [low, high] = [Number(match[1]), Number(match[2])]
+    for (const port of ports) assert.ok(low <= port && port <= high, `${name}: ${port}`)
+    assert.ok(match.index < steps.indexOf('- run: pnpm stack:init'), name)
+  }
+})
+
 test('the built api starts from the .env that stack:init wrote', () => {
   assert.match(job('check'), /node --env-file=apps\/api\/\.env apps\/api\/dist\/main\.js/)
   assert.doesNotMatch(ci, /--env-file=apps\/api\/\.env\.example/)

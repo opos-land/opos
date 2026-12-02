@@ -339,14 +339,17 @@ test('check and e2e set up the stack with stack:init, before the database steps'
   }
 })
 
-// A job skipped by its `if` passes a required check; one whose scope failed or was never asked runs
-// (docs/adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)
-test('e2e runs unless the scope of a pull request says it cannot fail it', () => {
+// A job skipped by its `if` passes a required check; one whose scope failed or was never asked runs.
+// A pull request into any branch but main never runs it, Dependabot's aside, which always does: a
+// push to develop does, before Dev's release
+// (docs/adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md,
+// docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
+test("e2e runs on a push, on Dependabot's pull request, and on one into main unless its scope says it cannot fail it", () => {
   const e2e = job('e2e')
   assert.deepEqual(needs(e2e), ['scope', 'tested'])
   assert.match(
     e2e,
-    /^ {4}if: \$\{\{ !cancelled\(\) && needs\.scope\.outputs\.e2e != 'false' && needs\.tested\.outputs\.run == '' \}\}$/m,
+    /^ {4}if: \$\{\{ !cancelled\(\) && \(github\.event_name == 'push' \|\| github\.base_ref == 'main' \|\| github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'\) && needs\.scope\.outputs\.e2e != 'false' && needs\.tested\.outputs\.run == '' \}\}$/m,
   )
 })
 
@@ -383,15 +386,15 @@ test("a push to main that holds a tree develop's push checked skips the checks",
 
 // A skipped job skips every job after it in the chain of needs that keeps the default status check,
 // the release of a push included: on a push scope runs, and only its steps stand aside
-test('scope diffs a pull request against its base branch, and on a push runs without a step', () => {
+test('scope diffs a pull request into main against main, and otherwise runs without a step', () => {
   const scope = job('scope')
   assert.doesNotMatch(scope, /^ {4}if:/m)
   assert.match(scope, /^ {4}outputs:\n {6}e2e: \$\{\{ steps\.e2e\.outputs\.e2e \}\}$/m)
   const checkout = step('scope', '- uses: actions/checkout@')
-  assert.match(checkout, /if: github\.event_name == 'pull_request'/)
+  assert.match(checkout, /if: github\.event_name == 'pull_request' && github\.base_ref == 'main'/)
   assert.match(checkout, /fetch-depth: 0/)
   const diff = step('scope', '- id: e2e')
-  assert.match(diff, /if: github\.event_name == 'pull_request'/)
+  assert.match(diff, /if: github\.event_name == 'pull_request' && github\.base_ref == 'main'/)
   assert.match(diff, /run: node scripts\/e2e-scope\.mjs --base "origin\/\$BASE_REF"/)
   assert.match(diff, /BASE_REF: \$\{\{ github\.base_ref \}\}/)
   // Node of the runner: the script needs no dependency, and the job installs none
@@ -448,13 +451,14 @@ test('secrets reads the whole history', () => {
   assert.match(secrets, /fetch-depth: 0/)
 })
 
-// A push and a pull request into main compute every task themselves: what operators' machines
-// wrote to the remote cache only ever stands in on a pull request into develop
-// (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)
+// A push, a pull request into main and Dependabot's compute every task themselves: what operators'
+// machines wrote to the remote cache only ever stands in on another pull request into develop
+// (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md,
+// docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
 const FORCE =
-  /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \|\| github\.base_ref == 'main' \}\}$/m
+  /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \|\| github\.base_ref == 'main' \|\| github\.event\.pull_request\.user\.login == 'dependabot\[bot\]' \}\}$/m
 
-test('a push and a pull request into main run every turbo step uncached', () => {
+test("a push, a pull request into main and Dependabot's run every turbo step uncached", () => {
   for (const [name, first] of [
     ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
     ['check', '- run: pnpm turbo run test'],
@@ -466,7 +470,7 @@ test('a push and a pull request into main run every turbo step uncached', () => 
   assert.doesNotMatch(ci, /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \}\}/)
 })
 
-test('a pull request runs the tests on what it affects, and a push or one into main uncached, in each turbo step', () => {
+test("a pull request but Dependabot's runs the tests on what it affects, and a push or one into main uncached, in each turbo step", () => {
   for (const [name, first] of [
     ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
     ['check', '- run: pnpm turbo run test'],
@@ -476,7 +480,7 @@ test('a pull request runs the tests on what it affects, and a push or one into m
     assert.match(text.split('\n')[0], /\$\{TURBO_ARGS:\+"\$TURBO_ARGS"\}$/, first)
     assert.match(
       text,
-      /TURBO_ARGS: \$\{\{ github\.event_name == 'pull_request' && '--affected' \|\| '' \}\}/,
+      /TURBO_ARGS: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.user\.login != 'dependabot\[bot\]' && '--affected' \|\| '' \}\}/,
       first,
     )
     assert.match(text, FORCE, first)

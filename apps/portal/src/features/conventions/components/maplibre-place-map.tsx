@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { bareStyle, MAP_STYLE_URL, type StyleSpecification, themeStyle } from '../model/map-style'
+import { startingPoints } from '../model/place-view'
 import { readPalette } from './map-palette'
 import { type PlaceMapWords, type PlaceMarkView } from './place-map'
 
@@ -22,7 +23,8 @@ const PIN =
  * theme and with names in the page's language (docs/specs/0021-edition-map.md, D2-D3): the
  * venue's pin, the outlined marks of the travel options and the filled ones of the spots, each a
  * button that chooses it. The chosen one is the color of a choice and brought into view. The map
- * starts around its marks, close up, follows the theme as it changes, and with no tiles to be had
+ * starts close up around the venue and what stands a short walk from it, follows the theme as it
+ * changes, and with no tiles to be had
  * draws its marks on an empty ground
  * (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md).
  */
@@ -116,7 +118,7 @@ export default function MaplibrePlaceMap({
     }
   }, [locale, words, still])
 
-  // The marks, each a button on its point; the view holds them all, close up.
+  // The marks, each a button on its point; the view starts on those near the venue, close up.
   useEffect(() => {
     if (!map || marks.length === 0) return
     const placed = new globalThis.Map<string, Marker>()
@@ -135,12 +137,13 @@ export default function MaplibrePlaceMap({
       )
     }
     markers.current = placed
-    const [first] = marks
-    if (marks.length === 1 && first) {
-      map.jumpTo({ center: [first.point.longitude, first.point.latitude], zoom: CLOSE_ZOOM })
+    const points = startingPoints(marks)
+    const [first] = points
+    if (points.length === 1 && first) {
+      map.jumpTo({ center: [first.longitude, first.latitude], zoom: CLOSE_ZOOM })
     } else {
       const view = new LngLatBounds()
-      for (const mark of marks) view.extend([mark.point.longitude, mark.point.latitude])
+      for (const point of points) view.extend([point.longitude, point.latitude])
       map.fitBounds(view, { padding: 48, maxZoom: CLOSE_ZOOM, animate: false })
     }
     return () => {
@@ -149,7 +152,7 @@ export default function MaplibrePlaceMap({
     }
   }, [map, marks, buttons])
 
-  // The chosen mark is marked and brought into view.
+  // The chosen mark is marked and brought into view, with the venue beside it where there is one.
   useEffect(() => {
     for (const [key, marker] of markers.current) {
       const element = marker.getElement()
@@ -162,7 +165,15 @@ export default function MaplibrePlaceMap({
     const { clientWidth: width, clientHeight: height } = map.getContainer()
     const inside =
       at.x > width * 0.15 && at.x < width * 0.85 && at.y > height * 0.15 && at.y < height * 0.85
-    if (!inside) map.easeTo({ center: marker.getLngLat(), duration: still ? 0 : 400 })
+    if (inside) return
+    const venue = marks.find((mark) => mark.shape === 'venue')
+    if (!venue || venue.key === chosen) {
+      map.easeTo({ center: marker.getLngLat(), duration: still ? 0 : 400 })
+      return
+    }
+    const view = new LngLatBounds(marker.getLngLat(), marker.getLngLat())
+    view.extend([venue.point.longitude, venue.point.latitude])
+    map.fitBounds(view, { padding: 64, maxZoom: map.getZoom(), duration: still ? 0 : 400 })
   }, [map, chosen, marks, still])
 
   const size = 'aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[21/9]'

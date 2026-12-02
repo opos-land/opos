@@ -552,6 +552,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   database, runs the database steps and rolls the release out. A migration keeps the release still
   running working, and a rollback writes an earlier released commit
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  A push to `main` whose merge holds exactly the tree of the head of `develop` it brought, whose own
+  push passed the same checks, skips them and goes to the reviewer at once
+  ([0126](adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md)).
   Once production runs a commit, CI names it a GitHub release, the latest, tagged with its day in
   UTC (`2026.12.05`, then `2026.12.05.2`); a commit released before is its earlier release again
   ([0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)).

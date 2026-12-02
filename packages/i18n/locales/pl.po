@@ -899,6 +899,12 @@ msgctxt "glossary"
 msgid "speaker"
 msgstr "prelegent"
 
+#. Glossary term: spot (a place at or by an edition's venue that its map shows: an entrance, the ticket desk, a sleeping room)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "spot"
+msgstr "punkt"
+
 #: src/order-emails.ts
 msgid "Start a new order"
 msgstr "Złóż nowe zamówienie"
@@ -1197,6 +1203,14 @@ msgid "This edition has reached its limit of questions: {limit}."
 msgstr "Ta edycja osiągnęła limit pytań: {limit}."
 
 #: src/errors.ts
+msgid "This edition has reached its limit of spots: {limit}."
+msgstr "Ta edycja osiągnęła limit punktów: {limit}."
+
+#: src/errors.ts
+msgid "This edition has reached its limit of travel options: {limit}."
+msgstr "Ta edycja osiągnęła limit dojazdów: {limit}."
+
+#: src/errors.ts
 msgid "This edition has reached the limit of consents: {limit}."
 msgstr "Ta edycja osiągnęła limit zgód: {limit}."
 
@@ -1372,6 +1386,12 @@ msgstr "Razem"
 msgctxt "export column"
 msgid "Transaction number"
 msgstr "Numer transakcji"
+
+#. Glossary term: travel option (a way to reach an edition's venue: a stop or station with its lines, a car park, bike racks or a route)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "travel option"
+msgstr "dojazd"
 
 #: src/errors.ts
 msgid "Two price tiers cover the same time. A ticket type has one price at a time: change the dates so that the tiers do not overlap."

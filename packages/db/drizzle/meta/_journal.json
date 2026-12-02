@@ -631,6 +631,20 @@
       "when": 1796130400358,
       "tag": "0089_edition_shops_drop_faq_url",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796152751754,
+      "tag": "0090_edition_map",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796152768384,
+      "tag": "0091_edition_map_privileges",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,8 @@ export const editions = pgTable(
     // The venue's point on a map, in degrees: both null until an org sets it.
     venueLatitude: doublePrecision(),
     venueLongitude: doublePrecision(),
+    // A note on getting to the venue, shown with its travel options; null until an org writes it.
+    venueNote: text(),
     ...timestamps,
   },
   (t) => [
@@ -61,6 +63,11 @@ export const editions = pgTable(
     check(
       'editions_venue_point_in_range',
       sql`${t.venueLatitude} between -90 and 90 and ${t.venueLongitude} between -180 and 180`,
+    ),
+    // A note runs over several lines: one of nothing but white space is as blank as an empty one.
+    check(
+      'editions_venue_note',
+      sql`${t.venueNote} ~ '\\S' and char_length(${t.venueNote}) <= 300`,
     ),
   ],
 )

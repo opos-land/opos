@@ -7,7 +7,10 @@
       "Read(./supabase/signing_keys.json)",
       "Bash(mise run deploy:secret:get:*)",
       "Bash(pnpm deploy:secret:get:*)",
-      "Bash(node scripts/deploy.mjs secret:get:*)"
+      "Bash(node scripts/deploy.mjs secret:get:*)",
+      "Bash(mise run tool:argo:*)",
+      "Bash(pnpm tool:argo:*)",
+      "Bash(node scripts/tool-argo.mjs:*)"
     ],
     "ask": [
       "Edit(./.claude/settings.json)",

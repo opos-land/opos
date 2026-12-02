@@ -119,6 +119,7 @@ describe('editions', () => {
       venueCity: null,
       venueLatitude: null,
       venueLongitude: null,
+      venueNote: null,
     })
   })
 

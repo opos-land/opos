@@ -22,13 +22,14 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 
 ## Commands
 
-The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs) and `infra:graph`
-[scripts/infra-graph.mjs](../scripts/infra-graph.mjs); each also runs as `pnpm <name>` where mise's
+The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
+[scripts/infra-graph.mjs](../scripts/infra-graph.mjs) and `tool:argo`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs); each also runs as `pnpm <name>` where mise's
 tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set
-or destroy, nor secret:get, which prints a secret.
+or destroy, nor secret:get or tool:argo, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,7 +39,7 @@ or destroy, nor secret:get, which prints a secret.
 | `mise run infra:lock`                                        | rewrites the modules' provider lock files after a provider's version changed                                                                                                                                                                                                                                                                                            |
 | `mise run infra:graph <environment> [--open]`                | writes `infra/live/<environment>/.terragrunt-graph.html`, a page to open in a browser with two views read from the code: the deployment, its containers, hosts, DNS records, secrets and what each reaches; and the stack, its units in apply order, what passes between them, their modules and the wiring mistakes it finds; `--open` opens it in the default browser |
 | **Signed in**                                                |                                                                                                                                                                                                                                                                                                                                                                         |
-| `mise run deploy:login <environment>`                        | signs you in to Scaleway and GitHub, unless you are; the key lasts 12 hours                                                                                                                                                                                                                                                                                             |
+| `mise run deploy:login <environment>`                        | signs you in to Scaleway and GitHub, unless you are; the key lasts 24 hours                                                                                                                                                                                                                                                                                             |
 | `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                               |
 | `mise run deploy:apply <environment> [unit]`                 | plans, asks and applies those plans, in rounds while some units wait for others to be applied; `--saved` applies the plans `deploy:plan --save` kept; `--no-plan` asks once and applies with no plan shown; `--ref <ref>` deploys that branch or tag instead of env.yaml's, and CI's releases fail until an apply without it                                            |
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
@@ -47,6 +48,7 @@ or destroy, nor secret:get, which prints a secret.
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
+| `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C                                                                                                                                                                                                                                                              |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
@@ -296,18 +298,16 @@ never by an agent:
    `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`
    and the same with `protect-release-tags.json`. A new key is made in the App's settings, entered
    the same way and applied, and the old one deleted there.
-9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
-   passed, approve the `release-production` job in the environment `production`. It builds the
+9. **The first release.** A pull request from `develop` into `main`, merged with a merge commit;
+   once its checks passed, or were skipped on the tree `develop`'s push checked, approve the
+   `release-production` job in the environment `production`. It builds the
    images, writes `release/production`, and waits for the API to name the commit.
 10. **Dev's copy and a drill** ([BACKUPS.md](BACKUPS.md)) before production is announced.
 
-Argo CD's view of a sync, through the operator's own key:
-
-```sh
-scw k8s kubeconfig install <cluster id> region=nl-ams
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
-kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
-```
+Argo CD's view of a sync, through the operator's own key: `mise run tool:argo production` prints
+the admin's password and opens `http://localhost:8080` through a port-forward, which Ctrl-C closes.
+It leaves the cluster's kubeconfig in `infra/live/production/.kubeconfig.yaml`, for `kubectl` by
+hand.
 
 | Check, after the first release                  | Expect                                                        |
 | ----------------------------------------------- | ------------------------------------------------------------- |
@@ -327,6 +327,17 @@ kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
   `cluster-config`; the workloads read a changed setting at their next rollout.
 - **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
   secret, started by an operator with `kubectl`.
+
+## The repository on GitHub
+
+The merge methods the repository allows and the rulesets of its branches and tags are files in
+[.github](../.github), which an administrator of the repository applies; OpenTofu does not hold
+them. The merge methods, with every other setting left as it is:
+`gh api --method PATCH repos/opos-land/opos --input .github/repository.json`. A new ruleset:
+`gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/<name>.json`; a
+changed one replaces the ruleset of its name, whose id
+`gh api repos/opos-land/opos/rulesets --jq '.[] | "\(.id) \(.name)"'` lists:
+`gh api --method PUT repos/opos-land/opos/rulesets/<id> --input .github/rulesets/<name>.json`.
 
 ## Secrets
 

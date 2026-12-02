@@ -1,6 +1,6 @@
 # 0079. Name the root commands by what they act on
 
-- Status: Accepted
+- Status: Superseded by [0127](0127-name-the-operators-tools-of-a-deployed-environment-with-tool.md)
 - Date: 2026-11-23
 
 ## Context

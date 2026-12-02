@@ -48,6 +48,7 @@ const publicRoutes = [
   'public.partners',
   'public.partnerFile',
   'public.questions',
+  'public.gettingThere',
   'public.shop',
   'public.shopQuote',
   'public.placeOrder',

@@ -365,7 +365,7 @@ describe('deploy', () => {
     assert.match(await help('bootstrap'), /an administrator of the Scaleway organisation/)
     assert.match(await help('access:grant'), /an administrator of the Scaleway organisation/)
     assert.match(await help('import'), /Coolify/)
-    assert.match(await help('login'), /12 hours/)
+    assert.match(await help('login'), /24 hours/)
     assert.doesNotMatch(await help('output'), /never by an agent/)
   })
 
@@ -446,12 +446,12 @@ describe('the operator key', () => {
 })
 
 describe('login', () => {
-  it('signs in to Scaleway for 12 hours and to GitHub, then clears the profile of its project', async () => {
+  it('signs in to Scaleway for 24 hours and to GitHub, then clears the profile of its project', async () => {
     const tools = fakeTools({ accessKey: '', ghSignedIn: false })
     await call(['login', 'dev'], { tools })
     assert.deepEqual(lines(tools.calls, 'scw'), [
       'config get access-key',
-      `-p opos-land-dev login project-id=${PROJECT_ID} expires-at=+12h`,
+      `-p opos-land-dev login project-id=${PROJECT_ID} expires-at=+24h`,
       '-p opos-land-dev config unset default-project-id',
       '-p opos-land-dev config unset default-region',
     ])

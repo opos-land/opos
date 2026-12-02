@@ -59,60 +59,62 @@ interface language, following the scene's own vocabulary rather than a literal t
 Polish, **ticket** is rendered with the scene's word for admission to a convention, not the word for
 a ticket; what the scene calls accreditation is the ticket.
 
-| Term                          | Meaning                                                                                            |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| **tenant**                    | a convention brand across the years, e.g. "Convention A"                                           |
-| **edition**                   | its annual instance, e.g. "Convention A 2026"                                                      |
-| **programme item**            | an entry in an edition's programme; `ProgramItem` in code                                          |
-| **speaker**                   | an account an org assigns to a programme item                                                      |
-| **like**                      | a user's mark adding a programme item to their personal schedule                                   |
-| **review**                    | a user's rating of a programme item                                                                |
-| **ticket type**               | a kind of ticket an edition sells                                                                  |
-| **order**                     | one checkout of an edition with its payment: at most one ticket, with its add-ons and merchandise  |
-| **ticket**                    | admission to an edition                                                                            |
-| **scanner**                   | a device checking tickets at the venue, with no account signed in                                  |
-| **attendee**                  | an account's registration for an edition                                                           |
-| **admin**                     | runs the platform; creates conventions and their first heads; works in the admin application       |
-| **org**                       | a member of a convention's organizing team; works in the panel                                     |
-| **head**                      | a convention's head organizer: an org with no permission limits                                    |
-| **user**                      | a convention attendee; works in the portal                                                         |
-| **core**                      | accounts, conventions, editions and permissions                                                    |
-| **module**                    | a functional area built on the core                                                                |
-| **booth**                     | an exhibitor's stand at an edition, or online as a virtual booth                                   |
-| **locale**                    | a language in BCP 47 form (`pl`, `en`)                                                             |
-| **two-factor authentication** | a second sign-in step an account turns on for itself; 2FA, `mfa` in code                           |
-| **suspended**                 | of a convention: taken off the platform by the admin until restored                                |
-| **venue**                     | where an edition takes place: the name of the place, its address, its city and its point on a map  |
-| **shop**                      | where an edition sells, opened by its organizers once what selling needs is set                    |
-| **consent**                   | a sentence of the convention's own that a buyer accepts with an order, required or optional        |
-| **price tier**                | a price of a ticket type within a date window                                                      |
-| **supporter price**           | a higher price a buyer may choose for a ticket type, in place of its price tier's                  |
-| **perk**                      | something a ticket type includes: shown, never sold separately                                     |
-| **add-on**                    | an optional extra bought with a ticket: unlimited, limited by a capacity or headcount only         |
-| **merchandise item**          | a product an edition sells, picked up at the edition and never shipped                             |
-| **variant**                   | a buyable option of a merchandise item, with its own stock                                         |
-| **size chart**                | a picture of the measurements of a merchandise item's sizes                                        |
-| **pre-order deadline**        | the moment until which a variant may sell without a stock limit                                    |
-| **ticket holder**             | the person a ticket is issued to, named in its order when its buyer names them                     |
-| **age band**                  | child, teen or adult: a ticket holder's age on the edition's first day                             |
-| **guardian consent**          | a guardian's written consent for a teen, brought on paper to the edition                           |
-| **custom field**              | a short text an edition asks a ticket holder for, never anything sensitive                         |
-| **buyer**                     | who places an order and pays for it: a visitor under an email address, or an account under its own |
-| **payment**                   | money a payment provider reports for an order                                                      |
-| **payment attempt**           | one try at paying an order at its payment provider                                                 |
-| **hold**                      | what an unpaid order keeps of stock and capacity, for thirty minutes                               |
-| **QR code**                   | what a paid order is found by at the edition                                                       |
-| **order link**                | an emailed link that opens one order without a sign-in                                             |
-| **manual order**              | a sale made outside the shop, recorded by an org: at a desk, by invoice or complimentary           |
-| **discount code**             | a code a buyer enters at checkout to lower the price of an order, down to free entry               |
-| **profile**                   | what an account shows of itself to everyone once it publishes it                                   |
-| **public name**               | the name an account gives itself for everyone to see; "Anon" with none                             |
-| **avatar**                    | an account's picture, public from its upload                                                       |
-| **profile report**            | a notice from anyone that a published profile should not be there                                  |
-| **platform's terms**          | the rules of using OPOS that an account accepts when it is created                                 |
-| **partner**                   | an organization an edition thanks on its page, by its logo                                         |
-| **partner section**           | a named group of an edition's partners, such as its sponsors                                       |
-| **question**                  | a question visitors ask an edition's organizers, with their answer, on the edition's page          |
+| Term                          | Meaning                                                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **tenant**                    | a convention brand across the years, e.g. "Convention A"                                                                          |
+| **edition**                   | its annual instance, e.g. "Convention A 2026"                                                                                     |
+| **programme item**            | an entry in an edition's programme; `ProgramItem` in code                                                                         |
+| **speaker**                   | an account an org assigns to a programme item                                                                                     |
+| **like**                      | a user's mark adding a programme item to their personal schedule                                                                  |
+| **review**                    | a user's rating of a programme item                                                                                               |
+| **ticket type**               | a kind of ticket an edition sells                                                                                                 |
+| **order**                     | one checkout of an edition with its payment: at most one ticket, with its add-ons and merchandise                                 |
+| **ticket**                    | admission to an edition                                                                                                           |
+| **scanner**                   | a device checking tickets at the venue, with no account signed in                                                                 |
+| **attendee**                  | an account's registration for an edition                                                                                          |
+| **admin**                     | runs the platform; creates conventions and their first heads; works in the admin application                                      |
+| **org**                       | a member of a convention's organizing team; works in the panel                                                                    |
+| **head**                      | a convention's head organizer: an org with no permission limits                                                                   |
+| **user**                      | a convention attendee; works in the portal                                                                                        |
+| **core**                      | accounts, conventions, editions and permissions                                                                                   |
+| **module**                    | a functional area built on the core                                                                                               |
+| **booth**                     | an exhibitor's stand at an edition, or online as a virtual booth                                                                  |
+| **locale**                    | a language in BCP 47 form (`pl`, `en`)                                                                                            |
+| **two-factor authentication** | a second sign-in step an account turns on for itself; 2FA, `mfa` in code                                                          |
+| **suspended**                 | of a convention: taken off the platform by the admin until restored                                                               |
+| **venue**                     | where an edition takes place: the name of the place, its address, its city, its point on a map and a note on getting there        |
+| **shop**                      | where an edition sells, opened by its organizers once what selling needs is set                                                   |
+| **consent**                   | a sentence of the convention's own that a buyer accepts with an order, required or optional                                       |
+| **price tier**                | a price of a ticket type within a date window                                                                                     |
+| **supporter price**           | a higher price a buyer may choose for a ticket type, in place of its price tier's                                                 |
+| **perk**                      | something a ticket type includes: shown, never sold separately                                                                    |
+| **add-on**                    | an optional extra bought with a ticket: unlimited, limited by a capacity or headcount only                                        |
+| **merchandise item**          | a product an edition sells, picked up at the edition and never shipped                                                            |
+| **variant**                   | a buyable option of a merchandise item, with its own stock                                                                        |
+| **size chart**                | a picture of the measurements of a merchandise item's sizes                                                                       |
+| **pre-order deadline**        | the moment until which a variant may sell without a stock limit                                                                   |
+| **ticket holder**             | the person a ticket is issued to, named in its order when its buyer names them                                                    |
+| **age band**                  | child, teen or adult: a ticket holder's age on the edition's first day                                                            |
+| **guardian consent**          | a guardian's written consent for a teen, brought on paper to the edition                                                          |
+| **custom field**              | a short text an edition asks a ticket holder for, never anything sensitive                                                        |
+| **buyer**                     | who places an order and pays for it: a visitor under an email address, or an account under its own                                |
+| **payment**                   | money a payment provider reports for an order                                                                                     |
+| **payment attempt**           | one try at paying an order at its payment provider                                                                                |
+| **hold**                      | what an unpaid order keeps of stock and capacity, for thirty minutes                                                              |
+| **QR code**                   | what a paid order is found by at the edition                                                                                      |
+| **order link**                | an emailed link that opens one order without a sign-in                                                                            |
+| **manual order**              | a sale made outside the shop, recorded by an org: at a desk, by invoice or complimentary                                          |
+| **discount code**             | a code a buyer enters at checkout to lower the price of an order, down to free entry                                              |
+| **profile**                   | what an account shows of itself to everyone once it publishes it                                                                  |
+| **public name**               | the name an account gives itself for everyone to see; "Anon" with none                                                            |
+| **avatar**                    | an account's picture, public from its upload                                                                                      |
+| **profile report**            | a notice from anyone that a published profile should not be there                                                                 |
+| **platform's terms**          | the rules of using OPOS that an account accepts when it is created                                                                |
+| **partner**                   | an organization an edition thanks on its page, by its logo                                                                        |
+| **partner section**           | a named group of an edition's partners, such as its sponsors                                                                      |
+| **question**                  | a question visitors ask an edition's organizers, with their answer, on the edition's page                                         |
+| **travel option**             | a way to reach an edition's venue: a stop or station with its lines, a car park, bike racks or a route from a place visitors know |
+| **spot**                      | a place at or by an edition's venue that its map shows: an entrance, the ticket desk, another building, a sleeping room           |
 
 The roles are not exclusive: one account can be a head, an org, an attendee and a speaker, each in a
 different convention.
@@ -135,7 +137,7 @@ account the convention owns, and OPOS charges no fees.
 
 | Convention level                                                            | Edition level                                                                                                   |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| name, address, custom domain, language, time zone                           | venue, programme items, speakers, likes, reviews                                                                |
+| name, address, custom domain, language, time zone                           | venue, travel options, spots, programme items, speakers, likes, reviews                                         |
 | team, shop (payment provider account, seller's details, currency), branding | the shop with its documents and consents, tickets, attendee registrations, partners, questions, website content |
 
 The panel keeps the levels apart, so the organizers of one edition never meet the convention's
@@ -152,10 +154,10 @@ permissions open.
 An org holds permissions **per resource** on two levels, each **none** (the default), **read** or
 **write**: a new org has no access until granted, and need not have it in every edition.
 
-| Level      | Permissions                                                                                                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo)                                                                                              |
-| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners and its questions, [0117](adr/0117-show-an-editions-partners-before-the-cms.md)), website content |
+| Level      | Permissions                                                                                                                                                                                                                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo)                                                                                                                                                                                                                                  |
+| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners, its questions and its map: the venue, the travel options and the spots, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)), website content |
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
@@ -193,16 +195,16 @@ convention sends up to 20 an hour.
 
 ## 6. Addresses and domains
 
-| Address                                        | What is there                                                                                          | MVP |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --- |
-| `opos.land`                                    | the portal: the editions of every convention, coming and past                                          | yes |
-| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                   | yes |
-| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place, its programme, its shop, its questions, its partners | yes |
-| `opos.land/profiles/<profile>`                 | a profile its account published                                                                        | yes |
-| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                   | yes |
-| `api.opos.land`                                | the API; public documentation at `/docs`                                                               | yes |
-| `<convention>.opos.land`, a custom domain      | the public convention website                                                                          | no  |
-| `admin.opos.land`                              | the admin application                                                                                  | yes |
+| Address                                        | What is there                                                                                                            | MVP |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --- |
+| `opos.land`                                    | the portal: the editions of every convention, coming and past                                                            | yes |
+| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                                     | yes |
+| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place and the way there, its programme, its shop, its questions, its partners | yes |
+| `opos.land/profiles/<profile>`                 | a profile its account published                                                                                          | yes |
+| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                                     | yes |
+| `api.opos.land`                                | the API; public documentation at `/docs`                                                                                 | yes |
+| `<convention>.opos.land`, a custom domain      | the public convention website                                                                                            | no  |
+| `admin.opos.land`                              | the admin application                                                                                                    | yes |
 
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
@@ -212,9 +214,9 @@ coming edition says where its ticket sales stand: from what price a ticket sells
 every one on sale costs nothing, or that sales have not started, are sold out or are over. The
 page also puts the listed editions on a map, each one whose venue has a point, drawn on
 OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
-([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). A
+([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
-logo, the edition's dates and venue with the venue on a map, its most liked programme items and
+logo, the edition's dates and venue with the way to it on a map, its most liked programme items and
 its days, its tickets while its shop is open, its documents and the convention's other editions,
 and leads to its programme and, while it is open, to its shop. A convention with no logo shows
 none.
@@ -267,6 +269,17 @@ organizers keep them in one list in their order; each question opens to its answ
 whose empty lines start paragraphs and whose web addresses become links that open in a new tab,
 from which nothing is fetched. A hidden question stays off the page, and an edition that shows
 none has no questions on its page at all; the shop's footer links them while there is one.
+
+**The way there.** An edition shows how to reach its venue on its page, on a map and in lists
+([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)). The organizers
+set the venue, its point and a note on getting there on the edition's map page, behind the
+permission of the edition's page, beside its travel options and its spots, each kept in its list
+in their order; a point is set by a press on the map, and nothing looks an address up. The page
+groups the public transport and the routes apart from the car parks and the bike racks, shows
+the spots with their opening hours, marks a choice on the map and in the lists alike, and leads a
+phone to the venue through the directions of Google Maps, a link from which nothing is fetched.
+No route is drawn on the map. An edition with no venue, no travel option and no spot shows no way
+there at all.
 
 **Likes.** A signed-in user likes programme items of a published edition, before or during it, and
 can take a like back. The like count is public; who liked an item is not.
@@ -539,9 +552,9 @@ other tool the portal does not strictly need, allowed or refused per category in
 and withdrawn as easily from the footer; with no tracker, no banner shows. The panel, which shows
 attendees' data, and the admin application run none
 ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The tiles of the
-portal's maps come from OpenFreeMap with no consent asked: it sets no cookie and keeps no IP
-address in its access logs, and the privacy policy names it
-([0110](adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). **The privacy policy
+maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
+and keeps no IP address in its access logs, and the privacy policy names it
+([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
 and the platform's terms ship with the MVP**, after a legal review, in every
 interface language.
 
@@ -557,8 +570,10 @@ interface language.
 - Polish and English; language and time zone per convention
 - Sign-in by email or Google, confirmation and reset by email, two-factor authentication
 - The list of every convention's published editions on the portal's home page; an edition's page
-  with its venue, the convention's logo, the edition's partners ([0117](adr/0117-show-an-editions-partners-before-the-cms.md))
-  and its questions ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md))
+  with its venue, the convention's logo, the edition's partners
+  ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)), its questions
+  ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)) and the way to its
+  venue ([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md))
 - The programme with speakers on the edition's programme page, likes, personal schedule, reviews
 - Tickets and merchandise ([0085](adr/0085-sell-merchandise-in-the-mvp.md)) sold to the
   convention's own account and checked at the venue; discount

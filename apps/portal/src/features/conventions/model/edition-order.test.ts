@@ -15,6 +15,7 @@ const edition = (slug: string, startsAt: string, endsAt: string, isActive = fals
   venueCity: null,
   venueLatitude: null,
   venueLongitude: null,
+  venueNote: null,
 })
 
 describe('otherEditions', () => {

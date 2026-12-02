@@ -1,6 +1,6 @@
 # 0110. Draw the portal's map with MapLibre on OpenFreeMap's tiles
 
-- Status: Accepted
+- Status: Superseded by [0129](0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)
 - Date: 2026-11-28
 
 ## Context

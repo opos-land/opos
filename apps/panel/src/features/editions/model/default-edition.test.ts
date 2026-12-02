@@ -15,6 +15,7 @@ const edition = (slug: string, isActive = false): Edition => ({
   venueCity: null,
   venueLatitude: null,
   venueLongitude: null,
+  venueNote: null,
 })
 
 describe('defaultEdition', () => {

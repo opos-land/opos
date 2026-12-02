@@ -63,6 +63,7 @@ describe('the public schemas', () => {
       'venueLatitude',
       'venueLongitude',
       'venueName',
+      'venueNote',
     ])
   })
 

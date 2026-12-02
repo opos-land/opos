@@ -89,7 +89,7 @@ covers is asked of its owner, not invented.
 - Anchors updated together with headings.
 - Terminology strictly from the glossary: tenant, edition, programme item, speaker, like, review,
   ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth,
-  partner, partner section, question.
+  partner, partner section, question, travel option, spot.
 
 ## Commits
 
@@ -194,8 +194,8 @@ and in the script together.
 **Gates.** [.claude/hooks/migration-reminder.mjs](.claude/hooks/migration-reminder.mjs) hands the
 rules of a migration as context after it is edited. The permissions in
 [.claude/settings.json](.claude/settings.json) deny reading the real `.env` files and the Supabase
-signing keys (the `.env.example` templates stay readable) and running `deploy:secret:get`, which
-prints a secret, and ask the user before an edit of the
+signing keys (the `.env.example` templates stay readable) and running `deploy:secret:get` and
+`tool:argo`, which print a secret, and ask the user before an edit of the
 settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts/check-migrations.mjs`,
 `scripts/bff-boundary.mjs`, `lefthook.yml`, `.github/workflows` or `.github/rulesets`.
 [.claude/agent-docs.test.mjs](.claude/agent-docs.test.mjs) checks that the paths this file and the
@@ -268,11 +268,11 @@ storage of such a tool. It becomes an entry of `TRACKERS` in
 script loaded in `load` through `loadScript`, its purpose in a Lingui macro with its `pl`
 translation, its cookies named; the banner, the privacy settings and the withdrawal then cover it
 with no change, and the banner shows only while the list holds an entry. Never a tag manager, which
-loads tools out of the list's sight. The one exception is the tiles of the portal's map, with
-their style, glyphs and sprites, from `tiles.openfreemap.org`
-([0110](docs/adr/0110-draw-the-portals-map-with-maplibre-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
+loads tools out of the list's sight. The one exception is the tiles of the maps of the portal and
+the panel, with their style, glyphs and sprites, from `tiles.openfreemap.org`
+([0129](docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
 and change `docs/PRODUCT.md` 10 and the privacy page with it, in a decision record. **The panel and
-the admin application hold no tracker.** `src/app/third-party.test.ts` of each application refuses a
+the admin application hold no tracker**: the panel's map asks the same tiles alone. `src/app/third-party.test.ts` of each application refuses a
 script or an iframe created outside the consent feature and anything loaded from another origin by
 `index.html` or a stylesheet
 ([0026](docs/adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)).

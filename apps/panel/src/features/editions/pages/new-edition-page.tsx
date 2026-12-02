@@ -15,10 +15,6 @@ const EMPTY = {
   slug: '',
   startsAt: '',
   endsAt: '',
-  venueName: '',
-  venueAddress: '',
-  venueCity: '',
-  venuePoint: '',
 }
 
 /** A new edition of the convention (`/settings/editions/new`), for a member with `settings=write`. */

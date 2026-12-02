@@ -572,6 +572,34 @@ describe('db:seed shop', () => {
         false,
         true,
       ])
+      // Its map (docs/specs/0021-edition-map.md): a note, travel options with a route that stands on
+      // no point, and spots.
+      const [venue] = await migrator<{ venue_note: string | null }[]>`
+        select venue_note from editions where id = ${edition}
+      `
+      expect(venue!.venue_note).toBeTruthy()
+      const travelOptions = await migrator<{ kind: string; pointed: boolean }[]>`
+        select kind, latitude is not null as pointed from edition_travel_options
+        where edition_id = ${edition} order by position
+      `
+      expect(travelOptions).toEqual([
+        { kind: 'tram', pointed: true },
+        { kind: 'bus', pointed: true },
+        { kind: 'train', pointed: true },
+        { kind: 'route', pointed: false },
+        { kind: 'car-park', pointed: true },
+        { kind: 'bike-racks', pointed: true },
+      ])
+      const spots = await migrator<{ kind: string; hours: boolean }[]>`
+        select kind, opening_hours is not null as hours from edition_spots
+        where edition_id = ${edition} order by position
+      `
+      expect(spots).toEqual([
+        { kind: 'entrance', hours: true },
+        { kind: 'ticket-desk', hours: true },
+        { kind: 'building', hours: false },
+        { kind: 'sleeping-room', hours: true },
+      ])
       expect([...(await documents(edition))]).toEqual([
         { kind: 'shop-terms', versions: 1 },
         { kind: 'privacy-policy', versions: 1 },

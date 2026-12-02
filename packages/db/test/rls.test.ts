@@ -67,6 +67,8 @@ const covered = [
   ['partners', 'tenant_id'],
   ['partner_logos', 'tenant_id'],
   ['edition_questions', 'tenant_id'],
+  ['edition_travel_options', 'tenant_id'],
+  ['edition_spots', 'tenant_id'],
 ] as const
 
 class Rollback extends Error {}
@@ -81,7 +83,8 @@ let b: Awaited<ReturnType<typeof createTenant>>
  * version and a consent, and a catalog: a ticket type with a tier, a supporter price and a perk,
  * an add-on and an item it offers, the item's axis, value, variant, picture and size chart, and a
  * custom field, and an order: with a line, an answer, a consent, an account, a QR code, a payment
- * attempt, an email and a link, a partner section with a partner and its logo, and a question.
+ * attempt, an email and a link, a partner section with a partner and its logo, a question, a
+ * travel option and a spot.
  */
 async function populated() {
   const tenant = await createTenant()
@@ -141,6 +144,14 @@ async function populated() {
   await migrator`
     insert into edition_questions (tenant_id, edition_id, question, answer, position)
     values (${tenant.id}, ${edition}, 'How do I get in?', 'Through the gate.', 1)
+  `
+  await migrator`
+    insert into edition_travel_options (tenant_id, edition_id, kind, name, lines, position)
+    values (${tenant.id}, ${edition}, 'tram', 'Zabłocie', '{3}', 1)
+  `
+  await migrator`
+    insert into edition_spots (tenant_id, edition_id, kind, name, latitude, longitude, position)
+    values (${tenant.id}, ${edition}, 'entrance', 'Gate', 50, 19, 1)
   `
   return tenant
 }
@@ -761,6 +772,10 @@ describe('tenant isolation', () => {
       ...(await foreignPartnerRows(a.id, edition!.id)),
       `insert into edition_questions (tenant_id, edition_id, question, answer, position)
        values ('${a.id}', '${edition!.id}', 'Foreign', 'Foreign', 9)`,
+      `insert into edition_travel_options (tenant_id, edition_id, kind, name, position)
+       values ('${a.id}', '${edition!.id}', 'route', 'Foreign', 9)`,
+      `insert into edition_spots (tenant_id, edition_id, kind, name, latitude, longitude, position)
+       values ('${a.id}', '${edition!.id}', 'other', 'Foreign', 0, 0, 9)`,
     ]) {
       await expect(inTenant(b.id, (sql) => sql.unsafe(statement))).rejects.toThrow(
         /row-level security/,

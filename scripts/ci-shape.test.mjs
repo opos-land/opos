@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { REQUIRED } from './release-checks.mjs'
 
 // The shape of the workflows and of the ruleset, read as text: a workflow is YAML and the root has
 // no YAML parser, so the checks are regular expressions over the file.
@@ -342,11 +343,42 @@ test('check and e2e set up the stack with stack:init, before the database steps'
 // (docs/adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)
 test('e2e runs unless the scope of a pull request says it cannot fail it', () => {
   const e2e = job('e2e')
-  assert.deepEqual(needs(e2e), ['scope'])
+  assert.deepEqual(needs(e2e), ['scope', 'tested'])
   assert.match(
     e2e,
-    /^ {4}if: \$\{\{ !cancelled\(\) && needs\.scope\.outputs\.e2e != 'false' \}\}$/m,
+    /^ {4}if: \$\{\{ !cancelled\(\) && needs\.scope\.outputs\.e2e != 'false' && needs\.tested\.outputs\.run == '' \}\}$/m,
   )
+})
+
+// A release's merge of develop holds the very tree develop's push checked: the push to main skips
+// the checks and releases at once; anything else, a failed lookup included, checks the push itself
+// (docs/adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md)
+test("a push to main that holds a tree develop's push checked skips the checks", () => {
+  const tested = job('tested')
+  // Skipped, it would skip every job after it that keeps the default status check, Dev's release
+  // among them: it runs on every event, and only its step stands aside
+  assert.doesNotMatch(tested, /^ {4}if:/m)
+  assert.match(tested, /^ {4}permissions:\n {6}actions: read\n {6}contents: read\n {4}\S/m)
+  assert.match(tested, /^ {4}outputs:\n {6}run: \$\{\{ steps\.develop\.outputs\.run \}\}$/m)
+  const find = step('tested', '- id: develop')
+  assert.match(find, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/)
+  assert.match(find, /node scripts\/release-checks\.mjs develop "\$COMMIT" >> "\$GITHUB_OUTPUT"/)
+  assert.match(find, /COMMIT: \$\{\{ github\.sha \}\}/)
+  assert.match(find, /GH_TOKEN: \$\{\{ github\.token \}\}/)
+  const checkout = step('tested', '- uses: actions/checkout@')
+  assert.match(checkout, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/)
+
+  for (const name of ['check', 'frontend', 'images', 'secrets']) {
+    const body = job(name)
+    assert.deepEqual(needs(body), ['tested'], name)
+    assert.match(
+      body,
+      /^ {4}if: \$\{\{ !cancelled\(\) && needs\.tested\.outputs\.run == '' \}\}$/m,
+      name,
+    )
+  }
+  // The jobs ci's release waits for are those the script requires of develop's run
+  assert.deepEqual(needs(job('release')).sort(), [...REQUIRED].sort())
 })
 
 // A skipped job skips every job after it in the chain of needs that keeps the default status check,
@@ -373,6 +405,24 @@ test('a push to develop runs e2e before its release, which never takes a skipped
 
 test('no job starts the stack through compose', () => {
   assert.doesNotMatch(ci, /docker compose/)
+})
+
+// The runner hands out ports of its ephemeral range to outgoing connections, the image pulls of
+// stack:init among them; one of them on a port of the stack fails supabase start with "address
+// already in use". Reserved, they stay out of that range
+test('check and e2e reserve every port of the local Supabase stack before stack:init', () => {
+  const ports = [
+    ...read('../supabase/config.toml').matchAll(/^(?:shadow_|smtp_)?port = (\d+)$/gm),
+  ].map((match) => Number(match[1]))
+  assert.ok(ports.length > 0)
+  for (const name of ['check', 'e2e']) {
+    const steps = job(name)
+    const match = /sudo sysctl -w net\.ipv4\.ip_local_reserved_ports=(\d+)-(\d+)/.exec(steps)
+    assert.ok(match, name)
+    const [low, high] = [Number(match[1]), Number(match[2])]
+    for (const port of ports) assert.ok(low <= port && port <= high, `${name}: ${port}`)
+    assert.ok(match.index < steps.indexOf('- run: pnpm stack:init'), name)
+  }
 })
 
 test('the built api starts from the .env that stack:init wrote', () => {
@@ -620,6 +670,39 @@ test('the ruleset targets main, forbids deletion and force pushes and requires a
     assert.ok(types.includes(type))
   const pullRequest = ruleset.rules.find((rule) => rule.type === 'pull_request')
   assert.equal(pullRequest.parameters.required_approving_review_count, 0)
+})
+
+// A release keeps develop's commits on main as they are, so the next release pull request shows
+// only what is new; develop keeps one commit per pull request
+// (docs/adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)
+test('main takes a pull request by merge commit alone, and develop by squash alone', () => {
+  const methods = (rules) =>
+    rules.rules.find((rule) => rule.type === 'pull_request').parameters.allowed_merge_methods
+  assert.deepEqual(methods(ruleset), ['merge'])
+
+  const develop = JSON.parse(read('../.github/rulesets/protect-develop.json'))
+  assert.equal(develop.name, 'protect-develop')
+  assert.equal(develop.target, 'branch')
+  assert.equal(develop.enforcement, 'active')
+  assert.deepEqual(develop.conditions.ref_name.include, ['refs/heads/develop'])
+  assert.deepEqual(methods(develop), ['squash'])
+  assert.equal(
+    develop.rules.find((rule) => rule.type === 'pull_request').parameters
+      .required_approving_review_count,
+    0,
+  )
+  // On a pull request into develop CI blocks nothing
+  assert.deepEqual(requiredChecks(develop), [])
+  assert.deepEqual(develop.bypass_actors, [])
+})
+
+test('the repository allows the merge commit and the squash that the rulesets ask for', () => {
+  const repository = JSON.parse(read('../.github/repository.json'))
+  assert.deepEqual(repository, {
+    allow_merge_commit: true,
+    allow_squash_merge: true,
+    allow_rebase_merge: true,
+  })
 })
 
 test('check builds both applications against the control address and scans them', () => {
@@ -934,11 +1017,19 @@ test('a ruleset lets the release App alone make, move or delete a tag', () => {
 
 test('ci releases a push to main once its checks passed, through the production release', () => {
   const release = job('release-production')
+  // The checks skipped on a tree develop's push checked do not stop it; a failed one does
   assert.match(
     release,
-    /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m,
+    /^ {4}if: \$\{\{ !cancelled\(\) && !failure\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' \}\}$/m,
   )
-  assert.deepEqual(needs(release).sort(), ['check', 'e2e', 'frontend', 'images', 'secrets'])
+  assert.deepEqual(needs(release).sort(), [
+    'check',
+    'e2e',
+    'frontend',
+    'images',
+    'secrets',
+    'tested',
+  ])
   assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
   assert.doesNotMatch(release, /steps:/)
 })
@@ -954,12 +1045,10 @@ test('release-production runs only by hand on main, and rolls back without build
     )
   }
   const checks = job('checks', releaseProduction)
-  assert.match(
-    checks,
-    /actions\/workflows\/ci\.yml\/runs\?event=push&branch=main&head_sha=\$COMMIT/,
-  )
-  const required = /^ {10}REQUIRED: (.+)$/m.exec(checks)
-  assert.deepEqual(required[1].split(' ').sort(), needs(job('release-production')).sort())
+  assert.match(checks, /^ {4}permissions:\n {6}actions: read\n {6}contents: read\n {4}\S/m)
+  // The head's own run of main, or develop's run of the tree it holds
+  assert.match(checks, /node scripts\/release-checks\.mjs main "\$COMMIT"/)
+  assert.match(checks, /^ {10}COMMIT: \$\{\{ github\.sha \}\}$/m)
   const release = job('release', releaseProduction)
   assert.deepEqual(needs(release), ['checks'])
   assert.match(release, CALLS_THE_PRODUCTION_RELEASE)

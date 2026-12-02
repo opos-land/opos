@@ -197,6 +197,18 @@ export const glossary = {
     comment:
       "Glossary term: question (a question visitors ask an edition's organizers, with their answer, on the edition's page)",
   }),
+  travelOption: msg({
+    message: 'travel option',
+    context: 'glossary',
+    comment:
+      "Glossary term: travel option (a way to reach an edition's venue: a stop or station with its lines, a car park, bike racks or a route)",
+  }),
+  spot: msg({
+    message: 'spot',
+    context: 'glossary',
+    comment:
+      "Glossary term: spot (a place at or by an edition's venue that its map shows: an entrance, the ticket desk, a sleeping room)",
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

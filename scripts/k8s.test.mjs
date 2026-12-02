@@ -293,6 +293,34 @@ describe('the manifests of production', () => {
     ])
   })
 
+  // Let's Encrypt asks each host for its token over http, which the ingress controller routes to
+  // the solver cert-manager starts in OPOS's namespace beside the certificate
+  it("admit the ingress controller to cert-manager's HTTP-01 solvers", () => {
+    const solver = of('NetworkPolicy').filter(
+      (policy) =>
+        policy.spec.podSelector.matchLabels?.['acme.cert-manager.io/http01-solver'] === 'true',
+    )
+    assert.equal(solver.length, 1)
+    assert.deepEqual(solver[0].spec.ingress, [
+      {
+        from: [
+          { namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'traefik' } } },
+        ],
+        ports: [{ port: 8089 }],
+      },
+    ])
+  })
+
+  // An entry point's redirect outranks every router by default, the solvers' too: the token's
+  // request then goes to https, where no router answers it
+  it('redirect http to https below the routers of the solvers', () => {
+    const addons = read('infra/modules/cluster-addons/main.tf')
+    assert.match(
+      addons,
+      /entryPoint = \{ to = "websecure", scheme = "https", permanent = true, priority = 1 \}/,
+    )
+  })
+
   it('pull the images with the key that pulls alone', () => {
     for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
       if (resource.metadata.name === 'imgproxy') continue
@@ -303,5 +331,21 @@ describe('the manifests of production', () => {
       )
     }
     assert.deepEqual(remoteNames.get('registry'), [env.registry.pull_secret])
+  })
+})
+
+// The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
+describe("production's logs", () => {
+  it("keep Cockpit's source, token and alerts in the cluster's region", () => {
+    const unit = stack.match(/unit "cockpit" \{[\s\S]*?\n\}/)[0]
+    assert.match(unit, /^ {4}region +=\s*local\.cluster\.region$/m)
+    assert.match(read('infra/units/cockpit/terragrunt.hcl'), /^ {2}region +=\s*values\.region$/m)
+  })
+
+  // The source's push_url already ends with Loki's push path
+  it("push to the source's push URL as the provider gives it", () => {
+    const outputs = read('infra/modules/cockpit/outputs.tf')
+    assert.match(outputs, /value += scaleway_cockpit_source\.logs\.push_url\n/)
+    assert.doesNotMatch(outputs, /loki\/api\/v1\/push/)
   })
 })

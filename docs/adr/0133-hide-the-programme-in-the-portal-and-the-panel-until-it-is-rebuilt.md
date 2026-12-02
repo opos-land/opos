@@ -14,7 +14,8 @@ it. What production shows of the programme meanwhile would be what the rebuilt o
 
 - The portal and the panel show nothing of the programme: no programme page, no programme item, no
   like, no personal schedule, no part of the home page or of an edition's page about it, and no
-  entry of it in the edition's menu.
+  entry of it in the edition's menu. An edition's page holds no place for its guests or for the
+  calls to take part either: both come with the programme.
 - The panel neither shows nor grants the programme level of an edition's access. An invitation
   grants none of it, saving an org's access keeps the level the org holds, and that level alone
   opens no edition.

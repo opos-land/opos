@@ -254,6 +254,18 @@ run = "pnpm deploy:cache:run"
 raw_args = true
 raw = true
 
+["deploy:admin:grant"]
+description = "Grant the admin role to an account, in a Job of an environment's cluster: <environment> <email>"
+run = "pnpm deploy:admin:grant"
+raw_args = true
+raw = true
+
+["deploy:admin:revoke"]
+description = "Take an account's admin role away, in a Job of an environment's cluster: <environment> <email>"
+run = "pnpm deploy:admin:revoke"
+raw_args = true
+raw = true
+
 # The operators' tools of a deployed environment: each opens a tool the environment runs, under the
 # operator's own key, and changes nothing in it.
 

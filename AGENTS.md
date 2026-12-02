@@ -295,7 +295,7 @@ record superseding 0112. The tests that pin the read in `apps/api/test/edition-l
 remote database URL, project reference or access token in a `.env` or `mise.local.toml`. Their
 infrastructure changes only through the `deploy:*` commands, which an operator runs under their own
 identity, and a release only through CI. An agent never runs a deploy command that applies, destroys,
-imports or sets a secret
+imports, sets a secret, or grants or takes away the admin role
 ([environments](docs/ARCHITECTURE.md#environments)). The infrastructure code and its runbook are in
 [infra](infra/README.md); after a change there, `mise run infra:check`, and `mise run
 infra:images` when it touches the images.

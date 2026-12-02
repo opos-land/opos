@@ -325,8 +325,11 @@ hand.
   an earlier released commit, rolls back to it without building.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
   `cluster-config`; the workloads read a changed setting at their next rollout.
-- **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
-  secret, started by an operator with `kubectl`.
+- **Admins.** The account signs up on the portal with an email address and a password, confirms
+  it and turns two-factor authentication on in its settings; then an operator runs
+  `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made
+  from the pod of the last release's database steps, prints its log and deletes it.
+  `deploy:admin:revoke` takes the role away the same way.
 
 ## The repository on GitHub
 

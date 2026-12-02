@@ -664,9 +664,12 @@ secret is stopped before it enters a commit
   which passes its required check. What it does not read is listed in
   [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it; a push
   runs it always ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
-- PRs target `develop`, where CI blocks nothing. `main` changes only through a PR from `develop`
-  with the four jobs green ([protect-main.json](../.github/rulesets/protect-main.json);
-  [0017](adr/0017-integrate-on-develop-and-release-through-main.md)).
+- PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
+  PR from `develop` with the four jobs green, merged with a merge commit, so the next release PR
+  shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),
+  [protect-develop.json](../.github/rulesets/protect-develop.json);
+  [0017](adr/0017-integrate-on-develop-and-release-through-main.md),
+  [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
   repository's Actions runs too; no job's own token writes the repository. Production's release

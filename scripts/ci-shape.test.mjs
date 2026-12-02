@@ -622,6 +622,39 @@ test('the ruleset targets main, forbids deletion and force pushes and requires a
   assert.equal(pullRequest.parameters.required_approving_review_count, 0)
 })
 
+// A release keeps develop's commits on main as they are, so the next release pull request shows
+// only what is new; develop keeps one commit per pull request
+// (docs/adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)
+test('main takes a pull request by merge commit alone, and develop by squash alone', () => {
+  const methods = (rules) =>
+    rules.rules.find((rule) => rule.type === 'pull_request').parameters.allowed_merge_methods
+  assert.deepEqual(methods(ruleset), ['merge'])
+
+  const develop = JSON.parse(read('../.github/rulesets/protect-develop.json'))
+  assert.equal(develop.name, 'protect-develop')
+  assert.equal(develop.target, 'branch')
+  assert.equal(develop.enforcement, 'active')
+  assert.deepEqual(develop.conditions.ref_name.include, ['refs/heads/develop'])
+  assert.deepEqual(methods(develop), ['squash'])
+  assert.equal(
+    develop.rules.find((rule) => rule.type === 'pull_request').parameters
+      .required_approving_review_count,
+    0,
+  )
+  // On a pull request into develop CI blocks nothing
+  assert.deepEqual(requiredChecks(develop), [])
+  assert.deepEqual(develop.bypass_actors, [])
+})
+
+test('the repository allows the merge commit and the squash that the rulesets ask for', () => {
+  const repository = JSON.parse(read('../.github/repository.json'))
+  assert.deepEqual(repository, {
+    allow_merge_commit: true,
+    allow_squash_merge: true,
+    allow_rebase_merge: true,
+  })
+})
+
 test('check builds both applications against the control address and scans them', () => {
   const steps = job('check')
   const build = steps.indexOf('- run: pnpm build')

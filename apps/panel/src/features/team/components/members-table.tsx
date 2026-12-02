@@ -26,7 +26,7 @@ function LevelText({ member, level }: { member: Member; level: Member['settingsA
 /**
  * The team, one row per membership. Where the panel offers a change (`canManage`), the whole row
  * opens the member's page; the name inside it stays the link a keyboard and a screen reader reach.
- * The public name stands beside the first and last name, as the programme shows the account.
+ * The public name stands beside the first and last name, as everyone else sees the account.
  */
 export function MembersTable({
   members,

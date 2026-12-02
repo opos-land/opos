@@ -52,9 +52,9 @@ const route = <Path extends string>(path: Path, head: Head<ParamsOf<Path>>): Rou
 })
 
 const application = msg`OPOS`
-const blurb = msg`See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention.`
+const blurb = msg`See what is coming, find a convention near you and buy a ticket. One account for every convention.`
 /** What the page for organizers says of itself, as its lead does. */
-const forOrganizers = msg`OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too.`
+const forOrganizers = msg`OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too.`
 
 /**
  * The head every page starts from, and the head of any page while the API is out of reach: the
@@ -220,43 +220,12 @@ const ROUTES: readonly Route[] = [
     ...plainHead(translators, path),
     noIndex: true,
   })),
-  route('/schedule', unlisted(msg`My schedule`)),
   route('/conventions/:tenantSlug', async ({ tenantSlug }, context, path) => {
     const tenant = await context.reads.convention(tenantSlug)
     if (!tenant) return notThere(context.translators)
     return { ...conventionHead(context, path, tenantSlug, tenant), parts: [tenant.name] }
   }),
   route('/conventions/:tenantSlug/:editionSlug', editionPage()),
-  route('/conventions/:tenantSlug/:editionSlug/program', editionPage(msg`Programme`)),
-  route(
-    '/conventions/:tenantSlug/:editionSlug/program/:programItemId',
-    async ({ tenantSlug, editionSlug, programItemId }, context, path) => {
-      const [tenant, edition, item] = await Promise.all([
-        context.reads.convention(tenantSlug),
-        context.reads.edition(tenantSlug, editionSlug),
-        context.reads.programItem(tenantSlug, editionSlug, programItemId),
-      ])
-      if (!tenant || !edition || !item) return notThere(context.translators)
-      const head = conventionHead(context, path, tenantSlug, tenant)
-      // The day of the week opens the description, with a capital letter where the language
-      // writes it small, as the page shows it
-      const when = span(
-        head.locale,
-        tenant.timezone,
-        { dateStyle: 'full', timeStyle: 'short' },
-        item.startsAt,
-        item.endsAt,
-      ).replace(/^\p{Ll}/u, (letter) => letter.toLocaleUpperCase(head.locale))
-      return {
-        ...head,
-        parts: [item.title, edition.name],
-        description: joinTitle([
-          when,
-          item.description ? excerpt(item.description, 160) : undefined,
-        ]),
-      }
-    },
-  ),
   // The shop is named with its edition here, which its page's tab is not: a preview that said
   // "Shop" alone would say nothing of whose shop it is
   route('/conventions/:tenantSlug/:editionSlug/shop', editionPage(msg`Shop`)),

@@ -14,7 +14,6 @@ import {
   pillClosedClass,
   plateButtonClass,
   plateLinkClass,
-  plateOutlineButtonClass,
   Section,
 } from '../../../shared/ui'
 import { EditionTickets, useOffer, useShopOpen } from '../../shop'
@@ -23,20 +22,14 @@ import {
   editionOptions,
   editionsOptions,
   partnersOptions,
-  programItemsOptions,
   questionsOptions,
   gettingThereOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
-import {
-  CallsPlaceholder,
-  GuestsPlaceholder,
-  Placeholder,
-} from '../components/edition-placeholders'
+import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
-import { EditionProgram } from '../components/edition-program'
 import { EditionBlock } from '../components/edition-block'
 import { EditionGettingThere } from '../components/edition-getting-there'
 import { EditionQuestions } from '../components/edition-questions'
@@ -59,15 +52,13 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
 
 /**
  * One published edition, past or coming. Its folder names it, says in short when and where it
- * takes place, in the convention's time zone, leads to its shop while it is open and to its
- * programme, and keeps its key dates on a card; pills under it lead to each part of the page.
- * The parts: the edition in short, its guests, its programme, its tickets while the shop is
- * open, the calls to take part, the way to its venue, the organizers' answers to the questions
- * visitors ask while the edition shows one, its documents and the convention's other editions,
- * and its partners. The convention's logo stands beside
- * its name in the folder. What the API holds nothing for yet stands as a placeholder. An edition
- * with no venue set says nothing of a place, and one with no venue, no travel option and no spot
- * has no way there.
+ * takes place, in the convention's time zone, leads to its shop while it is open, and keeps its
+ * key dates on a card; pills under it lead to each part of the page. The parts: the edition in
+ * short, its tickets while the shop is open, the way to its venue, the organizers' answers to the
+ * questions visitors ask while the edition shows one, its documents and the convention's other
+ * editions, and its partners. The convention's logo stands beside its name in the folder. What
+ * the API holds nothing for yet stands as a placeholder. An edition with no venue set says nothing
+ * of a place, and one with no venue, no travel option and no spot has no way there.
  */
 export function EditionPage() {
   const { t } = useLingui()
@@ -75,7 +66,6 @@ export function EditionPage() {
   const convention = useQuery(conventionOptions(tenantSlug))
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
   const editions = useQuery(editionsOptions(tenantSlug))
-  const items = useQuery(programItemsOptions(tenantSlug, editionSlug))
   const partners = useQuery(partnersOptions(tenantSlug, editionSlug))
   const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
   const gettingThere = useQuery(gettingThereOptions(tenantSlug, editionSlug))
@@ -111,10 +101,7 @@ export function EditionPage() {
 
   const parts = [
     { id: 'about', label: t`About` },
-    { id: 'guests', label: t`Guests` },
-    { id: 'programme', label: t`Programme` },
     ...(shopOpen ? [{ id: 'tickets', label: t`Tickets` }] : []),
-    { id: 'get-involved', label: t`Get involved` },
     ...(hasWay ? [{ id: 'getting-there', label: t`Map` }] : []),
     ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
   ]
@@ -145,18 +132,9 @@ export function EditionPage() {
         </>
       }
       actions={
-        shopOpen ? (
-          <>
-            <Link to={`${editionPath}/shop`} className={plateButtonClass}>
-              <Trans>Buy a ticket</Trans>
-            </Link>
-            <Link to={`${editionPath}/program`} className={plateOutlineButtonClass}>
-              <Trans>See the programme</Trans>
-            </Link>
-          </>
-        ) : (
-          <Link to={`${editionPath}/program`} className={plateButtonClass}>
-            <Trans>See the programme</Trans>
+        shopOpen && (
+          <Link to={`${editionPath}/shop`} className={plateButtonClass}>
+            <Trans>Buy a ticket</Trans>
           </Link>
         )
       }
@@ -226,27 +204,9 @@ export function EditionPage() {
           </div>
         </Part>
 
-        <GuestsPlaceholder id="guests" />
-
-        {items.data && (
-          <EditionProgram
-            id="programme"
-            items={items.data}
-            timeZone={timeZone}
-            editionPath={editionPath}
-            tenantSlug={tenantSlug}
-            editionSlug={editionSlug}
-            editionId={editionId}
-            ended={new Date(endsAt) <= new Date()}
-          />
-        )}
-        {items.isError && <ErrorMessage error={items.error} />}
-
         {shopOpen && (
           <EditionTickets tenantSlug={tenantSlug} editionSlug={editionSlug} id="tickets" />
         )}
-
-        <CallsPlaceholder id="get-involved" />
 
         {hasWay && (
           <EditionBlock

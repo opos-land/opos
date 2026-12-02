@@ -51,7 +51,7 @@ export function RegisterForm({
       </FormField>
       <FormField
         label={t`Public name (optional)`}
-        hint={t`How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.`}
+        hint={t`How do you want everyone to see you? This name stands on your profile.`}
         error={
           errors.publicName &&
           (errors.publicName.type === 'too_big'

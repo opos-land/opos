@@ -42,10 +42,6 @@ msgstr "{kind}: {name}"
 msgid "{length} of {max} characters"
 msgstr "{length} z {max} znaków"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
-msgstr "{limit, plural, one {Punkt programu może mieć do # prelegenta.} few {Punkt programu może mieć do # prelegentów.} many {Punkt programu może mieć do # prelegentów.} other {Punkt programu może mieć do # prelegentów.}}"
-
 #: src/features/edition-map/pages/map-page.tsx
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -306,10 +302,6 @@ msgctxt "a discount code"
 msgid "Active"
 msgstr "Aktywny"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Add"
-msgstr "Dodaj"
-
 #: src/features/partners/pages/partners-page.tsx
 msgid "Add a partner"
 msgstr "Dodaj partnera"
@@ -353,10 +345,6 @@ msgstr "Dodaj pole dodatkowe"
 #: src/features/shop/pages/new-document-page.tsx
 msgid "Add the document"
 msgstr "Dodaj dokument"
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "Add the item"
-msgstr "Dodaj punkt programu"
 
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgctxt "a merchandise item"
@@ -495,11 +483,6 @@ msgstr "Wszystkie gadżety"
 #: src/features/partners/pages/section-page.tsx
 msgid "All partners"
 msgstr "Wszyscy partnerzy"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "All programme items"
-msgstr "Wszystkie punkty programu"
 
 #: src/features/faq/pages/new-question-page.tsx
 #: src/features/faq/pages/question-page.tsx
@@ -1023,7 +1006,6 @@ msgid "Declined"
 msgstr "Odrzucone"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 msgid "Delete"
 msgstr "Usuń"
 
@@ -1087,14 +1069,6 @@ msgstr "Usuń partnera"
 #: src/features/partners/pages/partner-page.tsx
 msgid "Delete the partner “{name}”?"
 msgstr "Usunąć partnera „{name}”?"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item"
-msgstr "Usuń punkt programu"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item {title}?"
-msgstr "Usunąć punkt programu „{title}”?"
 
 #: src/features/faq/pages/question-page.tsx
 msgid "Delete the question"
@@ -1160,10 +1134,6 @@ msgstr "Usunięcia dokumentu nie można cofnąć. Jeśli ma zniknąć ze sklepu 
 msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 msgstr "Usunięcia partnera nie można cofnąć. Aby na jakiś czas zdjąć go ze strony edycji, ukryj go na liście partnerów."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "Deleting a programme item cannot be undone."
-msgstr "Usunięcia punktu programu nie można cofnąć."
-
 #: src/features/faq/pages/question-page.tsx
 msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
 msgstr "Usunięcia pytania nie można cofnąć. Aby zdjąć je ze strony na jakiś czas, ukryj je."
@@ -1201,7 +1171,6 @@ msgstr "Usunięcia gadżetu nie można cofnąć. Jeśli ma zniknąć ze sklepu t
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
 #: src/features/partners/components/partner-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Description"
 msgstr "Opis"
 
@@ -1304,6 +1273,10 @@ msgstr "Edycja"
 msgid "Edition data"
 msgstr "Dane edycji"
 
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Edition dates and times are shown in this time zone."
+msgstr "Daty i godziny edycji są pokazywane w tej strefie czasowej."
+
 #: src/features/editions/components/edition-layout.tsx
 #: src/features/team/components/permission-labels.tsx
 msgid "Edition page"
@@ -1402,7 +1375,6 @@ msgid "Ended unpaid"
 msgstr "Zakończona bez płatności"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Ends"
 msgstr "Koniec"
 
@@ -1469,10 +1441,6 @@ msgstr "Podaj numer o długości do 50 znaków."
 msgid "Enter a question of up to 200 characters, on one line."
 msgstr "Wpisz pytanie o długości do 200 znaków, w jednym wierszu."
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Enter a title of 3 to 200 characters."
-msgstr "Podaj tytuł o długości od 3 do 200 znaków."
-
 #: src/features/team/components/member-form.tsx
 msgid "Enter a valid date and time."
 msgstr "Podaj prawidłową datę i godzinę."
@@ -1480,7 +1448,6 @@ msgstr "Podaj prawidłową datę i godzinę."
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Enter a valid email address."
 msgstr "Podaj prawidłowy adres e-mail."
@@ -1573,7 +1540,6 @@ msgid "Enter the code from your authenticator app to finish signing in."
 msgstr "Wpisz kod z aplikacji uwierzytelniającej, aby dokończyć logowanie."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Podaj datę i godzinę zakończenia."
 
@@ -1583,7 +1549,6 @@ msgid "Enter the six digits from your authenticator app."
 msgstr "Wpisz sześć cyfr z aplikacji uwierzytelniającej."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the start date and time."
 msgstr "Podaj datę i godzinę rozpoczęcia."
 
@@ -1932,7 +1897,6 @@ msgstr "W minutach. Opcjonalnie."
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "In the convention's time zone, {zone}."
 msgstr "W strefie czasowej konwentu, {zone}."
 
@@ -2007,10 +1971,6 @@ msgstr "Jego plik zostanie usunięty razem z nim."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Jej plik zostanie usunięty razem z nią."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Its likes and its list of speakers go with it."
-msgstr "Razem z nim znikną jego polubienia i lista prelegentów."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2432,11 +2392,6 @@ msgstr "Nowe hasło"
 #: src/features/catalog/components/pictures-editor.tsx
 msgid "New picture"
 msgstr "Nowe zdjęcie"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "New programme item"
-msgstr "Nowy punkt programu"
 
 #: src/features/orders/model/labels.ts
 msgid "New QR code for the new email"
@@ -3081,34 +3036,6 @@ msgstr "Polityka prywatności"
 msgid "Production numbers"
 msgstr "Liczby do produkcji"
 
-#: src/features/editions/components/edition-layout.tsx
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-#: src/features/team/components/permission-labels.tsx
-msgid "Programme"
-msgstr "Program"
-
-#: src/features/team/components/invite-form.tsx
-msgid "Programme in {edition}"
-msgstr "Program w edycji {edition}"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "Programme item data"
-msgstr "Dane punktu programu"
-
-#: src/features/program/pages/program-page.tsx
-msgid "Programme items"
-msgstr "Punkty programu"
-
-#: src/features/team/components/edition-access-row.tsx
-msgid "Programme of {name}"
-msgstr "Program – {name}"
-
-#: src/features/tenants/pages/settings-page.tsx
-msgid "Programme times and edition dates are shown in this time zone."
-msgstr "Godziny programu i daty edycji są pokazywane w tej strefie czasowej."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Provider"
 msgstr "Dostawca"
@@ -3130,7 +3057,6 @@ msgstr "W panelu Przelewy24 nazywa się kluczem do raportów."
 msgid "Public name"
 msgstr "Nazwa publiczna"
 
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Public name: {shownAs}"
 msgstr "Nazwa publiczna: {shownAs}"
@@ -3264,14 +3190,6 @@ msgstr "Numer rejestrowy lub podatkowy"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Reminder before the edition"
 msgstr "Przypomnienie przed edycją"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove"
-msgstr "Usuń"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove {email}"
-msgstr "Usuń {email}"
 
 #: src/features/team/components/remove-member.tsx
 msgid "Remove {name} from the team?"
@@ -3475,7 +3393,6 @@ msgid "Sales over time"
 msgstr "Sprzedaż w czasie"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/tenants/pages/settings-page.tsx
@@ -3840,15 +3757,6 @@ msgstr "Sprzedane"
 msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 msgstr "Osoba z potwierdzonym kontem dołącza od razu; pozostali dostają link ważny 7 dni. Nie możesz nadać nikomu więcej uprawnień, niż posiadasz."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Speaker email"
-msgstr "Adres e-mail prelegenta"
-
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "Speakers"
-msgstr "Prelegenci"
-
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/edition-map/pages/new-spot-page.tsx
 #: src/features/edition-map/pages/spot-page.tsx
@@ -3873,7 +3781,6 @@ msgid "Started"
 msgstr "Rozpoczęta"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Starts"
 msgstr "Początek"
 
@@ -3985,10 +3892,6 @@ msgstr "Dodatek został dodany."
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "The add-on is saved."
 msgstr "Dodatek został zapisany."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "The address of the speaker's confirmed account."
-msgstr "Adres e-mail potwierdzonego konta prelegenta."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "The age bands are saved."
@@ -4581,22 +4484,6 @@ msgstr "Termin przedsprzedaży minął {0}."
 msgid "The privacy policy has a published version."
 msgstr "Polityka prywatności ma opublikowaną wersję."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item {itemTitle} is deleted."
-msgstr "Punkt programu „{itemTitle}” został usunięty."
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "The programme item {title} is added."
-msgstr "Punkt programu „{title}” został dodany."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item is saved."
-msgstr "Punkt programu został zapisany."
-
-#: src/features/program/components/program-item-form.tsx
-msgid "The programme item must end after it starts."
-msgstr "Punkt programu musi kończyć się po swoim początku."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "The provider reports a condition this panel cannot describe yet (code: {code})."
 msgstr "Dostawca zgłasza warunek, którego ten panel nie potrafi jeszcze opisać (kod: {code})."
@@ -4746,10 +4633,6 @@ msgstr "Tabela rozmiarów została usunięta."
 msgid "The size chart is saved."
 msgstr "Tabela rozmiarów została zapisana."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "The speakers are saved."
-msgstr "Lista prelegentów została zapisana."
-
 #: src/features/edition-map/pages/spot-page.tsx
 msgid "The spot “{name}” is deleted."
 msgstr "Punkt „{name}” został usunięty."
@@ -4852,10 +4735,6 @@ msgstr "Cała mapa"
 msgid "There are no editions yet."
 msgstr "Nie ma jeszcze żadnej edycji."
 
-#: src/features/program/pages/program-page.tsx
-msgid "There are no programme items yet."
-msgstr "Nie ma jeszcze punktów programu."
-
 #: src/features/orders/model/labels.ts
 msgid "There was not enough money to pay."
 msgstr "Zabrakło środków na płatność."
@@ -4897,10 +4776,6 @@ msgstr "To konto sandbox"
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "This is the convention's active edition."
 msgstr "To jest aktywna edycja konwentu."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "This item has no speakers yet."
-msgstr "Ten punkt programu nie ma jeszcze prelegentów."
 
 #: src/features/orders/pages/orders-page.tsx
 msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
@@ -5016,16 +4891,10 @@ msgstr "Akredytacje – {name}"
 msgid "Tickets sold so far"
 msgstr "Sprzedane akredytacje narastająco"
 
-#: src/features/program/pages/program-page.tsx
-msgid "Time"
-msgstr "Termin"
-
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Time zone"
 msgstr "Strefa czasowa"
 
-#: src/features/program/components/program-item-form.tsx
-#: src/features/program/pages/program-page.tsx
 #: src/features/shop/pages/document-page.tsx
 msgid "Title"
 msgstr "Tytuł"
@@ -5209,10 +5078,6 @@ msgstr "Użyj przycisku na mapie, a potem kliknij mapę przy wejściu; współrz
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Use the code of the app"
 msgstr "Użyj kodu z aplikacji"
-
-#: src/features/program/components/program-item-form.tsx
-msgid "Use up to 5000 characters."
-msgstr "Użyj najwyżej 5000 znaków."
 
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"

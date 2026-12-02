@@ -46,14 +46,9 @@ export function Layout() {
           <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4 lg:gap-5">
             {status !== 'loading' &&
               (account ? (
-                <>
-                  <Link to="/schedule" className={navLink}>
-                    <Trans>My schedule</Trans>
-                  </Link>
-                  <Link to="/account" className={navLink}>
-                    <Trans>Account</Trans>
-                  </Link>
-                </>
+                <Link to="/account" className={navLink}>
+                  <Trans>Account</Trans>
+                </Link>
               ) : status === 'mfa-required' ? (
                 // A session that waits for its code is not signed in; the way on is the code screen.
                 // On a link's page the token is unspent and its own button leads there.

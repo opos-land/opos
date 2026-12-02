@@ -63,7 +63,7 @@ test.describe('organizer invitation to an address without an account', () => {
     await page.goto(panelUrl(`/${tenant.slug}/settings/team/invite`))
     const invite = page.getByRole('region', { name: 'Invitation' })
     await invite.getByLabel('Email').fill(invitee)
-    await invite.getByLabel('Programme in Spring edition').selectOption('write')
+    await invite.getByLabel('Edition page in Spring edition').selectOption('write')
     await invite.getByRole('button', { name: 'Invite' }).click()
     await expect(
       notification(page, 'success', `An invitation has gone to ${invitee}.`),
@@ -77,7 +77,8 @@ test.describe('organizer invitation to an address without an account', () => {
     // The invitee works in that edition alone: its menu holds what the invitation granted, with
     // no convention settings and no other edition to switch to.
     const editionMenu = page.getByRole('navigation', { name: spring.name })
-    await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard', 'Programme'])
+    await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard'])
+    await expect(editionMenu.getByRole('button')).toHaveText(['Edition page'])
     await openPanelSwitcher(page)
     await expect(page.getByRole('menuitem')).toHaveText([spring.name])
     await expect(page.getByText('Autumn edition')).toHaveCount(0)
@@ -105,10 +106,10 @@ test.describe('organizer invitation to an address without an account', () => {
         editions: [
           {
             editionId: edition.id,
-            programAccess: 'read',
+            programAccess: 'none',
             ticketsAccess: 'none',
             websiteContentAccess: 'none',
-            editionPageAccess: 'none',
+            editionPageAccess: 'read',
           },
         ],
       },

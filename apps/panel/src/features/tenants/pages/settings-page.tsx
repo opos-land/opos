@@ -98,7 +98,7 @@ export function SettingsPage() {
             </FormField>
             <FormField
               label={t`Time zone`}
-              hint={t`Programme times and edition dates are shown in this time zone.`}
+              hint={t`Edition dates and times are shown in this time zone.`}
               error={errors.timezone && t`Choose a time zone from the list.`}
             >
               {(control) => (

@@ -42,10 +42,6 @@ msgstr "{kind}: {name}"
 msgid "{length} of {max} characters"
 msgstr "{length} of {max} characters"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
-msgstr "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
-
 #: src/features/edition-map/pages/map-page.tsx
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -306,10 +302,6 @@ msgctxt "a discount code"
 msgid "Active"
 msgstr "Active"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Add"
-msgstr "Add"
-
 #: src/features/partners/pages/partners-page.tsx
 msgid "Add a partner"
 msgstr "Add a partner"
@@ -353,10 +345,6 @@ msgstr "Add the custom field"
 #: src/features/shop/pages/new-document-page.tsx
 msgid "Add the document"
 msgstr "Add the document"
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "Add the item"
-msgstr "Add the item"
 
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgctxt "a merchandise item"
@@ -495,11 +483,6 @@ msgstr "All merchandise"
 #: src/features/partners/pages/section-page.tsx
 msgid "All partners"
 msgstr "All partners"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "All programme items"
-msgstr "All programme items"
 
 #: src/features/faq/pages/new-question-page.tsx
 #: src/features/faq/pages/question-page.tsx
@@ -1023,7 +1006,6 @@ msgid "Declined"
 msgstr "Declined"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -1087,14 +1069,6 @@ msgstr "Delete the partner"
 #: src/features/partners/pages/partner-page.tsx
 msgid "Delete the partner “{name}”?"
 msgstr "Delete the partner “{name}”?"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item"
-msgstr "Delete the programme item"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item {title}?"
-msgstr "Delete the programme item {title}?"
 
 #: src/features/faq/pages/question-page.tsx
 msgid "Delete the question"
@@ -1160,10 +1134,6 @@ msgstr "Deleting a document cannot be undone. To take it out of the shop for a w
 msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 msgstr "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "Deleting a programme item cannot be undone."
-msgstr "Deleting a programme item cannot be undone."
-
 #: src/features/faq/pages/question-page.tsx
 msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
 msgstr "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
@@ -1201,7 +1171,6 @@ msgstr "Deleting an item cannot be undone. To take it out of the shop for a whil
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
 #: src/features/partners/components/partner-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Description"
 msgstr "Description"
 
@@ -1304,6 +1273,10 @@ msgstr "Edition"
 msgid "Edition data"
 msgstr "Edition data"
 
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Edition dates and times are shown in this time zone."
+msgstr "Edition dates and times are shown in this time zone."
+
 #: src/features/editions/components/edition-layout.tsx
 #: src/features/team/components/permission-labels.tsx
 msgid "Edition page"
@@ -1402,7 +1375,6 @@ msgid "Ended unpaid"
 msgstr "Ended unpaid"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Ends"
 msgstr "Ends"
 
@@ -1469,10 +1441,6 @@ msgstr "Enter a number of up to 50 characters."
 msgid "Enter a question of up to 200 characters, on one line."
 msgstr "Enter a question of up to 200 characters, on one line."
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Enter a title of 3 to 200 characters."
-msgstr "Enter a title of 3 to 200 characters."
-
 #: src/features/team/components/member-form.tsx
 msgid "Enter a valid date and time."
 msgstr "Enter a valid date and time."
@@ -1480,7 +1448,6 @@ msgstr "Enter a valid date and time."
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
@@ -1573,7 +1540,6 @@ msgid "Enter the code from your authenticator app to finish signing in."
 msgstr "Enter the code from your authenticator app to finish signing in."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Enter the end date and time."
 
@@ -1583,7 +1549,6 @@ msgid "Enter the six digits from your authenticator app."
 msgstr "Enter the six digits from your authenticator app."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the start date and time."
 msgstr "Enter the start date and time."
 
@@ -1932,7 +1897,6 @@ msgstr "In minutes. Optional."
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "In the convention's time zone, {zone}."
 msgstr "In the convention's time zone, {zone}."
 
@@ -2007,10 +1971,6 @@ msgstr "Its file is deleted with it."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Its file is deleted with it."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Its likes and its list of speakers go with it."
-msgstr "Its likes and its list of speakers go with it."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2432,11 +2392,6 @@ msgstr "New password"
 #: src/features/catalog/components/pictures-editor.tsx
 msgid "New picture"
 msgstr "New picture"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "New programme item"
-msgstr "New programme item"
 
 #: src/features/orders/model/labels.ts
 msgid "New QR code for the new email"
@@ -3081,34 +3036,6 @@ msgstr "Privacy policy"
 msgid "Production numbers"
 msgstr "Production numbers"
 
-#: src/features/editions/components/edition-layout.tsx
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-#: src/features/team/components/permission-labels.tsx
-msgid "Programme"
-msgstr "Programme"
-
-#: src/features/team/components/invite-form.tsx
-msgid "Programme in {edition}"
-msgstr "Programme in {edition}"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "Programme item data"
-msgstr "Programme item data"
-
-#: src/features/program/pages/program-page.tsx
-msgid "Programme items"
-msgstr "Programme items"
-
-#: src/features/team/components/edition-access-row.tsx
-msgid "Programme of {name}"
-msgstr "Programme of {name}"
-
-#: src/features/tenants/pages/settings-page.tsx
-msgid "Programme times and edition dates are shown in this time zone."
-msgstr "Programme times and edition dates are shown in this time zone."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Provider"
 msgstr "Provider"
@@ -3130,7 +3057,6 @@ msgstr "Przelewy24’s panel calls it the reports key."
 msgid "Public name"
 msgstr "Public name"
 
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Public name: {shownAs}"
 msgstr "Public name: {shownAs}"
@@ -3264,14 +3190,6 @@ msgstr "Register or tax number"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Reminder before the edition"
 msgstr "Reminder before the edition"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove"
-msgstr "Remove"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove {email}"
-msgstr "Remove {email}"
 
 #: src/features/team/components/remove-member.tsx
 msgid "Remove {name} from the team?"
@@ -3475,7 +3393,6 @@ msgid "Sales over time"
 msgstr "Sales over time"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/tenants/pages/settings-page.tsx
@@ -3840,15 +3757,6 @@ msgstr "Sold"
 msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 msgstr "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Speaker email"
-msgstr "Speaker email"
-
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "Speakers"
-msgstr "Speakers"
-
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/edition-map/pages/new-spot-page.tsx
 #: src/features/edition-map/pages/spot-page.tsx
@@ -3873,7 +3781,6 @@ msgid "Started"
 msgstr "Started"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Starts"
 msgstr "Starts"
 
@@ -3985,10 +3892,6 @@ msgstr "The add-on is added."
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "The add-on is saved."
 msgstr "The add-on is saved."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "The address of the speaker's confirmed account."
-msgstr "The address of the speaker's confirmed account."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "The age bands are saved."
@@ -4581,22 +4484,6 @@ msgstr "The pre-order deadline passed on {0}."
 msgid "The privacy policy has a published version."
 msgstr "The privacy policy has a published version."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item {itemTitle} is deleted."
-msgstr "The programme item {itemTitle} is deleted."
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "The programme item {title} is added."
-msgstr "The programme item {title} is added."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item is saved."
-msgstr "The programme item is saved."
-
-#: src/features/program/components/program-item-form.tsx
-msgid "The programme item must end after it starts."
-msgstr "The programme item must end after it starts."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "The provider reports a condition this panel cannot describe yet (code: {code})."
 msgstr "The provider reports a condition this panel cannot describe yet (code: {code})."
@@ -4746,10 +4633,6 @@ msgstr "The size chart is removed."
 msgid "The size chart is saved."
 msgstr "The size chart is saved."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "The speakers are saved."
-msgstr "The speakers are saved."
-
 #: src/features/edition-map/pages/spot-page.tsx
 msgid "The spot “{name}” is deleted."
 msgstr "The spot “{name}” is deleted."
@@ -4852,10 +4735,6 @@ msgstr "The whole map"
 msgid "There are no editions yet."
 msgstr "There are no editions yet."
 
-#: src/features/program/pages/program-page.tsx
-msgid "There are no programme items yet."
-msgstr "There are no programme items yet."
-
 #: src/features/orders/model/labels.ts
 msgid "There was not enough money to pay."
 msgstr "There was not enough money to pay."
@@ -4897,10 +4776,6 @@ msgstr "This is a sandbox account"
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "This is the convention's active edition."
 msgstr "This is the convention's active edition."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "This item has no speakers yet."
-msgstr "This item has no speakers yet."
 
 #: src/features/orders/pages/orders-page.tsx
 msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
@@ -5016,16 +4891,10 @@ msgstr "Tickets of {name}"
 msgid "Tickets sold so far"
 msgstr "Tickets sold so far"
 
-#: src/features/program/pages/program-page.tsx
-msgid "Time"
-msgstr "Time"
-
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Time zone"
 msgstr "Time zone"
 
-#: src/features/program/components/program-item-form.tsx
-#: src/features/program/pages/program-page.tsx
 #: src/features/shop/pages/document-page.tsx
 msgid "Title"
 msgstr "Title"
@@ -5209,10 +5078,6 @@ msgstr "Use the button on the map, then press the map where the entrance is, and
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Use the code of the app"
 msgstr "Use the code of the app"
-
-#: src/features/program/components/program-item-form.tsx
-msgid "Use up to 5000 characters."
-msgstr "Use up to 5000 characters."
 
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"

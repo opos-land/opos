@@ -13,8 +13,8 @@ describe('createSite', () => {
     const site = await createSite({ ...options, internalApiUrl: options.apiUrl, report: vi.fn() })
     const { en, pl } = site.context.translators
 
-    expect(en._(msg`Programme`)).toBe('Programme')
-    expect(pl._(msg`Programme`)).not.toBe('Programme')
+    expect(en._(msg`Shop`)).toBe('Shop')
+    expect(pl._(msg`Shop`)).not.toBe('Shop')
     // The shared catalog, which the portal's own does not hold
     const interest = interestNames['board-games']!
     expect(en._(interest)).toBe('Board games')

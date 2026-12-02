@@ -24,8 +24,8 @@ export function OrganizersPage() {
       title={<Trans>Running a convention?</Trans>}
       lead={
         <Trans>
-          OPOS is free for conventions: your team runs its editions, programme and ticket sales in
-          one panel, and your attendees find them in the portal, on a phone too.
+          OPOS is free for conventions: your team runs its editions and ticket sales in one panel,
+          and your attendees find them in the portal, on a phone too.
         </Trans>
       }
       actions={
@@ -40,16 +40,13 @@ export function OrganizersPage() {
             <li>
               <Trans>
                 A team in which each organizer gets only the access they need: the whole convention,
-                or one edition’s programme or ticket sales, for as long as you set.
+                or one edition’s page or ticket sales, for as long as you set.
               </Trans>
             </li>
             <li>
               <Trans>
                 Editions with their venue on the map, listed in the portal once you publish them.
               </Trans>
-            </li>
-            <li>
-              <Trans>The programme, with its speakers named by their accounts.</Trans>
             </li>
             <li>
               <Trans>
@@ -80,12 +77,9 @@ export function OrganizersPage() {
             <Points>
               <li>
                 <Trans>
-                  A page for the convention and for each edition: when and where it takes place, its
-                  programme and its shop.
+                  A page for the convention and for each edition: when and where it takes place, the
+                  way there and its shop.
                 </Trans>
-              </li>
-              <li>
-                <Trans>A personal schedule, built by liking programme items.</Trans>
               </li>
               <li>
                 <Trans>A shop that works on a phone, with the order’s QR code sent by email.</Trans>

@@ -15,7 +15,6 @@ import { memberName } from '../model/member'
 import { LevelSelect } from './level-select'
 
 interface AccessValues {
-  programAccess: EditionMember['programAccess']
   editionPageAccess: EditionMember['editionPageAccess']
   ticketsAccess: EditionMember['ticketsAccess']
 }
@@ -36,7 +35,6 @@ export function EditionAccessRow({
   const { access, api } = useCurrentTenant()
   const queryClient = useQueryClient()
   const values: AccessValues = {
-    programAccess: row?.programAccess ?? 'none',
     editionPageAccess: row?.editionPageAccess ?? 'none',
     ticketsAccess: row?.ticketsAccess ?? 'none',
   }
@@ -65,8 +63,13 @@ export function EditionAccessRow({
   const submit = form.handleSubmit((levels) =>
     save.mutate({
       params,
-      // Website content has no screen yet (PRODUCT.md 5); its value stays as it is.
-      body: { ...levels, websiteContentAccess: row?.websiteContentAccess ?? 'none' },
+      // Website content has no screen yet (PRODUCT.md 5), and the programme is hidden until it is
+      // rebuilt: their values stay as they are.
+      body: {
+        ...levels,
+        programAccess: row?.programAccess ?? 'none',
+        websiteContentAccess: row?.websiteContentAccess ?? 'none',
+      },
     }),
   )
 
@@ -84,13 +87,6 @@ export function EditionAccessRow({
         )}
       </TableHead>
       <TableCell>{publicName(i18n, member.account)}</TableCell>
-      <TableCell>
-        <LevelSelect
-          aria-label={t`Programme of ${name}`}
-          disabled={!editable}
-          {...form.register('programAccess')}
-        />
-      </TableCell>
       <TableCell>
         <LevelSelect
           aria-label={t`Edition page of ${name}`}

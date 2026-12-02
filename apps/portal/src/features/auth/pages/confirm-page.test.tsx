@@ -173,7 +173,7 @@ describe('ConfirmPage with a token', () => {
   it('after a recovery link shows the same password form and opens the page the round trip started on', async () => {
     const user = userEvent.setup()
     verifySignsIn()
-    rememberAuthReturn('/schedule')
+    rememberAuthReturn('/account/profile')
     renderConfirm('?token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -181,7 +181,7 @@ describe('ConfirmPage with a token', () => {
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')
-    expect(await screen.findByText('at /schedule')).toBeTruthy()
+    expect(await screen.findByText('at /account/profile')).toBeTruthy()
   })
 
   it('an account with two-factor authentication shows no error: the code screen follows, and returns here without the spent token', async () => {

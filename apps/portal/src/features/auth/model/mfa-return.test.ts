@@ -15,7 +15,7 @@ describe('mfaPath', () => {
 
 describe('mfaReturnFor', () => {
   it.each([
-    ['a sign-in', '/login', '?redirect=%2Fschedule', '/schedule'],
+    ['a sign-in', '/login', '?redirect=%2Faccount%2Fprofile', '/account/profile'],
     ['a sign-in with nothing to return to', '/login', '', '/account'],
     ['a registration', '/register', '?redirect=%2Fprivacy', '/privacy'],
     ['an address on another origin', '/login', '?redirect=https%3A%2F%2Fevil.test', '/account'],
@@ -26,7 +26,7 @@ describe('mfaReturnFor', () => {
       '?token_hash=abc123&type=email',
       '/auth/confirm',
     ],
-    ['any other page', '/schedule', '?day=2', '/schedule?day=2'],
+    ['any other page', '/account/profile', '?day=2', '/account/profile?day=2'],
   ])('%s', (_name, pathname, search, expected) => {
     expect(mfaReturnFor({ pathname, search })).toBe(expected)
   })

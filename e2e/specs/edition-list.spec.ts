@@ -30,7 +30,7 @@ async function row(part: Locator, name: string) {
 }
 
 test(
-  'a visitor finds a coming edition on the home page and follows it to its programme',
+  'a visitor finds a coming edition on the home page and opens its page',
   { tag: '@mobile' },
   async ({ page, accounts, tenants }) => {
     const head = await accounts.create()
@@ -47,12 +47,6 @@ test(
       startsInDays: -5,
       isPublished: true,
     })
-    await tenants.addProgramItem(
-      tenant.id,
-      next.id,
-      'Opening ceremony',
-      new Date(Date.now() + 30 * 60 * 60 * 1000).toISOString(),
-    )
 
     await page.goto(portalUrl('/'))
     await expect(
@@ -76,12 +70,6 @@ test(
       'href',
       `/conventions/${tenant.slug}`,
     )
-
-    await page.getByRole('link', { name: 'See the programme' }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}/program`))
-    await expect(page.getByRole('link', { name: 'Opening ceremony' })).toBeVisible()
-    await page.getByRole('link', { name: `Back to ${next.name}` }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}`))
   },
 )
 
@@ -217,10 +205,7 @@ test(
     const shown = page.getByRole('region', { name: active.name })
     await expect(shown).toContainText('Congress Hall')
     await expect(shown).toContainText('Poznań')
-    await expect(shown.getByRole('link', { name: 'See the programme' })).toHaveAttribute(
-      'href',
-      `/conventions/${tenant.slug}/${active.slug}/program`,
-    )
+    await expect(shown.getByRole('link', { name: 'See the programme' })).toHaveCount(0)
 
     const others = page.getByRole('region', { name: 'Other editions' })
     await expect(others.getByRole('link')).toHaveText(['Last year'])

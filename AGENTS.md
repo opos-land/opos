@@ -326,7 +326,7 @@ server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli
 [.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.
 
 **Adding a feature.** A new feature starts from its accepted spec, and a new table, route or screen
-follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the `program`
-slice as its reference. Between parts of the product the order follows the dependencies between
+follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the discount
+codes slice as its reference. Between parts of the product the order follows the dependencies between
 packages, the scope is [the MVP](docs/PRODUCT.md#11-mvp-scope-vs-beyond-mvp), and the readiness
 criteria are the [tests](docs/ARCHITECTURE.md#tests).

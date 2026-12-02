@@ -48,7 +48,7 @@ export function NameForm({ account }: { account: Account }) {
       <div className="flex flex-col gap-2">
         <FormField
           label={t`Public name`}
-          hint={t`How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.`}
+          hint={t`How do you want everyone to see you? This name stands on your profile.`}
           error={problem(errors.publicName, 50)}
         >
           {(control) => (
@@ -57,8 +57,7 @@ export function NameForm({ account }: { account: Account }) {
         </FormField>
         <p className="text-sm">
           <Trans>
-            Everyone sees you as <strong>{shown}</strong>: on your profile and, when you are a
-            speaker, in the programme.
+            Everyone sees you as <strong>{shown}</strong> on your profile.
           </Trans>
         </p>
       </div>

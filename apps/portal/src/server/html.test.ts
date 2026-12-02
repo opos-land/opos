@@ -21,9 +21,9 @@ const head = (changes: Partial<PageHead> = {}): PageHead => ({
   status: 200,
   locale: 'en',
   application: 'OPOS',
-  parts: ['Programme', 'Convention A 2027'],
+  parts: ['Shop', 'Convention A 2027'],
   description: 'Three days of games.',
-  path: '/conventions/a/2027/program',
+  path: '/conventions/a/2027/shop',
   image: null,
   noIndex: false,
   ...changes,
@@ -61,9 +61,7 @@ describe('excerpt', () => {
 
 describe('headTags', () => {
   it('names the page as the page names itself in the tab', () => {
-    expect(headTags(head(), ORIGIN)).toContain(
-      '<title>Programme · Convention A 2027 · OPOS</title>',
-    )
+    expect(headTags(head(), ORIGIN)).toContain('<title>Shop · Convention A 2027 · OPOS</title>')
   })
 
   it('names the application alone for a page that says nothing of itself', () => {
@@ -83,7 +81,7 @@ describe('headTags', () => {
       '<meta property="og:description" content="Three days of games." data-server-head>',
     )
     expect(tags).toContain(
-      '<meta property="og:title" content="Programme · Convention A 2027" data-server-head>',
+      '<meta property="og:title" content="Shop · Convention A 2027" data-server-head>',
     )
     expect(tags).toContain('<meta property="og:site_name" content="OPOS" data-server-head>')
     expect(tags).toContain('<meta property="og:type" content="website" data-server-head>')
@@ -94,10 +92,10 @@ describe('headTags', () => {
     const tags = headTags(head(), `${ORIGIN}/`)
 
     expect(tags).toContain(
-      '<link rel="canonical" href="https://opos.example/conventions/a/2027/program" data-server-head>',
+      '<link rel="canonical" href="https://opos.example/conventions/a/2027/shop" data-server-head>',
     )
     expect(tags).toContain(
-      '<meta property="og:url" content="https://opos.example/conventions/a/2027/program" data-server-head>',
+      '<meta property="og:url" content="https://opos.example/conventions/a/2027/shop" data-server-head>',
     )
   })
 
@@ -153,7 +151,7 @@ describe('fillDocument', () => {
     const html = fillDocument(INDEX, head(), ORIGIN)
 
     expect(html.match(/<title>/g)).toHaveLength(1)
-    expect(html).toContain('<title>Programme · Convention A 2027 · OPOS</title>')
+    expect(html).toContain('<title>Shop · Convention A 2027 · OPOS</title>')
     expect(html).toContain('<meta charset="UTF-8" />')
     expect(html).toContain('<script type="module" src="/assets/index.js"></script>')
     expect(html).toContain('<div id="root"></div>')
@@ -177,7 +175,7 @@ describe('fillDocument', () => {
       ORIGIN,
     )
 
-    expect(html).toContain('<title>Programme · Convention A 2027 · OPOS</title>')
+    expect(html).toContain('<title>Shop · Convention A 2027 · OPOS</title>')
     expect(html.indexOf('<title>')).toBeLessThan(html.indexOf('</head>'))
   })
 

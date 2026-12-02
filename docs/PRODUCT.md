@@ -35,20 +35,20 @@ The MVP targets Poland; Czechia and Slovakia come next.
 ## 2. MVP goal and end-to-end flow
 
 The MVP is the core plus the programme and tickets; other modules are built only after it. It is
-done when this flow works with no manual database edits:
+done when this flow works with no manual database edits, and when the programme, rebuilt from its
+domain owner's rules, works as its spec says
+([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)):
 
 1. The admin creates a convention and its first head in the admin application.
 2. The head creates an edition, marks it active and publishes it.
-3. They add programme items and assign a speaker to one.
-4. They connect the convention's own payment provider account and put tickets on sale.
-5. The portal lists the edition on its home page, and the edition's page shows anyone when and
-   where it takes place and leads to its programme.
-6. A visitor buys tickets; the payment goes to the convention's account.
-7. The head invites an org to this edition's programme alone, and that is all the org sees.
-8. The visitor registers, by email or Google, and signs up for the edition, on a phone.
-9. They like programme items, see them in their personal schedule and review one for the speaker.
-10. At the gate, an org checks the visitor's tickets with a phone.
-11. An organizer of one convention can neither read nor change anything in another.
+3. They connect the convention's own payment provider account and put tickets on sale.
+4. The portal lists the edition on its home page, and the edition's page shows anyone when and
+   where it takes place.
+5. A visitor buys tickets; the payment goes to the convention's account.
+6. The head invites an org to this edition's tickets alone, and that is all the org sees.
+7. The visitor registers, by email or Google, and signs up for the edition, on a phone.
+8. At the gate, an org checks the visitor's tickets with a phone.
+9. An organizer of one convention can neither read nor change anything in another.
 
 ---
 
@@ -161,15 +161,15 @@ An org holds permissions **per resource** on two levels, each **none** (the defa
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
-are ready; an org with the shop permission alone opens no shop.
+are ready; an org with the shop permission alone opens no shop. Until the programme is rebuilt,
+the panel neither shows nor grants the programme permission, which alone opens no edition
+([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)).
 
 A **head** bypasses every permission, and the membership never expires. Every convention keeps at
 least one, handed over by promoting another member first; a demoted head keeps only the permissions
 the demotion assigns. An **org** membership may expire, and from then on gives no access at all.
 
-Speakers, attendees and ticket buyers hold no permissions. An org with programme write access
-assigns speakers by a confirmed account's address: up to 10 per programme item, 100 new addresses
-per convention an hour. An edition holds up to 1000 programme items.
+Speakers, attendees and ticket buyers hold no permissions.
 
 ### 5.2 Anti-escalation policy
 
@@ -195,16 +195,16 @@ convention sends up to 20 an hour.
 
 ## 6. Addresses and domains
 
-| Address                                        | What is there                                                                                                            | MVP |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --- |
-| `opos.land`                                    | the portal: the editions of every convention, coming and past                                                            | yes |
-| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                                     | yes |
-| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place and the way there, its programme, its shop, its questions, its partners | yes |
-| `opos.land/profiles/<profile>`                 | a profile its account published                                                                                          | yes |
-| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                                     | yes |
-| `api.opos.land`                                | the API; public documentation at `/docs`                                                                                 | yes |
-| `<convention>.opos.land`, a custom domain      | the public convention website                                                                                            | no  |
-| `admin.opos.land`                              | the admin application                                                                                                    | yes |
+| Address                                        | What is there                                                                                             | MVP |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --- |
+| `opos.land`                                    | the portal: the editions of every convention, coming and past                                             | yes |
+| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                      | yes |
+| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place and the way there, its shop, its questions, its partners | yes |
+| `opos.land/profiles/<profile>`                 | a profile its account published                                                                           | yes |
+| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                      | yes |
+| `api.opos.land`                                | the API; public documentation at `/docs`                                                                  | yes |
+| `<convention>.opos.land`, a custom domain      | the public convention website                                                                             | no  |
+| `admin.opos.land`                              | the admin application                                                                                     | yes |
 
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
@@ -216,21 +216,19 @@ page also puts the listed editions on a map, each one whose venue has a point, d
 OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
 ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
-logo, the edition's dates and venue with the way to it on a map, its most liked programme items and
-its days, its tickets while its shop is open, its documents and the convention's other editions,
-and leads to its programme and, while it is open, to its shop. A convention with no logo shows
-none.
+logo, the edition's dates and venue with the way to it on a map, its tickets while its shop is
+open, its documents and the convention's other editions, and leads to its shop while it is open.
+A convention with no logo shows none.
 
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the
-page it leads to is named before anyone opens it: a convention, an edition, its programme, a
-programme item, its shop or a published profile by its name, with when and where an edition takes
-place and what a programme item or a profile says of itself, and with the convention's logo or the
-profile's avatar as its picture. A convention's pages that anyone may open are named in the
-convention's language; every other page as it names itself in the tab, in the default language. A
-page that shows a stranger nothing asks search engines to leave it out: an account's own pages and
-its personal schedule, the page a confirmation link opens, the second step of signing in, a
-checkout and an order. An address nothing is at says so to a search engine too
-([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).
+page it leads to is named before anyone opens it: a convention, an edition, its shop or a
+published profile by its name, with when and where an edition takes place and what a profile says
+of itself, and with the convention's logo or the profile's avatar as its picture. A convention's
+pages that anyone may open are named in the convention's language; every other page as it names
+itself in the tab, in the default language. A page that shows a stranger nothing asks search
+engines to leave it out: an account's own pages, the page a confirmation link opens, the second
+step of signing in, a checkout and an order. An address nothing is at says so to a search engine
+too ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).
 
 **Only the admin sets a convention's address and custom domain.** Changing the address breaks every
 old link, and no address is a word the platform uses itself, such as `panel` or `api`. The address
@@ -244,8 +242,11 @@ of a deleted convention is never given to another
 **Every module has a domain owner**, who knows how conventions run that area and sets the module's
 rules, a built module's included. Rules nobody with that knowledge has set are not guessed: for a
 module still waiting for its owner, this document states only what it delivers and the rules any
-shape of it keeps. Reviews and attendee registrations wait for their owners; the tickets module has
-its owner's rules and is built one [spec](specs/README.md) at a time.
+shape of it keeps. The programme, its likes and reviews included, and attendee registrations wait
+for their owners; the programme built before its owner is hidden in the portal and the panel until
+it is rebuilt from the owner's rules
+([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)).
+The tickets module has its owner's rules and is built one [spec](specs/README.md) at a time.
 
 | Module    | Covers                                                       | MVP |
 | --------- | ------------------------------------------------------------ | --- |
@@ -293,8 +294,7 @@ set by the programme's domain owner. Any shape keeps these rules:
 | Organizers | act on it with the programme permission of the item's edition      |
 
 **The public profile.** An account shows who it is: a public name, an avatar, and a profile it may
-publish, on a page of its own in the portal that a speaker's name in the programme leads to. The
-rules are the domain owner's:
+publish, on a page of its own in the portal. The rules are the domain owner's:
 
 | Rule                | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -574,7 +574,8 @@ interface language.
   ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)), its questions
   ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)) and the way to its
   venue ([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md))
-- The programme with speakers on the edition's programme page, likes, personal schedule, reviews
+- The programme, rebuilt from its domain owner's rules and hidden until then
+  ([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md))
 - Tickets and merchandise ([0085](adr/0085-sell-merchandise-in-the-mvp.md)) sold to the
   convention's own account and checked at the venue; discount
   codes, down to free entry; sales made outside the shop recorded as manual orders; attendee

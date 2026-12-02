@@ -1,6 +1,7 @@
 # Nothing reaches a pod of OPOS's namespace but what calls it: the ingress controller the hosts'
-# workloads, the API imgproxy, the portal its head server, and the head server the API. Outbound
-# traffic is free: the database, the bucket, the relay and the providers are outside the cluster.
+# workloads and cert-manager's solvers, the API imgproxy, the portal its head server, and the head
+# server the API. Outbound traffic is free: the database, the bucket, the relay and the providers
+# are outside the cluster.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -119,3 +120,22 @@ spec:
               app.kubernetes.io/name: portal
       ports:
         - port: 8081
+---
+# cert-manager's HTTP-01 solvers, which it starts beside the certificate for each host, from the
+# ingress controller, which routes Let's Encrypt's request for the token to them
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acme-solvers-from-ingress
+spec:
+  podSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: 'true'
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - port: 8089

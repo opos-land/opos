@@ -50,9 +50,11 @@ resource "helm_release" "traefik" {
       web = {
         proxyProtocol    = { trustedIPs = [var.private_network_subnet] }
         forwardedHeaders = { trustedIPs = [] }
+        # Below every router, so that cert-manager's solvers answer Let's Encrypt's tokens over
+        # http: by default the redirect outranks them and sends the token's request to https
         http = {
           redirections = {
-            entryPoint = { to = "websecure", scheme = "https", permanent = true }
+            entryPoint = { to = "websecure", scheme = "https", permanent = true, priority = 1 }
           }
         }
       }

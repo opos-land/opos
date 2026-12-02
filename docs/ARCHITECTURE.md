@@ -536,10 +536,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([migration-url.ts](../packages/db/src/migration-url.ts)).
 - The infrastructure of Dev and production changes only through the `deploy:*` commands, which
   apply the OpenTofu units from an operator's machine, under their own identity; no workflow runs
-  them, and an agent never runs one that applies, destroys, imports or sets a secret
+  them, and an agent never runs one that applies, destroys, imports, sets a secret, or grants or
+  takes away the admin role
   ([0035](adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)). What
   runs in OPOS's namespace of production's cluster is what `infra/k8s` describes at the commit
-  `release/production` names, and Argo CD alone applies it; the cluster's add-ons are the units'
+  `release/production` names, and Argo CD alone applies it, but for the Job of
+  `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
+  database steps and is deleted once it ends; the cluster's add-ons are the units'
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
 - A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
   they passed, through a push to Coolify's webhook signed with a secret that can deploy and change

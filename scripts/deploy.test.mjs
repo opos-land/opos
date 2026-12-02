@@ -19,6 +19,58 @@ const FILES_ID = '22222222-2222-2222-2222-222222222222'
 const BACKUPS_ID = '33333333-3333-3333-3333-333333333333'
 const PASSPHRASE = 'p'.repeat(64)
 const NOW = Date.parse('2026-11-20T12:00:00Z')
+const CLUSTER_ID = '7c299572-981c-46b6-92d4-84ff185e8ebf'
+const KUBECONFIG = 'apiVersion: v1\nkind: Config\n'
+
+/** The Job of a release's database steps, as the cluster holds it. */
+const DATABASE_STEPS = {
+  apiVersion: 'batch/v1',
+  kind: 'Job',
+  metadata: {
+    name: 'database-steps',
+    namespace: 'opos',
+    uid: 'job-uid',
+    labels: { 'app.kubernetes.io/instance': 'opos' },
+    annotations: { 'argocd.argoproj.io/hook': 'Sync' },
+  },
+  spec: {
+    backoffLimit: 0,
+    activeDeadlineSeconds: 900,
+    selector: { matchLabels: { 'batch.kubernetes.io/controller-uid': 'job-uid' } },
+    template: {
+      metadata: {
+        labels: {
+          'app.kubernetes.io/name': 'database-steps',
+          'batch.kubernetes.io/controller-uid': 'job-uid',
+        },
+      },
+      spec: {
+        restartPolicy: 'Never',
+        imagePullSecrets: [{ name: 'registry' }],
+        securityContext: { runAsNonRoot: true, runAsUser: 1000 },
+        containers: [
+          {
+            name: 'database-steps',
+            image: 'rg.nl-ams.scw.cloud/opos/tools:4f1c2d9',
+            args: ['tools', 'once'],
+            env: [
+              {
+                name: 'POSTGRES_PASSWORD',
+                valueFrom: { secretKeyRef: { name: 'database-steps' } },
+              },
+              {
+                name: 'DATABASE_MIGRATION_URL',
+                value: 'postgres://postgres:$(POSTGRES_PASSWORD)@db',
+              },
+            ],
+            securityContext: { allowPrivilegeEscalation: false },
+          },
+        ],
+      },
+    },
+  },
+  status: { succeeded: 1 },
+}
 
 const ENV_YAML = [
   '# Dev',
@@ -67,6 +119,13 @@ function fakeTools(state = {}) {
     rounds: undefined,
     // The plan each unit shows as JSON, by its name; a unit not here changes nothing
     plans: {},
+    clusters: [
+      { id: 'other', name: 'opos-dev-old' },
+      { id: CLUSTER_ID, name: 'opos-dev' },
+    ],
+    databaseSteps: DATABASE_STEPS,
+    conditions: ['', 'Complete'],
+    logs: 'Granted the admin role to account a1b2.\n',
     ...state,
   }
   world.buckets = new Set(world.buckets)
@@ -141,6 +200,10 @@ function fakeTools(state = {}) {
       case 'iam group add-members':
       case 'iam group remove-member':
         return ok({})
+      case 'k8s cluster list':
+        return ok(world.clusters)
+      case 'k8s kubeconfig get':
+        return { status: 0, stdout: KUBECONFIG }
       default:
         throw new Error(`unexpected scw ${args.join(' ')}`)
     }
@@ -199,7 +262,29 @@ function fakeTools(state = {}) {
     if (file === 'gh')
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
     if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
+    if (file === 'kubectl') return kubectl(args.slice(4), options.input)
     throw new Error(`unexpected ${line}`)
+  }
+
+  // The cluster's namespace: the Job of the database steps, and each Job made from it, whose
+  // conditions come from `world.conditions` in turn, one each time it is read
+  function kubectl(args, input) {
+    const line = args.join(' ')
+    if (line === 'get job database-steps --output json') {
+      return world.databaseSteps
+        ? { status: 0, stdout: JSON.stringify(world.databaseSteps) }
+        : { status: 1, stdout: '' }
+    }
+    if (line === 'create --filename - --output name') {
+      world.created = JSON.parse(input)
+      return { status: 0, stdout: `job.batch/${world.created.metadata.generateName}x7k2p\n` }
+    }
+    if (/^get job\.batch\/\S+ --output jsonpath=/.test(line)) {
+      return { status: 0, stdout: world.conditions.shift() ?? '' }
+    }
+    if (/^logs job\.batch\/\S+$/.test(line)) return { status: 0, stdout: world.logs }
+    if (/^delete job\.batch\/\S+ --wait=false$/.test(line)) return { status: 0, stdout: '' }
+    throw new Error(`unexpected kubectl ${line}`)
   }
   // Secret Manager's API and Supabase's Management API
   const requests = []
@@ -330,6 +415,8 @@ describe('deploy', () => {
     'secret:set',
     'secret:get',
     'cache:run',
+    'admin:grant',
+    'admin:revoke',
   ]
 
   it('lists every command with its arguments on --help alone, and runs nothing', async () => {
@@ -1163,6 +1250,171 @@ describe('destroy and output', () => {
       `stack output --working-dir ${LIVE} files`,
     ])
     await assert.rejects(call(['output']), /usage: pnpm deploy:output <environment> \[unit\]/)
+  })
+})
+
+describe('admin:grant and admin:revoke', () => {
+  const WITH_CLUSTER = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  region: nl-ams\n`
+  const KUBECONFIG_PATH = `${LIVE}/.kubeconfig.yaml`
+  const admin = (args, state, files = { [SETTINGS]: WITH_CLUSTER }) => {
+    const tools = fakeTools(state)
+    return { tools, result: call(args, { tools, files }) }
+  }
+  const kubectlLines = (calls) =>
+    calls
+      .filter((entry) => entry.file === 'kubectl')
+      .map(({ args }) => {
+        assert.deepEqual(args.slice(0, 4), ['--kubeconfig', KUBECONFIG_PATH, '--namespace', 'opos'])
+        return args.slice(4).join(' ')
+      })
+
+  it("runs the grant in a Job of the released database steps' pod, prints its log and deletes it", async () => {
+    const { tools, result } = admin(['admin:grant', 'dev', 'Ada@Example.com'])
+    const { out, files, modes, slept } = await result
+    assert.deepEqual(lines(tools.calls, 'scw'), [
+      'config get access-key',
+      'config get secret-key',
+      `k8s cluster list region=nl-ams name=opos-dev project-id=${PROJECT_ID} -o json`,
+      `k8s kubeconfig get ${CLUSTER_ID} region=nl-ams`,
+    ])
+    assert.equal(files[KUBECONFIG_PATH], KUBECONFIG)
+    assert.equal(modes[KUBECONFIG_PATH], 0o600)
+    const condition =
+      'get job.batch/admin-grant-x7k2p --output jsonpath={.status.conditions[?(@.status=="True")].type}'
+    assert.deepEqual(kubectlLines(tools.calls), [
+      'get job database-steps --output json',
+      'create --filename - --output name',
+      condition,
+      condition,
+      'logs job.batch/admin-grant-x7k2p',
+      'delete job.batch/admin-grant-x7k2p --wait=false',
+    ])
+    assert.deepEqual(slept, [2000])
+    for (const entry of tools.calls.filter(({ file }) => file === 'kubectl'))
+      assert.equal(entry.env.SCW_PROFILE, 'opos-land-dev')
+
+    // The pod of the release's steps, with their image, secrets and security, running the grant
+    const job = tools.world.created
+    const steps = DATABASE_STEPS.spec.template.spec
+    assert.deepEqual(job.metadata, {
+      generateName: 'admin-grant-',
+      labels: { 'app.kubernetes.io/name': 'admin-role' },
+    })
+    assert.equal(job.spec.backoffLimit, 0)
+    assert.equal(job.spec.activeDeadlineSeconds, 300)
+    assert.equal(job.spec.ttlSecondsAfterFinished, 600)
+    assert.equal(job.spec.selector, undefined)
+    assert.deepEqual(job.spec.template.metadata, {
+      labels: { 'app.kubernetes.io/name': 'admin-role' },
+    })
+    assert.deepEqual(job.spec.template.spec, {
+      ...steps,
+      containers: [
+        {
+          ...steps.containers[0],
+          name: 'admin-role',
+          args: ['pnpm', 'run', 'db:admin:grant', '--email', 'Ada@Example.com'],
+        },
+      ],
+    })
+    assert.match(out, /Granted the admin role to account a1b2\./)
+  })
+
+  it('runs the revocation the same way', async () => {
+    const { tools, result } = admin(['admin:revoke', 'dev', 'ada@example.com'])
+    await result
+    assert.equal(tools.world.created.metadata.generateName, 'admin-revoke-')
+    assert.deepEqual(tools.world.created.spec.template.spec.containers[0].args, [
+      'pnpm',
+      'run',
+      'db:admin:revoke',
+      '--email',
+      'ada@example.com',
+    ])
+  })
+
+  it('stops with the log of a Job that failed, and deletes it', async () => {
+    const logs = 'mfa.not-enabled: The account ada@example.com has two-factor authentication off\n'
+    const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {
+      conditions: ['FailureTarget Failed'],
+      logs,
+    })
+    await assert.rejects(result, /admin-grant-x7k2p failed: its log is above/)
+    assert.deepEqual(kubectlLines(tools.calls).slice(-2), [
+      'logs job.batch/admin-grant-x7k2p',
+      'delete job.batch/admin-grant-x7k2p --wait=false',
+    ])
+  })
+
+  it('stops when the Job does not end in time, and deletes it', async () => {
+    const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {
+      conditions: [],
+    })
+    await assert.rejects(result, /admin-grant-x7k2p did not end within 330 s/)
+    assert.equal(
+      kubectlLines(tools.calls).at(-1),
+      'delete job.batch/admin-grant-x7k2p --wait=false',
+    )
+  })
+
+  it('stops before making a Job when no release has run the database steps', async () => {
+    const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {
+      databaseSteps: null,
+    })
+    await assert.rejects(result, /no Job database-steps in the namespace opos/)
+    assert.equal(tools.world.created, undefined)
+  })
+
+  it('stops when the environment has no cluster of that name yet', async () => {
+    const { result } = admin(['admin:grant', 'dev', 'ada@example.com'], { clusters: [] })
+    await assert.rejects(
+      result,
+      /no cluster opos-dev in nl-ams: apply the cluster unit of dev first/,
+    )
+  })
+
+  it('sends an environment without a cluster to its tools container, and runs nothing', async () => {
+    const { tools, result } = admin(
+      ['admin:grant', 'dev', 'ada@example.com'],
+      {},
+      {
+        [SETTINGS]: ENV_YAML,
+      },
+    )
+    await assert.rejects(result, /dev has no cluster: .*tools container.*infra\/README\.md/)
+    assert.deepEqual(tools.calls, [])
+  })
+
+  it('stops when scw or kubectl fails, with its status', async () => {
+    for (const [prefix, message] of [
+      ['scw k8s kubeconfig get', /scw k8s kubeconfig get \S+ failed/],
+      [`kubectl --kubeconfig ${KUBECONFIG_PATH} --namespace opos create`, /kubectl create failed/],
+    ]) {
+      const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {
+        status: { [prefix]: 4 },
+      })
+      await assert.rejects(result, (error) => message.test(error.message) && error.exitCode === 4)
+      assert.ok(!kubectlLines(tools.calls).some((line) => line.startsWith('delete')))
+    }
+  })
+
+  it('takes a cluster without a region for none', async () => {
+    const files = { [SETTINGS]: `${ENV_YAML}\ncluster:\n  name: opos-dev\n` }
+    const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {}, files)
+    await assert.rejects(result, /dev has no cluster/)
+    assert.deepEqual(tools.calls, [])
+  })
+
+  it('asks for an environment and one email address', async () => {
+    for (const args of [
+      ['admin:grant', 'dev'],
+      ['admin:grant', 'dev', 'a@example.com', 'b@example.com'],
+      ['admin:revoke', 'dev', 'not-an-address'],
+    ]) {
+      const { tools, result } = admin(args)
+      await assert.rejects(result, /usage: pnpm deploy:admin:(grant|revoke) <environment> <email>/)
+      assert.deepEqual(tools.calls, [])
+    }
   })
 })
 

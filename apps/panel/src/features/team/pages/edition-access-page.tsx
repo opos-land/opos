@@ -21,7 +21,7 @@ import { atLeast, RequireAccess, useCurrentTenant } from '../../tenants'
 import { editionMembersOptions, membersOptions } from '../api/members'
 import { EditionAccessRow } from '../components/edition-access-row'
 import { memberName } from '../model/member'
-import { EditionPageLabel, ProgramLabel, TicketsLabel } from '../components/permission-labels'
+import { EditionPageLabel, TicketsLabel } from '../components/permission-labels'
 
 /** Team members' permissions in one edition (`/access`). */
 export function EditionAccessPage() {
@@ -75,9 +75,6 @@ export function EditionAccessPage() {
                 </TableHead>
                 <TableHead scope="col">
                   <Trans>Public name</Trans>
-                </TableHead>
-                <TableHead scope="col">
-                  <ProgramLabel />
                 </TableHead>
                 <TableHead scope="col">
                   <EditionPageLabel />

@@ -102,10 +102,10 @@ describe('ConventionLayout', () => {
           {
             editionId: 'edition-1',
             editionSlug: '2026',
-            programAccess: 'write',
+            programAccess: 'none',
             websiteContentAccess: 'none',
             editionPageAccess: 'none',
-            ticketsAccess: 'none',
+            ticketsAccess: 'write',
           },
         ],
       }),

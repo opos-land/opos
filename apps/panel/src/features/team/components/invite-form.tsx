@@ -28,7 +28,6 @@ import { LevelSelect } from './level-select'
 import {
   BrandingLabel,
   EditionPageLabel,
-  ProgramLabel,
   SettingsLabel,
   ShopLabel,
   TicketsLabel,
@@ -45,7 +44,6 @@ const schema = z.object({
     z.object({
       editionId: z.string(),
       name: z.string(),
-      programAccess: level,
       editionPageAccess: level,
       ticketsAccess: level,
     }),
@@ -72,7 +70,6 @@ export function InviteForm() {
     editions: (editions.data ?? []).map((e) => ({
       editionId: e.id,
       name: e.name,
-      programAccess: 'none',
       editionPageAccess: 'none',
       ticketsAccess: 'none',
     })),
@@ -104,12 +101,11 @@ export function InviteForm() {
     const expiresAt = values.expiresAt ? time.fromInput(values.expiresAt) : null
     if (values.expiresAt && !expiresAt) return form.setError('expiresAt', { type: 'zone' })
     const grants: EditionGrant[] = values.editions
-      .filter((e) =>
-        [e.programAccess, e.editionPageAccess, e.ticketsAccess].some((l) => l !== 'none'),
-      )
+      .filter((e) => [e.editionPageAccess, e.ticketsAccess].some((l) => l !== 'none'))
       .map((e) => ({
         editionId: e.editionId,
-        programAccess: e.programAccess,
+        // The programme is hidden in the panel until it is rebuilt: an invitation grants none of it.
+        programAccess: 'none',
         editionPageAccess: e.editionPageAccess,
         ticketsAccess: e.ticketsAccess,
         websiteContentAccess: 'none',
@@ -188,9 +184,6 @@ export function InviteForm() {
                       <Trans>Edition</Trans>
                     </TableHead>
                     <TableHead scope="col">
-                      <ProgramLabel />
-                    </TableHead>
-                    <TableHead scope="col">
                       <EditionPageLabel />
                     </TableHead>
                     <TableHead scope="col">
@@ -204,12 +197,6 @@ export function InviteForm() {
                     return (
                       <TableRow key={row.id}>
                         <TableHead scope="row">{edition}</TableHead>
-                        <TableCell>
-                          <LevelSelect
-                            aria-label={t`Programme in ${edition}`}
-                            {...form.register(`editions.${index}.programAccess`)}
-                          />
-                        </TableCell>
                         <TableCell>
                           <LevelSelect
                             aria-label={t`Edition page in ${edition}`}

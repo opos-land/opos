@@ -50,16 +50,16 @@ const membership = (slug: string, name: string, fields: Partial<Membership> = {}
   ...fields,
 })
 
-/** An org of convention A with the programme of edition 2026 alone. */
-const programOrg = membership('convention-a', 'Convention A', {
+/** An org of convention A with the tickets of edition 2026 alone. */
+const ticketsOrg = membership('convention-a', 'Convention A', {
   editions: [
     {
       editionId: 'edition-2026',
       editionSlug: '2026',
-      programAccess: 'write',
+      programAccess: 'none',
       websiteContentAccess: 'none',
       editionPageAccess: 'none',
-      ticketsAccess: 'none',
+      ticketsAccess: 'write',
     },
   ],
 })
@@ -118,7 +118,7 @@ afterEach(() => {
 describe('AreaSwitcher', () => {
   it('names the edition of the page, then its convention', async () => {
     setMemberships([head])
-    inTenant('/convention-a/editions/2026/program', head)
+    inTenant('/convention-a/editions/2026/orders', head)
 
     expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
   })
@@ -133,8 +133,8 @@ describe('AreaSwitcher', () => {
   })
 
   it('offers the editions the member sees, each on its dashboard, and no convention settings to an org without them', async () => {
-    setMemberships([programOrg])
-    inTenant('/convention-a/editions/2026', programOrg)
+    setMemberships([ticketsOrg])
+    inTenant('/convention-a/editions/2026', ticketsOrg)
     await open(/Edition 2026/)
 
     expect(items('Editions')).toEqual([['Edition 2026', '/convention-a/editions/2026']])

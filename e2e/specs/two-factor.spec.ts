@@ -216,7 +216,7 @@ test.describe('two-factor authentication', () => {
     await page.goto(panelUrl(`/${tenant.slug}/settings/team/invite`))
     const invite = page.getByRole('region', { name: 'Invitation' })
     await invite.getByLabel('Email').fill(invitee)
-    await invite.getByLabel(`Programme in ${edition.name}`).selectOption('write')
+    await invite.getByLabel(`Edition page in ${edition.name}`).selectOption('write')
     await invite.getByRole('button', { name: 'Invite' }).click()
     await expect(
       notification(page, 'success', `An invitation has gone to ${invitee}.`),

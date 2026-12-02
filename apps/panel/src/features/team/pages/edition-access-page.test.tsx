@@ -120,7 +120,6 @@ describe('EditionAccessPage', () => {
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
       'Member',
       'Public name',
-      'Programme',
       'Edition page',
       'Tickets',
       'Actions',
@@ -128,11 +127,13 @@ describe('EditionAccessPage', () => {
   })
 
   // docs/specs/0018-edition-partners.md, R1: the partners are set beside the other permissions.
+  // The programme is hidden until it is rebuilt: its level is kept as it is.
   it("saves an organizer's partners with the rest of the edition access", async () => {
     const user = userEvent.setup()
     view()
 
     const tom = await row(/Tom Baker/)
+    expect(within(tom).queryByLabelText('Programme of Tom Baker')).toBeNull()
     await user.selectOptions(within(tom).getByLabelText('Edition page of Tom Baker'), 'write')
     await user.click(within(tom).getByRole('button', { name: 'Save' }))
 

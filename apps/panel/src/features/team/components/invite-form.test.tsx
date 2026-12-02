@@ -54,7 +54,9 @@ describe('InviteForm', () => {
     setEditions([spring])
     rerender(ui())
 
-    expect(await screen.findByLabelText('Programme in Spring edition')).toBeDefined()
+    expect(await screen.findByLabelText('Edition page in Spring edition')).toBeDefined()
+    // The programme is hidden until it is rebuilt: an invitation grants none of it.
+    expect(screen.queryByLabelText('Programme in Spring edition')).toBeNull()
     expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('new@x.test')
   })
 

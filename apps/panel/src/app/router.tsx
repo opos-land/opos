@@ -56,7 +56,6 @@ import {
   PartnersPage,
   SectionPage,
 } from '../features/partners'
-import { NewProgramItemPage, ProgramItemPage, ProgramPage } from '../features/program'
 import {
   ConsentPage,
   DocumentPage,
@@ -172,9 +171,6 @@ export const router = createBrowserRouter([
                 element: <EditionLayout />,
                 children: [
                   { index: true, element: <EditionDashboardPage /> },
-                  { path: 'program', element: <ProgramPage /> },
-                  { path: 'program/new', element: <NewProgramItemPage /> },
-                  { path: 'program/:programItemId', element: <ProgramItemPage /> },
                   { path: 'partners', element: <PartnersPage /> },
                   { path: 'partners/new', element: <NewPartnerPage /> },
                   { path: 'partners/sections/new', element: <NewSectionPage /> },

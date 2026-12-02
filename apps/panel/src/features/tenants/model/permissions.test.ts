@@ -135,6 +135,28 @@ describe('tenantAccess', () => {
           {
             editionId: EDITION_2026,
             editionSlug: '2026',
+            programAccess: 'none',
+            websiteContentAccess: 'none',
+            editionPageAccess: 'none',
+            ticketsAccess: 'write',
+          },
+        ],
+      }),
+    )
+
+    expect(access.edition(EDITION_2026).tickets).toBe('write')
+    expect(access.seesEdition(EDITION_2026)).toBe(true)
+    expect(access.seesEdition(EDITION_2025)).toBe(false)
+  })
+
+  // The programme is hidden in the panel until it is rebuilt: its level alone opens nothing.
+  it('hides an edition whose row grants the programme alone', () => {
+    const access = tenantAccess(
+      membership({
+        editions: [
+          {
+            editionId: EDITION_2026,
+            editionSlug: '2026',
             programAccess: 'write',
             websiteContentAccess: 'none',
             editionPageAccess: 'none',
@@ -144,9 +166,7 @@ describe('tenantAccess', () => {
       }),
     )
 
-    expect(access.edition(EDITION_2026).program).toBe('write')
-    expect(access.seesEdition(EDITION_2026)).toBe(true)
-    expect(access.seesEdition(EDITION_2025)).toBe(false)
+    expect(access.seesEdition(EDITION_2026)).toBe(false)
   })
 
   // docs/specs/0018-edition-partners.md, N1: an org who holds the partners alone sees the edition.

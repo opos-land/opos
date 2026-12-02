@@ -15,13 +15,14 @@ test.describe('permissions in the panel', () => {
     const edition = await tenants.addEdition(tenant.id, { name: 'Spring edition' })
     const org = await accounts.create()
     const membership = await tenants.addOrg(tenant.id, org.id)
-    await tenants.addEditionAccess(tenant.id, membership, edition.id, { program: 'read' })
+    await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'read' })
 
     await signInToPanel(page, org.email, org.password)
-    // The org lands in its only edition, whose menu holds the programme alone.
+    // The org lands in its only edition, whose menu holds the edition page alone.
     await expect(page).toHaveURL(panelUrl(`/${tenant.slug}/editions/${edition.slug}`))
     const editionMenu = page.getByRole('navigation', { name: edition.name })
-    await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard', 'Programme'])
+    await expect(editionMenu.getByRole('link')).toHaveText(['Dashboard'])
+    await expect(editionMenu.getByRole('button')).toHaveText(['Edition page'])
     await openPanelSwitcher(page)
     await expect(page.getByRole('menuitem')).toHaveText([edition.name])
     await page.keyboard.press('Escape')

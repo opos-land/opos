@@ -84,6 +84,9 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
       - run: pnpm i18n:check
+      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
+      # connections: an image pull of stack:init on one of them fails supabase start
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # The .env files, the signing key, the CLI's local stack and the roles
       - run: pnpm stack:init
       - run: pnpm db:migrate
@@ -215,6 +218,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The applications' dev addresses
       - run: echo '127.0.0.1 api.opos.localhost panel.opos.localhost admin.opos.localhost opos.localhost' | sudo tee -a /etc/hosts
+      # The ports of supabase/config.toml, out of the range the runner hands to outgoing
+      # connections: an image pull of stack:init on one of them fails supabase start
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # The .env files, the signing key, the CLI's local stack and the roles
       - run: pnpm stack:init
       - run: pnpm db:migrate

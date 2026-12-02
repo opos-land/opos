@@ -275,6 +275,53 @@ describe('the manifests of production', () => {
     assert.equal(ingress.spec.rules.length, hosts.length)
   })
 
+  // docs/adr/0131-add-the-security-headers-of-every-host-at-productions-ingress-controller.md
+  it('answer every host with the security headers the frontends send on their own', () => {
+    const [ingress] = of('Ingress')
+    const middleware = named('Middleware', 'security-headers')
+    assert.equal(middleware.apiVersion, 'traefik.io/v1alpha1')
+    assert.equal(
+      ingress.metadata.annotations['traefik.ingress.kubernetes.io/router.middlewares'],
+      `${env.deployment.namespace}-security-headers@kubernetescrd`,
+    )
+    // The ingress names the middleware: Argo CD applies it first, so no router goes without it
+    const wave = (resource) =>
+      Number(resource.metadata.annotations?.['argocd.argoproj.io/sync-wave'] ?? 0)
+    assert.ok(wave(middleware) < wave(ingress))
+
+    // The headers as Traefik writes them, each replacing the one the workload sent
+    const headers = middleware.spec.headers
+    const sent = Object.fromEntries(
+      Object.entries({
+        'Strict-Transport-Security': `max-age=${headers.stsSeconds}${headers.stsIncludeSubdomains ? '; includeSubDomains' : ''}${headers.stsPreload ? '; preload' : ''}`,
+        'X-Frame-Options': headers.frameDeny ? 'DENY' : undefined,
+        'X-Content-Type-Options': headers.contentTypeNosniff ? 'nosniff' : undefined,
+        'Referrer-Policy': headers.referrerPolicy,
+        'Permissions-Policy': headers.permissionsPolicy,
+        ...headers.customResponseHeaders,
+      }).filter(([, value]) => value),
+    )
+    assert.deepEqual(sent, {
+      'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+    })
+    // Express names itself on the API; the middleware takes that away
+    assert.deepEqual(
+      Object.entries(headers.customResponseHeaders).filter(([, value]) => value === ''),
+      [['X-Powered-By', '']],
+    )
+    // The frontends' Caddyfile sends the same on Dev, where no such middleware stands before them
+    const caddy = read('infra/docker/Caddyfile')
+    for (const [name, value] of Object.entries(sent)) {
+      const line = caddy.match(new RegExp(`^\\s*${name} (.+)$`, 'm'))?.[1]
+      assert.equal(line?.replace(/^"(.*)"$/, '$1'), value, name)
+    }
+  })
+
   it('admit traffic to a workload only from what calls it', () => {
     const policies = of('NetworkPolicy')
     const deny = policies.find((policy) => policy.metadata.name === 'default-deny-ingress')

@@ -1,0 +1,25 @@
+# The security headers of every host, which the ingress controller writes over whatever the
+# workload sent: the frontends' Caddyfile sends the same on Dev, the API none of its own
+# (docs/adr/0131-add-the-security-headers-of-every-host-at-productions-ingress-controller.md).
+# The Content-Security-Policy stays each frontend's own, since it names that frontend's origins.
+# Applied before the ingress that names it, so that no router runs without it.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  annotations:
+    argocd.argoproj.io/sync-wave: '-1'
+spec:
+  headers:
+    # Two years, and every host under the zone, Dev's included, which serve https alone
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
+    frameDeny: true
+    contentTypeNosniff: true
+    referrerPolicy: strict-origin-when-cross-origin
+    # The panel's scanner reads tickets through the camera
+    permissionsPolicy: camera=(self), microphone=(), geolocation=()
+    customResponseHeaders:
+      Cross-Origin-Opener-Policy: same-origin
+      # An empty value takes the header away: Express names itself on the API
+      X-Powered-By: ''

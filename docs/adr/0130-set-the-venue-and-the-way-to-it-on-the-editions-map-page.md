@@ -1,4 +1,4 @@
-# 0127. Set the venue and the way to it on the edition's map page
+# 0130. Set the venue and the way to it on the edition's map page
 
 - Status: Accepted
 - Date: 2026-12-01

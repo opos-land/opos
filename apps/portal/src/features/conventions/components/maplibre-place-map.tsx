@@ -26,7 +26,7 @@ const PIN =
  * starts close up around the venue and what stands a short walk from it, follows the theme as it
  * changes, and with no tiles to be had
  * draws its marks on an empty ground
- * (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md).
+ * (docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md).
  */
 export default function MaplibrePlaceMap({
   marks,

@@ -91,7 +91,7 @@ function readPalette(element: HTMLElement): MapPalette {
  * press on the map picks a point where it was pressed, and Enter, while the map has the keyboard,
  * picks its centre (docs/specs/0021-edition-map.md, V3). It starts close up at `start`, else over
  * the country, follows the theme as it changes, and with no tiles to be had draws its marks on an
- * empty ground (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md).
+ * empty ground (docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md).
  */
 export default function MaplibrePointMap({
   marks,

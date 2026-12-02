@@ -49,7 +49,7 @@ export PAGES HEAD_UPSTREAM
 # The origin of the tiles of the maps of the portal and the panel, which their pages may call
 # besides the API, with a space before it as the Caddyfile's Content-Security-Policy takes it; the
 # admin application calls none
-# (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)
+# (docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)
 MAP_ORIGIN=
 if [ "${APP:-}" = portal ] || [ "${APP:-}" = panel ]; then
   MAP_ORIGIN=' https://tiles.openfreemap.org'

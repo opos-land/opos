@@ -232,7 +232,7 @@
 
 /*
  * The map of an edition, which MapLibre draws from OpenFreeMap's tiles as the portal's map does
- * (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md). It paints
+ * (docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md). It paints
  * each layer of the tiles in a map token below, read when the map is made and again when the theme
  * changes. MapLibre's own stylesheet is in no layer, so neither are these rules, which go before it
  * by their weight.

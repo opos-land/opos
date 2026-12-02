@@ -8,7 +8,7 @@ type LayerSpecification = StyleSpecification['layers'][number]
  * The style the map of an edition starts from: OpenFreeMap's "positron", whose tiles, glyphs and
  * sprites come from `tiles.openfreemap.org`, the one origin the panel's Content-Security-Policy
  * lets the map connect to, as the portal's map does
- * (docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md;
+ * (docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md;
  * infra/docker/web.sh).
  */
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'

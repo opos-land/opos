@@ -157,7 +157,7 @@ An org holds permissions **per resource** on two levels, each **none** (the defa
 | Level      | Permissions                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | convention | settings (data and team), shop (payment provider account, seller's details), branding (logo)                                                                                                                                                                                                                                  |
-| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners, its questions and its map: the venue, the travel options and the spots, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0127](adr/0127-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)), website content |
+| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners, its questions and its map: the venue, the travel options and the spots, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)), website content |
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
@@ -214,7 +214,7 @@ coming edition says where its ticket sales stand: from what price a ticket sells
 every one on sale costs nothing, or that sales have not started, are sold out or are over. The
 page also puts the listed editions on a map, each one whose venue has a point, drawn on
 OpenFreeMap's tiles of OpenStreetMap in the colors of the theme
-([0126](adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). A
+([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). A
 published edition has a page of its own, a past one too, which shows the convention's name and
 logo, the edition's dates and venue with the way to it on a map, its most liked programme items and
 its days, its tickets while its shop is open, its documents and the convention's other editions,
@@ -271,7 +271,7 @@ from which nothing is fetched. A hidden question stays off the page, and an edit
 none has no questions on its page at all; the shop's footer links them while there is one.
 
 **The way there.** An edition shows how to reach its venue on its page, on a map and in lists
-([0127](adr/0127-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)). The organizers
+([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)). The organizers
 set the venue, its point and a note on getting there on the edition's map page, behind the
 permission of the edition's page, beside its travel options and its spots, each kept in its list
 in their order; a point is set by a press on the map, and nothing looks an address up. The page
@@ -554,7 +554,7 @@ attendees' data, and the admin application run none
 ([0026](adr/0026-run-a-tracker-only-with-consent-and-none-in-the-panel.md)). The tiles of the
 maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
 and keeps no IP address in its access logs, and the privacy policy names it
-([0126](adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
+([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
 and the platform's terms ship with the MVP**, after a legal review, in every
 interface language.
 
@@ -573,7 +573,7 @@ interface language.
   with its venue, the convention's logo, the edition's partners
   ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)), its questions
   ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)) and the way to its
-  venue ([0127](adr/0127-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md))
+  venue ([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md))
 - The programme with speakers on the edition's programme page, likes, personal schedule, reviews
 - Tickets and merchandise ([0085](adr/0085-sell-merchandise-in-the-mvp.md)) sold to the
   convention's own account and checked at the venue; discount

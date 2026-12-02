@@ -270,7 +270,7 @@ translation, its cookies named; the banner, the privacy settings and the withdra
 with no change, and the banner shows only while the list holds an entry. Never a tag manager, which
 loads tools out of the list's sight. The one exception is the tiles of the maps of the portal and
 the panel, with their style, glyphs and sprites, from `tiles.openfreemap.org`
-([0126](docs/adr/0126-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
+([0129](docs/adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). The first tracker is a product decision: ask before adding it,
 and change `docs/PRODUCT.md` 10 and the privacy page with it, in a decision record. **The panel and
 the admin application hold no tracker**: the panel's map asks the same tiles alone. `src/app/third-party.test.ts` of each application refuses a
 script or an iframe created outside the consent feature and anything loaded from another origin by

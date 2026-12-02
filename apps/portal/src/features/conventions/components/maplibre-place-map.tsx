@@ -165,7 +165,7 @@ export default function MaplibrePlaceMap({
     if (!inside) map.easeTo({ center: marker.getLngLat(), duration: still ? 0 : 400 })
   }, [map, chosen, marks, still])
 
-  const size = 'aspect-[4/3] w-full sm:aspect-[16/10]'
+  const size = 'aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[21/9]'
 
   if (failed) {
     return (

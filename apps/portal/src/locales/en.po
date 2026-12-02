@@ -70,6 +70,11 @@ msgid "{likes, plural, one {# like} other {# likes}}"
 msgstr "{likes, plural, one {# like} other {# likes}}"
 
 #: src/features/conventions/components/edition-getting-there.tsx
+msgctxt "a walk"
+msgid "{minutes} min"
+msgstr "{minutes} min"
+
+#: src/features/conventions/components/edition-getting-there.tsx
 msgid "{minutes} min walk"
 msgstr "{minutes} min walk"
 

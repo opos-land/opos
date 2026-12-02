@@ -438,11 +438,14 @@ describe('EditionPage', () => {
     const transport = within(
       travel.getByRole('heading', { name: 'Public transport' }).closest('div')!,
     )
-    expect(transport.getByRole('button', { name: /Tram Zabłocie/ }).textContent).toContain('4 min')
+    // An entry leads with its name, then its kind, as its mark on the map stands beside them.
+    expect(transport.getByRole('button', { name: /^Zabłocie Tram 3/ }).textContent).toContain(
+      '4 min walk',
+    )
     expect(transport.getByText('From the main station')).toBeDefined()
     expect(transport.getByText('3')).toBeDefined()
     const byCar = within(travel.getByRole('heading', { name: 'By car and bike' }).closest('div')!)
-    expect(byCar.getByRole('button', { name: /Car park Hall car park/ })).toBeDefined()
+    expect(byCar.getByRole('button', { name: /^Hall car park Car park/ })).toBeDefined()
     const onSite = within(travel.getByRole('heading', { name: 'On site' }).closest('div')!)
     expect(onSite.getByText('Fri 16:00 – Sun 18:00')).toBeDefined()
     // A route stands on no point: it is no mark, and choosing it has nothing to mark.
@@ -455,7 +458,7 @@ describe('EditionPage', () => {
 
     await opened()
     const travel = within(section('Getting there'))
-    const entry = travel.getByRole('button', { name: /Tram Zabłocie/ })
+    const entry = travel.getByRole('button', { name: /^Zabłocie Tram/ })
     expect(entry.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(entry)
     expect(entry.getAttribute('aria-pressed')).toBe('true')
@@ -464,8 +467,42 @@ describe('EditionPage', () => {
     fireEvent.click(travel.getByRole('button', { name: 'Mark: Entrance: Main entrance' }))
     expect(entry.getAttribute('aria-pressed')).toBe('false')
     expect(
-      travel.getByRole('button', { name: /Entrance Main entrance/ }).getAttribute('aria-pressed'),
+      travel.getByRole('button', { name: /^Main entrance Entrance/ }).getAttribute('aria-pressed'),
     ).toBe('true')
+  })
+
+  it('brings the map into view for an entry chosen below it, and not for its own mark', async () => {
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    const frame = travel.getByTestId('place-map').parentElement!
+    const scrolled = vi.fn()
+    frame.scrollIntoView = scrolled
+    // The map has scrolled out above the screen.
+    frame.getBoundingClientRect = () => ({ top: -600, bottom: -100, height: 500 }) as DOMRect
+    fireEvent.click(travel.getByRole('button', { name: 'Mark: Entrance: Main entrance' }))
+    expect(scrolled).not.toHaveBeenCalled()
+
+    fireEvent.click(travel.getByRole('button', { name: /^Zabłocie Tram/ }))
+    expect(scrolled).toHaveBeenCalledOnce()
+
+    // A map in view stays where it is.
+    frame.getBoundingClientRect = () => ({ top: 100, bottom: 600, height: 500 }) as DOMRect
+    fireEvent.click(travel.getByRole('button', { name: /^Hall car park Car park/ }))
+    expect(scrolled).toHaveBeenCalledOnce()
+  })
+
+  it('names the venue and the way to lead a phone there before the map', async () => {
+    view()
+
+    await opened()
+    const travel = within(section('Getting there'))
+    const lead = travel.getByRole('link', { name: 'Take me there' })
+    expect(
+      lead.compareDocumentPosition(travel.getByTestId('place-map')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('names the pin of a venue with no name and no city as the venue', async () => {

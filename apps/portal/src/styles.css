@@ -293,6 +293,9 @@
 /* A pin: its mark standing on the point, its label beside it. */
 .opos-map .map-pin {
   position: relative;
+  /* Above the squares of the travel options and the spots, which stand close to the venue, and
+     below the map's controls. */
+  z-index: 1;
   width: 26px;
   height: 43px;
   padding: 0;
@@ -384,7 +387,7 @@
   outline-offset: 2px;
 }
 .opos-map .map-mark.map-chosen {
-  z-index: 1;
+  z-index: 2;
   border-color: var(--highlight-foreground);
   background: var(--highlight);
   color: var(--highlight-foreground);

@@ -79,7 +79,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   await page.goto(editionPage)
   const part = page.getByRole('region', { name: 'Getting there' })
   await expect(part.getByText('Hala Zabłocie')).toBeVisible()
-  const stop = part.getByRole('button', { name: /Tram Zabłocie/ })
+  const stop = part.getByRole('button', { name: /^Zabłocie Tram/ })
   await expect(stop).toContainText('4 min walk')
   await stop.click()
   await expect(stop).toHaveAttribute('aria-pressed', 'true')

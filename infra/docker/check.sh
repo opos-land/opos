@@ -85,7 +85,7 @@ for port in 39080 39081; do
 done
 
 # A route of the application, not a file: the fallback to index.html and the headers at once
-headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39080/conventions/any/programme)
+headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39080/conventions/any/edition)
 expect() {
   if ! grep -qi "$1" <<<"$headers"; then
     echo "$headers" >&2

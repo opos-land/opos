@@ -328,6 +328,17 @@ kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
 - **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
   secret, started by an operator with `kubectl`.
 
+## The repository on GitHub
+
+The merge methods the repository allows and the rulesets of its branches and tags are files in
+[.github](../.github), which an administrator of the repository applies; OpenTofu does not hold
+them. The merge methods, with every other setting left as it is:
+`gh api --method PATCH repos/opos-land/opos --input .github/repository.json`. A new ruleset:
+`gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/<name>.json`; a
+changed one replaces the ruleset of its name, whose id
+`gh api repos/opos-land/opos/rulesets --jq '.[] | "\(.id) \(.name)"'` lists:
+`gh api --method PUT repos/opos-land/opos/rulesets/<id> --input .github/rulesets/<name>.json`.
+
 ## Secrets
 
 Every value is one secret in the project's Secret Manager. `env.yaml` names them:

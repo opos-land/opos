@@ -1,0 +1,67 @@
+name: release-production
+
+# Production's release started by hand, on main: the head again, once ci's checks of its push
+# passed, when ci's release did not reach production; or a rollback, an earlier commit of main whose
+# images a release pushed, written into release/production without building anything. Either waits
+# for a repository administrator in the environment production (docs/ARCHITECTURE.md, Environments).
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: An earlier commit of main to roll back to; empty for the head
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  # The jobs ci's release waits for, in the latest attempt of ci's run of the push of the head;
+  # a rollback returns to a commit that was released, so its checks passed then
+  checks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: require ci's checks of the head of main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          ROLLBACK: ${{ inputs.commit }}
+          REQUIRED: check frontend e2e images secrets
+        run: |
+          if [ -n "$ROLLBACK" ]; then
+            echo "A rollback to $ROLLBACK, whose images its release pushed"
+            exit 0
+          fi
+          run=$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$COMMIT&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run" ]; then
+            echo "::error::ci has no run of a push to main at $COMMIT"
+            exit 1
+          fi
+          passed=$(gh api "repos/$REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "success") | .name]')
+          for name in $REQUIRED; do
+            if ! jq -e --arg name "$name" 'index($name) != null' <<<"$passed" >/dev/null; then
+              echo "::error::$name has not passed in ci's run $run of $COMMIT"
+              exit 1
+            fi
+          done
+          echo "ci's run $run passed $REQUIRED at $COMMIT"
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: [checks]
+    # The called job reads the secrets of its environment, the release App's key among them, only
+    # when the caller passes its secrets on
+    uses: ./.github/workflows/_production-release.yml
+    secrets: inherit
+    with:
+      commit: ${{ inputs.commit }}
+      build: ${{ inputs.commit == '' }}

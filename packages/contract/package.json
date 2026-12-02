@@ -10,16 +10,22 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "eslint --max-warnings 0 ."
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@ts-rest/core": "catalog:",
+    "@opos/i18n": "workspace:*",
+    "@orpc/contract": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@lingui/core": "catalog:",
+    "@lingui/vite-plugin": "catalog:",
     "@opos/eslint-config": "workspace:*",
     "@opos/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
     "eslint": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

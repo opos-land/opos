@@ -1,0 +1,29 @@
+# Dev's copy of production's backups
+# (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md): every hour,
+# each dump the bucket holds that the volume does not, with a key that only reads the bucket. A
+# copy is never changed and never removed because the bucket removed it; it goes once it is older
+# than the retention. The dumps are ciphertext, and no key that opens them is on this server.
+services:
+  pull:
+    image: ${image}
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        while :; do
+          rclone copy --immutable --no-update-modtime backups:${bucket} /backups || echo 'the pull failed; the next hour tries again'
+          find /backups -name '*.dump.age' -mtime +${retention_days} -delete
+          sleep 3600
+        done
+    environment:
+      RCLONE_CONFIG_BACKUPS_TYPE: s3
+      RCLONE_CONFIG_BACKUPS_PROVIDER: Scaleway
+      RCLONE_CONFIG_BACKUPS_ENDPOINT: ${endpoint}
+      RCLONE_CONFIG_BACKUPS_REGION: ${region}
+      RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID: $${BACKUPS_ACCESS_KEY_ID}
+      RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY: $${BACKUPS_SECRET_ACCESS_KEY}
+    volumes:
+      - backups:/backups
+
+volumes:
+  backups:

@@ -1,17 +1,36 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [
+    "supabase/config.toml",
+    "supabase/.env.example",
+    "scripts/stack-init.mjs",
+    "mise.toml"
+  ],
+  "remoteCache": {
+    "signature": true
+  },
   "tasks": {
     "transit": {
       "dependsOn": ["^transit"]
     },
     "build": {
       "dependsOn": ["^build", "i18n:compile"],
-      "outputs": ["dist/**"]
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["VITE_API_URL", "SUPABASE_SECRET_KEY"],
+      "outputs": ["dist/**", "build/**"]
     },
-    "dev": {
+    "local:start": {
       "dependsOn": ["i18n:compile"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "OPOS_PANEL_HOST",
+        "OPOS_PANEL_PORT",
+        "OPOS_PORTAL_HOST",
+        "OPOS_PORTAL_PORT",
+        "OPOS_ADMIN_HOST",
+        "OPOS_ADMIN_PORT"
+      ]
     },
     "typecheck": {
       "dependsOn": ["transit"]
@@ -20,10 +39,46 @@
       "dependsOn": ["transit"]
     },
     "test": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
+      "passThroughEnv": [
+        "VITEST_MAX_WORKERS",
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "OPOS_APP_PASSWORD",
+        "OPOS_APP_GLOBAL_PASSWORD",
+        "OPOS_ADMIN_PASSWORD",
+        "SUPABASE_LOCAL_SMTP_PORT"
+      ]
+    },
+    "@opos/api#test": {
+      "dependsOn": ["transit", "i18n:compile", "^i18n:compile", "@opos/db#test"],
+      "passThroughEnv": [
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "OPOS_APP_PASSWORD",
+        "OPOS_APP_GLOBAL_PASSWORD",
+        "OPOS_ADMIN_PASSWORD",
+        "SUPABASE_LOCAL_SMTP_PORT"
+      ]
     },
     "test:e2e": {
-      "cache": false
+      "dependsOn": [
+        "@opos/panel#i18n:compile",
+        "@opos/portal#i18n:compile",
+        "@opos/admin#i18n:compile"
+      ],
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "SUPABASE_LOCAL_SMTP_PORT",
+        "OPOS_PANEL_HOST",
+        "OPOS_PANEL_PORT",
+        "OPOS_PORTAL_HOST",
+        "OPOS_PORTAL_PORT",
+        "OPOS_ADMIN_HOST",
+        "OPOS_ADMIN_PORT",
+        "PLAYWRIGHT_BROWSERS_PATH"
+      ]
     },
     "i18n:extract": {
       "cache": false
@@ -32,27 +87,58 @@
       "dependsOn": ["^i18n:compile"],
       "outputs": ["src/locales/*.mjs", "locales/*.mjs"]
     },
+    "i18n:check": {},
     "db:generate": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
     },
     "db:migrate": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
     },
     "db:push": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
+    },
+    "db:roles": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "OPOS_APP_PASSWORD",
+        "OPOS_APP_GLOBAL_PASSWORD",
+        "OPOS_ADMIN_PASSWORD"
+      ]
     },
     "db:seed": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "SUPABASE_URL",
+        "SUPABASE_SECRET_KEY"
+      ]
     },
     "db:verify": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
     },
-    "db:tenant:create": {
-      "cache": false
+    "db:admin:grant": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
+    },
+    "db:admin:revoke": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
+    },
+    "db:totp": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
     },
     "db:studio": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_MIGRATION_URL", "OPOS_ENV"]
     }
   }
 }

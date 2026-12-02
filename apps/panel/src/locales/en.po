@@ -1,0 +1,5094 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-10-24 23:48+0200\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
+msgstr "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
+
+#. placeholder {0}: item.name
+#: src/features/orders/pages/orders-page.tsx
+msgid "{0}: any variant"
+msgstr "{0}: any variant"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "{count, plural, =0 {The edition’s page stops showing it.} one {The edition’s page stops showing it, and its # partner and its logo go with it.} other {The edition’s page stops showing it, and its # partners and their logos go with it.}}"
+msgstr "{count, plural, =0 {The edition’s page stops showing it.} one {The edition’s page stops showing it, and its # partner and its logo go with it.} other {The edition’s page stops showing it, and its # partners and their logos go with it.}}"
+
+#: src/features/orders/components/orders-in-review.tsx
+msgid "{count, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for an organizer to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for an organizer to mark them paid or decline them.}}"
+msgstr "{count, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for an organizer to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for an organizer to mark them paid or decline them.}}"
+
+#: src/features/team/components/invite-form.tsx
+msgid "{count, plural, one {Permissions in the edition} other {Permissions in the editions}}"
+msgstr "{count, plural, one {Permissions in the edition} other {Permissions in the editions}}"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "{ends}, a day after the edition’s last day"
+msgstr "{ends}, a day after the edition’s last day"
+
+#: src/features/faq/components/question-form.tsx
+msgid "{length} of {max} characters"
+msgstr "{length} of {max} characters"
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
+msgstr "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
+
+#. A convention in a list of conventions, with the note that the admin suspended it
+#: src/features/tenants/components/area-switcher.tsx
+msgid "{name} (suspended)"
+msgstr "{name} (suspended)"
+
+#: src/features/team/components/remove-member.tsx
+msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
+msgstr "{name} loses access to the convention at once. Coming back takes a new invitation."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "{name}: exists"
+msgstr "{name}: exists"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "{name}: hidden"
+msgstr "{name}: hidden"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "{name}: stock"
+msgstr "{name}: stock"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "{name}: unlimited"
+msgstr "{name}: unlimited"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "{needsReview, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for you to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for you to mark them paid or decline them.}}"
+msgstr "{needsReview, plural, one {# order needs review: its payment arrived and could not confirm it. It waits for you to mark it paid or decline it.} other {# orders need review: their payments arrived and could not confirm them. They wait for you to mark them paid or decline them.}}"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "{title}, version {version}"
+msgstr "{title}, version {version}"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "the uses of a discount code"
+msgid "{uses} of {limit}"
+msgstr "{uses} of {limit}"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "the uses of a discount code"
+msgid "{uses}, no limit"
+msgstr "{uses}, no limit"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
+msgstr "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then checks out like any buyer and gets a QR code."
+msgstr "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then checks out like any buyer and gets a QR code."
+
+#: src/features/scanner/model/labels.ts
+msgid "A child enters only with a guardian present."
+msgstr "A child enters only with a guardian present."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "A combination that is not ticked does not exist and cannot be bought. A variant at zero stock shows as unavailable. An unlimited variant sells only until the pre-order deadline of the edition."
+msgstr "A combination that is not ticked does not exist and cannot be bought. A variant at zero stock shows as unavailable. An unlimited variant sells only until the pre-order deadline of the edition."
+
+#: src/features/shop/components/consent-form.tsx
+msgid "A consent links its document for good. To link another one, add a new consent."
+msgstr "A consent links its document for good. To link another one, add a new consent."
+
+#: src/features/catalog/components/sensitive-data-notice.tsx
+msgid "A custom field must not ask about health, beliefs, an identity document number or anything else a convention does not need to let a person in."
+msgstr "A custom field must not ask about health, beliefs, an identity document number or anything else a convention does not need to let a person in."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "A few days before the edition every buyer gets one email with the QR code, the opening hours and where to pick up merchandise. It goes out at 9:00 in the convention’s time zone."
+msgstr "A few days before the edition every buyer gets one email with the QR code, the opening hours and where to pick up merchandise. It goes out at 9:00 in the convention’s time zone."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A form for a teen’s guardian to print and sign, linked from the checkout. Leave it empty for none."
+msgstr "A form for a teen’s guardian to print and sign, linked from the checkout. Leave it empty for none."
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "A head organizer already has access to every edition."
+msgstr "A head organizer already has access to every edition."
+
+#: src/features/team/components/member-form.tsx
+msgid "A head organizer has every permission in every edition and never expires; the member's own permissions and expiry are cleared."
+msgstr "A head organizer has every permission in every edition and never expires; the member's own permissions and expiry are cleared."
+
+#: src/features/team/components/invite-form.tsx
+msgid "A head organizer has every permission, in every edition, and never expires."
+msgstr "A head organizer has every permission, in every edition, and never expires."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "A hidden question stays here as it is, and visitors do not see it. While the edition’s page shows no question, it has no FAQ at all."
+msgstr "A hidden question stays here as it is, and visitors do not see it. While the edition’s page shows no question, it has no FAQ at all."
+
+#: src/features/catalog/components/image-picker.tsx
+msgid "A JPEG, PNG or WebP image of up to {megabytes} MB."
+msgstr "A JPEG, PNG or WebP image of up to {megabytes} MB."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "A JPEG, PNG or WebP image of up to 2 MB."
+msgstr "A JPEG, PNG or WebP image of up to 2 MB."
+
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "A new edition starts inactive and unpublished."
+msgstr "A new edition starts inactive and unpublished."
+
+#: src/features/orders/model/labels.ts
+msgid "A new order link"
+msgstr "A new order link"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
+msgstr "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
+
+#: src/features/orders/model/labels.ts
+msgid "A payment the order did not need"
+msgstr "A payment the order did not need"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "A PDF of up to 10 MB. A published version is never changed or removed: a correction is a new version."
+msgstr "A PDF of up to 10 MB. A published version is never changed or removed: a correction is a new version."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "A percent of the price"
+msgstr "A percent of the price"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "A QR code has 32 characters: letters and digits."
+msgstr "A QR code has 32 characters: letters and digits."
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "A removed value takes its size chart."
+msgstr "A removed value takes its size chart."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "A sale made outside the shop. What it sells is handed over as you record it: the order has no QR code and sends no email. A person who should hold a QR code ahead of the edition gets a 100% discount code instead, and places the order in the shop."
+msgstr "A sale made outside the shop. What it sells is handed over as you record it: the order has no QR code and sends no email. A person who should hold a QR code ahead of the edition gets a 100% discount code instead, and places the order in the shop."
+
+#: src/features/shop/model/providers.ts
+msgid "A sandbox account takes no real money, and connects only where none is taken."
+msgstr "A sandbox account takes no real money, and connects only where none is taken."
+
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "A scanner is a phone that reads buyers’ QR codes at the gate and at the desk, with no account signed in. It reads the orders of this edition alone."
+msgstr "A scanner is a phone that reads buyers’ QR codes at the gate and at the desk, with no account signed in. It reads the orders of this edition alone."
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
+msgstr "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "A stopped scanner gets no new pairing code."
+msgstr "A stopped scanner gets no new pairing code."
+
+#: src/features/scanner/model/labels.ts
+msgid "A teen enters only with the guardian’s consent on paper."
+msgstr "A teen enters only with the guardian’s consent on paper."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A teen from the age of"
+msgstr "A teen from the age of"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+msgstr "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "A value left empty is removed as well."
+msgstr "A value left empty is removed as well."
+
+#: src/features/orders/model/labels.ts
+msgid "A variant was swapped"
+msgstr "A variant was swapped"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Acceptance"
+msgstr "Acceptance"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Acceptance"
+msgstr "Acceptance"
+
+#: src/features/editions/components/edition-layout.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Access ends"
+msgstr "Access ends"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "access expired"
+msgstr "access expired"
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Access to {editionName}"
+msgstr "Access to {editionName}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Access to the edition {editionName} is saved: {name}."
+msgstr "Access to the edition {editionName} is saved: {name}."
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Access to the edition {editionName} is taken away: {name}."
+msgstr "Access to the edition {editionName} is taken away: {name}."
+
+#: src/features/team/components/invite-form.tsx
+#: src/features/team/components/member-form.tsx
+#: src/features/team/components/members-table.tsx
+msgid "Access until"
+msgstr "Access until"
+
+#: src/features/account/components/nav-user.tsx
+#: src/features/account/pages/account-page.tsx
+#: src/features/shop/model/providers.ts
+msgid "Account"
+msgstr "Account"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+#: src/features/catalog/pages/ticket-holders-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+#: src/features/discounts/pages/discount-codes-page.tsx
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/orders/components/order-lines.tsx
+#: src/features/partners/pages/partners-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Actions"
+msgstr "Actions"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Activate"
+msgstr "Activate"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Activating this edition makes it the convention's active one; the edition active now stops being active."
+msgstr "Activating this edition makes it the convention's active one; the edition active now stops being active."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Activation and publication"
+msgstr "Activation and publication"
+
+#: src/features/editions/components/edition-status.tsx
+msgid "Active"
+msgstr "Active"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Active"
+msgstr "Active"
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Add a partner"
+msgstr "Add a partner"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Add a perk"
+msgstr "Add a perk"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Add a price tier"
+msgstr "Add a price tier"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Add a supporter price"
+msgstr "Add a supporter price"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Add a value to axis {number}"
+msgstr "Add a value to axis {number}"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Add an axis"
+msgstr "Add an axis"
+
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "Add the add-on"
+msgstr "Add the add-on"
+
+#: src/features/discounts/pages/new-discount-code-page.tsx
+msgid "Add the code"
+msgstr "Add the code"
+
+#: src/features/shop/pages/new-consent-page.tsx
+msgid "Add the consent"
+msgstr "Add the consent"
+
+#: src/features/catalog/pages/new-custom-field-page.tsx
+msgid "Add the custom field"
+msgstr "Add the custom field"
+
+#: src/features/shop/pages/new-document-page.tsx
+msgid "Add the document"
+msgstr "Add the document"
+
+#: src/features/program/pages/new-program-item-page.tsx
+msgid "Add the item"
+msgstr "Add the item"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgctxt "a merchandise item"
+msgid "Add the item"
+msgstr "Add the item"
+
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "Add the partner"
+msgstr "Add the partner"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Add the picture"
+msgstr "Add the picture"
+
+#: src/features/faq/pages/new-question-page.tsx
+msgid "Add the question"
+msgstr "Add the question"
+
+#: src/features/partners/pages/new-section-page.tsx
+msgid "Add the section"
+msgstr "Add the section"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Add the ticket type"
+msgstr "Add the ticket type"
+
+#: src/features/catalog/pages/add-on-page.tsx
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "Add-on data"
+msgstr "Add-on data"
+
+#: src/features/catalog/pages/add-on-page.tsx
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Add-ons"
+msgstr "Add-ons"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "Add-ons in their order"
+msgstr "Add-ons in their order"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "Add-ons of the edition"
+msgstr "Add-ons of the edition"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Add-ons offered with it"
+msgstr "Add-ons offered with it"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Add-ons taken"
+msgstr "Add-ons taken"
+
+#: src/features/team/model/invitation.ts
+msgid "Added to the team: {name}. They have been told by email."
+msgstr "Added to the team: {name}. They have been told by email."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Address of the guardian consent form"
+msgstr "Address of the guardian consent form"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Address of the seller"
+msgstr "Address of the seller"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/orders/model/labels.ts
+#: src/features/sales/pages/sales-page.tsx
+msgid "Adult"
+msgstr "Adult"
+
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "Age band"
+msgstr "Age band"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Age bands"
+msgstr "Age bands"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Age bands allowed"
+msgstr "Age bands allowed"
+
+#: src/features/orders/model/labels.ts
+msgid "Alert: a payment to return"
+msgstr "Alert: a payment to return"
+
+#: src/features/orders/model/labels.ts
+msgid "Alert: the order needs review"
+msgstr "Alert: the order needs review"
+
+#: src/features/catalog/pages/add-on-page.tsx
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "All add-ons"
+msgstr "All add-ons"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+#: src/features/discounts/pages/new-discount-code-page.tsx
+msgid "All discount codes"
+msgstr "All discount codes"
+
+#: src/features/editions/pages/editions-page.tsx
+msgid "All editions"
+msgstr "All editions"
+
+#: src/features/orders/pages/email-page.tsx
+msgid "All emails"
+msgstr "All emails"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "All merchandise"
+msgstr "All merchandise"
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "All partners"
+msgstr "All partners"
+
+#: src/features/program/pages/new-program-item-page.tsx
+#: src/features/program/pages/program-item-page.tsx
+msgid "All programme items"
+msgstr "All programme items"
+
+#: src/features/faq/pages/new-question-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "All questions"
+msgstr "All questions"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "All scanners"
+msgstr "All scanners"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "All ticket types"
+msgstr "All ticket types"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Allow at least one age band."
+msgstr "Allow at least one age band."
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Amount"
+msgstr "Amount"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Amount off ({currency})"
+msgstr "Amount off ({currency})"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Amount paid"
+msgstr "Amount paid"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
+msgstr "An add-on is an optional extra a buyer takes with a ticket: a place in the sleeping room, a painting workshop, a dinner with the guests or a parking space. It is never sold without a ticket, and a ticket type offers only the add-ons you choose for it."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "An adult from the age of"
+msgstr "An adult from the age of"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "An amount"
+msgstr "An amount"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "An axis is something a buyer chooses, such as the cut or the size. An item without axes is sold as one variant."
+msgstr "An axis is something a buyer chooses, such as the cut or the size. An item without axes is sold as one variant."
+
+#: src/features/orders/pages/emails-page.tsx
+msgid "An email address or an order’s number."
+msgstr "An email address or an order’s number."
+
+#: src/features/orders/pages/email-page.tsx
+msgid "An email is written when it is sent: this one has not gone out."
+msgstr "An email is written when it is sent: this one has not gone out."
+
+#: src/features/team/model/invitation.ts
+msgid "An invitation has gone to {email}. Its link works once, until {validUntil}."
+msgstr "An invitation has gone to {email}. Its link works once, until {validUntil}."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "An item holds at most 100 variants. Untick some of the combinations."
+msgstr "An item holds at most 100 variants. Untick some of the combinations."
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "An item without option axes has no size chart."
+msgstr "An item without option axes has no size chart."
+
+#: src/features/shop/components/consent-form.tsx
+msgid "An order has already accepted this consent, so its sentence cannot be changed. To ask for another sentence, hide this consent in the list of consents and add a new one."
+msgstr "An order has already accepted this consent, so its sentence cannot be changed. To ask for another sentence, hide this consent in the list of consents and add a new one."
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "An order’s number, a name, an email address or a QR code."
+msgstr "An order’s number, a name, an email address or a QR code."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "An organizer who holds the shop permission sets it."
+msgstr "An organizer who holds the shop permission sets it."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Another organizer"
+msgstr "Another organizer"
+
+#: src/features/catalog/components/custom-field-form.tsx
+msgid "Answer"
+msgstr "Answer"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgctxt "a custom field"
+msgid "Answer"
+msgstr "Answer"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
+msgid "Answer"
+msgstr "Answer"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Answers to custom fields"
+msgstr "Answers to custom fields"
+
+#: src/features/shop/model/providers.ts
+msgid "Any text connects an account that is ready. The fake provider refuses “refused”, reports “not-ready” as not ready, and does not answer for “unavailable”."
+msgstr "Any text connects an account that is ready. The fake provider refuses “refused”, reports “not-ready” as not ready, and does not answer for “unavailable”."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Anyone younger is a child."
+msgstr "Anyone younger is a child."
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Anything"
+msgstr "Anything"
+
+#: src/features/shop/model/providers.ts
+msgid "API key"
+msgstr "API key"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Applies to"
+msgstr "Applies to"
+
+#: src/features/faq/components/question-form.tsx
+msgid "As a visitor would ask it, such as “Can I come in costume?”."
+msgstr "As a visitor would ask it, such as “Can I come in costume?”."
+
+#: src/features/catalog/components/sensitive-data-notice.tsx
+msgid "Ask for nothing sensitive"
+msgstr "Ask for nothing sensitive"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "At least 8 characters."
+msgstr "At least 8 characters."
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Awaiting payment"
+msgstr "Awaiting payment"
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgctxt "production numbers"
+msgid "Awaiting payment"
+msgstr "Awaiting payment"
+
+#: src/features/sales/pages/sales-page.tsx
+msgctxt "sales"
+msgid "Awaiting payment"
+msgstr "Awaiting payment"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Axis {number}"
+msgstr "Axis {number}"
+
+#: src/features/auth/pages/forgot-password-page.tsx
+msgid "Back to sign-in"
+msgstr "Back to sign-in"
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Back to the edition"
+msgstr "Back to the edition"
+
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "Back to the editions"
+msgstr "Back to the editions"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Back to the invitation"
+msgstr "Back to the invitation"
+
+#: src/features/team/components/back-to-team.tsx
+msgid "Back to the team"
+msgstr "Back to the team"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/team/components/permission-labels.tsx
+#: src/features/tenants/components/convention-layout.tsx
+msgid "Branding"
+msgstr "Branding"
+
+#: src/shared/ui/breadcrumb.tsx
+msgid "breadcrumb"
+msgstr "breadcrumb"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Brought on paper to the convention"
+msgstr "Brought on paper to the convention"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "Buyers can no longer use it. A code an order used cannot be deleted: end it instead, and it stays on its orders."
+msgstr "Buyers can no longer use it. A code an order used cannot be deleted: end it instead, and it stays on its orders."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Buyers pay straight into the convention’s own account with a payment provider. OPOS holds no money."
+msgstr "Buyers pay straight into the convention’s own account with a payment provider. OPOS holds no money."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Buyers write to this address. The shop and its emails show it."
+msgstr "Buyers write to this address. The shop and its emails show it."
+
+#: src/features/account/components/reauthenticate-form.tsx
+#: src/features/account/components/two-factor-card.tsx
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/custom-field-form.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/shop/components/consent-form.tsx
+#: src/shared/ui/irreversible-action.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Cancel the order"
+msgstr "Cancel the order"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Cancel the order {number}?"
+msgstr "Cancel the order {number}?"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Canceled"
+msgstr "Canceled"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Canceled"
+msgstr "Canceled"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Cannot sign in?"
+msgstr "Cannot sign in?"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "Capacity"
+msgstr "Capacity"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Change the email"
+msgstr "Change the email"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/orders/model/labels.ts
+#: src/features/sales/pages/sales-page.tsx
+msgid "Child"
+msgstr "Child"
+
+#: src/features/tenants/components/area-switcher.tsx
+msgid "Choose a convention"
+msgstr "Choose a convention"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/catalog/components/image-picker.tsx
+msgid "Choose a JPEG, PNG or WebP image."
+msgstr "Choose a JPEG, PNG or WebP image."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Choose a PDF file."
+msgstr "Choose a PDF file."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Choose a PDF of up to 10 MB."
+msgstr "Choose a PDF of up to 10 MB."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Choose a section."
+msgstr "Choose a section."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Choose a ticket type or merchandise to record a sale."
+msgstr "Choose a ticket type or merchandise to record a sale."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Choose a time zone from the list."
+msgstr "Choose a time zone from the list."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Choose an age band"
+msgstr "Choose an age band"
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "Choose an image of up to 2 MB."
+msgstr "Choose an image of up to 2 MB."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Choose at least one thing the code applies to."
+msgstr "Choose at least one thing the code applies to."
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Choose your password"
+msgstr "Choose your password"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Chosen once: a consent links its document for good."
+msgstr "Chosen once: a consent links its document for good."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "City"
+msgstr "City"
+
+#: src/shared/ui/sheet.tsx
+#: src/shared/ui/toast.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Close the shop"
+msgstr "Close the shop"
+
+#: src/features/auth/pages/mfa-page.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Code"
+msgstr "Code"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Code from the app"
+msgstr "Code from the app"
+
+#: src/features/orders/model/labels.ts
+msgid "Commission"
+msgstr "Commission"
+
+#: src/features/orders/model/labels.ts
+msgid "Complimentary"
+msgstr "Complimentary"
+
+#: src/features/account/components/reauthenticate-form.tsx
+msgid "Confirm"
+msgstr "Confirm"
+
+#: src/features/account/components/reauthenticate-form.tsx
+msgid "Confirm with Google"
+msgstr "Confirm with Google"
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Confirm your address"
+msgstr "Confirm your address"
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Confirmation link"
+msgstr "Confirmation link"
+
+#: src/features/orders/model/labels.ts
+msgid "Confirmation with the QR code"
+msgstr "Confirmation with the QR code"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Connect the account"
+msgstr "Connect the account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Connected"
+msgstr "Connected"
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "Consent"
+msgstr "Consent"
+
+#: src/features/shop/pages/consent-page.tsx
+#: src/features/shop/pages/new-consent-page.tsx
+msgid "Consent data"
+msgstr "Consent data"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Consents"
+msgstr "Consents"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Consents accepted"
+msgstr "Consents accepted"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Consents in their order"
+msgstr "Consents in their order"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Contact email"
+msgstr "Contact email"
+
+#: src/shared/ui/messages.tsx
+msgid "Contact the OPOS administrators to learn more."
+msgstr "Contact the OPOS administrators to learn more."
+
+#: src/features/auth/pages/confirm-page.tsx
+#: src/features/auth/pages/login-page.tsx
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: src/features/auth/components/google-button.tsx
+msgid "Continue with Google"
+msgstr "Continue with Google"
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Convention"
+msgstr "Convention"
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Convention language"
+msgstr "Convention language"
+
+#: src/features/tenants/components/area-switcher.tsx
+#: src/features/tenants/components/convention-layout.tsx
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "Convention settings"
+msgstr "Convention settings"
+
+#: src/features/tenants/components/area-switcher.tsx
+msgid "Conventions"
+msgstr "Conventions"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Coordinates"
+msgstr "Coordinates"
+
+#: src/features/shop/model/providers.ts
+msgid "CRC key"
+msgstr "CRC key"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Create an account"
+msgstr "Create an account"
+
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "Create the edition"
+msgstr "Create the edition"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Currency"
+msgstr "Currency"
+
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/new-custom-field-page.tsx
+msgid "Custom field data"
+msgstr "Custom field data"
+
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/new-custom-field-page.tsx
+#: src/features/catalog/pages/ticket-holders-page.tsx
+#: src/features/editions/components/edition-layout.tsx
+msgid "Custom fields"
+msgstr "Custom fields"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Custom fields in their order"
+msgstr "Custom fields in their order"
+
+#: src/features/account/pages/account-page.tsx
+msgid "Dark"
+msgstr "Dark"
+
+#: src/features/theme/components/theme-toggle.tsx
+msgid "Dark theme"
+msgstr "Dark theme"
+
+#: src/features/editions/components/edition-layout.tsx
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: src/features/editions/pages/editions-page.tsx
+msgid "Dates"
+msgstr "Dates"
+
+#: src/features/sales/components/sales-over-time.tsx
+msgctxt "sales"
+msgid "Day"
+msgstr "Day"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Days before the edition"
+msgstr "Days before the edition"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Decline the payment"
+msgstr "Decline the payment"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Decline the payment for the order {number}?"
+msgstr "Decline the payment for the order {number}?"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Declined"
+msgstr "Declined"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Declined"
+msgstr "Declined"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+#: src/features/program/pages/program-item-page.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "Delete the add-on"
+msgstr "Delete the add-on"
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "Delete the add-on “{name}”?"
+msgstr "Delete the add-on “{name}”?"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "Delete the code"
+msgstr "Delete the code"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "Delete the code “{name}”?"
+msgstr "Delete the code “{name}”?"
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "Delete the consent"
+msgstr "Delete the consent"
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "Delete the custom field"
+msgstr "Delete the custom field"
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "Delete the custom field “{label}”?"
+msgstr "Delete the custom field “{label}”?"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Delete the document"
+msgstr "Delete the document"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Delete the document “{documentTitle}”?"
+msgstr "Delete the document “{documentTitle}”?"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Delete the edition"
+msgstr "Delete the edition"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Delete the edition {editionName}?"
+msgstr "Delete the edition {editionName}?"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgctxt "a merchandise item"
+msgid "Delete the item"
+msgstr "Delete the item"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Delete the item “{name}”?"
+msgstr "Delete the item “{name}”?"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "Delete the partner"
+msgstr "Delete the partner"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "Delete the partner “{name}”?"
+msgstr "Delete the partner “{name}”?"
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "Delete the programme item"
+msgstr "Delete the programme item"
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "Delete the programme item {title}?"
+msgstr "Delete the programme item {title}?"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Delete the question"
+msgstr "Delete the question"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Delete the question “{wording}”?"
+msgstr "Delete the question “{wording}”?"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Delete the section"
+msgstr "Delete the section"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Delete the section “{name}”?"
+msgstr "Delete the section “{name}”?"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Delete the ticket type"
+msgstr "Delete the ticket type"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Delete the ticket type “{name}”?"
+msgstr "Delete the ticket type “{name}”?"
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "Delete this consent?"
+msgstr "Delete this consent?"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "Deleting a code cannot be undone. To stop it for a while, end it in the list of discount codes instead."
+msgstr "Deleting a code cannot be undone. To stop it for a while, end it in the list of discount codes instead."
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "Deleting a consent cannot be undone. To stop asking for a while, hide it in the list of consents instead."
+msgstr "Deleting a consent cannot be undone. To stop asking for a while, hide it in the list of consents instead."
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "Deleting a custom field cannot be undone. To stop asking for a while, hide it in the list of custom fields instead."
+msgstr "Deleting a custom field cannot be undone. To stop asking for a while, hide it in the list of custom fields instead."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Deleting a document cannot be undone. To take it out of the shop for a while, hide it in the list of documents instead."
+msgstr "Deleting a document cannot be undone. To take it out of the shop for a while, hide it in the list of documents instead."
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
+msgstr "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "Deleting a programme item cannot be undone."
+msgstr "Deleting a programme item cannot be undone."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
+msgstr "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Deleting a section cannot be undone, and its partners go with it. To keep a partner, move it to another section on its own page first."
+msgstr "Deleting a section cannot be undone, and its partners go with it. To keep a partner, move it to another section on its own page first."
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Deleting a ticket type cannot be undone. To take it out of the shop for a while, hide it in the list of ticket types instead."
+msgstr "Deleting a ticket type cannot be undone. To take it out of the shop for a while, hide it in the list of ticket types instead."
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "Deleting an add-on cannot be undone. To take it out of the shop for a while, hide it in the list of add-ons instead."
+msgstr "Deleting an add-on cannot be undone. To take it out of the shop for a while, hide it in the list of add-ons instead."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Deleting an edition cannot be undone. The active edition cannot be deleted."
+msgstr "Deleting an edition cannot be undone. The active edition cannot be deleted."
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Deleting an item cannot be undone. To take it out of the shop for a while, hide it in the list of merchandise instead."
+msgstr "Deleting an item cannot be undone. To take it out of the shop for a while, hide it in the list of merchandise instead."
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/item-form.tsx
+#: src/features/partners/components/partner-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "Description"
+msgstr "Description"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Difference"
+msgstr "Difference"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the account"
+msgstr "Disconnect the account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the payment provider account of {name}?"
+msgstr "Disconnect the payment provider account of {name}?"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Discount"
+msgstr "Discount"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Discount code {code}"
+msgstr "Discount code {code}"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+#: src/features/discounts/pages/new-discount-code-page.tsx
+msgid "Discount code data"
+msgstr "Discount code data"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+#: src/features/discounts/pages/discount-codes-page.tsx
+#: src/features/editions/components/edition-layout.tsx
+msgid "Discount codes"
+msgstr "Discount codes"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "Discount codes by their text"
+msgstr "Discount codes by their text"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "Discount codes of the edition"
+msgstr "Discount codes of the edition"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Discounts"
+msgstr "Discounts"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Dismiss"
+msgstr "Dismiss"
+
+#: src/shared/ui/sidebar.tsx
+msgid "Displays the mobile sidebar."
+msgstr "Displays the mobile sidebar."
+
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/new-document-page.tsx
+msgid "Document data"
+msgstr "Document data"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Documents"
+msgstr "Documents"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/shop/pages/consent-page.tsx
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/shop/pages/new-consent-page.tsx
+#: src/features/shop/pages/new-document-page.tsx
+msgid "Documents and consents"
+msgstr "Documents and consents"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Documents by their title"
+msgstr "Documents by their title"
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "Download as a file"
+msgstr "Download as a file"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Each list is a file a spreadsheet opens, with the orders as they are now. The files hold names and email addresses: keep them as carefully as the convention’s other personal data."
+msgstr "Each list is a file a spreadsheet opens, with the orders as they are now. The files hold names and email addresses: keep them as carefully as the convention’s other personal data."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Each tier is a gross price from one moment until another. At a moment no tier covers, the ticket type is not on sale."
+msgstr "Each tier is a gross price from one moment until another. At a moment no tier covers, the ticket type is not on sale."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Edit the section"
+msgstr "Edit the section"
+
+#: src/features/editions/pages/editions-page.tsx
+#: src/features/team/components/invite-form.tsx
+msgid "Edition"
+msgstr "Edition"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "Edition data"
+msgstr "Edition data"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Edition page"
+msgstr "Edition page"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Edition page in {edition}"
+msgstr "Edition page in {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Edition page of {name}"
+msgstr "Edition page of {name}"
+
+#: src/features/shop/model/documents.ts
+msgid "Edition rules"
+msgstr "Edition rules"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Edition settings"
+msgstr "Edition settings"
+
+#: src/features/editions/pages/editions-page.tsx
+#: src/features/tenants/components/area-switcher.tsx
+#: src/features/tenants/components/convention-layout.tsx
+msgid "Editions"
+msgstr "Editions"
+
+#: src/features/auth/components/email-only-form.tsx
+#: src/features/auth/components/sign-in-form.tsx
+#: src/features/auth/pages/forgot-password-page.tsx
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+#: src/features/team/components/invite-form.tsx
+msgid "Email"
+msgstr "Email"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Email of the order"
+msgstr "Email of the order"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "Emails"
+msgstr "Emails"
+
+#. placeholder {0}: i18n.number(page.first)
+#. placeholder {1}: i18n.number(page.last)
+#. placeholder {2}: i18n.number(emails.data.total)
+#: src/features/orders/pages/emails-page.tsx
+msgid "Emails {0}–{1} of {2}"
+msgstr "Emails {0}–{1} of {2}"
+
+#: src/features/orders/pages/emails-page.tsx
+msgid "Emails of the edition’s orders"
+msgstr "Emails of the edition’s orders"
+
+#: src/features/team/components/member-form.tsx
+msgid "Empty for no end date. In the convention's time zone, {zone}."
+msgstr "Empty for no end date. In the convention's time zone, {zone}."
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Enable a scanner"
+msgstr "Enable a scanner"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Enable the scanner"
+msgstr "Enable the scanner"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Enabled by"
+msgstr "Enabled by"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "End the code"
+msgstr "End the code"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Ended"
+msgstr "Ended"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Ended"
+msgstr "Ended"
+
+#: src/features/orders/model/labels.ts
+msgctxt "payment attempt status"
+msgid "Ended unpaid"
+msgstr "Ended unpaid"
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "Ends"
+msgstr "Ends"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Ends earlier (optional)"
+msgstr "Ends earlier (optional)"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Enter 4 to 40 letters, digits and hyphens."
+msgstr "Enter 4 to 40 letters, digits and hyphens."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Enter a city of up to 100 characters."
+msgstr "Enter a city of up to 100 characters."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Enter a date and a time, or leave it empty."
+msgstr "Enter a date and a time, or leave it empty."
+
+#: src/features/team/components/invite-form.tsx
+msgid "Enter a date and time in the future."
+msgstr "Enter a date and time in the future."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter a name of up to 120 characters."
+msgstr "Enter a name of up to 120 characters."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/shop/components/seller-section.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Enter a name of up to 200 characters."
+msgstr "Enter a name of up to 200 characters."
+
+#: src/features/partners/components/section-form.tsx
+msgid "Enter a name of up to 80 characters."
+msgstr "Enter a name of up to 80 characters."
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/item-form.tsx
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Enter a name."
+msgstr "Enter a name."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Enter a number of up to 50 characters."
+msgstr "Enter a number of up to 50 characters."
+
+#: src/features/faq/components/question-form.tsx
+msgid "Enter a question of up to 200 characters, on one line."
+msgstr "Enter a question of up to 200 characters, on one line."
+
+#: src/features/program/components/program-item-form.tsx
+msgid "Enter a title of 3 to 200 characters."
+msgstr "Enter a title of 3 to 200 characters."
+
+#: src/features/team/components/member-form.tsx
+msgid "Enter a valid date and time."
+msgstr "Enter a valid date and time."
+
+#: src/features/auth/components/email-only-form.tsx
+#: src/features/auth/components/sign-in-form.tsx
+#: src/features/auth/pages/forgot-password-page.tsx
+#: src/features/program/components/speakers-editor.tsx
+#: src/features/team/components/invite-form.tsx
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter a web address starting with https:// or http://."
+msgstr "Enter a web address starting with https:// or http://."
+
+#: src/features/catalog/components/item-form.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Enter a whole number from 1 to 100."
+msgstr "Enter a whole number from 1 to 100."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Enter a whole number from 1 to 60, or leave it empty."
+msgstr "Enter a whole number from 1 to 60, or leave it empty."
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Enter a whole number from 1, or leave it empty."
+msgstr "Enter a whole number from 1, or leave it empty."
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Enter a whole number of places."
+msgstr "Enter a whole number of places."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Enter a whole number, or leave it empty."
+msgstr "Enter a whole number, or leave it empty."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Enter an address of up to 300 characters."
+msgstr "Enter an address of up to 300 characters."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Enter an address of up to 500 characters."
+msgstr "Enter an address of up to 500 characters."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Enter an address that starts with https:// or http://."
+msgstr "Enter an address that starts with https:// or http://."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Enter an amount above zero, such as 40 or 40.50."
+msgstr "Enter an amount above zero, such as 40 or 40.50."
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/item-form.tsx
+msgid "Enter an amount, such as 40 or 40.50."
+msgstr "Enter an amount, such as 40 or 40.50."
+
+#: src/features/faq/components/question-form.tsx
+msgid "Enter an answer of up to 2000 characters."
+msgstr "Enter an answer of up to 2000 characters."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Enter an email address, or leave the field empty."
+msgstr "Enter an email address, or leave the field empty."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
+msgstr "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Enter each supporter price as an amount above zero, each once."
+msgstr "Enter each supporter price as an amount above zero, each once."
+
+#: src/features/account/components/reauthenticate-form.tsx
+msgid "Enter it again to confirm it is you."
+msgstr "Enter it again to confirm it is you."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Enter one line of up to 300 characters."
+msgstr "Enter one line of up to 300 characters."
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Enter one of the recovery codes you saved. It turns two-factor authentication off."
+msgstr "Enter one of the recovery codes you saved. It turns two-factor authentication off."
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Enter one of your recovery codes."
+msgstr "Enter one of your recovery codes."
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Enter the code from your authenticator app to finish signing in."
+msgstr "Enter the code from your authenticator app to finish signing in."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "Enter the end date and time."
+msgstr "Enter the end date and time."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
+msgstr "Enter the latitude, then the longitude, separated by a comma, for example 52.4064, 16.9252. The latitude is between -90 and 90, the longitude between -180 and 180."
+
+#: src/features/account/components/two-factor-card.tsx
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Enter the six digits from your authenticator app."
+msgstr "Enter the six digits from your authenticator app."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "Enter the start date and time."
+msgstr "Enter the start date and time."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Enter the stock of every variant that exists as a whole number from 0, or mark it unlimited."
+msgstr "Enter the stock of every variant that exists as a whole number from 0, or mark it unlimited."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Enter when the code starts to be valid and when it stops, the end later."
+msgstr "Enter when the code starts to be valid and when it stops, the end later."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Enter when the sale starts and when it ends, the end later."
+msgstr "Enter when the sale starts and when it ends, the end later."
+
+#: src/features/auth/components/sign-in-form.tsx
+msgid "Enter your password."
+msgstr "Enter your password."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Entries and items"
+msgstr "Entries and items"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Entry"
+msgstr "Entry"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Every edition of the convention shares the same payment provider."
+msgstr "Every edition of the convention shares the same payment provider."
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Every status"
+msgstr "Every status"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "Excluded from discounts"
+msgstr "Excluded from discounts"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Excluded from discounts on its page."
+msgstr "Excluded from discounts on its page."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Existing: {variants}, out of stock: {soldOut}"
+msgstr "Existing: {variants}, out of stock: {soldOut}"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Exists"
+msgstr "Exists"
+
+#: src/features/team/components/members-table.tsx
+msgid "expired"
+msgstr "expired"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Expired"
+msgstr "Expired"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Expired"
+msgstr "Expired"
+
+#: src/features/orders/model/labels.ts
+msgctxt "payment attempt status"
+msgid "Failed"
+msgstr "Failed"
+
+#: src/features/shop/model/providers.ts
+msgid "Fake provider (no real payments)"
+msgstr "Fake provider (no real payments)"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "FAQ"
+msgstr "FAQ"
+
+#: src/features/shop/pages/document-page.tsx
+msgctxt "a document"
+msgid "File"
+msgstr "File"
+
+#: src/features/orders/pages/emails-page.tsx
+msgid "Find an email"
+msgstr "Find an email"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Find an order"
+msgstr "Find an order"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Finish signing in"
+msgstr "Finish signing in"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "First hand-out"
+msgstr "First hand-out"
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "For the team, such as an invoice’s number."
+msgstr "For the team, such as an invoice’s number."
+
+#: src/features/auth/pages/login-page.tsx
+msgid "Forgot your password?"
+msgstr "Forgot your password?"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgctxt "a price"
+msgid "Free"
+msgstr "Free"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "From"
+msgstr "From"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "From the payment provider"
+msgstr "From the payment provider"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "From the provider:"
+msgstr "From the provider:"
+
+#: src/features/team/components/members-table.tsx
+msgid "Full access"
+msgstr "Full access"
+
+#: src/features/tenants/components/convention-layout.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "General"
+msgstr "General"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Give every axis a name and at least one value, and use each name and each value once."
+msgstr "Give every axis a name and at least one value, and use each name and each value once."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Give every tier a price and both moments, the second later than the first."
+msgstr "Give every tier a price and both moments, the second later than the first."
+
+#: src/features/auth/pages/confirm-page.tsx
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Go to sign-in"
+msgstr "Go to sign-in"
+
+#: src/features/auth/components/accept-invitation.tsx
+msgid "Go to your conventions"
+msgstr "Go to your conventions"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Guardian’s consent"
+msgstr "Guardian’s consent"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Hand-outs"
+msgstr "Hand-outs"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Handed out"
+msgstr "Handed out"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Handed out {when} by {by}"
+msgstr "Handed out {when} by {by}"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Handed out {when} in the panel"
+msgstr "Handed out {when} in the panel"
+
+#: src/features/team/components/invite-form.tsx
+#: src/features/team/components/member-form.tsx
+#: src/features/team/components/members-table.tsx
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "Head organizer"
+msgstr "Head organizer"
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Head organizers"
+msgstr "Head organizers"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Headcount only"
+msgstr "Headcount only"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Headcount only: it counts interest and reserves no place"
+msgstr "Headcount only: it counts interest and reserves no place"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgctxt "a variant"
+msgid "Hidden"
+msgstr "Hidden"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Hidden from the page"
+msgstr "Hidden from the page"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgctxt "a question"
+msgid "Hidden from the page"
+msgstr "Hidden from the page"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgctxt "a custom field"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a document"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgctxt "a merchandise item"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgctxt "a ticket type"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgctxt "an add-on"
+msgid "Hidden from the shop"
+msgstr "Hidden from the shop"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Hidden: the shop does not show the ticket type"
+msgstr "Hidden: the shop does not show the ticket type"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "Hide from the page"
+msgstr "Hide from the page"
+
+#: src/features/catalog/components/list-actions.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Hide from the shop"
+msgstr "Hide from the shop"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Higher amounts a buyer may choose instead of the price of the tier. The shop offers only those above the price in force."
+msgstr "Higher amounts a buyer may choose instead of the price of the tier. The shop offers only those above the price in force."
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Holds"
+msgstr "Holds"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "How large the edition’s page shows the logo. The large ones stand at the top of the section."
+msgstr "How large the edition’s page shows the logo. The large ones stand at the top of the section."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "How many days before the first day of the edition the reminder goes out, from 1 to 60. Leave it empty to send none."
+msgstr "How many days before the first day of the edition the reminder goes out, from 1 to 60. Leave it empty to send none."
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "How many of each variant the orders hold. “Paid” counts the paid orders, manual ones among them; the orders awaiting payment and those needing review are counted apart, since they may still fall away."
+msgstr "How many of each variant the orders hold. “Paid” counts the paid orders, manual ones among them; the orders awaiting payment and those needing review are counted apart, since they may still fall away."
+
+#: src/features/catalog/components/item-form.tsx
+msgid "How many of this item one order may take, over all its variants: from 1 to 100."
+msgstr "How many of this item one order may take, over all its variants: from 1 to 100."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "How many of this ticket type may be sold. Leave it empty for no limit."
+msgstr "How many of this ticket type may be sold. Leave it empty for no limit."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "How many orders may use the code. Leave it empty for no limit."
+msgstr "How many orders may use the code. Leave it empty for no limit."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "How merchandise sells"
+msgstr "How merchandise sells"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "I already have an account"
+msgstr "I already have an account"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "I am new to OPOS"
+msgstr "I am new to OPOS"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "I have saved my codes"
+msgstr "I have saved my codes"
+
+#: src/features/auth/pages/forgot-password-page.tsx
+msgid "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
+msgstr "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
+msgstr "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgstr "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/editions/components/edition-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "In the convention's time zone, {zone}."
+msgstr "In the convention's time zone, {zone}."
+
+#: src/features/account/pages/account-page.tsx
+msgid "Interface language"
+msgstr "Interface language"
+
+#: src/features/account/pages/account-page.tsx
+msgid "Interface theme"
+msgstr "Interface theme"
+
+#: src/features/auth/pages/invitation-page.tsx
+#: src/features/team/pages/invite-page.tsx
+msgid "Invitation"
+msgstr "Invitation"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Invite"
+msgstr "Invite"
+
+#: src/features/team/pages/invite-page.tsx
+#: src/features/team/pages/team-page.tsx
+msgid "Invite to the team"
+msgstr "Invite to the team"
+
+#: src/features/shop/model/providers.ts
+msgid "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
+msgstr "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
+
+#: src/features/shop/model/providers.ts
+msgid "It is off unless Przelewy24’s account manager turned it on. With it on, a buyer could pay for an order after its time ran out, so the account is ready to sell only once you confirm it is off."
+msgstr "It is off unless Przelewy24’s account manager turned it on. With it on, a buyer could pay for an order after its time ran out, so the account is ready to sell only once you confirm it is off."
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Item"
+msgstr "Item"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgctxt "a merchandise item"
+msgid "Item data"
+msgstr "Item data"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Items of the edition"
+msgstr "Items of the edition"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
+msgstr "Its credentials are removed, and no shop of the convention can open until an account is connected again."
+
+#: src/features/partners/components/partner-logo.tsx
+msgctxt "a logo of a partner"
+msgid "Its file is deleted with it."
+msgstr "Its file is deleted with it."
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgctxt "a picture"
+msgid "Its file is deleted with it."
+msgstr "Its file is deleted with it."
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgctxt "a picture of an add-on"
+msgid "Its file is deleted with it."
+msgstr "Its file is deleted with it."
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgctxt "a size chart"
+msgid "Its file is deleted with it."
+msgstr "Its file is deleted with it."
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "Its likes and its list of speakers go with it."
+msgstr "Its likes and its list of speakers go with it."
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Its price tiers, supporter prices and perks go with it."
+msgstr "Its price tiers, supporter prices and perks go with it."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Its programme items, with their likes and lists of speakers, and the team’s access to the edition go with it."
+msgstr "Its programme items, with their likes and lists of speakers, and the team’s access to the edition go with it."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Its QR code stops being valid, what it holds goes back on sale, and the buyer is told. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+msgstr "Its QR code stops being valid, what it holds goes back on sale, and the buyer is told. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Its variants with their stock, its pictures and its size charts go with it."
+msgstr "Its variants with their stock, its pictures and its size charts go with it."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Its versions and their files go with it, and their links stop working."
+msgstr "Its versions and their files go with it, and their links stop working."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Join the organizing team"
+msgstr "Join the organizing team"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Kept on the order, for the team. The buyer does not see it."
+msgstr "Kept on the order, for the team. The buyer does not see it."
+
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/shop/pages/new-document-page.tsx
+msgid "Kind"
+msgstr "Kind"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a document"
+msgid "Kind"
+msgstr "Kind"
+
+#: src/features/language/components/language-switcher.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Large"
+msgstr "Large"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Large: at the top of its section"
+msgstr "Large: at the top of its section"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Last hand-out"
+msgstr "Last hand-out"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Last used"
+msgstr "Last used"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Left empty, the scanner’s access ends a day after the edition’s last day, also when that day is changed later, and no later than your own access."
+msgstr "Left empty, the scanner’s access ends a day after the edition’s last day, also when that day is changed later, and no later than your own access."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "Let it run again"
+msgstr "Let it run again"
+
+#: src/features/account/pages/account-page.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Limit"
+msgstr "Limit"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgctxt "an add-on"
+msgid "Limit"
+msgstr "Limit"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "Limited places: {capacity}"
+msgstr "Limited places: {capacity}"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Limited: a set number of places"
+msgstr "Limited: a set number of places"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Link"
+msgstr "Link"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Link to its site"
+msgstr "Link to its site"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Linked document"
+msgstr "Linked document"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Linked document"
+msgstr "Linked document"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Lists to download"
+msgstr "Lists to download"
+
+#: src/shared/ui/messages.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+msgid "Logo"
+msgstr "Logo"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Logo"
+msgstr "Logo"
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "Logo file"
+msgstr "Logo file"
+
+#: src/features/partners/components/partner-logo.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "Logo of {name}"
+msgstr "Logo of {name}"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Long description"
+msgstr "Long description"
+
+#. placeholder {0}: line.name
+#: src/features/orders/components/order-lines.tsx
+msgid "Mark {0} as handed out"
+msgstr "Mark {0} as handed out"
+
+#: src/features/orders/components/order-lines.tsx
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Mark as handed out"
+msgstr "Mark as handed out"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Mark as paid"
+msgstr "Mark as paid"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Medium"
+msgstr "Medium"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Medium: under the large ones"
+msgstr "Medium: under the large ones"
+
+#: src/features/team/components/members-table.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Member"
+msgstr "Member"
+
+#: src/features/team/pages/team-page.tsx
+msgid "Members"
+msgstr "Members"
+
+#: src/features/team/pages/member-page.tsx
+msgid "Membership"
+msgstr "Membership"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Merchandise"
+msgstr "Merchandise"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Merchandise by variant"
+msgstr "Merchandise by variant"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
+msgstr "Merchandise is what the edition sells to keep: a T-shirt, a mug, a pin, a tote bag or the convention’s book. Buyers pick it up at the edition; nothing is shipped. An item may come in variants, such as the sizes and colours of a T-shirt."
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "Merchandise item"
+msgstr "Merchandise item"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Merchandise offered with it"
+msgstr "Merchandise offered with it"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Merchandise pick list"
+msgstr "Merchandise pick list"
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "Merchandise to produce"
+msgstr "Merchandise to produce"
+
+#: src/features/shop/model/providers.ts
+msgid "Merchant ID"
+msgstr "Merchant ID"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Message of a closed shop"
+msgstr "Message of a closed shop"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Met"
+msgstr "Met"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Missing"
+msgstr "Missing"
+
+#: src/shared/ui/breadcrumb.tsx
+msgid "More"
+msgstr "More"
+
+#: src/features/catalog/components/item-form.tsx
+msgid "Most in a single order"
+msgstr "Most in a single order"
+
+#: src/features/catalog/components/list-actions.tsx
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Move down"
+msgstr "Move down"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Move picture {number} down"
+msgstr "Move picture {number} down"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Move picture {number} up"
+msgstr "Move picture {number} up"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Move the order {number} to {next}?"
+msgstr "Move the order {number} to {next}?"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Move the section down"
+msgstr "Move the section down"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "Move the section up"
+msgstr "Move the section up"
+
+#: src/features/catalog/components/list-actions.tsx
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Move up"
+msgstr "Move up"
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/item-form.tsx
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+#: src/features/editions/components/edition-form.tsx
+#: src/features/partners/components/partner-form.tsx
+#: src/features/partners/components/section-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Name"
+msgstr "Name"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgctxt "a thing an edition sells"
+msgid "Name"
+msgstr "Name"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Name of axis {number}"
+msgstr "Name of axis {number}"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Name of the scanner"
+msgstr "Name of the scanner"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Name of the seller"
+msgstr "Name of the seller"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Name on the order"
+msgstr "Name on the order"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Needs review"
+msgstr "Needs review"
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgctxt "production numbers"
+msgid "Needs review"
+msgstr "Needs review"
+
+#: src/features/sales/pages/sales-page.tsx
+msgctxt "sales"
+msgid "Needs review"
+msgstr "Needs review"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Never"
+msgstr "Never"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "New add-on"
+msgstr "New add-on"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/shop/pages/new-consent-page.tsx
+msgid "New consent"
+msgstr "New consent"
+
+#: src/features/catalog/pages/new-custom-field-page.tsx
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "New custom field"
+msgstr "New custom field"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+#: src/features/discounts/pages/new-discount-code-page.tsx
+msgid "New discount code"
+msgstr "New discount code"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/shop/pages/new-document-page.tsx
+msgid "New document"
+msgstr "New document"
+
+#: src/features/editions/pages/editions-page.tsx
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "New edition"
+msgstr "New edition"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "New email address"
+msgstr "New email address"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+msgctxt "a merchandise item"
+msgid "New item"
+msgstr "New item"
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "New logo"
+msgstr "New logo"
+
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "New manual order"
+msgstr "New manual order"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "New pairing code"
+msgstr "New pairing code"
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "New partner"
+msgstr "New partner"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "New password"
+msgstr "New password"
+
+#: src/features/catalog/components/add-on-picture.tsx
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "New picture"
+msgstr "New picture"
+
+#: src/features/program/pages/new-program-item-page.tsx
+#: src/features/program/pages/program-page.tsx
+msgid "New programme item"
+msgstr "New programme item"
+
+#: src/features/orders/model/labels.ts
+msgid "New QR code for the new email"
+msgstr "New QR code for the new email"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/new-question-page.tsx
+msgid "New question"
+msgstr "New question"
+
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "New section"
+msgstr "New section"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "New size chart of {label}"
+msgstr "New size chart of {label}"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "New ticket type"
+msgstr "New ticket type"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "New version"
+msgstr "New version"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Newest version"
+msgstr "Newest version"
+
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Next page"
+msgstr "Next page"
+
+#: src/features/team/components/level-select.tsx
+#: src/features/team/components/members-table.tsx
+msgid "No access"
+msgstr "No access"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "No discount code applies to this ticket type, and its page says so."
+msgstr "No discount code applies to this ticket type, and its page says so."
+
+#: src/features/orders/pages/emails-page.tsx
+msgid "No email matches."
+msgstr "No email matches."
+
+#: src/features/team/components/members-table.tsx
+msgid "No end date"
+msgstr "No end date"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "No limit"
+msgstr "No limit"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "No limit: anyone may take it"
+msgstr "No limit: anyone may take it"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "No logo"
+msgstr "No logo"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "No name"
+msgstr "No name"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "No order matches."
+msgstr "No order matches."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "No partner stands in this section yet."
+msgstr "No partner stands in this section yet."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No payment provider account is connected."
+msgstr "No payment provider account is connected."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No payment provider can be connected in this environment yet."
+msgstr "No payment provider can be connected in this environment yet."
+
+#: src/shared/ui/messages.tsx
+msgid "No permissions"
+msgstr "No permissions"
+
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "No price in force"
+msgstr "No price in force"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "No reminder is sent while no number of days is set."
+msgstr "No reminder is sent while no number of days is set."
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "No size chart."
+msgstr "No size chart."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "No ticket: merchandise alone"
+msgstr "No ticket: merchandise alone"
+
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "No version is published yet."
+msgstr "No version is published yet."
+
+#: src/features/faq/pages/faq-page.tsx
+msgctxt "a place in a list"
+msgid "No."
+msgstr "No."
+
+#: src/features/orders/pages/order-page.tsx
+#: src/features/shop/components/consent-form.tsx
+msgid "None"
+msgstr "None"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "None yet: the item cannot be bought"
+msgstr "None yet: the item cannot be bought"
+
+#: src/features/editions/components/edition-status.tsx
+msgid "Not published"
+msgstr "Not published"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Not ready to sell"
+msgstr "Not ready to sell"
+
+#: src/features/orders/components/email-sent.tsx
+msgid "Not sent yet: it is tried again"
+msgstr "Not sent yet: it is tried again"
+
+#: src/features/orders/components/email-sent.tsx
+msgid "Not sent: the order moved to another address before it went out"
+msgstr "Not sent: the order moved to another address before it went out"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Not valid"
+msgstr "Not valid"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Not valid yet"
+msgstr "Not valid yet"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Not yet"
+msgstr "Not yet"
+
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "Note"
+msgstr "Note"
+
+#: src/features/orders/model/labels.ts
+msgid "Notice to the old email"
+msgstr "Notice to the old email"
+
+#: src/shared/ui/toast.tsx
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Number"
+msgstr "Number"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Number of places"
+msgstr "Number of places"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Off: merchandise is bought with a ticket"
+msgstr "Off: merchandise is bought with a ticket"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "On the edition’s page"
+msgstr "On the edition’s page"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "On: the shop also takes an order with no ticket"
+msgstr "On: the shop also takes an order with no ticket"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it, and its size chart."
+msgstr "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it, and its size chart."
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
+msgstr "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
+msgstr "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Only the name changes: the QR code and everything else stay."
+msgstr "Only the name changes: the QR code and everything else stay."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Open the invitation link from your email to join a convention's team."
+msgstr "Open the invitation link from your email to join a convention's team."
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Open the link from your email to confirm your address or reset your password."
+msgstr "Open the link from your email to confirm your address or reset your password."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Open the shop"
+msgstr "Open the shop"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Opening"
+msgstr "Opening"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Opening hours"
+msgstr "Opening hours"
+
+#: src/features/auth/components/auth-layout.tsx
+#: src/features/tenants/components/area-switcher.tsx
+#: src/shared/lib/page-title.ts
+msgid "OPOS panel"
+msgstr "OPOS panel"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Option axes"
+msgstr "Option axes"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Optional"
+msgstr "Optional"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgctxt "a custom field"
+msgid "Optional"
+msgstr "Optional"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Optional, in the convention's time zone, {zone}."
+msgstr "Optional, in the convention's time zone, {zone}."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Optional, one line of up to 300 characters, shown under the logo of a large or medium partner."
+msgstr "Optional, one line of up to 300 characters, shown under the logo of a large or medium partner."
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Optional: the buyer can order without accepting the consent"
+msgstr "Optional: the buyer can order without accepting the consent"
+
+#: src/features/catalog/components/custom-field-form.tsx
+msgid "Optional: the buyer can order without answering"
+msgstr "Optional: the buyer can order without answering"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Optional. The logo leads there in a new tab."
+msgstr "Optional. The logo leads there in a new tab."
+
+#: src/features/auth/pages/login-page.tsx
+msgid "or"
+msgstr "or"
+
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Order"
+msgstr "Order"
+
+#. placeholder {0}: order.number
+#: src/features/orders/pages/order-page.tsx
+msgid "Order {0}"
+msgstr "Order {0}"
+
+#: src/features/orders/pages/order-page.tsx
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Order {number}"
+msgstr "Order {number}"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/orders/pages/orders-page.tsx
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Orders"
+msgstr "Orders"
+
+#. placeholder {0}: i18n.number(page.first)
+#. placeholder {1}: i18n.number(page.last)
+#. placeholder {2}: i18n.number(orders.data.total)
+#: src/features/orders/pages/orders-page.tsx
+msgid "Orders {0}–{1} of {2}"
+msgstr "Orders {0}–{1} of {2}"
+
+#. placeholder {0}: edition.name
+#: src/features/orders/pages/order-page.tsx
+msgid "Orders of {0}"
+msgstr "Orders of {0}"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Orders of merchandise alone"
+msgstr "Orders of merchandise alone"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Orders of the edition"
+msgstr "Orders of the edition"
+
+#: src/features/orders/components/orders-in-review.tsx
+msgid "Orders that need review"
+msgstr "Orders that need review"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Orders the scanner handed out last"
+msgstr "Orders the scanner handed out last"
+
+#: src/features/team/components/invite-form.tsx
+#: src/features/team/components/member-form.tsx
+#: src/features/team/components/members-table.tsx
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "Organizer"
+msgstr "Organizer"
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Organizers"
+msgstr "Organizers"
+
+#: src/features/auth/pages/login-page.tsx
+msgid "Organizers join a convention's team through an invitation sent by email. The link in it lets you create an account here."
+msgstr "Organizers join a convention's team through an invitation sent by email. The link in it lets you create an account here."
+
+#: src/features/shop/model/documents.ts
+msgid "Other document"
+msgstr "Other document"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Outside the sale window"
+msgstr "Outside the sale window"
+
+#: src/shared/ui/messages.tsx
+msgid "Page not found"
+msgstr "Page not found"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Paid"
+msgstr "Paid"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Paid"
+msgstr "Paid"
+
+#: src/features/orders/model/labels.ts
+msgctxt "payment attempt status"
+msgid "Paid"
+msgstr "Paid"
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgctxt "production numbers"
+msgid "Paid"
+msgstr "Paid"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order status"
+msgid "Paid - manual"
+msgstr "Paid - manual"
+
+#: src/features/orders/model/labels.ts
+msgid "Paid by invoice"
+msgstr "Paid by invoice"
+
+#: src/features/sales/components/sales-over-time.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Paid in the shop"
+msgstr "Paid in the shop"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Pair a phone"
+msgstr "Pair a phone"
+
+#: src/features/scanner/components/pairing-code.tsx
+msgid "Pair a phone with {name}"
+msgstr "Pair a phone with {name}"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Pair another phone"
+msgstr "Pair another phone"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Pair another phone with {name}?"
+msgstr "Pair another phone with {name}?"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Paired with a phone"
+msgstr "Paired with a phone"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
+msgstr "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
+
+#: src/features/partners/pages/new-partner-page.tsx
+#: src/features/partners/pages/partner-page.tsx
+msgid "Partner data"
+msgstr "Partner data"
+
+#: src/features/partners/pages/new-section-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "Partner section"
+msgstr "Partner section"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+#: src/features/partners/pages/section-page.tsx
+msgid "Partners"
+msgstr "Partners"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a section of partners"
+msgid "Partners of {name}"
+msgstr "Partners of {name}"
+
+#: src/features/auth/components/sign-in-form.tsx
+msgid "Password"
+msgstr "Password"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Payment attempts"
+msgstr "Payment attempts"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider"
+msgstr "Payment provider"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Payment provider account"
+msgstr "Payment provider account"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Payment provider settings"
+msgstr "Payment provider settings"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Payments"
+msgstr "Payments"
+
+#: src/features/orders/model/labels.ts
+msgid "Payout batch number"
+msgstr "Payout batch number"
+
+#: src/features/sales/pages/sales-page.tsx
+msgctxt "sales"
+msgid "Pending"
+msgstr "Pending"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Percent off"
+msgstr "Percent off"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Perk {number}"
+msgstr "Perk {number}"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Perks"
+msgstr "Perks"
+
+#: src/features/team/pages/team-page.tsx
+msgid "Permissions in each edition are set on the edition's access page."
+msgstr "Permissions in each edition are set on the edition's access page."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Pick-up information"
+msgstr "Pick-up information"
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "Picture"
+msgstr "Picture"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Picture {number} of {name}"
+msgstr "Picture {number} of {name}"
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "Picture of {name}"
+msgstr "Picture of {name}"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Pictures"
+msgstr "Pictures"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Pictures in their order"
+msgstr "Pictures in their order"
+
+#: src/features/orders/pages/order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Placed"
+msgstr "Placed"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Placed from"
+msgstr "Placed from"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Placed until"
+msgstr "Placed until"
+
+#: src/features/faq/components/question-form.tsx
+msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
+msgstr "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
+
+#: src/features/shop/model/providers.ts
+msgid "Point of sale ID"
+msgstr "Point of sale ID"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Pre-order deadline"
+msgstr "Pre-order deadline"
+
+#: src/features/account/pages/account-page.tsx
+msgid "Preferences"
+msgstr "Preferences"
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Press the button to choose a new password."
+msgstr "Press the button to choose a new password."
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Press the button to confirm your address. Then you choose your password."
+msgstr "Press the button to confirm your address. Then you choose your password."
+
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Previous page"
+msgstr "Previous page"
+
+#: src/features/catalog/pages/add-ons-page.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Price"
+msgstr "Price"
+
+#: src/features/catalog/components/add-on-form.tsx
+#: src/features/catalog/components/item-form.tsx
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Price ({currency})"
+msgstr "Price ({currency})"
+
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "Price now"
+msgstr "Price now"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Price tier {number}"
+msgstr "Price tier {number}"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Price tiers"
+msgstr "Price tiers"
+
+#: src/features/shop/model/documents.ts
+msgid "Privacy policy"
+msgstr "Privacy policy"
+
+#: src/features/orders/pages/orders-page.tsx
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "Production numbers"
+msgstr "Production numbers"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/program/pages/program-item-page.tsx
+#: src/features/program/pages/program-page.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Programme"
+msgstr "Programme"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Programme in {edition}"
+msgstr "Programme in {edition}"
+
+#: src/features/program/pages/new-program-item-page.tsx
+#: src/features/program/pages/program-item-page.tsx
+msgid "Programme item data"
+msgstr "Programme item data"
+
+#: src/features/program/pages/program-page.tsx
+msgid "Programme items"
+msgstr "Programme items"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Programme of {name}"
+msgstr "Programme of {name}"
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Programme times and edition dates are shown in this time zone."
+msgstr "Programme times and edition dates are shown in this time zone."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Provider"
+msgstr "Provider"
+
+#: src/features/shop/model/providers.ts
+msgid "Przelewy24"
+msgstr "Przelewy24"
+
+#: src/features/shop/model/providers.ts
+msgid "Przelewy24’s own email with a link to finish an abandoned payment is off for this account"
+msgstr "Przelewy24’s own email with a link to finish an abandoned payment is off for this account"
+
+#: src/features/shop/model/providers.ts
+msgid "Przelewy24’s panel calls it the reports key."
+msgstr "Przelewy24’s panel calls it the reports key."
+
+#: src/features/team/components/members-table.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Public name"
+msgstr "Public name"
+
+#: src/features/program/components/speakers-editor.tsx
+#: src/features/team/pages/edition-access-page.tsx
+msgid "Public name: {shownAs}"
+msgstr "Public name: {shownAs}"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Publish"
+msgstr "Publish"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Publish a version"
+msgstr "Publish a version"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Publish the version"
+msgstr "Publish the version"
+
+#: src/features/editions/components/edition-status.tsx
+msgid "Published"
+msgstr "Published"
+
+#: src/features/shop/pages/document-page.tsx
+msgctxt "a document"
+msgid "Published"
+msgstr "Published"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
+msgstr "Puts the edition on the portal's maps: its home page's and the edition's own. Paste the latitude and the longitude as a map shows them, for example 52.4064, 16.9252."
+
+#: src/features/orders/pages/order-page.tsx
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "QR code"
+msgstr "QR code"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "QR code for your authenticator app"
+msgstr "QR code for your authenticator app"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Quantity"
+msgstr "Quantity"
+
+#: src/features/catalog/components/custom-field-form.tsx
+msgid "Question"
+msgstr "Question"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgctxt "a custom field"
+msgid "Question"
+msgstr "Question"
+
+#: src/features/faq/components/question-form.tsx
+msgctxt "a question"
+msgid "Question"
+msgstr "Question"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/new-question-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "Question and answer"
+msgstr "Question and answer"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "Questions"
+msgstr "Questions"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "Questions of the edition’s FAQ"
+msgstr "Questions of the edition’s FAQ"
+
+#: src/features/orders/pages/email-page.tsx
+msgid "Queued"
+msgstr "Queued"
+
+#: src/features/team/components/level-select.tsx
+#: src/features/team/components/members-table.tsx
+msgid "Read"
+msgstr "Read"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Read the code"
+msgstr "Read the code"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Read the next code"
+msgstr "Read the next code"
+
+#: src/features/scanner/components/pairing-code.tsx
+msgid "Read this QR code with the phone’s camera, or open the link on the phone. The phone that opens it becomes the scanner. The code works once, until {until}, and is shown only now."
+msgstr "Read this QR code with the phone’s camera, or open the link on the phone. The phone that opens it becomes the scanner. The code works once, until {until}, and is shown only now."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Ready to sell"
+msgstr "Ready to sell"
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Reason"
+msgstr "Reason"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Reason of the cancellation"
+msgstr "Reason of the cancellation"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Reason of the decline"
+msgstr "Reason of the decline"
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Record the order"
+msgstr "Record the order"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Recorded as"
+msgstr "Recorded as"
+
+#: src/features/sales/components/sales-over-time.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Recorded by organizers"
+msgstr "Recorded by organizers"
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Recovery code"
+msgstr "Recovery code"
+
+#: src/features/orders/model/labels.ts
+msgctxt "payment attempt status"
+msgid "Refused: the order did not need it"
+msgstr "Refused: the order did not need it"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Register or tax number"
+msgstr "Register or tax number"
+
+#: src/features/orders/model/labels.ts
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Reminder before the edition"
+msgstr "Reminder before the edition"
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "Remove {email}"
+msgstr "Remove {email}"
+
+#: src/features/team/components/remove-member.tsx
+msgid "Remove {name} from the team?"
+msgstr "Remove {name} from the team?"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Remove access"
+msgstr "Remove access"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Remove axis {number}"
+msgstr "Remove axis {number}"
+
+#: src/features/team/components/remove-member.tsx
+#: src/features/team/pages/member-page.tsx
+msgid "Remove from the team"
+msgstr "Remove from the team"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Remove perk {number}"
+msgstr "Remove perk {number}"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Remove picture {number}"
+msgstr "Remove picture {number}"
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Remove picture {number}?"
+msgstr "Remove picture {number}?"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Remove price tier {number}"
+msgstr "Remove price tier {number}"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Remove supporter price {number}"
+msgstr "Remove supporter price {number}"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
+msgid "Remove the logo"
+msgstr "Remove the logo"
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "Remove the logo of {name}?"
+msgstr "Remove the logo of {name}?"
+
+#: src/features/partners/components/partner-logo.tsx
+msgctxt "a logo of a partner"
+msgid "Remove the logo of {name}?"
+msgstr "Remove the logo of {name}?"
+
+#: src/features/catalog/components/add-on-picture.tsx
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "Remove the picture"
+msgstr "Remove the picture"
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "Remove the picture of {name}?"
+msgstr "Remove the picture of {name}?"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "Remove the size chart"
+msgstr "Remove the size chart"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "Remove the size chart of {label}?"
+msgstr "Remove the size chart of {label}?"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Remove value {order} of axis {number}"
+msgstr "Remove value {order} of axis {number}"
+
+#: src/features/team/components/remove-member.tsx
+msgid "Removed from the team: {name}."
+msgstr "Removed from the team: {name}."
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Repeat the password"
+msgstr "Repeat the password"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials"
+msgstr "Replace the credentials"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials of the payment provider account?"
+msgstr "Replace the credentials of the payment provider account?"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
+msgid "Replace the logo"
+msgstr "Replace the logo"
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "Replace the logo of {name}?"
+msgstr "Replace the logo of {name}?"
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "Replace the picture"
+msgstr "Replace the picture"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "Replace the size chart"
+msgstr "Replace the size chart"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Required"
+msgstr "Required"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgctxt "a custom field"
+msgid "Required"
+msgstr "Required"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Required: the buyer must accept the consent to order"
+msgstr "Required: the buyer must accept the consent to order"
+
+#: src/features/catalog/components/custom-field-form.tsx
+msgid "Required: the buyer must answer to order"
+msgstr "Required: the buyer must answer to order"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Resend the QR code"
+msgstr "Resend the QR code"
+
+#: src/features/auth/pages/confirm-page.tsx
+#: src/features/auth/pages/forgot-password-page.tsx
+msgid "Reset your password"
+msgstr "Reset your password"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Revenue"
+msgstr "Revenue"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Revenue and orders"
+msgstr "Revenue and orders"
+
+#: src/features/sales/components/sales-over-time.tsx
+msgid "Revenue so far"
+msgstr "Revenue so far"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Revoke a scanner whose phone is lost or no longer needed."
+msgstr "Revoke a scanner whose phone is lost or no longer needed."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Revoke the scanner"
+msgstr "Revoke the scanner"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Revoke the scanner {name}?"
+msgstr "Revoke the scanner {name}?"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Revoked"
+msgstr "Revoked"
+
+#: src/features/team/components/invite-form.tsx
+#: src/features/team/components/member-form.tsx
+#: src/features/team/components/members-table.tsx
+msgid "Role"
+msgstr "Role"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "Sale"
+msgstr "Sale"
+
+#: src/features/orders/model/labels.ts
+msgid "Sale at the desk"
+msgstr "Sale at the desk"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Sale ends"
+msgstr "Sale ends"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Sale starts"
+msgstr "Sale starts"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/sales/pages/sales-page.tsx
+msgid "Sales"
+msgstr "Sales"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Sales over time"
+msgstr "Sales over time"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+#: src/features/program/pages/program-item-page.tsx
+#: src/features/team/components/edition-access-row.tsx
+#: src/features/team/components/member-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Save how merchandise sells"
+msgstr "Save how merchandise sells"
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "Save the add-on"
+msgstr "Save the add-on"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Save the age bands"
+msgstr "Save the age bands"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Save the axes"
+msgstr "Save the axes"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Save the axes and remove size charts?"
+msgstr "Save the axes and remove size charts?"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Save the axes and remove variants and size charts?"
+msgstr "Save the axes and remove variants and size charts?"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Save the axes and remove variants?"
+msgstr "Save the axes and remove variants?"
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "Save the code"
+msgstr "Save the code"
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "Save the consent"
+msgstr "Save the consent"
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "Save the custom field"
+msgstr "Save the custom field"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Save the details"
+msgstr "Save the details"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgctxt "a merchandise item"
+msgid "Save the item"
+msgstr "Save the item"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Save the message"
+msgstr "Save the message"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Save the name"
+msgstr "Save the name"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "Save the partner"
+msgstr "Save the partner"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Save the password"
+msgstr "Save the password"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Save the password and join the team"
+msgstr "Save the password and join the team"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "Save the question"
+msgstr "Save the question"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Save the reminder"
+msgstr "Save the reminder"
+
+#: src/features/partners/pages/section-page.tsx
+msgid "Save the section"
+msgstr "Save the section"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Save the ticket type"
+msgstr "Save the ticket type"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Save the title"
+msgstr "Save the title"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Save the variants and their stock"
+msgstr "Save the variants and their stock"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Save these ten recovery codes somewhere safe. Each works once, in place of a code from the app, and using one turns two-factor authentication off. They are shown only now."
+msgstr "Save these ten recovery codes somewhere safe. Each works once, in place of a code from the app, and using one turns two-factor authentication off. They are shown only now."
+
+#: src/features/account/pages/account-page.tsx
+msgid "Saved on your account."
+msgstr "Saved on your account."
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Scan the QR code with an authenticator app, or type the secret into it. Then enter the six-digit code the app shows."
+msgstr "Scan the QR code with an authenticator app, or type the secret into it. Then enter the six-digit code the app shows."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Scanner"
+msgstr "Scanner"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Scanner data"
+msgstr "Scanner data"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Scanner of {editionName}, {conventionName}"
+msgstr "Scanner of {editionName}, {conventionName}"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Scanners"
+msgstr "Scanners"
+
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "Scanners of the edition"
+msgstr "Scanners of the edition"
+
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Search"
+msgstr "Search"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Secret: <0>{secret}</0>"
+msgstr "Secret: <0>{secret}</0>"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Section"
+msgstr "Section"
+
+#: src/features/orders/components/orders-in-review.tsx
+msgid "See the orders"
+msgstr "See the orders"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "Seller’s details"
+msgstr "Seller’s details"
+
+#: src/features/auth/components/choose-password-form.tsx
+#: src/features/auth/pages/confirm-page.tsx
+msgid "Send a new link"
+msgstr "Send a new link"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Send a password link"
+msgstr "Send a password link"
+
+#: src/features/auth/pages/forgot-password-page.tsx
+msgid "Send the link"
+msgstr "Send the link"
+
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "Sent"
+msgstr "Sent"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a consent"
+msgid "Sentence"
+msgstr "Sentence"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Sentence the buyer accepts"
+msgstr "Sentence the buyer accepts"
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "Set the logo"
+msgstr "Set the logo"
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "Set the picture"
+msgstr "Set the picture"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "Set the size chart"
+msgstr "Set the size chart"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/shop/pages/edition-shop-page.tsx
+#: src/features/shop/pages/shop-settings-page.tsx
+#: src/features/team/components/permission-labels.tsx
+#: src/features/tenants/components/convention-layout.tsx
+msgid "Shop"
+msgstr "Shop"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Shop settings of the convention"
+msgstr "Shop settings of the convention"
+
+#: src/features/shop/model/documents.ts
+msgid "Shop terms"
+msgstr "Shop terms"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Short description"
+msgstr "Short description"
+
+#: src/features/catalog/components/list-actions.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Show in the shop"
+msgstr "Show in the shop"
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "Show on the page"
+msgstr "Show on the page"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Show the places left when fewer than"
+msgstr "Show the places left when fewer than"
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "Show them"
+msgstr "Show them"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Shown as not yet on sale or as closed, and not selectable"
+msgstr "Shown as not yet on sale or as closed, and not selectable"
+
+#: src/features/shop/components/consent-form.tsx
+msgid "Shown at the checkout beside a checkbox, in your own words, up to 1000 characters."
+msgstr "Shown at the checkout beside a checkbox, in your own words, up to 1000 characters."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Shown at the first step of the checkout, up to 5000 characters."
+msgstr "Shown at the first step of the checkout, up to 5000 characters."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Shown beside the name in the shop, up to 300 characters."
+msgstr "Shown beside the name in the shop, up to 300 characters."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
+msgstr "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
+
+#: src/features/faq/pages/question-page.tsx
+msgctxt "a question"
+msgid "Shown on the page"
+msgstr "Shown on the page"
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "Shown to the buyer, up to 1000 characters."
+msgstr "Shown to the buyer, up to 1000 characters."
+
+#: src/features/catalog/components/item-form.tsx
+msgid "Shown to the buyer, up to 5000 characters."
+msgstr "Shown to the buyer, up to 5000 characters."
+
+#: src/shared/ui/sidebar.tsx
+msgid "Sidebar"
+msgstr "Sidebar"
+
+#: src/features/auth/components/sign-in-form.tsx
+#: src/features/auth/pages/login-page.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/features/auth/pages/login-page.tsx
+msgid "Sign in to the organizer panel"
+msgstr "Sign in to the organizer panel"
+
+#: src/features/account/components/nav-user.tsx
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/features/auth/components/accept-invitation.tsx
+msgid "Sign out and use another account"
+msgstr "Sign out and use another account"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Signing in no longer asks for a code, and the codes of your authenticator app and the recovery codes stop working. Turning it on again starts with a new QR code."
+msgstr "Signing in no longer asks for a code, and the codes of your authenticator app and the recovery codes stop working. Turning it on again starts with a new QR code."
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Size"
+msgstr "Size"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Size"
+msgstr "Size"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "Size chart of {label}"
+msgstr "Size chart of {label}"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Size charts"
+msgstr "Size charts"
+
+#: src/features/partners/pages/partners-page.tsx
+msgctxt "a partner"
+msgid "Small"
+msgstr "Small"
+
+#: src/features/partners/components/partner-form.tsx
+msgid "Small: last in its section"
+msgstr "Small: last in its section"
+
+#: src/features/sales/components/sales-over-time.tsx
+msgctxt "sales, up to a day"
+msgid "So far"
+msgstr "So far"
+
+#: src/features/sales/pages/sales-page.tsx
+msgctxt "sales"
+msgid "Sold"
+msgstr "Sold"
+
+#: src/features/team/pages/invite-page.tsx
+msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
+msgstr "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "Speaker email"
+msgstr "Speaker email"
+
+#: src/features/program/pages/program-item-page.tsx
+#: src/features/program/pages/program-page.tsx
+msgid "Speakers"
+msgstr "Speakers"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Started"
+msgstr "Started"
+
+#: src/features/orders/model/labels.ts
+msgctxt "payment attempt status"
+msgid "Started"
+msgstr "Started"
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/program/components/program-item-form.tsx
+msgid "Starts"
+msgstr "Starts"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+#: src/features/scanner/pages/edition-scanner-page.tsx
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "State"
+msgstr "State"
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+#: src/features/editions/pages/editions-page.tsx
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/features/orders/model/labels.ts
+msgctxt "order"
+msgid "Status"
+msgstr "Status"
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Stock"
+msgstr "Stock"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Stopped: its organizer cannot manage tickets now"
+msgstr "Stopped: its organizer cannot manage tickets now"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Stopped: its organizer left the team"
+msgstr "Stopped: its organizer left the team"
+
+#: src/features/orders/pages/email-page.tsx
+msgid "Subject"
+msgstr "Subject"
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "Such as the gate it stands at. Every hand-out it marks is told by it."
+msgstr "Such as the gate it stands at. Every hand-out it marks is told by it."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Summary"
+msgstr "Summary"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Supporter price {number} ({currency})"
+msgstr "Supporter price {number} ({currency})"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Supporter prices"
+msgstr "Supporter prices"
+
+#. The state of a convention the admin suspended
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "Suspended"
+msgstr "Suspended"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Swap the variant"
+msgstr "Swap the variant"
+
+#: src/features/orders/components/order-lines.tsx
+msgid "Take back"
+msgstr "Take back"
+
+#. placeholder {0}: line.name
+#: src/features/orders/components/order-lines.tsx
+msgid "Take back the hand-out of {0}"
+msgstr "Take back the hand-out of {0}"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Taken off what the code applies to together, at most its price."
+msgstr "Taken off what the code applies to together, at most its price."
+
+#: src/features/team/pages/member-page.tsx
+#: src/features/team/pages/team-page.tsx
+#: src/features/tenants/components/convention-layout.tsx
+msgid "Team"
+msgstr "Team"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/orders/model/labels.ts
+#: src/features/sales/pages/sales-page.tsx
+msgid "Teen"
+msgstr "Teen"
+
+#: src/features/sales/components/sales-over-time.tsx
+msgctxt "sales, on a day"
+msgid "That day"
+msgstr "That day"
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "The add-on “{name}” is deleted."
+msgstr "The add-on “{name}” is deleted."
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "The add-on has no picture."
+msgstr "The add-on has no picture."
+
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "The add-on is added."
+msgstr "The add-on is added."
+
+#: src/features/catalog/pages/add-on-page.tsx
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "The add-on is saved."
+msgstr "The add-on is saved."
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "The address of the speaker's confirmed account."
+msgstr "The address of the speaker's confirmed account."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "The age bands are saved."
+msgstr "The age bands are saved."
+
+#: src/features/orders/model/labels.ts
+msgid "The amount paid differs from the total of the order."
+msgstr "The amount paid differs from the total of the order."
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "The axes are saved."
+msgstr "The axes are saved."
+
+#: src/features/scanner/components/qr-reader.tsx
+msgid "The camera is not available on this phone. Type the code instead."
+msgstr "The camera is not available on this phone. Type the code instead."
+
+#: src/features/scanner/components/qr-reader.tsx
+msgid "The camera’s view"
+msgstr "The camera’s view"
+
+#: src/shared/lib/notify.ts
+msgid "The changes are saved."
+msgstr "The changes are saved."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "The code “{name}” can be used again."
+msgstr "The code “{name}” can be used again."
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "The code “{name}” is deleted."
+msgstr "The code “{name}” is deleted."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "The code “{name}” is ended."
+msgstr "The code “{name}” is ended."
+
+#: src/features/discounts/pages/new-discount-code-page.tsx
+msgid "The code is added."
+msgstr "The code is added."
+
+#: src/features/discounts/pages/discount-code-page.tsx
+msgid "The code is saved."
+msgstr "The code is saved."
+
+#: src/features/orders/model/labels.ts
+msgid "The code was wrong."
+msgstr "The code was wrong."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The confirmation is on its way to the order’s email."
+msgstr "The confirmation is on its way to the order’s email."
+
+#: src/features/shop/pages/new-consent-page.tsx
+msgid "The consent is added."
+msgstr "The consent is added."
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "The consent is deleted."
+msgstr "The consent is deleted."
+
+#: src/features/shop/pages/consent-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "The consent is saved."
+msgstr "The consent is saved."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "The convention has no logo."
+msgstr "The convention has no logo."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention has no payment provider account connected yet."
+msgstr "The convention has no payment provider account connected yet."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The convention sells in one currency."
+msgstr "The convention sells in one currency."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The convention's address is set by the platform administrator."
+msgstr "The convention's address is set by the platform administrator."
+
+#: src/features/shop/model/documents.ts
+msgid "The convention’s payment provider account is connected and ready to sell."
+msgstr "The convention’s payment provider account is connected and ready to sell."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s payment provider account is connected."
+msgstr "The convention’s payment provider account is connected."
+
+#: src/features/shop/model/providers.ts
+msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
+msgstr "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The credentials are checked with the provider, stored encrypted and never shown again."
+msgstr "The credentials are checked with the provider, stored encrypted and never shown again."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The credentials stored now go. Once the provider accepts the new ones, payments use them."
+msgstr "The credentials stored now go. Once the provider accepts the new ones, payments use them."
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "The custom field “{label}” is deleted."
+msgstr "The custom field “{label}” is deleted."
+
+#: src/features/catalog/pages/new-custom-field-page.tsx
+msgid "The custom field is added."
+msgstr "The custom field is added."
+
+#: src/features/catalog/pages/custom-field-page.tsx
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "The custom field is saved."
+msgstr "The custom field is saved."
+
+#: src/features/sales/components/sales-over-time.tsx
+msgid "The days as a table"
+msgstr "The days as a table"
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The details are complete."
+msgstr "The details are complete."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The details are incomplete. The shop of an edition can open once every field below is set."
+msgstr "The details are incomplete. The shop of an edition can open once every field below is set."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "The document “{documentTitle}” is deleted."
+msgstr "The document “{documentTitle}” is deleted."
+
+#: src/features/shop/pages/new-document-page.tsx
+msgid "The document is added. Publish its first version."
+msgstr "The document is added. Publish its first version."
+
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "The document is saved."
+msgstr "The document is saved."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The documents are published in <0>Documents and consents</0>. The payment provider account and the seller’s details belong to the whole convention."
+msgstr "The documents are published in <0>Documents and consents</0>. The payment provider account and the seller’s details belong to the whole convention."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition {editionName} is deleted."
+msgstr "The edition {editionName} is deleted."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition {editionName} is no longer published."
+msgstr "The edition {editionName} is no longer published."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition {editionName} is now the active one."
+msgstr "The edition {editionName} is now the active one."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition {editionName} is published."
+msgstr "The edition {editionName} is published."
+
+#: src/features/editions/pages/new-edition-page.tsx
+msgid "The edition {name} is created."
+msgstr "The edition {name} is created."
+
+#: src/features/scanner/model/labels.ts
+msgid "The edition does not know this code."
+msgstr "The edition does not know this code."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "The edition has no add-ons yet."
+msgstr "The edition has no add-ons yet."
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "The edition has no consents yet."
+msgstr "The edition has no consents yet."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "The edition has no custom fields yet."
+msgstr "The edition has no custom fields yet."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgid "The edition has no discount codes yet."
+msgstr "The edition has no discount codes yet."
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "The edition has no documents yet."
+msgstr "The edition has no documents yet."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "The edition has no merchandise yet."
+msgstr "The edition has no merchandise yet."
+
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "The edition has no merchandise."
+msgstr "The edition has no merchandise."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "The edition has no partner sections yet. Add a section first, then the partners in it."
+msgstr "The edition has no partner sections yet. Add a section first, then the partners in it."
+
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "The edition has no partner sections yet. Add a section first."
+msgstr "The edition has no partner sections yet. Add a section first."
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "The edition has no questions yet. Add the first one, and the edition’s page shows the FAQ."
+msgstr "The edition has no questions yet. Add the first one, and the edition’s page shows the FAQ."
+
+#: src/features/scanner/pages/scanners-page.tsx
+msgid "The edition has no scanners yet."
+msgstr "The edition has no scanners yet."
+
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "The edition has no ticket types yet."
+msgstr "The edition has no ticket types yet."
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "The edition has no ticket types."
+msgstr "The edition has no ticket types."
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition is not published: the portal does not show it."
+msgstr "The edition is not published: the portal does not show it."
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition is published: the portal shows it to everyone."
+msgstr "The edition is published: the portal shows it to everyone."
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "The edition is saved."
+msgstr "The edition is saved."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "The edition must end after it starts."
+msgstr "The edition must end after it starts."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "The edition sells nothing yet. Add a ticket type first."
+msgstr "The edition sells nothing yet. Add a ticket type first."
+
+#: src/features/faq/pages/question-page.tsx
+msgid "The edition’s page stops showing it and its answer. This cannot be undone."
+msgstr "The edition’s page stops showing it and its answer. This cannot be undone."
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "The edition’s page stops showing it, and its logo is deleted with it."
+msgstr "The edition’s page stops showing it, and its logo is deleted with it."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The email is changed, and both addresses are told."
+msgstr "The email is changed, and both addresses are told."
+
+#: src/features/shop/model/providers.ts
+msgid "The fake provider reports this account as not ready."
+msgstr "The fake provider reports this account as not ready."
+
+#: src/features/catalog/components/item-form.tsx
+msgid "The gross amount, the same for every variant."
+msgstr "The gross amount, the same for every variant."
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "The gross amount. Enter 0 for a free add-on."
+msgstr "The gross amount. Enter 0 for a free add-on."
+
+#: src/features/orders/components/order-lines.tsx
+msgid "The hand-out is marked."
+msgstr "The hand-out is marked."
+
+#: src/features/orders/components/order-lines.tsx
+msgid "The hand-out mark is taken back."
+msgstr "The hand-out mark is taken back."
+
+#: src/features/partners/components/section-form.tsx
+msgid "The heading the partners stand under, such as Sponsors or Media partners."
+msgstr "The heading the partners stand under, such as Sponsors or Media partners."
+
+#: src/features/catalog/components/image-picker.tsx
+msgid "The image is over {megabytes} MB. Choose a smaller one."
+msgstr "The image is over {megabytes} MB. Choose a smaller one."
+
+#: src/features/account/pages/account-page.tsx
+#: src/features/language/components/language-switcher.tsx
+msgid "The interface language is saved."
+msgstr "The interface language is saved."
+
+#: src/features/account/pages/account-page.tsx
+#: src/features/theme/components/theme-toggle.tsx
+msgid "The interface theme is saved."
+msgstr "The interface theme is saved."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "The invitation is for {email} and is valid until {validUntil}."
+msgstr "The invitation is for {email} and is valid until {validUntil}."
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "The item “{added}” is added. Set its variants and its pictures."
+msgstr "The item “{added}” is added. Set its variants and its pictures."
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "The item “{name}” is deleted."
+msgstr "The item “{name}” is deleted."
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "The item has no option axes: it is sold as one variant."
+msgstr "The item has no option axes: it is sold as one variant."
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "The item has no pictures yet."
+msgstr "The item has no pictures yet."
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "The item holds the most pictures it can: ten."
+msgstr "The item holds the most pictures it can: ten."
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+#: src/features/catalog/pages/merchandise-page.tsx
+msgctxt "a merchandise item"
+msgid "The item is saved."
+msgstr "The item is saved."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "The item itself"
+msgstr "The item itself"
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The language of the convention's content and of invitations to people without an account."
+msgstr "The language of the convention's content and of invitations to people without an account."
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "The legal documents of this edition, each published as a PDF. The shop links the newest version of a document, and an order keeps the version its buyer accepted. Opening the shop needs the shop terms and the privacy policy."
+msgstr "The legal documents of this edition, each published as a PDF. The shop links the newest version of a document, and an order keeps the version its buyer accepted. Opening the shop needs the shop terms and the privacy policy."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The legal entity that runs the convention and sells its tickets."
+msgstr "The legal entity that runs the convention and sells its tickets."
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
+msgid "The logo is removed."
+msgstr "The logo is removed."
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/partners/components/partner-logo.tsx
+msgid "The logo is saved."
+msgstr "The logo is saved."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "The logo of {name}"
+msgstr "The logo of {name}"
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "The logo shown now goes, and the portal shows the new one at once. To have the old one back, upload its file again."
+msgstr "The logo shown now goes, and the portal shows the new one at once. To have the old one back, upload its file again."
+
+#: src/features/team/components/member-form.tsx
+msgid "The membership is saved: {name}."
+msgstr "The membership is saved: {name}."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The message is saved."
+msgstr "The message is saved."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The money is with the convention. Marked paid, the order stays at its total and gets its QR code; a difference is settled with the buyer outside OPOS. An order that holds nothing takes again what it held, so raise the stock or the capacity first when that is gone."
+msgstr "The money is with the convention. Marked paid, the order stays at its total and gets its QR code; a difference is settled with the buyer outside OPOS. An order that holds nothing takes again what it held, so raise the stock or the capacity first when that is gone."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "The name and the answers are optional for a manual order."
+msgstr "The name and the answers are optional for a manual order."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The name is saved, and the buyer is told."
+msgstr "The name is saved, and the buyer is told."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The name is saved."
+msgstr "The name is saved."
+
+#: src/features/editions/components/edition-form.tsx
+msgid "The name of the place the edition takes place in. The portal shows the venue on the edition's page."
+msgstr "The name of the place the edition takes place in. The portal shows the venue on the edition's page."
+
+#: src/features/shop/pages/document-page.tsx
+msgid "The new version of “{documentTitle}” is published."
+msgstr "The new version of “{documentTitle}” is published."
+
+#: src/features/shop/model/providers.ts
+msgid "The number of the account, as Przelewy24’s panel shows it."
+msgstr "The number of the account, as Przelewy24’s panel shows it."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The number the seller is registered under, such as KRS or NIP."
+msgstr "The number the seller is registered under, such as KRS or NIP."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The only way a ticket passes to another person. The order stays on the account it is on."
+msgstr "The only way a ticket passes to another person. The order stays on the account it is on."
+
+#: src/features/orders/pages/order-page.tsx
+msgid "The order"
+msgstr "The order"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "The order carries one"
+msgstr "The order carries one"
+
+#: src/features/orders/model/labels.ts
+msgid "The order expired"
+msgstr "The order expired"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
+msgstr "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
+
+#: src/features/orders/pages/order-page.tsx
+msgid "The order has no payment attempt."
+msgstr "The order has no payment attempt."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The order holds nothing from then on and never gets a QR code, and the buyer is told. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+msgstr "The order holds nothing from then on and never gets a QR code, and the buyer is told. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The order is canceled."
+msgstr "The order is canceled."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The order is paid: its QR code is on its way to the buyer."
+msgstr "The order is paid: its QR code is on its way to the buyer."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "The order is recorded."
+msgstr "The order is recorded."
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "The order of the pictures is saved."
+msgstr "The order of the pictures is saved."
+
+#: src/features/orders/pages/order-page.tsx
+msgid "The order sent no email."
+msgstr "The order sent no email."
+
+#: src/features/orders/model/labels.ts
+msgid "The order was canceled"
+msgstr "The order was canceled"
+
+#: src/features/scanner/model/labels.ts
+msgid "The order was canceled."
+msgstr "The order was canceled."
+
+#: src/features/orders/pages/emails-page.tsx
+msgid "The orders of this edition sent no email yet."
+msgstr "The orders of this edition sent no email yet."
+
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "The organizers"
+msgstr "The organizers"
+
+#: src/features/partners/pages/partner-page.tsx
+msgid "The partner “{name}” is deleted."
+msgstr "The partner “{name}” is deleted."
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "The partner has no logo."
+msgstr "The partner has no logo."
+
+#: src/features/partners/pages/new-partner-page.tsx
+msgid "The partner is added."
+msgstr "The partner is added."
+
+#: src/features/partners/pages/partner-page.tsx
+#: src/features/partners/pages/partners-page.tsx
+msgid "The partner is saved."
+msgstr "The partner is saved."
+
+#: src/features/partners/components/partner-logo.tsx
+msgid "The partner’s own logo, which the edition’s page shows at the partner’s size. Without one the page shows the partner’s name. It is for everyone once the partner is shown on a published edition’s page."
+msgstr "The partner’s own logo, which the edition’s page shows at the partner’s size. Without one the page shows the partner’s name. It is for everyone once the partner is shown on a published edition’s page."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "The partners stand at the end of the edition’s page, in the sections you name here, such as sponsors or media partners. In each section the large partners stand at the top, the medium ones under them and the small ones last."
+msgstr "The partners stand at the end of the edition’s page, in the sections you name here, such as sponsors or media partners. In each section the large partners stand at the top, the medium ones under them and the small ones last."
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "The passwords differ."
+msgstr "The passwords differ."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment arrived after the order had expired, and what it held was no longer available."
+msgstr "The payment arrived after the order had expired, and what it held was no longer available."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment failed."
+msgstr "The payment failed."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "The payment is declined, and the buyer is told."
+msgstr "The payment is declined, and the buyer is told."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment is under review"
+msgstr "The payment is under review"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The payment provider account is connected."
+msgstr "The payment provider account is connected."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The payment provider account is disconnected."
+msgstr "The payment provider account is disconnected."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment took too long."
+msgstr "The payment took too long."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment was canceled."
+msgstr "The payment was canceled."
+
+#: src/features/orders/model/labels.ts
+msgid "The payment was declined"
+msgstr "The payment was declined"
+
+#: src/features/orders/model/labels.ts
+msgid "The payment was declined."
+msgstr "The payment was declined."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The phone reads and marks nothing from then on, and no screen brings its access back: a phone is paired again as a new scanner."
+msgstr "The phone reads and marks nothing from then on, and no screen brings its access back: a phone is paired again as a new scanner."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The phone that holds the scanner now reads and marks nothing from then on. It gets the scanner back only by opening a new pairing code."
+msgstr "The phone that holds the scanner now reads and marks nothing from then on. It gets the scanner back only by opening a new pairing code."
+
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "The picture is added."
+msgstr "The picture is added."
+
+#: src/features/catalog/components/add-on-picture.tsx
+#: src/features/catalog/components/pictures-editor.tsx
+msgid "The picture is removed."
+msgstr "The picture is removed."
+
+#: src/features/catalog/components/add-on-picture.tsx
+msgid "The picture is saved."
+msgstr "The picture is saved."
+
+#: src/features/catalog/components/item-form.tsx
+msgid "The pictures are illustrative"
+msgstr "The pictures are illustrative"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "The portal shows the city on the list of editions too."
+msgstr "The portal shows the city on the list of editions too."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "The portal shows the logo beside the convention’s name: on the list of editions, on the convention’s page and on the page of each edition."
+msgstr "The portal shows the logo beside the convention’s name: on the list of editions, on the convention’s page and on the page of each edition."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "The portal stops showing it at once. To have it back, upload its file again."
+msgstr "The portal stops showing it at once. To have it back, upload its file again."
+
+#. placeholder {0}: time.format(deadline)
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "The pre-order deadline passed on {0}."
+msgstr "The pre-order deadline passed on {0}."
+
+#: src/features/shop/model/documents.ts
+msgid "The privacy policy has a published version."
+msgstr "The privacy policy has a published version."
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "The programme item {itemTitle} is deleted."
+msgstr "The programme item {itemTitle} is deleted."
+
+#: src/features/program/pages/new-program-item-page.tsx
+msgid "The programme item {title} is added."
+msgstr "The programme item {title} is added."
+
+#: src/features/program/pages/program-item-page.tsx
+msgid "The programme item is saved."
+msgstr "The programme item is saved."
+
+#: src/features/program/components/program-item-form.tsx
+msgid "The programme item must end after it starts."
+msgstr "The programme item must end after it starts."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The provider reports a condition this panel cannot describe yet (code: {code})."
+msgstr "The provider reports a condition this panel cannot describe yet (code: {code})."
+
+#: src/features/orders/pages/email-page.tsx
+msgid "The QR code and the order link are left out: only the recipient sees them. {LEFT_OUT} stands where the email had them."
+msgstr "The QR code and the order link are left out: only the recipient sees them. {LEFT_OUT} stands where the email had them."
+
+#: src/features/scanner/components/pairing-code.tsx
+msgid "The QR code that pairs a phone with {name}"
+msgstr "The QR code that pairs a phone with {name}"
+
+#: src/features/faq/pages/question-page.tsx
+msgid "The question “{wording}” is deleted."
+msgstr "The question “{wording}” is deleted."
+
+#: src/features/faq/pages/new-question-page.tsx
+msgid "The question is added."
+msgstr "The question is added."
+
+#: src/features/faq/pages/faq-page.tsx
+#: src/features/faq/pages/question-page.tsx
+msgid "The question is saved."
+msgstr "The question is saved."
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "The questions visitors ask, with your answers, on the edition’s page in the order of this list. A visitor opens each one to read its answer. While the page shows no question, it has no FAQ at all, and the shop links to it only once it does."
+msgstr "The questions visitors ask, with your answers, on the edition’s page in the order of this list. A visitor opens each one to read its answer. While the page shows no question, it has no FAQ at all, and the shop links to it only once it does."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The reminder is saved."
+msgstr "The reminder is saved."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The reminder went out on {sent}. It goes out once: a change now sends nothing again."
+msgstr "The reminder went out on {sent}. It goes out once: a change now sends nothing again."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The reminder will go out on {due}."
+msgstr "The reminder will go out on {due}."
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "The sale"
+msgstr "The sale"
+
+#: src/features/shop/model/providers.ts
+msgid "The same number as the merchant ID, unless Przelewy24 gave the shop one of its own."
+msgstr "The same number as the merchant ID, unless Przelewy24 gave the shop one of its own."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The scanner"
+msgstr "The scanner"
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The scanner handed nothing out yet."
+msgstr "The scanner handed nothing out yet."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The scanner has a new pairing code. Pair a phone with it now."
+msgstr "The scanner has a new pairing code. Pair a phone with it now."
+
+#: src/features/scanner/pages/new-scanner-page.tsx
+msgid "The scanner is enabled. Pair a phone with its code now."
+msgstr "The scanner is enabled. Pair a phone with its code now."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "The scanner is revoked."
+msgstr "The scanner is revoked."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "The section “{name}” is deleted."
+msgstr "The section “{name}” is deleted."
+
+#: src/features/partners/pages/new-section-page.tsx
+msgid "The section is added."
+msgstr "The section is added."
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "The section is moved."
+msgstr "The section is moved."
+
+#: src/features/partners/pages/section-page.tsx
+msgid "The section is saved."
+msgstr "The section is saved."
+
+#: src/features/shop/components/seller-section.tsx
+msgid "The seller’s details are saved."
+msgstr "The seller’s details are saved."
+
+#: src/features/shop/model/documents.ts
+msgid "The seller’s details of the convention are complete."
+msgstr "The seller’s details of the convention are complete."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The settings are saved."
+msgstr "The settings are saved."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
+msgstr "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is closed: nothing can be ordered."
+msgstr "The shop is closed: nothing can be ordered."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is closed."
+msgstr "The shop is closed."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is open."
+msgstr "The shop is open."
+
+#: src/features/catalog/components/item-form.tsx
+msgid "The shop says beside the pictures that the item may look different."
+msgstr "The shop says beside the pictures that the item may look different."
+
+#: src/features/catalog/components/add-on-form.tsx
+msgid "The shop shows how many places are left only once fewer than this many remain. Leave it empty to never show them."
+msgstr "The shop shows how many places are left only once fewer than this many remain. Leave it empty to never show them."
+
+#: src/features/shop/pages/consent-page.tsx
+msgid "The shop stops asking for it: “{text}”."
+msgstr "The shop stops asking for it: “{text}”."
+
+#: src/features/catalog/pages/custom-field-page.tsx
+msgid "The shop stops asking for it."
+msgstr "The shop stops asking for it."
+
+#: src/features/catalog/pages/add-on-page.tsx
+msgid "The shop stops offering it, and no ticket type offers it any more."
+msgstr "The shop stops offering it, and no ticket type offers it any more."
+
+#: src/features/shop/model/documents.ts
+msgid "The shop terms have a published version."
+msgstr "The shop terms have a published version."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop was not opened. These conditions are not met yet:"
+msgstr "The shop was not opened. These conditions are not met yet:"
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "The size chart is removed."
+msgstr "The size chart is removed."
+
+#: src/features/catalog/components/size-charts-editor.tsx
+msgid "The size chart is saved."
+msgstr "The size chart is saved."
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "The speakers are saved."
+msgstr "The speakers are saved."
+
+#: src/features/shop/model/providers.ts
+msgid "The stored credentials can no longer be read. Give them again."
+msgstr "The stored credentials can no longer be read. Give them again."
+
+#: src/features/shop/model/providers.ts
+msgid "The stored credentials do not name a Przelewy24 account. Give them again."
+msgstr "The stored credentials do not name a Przelewy24 account. Give them again."
+
+#: src/features/account/pages/account-page.tsx
+msgid "The system's theme"
+msgstr "The system's theme"
+
+#: src/features/team/pages/edition-access-page.tsx
+msgid "The team has no organizers besides its head organizers."
+msgstr "The team has no organizers besides its head organizers."
+
+#: src/features/orders/pages/email-page.tsx
+msgid "The text is shown in the convention’s language, whichever language the email went out in."
+msgstr "The text is shown in the convention’s language, whichever language the email went out in."
+
+#: src/features/orders/model/labels.ts
+msgid "The ticket holder was changed"
+msgstr "The ticket holder was changed"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "The ticket type “{added}” is added."
+msgstr "The ticket type “{added}” is added."
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "The ticket type “{name}” is deleted."
+msgstr "The ticket type “{name}” is deleted."
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "The ticket type is saved."
+msgstr "The ticket type is saved."
+
+#: src/features/orders/components/order-lines.tsx
+msgid "The variant is swapped, and the buyer is told."
+msgstr "The variant is swapped, and the buyer is told."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "The variants and their stock are saved."
+msgstr "The variants and their stock are saved."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "The way merchandise sells is saved."
+msgstr "The way merchandise sells is saved."
+
+#: src/features/editions/pages/editions-page.tsx
+msgid "There are no editions yet."
+msgstr "There are no editions yet."
+
+#: src/features/program/pages/program-page.tsx
+msgid "There are no programme items yet."
+msgstr "There are no programme items yet."
+
+#: src/features/orders/model/labels.ts
+msgid "There was not enough money to pay."
+msgstr "There was not enough money to pay."
+
+#. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.
+#: src/shared/ui/irreversible-action.tsx
+msgid "This action cannot be undone."
+msgstr "This action cannot be undone."
+
+#: src/features/scanner/model/labels.ts
+msgid "This code is of an order of another edition."
+msgstr "This code is of an order of another edition."
+
+#: src/features/scanner/model/labels.ts
+msgid "This code was replaced: the order has a new one, sent to its new email address."
+msgstr "This code was replaced: the order has a new one, sent to its new email address."
+
+#: src/shared/ui/messages.tsx
+msgid "This convention is suspended"
+msgstr "This convention is suspended"
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+msgid "This edition is not the convention's active one."
+msgstr "This edition is not the convention's active one."
+
+#: src/features/shop/model/providers.ts
+msgid "This environment cannot reach the provider of this account."
+msgstr "This environment cannot reach the provider of this account."
+
+#: src/features/shop/model/providers.ts
+msgid "This is a sandbox account"
+msgstr "This is a sandbox account"
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "This is the convention's active edition."
+msgstr "This is the convention's active edition."
+
+#: src/features/program/components/speakers-editor.tsx
+msgid "This item has no speakers yet."
+msgstr "This item has no speakers yet."
+
+#: src/features/orders/pages/orders-page.tsx
+msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
+msgstr "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
+
+#: src/features/orders/components/order-changes.tsx
+msgid "This order needs review"
+msgstr "This order needs review"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "This phone is no scanner yet. Open the pairing link an organizer shows you in the panel, or read its QR code with the camera."
+msgstr "This phone is no scanner yet. Open the pairing link an organizer shows you in the panel, or read its QR code with the camera."
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "This phone stays the scanner: it does not have to be paired again."
+msgstr "This phone stays the scanner: it does not have to be paired again."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
+msgstr "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
+msgstr "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
+msgstr "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "This scanner reads and marks nothing for now: the organizer who enabled it cannot manage the tickets of this edition at the moment, because their access has ended or their tickets permission was lowered. The scanner works again, on the phone that holds it, as soon as that organizer can."
+msgstr "This scanner reads and marks nothing for now: the organizer who enabled it cannot manage the tickets of this edition at the moment, because their access has ended or their tickets permission was lowered. The scanner works again, on the phone that holds it, as soon as that organizer can."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "This scanner reads and marks nothing, for good: the organizer who enabled it left the team. Revoke it and enable a new scanner."
+msgstr "This scanner reads and marks nothing, for good: the organizer who enabled it left the team. Revoke it and enable a new scanner."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "This scanner was revoked or its access has ended: it gets no new pairing code. Enable a new scanner instead."
+msgstr "This scanner was revoked or its access has ended: it gets no new pairing code. Enable a new scanner instead."
+
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/order-page.tsx
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "Ticket holder"
+msgstr "Ticket holder"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Ticket holder’s name"
+msgstr "Ticket holder’s name"
+
+#: src/features/orders/pages/manual-order-page.tsx
+msgid "Ticket holder’s name (optional)"
+msgstr "Ticket holder’s name (optional)"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Ticket holders"
+msgstr "Ticket holders"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Ticket holders by age band"
+msgstr "Ticket holders by age band"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Ticket holders of the sold tickets"
+msgstr "Ticket holders of the sold tickets"
+
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Ticket type"
+msgstr "Ticket type"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+msgid "Ticket type data"
+msgstr "Ticket type data"
+
+#: src/features/catalog/pages/ticket-type-page.tsx
+#: src/features/catalog/pages/ticket-types-page.tsx
+#: src/features/discounts/components/discount-code-form.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Ticket types"
+msgstr "Ticket types"
+
+#: src/features/catalog/pages/ticket-types-page.tsx
+msgid "Ticket types of the edition"
+msgstr "Ticket types of the edition"
+
+#: src/features/sales/components/sales-over-time.tsx
+#: src/features/sales/pages/sales-page.tsx
+#: src/features/team/components/permission-labels.tsx
+msgid "Tickets"
+msgstr "Tickets"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "Tickets by ticket type"
+msgstr "Tickets by ticket type"
+
+#: src/features/team/components/invite-form.tsx
+msgid "Tickets in {edition}"
+msgstr "Tickets in {edition}"
+
+#: src/features/team/components/edition-access-row.tsx
+msgid "Tickets of {name}"
+msgstr "Tickets of {name}"
+
+#: src/features/sales/components/sales-over-time.tsx
+msgid "Tickets sold so far"
+msgstr "Tickets sold so far"
+
+#: src/features/program/pages/program-page.tsx
+msgid "Time"
+msgstr "Time"
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Time zone"
+msgstr "Time zone"
+
+#: src/features/program/components/program-item-form.tsx
+#: src/features/program/pages/program-page.tsx
+#: src/features/shop/pages/document-page.tsx
+msgid "Title"
+msgstr "Title"
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgctxt "a document"
+msgid "Title"
+msgstr "Title"
+
+#: src/features/shop/pages/new-document-page.tsx
+msgid "Title of the new document"
+msgstr "Title of the new document"
+
+#: src/features/orders/pages/email-page.tsx
+#: src/features/orders/pages/emails-page.tsx
+#: src/features/orders/pages/order-page.tsx
+msgid "To"
+msgstr "To"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "To pay"
+msgstr "To pay"
+
+#: src/shared/ui/sidebar.tsx
+msgid "Toggle Sidebar"
+msgstr "Toggle Sidebar"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Too much time has passed since you opened the link. Ask for a new one."
+msgstr "Too much time has passed since you opened the link. Ask for a new one."
+
+#: src/features/orders/components/order-lines.tsx
+#: src/features/orders/pages/manual-order-page.tsx
+#: src/features/orders/pages/orders-page.tsx
+msgid "Total"
+msgstr "Total"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "Total of the order"
+msgstr "Total of the order"
+
+#: src/features/orders/model/labels.ts
+msgid "Transaction number"
+msgstr "Transaction number"
+
+#: src/features/auth/components/accept-invitation.tsx
+#: src/features/scanner/pages/scanner-page.tsx
+#: src/shared/ui/messages.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Turn off"
+msgstr "Turn off"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Turn off two-factor authentication"
+msgstr "Turn off two-factor authentication"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Turn off two-factor authentication?"
+msgstr "Turn off two-factor authentication?"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Turn on"
+msgstr "Turn on"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Turn on two-factor authentication"
+msgstr "Turn on two-factor authentication"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Two tiers cover the same time. Change the moments so that the tiers do not overlap."
+msgstr "Two tiers cover the same time. Change the moments so that the tiers do not overlap."
+
+#: src/features/account/pages/account-page.tsx
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Two-factor authentication"
+msgstr "Two-factor authentication"
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Two-factor authentication is off."
+msgstr "Two-factor authentication is off."
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Two-factor authentication is off. Turn it on to be asked for a code from an authenticator app each time you sign in."
+msgstr "Two-factor authentication is off. Turn it on to be asked for a code from an authenticator app each time you sign in."
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Two-factor authentication is on, but the recovery codes could not be shown. To get new ones, sign in with a code from your app, turn two-factor authentication off, and turn it on again."
+msgstr "Two-factor authentication is on, but the recovery codes could not be shown. To get new ones, sign in with a code from your app, turn two-factor authentication off, and turn it on again."
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Two-factor authentication is on."
+msgstr "Two-factor authentication is on."
+
+#: src/features/account/components/two-factor-card.tsx
+msgid "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
+msgstr "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
+
+#: src/features/scanner/pages/scanner-page.tsx
+msgid "Type the code under the QR picture when the camera cannot read it."
+msgstr "Type the code under the QR picture when the camera cannot read it."
+
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Unlimited"
+msgstr "Unlimited"
+
+#: src/features/editions/pages/edition-settings-page.tsx
+msgid "Unpublish"
+msgstr "Unpublish"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Until"
+msgstr "Until"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Until this moment a variant marked unlimited sells without a stock limit; after it, only a variant with a stock number sells, until that stock runs out. In the convention’s time zone, {zone}. Leave it empty for no pre-order."
+msgstr "Until this moment a variant marked unlimited sells without a stock limit; after it, only a variant with a stock number sells, until that stock runs out. In the convention’s time zone, {zone}. Leave it empty for no pre-order."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "Upload the logo"
+msgstr "Upload the logo"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Usage limit"
+msgstr "Usage limit"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Use 1 to 40 lowercase letters, digits and hyphens."
+msgstr "Use 1 to 40 lowercase letters, digits and hyphens."
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Use a recovery code"
+msgstr "Use a recovery code"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Use at least 8 characters."
+msgstr "Use at least 8 characters."
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Use at most 72 bytes; some characters count for more than one."
+msgstr "Use at most 72 bytes; some characters count for more than one."
+
+#: src/features/auth/pages/mfa-page.tsx
+msgid "Use the code of the app"
+msgstr "Use the code of the app"
+
+#: src/features/program/components/program-item-form.tsx
+msgid "Use up to 5000 characters."
+msgstr "Use up to 5000 characters."
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Used up"
+msgstr "Used up"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Uses"
+msgstr "Uses"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Valid"
+msgstr "Valid"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Valid from"
+msgstr "Valid from"
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "Valid until"
+msgstr "Valid until"
+
+#: src/features/discounts/pages/discount-codes-page.tsx
+msgctxt "a discount code"
+msgid "Value"
+msgstr "Value"
+
+#: src/features/catalog/components/axes-editor.tsx
+msgid "Value {order} of axis {number}"
+msgstr "Value {order} of axis {number}"
+
+#: src/features/catalog/components/variants-editor.tsx
+#: src/features/orders/pages/production-numbers-page.tsx
+msgid "Variant"
+msgstr "Variant"
+
+#. placeholder {0}: line.name
+#: src/features/orders/components/order-lines.tsx
+msgid "Variant of {0}"
+msgstr "Variant of {0}"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Variants"
+msgstr "Variants"
+
+#: src/features/catalog/pages/merchandise-item-page.tsx
+msgid "Variants and stock"
+msgstr "Variants and stock"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Venue"
+msgstr "Venue"
+
+#: src/features/editions/components/edition-form.tsx
+msgid "Venue address"
+msgstr "Venue address"
+
+#: src/features/shop/pages/document-page.tsx
+msgctxt "a document"
+msgid "Version"
+msgstr "Version"
+
+#: src/features/shop/pages/document-page.tsx
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "Version {number}"
+msgstr "Version {number}"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Versions"
+msgstr "Versions"
+
+#: src/features/shop/pages/document-page.tsx
+msgid "Versions of the document"
+msgstr "Versions of the document"
+
+#: src/features/scanner/components/scanner-state.ts
+msgid "Waiting for a phone"
+msgstr "Waiting for a phone"
+
+#: src/features/orders/components/email-sent.tsx
+msgid "Waiting to be sent"
+msgstr "Waiting to be sent"
+
+#: src/shared/ui/messages.tsx
+msgid "We could not find what you are looking for."
+msgstr "We could not find what you are looking for."
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "We could not sign you in"
+msgstr "We could not sign you in"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "We sent a link to {sentTo}. Open it in this browser to choose your password and join the team."
+msgstr "We sent a link to {sentTo}. Open it in this browser to choose your password and join the team."
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "We sent a new link to {email}. Open it to choose your password."
+msgstr "We sent a new link to {email}. Open it to choose your password."
+
+#: src/features/auth/pages/confirm-page.tsx
+msgid "We sent a new link to {sentTo}."
+msgstr "We sent a new link to {sentTo}."
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgstr "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+
+#: src/features/auth/pages/forgot-password-page.tsx
+msgid "We will send you a link to set a new password."
+msgstr "We will send you a link to set a new password."
+
+#: src/features/shop/pages/edition-documents-page.tsx
+msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
+msgstr "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "What a buyer types at the Summary, in any case."
+msgstr "What a buyer types at the Summary, in any case."
+
+#: src/features/catalog/pages/add-ons-page.tsx
+msgid "What add-ons are"
+msgstr "What add-ons are"
+
+#: src/features/orders/components/order-changes.tsx
+msgid "What it holds goes back on sale. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+msgstr "What it holds goes back on sale. OPOS returns no money: returning it is a matter between the convention and the buyer, outside OPOS."
+
+#: src/features/orders/pages/email-page.tsx
+msgid "What it said"
+msgstr "What it said"
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "What merchandise is"
+msgstr "What merchandise is"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "What opening the shop needs"
+msgstr "What opening the shop needs"
+
+#: src/features/partners/pages/partners-page.tsx
+msgid "What partners are"
+msgstr "What partners are"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "What the checkout asks a ticket holder beyond the name, the email and the age band, in the order below. The answers stay with the order, in your convention."
+msgstr "What the checkout asks a ticket holder beyond the name, the email and the age band, in the order below. The answers stay with the order, in your convention."
+
+#: src/features/catalog/components/custom-field-form.tsx
+msgid "What the checkout asks the ticket holder, such as “City you travel from”. The answer is a text of up to 200 characters."
+msgstr "What the checkout asks the ticket holder, such as “City you travel from”. The answer is a text of up to 200 characters."
+
+#: src/features/discounts/components/discount-code-form.tsx
+msgid "What the code applies to"
+msgstr "What the code applies to"
+
+#: src/features/faq/pages/faq-page.tsx
+msgid "What the FAQ is"
+msgstr "What the FAQ is"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "What the order holds"
+msgstr "What the order holds"
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "What the paid orders came to and the tickets they hold, summed day by day up to today. An order counts on the day it was paid, in the time zone of the convention."
+msgstr "What the paid orders came to and the tickets they hold, summed day by day up to today. An order counts on the day it was paid, in the time zone of the convention."
+
+#: src/features/sales/pages/sales-page.tsx
+msgid "What the paid orders came to. The orders an organizer recorded by hand are counted apart: their money did not go through the payment provider."
+msgstr "What the paid orders came to. The orders an organizer recorded by hand are counted apart: their money did not go through the payment provider."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "What the scanner handed out"
+msgstr "What the scanner handed out"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "What the ticket includes, such as a pin or a badge: shown to the buyer, never sold separately."
+msgstr "What the ticket includes, such as a pin or a badge: shown to the buyer, never sold separately."
+
+#: src/features/orders/pages/email-page.tsx
+msgid "What this email said was not kept: it went out before texts were."
+msgstr "What this email said was not kept: it went out before texts were."
+
+#: src/features/scanner/pages/edition-scanner-page.tsx
+msgid "What this scanner marked as handed out: entry and items. A scan that hands nothing out is not counted, and neither is a mark taken back in the panel."
+msgstr "What this scanner marked as handed out: entry and items. A scan that hands nothing out is not counted, and neither is a mark taken back in the panel."
+
+#: src/features/sales/components/sales-over-time.tsx
+msgid "What was sold on each day"
+msgstr "What was sold on each day"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "When the edition is open, as the reminder tells it. Up to 1000 characters."
+msgstr "When the edition is open, as the reminder tells it. Up to 1000 characters."
+
+#: src/features/catalog/pages/merchandise-page.tsx
+msgid "Where and when merchandise is handed over. A buyer reads it on the page of their order. Up to 1000 characters."
+msgstr "Where and when merchandise is handed over. A buyer reads it on the page of their order. Up to 1000 characters."
+
+#: src/features/orders/pages/order-page.tsx
+msgid "Where the money is"
+msgstr "Where the money is"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "While nothing is on sale"
+msgstr "While nothing is on sale"
+
+#: src/features/orders/model/labels.ts
+msgid "With the buyer"
+msgstr "With the buyer"
+
+#: src/features/orders/model/labels.ts
+msgid "With the convention"
+msgstr "With the convention"
+
+#: src/features/team/components/level-select.tsx
+#: src/features/team/components/members-table.tsx
+msgid "Write"
+msgstr "Write"
+
+#: src/features/team/components/edition-access-row.tsx
+#: src/features/team/components/members-table.tsx
+msgid "you"
+msgstr "you"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "You are invited to the organizing team of <0>{tenantName}</0>."
+msgstr "You are invited to the organizing team of <0>{tenantName}</0>."
+
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "You are not in any convention's team. A convention's organizers can invite you by email."
+msgstr "You are not in any convention's team. A convention's organizers can invite you by email."
+
+#: src/features/auth/components/accept-invitation.tsx
+msgid "You are now in the team of {tenantName}."
+msgstr "You are now in the team of {tenantName}."
+
+#: src/features/auth/components/accept-invitation.tsx
+msgid "You are signed in as {email}."
+msgstr "You are signed in as {email}."
+
+#: src/shared/ui/messages.tsx
+msgid "You do not have permission to see this page. If you need access, ask a head organizer of the convention."
+msgstr "You do not have permission to see this page. If you need access, ask a head organizer of the convention."
+
+#: src/features/editions/pages/convention-entry-page.tsx
+msgid "You have no access to any edition of this convention yet. A head organizer can give it to you."
+msgstr "You have no access to any edition of this convention yet. A head organizer can give it to you."
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Your address {email} is confirmed. Choose the password you will sign in with."
+
+#: src/features/tenants/pages/tenant-picker-page.tsx
+msgid "Your conventions"
+msgstr "Your conventions"
+
+#: src/features/account/components/reauthenticate-form.tsx
+msgid "Your password"
+msgstr "Your password"
+
+#: src/features/auth/pages/invitation-page.tsx
+msgid "Your sign-in is not finished. Enter your code to join the team."
+msgstr "Your sign-in is not finished. Enter your code to join the team."

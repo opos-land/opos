@@ -5,6 +5,9 @@ commit-msg:
   jobs:
     - name: commitlint
       run: pnpm commitlint --edit {1}
+    # Code travels with its test (AGENTS.md)
+    - name: tests-first
+      run: node scripts/tests-first.mjs --commit-msg {1}
 
 pre-commit:
   jobs:
@@ -14,11 +17,39 @@ pre-commit:
       stage_fixed: true
     - name: eslint
       glob: '*.{ts,tsx,astro}'
+      # A vendored skill's assets belong to no package and its lint config
+      exclude:
+        - '.claude/skills/**'
       run: pnpm eslint --fix --max-warnings 0 {staged_files}
       stage_fixed: true
+    # Nothing in the panel or the portal names Supabase (docs/ARCHITECTURE.md); other staged files pass
+    - name: bff-boundary
+      run: node scripts/bff-boundary.mjs {staged_files}
+    # Markdown tables are spaced into aligned columns (AGENTS.md, Document style)
+    - name: markdown-tables
+      glob: '*.md'
+      run: node scripts/markdown-tables.mjs {staged_files}
+    # Every installed dependency comes under an allowed licence, as the check job of CI checks
+    - name: deps-licenses
+      glob: 'pnpm-lock.yaml'
+      run: node scripts/deps-licenses.mjs
+    # The staged changes hold no secret, as the secrets job of CI checks after a push
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --redact --no-banner
 
-# The API tests need the database: pnpm infra:up
+# The API tests need the local stack: pnpm stack:init once in a new checkout, then pnpm stack:up
 pre-push:
   jobs:
+    # Two tasks of four test workers by default: vitest otherwise starts one per core in every
+    # package at once, more than a machine holds beside the stack. The API tests, which mostly
+    # wait, keep their own count (apps/api/vitest.config.ts): turbo passes VITEST_MAX_WORKERS to
+    # every test task but theirs. The run lasts as long as the db tests and then the API tests,
+    # which wait for them, so two tasks finish everything else beside them as soon as four would.
+    # The environment's VITEST_MAX_WORKERS and TURBO_CONCURRENCY override them. Signed in with
+    # pnpm deploy:login dev, the results go to the remote cache for CI and the other operators;
+    # signed out, the hook says so, waits 3 seconds and runs on the local cache alone.
     - name: typecheck and test
-      run: pnpm turbo run typecheck test --filter=...[origin/main]
+      run: VITEST_MAX_WORKERS="${VITEST_MAX_WORKERS:-4}" node scripts/deploy.mjs cache:run dev typecheck test --filter=...[origin/develop] --concurrency="${TURBO_CONCURRENCY:-2}" --or-local
+    # A merged migration stays as it is, and a new one is newer than all of them
+    - name: migration journal
+      run: node scripts/check-migrations.mjs --merge-base origin/develop

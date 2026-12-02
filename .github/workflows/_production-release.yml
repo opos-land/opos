@@ -1,0 +1,214 @@
+name: _production-release
+
+# Production runs a commit of main: this workflow builds every image of the commit, pushes them to
+# production's registry tagged with it, and writes the application of the release into the branch
+# release/production, which Argo CD follows; Argo CD then dumps the database, runs the database
+# steps and rolls the release out. The job waits for production's API to name the commit in its
+# X-Opos-Commit header, then names the release on GitHub with a tag of its day
+# (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md). It runs in the
+# environment production, which admits main alone and waits for one of the repository's
+# administrators; OpenTofu writes its secret and variables
+# (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md). A
+# push releases only while its commit is still the head of main. ci.yml calls it once the checks of
+# a push passed, release-production.yml when started by hand, each with secrets: inherit. Its own
+# token only reads: it writes release/production and the release's tag as the organisation's
+# release App, the one actor their rulesets let past them, with a token it mints once the images
+# are pushed (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md). The
+# underscore keeps it apart in the list of workflows: it runs only when called.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The commit of main to release; the caller's when empty
+        type: string
+        default: ''
+      build:
+        description: Whether to build and push the commit's images; a rollback reuses those of its release
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PORTAL_URL }}
+    timeout-minutes: 60
+    env:
+      REGISTRY: ${{ vars.REGISTRY }}
+      COMMIT: ${{ inputs.commit || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
+          # The repository is public: git reads it with no token, and pushes with the App's alone
+          persist-credentials: false
+
+      - name: release only the head of main, or an earlier commit of it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::$COMMIT is not a commit"
+            exit 1
+          fi
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+            echo "::error::$COMMIT is not a commit of main"
+            exit 1
+          fi
+          head=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$BUILD" = true ] && [ "$head" != "$COMMIT" ]; then
+            echo "::notice::main has moved on to $head, whose run releases it"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: sign in to the registry
+        if: env.SKIP != 'true'
+        shell: bash
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          if [ -z "$REGISTRY" ] || [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "::error::The environment production has no REGISTRY or REGISTRY_PASSWORD, which the github unit writes"
+            exit 1
+          fi
+          # Scaleway's registry takes any user name beside the key, read from stdin
+          printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username nologin --password-stdin
+
+      - name: build and push the images of the commit
+        if: env.SKIP != 'true' && inputs.build
+        shell: bash
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          # The API's and the database's images are the same for every environment; the frontends
+          # bake production's API address into their bundles. No cache: a release builds its
+          # images from the commit alone
+          push() {
+            local image=$1
+            shift
+            docker build --no-cache --pull -f infra/docker/Dockerfile "$@" \
+              --label "org.opencontainers.image.revision=$COMMIT" -t "$REGISTRY/$image:$COMMIT" .
+            docker push "$REGISTRY/$image:$COMMIT"
+          }
+          push opos-api --target api
+          push opos-tools --target tools
+          push opos-backup --target backup
+          for app in portal panel admin; do
+            push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL"
+          done
+          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL"
+
+      - name: find the images of an earlier commit
+        if: env.SKIP != 'true' && !inputs.build
+        shell: bash
+        run: |
+          for image in opos-api opos-tools opos-backup opos-portal opos-panel opos-admin opos-portal-head; do
+            if ! docker manifest inspect "$REGISTRY/$image:$COMMIT" >/dev/null; then
+              echo "::error::$COMMIT has no image $image in the registry: release it with build"
+              exit 1
+            fi
+          done
+
+      - name: mint the release App's token
+        # The installation's token of this repository alone, its contents alone, for an hour: the
+        # write and the wait of at most 30 minutes before the release is named fit in it, and the
+        # action revokes it when the job ends. No step before this one holds it
+        id: app
+        if: env.SKIP != 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: write the release into release/production
+        if: env.SKIP != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
+          RELEASE_PATH: ${{ vars.RELEASE_PATH }}
+        run: |
+          node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
+          # git pushes through gh, which reads the App's token from GH_TOKEN; the commit is the
+          # App's bot user's
+          gh auth setup-git
+          bot=$(gh api "/users/$APP_SLUG[bot]" --jq .id)
+          git config user.name "$APP_SLUG[bot]"
+          git config user.email "$bot+$APP_SLUG[bot]@users.noreply.github.com"
+          # The branch holds the application of the release alone, with no history of main
+          if git ls-remote --exit-code --heads origin "$RELEASE_BRANCH" >/dev/null; then
+            git fetch --quiet --depth 1 origin "$RELEASE_BRANCH"
+            git switch --quiet --discard-changes -C release FETCH_HEAD
+          else
+            git switch --quiet --orphan release
+          fi
+          mkdir -p "$RELEASE_PATH"
+          cp "$RUNNER_TEMP/application.yaml" "$RELEASE_PATH/application.yaml"
+          git add "$RELEASE_PATH/application.yaml"
+          if git diff --cached --quiet; then
+            echo "::notice::release/production already names $COMMIT"
+            exit 0
+          fi
+          git commit --quiet -m "release $COMMIT"
+          git push --quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"
+          echo "release/production names $COMMIT"
+
+      - name: wait for production to run the commit
+        # Argo CD syncs the branch within minutes; the dump, the database steps and the rollout
+        # follow. A release ends once the API's header names the commit, and fails when it names
+        # another after 30 minutes: Argo CD's view of the sync tells why
+        if: env.SKIP != 'true'
+        shell: bash
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          deadline=$((SECONDS + 1800))
+          while :; do
+            running=$(curl -fsS -D - -o /dev/null "$API_URL/health" 2>/dev/null |
+              tr -d '\r' | grep -i '^x-opos-commit:' | cut -d' ' -f2 || true)
+            if [ "$running" = "$COMMIT" ]; then
+              echo "Production runs $COMMIT"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Production's API names ${running:-no commit}, not $COMMIT, 30 minutes after the release"
+              exit 1
+            fi
+            sleep 20
+          done
+
+      - name: name the release on GitHub
+        # Once production runs it, a release is GitHub's latest: a commit released before, as a
+        # rollback, is its earlier release again; a new one takes the tag of its day, with GitHub's
+        # notes of the pull requests since the previous release
+        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)
+        if: env.SKIP != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The write of release/production left the checkout on that branch, which holds no script
+          git switch --quiet --detach "$COMMIT"
+          git fetch --quiet --tags origin
+          earlier=$(git tag --list --points-at "$COMMIT" | node scripts/release-tag.mjs earlier)
+          if [ -n "$earlier" ]; then
+            gh release edit "$earlier" --latest
+            echo "$COMMIT is the release $earlier again"
+            exit 0
+          fi
+          tag=$(git tag --list | node scripts/release-tag.mjs next)
+          gh release create "$tag" --target "$COMMIT" --title "$tag" --generate-notes --latest
+          echo "$COMMIT is the release $tag"

@@ -6,6 +6,11 @@ packages:
 # Never install anything published within the last 7 days (value in minutes).
 # A grace window against hijacked publisher accounts and versions pulled right after release.
 minimumReleaseAge: 10080
+# Urgent fixes let in before the release age, each by its exact version.
+minimumReleaseAgeExclude:
+  # GHSA-ghv9-86vm-4v8m (critical), published 2026-11-28; its npm gitHead matches the v7.1.2 tag.
+  # Drop after 2026-12-06, when the version passes the release age.
+  - cross-spawn@7.1.2
 
 # Versions from the engines field are required, not advisory.
 engineStrict: true
@@ -14,21 +19,60 @@ allowBuilds:
   lefthook: true
   # swagger-ui-dist telemetry
   '@scarf/scarf': false
+  # platform binaries come from optional dependencies, the postinstall only verifies them
+  esbuild: false
+  unrs-resolver: false
 
 # Versions shared by more than one workspace package.
 catalog:
+  '@base-ui/react': ^1.9.0
   '@eslint/js': ^10.0.1
+  '@fontsource-variable/figtree': ^5.3.0
+  '@fontsource-variable/jetbrains-mono': ^5.3.0
+  '@fontsource-variable/source-serif-4': ^5.3.1
+  '@lingui/core': ^6.10.0
+  '@lingui/vite-plugin': ^6.10.0
   '@nestjs/common': ^11.2.7
   '@nestjs/core': ^11.2.7
   '@nestjs/platform-express': ^11.2.7
   '@nestjs/testing': ^11.2.7
-  '@ts-rest/core': ^3.52.1
-  '@ts-rest/nest': ^3.52.1
+  # The @orpc packages require each other at the exact same version.
+  '@orpc/client': ^1.15.7
+  '@orpc/contract': ^1.15.7
+  '@orpc/nest': ^1.15.7
+  '@orpc/openapi': ^1.15.7
+  '@orpc/openapi-client': ^1.15.7
+  '@orpc/server': ^1.15.7
+  '@orpc/tanstack-query': ^1.15.7
+  '@orpc/zod': ^1.15.7
   '@types/node': ^24.0.0
+  class-variance-authority: ^0.7.1
+  cn: ^0.5.1
   drizzle-orm: ^0.45.4
-  eslint: ^10.0.0
+  eslint: ^10.15.0
   globals: ^17.13.0
+  lucide-react: ^1.66.0
   postgres: ^3.4.9
+  shadcn: ^4.23.0
+  tw-animate-css: ^1.4.0
   typescript: ~6.0.3
-  typescript-eslint: ^8.60.0
-  zod: ^3.25.76
+  typescript-eslint: ^8.74.0
+  vitest: ^4.1.12
+  zod: ^4.6.7
+
+# Security fixes for transitive dependencies whose parents pin a vulnerable version.
+overrides:
+  # GHSA-ghv9-86vm-4v8m; eslint, shadcn and execa accept ^7.0.x, the patched range starts at 7.1.0.
+  # Drop when none of them resolves below 7.1.0.
+  'cross-spawn@<7.1.0': 7.1.2
+  # GHSA-r3ph-w7gj-g6xm; @nestjs/swagger 11 pins js-yaml 5.3.0.
+  '@nestjs/swagger>js-yaml': ^5.4.1
+  # @nestjs/platform-express 11 pins multer 2.4.0 (GHSA-q7qp-rjg7-q26m).
+  # Drop when @nestjs/platform-express pins multer >= 2.5.0.
+  '@nestjs/platform-express>multer': ^2.5.0
+  # GHSA-27r3-jxmh-p828; express 5 accepts ^2.3.0, the patched range starts at 2.4.0.
+  # Drop when express requires body-parser >= 2.4.0.
+  'express>body-parser': ^2.4.0
+  # GHSA-qw65-cvwx-89v3; ajv accepts ^3.0.1, the patched range starts at 3.1.7.
+  # Drop when ajv requires fast-uri >= 3.1.7.
+  'ajv>fast-uri': ^3.1.7

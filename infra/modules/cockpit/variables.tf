@@ -1,0 +1,39 @@
+variable "project_id" {
+  description = "The Scaleway project of the environment, the provider's own"
+  type        = string
+}
+
+variable "region" {
+  description = "The region of Cockpit, the cluster's"
+  type        = string
+}
+
+variable "name" {
+  description = "The prefix of the source and the token"
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "How many days the pods' logs are kept"
+  type        = number
+
+  validation {
+    condition     = var.log_retention_days >= 1 && var.log_retention_days <= 31
+    error_message = "The logs are kept a short time: 1 to 31 days."
+  }
+}
+
+variable "alert_products" {
+  description = "The Scaleway products whose preconfigured alerts are on, such as kubernetes"
+  type        = list(string)
+}
+
+variable "alert_emails" {
+  description = "Where the alerts go: the operators' address, never a person's in the repository"
+  type        = list(string)
+
+  validation {
+    condition     = length(var.alert_emails) > 0
+    error_message = "An alert reaches at least one address."
+  }
+}

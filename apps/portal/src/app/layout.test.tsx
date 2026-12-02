@@ -1,0 +1,209 @@
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSession } from '../shared/lib/session'
+import { Layout } from './layout'
+
+vi.mock('../features/account', () => ({ AccountLocale: () => null }))
+// The consent banner and its settings have tests of their own.
+vi.mock('../features/consent', () => ({
+  ConsentBanner: () => <section aria-label="Optional tools" />,
+  ConsentSettingsLink: () => <button type="button">Privacy settings</button>,
+}))
+// The theme has tests of its own.
+vi.mock('../features/theme', () => ({
+  AccountTheme: () => null,
+  ThemeToggle: () => <button type="button">Dark theme</button>,
+}))
+// The visitor's choice of a language has tests of its own.
+vi.mock('../features/language', () => ({
+  LanguageSwitcher: () => <select aria-label="Language" />,
+}))
+
+const account = {
+  id: 'a',
+  email: 'a@x.test',
+  firstName: null,
+  lastName: null,
+  publicName: null,
+  locale: null,
+  theme: null,
+  mfaEnabled: false,
+}
+
+const view = (path = '/') =>
+  render(
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={[path]}>
+        <Layout />
+      </MemoryRouter>
+    </I18nProvider>,
+  )
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+beforeEach(() => {
+  useSession.setState({ status: 'ready', account: null })
+})
+
+afterEach(cleanup)
+
+describe('Layout', () => {
+  it('keeps the header at the top of the window as the page scrolls, on the paper, above the page', () => {
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(header.className).toMatch(/\bsticky\b/)
+    expect(header.className).toMatch(/\btop-0\b/)
+    expect(header.className).toMatch(/\bz-30\b/)
+    // The page does not show through it.
+    expect(header.className).toMatch(/\bbg-background\b/)
+  })
+
+  it('offers the theme toggle in the header, signed in or not, and no choice of a language there', () => {
+    for (const state of [
+      { status: 'ready' as const, account: null },
+      { status: 'ready' as const, account },
+      { status: 'loading' as const, account: null },
+    ]) {
+      useSession.setState(state)
+      view()
+      const header = screen.getByRole('banner')
+      expect(within(header).getByRole('button', { name: 'Dark theme' })).toBeDefined()
+      expect(within(header).queryByRole('combobox', { name: 'Language' })).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('offers a visitor the choice of a language in the footer of every screen', () => {
+    view()
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('combobox', { name: 'Language' }),
+    ).toBeDefined()
+
+    // A session that waits for its code is no account yet: its language is still the visitor's.
+    cleanup()
+    useSession.setState({ status: 'mfa-required', account: null })
+    view('/auth/mfa')
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('combobox', { name: 'Language' }),
+    ).toBeDefined()
+
+    cleanup()
+    useSession.setState({ status: 'unavailable', account: null })
+    view()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
+  })
+
+  it('offers an account no choice of a language in its frame: the account page holds it', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
+
+    // Nor while it is not known whether an account is signed in.
+    cleanup()
+    useSession.setState({ status: 'loading', account: null })
+    view()
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull()
+  })
+
+  it('asks for consent on every screen, and keeps its settings in the footer', () => {
+    view()
+
+    expect(screen.getByRole('region', { name: 'Optional tools' })).toBeDefined()
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByRole('button', { name: 'Privacy settings' })).toBeDefined()
+    expect(within(footer).getByRole('link', { name: 'Privacy policy' })).toBeDefined()
+    expect(within(footer).getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
+  })
+
+  it('offers sign-in and an account to a visitor without a session', () => {
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/login',
+    )
+    expect(
+      within(header).getByRole('link', { name: 'Create an account' }).getAttribute('href'),
+    ).toBe('/register')
+  })
+
+  it('offers no new account to a signed-in user', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+
+    expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
+  })
+
+  it('leads anyone from the footer to the page for organizers, and says nothing more of it there', () => {
+    for (const state of [
+      { status: 'ready' as const, account: null },
+      { status: 'ready' as const, account },
+    ]) {
+      useSession.setState(state)
+      view()
+      const footer = screen.getByRole('contentinfo')
+      expect(
+        within(footer).getByRole('link', { name: 'Running a convention?' }).getAttribute('href'),
+      ).toBe('/for-organizers')
+      expect(screen.queryByRole('heading', { name: 'Running a convention?' })).toBeNull()
+      expect(screen.queryByText(/organizer panel/)).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('offers to finish signing in, not to sign in, to a session waiting for its code', () => {
+    useSession.setState({ status: 'mfa-required', account: null })
+    view('/conventions/convention-a?day=2')
+
+    const link = screen.getByRole('link', { name: 'Finish signing in' })
+    expect(link.getAttribute('href')).toBe(
+      '/auth/mfa?redirect=%2Fconventions%2Fconvention-a%3Fday%3D2',
+    )
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
+  })
+
+  it('offers nothing to finish on the code screen itself', () => {
+    useSession.setState({ status: 'mfa-required', account: null })
+    view('/auth/mfa')
+
+    expect(screen.queryByRole('link', { name: 'Finish signing in' })).toBeNull()
+  })
+
+  it('offers nothing to finish on the page of a link that still holds its token', () => {
+    useSession.setState({ status: 'mfa-required', account: null })
+    view('/auth/confirm?token_hash=abc123&type=email')
+
+    expect(screen.queryByRole('link', { name: 'Finish signing in' })).toBeNull()
+  })
+
+  it('keeps the sign-in reachable while the API cannot be asked who is signed in', () => {
+    useSession.setState({ status: 'unavailable', account: null })
+    view()
+
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
+  })
+
+  it('offers neither the account nor sign-in while the account is being asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
+  })
+
+  it('offers the account and the schedule to a signed-in account', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+
+    expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account')
+    expect(screen.getByRole('link', { name: 'My schedule' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+  })
+})

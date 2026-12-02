@@ -1,0 +1,108 @@
+# Serves one built application, the panel, the portal or the admin application, behind the
+# server's proxy, which ends TLS. web.sh starts it and sets BASIC_AUTH to on or off, and PAGES to
+# static or head.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Every path but the health check behind basic auth, as on Dev
+(auth-on) {
+	@guarded not path /healthz
+	basic_auth @guarded {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+}
+
+(auth-off) {
+}
+
+(headers) {
+	header {
+		# Scripts only from the application itself, calls only to it and to the API it was built for,
+		# and from the portal to the tiles of its map, which web.sh names in MAP_ORIGIN.
+		# Pictures also from that API, which serves every uploaded file, a convention's logo for one.
+		# Styles may be inline: the notifications inject theirs.
+		Content-Security-Policy "default-src 'self'; connect-src 'self' {$API_ORIGIN}{$MAP_ORIGIN}; img-src 'self' data: {$API_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=63072000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# The commit the deployment built, which web.sh sets
+		X-Opos-Commit "{$SOURCE_COMMIT}"
+		-Server
+	}
+}
+
+# The plain document of the application, which starts it at any of its routes
+(document) {
+	header Cache-Control no-cache
+	rewrite * /index.html
+	file_server {
+		status 200
+	}
+}
+
+# Every path that is no built file is a route of the application, which starts from index.html
+(pages-static) {
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# The portal's routes are answered by the server beside it, which fills the head of the document
+# for the page asked for and says 404 for a page that is not there. A file of the build is still
+# served from here, and so is the plain document whenever that server fails or does not answer:
+# the portal then opens as an application without one does.
+(pages-head) {
+	handle {
+		header Cache-Control no-cache
+		@file {
+			not path */
+			file {path}
+		}
+		handle @file {
+			file_server
+		}
+		handle {
+			reverse_proxy {$HEAD_UPSTREAM} {
+				transport http {
+					dial_timeout 1s
+					response_header_timeout 4s
+				}
+				@failed status 5xx
+				handle_response @failed {
+					import document
+				}
+			}
+		}
+	}
+	handle_errors 502 503 504 {
+		import headers
+		import document
+	}
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	import auth-{$BASIC_AUTH}
+	import headers
+
+	# The container's health check, open with basic auth on
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# A built file has its hash in its name: it never changes, and a missing one is a 404
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Every other path is a route of the application
+	import pages-{$PAGES}
+}

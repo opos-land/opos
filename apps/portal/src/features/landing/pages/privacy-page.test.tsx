@@ -1,0 +1,110 @@
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
+import { cleanup, render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { PrivacyPage } from './privacy-page'
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+afterEach(cleanup)
+
+// The policy states what PRODUCT.md 10 states about two-factor authentication.
+describe('PrivacyPage', () => {
+  const text = () => {
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <MemoryRouter>
+          <PrivacyPage />
+        </MemoryRouter>
+      </I18nProvider>,
+    )
+    return container.textContent ?? ''
+  }
+
+  it('says what two-factor authentication stores, and that only hashes of the recovery codes stay', () => {
+    const page = text()
+
+    expect(page).toContain('two-factor authentication')
+    expect(page).toContain('ten one-time recovery codes')
+    expect(page).toContain('only their hashes')
+  })
+
+  it('names the email that tells you two-factor authentication was turned off', () => {
+    expect(text()).toContain('two-factor authentication is turned off')
+  })
+
+  it('says how long unused and used recovery codes stay', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'Your unused recovery codes: until you turn off two-factor authentication.',
+    )
+    expect(page).toContain(
+      'The hash of a recovery code you have used: as a record, until you delete the account.',
+    )
+  })
+
+  it('lists two-factor authentication among what goes with a deleted account', () => {
+    expect(text()).toContain('two-factor authentication with its recovery codes')
+  })
+
+  // docs/specs/0016-public-profile.md, M6.
+  it('says what a profile holds and that the account publishes it', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'Your profile, if you fill it in: a description, pronouns, a city or region, links and interests, and your avatar.',
+    )
+    expect(page).toContain('private until you publish it')
+  })
+
+  // docs/specs/0017-public-name.md, Screens: the privacy page.
+  it('says who sees the first and the last name, and that anyone reads the public name', () => {
+    const page = text()
+
+    expect(page).not.toContain('nickname')
+    expect(page).toContain(
+      'Your account: your first and last name, your public name, your email address and the interface language you choose.',
+    )
+    expect(page).toContain(
+      'Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone.',
+    )
+    expect(page).toContain(
+      'Your public name is shown on your profile and, when you are a speaker, in the programme; your first and last name never are.',
+    )
+  })
+
+  it('says who reads a published profile, an avatar and the public name', () => {
+    const page = text()
+
+    expect(page).toContain('A published profile is read by anyone, with no sign-in')
+    expect(page).toContain('Your avatar is public from the moment you upload it')
+    expect(page).toContain('when you are a speaker, in the programme')
+  })
+
+  it('says what a report of a profile keeps, and for how long', () => {
+    const page = text()
+
+    expect(page).toContain('the email address, if you give one')
+    expect(page).toContain('twelve months after it was closed')
+  })
+
+  it('lists the profile and the avatar among what goes with a deleted account', () => {
+    expect(text()).toContain('your profile with its avatar')
+  })
+
+  // docs/adr/0110: the map's tiles come from OpenFreeMap with no consent asked.
+  it('names the service the map loads from, what it receives and that it keeps no address', () => {
+    const page = text()
+
+    expect(page).toContain('OpenFreeMap')
+    // Every map of the portal: the home page's and an edition's.
+    expect(page).toContain('The maps of the portal, on the home page and on an edition’s page,')
+    expect(page).toContain('your IP address and what your browser says of itself')
+    expect(page).toContain('keeps no IP address in its access logs')
+    expect(page).toContain('sets no cookie')
+  })
+})

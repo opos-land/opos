@@ -1,0 +1,66 @@
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { OrganizersPage } from './organizers-page'
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+afterEach(cleanup)
+
+const view = () =>
+  render(
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter>
+        <OrganizersPage />
+      </MemoryRouter>
+    </I18nProvider>,
+  )
+
+const part = (name: string) => screen.getByRole('region', { name })
+
+describe('OrganizersPage', () => {
+  it('says what OPOS gives a convention, in its folder and in a card for each part', () => {
+    view()
+
+    const heading = screen.getByRole('heading', { name: 'Running a convention?', level: 1 })
+    expect(
+      within(heading.closest('header')!).getByText(
+        'OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
+      ),
+    ).toBeDefined()
+    for (const name of [
+      'In the organizer panel',
+      'Payments',
+      'For your attendees',
+      'How to join OPOS',
+    ]) {
+      expect(part(name)).toBeDefined()
+    }
+  })
+
+  // docs/PRODUCT.md, Business model: OPOS does not touch the conventions' money.
+  it('says that the money goes to the convention and that OPOS charges nothing', () => {
+    view()
+
+    expect(part('Payments').textContent).toMatch(/straight to your convention’s own .* account/)
+    expect(part('Payments').textContent).toContain('never holds the money and charges no fees')
+  })
+
+  // docs/PRODUCT.md, MVP goal: the admin creates a convention and its first head.
+  it('says who adds a convention, and where to write to have one added', () => {
+    view()
+
+    const join = part('How to join OPOS')
+    expect(join.textContent).toContain('add your convention and its head organizer')
+    expect(within(join).getByRole('link', { name: 'contact@opos.land' }).getAttribute('href')).toBe(
+      'mailto:contact@opos.land',
+    )
+    const folder = screen.getByRole('heading', { level: 1 }).closest('header')!
+    const write = within(folder).getByRole('link', { name: 'Write to us' })
+    expect(write.getAttribute('href')).toBe('mailto:contact@opos.land')
+  })
+})

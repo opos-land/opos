@@ -2,3 +2,6 @@ pnpm-lock.yaml
 .claude/
 *.md
 *.po
+packages/db/drizzle/meta/
+supabase/signing_keys.json
+**/locales/*.mjs

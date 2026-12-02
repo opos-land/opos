@@ -1,0 +1,375 @@
+# Infrastructure
+
+The deployed environments, described in OpenTofu units that Terragrunt runs. The rules are in
+[ARCHITECTURE.md](../docs/ARCHITECTURE.md#environments); the reasons in the records it links.
+`live/dev` is the Dev environment.
+
+| Path                                      | Holds                                                                                                                                                                                                    |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE.md`                             | setting up a Supabase project by hand, and its access token                                                                                                                                              |
+| `COOLIFY.md`                              | setting up a project on the Coolify server and its tokens                                                                                                                                                |
+| `BACKUPS.md`                              | production's backups: the key pair that encrypts them, Dev's copy and the monthly restore drill                                                                                                          |
+| `root.hcl`                                | what every unit shares: the state, its encryption, the Scaleway provider                                                                                                                                 |
+| `coolify.hcl`                             | the Coolify provider, for the units that change Coolify                                                                                                                                                  |
+| `supabase.hcl`                            | the Supabase provider, for the units that change what is inside a Supabase project                                                                                                                       |
+| `cloudflare.hcl`                          | the Cloudflare provider, for the units that write the records of a zone at Cloudflare                                                                                                                    |
+| `modules/`                                | the OpenTofu modules, each with its committed provider lock file                                                                                                                                         |
+| `units/`                                  | the catalog: one unit per module, configured by the values a stack hands it                                                                                                                              |
+| `live/<environment>/env.yaml`             | the one place an environment is configured: plain settings and the names of its secrets                                                                                                                  |
+| `live/<environment>/terragrunt.stack.hcl` | the environment's units, generated into `.terragrunt-stack` on every run                                                                                                                                 |
+| `docker/`                                 | the images and the compose file of a deployment: the API, the database tools, and the panel, the portal and the admin application behind Caddy, and the server that fills the head of the portal's pages |
+| `k8s/`                                    | the manifests of OPOS's workloads in production's cluster, which Argo CD deploys from the commit `release/production` names                                                                              |
+
+## Commands
+
+The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs) and `infra:graph`
+[scripts/infra-graph.mjs](../scripts/infra-graph.mjs); each also runs as `pnpm <name>` where mise's
+tools are on the path, and mise installs every tool they drive
+([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
+apply. An agent never runs a
+command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set
+or destroy, nor secret:get, which prints a secret.
+
+| Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **On your machine, without signing in**                      |                                                                                                                                                                                                                                                                                                                                                                         |
+| `mise run infra:check`                                       | checks the format, validates every unit, and builds production's manifests and checks them against the schemas of their kinds                                                                                                                                                                                                                                           |
+| `mise run infra:images`                                      | builds the images as the server does and tries the API and the frontends; CI's `images` job runs it on every run                                                                                                                                                                                                                                                        |
+| `mise run infra:lock`                                        | rewrites the modules' provider lock files after a provider's version changed                                                                                                                                                                                                                                                                                            |
+| `mise run infra:graph <environment> [--open]`                | writes `infra/live/<environment>/.terragrunt-graph.html`, a page to open in a browser with two views read from the code: the deployment, its containers, hosts, DNS records, secrets and what each reaches; and the stack, its units in apply order, what passes between them, their modules and the wiring mistakes it finds; `--open` opens it in the default browser |
+| **Signed in**                                                |                                                                                                                                                                                                                                                                                                                                                                         |
+| `mise run deploy:login <environment>`                        | signs you in to Scaleway and GitHub, unless you are; the key lasts 12 hours                                                                                                                                                                                                                                                                                             |
+| `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                               |
+| `mise run deploy:apply <environment> [unit]`                 | plans, asks and applies those plans, in rounds while some units wait for others to be applied; `--saved` applies the plans `deploy:plan --save` kept; `--no-plan` asks once and applies with no plan shown; `--ref <ref>` deploys that branch or tag instead of env.yaml's, and CI's releases fail until an apply without it                                            |
+| `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
+| `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
+| `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
+| `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
+| `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
+| **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
+| `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
+| `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
+| `mise run deploy:access:grant <environment> <email>...`      | puts people into that group                                                                                                                                                                                                                                                                                                                                             |
+| `mise run deploy:access:revoke <environment> <email>...`     | takes people out of it                                                                                                                                                                                                                                                                                                                                                  |
+
+Without a unit, plan and apply run every unit but `shared`, which needs the organisation's
+administrator rights.
+
+## Set up an environment
+
+The steps for Dev; another environment follows them with its own names.
+
+1. Create the Scaleway project `opos-land-dev` and invite the people who will run the commands to
+   the organisation. Write the project's name, id and region into the `scaleway` block of
+   `live/dev/env.yaml`.
+
+2. Make the state's bucket and passphrase and the project `dev-opos-land-files`, which holds the
+   bucket of uploaded files alone, and register the domain:
+
+   ```sh
+   mise run deploy:bootstrap dev
+   ```
+
+   It writes the files project's id into `files.project_id` of `live/dev/env.yaml`, to commit, and
+   prints the TXT record of the next step; run it again to print the record again
+   ([0069](../docs/adr/0069-keep-an-environments-uploaded-files-in-a-scaleway-project-of-their-own.md)).
+
+3. In the `opos.land` zone at Cloudflare, add the TXT record within 48 hours of the first bootstrap:
+
+   ```text
+   _scaleway-challenge.dev  TXT  <the token the bootstrap printed>
+   ```
+
+   Once Scaleway has validated the domain, and within 14 days of the first bootstrap, add the
+   delegation, DNS only, and remove the TXT record. Never before the validation: the delegation
+   hides the TXT record.
+
+   ```text
+   dev  NS  ns0.dom.scw.cloud
+   dev  NS  ns1.dom.scw.cloud
+   ```
+
+   Check that `dig +short NS dev.opos.land` prints those two. `opos.land` has no `CAA` record, so
+   Let's Encrypt may issue its certificates. If one is ever added, add this one beside it:
+
+   ```text
+   opos.land  CAA  0 issue "letsencrypt.org"
+   ```
+
+4. Make the group of the people who run the commands and put them into it:
+
+   ```sh
+   mise run deploy:login dev
+   mise run deploy:plan dev shared
+   mise run deploy:apply dev shared
+   mise run deploy:access:grant dev <email>...
+   ```
+
+   Run `access:grant` again to add someone, and `mise run deploy:access:revoke dev <email>...` to
+   take someone out.
+
+   The shared unit also makes the key the API sends mail with, straight into the secret
+   `smtp-password`, and the API's key of the bucket of uploaded files, which may use its objects and
+   nothing else, straight into the secret `files-secret-key`; it gives the operators' group Object
+   Storage in the files project too.
+
+5. Make the secrets. The entered ones stay without a value until they are entered below.
+
+   ```sh
+   mise run deploy:apply dev secrets
+   ```
+
+6. Set up Dev's Supabase project: [SUPABASE.md](SUPABASE.md).
+
+7. Set up Dev's project on the Coolify server: [COOLIFY.md](COOLIFY.md).
+
+8. Apply the rest. The `github` unit needs your GitHub account to administer the repository. The
+   `mail` unit waits until Scaleway has validated the domain's records, up to an hour.
+
+   An apply plans the units, asks and applies exactly those plans. A plan for an apply takes no
+   mocked outputs, so a unit plans only once the units it reads are applied: without a unit named,
+   the apply goes in rounds, each planning the units still waiting, asking once and applying those
+   that planned, until every unit is applied. With no plan shown (`--no-plan`), one answer covers
+   every unit, each planned and applied after the units it reads. The first time, the owner of the
+   Coolify server runs the apply, with their own token
+   ([COOLIFY.md](COOLIFY.md#the-tokens)): Coolify lets nobody else create its services.
+
+   ```sh
+   COOLIFY_TOKEN=<the owner's token> mise run deploy:apply dev --no-plan
+   ```
+
+   The `files` and `deployment` units stop if an administrator has not applied `shared` since
+   step 4, which writes `smtp-password` and `files-secret-key` and lets the operators keep the
+   bucket: a round then plans nothing, and the apply stops there.
+   `deploy:plan` alone mocks what is not applied yet, to preview the whole stack.
+
+   The `deployment` unit deploys once and waits for it: Coolify reads the compose file, the tools
+   run the database steps, the API starts. Coolify takes the host of a service only once a
+   deployment has read it, so list the services in `deployment.loaded_services` of
+   `live/dev/env.yaml` and apply again; a service added to the compose file later is listed after
+   the deployment that brings it. The hosts' certificates follow on their own once their records
+   resolve.
+
+9. Check the remote cache and the deployment, below.
+
+## The remote cache
+
+The `cache` and `github` units run the Turborepo cache and give CI its tokens
+([0111](../docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).
+Until they are applied, CI runs without it. An operator shares what their machine computes with
+`mise run deploy:cache:run dev <task>...`, such as `mise run deploy:cache:run dev test`, after
+`mise run deploy:login dev`: it reads and writes the cache as a push to `develop` does. The pre-push
+hook runs it, and signed out it runs on the local cache after a three-second warning.
+
+| Check                                                                                          | Expect                                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| the cache's service in Coolify, after the first apply                                          | running                                                      |
+| a `PUT` to `https://cache-ro.dev.opos.land/v8/artifacts/<id>?slug=opos` with the reading token | `403`                                                        |
+| the `check` job of a push to `develop`                                                         | "Remote caching enabled", and artifacts on the volume        |
+| the `check` job of a pull request after it                                                     | remote hits in the "Turbo cache" table of its summary        |
+| the `check` job of a pull request from a fork                                                  | green, without the remote cache                              |
+| the `check` job of a pull request into `main`                                                  | every task computed, no cache hit                            |
+| `mise run deploy:cache:run dev test`, then again after deleting `.turbo/cache`                 | "Remote caching enabled", and the second run all remote hits |
+
+- To empty the cache, delete the contents of the `artifacts` directory on the service's volume.
+  The server never evicts on its own.
+- To invalidate everything in it, raise the number of `turbo-signature-key` in `env.yaml` and apply.
+
+## The deployment
+
+The `deployment` unit runs [docker/compose.yaml](docker/compose.yaml) as one application in
+Coolify, built on the server from the head of `develop`
+([0033](../docs/adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)).
+
+| Service | Address                       |
+| ------- | ----------------------------- |
+| portal  | `https://dev.opos.land`       |
+| panel   | `https://panel.dev.opos.land` |
+| api     | `https://api.dev.opos.land`   |
+| admin   | `https://admin.dev.opos.land` |
+| mail    | `https://mail.dev.opos.land`  |
+
+- **Files.** The API keeps uploaded files in the bucket of the `files` unit, `files.bucket` in
+  `env.yaml`, in a project of its own; its key may read, write and delete objects there and
+  nothing else. The bucket is private, encrypted at rest, and keeps a removed or replaced object's
+  earlier version for `files.noncurrent_days`, which an operator restores with an S3 client under
+  their own key. Images go through the deployment's own imgproxy, which no host routes to.
+- **Page heads.** The `portal-head` service answers the document of each of the portal's pages
+  with that page's head, read from the API's public routes; the portal asks it inside the
+  deployment's network. No host routes to it and it holds no secret. With it stopped the portal
+  opens all the same, from its plain document
+  ([0091](../docs/adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).
+- **Mail.** Dev's mail never leaves the server: the API sends it to Mailpit, the `mail` service
+  (`deployment.catch_mail` in `env.yaml`), whose inbox is at its address. The `mail` unit still
+  keeps the domain's records for a deployment that sends.
+- **Basic auth.** Every service but the API asks for the user `opos` and the value of the secret
+  `basic-auth-password`: `mise run deploy:secret:get dev basic-auth-password`. Rotate it by raising its number in `env.yaml` and applying.
+- **A release.** Once the checks of a push to `develop` passed, the `release` job of CI sends
+  Coolify's webhook of the application a push of its commit, signed with the secret
+  `release-webhook-secret`, and Coolify deploys that commit
+  ([0075](../docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)). The job then waits
+  up to 15 minutes for the API to name that commit, and fails when it does not; why a deployment
+  failed is in Coolify. A rollback is a revert on `develop`.
+- **The commit Dev runs.** Every answer of the API names the commit Coolify deployed in its
+  `X-Opos-Commit` header: `curl -sI https://api.dev.opos.land/health | grep -i x-opos-commit`.
+  The frontends name theirs past basic auth (`curl -sI -u opos:<password> https://dev.opos.land`);
+  each is built on its own, so after a failed deployment they may differ. `unknown` means a
+  container that was given no commit: Coolify writes it only while the application holds no
+  variable `SOURCE_COMMIT`, which it makes from any mention of it in the compose file and never
+  removes. An operator deletes such a variable, and its preview copy, through Coolify's API
+  (`DELETE /api/v1/applications/<application>/envs/<variable>`) under `coolify-api-token`.
+- **A release by hand.** When Dev missed the head of `develop`, as after a failed build in Coolify
+  or an apply with `--ref` and one without it, run the `release-dev` workflow on `develop`
+  (`gh workflow run release-dev.yml --ref develop`, or Actions, "Run workflow"). It releases the
+  head once CI's checks of its push passed, and refuses it otherwise.
+- **A change of configuration**, such as a variable or a rotated secret, is applied and deploys the
+  head of `develop` again with it.
+- **A change of Supabase Auth's settings:** [SUPABASE.md](SUPABASE.md#changes).
+- **Demo data.** While `deployment.seed` in `env.yaml` is `true`, every deployment runs the seed
+  after the verification and before the API starts: each release writes the demo rows and the demo
+  accounts' passwords back as the seed has them, and a failed seed fails the deployment. A release
+  cannot choose otherwise, as Coolify's webhook takes a commit and nothing else: set it to `false`
+  and apply to leave Dev's data alone, and seed once by hand with `pnpm db:seed` in the tools
+  container.
+- **Admins.** `pnpm db:admin:grant` and `pnpm db:admin:revoke` run in the tools container, from
+  Coolify's terminal.
+
+| Check, after the first deployment               | Expect                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| the tools container's log                       | the roles, the migrations, the verification and the seed passed  |
+| `https://api.dev.opos.land/health`              | `200`, without basic auth                                        |
+| the portal, the panel and the admin application | basic auth, then the application                                 |
+| a sign-up on the portal                         | the confirmation mail in `https://mail.dev.opos.land`            |
+| the imgproxy container in Coolify               | healthy                                                          |
+| the portal-head container in Coolify            | healthy                                                          |
+| the source of an edition's page on the portal   | a title that names the edition, and `og:title` in its head       |
+| the `release` job of a push to `develop`        | "Coolify queued deployment", then the commit finished in Coolify |
+
+The API and the tools reach the project through Supavisor's session mode, over IPv4
+([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If the tools container answers `tenant/user ... not found`,
+`supabase.pooler_host` of `env.yaml` names another region's host than the project's.
+
+## Production
+
+Production runs in a Kapsule cluster of its own: the units of `live/production` make the cluster,
+its add-ons, the buckets, the mail and the records of `opos.land` at Cloudflare; Argo CD deploys
+the workloads of [k8s](k8s) from the commit `release/production` names
+([spec 0020](../docs/specs/0020-production-deployment.md)). Its first deployment, by operators,
+never by an agent:
+
+1. **Projects.** An administrator of the Scaleway organisation makes the project
+   `opos-land-production` and writes its id into `scaleway.project_id` of `live/production/env.yaml`;
+   then `mise run deploy:bootstrap production`, which makes the state, the files project and the
+   backups project and writes their ids. Commit them.
+2. **Cloudflare.** In the dashboard of `opos.land`, make an API token that may edit the zone's DNS
+   and nothing else, and write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token
+   by hand alone.
+3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
+   `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
+   `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
+   `google-client-secret`, and `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)).
+4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
+   operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
+   `supabase`. The Google client is a production one, with the consent screen published.
+5. **The zone's own records.** `opos.land` already answers with records made by hand. The `dns`
+   unit adopts each one at a name it writes, the apex's `A` record and the SPF among them, and
+   changes it to what it says; its plan shows them as imported. It stops instead when a name holds
+   two records it would replace, or an `AAAA` record beside a host: delete the extra ones in
+   Cloudflare. The zone's MX records and anything else the unit does not name stay as they are.
+6. **The operators' address**, where alerts and Let's Encrypt write, into `operators.email`.
+7. **Apply the rest:** `mise run deploy:apply production`. It goes in rounds: the cluster and the
+   buckets first, then the records, which wait up to an hour for Transactional Email's validation,
+   then the cluster's add-ons, then its configuration, Argo CD's root application among it.
+8. **The release App and the rulesets**, which let it alone update `release/production` and write a
+   tag ([0124](../docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)).
+   An owner of the organisation makes it at
+   `https://github.com/organizations/opos-land/settings/apps/new`: any homepage, the webhook off,
+   the repository permission Contents read and write and no other, installable only on this
+   account. Its id and client id go into `github.release_app` of `env.yaml` and its id into
+   `bypass_actors` of both `.github/rulesets/protect-release-*.json`; commit them. Install it on
+   `opos-land/opos` alone and generate a private key, then, with the `.pem` on one line:
+   `awk '{printf "%s\\n", $0}' <key>.pem`, enter it in
+   `mise run deploy:secret:set production release-app-private-key` and delete the file.
+   `deploy:apply production secrets` first when the secret is new, `deploy:apply production github`
+   after. An administrator of the repository then applies the rulesets:
+   `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/protect-release-production.json`
+   and the same with `protect-release-tags.json`. A new key is made in the App's settings, entered
+   the same way and applied, and the old one deleted there.
+9. **The first release.** A pull request from `develop` into `main`; once merged and its checks
+   passed, approve the `release-production` job in the environment `production`. It builds the
+   images, writes `release/production`, and waits for the API to name the commit.
+10. **Dev's copy and a drill** ([BACKUPS.md](BACKUPS.md)) before production is announced.
+
+Argo CD's view of a sync, through the operator's own key:
+
+```sh
+scw k8s kubeconfig install <cluster id> region=nl-ams
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:80
+```
+
+| Check, after the first release                  | Expect                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application           |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address               |
+| `kubectl drain` of one node                     | every host keeps answering                                    |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
+| an uploaded image and a variant of it           | both answer                                                   |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
+| Cockpit's dashboards                            | the pods' logs, and a test alert at the operators' address    |
+
+- **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  The `release-production` workflow, started by hand on `main`, releases the head again, or, given
+  an earlier released commit, rolls back to it without building.
+- **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
+  `cluster-config`; the workloads read a changed setting at their next rollout.
+- **Admins.** `pnpm db:admin:grant` runs as a Job of the tools image with the database steps'
+  secret, started by an operator with `kubectl`.
+
+## Secrets
+
+Every value is one secret in the project's Secret Manager. `env.yaml` names them:
+
+```yaml
+secrets:
+  # Issued by a third party; you enter the value
+  entered:
+    - coolify-api-token
+  # Generated by OpenTofu, never in the state; raising the number replaces the value
+  generated:
+    turbo-signature-key: 1
+```
+
+- **Add a secret:** add its name, then `mise run deploy:apply dev secrets`. Enter the value of an
+  entered one with `mise run deploy:secret:set dev <name>`.
+- **Rotate an entered secret:** issue a new value where it comes from, enter it with
+  `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
+- **Rotate a generated secret:** raise its number, then apply.
+
+An apply carries a new value to every place it is copied to: Coolify's variables and GitHub's
+secrets. The SMTP key and the bucket's key are made by the shared unit: raise
+`mail.smtp_key_version` or `files.key_version` and have an administrator apply `shared`, then
+apply the rest. The API's Supabase key is made by the
+`supabase` unit ([SUPABASE.md](SUPABASE.md#changes)).
+
+## Images
+
+[docker/Dockerfile](docker/Dockerfile) builds every image from the repository root, and
+[docker/compose.yaml](docker/compose.yaml) puts them together into a deployment. Run
+`mise run infra:images` after a change to `docker/`, to the dependencies or to the packages of the
+workspace. `docker/supabase-ca.crt` is Supabase's root CA, which every database connection verifies
+against; it expires in April 2031. The Content-Security-Policy is checked in a browser, by the smoke test of a deployment.
+
+## State
+
+Each unit's state is `<unit>/tofu.tfstate` in the bucket `<project>-tofu-state`, encrypted with a
+key derived from the secret `tofu-state-passphrase`.
+
+- **Damaged state:** the bucket keeps every earlier version; restore the last good one.
+- **Passphrase:** never delete it; losing it loses every state. Only an administrator of the
+  organisation changes it.
+- **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
+  keep the old one as its `fallback`; apply every unit, then drop the old one
+  ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).

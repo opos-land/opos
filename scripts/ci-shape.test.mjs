@@ -1,0 +1,996 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+// The shape of the workflows and of the ruleset, read as text: a workflow is YAML and the root has
+// no YAML parser, so the checks are regular expressions over the file.
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const ci = read('../.github/workflows/ci.yml')
+// The signed push to Coolify, which ci.yml and release-dev.yml call
+const coolifyRelease = read('../.github/workflows/_coolify-release.yml')
+// Dev's release started by hand
+const releaseDev = read('../.github/workflows/release-dev.yml')
+// Production's images and the write of release/production, which ci.yml and release-production.yml call
+const productionRelease = read('../.github/workflows/_production-release.yml')
+// Production's release started by hand, or a rollback
+const releaseProduction = read('../.github/workflows/release-production.yml')
+const workflows = Object.fromEntries(
+  readdirSync(new URL('../.github/workflows/', import.meta.url))
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => [name, read(`../.github/workflows/${name}`)]),
+)
+const ruleset = JSON.parse(read('../.github/rulesets/protect-main.json'))
+
+/** The text of every `run:` step: the one-line form and the block scalar. */
+function runBlocks(workflow) {
+  const lines = workflow.split('\n')
+  const blocks = []
+  for (let idx = 0; idx < lines.length; idx++) {
+    const match = /^(\s*)(?:- )?run:\s*(.*)$/.exec(lines[idx])
+    if (!match) continue
+    if (!/^[|>][+-]?$/.test(match[2])) {
+      blocks.push(match[2])
+      continue
+    }
+    const body = []
+    const indent = match[1].length + (lines[idx].includes('- run:') ? 2 : 0)
+    while (idx + 1 < lines.length) {
+      const next = lines[idx + 1]
+      if (next.trim() !== '' && next.length - next.trimStart().length <= indent) break
+      body.push(next)
+      idx++
+    }
+    blocks.push(body.join('\n').trimEnd())
+  }
+  return blocks
+}
+
+/** The contexts a ruleset requires to pass. */
+function requiredChecks(rules) {
+  return rules.rules
+    .filter((rule) => rule.type === 'required_status_checks')
+    .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context))
+}
+
+test("every workflow reads the repository, and no job's own token writes it", () => {
+  assert.deepEqual(Object.keys(workflows).sort(), [
+    '_coolify-release.yml',
+    '_production-release.yml',
+    'ci.yml',
+    'release-dev.yml',
+    'release-production.yml',
+  ])
+  for (const [name, workflow] of Object.entries(workflows)) {
+    assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
+    assert.doesNotMatch(workflow, /id-token/, name)
+    // Production's release writes release/production and its tags as the release App, whose token
+    // it mints itself (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)
+    // (the App's token takes its right from an input of the action, permission-contents)
+    assert.doesNotMatch(workflow, /^ +(?!permission-)[\w-]+: write$/m, name)
+  }
+  // No job widens the reading right: the remote cache comes from the secrets of an environment,
+  // not a sign-in; and the jobs that call a release grant the called workflow nothing more
+  assert.doesNotMatch(coolifyRelease, /^ {4}permissions:/m)
+  assert.doesNotMatch(productionRelease, /^ {4}permissions:/m)
+  for (const name of [
+    'check',
+    'frontend',
+    'e2e',
+    'images',
+    'secrets',
+    'release',
+    'release-production',
+  ]) {
+    assert.doesNotMatch(job(name), /^ {4}permissions:/m, name)
+  }
+  assert.doesNotMatch(job('release', releaseProduction), /^ {4}permissions:/m)
+})
+
+// GitHub's list of workflows shows their names: each is its file's, and one that only another
+// workflow calls, which nobody runs from the list, starts with an underscore
+test('every workflow is named after its file, one only called with an underscore', () => {
+  for (const [file, workflow] of Object.entries(workflows)) {
+    const name = /^name: (\S+)$/m.exec(workflow)?.[1]
+    assert.equal(`${name}.yml`, file, file)
+    const onlyCalled = /^on:\n {2}workflow_call:\n/m.test(workflow)
+    assert.equal(name.startsWith('_'), onlyCalled, file)
+  }
+})
+
+test('every action is pinned by a full commit hash', () => {
+  for (const [name, workflow] of Object.entries(workflows)) {
+    for (const use of workflow.matchAll(/uses: (\S+)/g)) {
+      // A workflow of this repository, called at the commit that calls it
+      if (use[1].startsWith('./.github/workflows/')) continue
+      assert.match(use[1], /@[0-9a-f]{40}$/, name)
+    }
+  }
+  assert.ok([...ci.matchAll(/uses: (\S+)@/g)].length > 0)
+})
+
+test('no run step interpolates event data', () => {
+  for (const [name, workflow] of Object.entries(workflows)) {
+    const blocks = runBlocks(workflow)
+    assert.ok(blocks.length > 0, name)
+    for (const block of blocks) assert.doesNotMatch(block, /\$\{\{\s*github\./, name)
+  }
+})
+
+test('the run block reader follows block scalars, folded or not', () => {
+  const blocks = runBlocks(
+    'jobs:\n  a:\n    steps:\n      - run: one\n      - run: |\n          two\n          three\n        env:\n          X: 1\n      - run: >-\n          four\n',
+  )
+  assert.deepEqual(blocks, ['one', '          two\n          three', '          four'])
+})
+
+test('a job installs only Node and the Supabase CLI unless it enables another tool itself', () => {
+  const tools = read('../mise.toml').split('\n[tools]\n')[1].split(/\n\[/)[0]
+  const names = [...tools.matchAll(/^(?!#)"?([^"=\s]+)"? = /gm)].map((match) => match[1])
+  const others = names.filter((name) => !['node', 'aqua:supabase/cli'].includes(name))
+  assert.ok(others.length > 0)
+  const disabled = /^env:\n {2}MISE_DISABLE_TOOLS: (\S+)$/m.exec(ci)
+  assert.ok(disabled, 'the workflow disables tools for every job')
+  assert.deepEqual(disabled[1].split(',').sort(), others.sort())
+})
+
+test('check runs the doc links and the migration journal', () => {
+  assert.match(ci, /check-doc-links\.mjs/)
+  assert.match(ci, /check-migrations\.mjs --base/)
+})
+
+test('the migration journal is checked against the base branch and against the previous push', () => {
+  assert.match(ci, /check-migrations\.mjs --base "origin\/\$BASE_REF"/)
+  assert.match(ci, /BASE_REF: \$\{\{ github\.base_ref \}\}/)
+  assert.match(ci, /check-migrations\.mjs --base "\$BEFORE_SHA"/)
+  assert.match(ci, /BEFORE_SHA: \$\{\{ github\.event\.before \}\}/)
+})
+
+test('a push that creates a branch skips the journal check against the previous push', () => {
+  assert.match(
+    ci,
+    /if: github\.event_name == 'push' && github\.event\.before != '0{40}'\n\s+run: node scripts\/check-migrations\.mjs --base "\$BEFORE_SHA"/,
+  )
+})
+
+test('secrets scans the tree and the whole history', () => {
+  assert.match(ci, /^ {2}secrets:$/m)
+  assert.match(ci, /gitleaks dir/)
+  assert.match(ci, /gitleaks git/)
+  assert.match(ci, /pnpm audit --audit-level high/)
+})
+
+// The checkout fetches every branch; the history scan reads the commit being checked and its
+// ancestors alone, so another branch's commits never fail a run that does not carry them
+test("secrets scans the checked commit's history, not every branch the checkout fetched", () => {
+  const scans = [...ci.matchAll(/gitleaks git \. (.*)$/gm)].map((match) => match[1])
+  assert.deepEqual(scans, ['--redact --no-banner --log-opts="--full-history HEAD"'])
+})
+
+test('gitleaks comes from mise, in the secrets job alone and before both scans', () => {
+  assert.match(read('../mise.toml'), /^"aqua:gitleaks\/gitleaks" = "\d+\.\d+\.\d+"$/m)
+  assert.doesNotMatch(ci, /releases\/download|sha256sum/)
+  const secrets = job('secrets')
+  // The job's own list is the workflow's without gitleaks
+  const workflowList = /^env:\n {2}MISE_DISABLE_TOOLS: (\S+)$/m.exec(ci)[1].split(',')
+  const jobList = /^ {6}MISE_DISABLE_TOOLS: (\S+)$/m.exec(secrets)
+  assert.ok(jobList, 'the secrets job sets its own list of disabled tools')
+  assert.deepEqual(
+    jobList[1].split(',').sort(),
+    workflowList.filter((name) => name !== 'aqua:gitleaks/gitleaks').sort(),
+  )
+  const mise = secrets.indexOf('jdx/mise-action@')
+  assert.ok(mise > 0)
+  assert.ok(mise < secrets.indexOf('gitleaks dir . --redact --no-banner'))
+  assert.ok(mise < secrets.indexOf('gitleaks git . --redact --no-banner'))
+})
+
+// A download that differs from its checksum in mise.lock stops the install
+// (docs/adr/0077-lock-the-tools-checksums-in-mise-lock.md)
+test('every job installs the tools from mise.lock alone', () => {
+  assert.match(ci, /^env:\n(?: {2}.*\n)* {2}MISE_LOCKED: 'true'$/m)
+  assert.match(read('../mise.toml'), /^lockfile = true$/m)
+})
+
+test('a pull request warns once of the tools of mise.toml with a release past the release age', () => {
+  const step = ci.split(/\n(?= {6}- )/).find((chunk) => chunk.includes('mise outdated'))
+  assert.ok(step, 'check looks for newer tools')
+  assert.match(step, /^ {6}- if: github\.event_name == 'pull_request'$/m)
+  // The release age of the dependencies, the tools CI does not install too, and a token against
+  // the rate limit of GitHub's API, which mise reads the releases from
+  const minutes = Number(/^minimumReleaseAge: (\d+)$/m.exec(read('../pnpm-workspace.yaml'))?.[1])
+  assert.match(step, new RegExp(`^ {10}MISE_MINIMUM_RELEASE_AGE: ${minutes / 24 / 60}d$`, 'm'))
+  assert.match(step, /^ {10}MISE_DISABLE_TOOLS: ''$/m)
+  assert.match(step, /^ {10}GITHUB_TOKEN: \$\{\{ github\.token \}\}$/m)
+  // Every tool in one annotation, and a failure to look one warning that fails nothing
+  const [block] = runBlocks(step)
+  assert.match(block, /mise outdated --bump --json/)
+  assert.match(block, /join\(", "\)/)
+  assert.equal(block.match(/::warning /g)?.length, 2)
+  assert.doesNotMatch(block, /\b(for|while)\b/)
+  assert.match(block, /exit 0/)
+})
+
+test('mise.lock holds a checksum of every tool of mise.toml for every platform', () => {
+  const toml = read('../mise.toml')
+  const tools = toml.split('\n[tools]\n')[1].split(/\n\[/)[0]
+  const pins = [...tools.matchAll(/^(?!#)"?([^"=\s]+)"? = "([^"]+)"/gm)]
+  const platforms = JSON.parse(/^lockfile_platforms = (\[.*\])$/m.exec(toml)[1])
+  assert.deepEqual(platforms.sort(), ['linux-x64', 'macos-arm64', 'windows-x64'])
+  const lock = read('../mise.lock')
+  for (const [, name, version] of pins) {
+    const quoted = name.includes(':') ? `"${name}"` : name
+    const head = `[[tools.${quoted}]]\nversion = "${version}"\n`
+    assert.ok(lock.includes(head), `mise.lock locks ${name} ${version}`)
+    const entry = lock.slice(lock.indexOf(head)).split('\n[[')[0]
+    for (const platform of platforms) {
+      assert.match(
+        entry,
+        new RegExp(`\\."platforms\\.${platform}"\\]\\nchecksum = "sha256:[0-9a-f]{64}"`),
+        `${name} on ${platform}`,
+      )
+    }
+  }
+})
+
+test('lefthook scans the staged changes for secrets before a commit', () => {
+  assert.match(
+    read('../lefthook.yml'),
+    /run: gitleaks git --pre-commit --staged --redact --no-banner/,
+  )
+})
+
+test('gitleaks keeps its default rules', () => {
+  const gitleaks = read('../.gitleaks.toml')
+  assert.match(gitleaks, /\[extend\]\s*\n\s*useDefault = true/)
+})
+
+/** The `[[allowlists]]` tables of the gitleaks configuration, each as its text and path entries. */
+function gitleaksAllowlists() {
+  return read('../.gitleaks.toml')
+    .split('[[allowlists]]')
+    .slice(1)
+    .map((text) => {
+      const list = /paths = \[([^\]]*)\]/.exec(text)
+      assert.ok(list, 'an allowlist names its paths')
+      const entries = [...list[1].matchAll(/'''(.*?)'''|"([^"]*)"/g)].map((m) => m[1] ?? m[2])
+      assert.ok(entries.length > 0)
+      // a path entry is a regular expression: strip its anchors and escapes before comparing
+      const paths = entries.map((entry) =>
+        entry.replace(/^\^/, '').replace(/\$$/, '').replaceAll('\\', ''),
+      )
+      return { text, paths }
+    })
+}
+
+test('a history allowlist needs both a listed commit and a listed path', () => {
+  const histories = gitleaksAllowlists().filter(({ text }) => text.includes('commits = ['))
+  assert.equal(histories.length, 3)
+  for (const { text } of histories) assert.match(text, /condition = "AND"/)
+  const gitleaks = read('../.gitleaks.toml')
+  for (const short of [
+    '7e5f8cc',
+    '4149f7b',
+    '218ab5d',
+    '382189a',
+    '5965ad6',
+    '3321ce2',
+    '670cf95',
+    '293b97a',
+    '053eb82',
+  ]) {
+    assert.match(gitleaks, new RegExp(`"${short}[0-9a-f]{33}"`))
+  }
+})
+
+test('the commit that once held the demo secret is allowed for the seed alone', () => {
+  const seed = gitleaksAllowlists().find(({ text }) => text.includes('293b97a'))
+  assert.deepEqual(seed.paths, ['packages/db/src/seed.ts'])
+})
+
+test('the commit that wrote out the names of the secrets is allowed for the stack alone', () => {
+  const names = gitleaksAllowlists().find(({ text }) => text.includes('053eb82'))
+  assert.deepEqual(names.paths, ['infra/live/dev/terragrunt.stack.hcl'])
+})
+
+test('only the test fixtures are allowed by path alone, wherever a squash merge puts them', () => {
+  const fixtures = gitleaksAllowlists().filter(({ text }) => !text.includes('commits = ['))
+  assert.equal(fixtures.length, 1)
+  assert.deepEqual(fixtures[0].paths.sort(), [
+    'apps/api/src/modules/payments/przelewy24/account.test.ts',
+    'apps/portal/src/features/shop/pages/order-link-page.test.tsx',
+    'packages/db/src/totp.test.ts',
+    'scripts/bff-boundary.test.mjs',
+  ])
+})
+
+test('no allowlist covers a path beyond the files the hits are in', () => {
+  const allowed = new Set([
+    'apps/api/.env.example',
+    'apps/api/src/modules/payments/przelewy24/account.test.ts',
+    'apps/portal/src/features/shop/pages/order-link-page.test.tsx',
+    'docs/PLAN.md',
+    'infra/live/dev/terragrunt.stack.hcl',
+    'packages/db/src/seed.ts',
+    'packages/db/src/totp.test.ts',
+    'scripts/bff-boundary.test.mjs',
+  ])
+  for (const { paths } of gitleaksAllowlists()) {
+    for (const path of paths) assert.ok(allowed.has(path), `unexpected allowlist path ${path}`)
+  }
+})
+
+/** The text of one job of a workflow, ci by default: from its name to the next job at the same depth. */
+const job = (name, workflow = ci) => {
+  const start = workflow.search(new RegExp(`^ {2}${name}:$`, 'm'))
+  assert.notEqual(start, -1, name)
+  const rest = workflow.slice(start + 1)
+  const end = rest.search(/^ {2}\S/m)
+  return end === -1 ? rest : rest.slice(0, end)
+}
+
+test('check and e2e set up the stack with stack:init, before the database steps', () => {
+  for (const name of ['check', 'e2e']) {
+    const steps = job(name)
+    const init = steps.indexOf('- run: pnpm stack:init')
+    assert.notEqual(init, -1, name)
+    assert.ok(init < steps.indexOf('- run: pnpm db:migrate'), name)
+    assert.ok(init < steps.indexOf('pnpm db:seed'), name)
+  }
+})
+
+// A job skipped by its `if` passes a required check; one whose scope failed or was never asked runs
+// (docs/adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)
+test('e2e runs unless the scope of a pull request says it cannot fail it', () => {
+  const e2e = job('e2e')
+  assert.deepEqual(needs(e2e), ['scope'])
+  assert.match(
+    e2e,
+    /^ {4}if: \$\{\{ !cancelled\(\) && needs\.scope\.outputs\.e2e != 'false' \}\}$/m,
+  )
+})
+
+// A skipped job skips every job after it in the chain of needs that keeps the default status check,
+// the release of a push included: on a push scope runs, and only its steps stand aside
+test('scope diffs a pull request against its base branch, and on a push runs without a step', () => {
+  const scope = job('scope')
+  assert.doesNotMatch(scope, /^ {4}if:/m)
+  assert.match(scope, /^ {4}outputs:\n {6}e2e: \$\{\{ steps\.e2e\.outputs\.e2e \}\}$/m)
+  const checkout = step('scope', '- uses: actions/checkout@')
+  assert.match(checkout, /if: github\.event_name == 'pull_request'/)
+  assert.match(checkout, /fetch-depth: 0/)
+  const diff = step('scope', '- id: e2e')
+  assert.match(diff, /if: github\.event_name == 'pull_request'/)
+  assert.match(diff, /run: node scripts\/e2e-scope\.mjs --base "origin\/\$BASE_REF"/)
+  assert.match(diff, /BASE_REF: \$\{\{ github\.base_ref \}\}/)
+  // Node of the runner: the script needs no dependency, and the job installs none
+  assert.doesNotMatch(scope, /mise-action|pnpm install/)
+})
+
+test('a push to develop runs e2e before its release, which never takes a skipped e2e', () => {
+  assert.ok(needs(job('release')).includes('e2e'))
+  assert.doesNotMatch(job('release'), /always\(\)|!cancelled\(\)/)
+})
+
+test('no job starts the stack through compose', () => {
+  assert.doesNotMatch(ci, /docker compose/)
+})
+
+test('the built api starts from the .env that stack:init wrote', () => {
+  assert.match(job('check'), /node --env-file=apps\/api\/\.env apps\/api\/dist\/main\.js/)
+  assert.doesNotMatch(ci, /--env-file=apps\/api\/\.env\.example/)
+})
+
+test('secrets reads the whole history', () => {
+  const secrets = ci.slice(ci.search(/^ {2}secrets:$/m))
+  assert.match(secrets, /fetch-depth: 0/)
+})
+
+// A push and a pull request into main compute every task themselves: what operators' machines
+// wrote to the remote cache only ever stands in on a pull request into develop
+// (docs/adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)
+const FORCE =
+  /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \|\| github\.base_ref == 'main' \}\}$/m
+
+test('a push and a pull request into main run every turbo step uncached', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['check', '- run: pnpm build'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    assert.match(step(name, first), FORCE, first)
+  }
+  assert.doesNotMatch(ci, /TURBO_FORCE: \$\{\{ github\.event_name == 'push' \}\}/)
+})
+
+test('a pull request runs the tests on what it affects, and a push or one into main uncached, in each turbo step', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    const text = step(name, first)
+    assert.match(text.split('\n')[0], /\$\{TURBO_ARGS:\+"\$TURBO_ARGS"\}$/, first)
+    assert.match(
+      text,
+      /TURBO_ARGS: \$\{\{ github\.event_name == 'pull_request' && '--affected' \|\| '' \}\}/,
+      first,
+    )
+    assert.match(text, FORCE, first)
+    assert.match(text, /TURBO_SCM_BASE: /, first)
+  }
+})
+
+/** The text of one step of a job, from the line that starts it to the next step. */
+const step = (name, first) => {
+  const steps = job(name)
+  const start = steps.indexOf(first)
+  assert.notEqual(start, -1, first)
+  const end = steps.indexOf('\n      - ', start + 1)
+  return end === -1 ? steps.slice(start) : steps.slice(start, end)
+}
+
+test('check and frontend enter the environment that writes to the remote cache only on a push, and record no deployment', () => {
+  for (const name of ['check', 'frontend']) {
+    assert.match(
+      job(name),
+      /^ {4}environment:\n {6}name: \$\{\{ github\.event_name == 'push' && 'cache-write' \|\| 'cache-read' \}\}\n {6}deployment: false\n {4}steps:$/m,
+      name,
+    )
+  }
+  for (const name of ['e2e', 'secrets']) assert.doesNotMatch(job(name), /^ {4}environment:/m, name)
+})
+
+test('OpenTofu writes both environments of check, and only develop and main enter the one that writes', () => {
+  const unit = read('../infra/live/dev/terragrunt.stack.hcl')
+  assert.match(unit, /^ {6}"cache-write" += \{$/m)
+  assert.match(unit, /^ {6}"cache-read" += \{$/m)
+  const env = read('../infra/live/dev/env.yaml')
+  const branches = /^ {2}write_branches:\n((?: {4}- \S+\n)+)/m.exec(env)
+  assert.ok(branches, 'cache.write_branches in env.yaml')
+  assert.deepEqual([...branches[1].matchAll(/- (\S+)/g)].map((match) => match[1]).sort(), [
+    'develop',
+    'main',
+  ])
+})
+
+test('every step that runs turbo tasks gets the remote cache of its environment, and never an empty cache mode', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['check', '- run: pnpm build'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    const text = step(name, first)
+    assert.match(text, /TURBO_API: \$\{\{ vars\.TURBO_API \}\}$/m, first)
+    assert.match(text, /TURBO_TEAM: opos$/m, first)
+    assert.match(text, /TURBO_TOKEN: \$\{\{ secrets\.TURBO_TOKEN \}\}$/m, first)
+    assert.match(
+      text,
+      /TURBO_REMOTE_CACHE_SIGNATURE_KEY: \$\{\{ secrets\.TURBO_REMOTE_CACHE_SIGNATURE_KEY \}\}$/m,
+      first,
+    )
+    // turbo reads an empty mode as "no cache at all"
+    assert.match(
+      text,
+      /TURBO_CACHE: \$\{\{ github\.event_name == 'push' && 'local:rw,remote:rw' \|\| 'local:rw,remote:r' \}\}/,
+      first,
+    )
+  }
+})
+
+test('each step that reads the remote cache leaves a summary, which its job reports at its end', () => {
+  for (const [name, first] of [
+    ['check', '- run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}'],
+    ['check', '- run: pnpm turbo run test'],
+    ['check', '- run: pnpm build'],
+    ['frontend', '- run: pnpm turbo run test'],
+  ]) {
+    assert.match(step(name, first), /TURBO_RUN_SUMMARY: true$/m, first)
+  }
+  for (const name of ['check', 'frontend']) {
+    // Last, and also after a failure, which is when where a result came from matters most
+    assert.match(
+      job(name),
+      /\n {6}- if: always\(\)\n {8}run: node scripts\/turbo-cache-report\.mjs\n*$/,
+      name,
+    )
+  }
+})
+
+test('no run step holds a secret', () => {
+  for (const [name, workflow] of Object.entries(workflows)) {
+    for (const block of runBlocks(workflow)) assert.doesNotMatch(block, /secrets\./, name)
+  }
+})
+
+test('turbo signs what it stores in the remote cache and verifies what it takes from it', () => {
+  assert.equal(JSON.parse(read('../turbo.json')).remoteCache.signature, true)
+})
+
+test('the tests get a step of their own, on a runner that also hosts the stack', () => {
+  assert.doesNotMatch(ci, /turbo run [^\n]*\btest\b[^\n]*\b(typecheck|lint)\b/)
+  assert.doesNotMatch(ci, /turbo run [^\n]*\b(typecheck|lint)\b[^\n]*\btest\b/)
+  const steps = job('check')
+  assert.ok(
+    steps.indexOf('pnpm turbo run typecheck lint') < steps.indexOf('pnpm turbo run test'),
+    'the tests run after typecheck and lint',
+  )
+})
+
+/** The packages a `pnpm turbo run test` step of `name` names in its filters, negated or not. */
+const testFilters = (name) => {
+  const text = step(name, '- run: pnpm turbo run test')
+  const line = text.split('\n')[0]
+  return {
+    line,
+    included: [...line.matchAll(/--filter=(@opos\/[\w-]+)/g)].map((match) => match[1]).sort(),
+    excluded: [...line.matchAll(/'--filter=!(@opos\/[\w-]+)'/g)].map((match) => match[1]).sort(),
+  }
+}
+
+// The frontends' tests need no stack and would take its runner's cores from the API tests
+test('the frontends test in a job of their own without the stack, and check tests the rest', () => {
+  const frontends = readdirSync(new URL('../apps/', import.meta.url))
+    .filter((name) => name !== 'api')
+    .map((name) => `@opos/${name}`)
+    .sort()
+  const frontend = testFilters('frontend')
+  assert.deepEqual(frontend.included, frontends)
+  assert.deepEqual(frontend.excluded, [])
+  assert.match(frontend.line, /\$\{TURBO_ARGS:\+"\$TURBO_ARGS"\}$/)
+  const check = testFilters('check')
+  assert.deepEqual(check.excluded, frontends)
+  assert.deepEqual(check.included, [])
+  assert.match(check.line, /\$\{TURBO_ARGS:\+"\$TURBO_ARGS"\}$/)
+  assert.doesNotMatch(job('frontend'), /stack:|db:/)
+  // turbo --affected diffs against the base branch and needs the history
+  assert.match(step('frontend', '- uses: actions/checkout@'), /fetch-depth: 0/)
+})
+
+test('the API tests wait for the schema tests, which hold table locks, with the settings of test', () => {
+  const { tasks } = JSON.parse(read('../turbo.json'))
+  const { dependsOn, ...settings } = tasks['@opos/api#test']
+  assert.ok(dependsOn.includes('@opos/db#test'))
+  const { dependsOn: shared, ...rest } = tasks.test
+  for (const task of shared) assert.ok(dependsOn.includes(task), task)
+  // All of them but the worker count of the pre-push hook, which the API's own count replaces
+  const workers = rest.passThroughEnv.filter((name) => name !== 'VITEST_MAX_WORKERS')
+  assert.deepEqual(settings, { ...rest, passThroughEnv: workers })
+})
+
+test("the pre-push hook's worker count reaches every test task but the API's", () => {
+  const turbo = JSON.parse(read('../turbo.json'))
+  assert.ok(!(turbo.globalPassThroughEnv ?? []).includes('VITEST_MAX_WORKERS'))
+  assert.ok(turbo.tasks.test.passThroughEnv.includes('VITEST_MAX_WORKERS'))
+  assert.ok(!turbo.tasks['@opos/api#test'].passThroughEnv.includes('VITEST_MAX_WORKERS'))
+  assert.match(
+    read('../lefthook.yml'),
+    /VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run /,
+  )
+})
+
+test('the API tests have time for several real sign-ins and for a hook that starts the API', () => {
+  const config = read('../apps/api/vitest.config.ts')
+  assert.match(config, /testTimeout: 15_000/)
+  assert.match(config, /hookTimeout: 30_000/)
+})
+
+test('the API tests run on eight workers at most, each a whole API with pools of its own', () => {
+  const config = read('../apps/api/vitest.config.ts')
+  assert.match(config, /const MAX_WORKERS = 8\n/)
+  assert.match(
+    config,
+    /maxWorkers: Math\.max\(1, Math\.min\(MAX_WORKERS, availableParallelism\(\) - 1\)\),/,
+  )
+})
+
+test('the test files that write the admin log run one after another, each in a group of its own', () => {
+  const config = read('../apps/api/vitest.config.ts')
+  const list = /const ADMIN_LOG_TESTS = \[([^\]]*)\]/.exec(config)
+  assert.ok(list, 'the config names the files')
+  const named = [...list[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
+  // An admin of a test is granted the role, which the log records: a file that takes anything
+  // from the admin helpers writes the log
+  const tests = new URL('../apps/api/test/', import.meta.url)
+  const writers = readdirSync(tests)
+    .filter((name) => name.endsWith('.test.ts'))
+    .filter((name) => readFileSync(new URL(name, tests), 'utf8').includes("from './admins'"))
+    .map((name) => `test/${name}`)
+  assert.deepEqual(named.sort(), writers.sort())
+  assert.match(config, /exclude: \[STORAGE_TESTS, \.\.\.ADMIN_LOG_TESTS\],/)
+  assert.match(config, /ADMIN_LOG_TESTS\.map\(\(file, index\) =>/)
+  // A group that included nothing would leave its file out of every project, and the run green
+  assert.match(config, /include: \[file\],/)
+  assert.match(config, /sequence: \{ groupOrder: 2 \+ index \}/)
+  // VITEST_MAX_WORKERS, which the pre-push hook sets, overrides a project's fileParallelism
+  assert.doesNotMatch(config, /fileParallelism:/)
+})
+
+test('the ruleset requires check, e2e, frontend and secrets', () => {
+  assert.deepEqual(requiredChecks(ruleset).sort(), ['check', 'e2e', 'frontend', 'secrets'])
+})
+
+test('the ruleset targets main, forbids deletion and force pushes and requires a pull request', () => {
+  assert.equal(ruleset.name, 'protect-main')
+  assert.equal(ruleset.target, 'branch')
+  assert.deepEqual(ruleset.conditions.ref_name.include, ['refs/heads/main'])
+  const types = ruleset.rules.map((rule) => rule.type)
+  for (const type of ['deletion', 'non_fast_forward', 'pull_request'])
+    assert.ok(types.includes(type))
+  const pullRequest = ruleset.rules.find((rule) => rule.type === 'pull_request')
+  assert.equal(pullRequest.parameters.required_approving_review_count, 0)
+})
+
+test('check builds both applications against the control address and scans them', () => {
+  const steps = job('check')
+  const build = steps.indexOf('- run: pnpm build')
+  assert.notEqual(build, -1)
+  const environment = steps.slice(build, steps.indexOf('- name: start the built api'))
+  assert.match(environment, /VITE_API_URL: https:\/\/opos-control\.invalid/)
+  assert.match(environment, /SUPABASE_SECRET_KEY: opos-canary-secret-x/)
+  assert.ok(build < steps.indexOf('- run: node scripts/bff-boundary.mjs --dist'))
+})
+
+test('the build task hashes the control address, the canary and the .env files, so no cache stands in', () => {
+  const { tasks } = JSON.parse(read('../turbo.json'))
+  assert.ok(tasks.build.env.includes('VITE_API_URL'))
+  assert.ok(tasks.build.env.includes('SUPABASE_SECRET_KEY'))
+  assert.ok(!(tasks.build.passThroughEnv ?? []).includes('SUPABASE_SECRET_KEY'))
+  assert.ok(tasks.build.inputs.includes('$TURBO_DEFAULT$'))
+  assert.ok(tasks.build.inputs.includes('.env*'))
+})
+
+test('the pre-push hook runs its tasks with the remote cache, and on the local one when signed out', () => {
+  const hook = /^ {4}- name: typecheck and test\n {6}run: (.+)$/m.exec(read('../lefthook.yml'))
+  assert.ok(hook, 'the typecheck and test job of pre-push')
+  assert.match(
+    hook[1],
+    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
+  )
+})
+
+test('the root typecheck, lint and test run two tasks at a time unless the environment says otherwise', () => {
+  const { scripts } = JSON.parse(read('../package.json'))
+  const cap = ' --concurrency="${TURBO_CONCURRENCY:-2}"'
+  assert.equal(scripts.typecheck, `turbo run typecheck${cap}`)
+  assert.equal(scripts.lint, `turbo run lint${cap}`)
+  assert.equal(scripts.test, `VITEST_MAX_WORKERS="\${VITEST_MAX_WORKERS:-4}" turbo run test${cap}`)
+})
+
+test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-commit', () => {
+  const { hooks } = JSON.parse(read('../.claude/settings.json'))
+  const commands = (event, matcher) =>
+    hooks[event]
+      .filter((entry) => entry.matcher === matcher)
+      .flatMap((e) => e.hooks.map((h) => h.command))
+  const boundary = /scripts\/bff-boundary\.mjs --hook( \|\| exit 2)?$/
+  for (const matcher of ['Edit|Write', 'Bash']) {
+    assert.ok(
+      commands('PostToolUse', matcher).some((command) => boundary.test(command)),
+      matcher,
+    )
+  }
+  assert.ok(commands('PostToolUseFailure', 'Bash').some((command) => boundary.test(command)))
+  assert.match(read('../lefthook.yml'), /run: node scripts\/bff-boundary\.mjs \{staged_files\}/)
+})
+
+// Coolify's API answers only the addresses its allowlist names, which leaves out GitHub's runners;
+// its webhook does not, and takes only a push signed with the application's own secret
+// (docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)
+test('the release job sends Coolify a signed push and holds no token of its API', () => {
+  const release = job('release', coolifyRelease)
+  assert.match(release, /"\$COOLIFY_URL\/webhooks\/source\/github\/events\/manual"/)
+  assert.match(release, /X-GitHub-Event: push/)
+  assert.match(release, /X-Hub-Signature-256: sha256=\$signature/)
+  assert.match(
+    release,
+    /^ {10}COOLIFY_WEBHOOK_SECRET: \$\{\{ secrets\.COOLIFY_WEBHOOK_SECRET \}\}$/m,
+  )
+  assert.doesNotMatch(release, /api\/v1|COOLIFY_TOKEN|COOLIFY_APPLICATION|Authorization/)
+})
+
+test('the release job pins the commit its checks passed and signs it without the secret in argv', () => {
+  const release = job('release', coolifyRelease)
+  assert.match(release, /^ {10}COMMIT: \$\{\{ github\.sha \}\}$/m)
+  assert.match(release, /after: \$commit/)
+  // The key comes from the environment, never a command line another process could read
+  assert.match(release, /os\.environ\["COOLIFY_WEBHOOK_SECRET"\]/)
+  assert.doesNotMatch(release, /-hmac|hexkey|\$COOLIFY_WEBHOOK_SECRET/)
+})
+
+test('the release job fails on a failed pipe and on any reply but a queued deployment', () => {
+  const release = job('release', coolifyRelease)
+  // bash named as the shell runs with pipefail; the default shell does not
+  assert.match(release, /^ {8}shell: bash$/m)
+  assert.match(release, /select\(\.status == "success"\)/)
+  assert.match(release, /::error::Coolify queued no deployment/)
+})
+
+test('the signed push is a workflow only other workflows call, in the environment dev', () => {
+  assert.match(coolifyRelease, /^on:\n {2}workflow_call:\n\n/m)
+  assert.doesNotMatch(coolifyRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
+  assert.match(job('release', coolifyRelease), /^ {4}environment:\n {6}name: dev$/m)
+  // Only the head of the branch is released; a newer push releases itself
+  assert.match(job('release', coolifyRelease), /git\/ref\/heads\/\$BRANCH/)
+})
+
+/** The jobs a job waits for, as written in its `needs: [...]`. */
+const needs = (text) => {
+  const list = /^ {4}needs: \[([^\]]*)\]$/m.exec(text)
+  assert.ok(list, 'the job names what it waits for')
+  return list[1].split(',').map((name) => name.trim())
+}
+
+// A called workflow gets no secret its caller does not pass, the secrets of the environment its
+// job names included: without inherit the webhook secret arrives empty and Coolify refuses the push
+const CALLS_THE_RELEASE =
+  /^ {4}uses: \.\/\.github\/workflows\/_coolify-release\.yml\n {4}secrets: inherit$/m
+
+test('ci releases a push to develop once its checks passed, through the signed push', () => {
+  const release = job('release')
+  assert.match(
+    release,
+    /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'$/m,
+  )
+  assert.deepEqual(needs(release).sort(), ['check', 'e2e', 'frontend', 'images', 'secrets'])
+  assert.match(release, CALLS_THE_RELEASE)
+  assert.doesNotMatch(release, /steps:|COOLIFY_/)
+})
+
+test('release-dev runs only by hand, and only on develop', () => {
+  assert.match(releaseDev, /^on:\n {2}workflow_dispatch:\n\n/m)
+  assert.doesNotMatch(releaseDev, /^ {2}(push|pull_request|schedule|workflow_call):/m)
+  for (const name of ['checks', 'release']) {
+    assert.match(job(name, releaseDev), /^ {4}if: github\.ref == 'refs\/heads\/develop'$/m, name)
+  }
+})
+
+// A release names a commit whose checks passed (docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)
+test("release-dev releases the head only once ci's checks of its push passed", () => {
+  const checks = job('checks', releaseDev)
+  // Reading the runs of the repository is the one permission beyond its contents
+  assert.match(checks, /^ {4}permissions:\n {6}actions: read\n {6}contents: read\n {4}\S/m)
+  assert.match(checks, /^ {10}COMMIT: \$\{\{ github\.sha \}\}$/m)
+  assert.match(
+    checks,
+    /actions\/workflows\/ci\.yml\/runs\?event=push&branch=develop&head_sha=\$COMMIT/,
+  )
+  assert.match(checks, /jobs\?filter=latest/)
+  const required = /^ {10}REQUIRED: (.+)$/m.exec(checks)
+  assert.ok(required, 'the checks name the jobs they require')
+  assert.deepEqual(required[1].split(' ').sort(), needs(job('release')).sort())
+  assert.match(checks, /::error::/)
+
+  const release = job('release', releaseDev)
+  assert.deepEqual(needs(release), ['checks'])
+  assert.match(release, CALLS_THE_RELEASE)
+  assert.doesNotMatch(release, /^ {4}permissions:/m)
+})
+
+test('OpenTofu gives the release job the webhook secret, and the application takes its pushes', () => {
+  const stack = read('../infra/live/dev/terragrunt.stack.hcl')
+  assert.match(stack, /secrets += \{ COOLIFY_WEBHOOK_SECRET = local\.deployment\.webhook_secret \}/)
+  assert.doesNotMatch(stack, /COOLIFY_TOKEN|COOLIFY_APPLICATION|release_token/)
+  const env = read('../infra/live/dev/env.yaml')
+  assert.match(env, /^ {2}webhook_secret: release-webhook-secret$/m)
+  assert.match(env, /^ {4}release-webhook-secret: 1$/m)
+  assert.doesNotMatch(env, /coolify-release-token/)
+  const deployment = read('../infra/modules/deployment/main.tf')
+  assert.match(deployment, /manual_webhook_secret_github = local\.secret\.release_webhook_secret/)
+  assert.match(deployment, /is_auto_deploy_enabled += true/)
+})
+
+test('a unit puts off reading a generated secret it reads anew, or whose number rose, until the apply', () => {
+  // A plan reads a secret the secrets unit has not written yet, or its version before a rotation,
+  // unless a change planned beside the read puts it off
+  const stack = read('../infra/live/dev/terragrunt.stack.hcl')
+  for (const unit of ['deployment', 'github']) {
+    const body = new RegExp(`^unit "${unit}" \\{\\n([\\s\\S]*?)^\\}$`, 'm').exec(stack)?.[1]
+    assert.match(body ?? '', /^ {4}generated += local\.generated$/m, unit)
+  }
+  assert.match(stack, /^ {2}generated += try\(local\.env\.secrets\.generated, \{\}\)$/m)
+  for (const module of ['deployment', 'github-actions']) {
+    const main = read(`../infra/modules/${module}/main.tf`)
+    assert.match(main, /if contains\(keys\(var\.generated\), name\)/, module)
+    const data = /^data "scaleway_secret_version" "this" \{\n([\s\S]*?)^\}$/m.exec(main)?.[1]
+    assert.match(data ?? '', /depends_on = \[terraform_data\.produced\]/, module)
+  }
+})
+
+// docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md
+const CALLS_THE_PRODUCTION_RELEASE =
+  /^ {4}uses: \.\/\.github\/workflows\/_production-release\.yml\n {4}secrets: inherit$/m
+
+test('the production release is a workflow only other workflows call, in the environment production', () => {
+  assert.match(productionRelease, /^on:\n {2}workflow_call:\n/m)
+  assert.doesNotMatch(productionRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
+  const release = job('release', productionRelease)
+  assert.match(release, /^ {4}environment:\n {6}name: production$/m)
+  // A commit of main alone; a push releases only the head, a newer push releases itself
+  assert.match(release, /git merge-base --is-ancestor "\$COMMIT" origin\/main/)
+  assert.match(release, /git\/ref\/heads\/main/)
+})
+
+test('the production release signs in to the registry with the key on stdin, never in argv', () => {
+  const release = job('release', productionRelease)
+  assert.match(release, /^ {10}REGISTRY_PASSWORD: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}$/m)
+  assert.match(release, /printf '%s' "\$REGISTRY_PASSWORD" \| docker login .* --password-stdin/)
+  assert.equal((release.match(/\$REGISTRY_PASSWORD/g) ?? []).length, 2)
+})
+
+test('the production release builds every image of the release from the commit, with no cache', () => {
+  const release = job('release', productionRelease)
+  for (const target of ['api', 'tools', 'backup', 'head']) {
+    assert.match(release, new RegExp(`--target ${target}\\b`), target)
+  }
+  assert.match(release, /for app in portal panel admin; do/)
+  assert.match(release, /--build-arg VITE_API_URL="\$API_URL"/)
+  assert.match(release, /docker build --no-cache --pull/)
+  assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
+})
+
+test('the production release writes release/production alone, with the application of the commit', () => {
+  const release = job('release', productionRelease)
+  assert.match(release, /node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/)
+  const pushes = [...release.matchAll(/git push (.*)$/gm)].map((match) => match[1])
+  assert.deepEqual(pushes, ['--quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"'])
+  assert.match(release, /git switch --quiet --orphan release/)
+})
+
+// docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md
+test('the production release writes as the release App, with a token it mints once the images are pushed', () => {
+  const release = job('release', productionRelease)
+  const steps = release.split(/^ {6}- /m)
+  const at = (name) => steps.findIndex((step) => step.startsWith(`name: ${name}`))
+  const mints = at('mint the release App')
+  assert.ok(mints > at('build and push the images of the commit'), 'no build step sees the token')
+  assert.ok(mints > at('find the images of an earlier commit'))
+  assert.ok(mints < at('write the release into release/production'))
+  const step = steps[mints]
+  assert.match(step, /^ {8}id: app$/m)
+  assert.match(step, /^ {8}if: env\.SKIP != 'true'$/m)
+  assert.match(step, /^ {8}uses: actions\/create-github-app-token@[0-9a-f]{40} # v\S+$/m)
+  assert.match(step, /^ {10}client-id: \$\{\{ vars\.RELEASE_APP_CLIENT_ID \}\}$/m)
+  assert.match(step, /^ {10}private-key: \$\{\{ secrets\.RELEASE_APP_PRIVATE_KEY \}\}$/m)
+  // This repository alone, and its contents alone
+  assert.match(step, /^ {10}permission-contents: write$/m)
+  assert.doesNotMatch(step, /owner:|repositories:|skip-token-revoke/)
+  assert.equal((step.match(/^ {10}permission-/gm) ?? []).length, 1)
+  // The checkout keeps no token, so git pushes with the App's alone
+  assert.match(release, /^ {10}persist-credentials: false$/m)
+  const write = steps[at('write the release into release/production')]
+  assert.match(write, /^ {10}GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}$/m)
+  assert.match(write, /^ {10}APP_SLUG: \$\{\{ steps\.app\.outputs\.app-slug \}\}$/m)
+  assert.match(write, /^ {10}gh auth setup-git$/m)
+  assert.match(write, /git config user\.name "\$APP_SLUG\[bot\]"/)
+  assert.doesNotMatch(release, /github-actions\[bot\]/)
+  // Only the steps after the token is minted hold it
+  const holders = steps
+    .map((text, index) => (/steps\.app\.outputs\.token/.test(text) ? index : -1))
+    .filter((index) => index >= 0)
+  assert.deepEqual(holders, [
+    at('write the release into release/production'),
+    at('name the release on GitHub'),
+  ])
+})
+
+// docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md
+test('the production release names a release on GitHub once production runs it', () => {
+  const release = job('release', productionRelease)
+  const steps = release.split(/^ {6}- /m)
+  const waits = steps.findIndex((step) =>
+    step.startsWith('name: wait for production to run the commit'),
+  )
+  const names = steps.findIndex((step) => step.startsWith('name: name the release on GitHub'))
+  assert.ok(waits > 0 && names > waits, 'the release is named after production runs it')
+  const step = steps[names]
+  assert.match(step, /^ {8}if: env\.SKIP != 'true'$/m)
+  assert.match(step, /^ {10}GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}$/m)
+  assert.match(step, /^ {10}GH_REPO: \$\{\{ github\.repository \}\}$/m)
+  // The write of release/production leaves the checkout on that branch, which holds no script
+  assert.match(step, /^ {10}git switch --quiet --detach "\$COMMIT"$/m)
+  // A commit released before is that release again; a new one takes the next tag of its day
+  assert.match(
+    step,
+    /git tag --list --points-at "\$COMMIT" \| node scripts\/release-tag\.mjs earlier/,
+  )
+  assert.match(step, /gh release edit "\$earlier" --latest/)
+  assert.match(step, /git tag --list \| node scripts\/release-tag\.mjs next/)
+  assert.match(
+    step,
+    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --generate-notes --latest/,
+  )
+})
+
+// The release App of production's env.yaml, the one actor the release's rulesets let past them;
+// GitHub refuses its own Actions app there, which no organisation installs
+// (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)
+const productionEnv = read('../infra/live/production/env.yaml')
+const releaseApp =
+  /^github:\n(?: .*\n)*? {2}release_app:\n((?: {4}.*\n)+)/m.exec(productionEnv)?.[1] ?? ''
+const releaseAppId = Number(/^ {4}id: (\d+)$/m.exec(releaseApp)?.[1])
+const RELEASE_APP_BYPASS = [
+  { actor_id: releaseAppId, actor_type: 'Integration', bypass_mode: 'always' },
+]
+
+test("production's env.yaml names the release App, its client and the secret of its key", () => {
+  assert.ok(Number.isSafeInteger(releaseAppId) && releaseAppId > 0, 'github.release_app.id')
+  assert.match(releaseApp, /^ {4}client_id: Iv\w+$/m)
+  assert.match(releaseApp, /^ {4}key_secret: release-app-private-key$/m)
+  // A person enters the key, which GitHub alone issues
+  assert.match(productionEnv, /^ {2}entered:\n(?: {4}- .*\n)*? {4}- release-app-private-key\n/m)
+})
+
+test('a ruleset lets the release App alone make, move or delete a tag', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-release-tags.json'))
+  assert.equal(rules.target, 'tag')
+  assert.equal(rules.enforcement, 'active')
+  assert.deepEqual(rules.conditions.ref_name.include, ['~ALL'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['creation', 'deletion', 'update'])
+  assert.deepEqual(rules.bypass_actors, RELEASE_APP_BYPASS)
+})
+
+test('ci releases a push to main once its checks passed, through the production release', () => {
+  const release = job('release-production')
+  assert.match(
+    release,
+    /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m,
+  )
+  assert.deepEqual(needs(release).sort(), ['check', 'e2e', 'frontend', 'images', 'secrets'])
+  assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
+  assert.doesNotMatch(release, /steps:/)
+})
+
+test('release-production runs only by hand on main, and rolls back without building', () => {
+  assert.match(releaseProduction, /^on:\n {2}workflow_dispatch:\n/m)
+  assert.doesNotMatch(releaseProduction, /^ {2}(push|pull_request|schedule|workflow_call):/m)
+  for (const name of ['checks', 'release']) {
+    assert.match(
+      job(name, releaseProduction),
+      /^ {4}if: github\.ref == 'refs\/heads\/main'$/m,
+      name,
+    )
+  }
+  const checks = job('checks', releaseProduction)
+  assert.match(
+    checks,
+    /actions\/workflows\/ci\.yml\/runs\?event=push&branch=main&head_sha=\$COMMIT/,
+  )
+  const required = /^ {10}REQUIRED: (.+)$/m.exec(checks)
+  assert.deepEqual(required[1].split(' ').sort(), needs(job('release-production')).sort())
+  const release = job('release', releaseProduction)
+  assert.deepEqual(needs(release), ['checks'])
+  assert.match(release, CALLS_THE_PRODUCTION_RELEASE)
+  assert.match(release, /^ {6}build: \$\{\{ inputs\.commit == '' \}\}$/m)
+})
+
+test('OpenTofu gives the production release its keys, its registry and its branch, behind a reviewer', () => {
+  const stack = read('../infra/live/production/terragrunt.stack.hcl')
+  assert.match(
+    stack,
+    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets = \{\n {10}REGISTRY_PASSWORD += local\.registry\.push_secret\n {10}RELEASE_APP_PRIVATE_KEY = local\.env\.github\.release_app\.key_secret\n {8}\}\n {8}variables = \{ RELEASE_APP_CLIENT_ID = local\.env\.github\.release_app\.client_id \}\n/,
+  )
+  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+    assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
+  }
+  for (const name of [
+    'REGISTRY',
+    'API_URL',
+    'PORTAL_URL',
+    'RELEASE_BRANCH',
+    'RELEASE_PATH',
+    'RELEASE_APP_CLIENT_ID',
+  ]) {
+    assert.match(productionRelease, new RegExp(`vars\\.${name}\\b`), name)
+  }
+})
+
+test('a ruleset lets the release App alone update release/production, by fast-forward', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-release-production.json'))
+  assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/release/production'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['creation', 'deletion', 'non_fast_forward', 'update'])
+  assert.deepEqual(rules.bypass_actors, RELEASE_APP_BYPASS)
+})

@@ -1,0 +1,1 @@
+ALTER TABLE "edition_shops" DROP COLUMN "faq_url";

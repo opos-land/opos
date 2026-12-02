@@ -348,14 +348,6 @@ msgstr "By creating an account you accept the <0>terms</0> and confirm that you 
 msgid "By the ticket holder’s age on the first day of the edition."
 msgstr "By the ticket holder’s age on the first day of the edition."
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Call for entries"
-msgstr "Call for entries"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Calls for programme items, booths and volunteers will stand here, each with its deadline."
-msgstr "Calls for programme items, booths and volunteers will stand here, each with its deadline."
-
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
 #: src/shared/ui/irreversible-action.tsx
@@ -544,10 +536,6 @@ msgstr "Dark theme"
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 msgstr "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Deadline"
-msgstr "Deadline"
 
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
@@ -776,11 +764,6 @@ msgstr "Frequently asked questions"
 msgid "From {price}"
 msgstr "From {price}"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-#: src/features/conventions/pages/edition-page.tsx
-msgid "Get involved"
-msgstr "Get involved"
-
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Getting there"
 msgstr "Getting there"
@@ -805,23 +788,6 @@ msgstr "Google signed you in to a different account, {email}, so nothing was del
 #: src/features/conventions/components/edition-contacts.tsx
 msgid "Guardian consent form"
 msgstr "Guardian consent form"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest"
-msgstr "Guest"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest’s name"
-msgstr "Guest’s name"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest’s photo"
-msgstr "Guest’s photo"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-#: src/features/conventions/pages/edition-page.tsx
-msgid "Guests"
-msgstr "Guests"
 
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx
@@ -1645,10 +1611,6 @@ msgstr "The code was wrong."
 msgid "The document has changed. Read it and accept this again."
 msgstr "The document has changed. Read it and accept this again."
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "The guests of the edition will stand here, each with the programme items they lead."
-msgstr "The guests of the edition will stand here, each with the programme items they lead."
-
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The hash of a recovery code you have used: as a record, until you delete the account."
 msgstr "The hash of a recovery code you have used: as a record, until you delete the account."
@@ -2089,10 +2051,6 @@ msgstr "What the administrators may do"
 msgid "What the order holds"
 msgstr "What the order holds"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "What the organizers ask for, and until when."
-msgstr "What the organizers ask for, and until when."
-
 #: src/features/landing/pages/privacy-page.tsx
 msgid "What we store"
 msgstr "What we store"
@@ -2147,10 +2105,6 @@ msgstr "Who sees it"
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "Who sees your profile"
 msgstr "Who sees your profile"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Who the guest is"
-msgstr "Who the guest is"
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Why are you reporting it?"

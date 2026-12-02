@@ -251,13 +251,11 @@ describe('EditionPage', () => {
     const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
     expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '#about',
-      '#guests',
       '#tickets',
-      '#get-involved',
       '#getting-there',
       '#questions',
     ])
-    for (const id of ['about', 'guests', 'tickets', 'get-involved', 'getting-there', 'questions']) {
+    for (const id of ['about', 'tickets', 'getting-there', 'questions']) {
       expect(document.getElementById(id), id).not.toBeNull()
     }
   })
@@ -563,7 +561,7 @@ describe('EditionPage', () => {
     api.questions.mockResolvedValue([])
     view()
 
-    await screen.findByRole('heading', { name: 'Guests', level: 2 })
+    await screen.findByRole('heading', { name: 'About the edition', level: 2 })
     expect(screen.queryByRole('region', { name: 'Frequently asked questions' })).toBeNull()
     expect(document.getElementById('questions')).toBeNull()
     const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
@@ -575,11 +573,22 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    for (const name of ['Guests', 'Get involved']) {
-      expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
-    }
     expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
     expect(section('Map').querySelector('[data-placeholder]')).toBeNull()
+  })
+
+  // The guests and the calls to take part come with the programme, which is rebuilt: until then
+  // the page holds no place for them.
+  it('holds no place for the guests or the calls to take part', async () => {
+    view()
+
+    await opened()
+    for (const name of ['Guests', 'Get involved']) {
+      expect(screen.queryByRole('heading', { name, level: 2 }), name).toBeNull()
+      expect(screen.queryByRole('link', { name }), name).toBeNull()
+    }
+    expect(document.getElementById('guests')).toBeNull()
+    expect(document.getElementById('get-involved')).toBeNull()
   })
 
   // docs/specs/0018-edition-partners.md, D1-D5.

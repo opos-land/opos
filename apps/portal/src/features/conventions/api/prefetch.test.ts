@@ -8,10 +8,8 @@ import {
   partnersOptions,
   questionsOptions,
   gettingThereOptions,
-  programItemOptions,
-  programItemsOptions,
 } from './conventions'
-import { prefetchEdition, prefetchProgram, prefetchProgramItem } from './prefetch'
+import { prefetchEdition } from './prefetch'
 
 const client = new QueryClient()
 const asked = vi.spyOn(client, 'prefetchQuery').mockResolvedValue(undefined)
@@ -34,7 +32,6 @@ describe('prefetch', () => {
       key(conventionOptions('convention-a')),
       key(editionOptions('convention-a', '2027')),
       key(editionsOptions('convention-a')),
-      key(programItemsOptions('convention-a', '2027')),
       key(partnersOptions('convention-a', '2027')),
       key(questionsOptions('convention-a', '2027')),
       key(gettingThereOptions('convention-a', '2027')),
@@ -43,26 +40,6 @@ describe('prefetch', () => {
           input: { params: { slug: 'convention-a', editionSlug: '2027' } },
         }),
       ),
-    ])
-  })
-
-  it("asks for what an edition's programme reads", () => {
-    prefetchProgram(client, 'convention-a', '2027')
-
-    expect(keys()).toEqual([
-      key(conventionOptions('convention-a')),
-      key(editionOptions('convention-a', '2027')),
-      key(programItemsOptions('convention-a', '2027')),
-    ])
-  })
-
-  it("asks for what a programme item's page reads", () => {
-    prefetchProgramItem(client, 'convention-a', '2027', 'item-1')
-
-    expect(keys()).toEqual([
-      key(conventionOptions('convention-a')),
-      key(programItemOptions('convention-a', '2027', 'item-1')),
-      key(editionOptions('convention-a', '2027')),
     ])
   })
 })

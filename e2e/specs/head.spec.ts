@@ -65,9 +65,9 @@ test(
     await expect(canonical).toHaveAttribute('href', address)
 
     // A browser that shares the page reads its address from the head: none may name the page left
-    await page.getByRole('link', { name: 'See the programme' }).click()
-    await expect(page).toHaveURL(`${address}/program`)
-    await expect(page).toHaveTitle(`Programme · ${edition.name} · OPOS`)
+    await page.getByRole('link', { name: tenant.name }).click()
+    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}`))
+    await expect(page).toHaveTitle(`${tenant.name} · OPOS`)
     await expect(page.locator('[data-server-head]')).toHaveCount(0)
   },
 )

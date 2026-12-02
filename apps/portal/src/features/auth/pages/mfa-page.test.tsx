@@ -81,13 +81,13 @@ describe('MfaPage', () => {
 
   it('sends the code and opens the page the sign-in came from', async () => {
     answerSignsIn(verifyCode)
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.type(screen.getByLabelText('Code'), '123456')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(verifyCode).toHaveBeenCalledWith('123456')
-    expect(await screen.findByText('at /schedule')).toBeTruthy()
+    expect(await screen.findByText('at /account/profile')).toBeTruthy()
   })
 
   it('opens the account when nothing was asked for, and ignores an address on another origin', async () => {
@@ -102,7 +102,7 @@ describe('MfaPage', () => {
 
   it('shows the translated message for a wrong code and keeps the form', async () => {
     vi.mocked(verifyCode).mockResolvedValue(new ORPCError('mfa.code-invalid', { status: 400 }))
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.type(screen.getByLabelText('Code'), '123456')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -110,7 +110,7 @@ describe('MfaPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('The code is wrong')
     expect(screen.getByLabelText<HTMLInputElement>('Code').value).toBe('123456')
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
-    expect(screen.queryByText('at /schedule')).toBeNull()
+    expect(screen.queryByText('at /account/profile')).toBeNull()
   })
 
   it('sends nothing for a code that is not six digits', async () => {
@@ -125,7 +125,7 @@ describe('MfaPage', () => {
 
   it('offers a recovery code, sent as typed, and then opens the page', async () => {
     answerSignsIn(recoverWithCode)
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.click(screen.getByRole('button', { name: 'Use a recovery code' }))
     expect(screen.queryByLabelText('Code')).toBeNull()
@@ -134,7 +134,7 @@ describe('MfaPage', () => {
 
     expect(recoverWithCode).toHaveBeenCalledWith('abcd efgh-ijkl mnop')
     expect(verifyCode).not.toHaveBeenCalled()
-    expect(await screen.findByText('at /schedule')).toBeTruthy()
+    expect(await screen.findByText('at /account/profile')).toBeTruthy()
   })
 
   it('goes back to the code of the app from the recovery code', async () => {
@@ -157,7 +157,7 @@ describe('MfaPage', () => {
 
   it('offers no way back to sign-in that the pending session would bounce: sign out is the way', async () => {
     vi.mocked(verifyCode).mockResolvedValue(new ORPCError('session.invalid', { status: 401 }))
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.type(screen.getByLabelText('Code'), '123456')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -172,12 +172,12 @@ describe('MfaPage', () => {
       useSession.setState({ status: 'ready', account: null })
       return Promise.resolve(null)
     })
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(signOut).toHaveBeenCalledOnce()
-    expect(await screen.findByText('at /login?redirect=%2Fschedule')).toBeTruthy()
+    expect(await screen.findByText('at /login?redirect=%2Faccount%2Fprofile')).toBeTruthy()
   })
 
   it('shows why a sign-out failed and stays on the code screen', async () => {
@@ -211,16 +211,16 @@ describe('MfaPage', () => {
 
   it('sends a session without an account to sign-in', () => {
     useSession.setState({ status: 'ready', account: null })
-    renderAt('?redirect=%2Fschedule')
+    renderAt('?redirect=%2Faccount%2Fprofile')
 
-    expect(screen.getByText('at /login?redirect=%2Fschedule')).toBeTruthy()
+    expect(screen.getByText('at /login?redirect=%2Faccount%2Fprofile')).toBeTruthy()
   })
 
   it('sends a signed-in account on at once', () => {
     useSession.setState({ status: 'ready', account })
-    renderAt('?redirect=%2Fschedule')
+    renderAt('?redirect=%2Faccount%2Fprofile')
 
-    expect(screen.getByText('at /schedule')).toBeTruthy()
+    expect(screen.getByText('at /account/profile')).toBeTruthy()
   })
 
   it('follows the session arriving later', () => {

@@ -1,11 +1,11 @@
-import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react/macro'
 import { type ListedEdition, type ListedTicketSales, SHOP_CURRENCY } from '@opos/contract'
 import { formatMoney, isLocale } from '@opos/i18n'
 import { cn } from 'cn'
-import { Building2, CalendarDays, Heart, MapPin, Ticket } from 'lucide-react'
+import { Building2, CalendarDays, MapPin, Ticket } from 'lucide-react'
 import { activeLocale } from '../../../shared/lib/i18n'
-import { buttonVariants, PrefetchLink } from '../../../shared/ui'
-import { prefetchEdition, prefetchProgram } from '../api/prefetch'
+import { PrefetchLink } from '../../../shared/ui'
+import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { underWay } from '../model/edition-groups'
 import { conventionBeside } from '../model/listed-edition'
@@ -44,19 +44,16 @@ function TicketSales({ sales }: { sales: ListedTicketSales }) {
  * as a whole: its dates in the convention's time zone on the tab, the convention's logo on a
  * strip where it has one, the edition's name, the convention's where the name does not hold it,
  * and the city. A coming edition says where its ticket sales stand; one under way is drawn as
- * chosen and leads straight to its programme. A signed-in account sees how many items of the
- * edition it liked.
+ * chosen.
  */
 export function EditionCard({
   edition,
   now,
   past,
-  planned,
 }: {
   edition: ListedEdition
   now: Date
   past: boolean
-  planned: number
 }) {
   const { tenant, startsAt, endsAt } = edition
   const time = useConventionTime(tenant.timezone)
@@ -118,29 +115,7 @@ export function EditionCard({
             </span>
           )}
           {!past && edition.ticketSales && <TicketSales sales={edition.ticketSales} />}
-          {planned > 0 && (
-            <span className="text-mark inline-flex items-center gap-1.5 pt-0.5 text-[0.8125rem] font-bold">
-              <Heart aria-hidden className="size-3.5 shrink-0 fill-current" />
-              <Plural
-                value={planned}
-                one="# item in your schedule"
-                other="# items in your schedule"
-              />
-            </span>
-          )}
         </div>
-        {running && (
-          <PrefetchLink
-            to={`${path}/program`}
-            prefetch={(client) => prefetchProgram(client, tenant.slug, edition.slug)}
-            className={cn(
-              buttonVariants(),
-              'relative mx-3.5 mb-3.5 self-start lg:mx-4.5 lg:mb-4.5',
-            )}
-          >
-            <Trans>See the programme</Trans>
-          </PrefetchLink>
-        )}
       </div>
     </li>
   )

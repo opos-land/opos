@@ -8,15 +8,9 @@ import {
   RegisterPage,
   RequireSession,
 } from '../features/auth'
-import {
-  ConventionPage,
-  EditionPage,
-  EditionProgramPage,
-  ProgramItemPage,
-} from '../features/conventions'
+import { ConventionPage, EditionPage } from '../features/conventions'
 import { LandingPage, OrganizersPage, PrivacyPage, TermsPage } from '../features/landing'
 import { MyProfilePage, ProfilePage, ReportProfilePage } from '../features/profile'
-import { SchedulePage } from '../features/schedule'
 import { CheckoutPage, OrderLinkPage, ResultPage, ShopPage } from '../features/shop'
 import { NotFoundView } from '../shared/ui'
 import { Layout } from './layout'
@@ -53,21 +47,8 @@ export const router = createBrowserRouter([
       },
       { path: '/profiles/:profileId', element: <ProfilePage /> },
       { path: '/profiles/:profileId/report', element: <ReportProfilePage /> },
-      {
-        path: '/schedule',
-        element: (
-          <RequireSession>
-            <SchedulePage />
-          </RequireSession>
-        ),
-      },
       { path: '/conventions/:tenantSlug', element: <ConventionPage /> },
       { path: '/conventions/:tenantSlug/:editionSlug', element: <EditionPage /> },
-      { path: '/conventions/:tenantSlug/:editionSlug/program', element: <EditionProgramPage /> },
-      {
-        path: '/conventions/:tenantSlug/:editionSlug/program/:programItemId',
-        element: <ProgramItemPage />,
-      },
       { path: '/conventions/:tenantSlug/:editionSlug/shop', element: <ShopPage /> },
       { path: '/conventions/:tenantSlug/:editionSlug/shop/checkout', element: <CheckoutPage /> },
       {

@@ -118,9 +118,7 @@ describe('ConventionPage', () => {
     expect(within(active).getByText('Jun 1 – 3, 2027')).toBeDefined()
     expect(within(active).getByText('Congress Hall')).toBeDefined()
     expect(within(active).getByText('Poznań')).toBeDefined()
-    expect(
-      within(active).getByRole('link', { name: 'See the programme' }).getAttribute('href'),
-    ).toBe('/conventions/convention-a/2027/program')
+    expect(within(active).queryByRole('link', { name: 'See the programme' })).toBeNull()
   })
 
   it("leads to the active edition's shop only while that shop is open", async () => {
@@ -134,7 +132,7 @@ describe('ConventionPage', () => {
     api.shopOpen = false
     view()
     const closed = await screen.findByRole('region', { name: 'Edition 2027' })
-    expect(within(closed).getByRole('link', { name: 'See the programme' })).toBeDefined()
+    expect(within(closed).getByText('Jun 1 – 3, 2027')).toBeDefined()
     expect(within(closed).queryByRole('link', { name: 'Go to the shop' })).toBeNull()
   })
 

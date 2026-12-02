@@ -86,12 +86,12 @@ describe('MfaPage through the API link', () => {
       'POST /auth/mfa/verify': [new Response(null, { status: 204 })],
       'GET /me': [json(503, { code: 'server.unavailable' }), json(200, account)],
     })
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await sendCode(user)
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('at /schedule')).toBeTruthy()
+    expect(await screen.findByText('at /account/profile')).toBeTruthy()
     expect(calls).toEqual(['POST /auth/mfa/verify', 'GET /me', 'GET /me'])
   })
 
@@ -100,11 +100,11 @@ describe('MfaPage through the API link', () => {
       'POST /auth/mfa/verify': [json(409, { code: 'mfa.not-required' })],
       'GET /me': [json(200, account)],
     })
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await sendCode(user)
 
-    expect(await screen.findByText('at /schedule')).toBeTruthy()
+    expect(await screen.findByText('at /account/profile')).toBeTruthy()
     expect(calls).toEqual(['POST /auth/mfa/verify', 'GET /me'])
   })
 
@@ -114,11 +114,11 @@ describe('MfaPage through the API link', () => {
       'GET /me': [json(401, { code: 'session.invalid' })],
       'POST /auth/refresh': [json(401, { code: 'session.invalid' })],
     })
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await sendCode(user)
 
-    expect(await screen.findByText('at /login?redirect=%2Fschedule')).toBeTruthy()
+    expect(await screen.findByText('at /login?redirect=%2Faccount%2Fprofile')).toBeTruthy()
   })
 
   it('after a recovery code the account is the one GET /me answers, with two-factor authentication off', async () => {
@@ -139,11 +139,11 @@ describe('MfaPage through the API link', () => {
 
   it('signs out of a pending session and leads to sign-in', async () => {
     const calls = stubApi({ 'POST /auth/sign-out': [new Response(null, { status: 204 })] })
-    const user = renderAt('?redirect=%2Fschedule')
+    const user = renderAt('?redirect=%2Faccount%2Fprofile')
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByText('at /login?redirect=%2Fschedule')).toBeTruthy()
+    expect(await screen.findByText('at /login?redirect=%2Faccount%2Fprofile')).toBeTruthy()
     expect(calls).toEqual(['POST /auth/sign-out'])
     expect(useSession.getState()).toMatchObject({ status: 'ready', account: null })
   })

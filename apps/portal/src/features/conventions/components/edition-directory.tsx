@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type EditionListPeriod, type ListedEdition } from '@opos/contract'
+import { type EditionListPeriod } from '@opos/contract'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, ErrorMessage, LoadingView } from '../../../shared/ui'
@@ -36,14 +36,7 @@ function GroupHeading({ group }: { group: EditionGroup }) {
  * the coming ones under the month they start in, those under way first, or the past ones under
  * their year. More of the part is read when asked for.
  */
-export function EditionDirectory({
-  period,
-  planned,
-}: {
-  period: EditionListPeriod
-  /** How many items of an edition the signed-in account liked. */
-  planned?: (edition: ListedEdition) => number
-}) {
+export function EditionDirectory({ period }: { period: EditionListPeriod }) {
   const { t } = useLingui()
   const { list, editions } = useListedEditions(period)
   const [now] = useState(() => new Date())
@@ -66,12 +59,7 @@ export function EditionDirectory({
           )}
         </p>
       ) : (
-        <Groups
-          groups={editionGroups(editions, period, now)}
-          now={now}
-          past={period === 'past'}
-          planned={planned}
-        />
+        <Groups groups={editionGroups(editions, period, now)} now={now} past={period === 'past'} />
       )}
       {list.isFetchNextPageError && <ErrorMessage error={list.error} />}
       {list.hasNextPage && (
@@ -89,17 +77,7 @@ export function EditionDirectory({
 }
 
 /** The groups of a part of the list, each under its heading. */
-function Groups({
-  groups,
-  now,
-  past,
-  planned,
-}: {
-  groups: EditionGroup[]
-  now: Date
-  past: boolean
-  planned?: (edition: ListedEdition) => number
-}) {
+function Groups({ groups, now, past }: { groups: EditionGroup[]; now: Date; past: boolean }) {
   return (
     <>
       {groups.map((group) => (
@@ -116,13 +94,7 @@ function Groups({
           </h2>
           <ul className="flex flex-col gap-2.5 lg:grid lg:flex-[1_1_30rem] lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-5">
             {group.editions.map((edition) => (
-              <EditionCard
-                key={edition.id}
-                edition={edition}
-                now={now}
-                past={past}
-                planned={planned?.(edition) ?? 0}
-              />
+              <EditionCard key={edition.id} edition={edition} now={now} past={past} />
             ))}
           </ul>
         </section>

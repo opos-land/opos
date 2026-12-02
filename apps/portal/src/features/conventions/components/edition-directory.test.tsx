@@ -12,12 +12,10 @@ const api = vi.hoisted(() => ({
   coming: vi.fn<(after: string | undefined) => Promise<unknown>>(),
   past: vi.fn<(after: string | undefined) => Promise<unknown>>(),
   prefetchEdition: vi.fn(),
-  prefetchProgram: vi.fn(),
 }))
 
 vi.mock('../api/prefetch', () => ({
   prefetchEdition: api.prefetchEdition,
-  prefetchProgram: api.prefetchProgram,
 }))
 
 vi.mock('../api/conventions', () => ({
@@ -46,17 +44,14 @@ const row = (slug: string, values: object = {}) => ({
   ...values,
 })
 
-const view = (
-  period: 'coming' | 'past' = 'coming',
-  planned?: (edition: { slug: string }) => number,
-) =>
+const view = (period: 'coming' | 'past' = 'coming') =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <I18nProvider i18n={i18n}>
         <MemoryRouter>
-          <EditionDirectory period={period} planned={planned} />
+          <EditionDirectory period={period} />
         </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
@@ -207,7 +202,7 @@ describe('EditionDirectory', () => {
     expect(within(past).queryByText(/From|Free|Ticket sales|Sold out/)).toBeNull()
   })
 
-  it('names an edition under way first and leads straight to its programme', async () => {
+  it('names an edition under way first, drawn as chosen', async () => {
     api.coming.mockResolvedValue(
       page([
         row('later'),
@@ -226,16 +221,11 @@ describe('EditionDirectory', () => {
     expect((await card('Edition later')).querySelector('.index-tab')!.className).not.toContain(
       'bg-highlight',
     )
-    expect(within(item).getByRole('link', { name: 'See the programme' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/running/program',
-    )
+    expect(within(item).queryByRole('link', { name: 'See the programme' })).toBeNull()
     expect(
       now.compareDocumentPosition(screen.getByRole('region', { name: 'June 2027' })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(
-      within(await card('Edition later')).queryByRole('link', { name: 'See the programme' }),
-    ).toBeNull()
   })
 
   it("shows the convention's logo on the card, with its place kept before it loads", async () => {
@@ -277,21 +267,6 @@ describe('EditionDirectory', () => {
     const item = await card('Edition 2027')
     expect(item.querySelector('img')).toBeNull()
     expect(within(item).queryByText('Poznań')).toBeNull()
-  })
-
-  it('tells a signed-in account how many items of an edition it liked', async () => {
-    api.coming.mockResolvedValue(
-      page([
-        row('liked'),
-        row('one', { startsAt: '2027-07-09T08:00:00.000Z', endsAt: '2027-07-11T18:00:00.000Z' }),
-        row('none', { startsAt: '2027-08-09T08:00:00.000Z', endsAt: '2027-08-11T18:00:00.000Z' }),
-      ]),
-    )
-    view('coming', (edition) => ({ liked: 6, one: 1 })[edition.slug] ?? 0)
-
-    expect(within(await card('Edition liked')).getByText('6 items in your schedule')).toBeDefined()
-    expect(within(await card('Edition one')).getByText('1 item in your schedule')).toBeDefined()
-    expect(within(await card('Edition none')).queryByText(/in your schedule/)).toBeNull()
   })
 
   it('reads more editions when asked, continuing after the last one, until a page comes short', async () => {

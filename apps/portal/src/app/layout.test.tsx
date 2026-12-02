@@ -198,12 +198,12 @@ describe('Layout', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
-  it('offers the account and the schedule to a signed-in account', () => {
+  it('offers the account, and no schedule, to a signed-in account', () => {
     useSession.setState({ status: 'ready', account })
     view()
 
     expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account')
-    expect(screen.getByRole('link', { name: 'My schedule' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'My schedule' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
   })
 })

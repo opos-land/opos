@@ -24,7 +24,7 @@ async function register(onRegistered = vi.fn()) {
   render(
     <I18nProvider i18n={i18n}>
       <MemoryRouter>
-        <RegisterForm returnTo="/schedule" onRegistered={onRegistered} />
+        <RegisterForm returnTo="/account/profile" onRegistered={onRegistered} />
       </MemoryRouter>
     </I18nProvider>,
   )
@@ -41,7 +41,7 @@ describe('RegisterForm', () => {
     render(
       <I18nProvider i18n={i18n}>
         <MemoryRouter>
-          <RegisterForm returnTo="/schedule" onRegistered={vi.fn()} />
+          <RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />
         </MemoryRouter>
       </I18nProvider>,
     )
@@ -66,13 +66,11 @@ describe('RegisterForm', () => {
     expect(screen.queryByLabelText('First name')).toBeNull()
     expect(screen.queryByLabelText('Last name')).toBeNull()
     expect(
-      screen.getByText(
-        'How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.',
-      ),
+      screen.getByText('How do you want everyone to see you? This name stands on your profile.'),
     ).toBeTruthy()
     expect(signUp).toHaveBeenCalledWith(
       { email: 'ada@example.test', publicName: 'Ada' },
-      '/schedule',
+      '/account/profile',
     )
     expect(onRegistered).toHaveBeenCalledWith('ada@example.test')
   })
@@ -81,7 +79,7 @@ describe('RegisterForm', () => {
     render(
       <I18nProvider i18n={i18n}>
         <MemoryRouter>
-          <RegisterForm returnTo="/schedule" onRegistered={vi.fn()} />
+          <RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />
         </MemoryRouter>
       </I18nProvider>,
     )

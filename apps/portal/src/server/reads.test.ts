@@ -35,16 +35,14 @@ describe('publicReads', () => {
     expect(asked).toEqual([`GET ${API}/public/tenants/con-a`])
   })
 
-  it('reads an edition, a programme item and a profile at theirs', async () => {
+  it('reads an edition and a profile at theirs', async () => {
     const { reads, asked } = setup(() => json(200, {}))
 
     await reads.edition('con-a', '2027')
-    await reads.programItem('con-a', '2027', 'item-1')
     await reads.profile('profile-1')
 
     expect(asked).toEqual([
       `GET ${API}/public/tenants/con-a/editions/2027`,
-      `GET ${API}/public/tenants/con-a/editions/2027/program-items/item-1`,
       `GET ${API}/public/profiles/profile-1`,
     ])
   })

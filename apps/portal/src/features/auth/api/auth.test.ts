@@ -56,7 +56,10 @@ describe('signUp', () => {
   it('sends the address and the public name, in the active language, with no password', async () => {
     const requests = stubApi()
 
-    const failure = await signUp({ email: 'ada@example.test', publicName: 'Ada' }, '/schedule')
+    const failure = await signUp(
+      { email: 'ada@example.test', publicName: 'Ada' },
+      '/account/profile',
+    )
 
     expect(failure).toBeNull()
     expect(requests[0]!.method).toBe('POST')
@@ -64,14 +67,14 @@ describe('signUp', () => {
     expect(requests[0]!.headers.get('accept-language')).toBe('pl')
     expect(requests[0]!.credentials).toBe('include')
     expect(await requests[0]!.json()).toEqual({ email: 'ada@example.test', publicName: 'Ada' })
-    expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBe('/schedule')
+    expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBe('/account/profile')
   })
 
   // docs/specs/0017-public-name.md, G1: the public name is optional.
   it('sends no public name when none was typed', async () => {
     const requests = stubApi()
 
-    await signUp({ email: 'ada@example.test', publicName: '  ' }, '/schedule')
+    await signUp({ email: 'ada@example.test', publicName: '  ' }, '/account/profile')
 
     expect(await requests[0]!.json()).toEqual({ email: 'ada@example.test' })
   })
@@ -79,7 +82,7 @@ describe('signUp', () => {
   it('returns the failure and remembers no return', async () => {
     stubApi(json(503, { code: 'server.unavailable' }))
 
-    const failure = await signUp({ email: 'ada@example.test', publicName: '' }, '/schedule')
+    const failure = await signUp({ email: 'ada@example.test', publicName: '' }, '/account/profile')
 
     expect(failure).toMatchObject({ code: 'server.unavailable' })
     expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBeNull()
@@ -90,11 +93,11 @@ describe('the links of an email', () => {
   it('asks for a new confirmation link and remembers where to return', async () => {
     const requests = stubApi()
 
-    expect(await resendConfirmation('ada@example.test', '/schedule')).toBeNull()
+    expect(await resendConfirmation('ada@example.test', '/account/profile')).toBeNull()
 
     expect(new URL(requests[0]!.url).pathname).toBe('/auth/resend')
     expect(await requests[0]!.json()).toEqual({ email: 'ada@example.test' })
-    expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBe('/schedule')
+    expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBe('/account/profile')
   })
 
   it('asks for a password link and remembers where to return', async () => {

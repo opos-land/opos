@@ -10,8 +10,6 @@ import { adminUrl, notification, portalUrl, signInToAdmin, signInToPortal } from
 // reads and reports it, and an admin takes it down, restores it and clears a name. Every
 // scenario makes its own accounts and conventions.
 
-const IN_90_DAYS = () => new Date(Date.now() + 90 * 24 * 3600 * 1000).toISOString()
-
 /** A picture the browser has loaded, not a broken one. */
 async function expectLoaded(page: Page, name: string) {
   const picture = page.getByRole('img', { name, exact: true })
@@ -137,56 +135,6 @@ test.describe('the public profile', () => {
     },
   )
 
-  test('the programme names a speaker by the public name, leads to a published profile and shows a speaker with no name as Anon', async ({
-    page,
-    newContext,
-    accounts,
-    tenants,
-  }) => {
-    const head = await accounts.create()
-    const named = await accounts.create({ metadata: { first_name: 'Kasia', last_name: 'Mazur' } })
-    const nameless = await accounts.create()
-    const tenant = await tenants.create({ headEmail: head.email, timezone: 'Europe/Warsaw' })
-    const edition = await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
-    const item = await tenants.addProgramItem(
-      tenant.id,
-      edition.id,
-      'Maps of nowhere',
-      IN_90_DAYS(),
-    )
-    await tenants.addSpeaker(tenant.id, item, named.id)
-    await tenants.addSpeaker(tenant.id, item, nameless.id)
-    const itemPage = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/program/${item}`)
-
-    const outside = await newContext()
-    const visitor = await outside.newPage()
-    await visitor.goto(itemPage)
-    // Neither has a public name yet: the first and the last name are never shown (F1).
-    await expect(visitor.getByText('Speakers: Anon, Anon')).toBeVisible()
-    await expect(visitor.getByText('Kasia')).toHaveCount(0)
-
-    await signInToPortal(page, named.email, named.password)
-    const name = page
-      .locator('form')
-      .filter({ has: page.getByLabel('Public name', { exact: true }) })
-    await name.getByLabel('Public name', { exact: true }).fill('Kasia „Mazurek” Mazur')
-    await name.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(notification(page, 'success', 'Your name is saved.')).toBeVisible()
-    await page.goto(portalUrl('/account/profile'))
-    const address = await publish(page)
-
-    await visitor.reload()
-    await expect(visitor.getByText('Speakers: Kasia „Mazurek” Mazur, Anon')).toBeVisible()
-    await expect(visitor.getByRole('link', { name: 'Anon' })).toHaveCount(0)
-    await visitor.getByRole('link', { name: 'Kasia „Mazurek” Mazur' }).click()
-    await expect(visitor).toHaveURL(address)
-    await expect(
-      visitor.getByRole('heading', { name: 'Kasia „Mazurek” Mazur', level: 1 }),
-    ).toBeVisible()
-    await expect(visitor.getByText('This profile holds nothing yet.')).toBeVisible()
-    await outside.close()
-  })
-
   test('a visitor reports a profile, an admin takes it down with a reason, the account asks for a review and publishes again once restored', async ({
     page,
     context,
@@ -292,30 +240,18 @@ test.describe('the public profile', () => {
     await outside.close()
   })
 
-  test('an admin closes a report that changes nothing, finds an account by its email address and clears its name; the programme shows Anon', async ({
+  test('an admin closes a report that changes nothing, finds an account by its email address and clears its name', async ({
     page,
     newContext,
     db,
     accounts,
     admins,
-    tenants,
   }) => {
     const admin = await admins.create()
-    const head = await accounts.create()
-    const speaker = await accounts.create({
+    const owner = await accounts.create({
       metadata: { first_name: 'Borys', last_name: 'Borrowed', public_name: 'Borys Borrowed' },
     })
-    const tenant = await tenants.create({ headEmail: head.email, timezone: 'Europe/Warsaw' })
-    const edition = await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
-    const item = await tenants.addProgramItem(
-      tenant.id,
-      edition.id,
-      'Whose name is it',
-      IN_90_DAYS(),
-    )
-    await tenants.addSpeaker(tenant.id, item, speaker.id)
-    const itemPage = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/program/${item}`)
-    const address = portalUrl(`/profiles/${await publishProfile(db, speaker.id)}`)
+    const address = portalUrl(`/profiles/${await publishProfile(db, owner.id)}`)
 
     const outside = await newContext()
     const visitor = await outside.newPage()
@@ -336,12 +272,12 @@ test.describe('the public profile', () => {
     await visitor.goto(address)
     await expect(visitor.getByRole('heading', { name: 'Borys Borrowed', level: 1 })).toBeVisible()
 
-    // The name is another matter: it shows in the programme whatever the profile does.
+    // The name is another matter: it stands for the account whatever the profile does.
     await page.getByRole('link', { name: 'Profiles', exact: true }).click()
     await page.getByLabel('Email address of the account').fill('nobody@example.test')
     await page.getByRole('button', { name: 'Open the account' }).click()
     await expect(page.getByRole('alert')).toContainText('No account uses this email address.')
-    await page.getByLabel('Email address of the account').fill(speaker.email)
+    await page.getByLabel('Email address of the account').fill(owner.email)
     await page.getByRole('button', { name: 'Open the account' }).click()
     await expect(page.getByRole('heading', { name: 'Borys Borrowed', level: 1 })).toBeVisible()
     await page.getByRole('button', { name: 'Clear the public name' }).click()
@@ -353,15 +289,13 @@ test.describe('the public profile', () => {
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Anon', level: 1 })).toBeVisible()
     await expect(page.getByText('This account has no public name.')).toBeVisible()
-    await waitForMail(speaker.email)
+    await waitForMail(owner.email)
 
-    await visitor.goto(itemPage)
-    await expect(visitor.getByText('Speaker: Anon')).toBeVisible()
     await visitor.goto(address)
     await expect(visitor.getByRole('heading', { name: 'Anon', level: 1 })).toBeVisible()
 
     await page.getByRole('link', { name: 'Log', exact: true }).click()
-    const logged = page.getByRole('row').filter({ hasText: speaker.email })
+    const logged = page.getByRole('row').filter({ hasText: owner.email })
     await expect(logged).toHaveCount(2)
     await expect(logged.nth(0)).toContainText('Cleared the public name of the account')
     await expect(logged.nth(1)).toContainText('Closed a profile report')

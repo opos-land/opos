@@ -73,8 +73,8 @@ test.describe('two-factor authentication', () => {
       await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible()
 
       // No account data is shown to a session that has not given its code.
-      await page.goto(portalUrl('/schedule'))
-      await expect(page).toHaveURL(portalUrl('/auth/mfa?redirect=%2Fschedule'))
+      await page.goto(portalUrl('/account/profile'))
+      await expect(page).toHaveURL(portalUrl('/auth/mfa?redirect=%2Faccount%2Fprofile'))
 
       const right = codeFor(secret)
       await enterCode(page, right === '000000' ? '000001' : '000000')
@@ -82,7 +82,7 @@ test.describe('two-factor authentication', () => {
       await expect(page.getByLabel('Code', { exact: true })).toHaveValue(/^\d{6}$/)
 
       await enterCode(page, codeFor(secret))
-      await expect(page).toHaveURL(portalUrl('/schedule'))
+      await expect(page).toHaveURL(portalUrl('/account/profile'))
       await page.goto(portalUrl('/account'))
       await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
     },
@@ -121,8 +121,8 @@ test.describe('two-factor authentication', () => {
       await page.getByRole('button', { name: 'Sign out' }).click()
       await expect(page).toHaveURL(portalUrl('/login'))
       await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
-      await page.goto(portalUrl('/schedule'))
-      await expect(page).toHaveURL(portalUrl('/login?redirect=%2Fschedule'))
+      await page.goto(portalUrl('/account/profile'))
+      await expect(page).toHaveURL(portalUrl('/login?redirect=%2Faccount%2Fprofile'))
     },
   )
 

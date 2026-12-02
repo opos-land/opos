@@ -54,7 +54,7 @@ describe('MfaGate', () => {
     '/',
     '/privacy',
     '/conventions/convention-a',
-    '/conventions/convention-a/2027/program/item-1',
+    '/conventions/convention-a/2027/shop',
     '/forgot-password',
     '/auth/confirm?token_hash=hash-a&type=recovery',
   ])('does not hold %s: it renders as for a visitor with no account', (path) => {

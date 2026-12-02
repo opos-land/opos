@@ -670,11 +670,16 @@ on high advisories). lefthook `pre-commit` runs the same gitleaks over the stage
 secret is stopped before it enters a commit
 ([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)).
 
-- On a PR, `e2e` runs only when the change touches a path it reads; one confined to the documents,
-  the deployment, the agents' configuration, the other workflows or the tooling scripts skips it,
-  which passes its required check. What it does not read is listed in
-  [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it; a push
-  runs it always ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
+- `e2e` runs on a push to `develop` or `main` always, on Dependabot's PR always, and on a PR into
+  `main`; any other PR into `develop` or another branch skips it, and its author runs
+  `pnpm test:e2e` locally when the change touches a flow. Dependabot's PR runs every turbo task of
+  `check` and `frontend` too, uncached and not only what it affects
+  ([0132](adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)).
+  On a PR into `main` it runs only when the change touches a path it reads; one confined to the
+  documents, the deployment, the agents' configuration, the other workflows or the tooling scripts
+  skips it, which passes its required check. What it does not read is listed in
+  [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
+  ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with the four jobs green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),
@@ -696,9 +701,9 @@ secret is stopped before it enters a commit
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
   machine through `pnpm deploy:cache:run`, which the pre-push hook runs and which falls back to the
   local cache when the operator is signed out; any other run of the repository reads it, and a run
-  without its secrets, such as a fork's, works without it. A push and a pull request into `main`
-  take no result from a cache, so what a machine wrote stands in on a pull request into `develop`
-  alone. GitHub admits only those two branches to the environment that holds the writing token, the
+  without its secrets, such as a fork's, works without it. A push, a pull request into `main` and
+  Dependabot's take no result from a cache, so what a machine wrote stands in on another pull
+  request into `develop` alone. GitHub admits only those two branches to the environment that holds the writing token, the
   artifacts are signed with a key the cache server never holds, and no failure of the cache fails
   a job
   ([0111](adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).

@@ -135,11 +135,12 @@ jobs:
       - run: pnpm db:seed && pnpm db:seed
       - run: pnpm turbo run typecheck lint ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
-          # A pull request runs what it affects, a push runs everything. A push and a pull request
-          # into main run uncached: what operators' machines write to the remote cache stands in on
-          # a pull request into develop alone
-          TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
+          # A pull request runs what it affects, a push and Dependabot's pull request run
+          # everything. A push, a pull request into main and Dependabot's run uncached: what
+          # operators' machines write to the remote cache stands in on another pull request into
+          # develop alone
+          TURBO_ARGS: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && '--affected' || '' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           # --affected diffs against the PR base branch, not always main
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           # The remote cache: without a token turbo leaves it out; an empty mode would turn every
@@ -154,8 +155,8 @@ jobs:
       # would take the time the tests' deadlines count on. The frontends test in the frontend job.
       - run: pnpm turbo run test '--filter=!@opos/admin' '--filter=!@opos/panel' '--filter=!@opos/portal' ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
-          TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
+          TURBO_ARGS: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && '--affected' || '' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos
@@ -169,7 +170,7 @@ jobs:
         env:
           VITE_API_URL: https://opos-control.invalid
           SUPABASE_SECRET_KEY: opos-canary-secret-x
-          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -215,8 +216,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run test --filter=@opos/admin --filter=@opos/panel --filter=@opos/portal ${TURBO_ARGS:+"$TURBO_ARGS"}
         env:
-          TURBO_ARGS: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
-          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' }}
+          TURBO_ARGS: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && '--affected' || '' }}
+          TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           TURBO_API: ${{ vars.TURBO_API }}
           TURBO_TEAM: opos
@@ -227,31 +228,34 @@ jobs:
       - if: always()
         run: node scripts/turbo-cache-report.mjs
 
-  # Whether a pull request changes anything e2e reads (scripts/e2e-scope.mjs). On a push the job runs
-  # with no step and answers nothing, so e2e runs: a skipped job here would skip the release too,
-  # which waits on e2e.
+  # Whether a pull request into main changes anything e2e reads (scripts/e2e-scope.mjs). Anywhere
+  # else the job runs with no step and answers nothing, so e2e follows its own `if`: a skipped job
+  # here would skip the release too, which waits on e2e.
   scope:
     runs-on: ubuntu-latest
     outputs:
       e2e: ${{ steps.e2e.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
         with:
           # The diff counts from the merge base with the base branch
           fetch-depth: 0
       # Node of the runner: the script needs no dependency
       - id: e2e
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
         run: node scripts/e2e-scope.mjs --base "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
 
-  # Skipped by its `if`, the job passes the check the ruleset requires; it runs whenever scope did
-  # not answer false: on a push, and when scope failed
+  # Skipped by its `if`, the job passes the check the ruleset requires. It runs on a push, on
+  # Dependabot's pull request, and on a pull request into main whenever scope did not answer false;
+  # any other pull request into develop or another branch leaves it to develop's push, before Dev's
+  # release
+  # (docs/adr/0132-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
   e2e:
     needs: [scope, tested]
-    if: ${{ !cancelled() && needs.scope.outputs.e2e != 'false' && needs.tested.outputs.run == '' }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]') && needs.scope.outputs.e2e != 'false' && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
       # The ports of supabase/config.toml, out of the range the runner hands to outgoing

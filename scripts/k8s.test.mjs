@@ -409,6 +409,28 @@ describe("production's logs", () => {
     for (const label of used) assert.ok(variableNames.includes(label), label)
   })
 
+  // Loki's source reads a variable's query as { type, label, stream }, type 1 asking a label's
+  // values: any other shape lists nothing, and the variable offers All alone
+  it('list the values of each label the dashboard filters by, within the labels chosen before', () => {
+    const labelValues = dashboard.templating.list.filter((variable) => variable.type === 'query')
+    assert.ok(labelValues.length > 0)
+    labelValues.forEach((variable, index) => {
+      const { type, label, stream } = variable.query
+      assert.deepEqual([type, label], [1, variable.name], variable.name)
+      const before = labelValues.slice(0, index).map((earlier) => earlier.name)
+      const filters = stream ? [...stream.matchAll(/(\w+)=~"\$(\w+)"/g)] : []
+      assert.deepEqual(
+        filters.map(([, name, value]) => [name, value]),
+        before.map((name) => [name, name]),
+        variable.name,
+      )
+      assert.equal(
+        variable.definition,
+        stream ? `label_values(${stream}, ${label})` : `label_values(${label})`,
+      )
+    })
+  })
+
   // Argo CD's resource and application links open the dashboard on what they are shown beside
   it('link each pod, workload and the application in Argo CD to its logs in the dashboard', () => {
     const addons = read('infra/modules/cluster-addons/main.tf')

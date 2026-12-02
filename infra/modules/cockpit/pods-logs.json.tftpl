@@ -23,7 +23,7 @@
         "type": "query",
         "datasource": { "type": "loki", "uid": "$datasource" },
         "definition": "label_values(namespace)",
-        "query": { "qryType": 1, "query": "label_values(namespace)", "refId": "namespace" },
+        "query": { "type": 1, "label": "namespace", "refId": "namespace" },
         "refresh": 2,
         "sort": 1,
         "multi": true,
@@ -38,8 +38,9 @@
         "datasource": { "type": "loki", "uid": "$datasource" },
         "definition": "label_values({namespace=~\"$namespace\"}, app)",
         "query": {
-          "qryType": 1,
-          "query": "label_values({namespace=~\"$namespace\"}, app)",
+          "type": 1,
+          "label": "app",
+          "stream": "{namespace=~\"$namespace\"}",
           "refId": "app"
         },
         "refresh": 2,
@@ -56,8 +57,9 @@
         "datasource": { "type": "loki", "uid": "$datasource" },
         "definition": "label_values({namespace=~\"$namespace\", app=~\"$app\"}, pod)",
         "query": {
-          "qryType": 1,
-          "query": "label_values({namespace=~\"$namespace\", app=~\"$app\"}, pod)",
+          "type": 1,
+          "label": "pod",
+          "stream": "{namespace=~\"$namespace\", app=~\"$app\"}",
           "refId": "pod"
         },
         "refresh": 2,

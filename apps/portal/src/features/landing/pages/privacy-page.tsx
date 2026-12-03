@@ -80,7 +80,7 @@ export function PrivacyPage() {
           <Trans>
             To run your account and sign you in; to let conventions sell you tickets, send them to
             you and check them at the venue; to keep your edition sign-ups, your personal schedule
-            and your reviews; and to send the emails your account needs: address confirmation,
+            and your reviews; and to send the emails your account needs: email address confirmation,
             password reset, the notice that two-factor authentication is turned off, tickets and
             invitations to a convention’s team.
           </Trans>
@@ -160,13 +160,13 @@ export function PrivacyPage() {
           <li>
             <Trans>
               Orders are the conventions’ sales records: they stay after the account with the same
-              address is deleted.
+              email address is deleted.
             </Trans>
           </li>
           <li>
             <Trans>
               An invitation to a convention’s team stores nothing until it is accepted: the invited
-              address travels only in the link sent to it.
+              email address travels only in the link sent to it.
             </Trans>
           </li>
           <li>

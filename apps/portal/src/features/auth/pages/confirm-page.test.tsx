@@ -150,7 +150,7 @@ describe('ConfirmPage with a token', () => {
     renderConfirm('?token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByText(/Your address reader@x.test is confirmed/)).toBeTruthy()
+    expect(await screen.findByText(/Your email address reader@x.test is confirmed/)).toBeTruthy()
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')
@@ -177,7 +177,7 @@ describe('ConfirmPage with a token', () => {
     renderConfirm('?token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByText(/Your address reader@x.test is confirmed/)).toBeTruthy()
+    expect(await screen.findByText(/Your email address reader@x.test is confirmed/)).toBeTruthy()
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')
@@ -227,7 +227,7 @@ describe('ConfirmPage with a token', () => {
     expect(screen.getByRole('link', { name: 'Go to sign-in' }).className).toContain('min-h-11')
   })
 
-  it('otp_expired offers a password link for a signup link, which serves a confirmed address too', async () => {
+  it('otp_expired offers a password link for a signup link, which serves a confirmed email address too', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
     rememberAuthReturn('/conventions/convention-a')
@@ -316,6 +316,11 @@ describe('ConfirmPage without a token', () => {
     (search) => {
       renderConfirm(search)
 
+      expect(
+        screen.getByText(
+          'Open the link in the email we sent you to confirm your email address or reset your password.',
+        ),
+      ).toBeTruthy()
       const link = screen.getByRole('link', { name: 'Go to sign-in' })
       expect(link.getAttribute('href')).toBe('/login')
       expect(link.className).toContain('min-h-11')
@@ -329,7 +334,7 @@ describe('ConfirmPage without a token', () => {
     useSession.setState({ status: 'ready', account })
     renderConfirm('')
 
-    expect(screen.getByText(/Your address reader@x.test is confirmed/)).toBeTruthy()
+    expect(screen.getByText(/Your email address reader@x.test is confirmed/)).toBeTruthy()
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')

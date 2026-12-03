@@ -29,7 +29,7 @@ async function confirmAndChoosePassword(
   await page.goto(confirmLinkIn(await waitForMail(email, count)))
   // Opening the link spends nothing; its button signs the browser in, then the password follows.
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByText(`Your address ${email} is confirmed.`)).toBeVisible()
+  await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
   await page.getByLabel('New password').fill(password)
   await page.getByLabel('Repeat the password').fill(password)
   await page.getByRole('button', { name: 'Save the password' }).click()
@@ -58,7 +58,7 @@ test.describe('registration and the session in the portal', () => {
       await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
       expect(await sessionCookies(page.context())).toEqual([])
       await page.getByRole('button', { name: 'Continue' }).click()
-      await expect(page.getByText(`Your address ${email} is confirmed.`)).toBeVisible()
+      await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
       await page.getByLabel('New password').fill(PASSWORD)
       await page.getByLabel('Repeat the password').fill(PASSWORD)
       await page.getByRole('button', { name: 'Save the password' }).click()

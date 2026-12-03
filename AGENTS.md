@@ -19,7 +19,7 @@ Everything in this repository is written in English.
 
 | File                                         | Holds                                                                                                                                                                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/PRODUCT.md](docs/PRODUCT.md)           | what we build and for whom: glossary, tenant and edition, roles and permissions, addresses, modules, design, languages, personal data, MVP scope                                                                                    |
+| [docs/PRODUCT.md](docs/PRODUCT.md)           | what we build and for whom: glossary, tenant and edition, roles and permissions, URLs, modules, design, languages, personal data, MVP scope                                                                                         |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the rules of the code that no single file shows: boundaries, tenant isolation, invariants, permissions, sessions, conventions, environments, the rules the modules waiting for their owner keep, the checklist for adding a feature |
 | [docs/adr](docs/adr/README.md)               | decision records: one decision each, with its context, the alternatives turned down and its consequences                                                                                                                            |
 | [docs/specs](docs/specs/README.md)           | feature specs: a feature's business rules, shape and tests, accepted before its code, frozen once it is built                                                                                                                       |
@@ -206,7 +206,7 @@ agent files cite exist and that the area names here equal those of the script.
 catalog or `packages/i18n`. Both only report; fix what they find first.
 
 **The panel, the portal and the admin application never talk to Supabase.** The API is their only
-backend: no `@supabase/*` package, no Supabase address or key, no `VITE_*` variable naming Supabase.
+backend: no `@supabase/*` package, no Supabase URL or key, no `VITE_*` variable naming Supabase.
 The `react` ESLint preset and [scripts/bff-boundary.mjs](scripts/bff-boundary.mjs) refuse a breach
 in a hook, in lefthook `pre-commit` and in CI
 ([boundary](docs/ARCHITECTURE.md#applications-and-packages)). A breach is fixed in the application,

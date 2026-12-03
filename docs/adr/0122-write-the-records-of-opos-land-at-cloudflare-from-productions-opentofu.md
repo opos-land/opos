@@ -9,7 +9,7 @@
 at Scaleway, `dev.opos.land`, delegated from the `opos.land` zone by records set once by hand, so
 that nothing automated holds a credential for `opos.land`. The `opos.land` zone is at Cloudflare,
 whose API tokens reach a whole zone, never a part of one. Production lives at `opos.land` itself and
-the hosts under it ([PRODUCT.md, Addresses and domains](../PRODUCT.md#6-addresses-and-domains)). Its
+the hosts under it ([PRODUCT.md, URLs and domains](../PRODUCT.md#6-urls-and-domains)). Its
 records are:
 
 - the four hosts, pointing at its load balancer;

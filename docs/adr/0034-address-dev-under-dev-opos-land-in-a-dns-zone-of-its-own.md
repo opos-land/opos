@@ -27,7 +27,7 @@ only on its highest plan, and its API tokens reach a whole zone, never a part of
   infrastructure
   ([0035](0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).
 - `dev` is a word the platform uses itself: no tenant gets it as an address
-  ([PRODUCT.md, Addresses and domains](../PRODUCT.md#6-addresses-and-domains)).
+  ([PRODUCT.md, URLs and domains](../PRODUCT.md#6-urls-and-domains)).
 
 ## Alternatives
 

@@ -10,7 +10,7 @@ What we build and for whom: the intent and the business rules. The rules of the 
 3. [Glossary](#3-glossary)
 4. [Business model — tenant and edition](#4-business-model--tenant-and-edition)
 5. [Roles and permissions](#5-roles-and-permissions)
-6. [Addresses and domains](#6-addresses-and-domains)
+6. [URLs and domains](#6-urls-and-domains)
 7. [Modules](#7-modules)
 8. [Design and public image](#8-design-and-public-image)
 9. [Languages, markets and time zones](#9-languages-markets-and-time-zones)
@@ -83,6 +83,10 @@ a ticket; what the scene calls accreditation is the ticket.
 | **two-factor authentication** | a second sign-in step an account turns on for itself; 2FA, `mfa` in code                                                          |
 | **suspended**                 | of a convention: taken off the platform by the admin until restored                                                               |
 | **venue**                     | where an edition takes place: the name of the place, its address, its city, its point on a map and a note on getting there        |
+| **address**                   | a physical address, a venue's or a seller's; a URL, an email address or an IP address is always named by its kind                 |
+| **web address**               | where a page opens; URL in the documents, `url` in code, and `slug` for the part naming a convention or an edition                |
+| **email address**             | where an account or a buyer gets mail; `email` in code                                                                            |
+| **IP address**                | where a request comes from; a client's, in the rate limits                                                                        |
 | **shop**                      | where an edition sells, opened by its organizers once what selling needs is set                                                   |
 | **consent**                   | a sentence of the convention's own that a buyer accepts with an order, required or optional                                       |
 | **price tier**                | a price of a ticket type within a date window                                                                                     |
@@ -119,12 +123,16 @@ a ticket; what the scene calls accreditation is the ticket.
 The roles are not exclusive: one account can be a head, an org, an attendee and a speaker, each in a
 different convention.
 
+**An address alone is a physical one**, in every language: a web address, an email address and an
+IP address are named by their kind each time
+([0135](adr/0135-keep-the-word-address-for-a-physical-address.md)).
+
 ---
 
 ## 4. Business model — tenant and edition
 
 **A tenant is the convention brand**, not a single edition: its team, branding, configuration and
-address carry over between editions, and an attendee keeps their history with it.
+URL carry over between editions, and an attendee keeps their history with it.
 
 **A suspended convention is off for everyone but the admin**: its page is not found, its editions
 leave the portal's list, its programme items leave every personal schedule, and its organizers see
@@ -137,7 +145,7 @@ account the convention owns, and OPOS charges no fees.
 
 | Convention level                                                            | Edition level                                                                                                   |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| name, address, custom domain, language, time zone                           | venue, travel options, spots, programme items, speakers, likes, reviews                                         |
+| name, URL, custom domain, language, time zone                               | venue, travel options, spots, programme items, speakers, likes, reviews                                         |
 | team, shop (payment provider account, seller's details, currency), branding | the shop with its documents and consents, tickets, attendee registrations, partners, questions, website content |
 
 The panel keeps the levels apart, so the organizers of one edition never meet the convention's
@@ -186,16 +194,16 @@ Speakers, attendees and ticket buyers hold no permissions.
 
 An org with settings write access, or a head, invites by email. The invitation sets the whole
 membership — role, permissions on both levels, expiry — within [5.2](#52-anti-escalation-policy).
-A confirmed account outside the team joins at once; any other address gets a link, valid 7 days,
-that works once and only for an account whose confirmed address is the invited one. An invitation
+A confirmed account outside the team joins at once; any other email address gets a link, valid 7 days,
+that works once and only for an account whose confirmed email address is the invited one. An invitation
 stands only while its sender could still send it, and exists only in its link until accepted. A
 convention sends up to 20 an hour.
 
 ---
 
-## 6. Addresses and domains
+## 6. URLs and domains
 
-| Address                                        | What is there                                                                                             | MVP |
+| URL                                            | What is there                                                                                             | MVP |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --- |
 | `opos.land`                                    | the portal: the editions of every convention, coming and past                                             | yes |
 | `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                      | yes |
@@ -227,12 +235,12 @@ of itself, and with the convention's logo or the profile's avatar as its picture
 pages that anyone may open are named in the convention's language; every other page as it names
 itself in the tab, in the default language. A page that shows a stranger nothing asks search
 engines to leave it out: an account's own pages, the page a confirmation link opens, the second
-step of signing in, a checkout and an order. An address nothing is at says so to a search engine
+step of signing in, a checkout and an order. A URL nothing is at says so to a search engine
 too ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).
 
-**Only the admin sets a convention's address and custom domain.** Changing the address breaks every
-old link, and no address is a word the platform uses itself, such as `panel` or `api`. The address
-of a deleted convention is never given to another
+**Only the admin sets a convention's URL and custom domain.** Changing the URL breaks every old
+link, and the part of it naming the convention, its slug, is never a word the platform uses itself,
+such as `panel` or `api`. The URL of a deleted convention is never given to another
 ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
 
 ---
@@ -301,9 +309,9 @@ publish, on a page of its own in the portal. The rules are the domain owner's:
 | Public name         | one text the account types, optional, shown as typed; with none, "Anon". It stands wherever the account is named to everyone, a speaker in the programme too. Registration asks for the email address and the public name alone ([0116](adr/0116-name-an-account-to-everyone-by-a-name-it-types.md))                                                                                                                                                                                                                                          |
 | First and last name | optional, and never public: the orgs of the conventions the account deals with and the admins see them. The panel shows the first and the last name with the email address and the public name; a checkout fills the ticket holder's name in from them                                                                                                                                                                                                                                                                                        |
 | Profile             | a description, pronouns, a city or region, links and interests from the platform's list, each optional and shown as written; never an email address, an age or anything the account did                                                                                                                                                                                                                                                                                                                                                       |
-| Publication         | private until its account publishes it, and withdrawn at any time with what it holds kept. Anyone reads a published profile, with no sign-in, at an address whose random identifier never changes and is not the account's; search engines are asked to leave it out. A withdrawn, a taken-down and an unknown profile answer alike ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md))                                                                                                                                    |
+| Publication         | private until its account publishes it, and withdrawn at any time with what it holds kept. Anyone reads a published profile, with no sign-in, at a URL whose random identifier never changes and is not the account's; search engines are asked to leave it out. A withdrawn, a taken-down and an unknown profile answer alike ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md))                                                                                                                                         |
 | Avatar              | one picture, the account's own to upload, replace and remove, of itself or one it may show; public from its upload, whether or not the profile is published. An account with none is shown by the initials of its public name                                                                                                                                                                                                                                                                                                                 |
-| Report              | anyone reports a published profile, with no sign-in: a reason, and a note and an email address when the sender gives them. Who gave an address is told that the report arrived and what came of it, in a fixed text. A closed report is removed twelve months after its closing ([0073](adr/0073-take-a-profile-report-from-anyone-and-answer-who-left-an-address.md))                                                                                                                                                                        |
+| Report              | anyone reports a published profile, with no sign-in: a reason, and a note and an email address when the sender gives them. Who gave an email address is told that the report arrived and what came of it, in a fixed text. A closed report is removed twelve months after its closing ([0073](adr/0073-take-a-profile-report-from-anyone-and-answer-who-left-an-address.md))                                                                                                                                                                  |
 | Takedown            | the admin takes a profile down under a rule of the platform's terms: it stops being public, cannot be published and loses its avatar, and its account is told what was done, why, that a person decided and how to contest it. The account changes the profile and asks for a review; a restored profile is published by its account alone. The admin changes nothing a profile says, and clears a public name that breaks the terms, which blocks nothing ([0074](adr/0074-take-a-profile-down-with-a-reason-and-change-nothing-it-says.md)) |
 
 **Tickets.** What is sold, on what terms, and how tickets reach the buyer and are checked are set by
@@ -318,7 +326,7 @@ the domain owner of tickets. Any shape keeps these rules:
 
 **The shop's setup.** A convention sets once what each of its editions sells with: its own payment
 provider account, and its seller's details, the legal entity a buyer's contract is with and the
-address buyers write to. It sells in one currency, PLN. Each edition holds its legal documents and
+email address buyers write to. It sells in one currency, PLN. Each edition holds its legal documents and
 its consents, and opens a shop of its own.
 
 | Rule                         | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -366,7 +374,7 @@ one ticket holder, with its add-ons and merchandise, or merchandise alone
 | Naming the ticket holder      | a name or nickname is the buyer's to give or leave out: an order is its buyer's by its email address, and one with no name is sold and scanned like any other ([0076](adr/0076-let-a-buyer-leave-the-ticket-holders-name-out.md))                                                                                                                                                                                                                                                              |
 | The order's data              | the ticket holder's name, age band, answers and consents, each consent with the exact document version and the time, are the convention's: kept with the order, never on the account                                                                                                                                                                                                                                                                                                           |
 | What an order keeps           | its prices, whatever the catalog does later; what it names is hidden and never deleted, and a capacity or a stock is never set below what orders hold                                                                                                                                                                                                                                                                                                                                          |
-| Emails                        | a fixed text with the convention's name, in the recipient's language or the convention's for an address with no account, listed on the order and sent again after a failed send; what a sent one said is kept, without its QR code and its order link                                                                                                                                                                                                                                          |
+| Emails                        | a fixed text with the convention's name, in the recipient's language or the convention's for an email address with no account, listed on the order and sent again after a failed send; what a sent one said is kept, without its QR code and its order link                                                                                                                                                                                                                                    |
 | Limits                        | three orders awaiting payment a buyer in an edition: an account counts the orders on it, a visitor those under the email address that are on no account ([0099](adr/0099-count-an-accounts-unpaid-orders-apart-from-a-visitors-under-its-email.md)); the result page of an order opens for 24 hours, in the browser that placed it                                                                                                                                                             |
 
 **Discount codes.** An org with tickets write access to an edition sets its discount codes, and
@@ -401,16 +409,16 @@ convention.
 **Order management.** An org with the tickets permission of an edition works on its orders in the
 panel: reading them needs read access, every change write access.
 
-| Rule               | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finding            | orders are searched by number, name, email or QR code and filtered by status, by what they hold and by date; those that need review come first, and the edition shows how many there are                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Corrections        | made on a paid order: the ticket holder's name, which changes nothing else; the order's email, which gives it a new QR code and order link and ends the old ones, the only way a ticket passes to another person; a merchandise line's variant, for another of the same item while that one has stock. Each tells the buyer what changed. The address an order left is told that the order moved, and nothing of the order after that: an email still waiting to go there is not sent ([0101](adr/0101-send-nothing-of-an-order-to-the-address-it-left-or-at-its-old-accounts-asking.md)) |
-| Manual orders      | a sale outside the shop is recorded at the prices in force, a complimentary one at zero, also while the shop is closed; it takes stock and capacity like any order, is handed over as it is recorded, and has no email, no QR code and no account ([0055](adr/0055-record-a-sale-made-outside-the-shop-as-a-manual-order.md))                                                                                                                                                                                                                                                             |
-| Canceling          | a paid order is canceled whole, with a reason: what it held returns, its QR code is refused, and its buyer is told. OPOS returns no money: that is between the convention and the buyer ([0056](adr/0056-cancel-and-decline-an-order-without-returning-money.md))                                                                                                                                                                                                                                                                                                                         |
-| Settling a review  | an order that needs review is marked paid, at the total it was placed at, or declined with a reason; one that holds nothing takes again what it held, and is refused while that is gone                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Handing out        | on an order's page an org marks a line of a paid order as handed out, or takes a mark back, for a buyer whose QR code cannot be read                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Emails             | every email of the edition's orders is in one list, searched by the address it went to or by its order's number; an org reads what one said as it went out, in the convention's language, without the QR code and the order link, which only its recipient sees, and with no word of an account ([0068](adr/0068-keep-what-a-sent-email-of-an-order-said-without-what-hands-the-order-over.md))                                                                                                                                                                                           |
-| Production numbers | once the pre-order deadline has passed: the count of every variant, what paid orders hold apart from what awaits payment and needs review, as a file too                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Rule               | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding            | orders are searched by number, name, email or QR code and filtered by status, by what they hold and by date; those that need review come first, and the edition shows how many there are                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Corrections        | made on a paid order: the ticket holder's name, which changes nothing else; the order's email, which gives it a new QR code and order link and ends the old ones, the only way a ticket passes to another person; a merchandise line's variant, for another of the same item while that one has stock. Each tells the buyer what changed. The email address an order left is told that the order moved, and nothing of the order after that: an email still waiting to go there is not sent ([0101](adr/0101-send-nothing-of-an-order-to-the-address-it-left-or-at-its-old-accounts-asking.md)) |
+| Manual orders      | a sale outside the shop is recorded at the prices in force, a complimentary one at zero, also while the shop is closed; it takes stock and capacity like any order, is handed over as it is recorded, and has no email, no QR code and no account ([0055](adr/0055-record-a-sale-made-outside-the-shop-as-a-manual-order.md))                                                                                                                                                                                                                                                                   |
+| Canceling          | a paid order is canceled whole, with a reason: what it held returns, its QR code is refused, and its buyer is told. OPOS returns no money: that is between the convention and the buyer ([0056](adr/0056-cancel-and-decline-an-order-without-returning-money.md))                                                                                                                                                                                                                                                                                                                               |
+| Settling a review  | an order that needs review is marked paid, at the total it was placed at, or declined with a reason; one that holds nothing takes again what it held, and is refused while that is gone                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Handing out        | on an order's page an org marks a line of a paid order as handed out, or takes a mark back, for a buyer whose QR code cannot be read                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Emails             | every email of the edition's orders is in one list, searched by the email address it went to or by its order's number; an org reads what one said as it went out, in the convention's language, without the QR code and the order link, which only its recipient sees, and with no word of an account ([0068](adr/0068-keep-what-a-sent-email-of-an-order-said-without-what-hands-the-order-over.md))                                                                                                                                                                                           |
+| Production numbers | once the pre-order deadline has passed: the count of every variant, what paid orders hold apart from what awaits payment and needs review, as a file too                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **The pre-edition reminder.** A few days before the edition every buyer gets one email with what
 they need at the gate.
@@ -419,7 +427,7 @@ they need at the gate.
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | When       | an org with tickets write access sets how many days before the edition's first day it goes out, at 9:00 in the convention's time zone; with no number set, none is sent                                                            |
 | Who        | once to the email of every QR code of the edition that an order not canceled still holds: orders sharing a code get one. A manual order, which has no email, gets none, and neither does an order paid after the reminder went out |
-| What       | the QR code, the edition's opening hours as an org wrote them and its pick-up information; for a child or a teen as the ticket holder, the guardian rules and the address of the consent form                                      |
+| What       | the QR code, the edition's opening hours as an org wrote them and its pick-up information; for a child or a teen as the ticket holder, the guardian rules and the URL of the consent form                                          |
 | Once       | a reminder is sent once an edition: changing the number of days after it went out sends nothing again                                                                                                                              |
 | Suspension | a suspended convention sends none, and a reminder missed on its day is not sent late                                                                                                                                               |
 
@@ -484,7 +492,7 @@ the browser ([0092](adr/0092-show-polish-until-a-language-is-chosen.md)). Every 
 visitor the choice; the portal offers an account its choice on the account page, the panel and the
 admin application on every screen
 ([0108](adr/0108-offer-the-portals-language-choice-to-a-visitor-in-the-footer-and-to-an-account-on-its-page.md)).
-An email is in the recipient's language, or for an address with no account, the inviting
+An email is in the recipient's language, or for an email address with no account, the inviting
 convention's.
 
 **One convention, one content language and one time zone**: programme items are written in its
@@ -565,7 +573,7 @@ interface language.
 **In the MVP:**
 
 - The core: accounts, conventions, editions, two-level permissions with expiry, data isolation
-- The admin application: conventions with their first heads, their addresses, suspension and
+- The admin application: conventions with their first heads, their URLs, suspension and
   deletion ([0029](adr/0029-ship-four-web-applications.md)); organizer invitations by email
 - Polish and English; language and time zone per convention
 - Sign-in by email or Google, confirmation and reset by email, two-factor authentication
@@ -598,9 +606,9 @@ interface language.
 - Push notifications; professional email templates
 - Localized portal paths; content translations with a language switcher on the public website
 - Czech, Slovak, German; other currencies, payment methods and providers; more sign-in providers
-- Our own address during Google sign-in; changing an email address, confirmed by both addresses
+- Our own domain during Google sign-in; changing an email address, confirmed by both email addresses
 - Searching and filtering the list of editions, rooms, block schedule
-- A speaker's programme items on its profile, an avatar beside a speaker in the programme, an
-  address the account chooses for its profile, searching the profiles
+- A speaker's programme items on its profile, an avatar beside a speaker in the programme, a
+  URL the account chooses for its profile, searching the profiles
 - Custom roles, an audit log of team changes
 - The remaining GDPR obligations: record of processing, data export, log retention

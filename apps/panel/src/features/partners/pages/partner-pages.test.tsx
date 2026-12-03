@@ -158,7 +158,7 @@ describe('a new partner', () => {
     await user.click(screen.getByRole('button', { name: 'Add the partner' }))
 
     expect(
-      await screen.findByText('Enter a web address starting with https:// or http://.'),
+      await screen.findByText('Enter a web address that starts with https:// or http://.'),
     ).toBeDefined()
     expect(createPartner).not.toHaveBeenCalled()
   })

@@ -38,7 +38,7 @@ async function signUpAndJoin(
   // Opening the link spends nothing; its button signs the browser in, then the password follows.
   await page.goto(confirmLinkIn(await waitForMail(email, 2)))
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByText(`Your address ${email} is confirmed.`)).toBeVisible()
+  await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
   await page.getByLabel('New password').fill(INVITEE_PASSWORD)
   await page.getByLabel('Repeat the password').fill(INVITEE_PASSWORD)
   await page.getByRole('button', { name: 'Save the password and join the team' }).click()

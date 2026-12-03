@@ -184,7 +184,9 @@ test('an org builds the catalog of an edition from nothing', async ({
   await followFolderLink(editionMenu, 'Shop', 'Custom fields')
   await page.getByLabel('A teen from the age of').fill('13')
   await page.getByLabel('An adult from the age of').fill('18')
-  await page.getByLabel('Address of the guardian consent form').fill('https://c.test/consent.pdf')
+  await page
+    .getByLabel('Web address of the guardian consent form')
+    .fill('https://c.test/consent.pdf')
   await page.getByRole('button', { name: 'Save the age bands' }).click()
   await expect(notification(page, 'success', 'The age bands are saved.')).toBeVisible()
   await expect(page.getByText('Ask for nothing sensitive')).toBeVisible()

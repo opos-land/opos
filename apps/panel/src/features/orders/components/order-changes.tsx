@@ -85,7 +85,7 @@ export function EmailForm({ editionId, order }: Props) {
   const [email, setEmail] = useState('')
   const change = useMutation({
     ...changeEmailOptions(api),
-    meta: { success: msg`The email is changed, and both addresses are told.` },
+    meta: { success: msg`The email is changed, and both email addresses are told.` },
     onSuccess: async () => {
       setEmail('')
       await refresh()
@@ -134,8 +134,9 @@ export function EmailForm({ editionId, order }: Props) {
             }
           >
             <Trans>
-              The order gets a new QR code and a new order link, sent to the new address. The QR
-              code and the order link sent so far stop working, and the old address is told so.
+              The order gets a new QR code and a new order link, sent to the new email address. The
+              QR code and the order link sent so far stop working, and the old email address is told
+              so.
             </Trans>
           </IrreversibleAction>
         </div>

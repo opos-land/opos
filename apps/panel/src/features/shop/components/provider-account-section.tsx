@@ -195,7 +195,7 @@ function Credentials({
           ) : (
             <Trans>
               This provider answers only calls from the IP addresses entered in its panel. Ask the
-              OPOS administrators for the address to enter there before you connect the account.
+              OPOS administrators for the IP address to enter there before you connect the account.
             </Trans>
           )}
         </p>

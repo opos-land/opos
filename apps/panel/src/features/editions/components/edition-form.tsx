@@ -48,8 +48,8 @@ export function EditionForm({
           {(control) => <Input {...control} {...form.register('name')} />}
         </FormField>
         <FormField
-          label={t`Address`}
-          hint={t`Part of the edition's address in the portal: lowercase letters, digits and hyphens.`}
+          label={t`Web address`}
+          hint={t`Part of the edition's web address in the portal: lowercase letters, digits and hyphens.`}
           error={errors.slug && t`Use 1 to 40 lowercase letters, digits and hyphens.`}
         >
           {(control) => <Input {...control} {...form.register('slug')} />}

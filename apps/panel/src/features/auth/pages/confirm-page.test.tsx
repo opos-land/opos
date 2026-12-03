@@ -153,7 +153,7 @@ describe('ConfirmPage with a token', () => {
     renderConfirm('?token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByText(/Your address invitee@x.test is confirmed/)).toBeTruthy()
+    expect(await screen.findByText(/Your email address invitee@x.test is confirmed/)).toBeTruthy()
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')
@@ -295,6 +295,11 @@ describe('ConfirmPage without a token', () => {
     (search) => {
       renderConfirm(search)
 
+      expect(
+        screen.getByText(
+          'Open the link in the email we sent you to confirm your email address or reset your password.',
+        ),
+      ).toBeTruthy()
       expect(screen.getByRole('link', { name: 'Go to sign-in' }).getAttribute('href')).toBe(
         '/login',
       )
@@ -308,7 +313,7 @@ describe('ConfirmPage without a token', () => {
     useSession.setState({ status: 'ready', account })
     renderConfirm('')
 
-    expect(screen.getByText(/Your address invitee@x.test is confirmed/)).toBeTruthy()
+    expect(screen.getByText(/Your email address invitee@x.test is confirmed/)).toBeTruthy()
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')

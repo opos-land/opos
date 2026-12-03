@@ -100,7 +100,7 @@ afterEach(cleanup)
 
 // docs/specs/0016-public-profile.md, T2-T13, and docs/specs/0017-public-name.md, F2 and C1.
 describe('ProfilePage', () => {
-  it('shows a profile as it is now: the public name, the first and last name, the address, the avatar, what it holds and its state', async () => {
+  it('shows a profile as it is now: the public name, the first and last name, the email address, the avatar, what it holds and its state', async () => {
     renderPage()
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Lisek' })).toBeTruthy()

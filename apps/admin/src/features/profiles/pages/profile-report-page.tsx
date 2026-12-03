@@ -96,13 +96,13 @@ export function ProfileReportPage() {
         {data.email ? (
           <p className="text-sm">
             <Trans>
-              Who sent it gave an address and is told what comes of the report:{' '}
+              Who sent it gave an email address and is told what comes of the report:{' '}
               <code>{data.email}</code>
             </Trans>
           </p>
         ) : (
           <p className="text-muted-foreground text-sm">
-            <Trans>Who sent it gave no address, so nobody is told what came of it.</Trans>
+            <Trans>Who sent it gave no email address, so nobody is told what came of it.</Trans>
           </p>
         )}
         <p>
@@ -128,8 +128,8 @@ export function ProfileReportPage() {
             className="self-start"
           >
             <Trans>
-              The profile stays as it is. Who sent the report is told so, when they gave an address.
-              A closed report is not opened again.
+              The profile stays as it is. Who sent the report is told so, when they gave an email
+              address. A closed report is not opened again.
             </Trans>
           </IrreversibleAction>
         </Section>

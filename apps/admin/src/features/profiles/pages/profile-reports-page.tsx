@@ -91,7 +91,7 @@ export function ProfileReportsPage() {
                   <Trans>Note</Trans>
                 </TableHead>
                 <TableHead>
-                  <Trans>Address of the sender</Trans>
+                  <Trans>Email address of the sender</Trans>
                 </TableHead>
                 <TableHead>
                   <Trans>Sent</Trans>

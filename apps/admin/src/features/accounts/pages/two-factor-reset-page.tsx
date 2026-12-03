@@ -56,7 +56,7 @@ export function TwoFactorResetPage() {
         <div className="flex max-w-lg flex-col items-start gap-4">
           <FormField
             label={t`Email address of the account`}
-            hint={t`The confirmed address the person signs in with.`}
+            hint={t`The confirmed email address the person signs in with.`}
           >
             {(control) => (
               <Input

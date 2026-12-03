@@ -78,13 +78,13 @@ describe('ProfileReportPage', () => {
     ).toBe('/profiles/a-1')
   })
 
-  it('says that a report gave no note and no address', async () => {
+  it('says that a report gave no note and no email address', async () => {
     load.mockResolvedValue(report({ note: null, email: null }))
     renderPage()
 
     expect(await screen.findByText('The report holds no note.')).toBeTruthy()
     expect(
-      screen.getByText('Who sent it gave no address, so nobody is told what came of it.'),
+      screen.getByText('Who sent it gave no email address, so nobody is told what came of it.'),
     ).toBeTruthy()
   })
 

@@ -68,7 +68,7 @@ afterEach(cleanup)
 
 // docs/specs/0016-public-profile.md, T8 and T14, and docs/specs/0017-public-name.md, F2.
 describe('TakenDownProfilesPage', () => {
-  it('lists the profiles taken down by public name, first and last name and address, with their reason, and marks those asking for a review', async () => {
+  it('lists the profiles taken down by public name, first and last name and email address, with their reason, and marks those asking for a review', async () => {
     load.mockResolvedValue([
       taken({
         accountId: 'a-2',
@@ -118,7 +118,7 @@ describe('TakenDownProfilesPage', () => {
     expect(await screen.findByText('at /profiles/a-9')).toBeTruthy()
   })
 
-  it('says that no account uses an address, and stays', async () => {
+  it('says that no account uses an email address, and stays', async () => {
     find.mockRejectedValue(new ORPCError('account.not-found', { status: 404 }))
     const user = renderPage()
 

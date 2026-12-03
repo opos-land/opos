@@ -58,7 +58,7 @@ describe('NewConventionPage', () => {
 
     await fill(user, {
       Name: 'Convention A',
-      Address: 'convention-a',
+      'Web address': 'convention-a',
       'Email address of the first head organizer': 'head@example.test',
     })
     await user.selectOptions(screen.getByLabelText('Convention language'), 'en')
@@ -87,7 +87,10 @@ describe('NewConventionPage', () => {
   it('says what is wrong beside each field and sends nothing', async () => {
     const user = renderPage()
 
-    await fill(user, { Address: 'Bad_Slug', 'Email address of the first head organizer': 'head' })
+    await fill(user, {
+      'Web address': 'Bad_Slug',
+      'Email address of the first head organizer': 'head',
+    })
     await user.click(screen.getByRole('button', { name: 'Create the convention' }))
 
     expect(await screen.findByText('Enter a name of up to 200 characters.')).toBeTruthy()
@@ -102,13 +105,13 @@ describe('NewConventionPage', () => {
 
     await fill(user, {
       Name: 'Convention A',
-      Address: 'convention-a',
+      'Web address': 'convention-a',
       'Email address of the first head organizer': 'head@example.test',
     })
     await user.click(screen.getByRole('button', { name: 'Create the convention' }))
 
     await vi.waitFor(() => expect(create).toHaveBeenCalled())
-    expect(screen.getByLabelText<HTMLInputElement>('Address').value).toBe('convention-a')
+    expect(screen.getByLabelText<HTMLInputElement>('Web address').value).toBe('convention-a')
     expect(screen.queryByText(/^at /)).toBeNull()
   })
 

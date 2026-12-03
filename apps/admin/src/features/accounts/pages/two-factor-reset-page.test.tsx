@@ -94,7 +94,7 @@ describe('TwoFactorResetPage', () => {
   })
 
   it.each(['', 'person', 'person@'])(
-    'offers no reset for %j, which is no address',
+    'offers no reset for %j, which is no email address',
     async (typed) => {
       const user = renderPage()
 
@@ -105,7 +105,7 @@ describe('TwoFactorResetPage', () => {
     },
   )
 
-  it('keeps the address when the API refuses, and says nothing of its own', async () => {
+  it('keeps the email address when the API refuses, and says nothing of its own', async () => {
     reset.mockRejectedValue(new Error('refused'))
     const user = renderPage()
 

@@ -67,7 +67,7 @@ export function TakenDownProfilesPage() {
         <form onSubmit={open} className="flex max-w-lg flex-col items-start gap-4">
           <FormField
             label={t`Email address of the account`}
-            hint={t`An organizer sees the address of a speaker in the panel.`}
+            hint={t`An organizer sees the email address of a speaker in the panel.`}
           >
             {(control) => (
               <Input

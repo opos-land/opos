@@ -180,9 +180,9 @@ function AgeBands({
           )}
         </FormField>
         <FormField
-          label={t`Address of the guardian consent form`}
+          label={t`Web address of the guardian consent form`}
           hint={t`A form for a teen’s guardian to print and sign, linked from the checkout. Leave it empty for none.`}
-          error={problem === 'form' && t`Enter an address that starts with https:// or http://.`}
+          error={problem === 'form' && t`Enter a web address that starts with https:// or http://.`}
         >
           {(control) => (
             <Input

@@ -98,7 +98,7 @@ describe('NewEditionPage', () => {
     view()
 
     await user.type(screen.getByLabelText('Name'), 'Next year')
-    await user.type(screen.getByLabelText('Address'), 'next-year')
+    await user.type(screen.getByLabelText('Web address'), 'next-year')
     fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2027-06-04T10:00' } })
     fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2027-06-06T18:00' } })
     await user.click(screen.getByRole('button', { name: 'Create the edition' }))

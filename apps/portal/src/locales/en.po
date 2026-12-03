@@ -145,6 +145,10 @@ msgstr "A teen brings the guardian’s consent on paper to the convention."
 msgid "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
 msgstr "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
 
+#: src/features/profile/components/profile-form.tsx
+msgid "A web address that starts with https://. It is shown as it is, and opens in a new tab."
+msgstr "A web address that starts with https://. It is shown as it is, and opens in a new tab."
+
 #: src/features/conventions/pages/edition-page.tsx
 msgid "About"
 msgstr "About"
@@ -210,10 +214,6 @@ msgstr "Already ordered. You can order it again."
 msgid "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
 msgstr "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
 
-#: src/features/profile/components/profile-form.tsx
-msgid "An address that starts with https://. It is shown as it is, and opens in a new tab."
-msgstr "An address that starts with https://. It is shown as it is, and opens in a new tab."
-
 #: src/features/profile/components/takedown-notice.tsx
 msgid "An administrator took your profile down"
 msgstr "An administrator took your profile down"
@@ -231,8 +231,8 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "An avatar is public from the moment you upload it, whether or not your profile is published."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
-msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
+msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
+msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
@@ -473,8 +473,8 @@ msgid "Confirm with Google"
 msgstr "Confirm with Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Confirm your address"
+msgid "Confirm your email address"
+msgstr "Confirm your email address"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/server/routes.ts
@@ -558,8 +558,8 @@ msgid "Deleting your account"
 msgstr "Deleting your account"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
-msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -643,8 +643,8 @@ msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
 
 #: src/features/profile/components/profile-form.tsx
-msgid "Enter an address that starts with https://."
-msgstr "Enter an address that starts with https://."
+msgid "Enter a web address that starts with https://."
+msgstr "Enter a web address that starts with https://."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Enter an email address, or leave the field empty."
@@ -831,8 +831,8 @@ msgid "If you do not agree with a decision"
 msgstr "If you do not agree with a decision"
 
 #: src/features/profile/pages/report-profile-page.tsx
-msgid "If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
-msgstr "If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
+msgid "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
+msgstr "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "If you report a profile: the reason, your note and the email address, if you give one. Only the administrators of OPOS read them."
@@ -1075,8 +1075,8 @@ msgid "Open in OpenStreetMap"
 msgstr "Open in OpenStreetMap"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Open the link from your email to confirm your address or reset your password."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Open the link in the email we sent you to confirm your email address or reset your password."
 
 #: src/app/layout.tsx
 #: src/server/routes.ts
@@ -1142,8 +1142,8 @@ msgid "Order number: <0>{number}</0>"
 msgstr "Order number: <0>{number}</0>"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
-msgstr "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
+msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
+msgstr "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -1244,8 +1244,8 @@ msgid "Press the button to choose a new password."
 msgstr "Press the button to choose a new password."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Press the button to confirm your address. Then you choose your password."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Press the button to confirm your email address. Then you choose your password."
 
 #: src/shared/ui/picture-gallery.tsx
 msgid "Previous picture"
@@ -1649,8 +1649,8 @@ msgid "The payment failed."
 msgstr "The payment failed."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter address."
-msgstr "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter address."
+msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
+msgstr "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "The payment provider cannot take an email address this long. Use a shorter one."
@@ -1681,12 +1681,12 @@ msgid "The QR code of your order will be sent to <0>{email}</0>."
 msgstr "The QR code of your order will be sent to <0>{email}</0>."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code of your order will be sent to this address."
-msgstr "The QR code of your order will be sent to this address."
+msgid "The QR code of your order will be sent to this email address."
+msgstr "The QR code of your order will be sent to this email address."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code will be sent to your account’s address: <0>{accountEmail}</0>"
-msgstr "The QR code will be sent to your account’s address: <0>{accountEmail}</0>"
+msgid "The QR code will be sent to your account’s email address: <0>{accountEmail}</0>"
+msgstr "The QR code will be sent to your account’s email address: <0>{accountEmail}</0>"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "The rules of using OPOS. By creating an account you accept them."
@@ -1859,8 +1859,8 @@ msgid "Tickets sold out"
 msgstr "Tickets sold out"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
-msgstr "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
+msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
+msgstr "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -2011,8 +2011,8 @@ msgid "We have no confirmation of your payment yet. This page updates by itself 
 msgstr "We have no confirmation of your payment yet. This page updates by itself once the payment is confirmed."
 
 #: src/features/auth/pages/register-page.tsx
-msgid "We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your password. The link works for one hour."
-msgstr "We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your password. The link works for one hour."
+msgid "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
+msgstr "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
 
 #: src/features/auth/components/resend-confirmation.tsx
 msgid "We sent a new confirmation link to {email}."
@@ -2178,10 +2178,6 @@ msgstr "Your account has been deleted."
 msgid "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
 msgstr "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
 
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Your address {email} is confirmed. Choose the password you will sign in with."
-
 #: src/features/profile/components/avatar-form.tsx
 #: src/features/profile/components/profile-summary.tsx
 msgid "Your avatar"
@@ -2206,6 +2202,10 @@ msgstr "Your details"
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Your email address (optional)"
 msgstr "Your email address (optional)"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Your email address {email} is confirmed. Choose the password you will sign in with."
 
 #: src/features/account/pages/account-page.tsx
 msgid "Your name"

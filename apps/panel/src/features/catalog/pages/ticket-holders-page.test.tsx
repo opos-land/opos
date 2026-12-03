@@ -90,7 +90,7 @@ const view = (client = new QueryClient({ defaultOptions: { queries: { retry: fal
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)
 const TEEN = 'A teen from the age of'
 const ADULT = 'An adult from the age of'
-const FORM = 'Address of the guardian consent form'
+const FORM = 'Web address of the guardian consent form'
 
 beforeAll(() => {
   i18n.load('en', {})
@@ -136,7 +136,7 @@ describe("the ticket holders' data page", () => {
     expect(field(FORM).value).toBe('https://convention.test/consent.pdf')
   })
 
-  it('saves the two ages together with the address of the form', async () => {
+  it('saves the two ages together with the web address of the form', async () => {
     view()
     await screen.findByLabelText(TEEN)
 

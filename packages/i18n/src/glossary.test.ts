@@ -44,6 +44,11 @@ describe('glossary', () => {
     ['question', 'question', 'pytanie'],
     ['travelOption', 'travel option', 'dojazd'],
     ['spot', 'spot', 'punkt'],
+    // The kinds of address, apart (docs/PRODUCT.md, 3. Glossary).
+    ['address', 'address', 'adres'],
+    ['webAddress', 'web address', 'adres internetowy'],
+    ['emailAddress', 'email address', 'adres e-mail'],
+    ['ipAddress', 'IP address', 'adres IP'],
   ] as const)('renders %s as its one word in each language', async (term, en, pl) => {
     const i18n = setupI18n()
 

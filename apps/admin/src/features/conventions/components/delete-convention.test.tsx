@@ -53,7 +53,7 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const act = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Delete for good' })
 const field = () =>
-  screen.getByLabelText<HTMLInputElement>(/Type the address of the convention to confirm/)
+  screen.getByLabelText<HTMLInputElement>(/Type the web address of the convention to confirm/)
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -78,7 +78,7 @@ describe('DeleteConvention', () => {
     expect(remove).not.toHaveBeenCalled()
   })
 
-  it('acts only once the address of the convention is typed in', async () => {
+  it('acts only once the web address of the convention is typed in', async () => {
     remove.mockResolvedValue(undefined)
     const user = renderIt()
     await open(user)
@@ -95,7 +95,7 @@ describe('DeleteConvention', () => {
   })
 
   it.each(['Convention A', 'convention-b', 'CONVENTION-A'])(
-    'does not take %s for the address',
+    'does not take %s for the web address',
     async (typed) => {
       const user = renderIt()
       await open(user)

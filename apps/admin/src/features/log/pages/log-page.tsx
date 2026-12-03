@@ -30,7 +30,7 @@ const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
  */
 const ACTIONS: Record<AdminAction['action'], MessageDescriptor> = {
   'tenant.create': msg`Created the convention`,
-  'tenant.rename': msg`Changed the address of the convention`,
+  'tenant.rename': msg`Changed the web address of the convention`,
   'tenant.suspend': msg`Suspended the convention`,
   'tenant.restore': msg`Restored the convention`,
   'tenant.delete': msg`Deleted the convention`,

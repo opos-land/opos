@@ -101,7 +101,7 @@ export function PartnerForm({
       <FormField
         label={t`Link to its site`}
         hint={t`Optional. The logo leads there in a new tab.`}
-        error={wrong('url') && t`Enter a web address starting with https:// or http://.`}
+        error={wrong('url') && t`Enter a web address that starts with https:// or http://.`}
       >
         {(control) => (
           <Input

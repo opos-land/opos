@@ -77,8 +77,8 @@ export function SettingsPage() {
               {(control) => <Input {...control} {...form.register('name')} />}
             </FormField>
             <FormField
-              label={t`Address`}
-              hint={t`The convention's address is set by the platform administrator.`}
+              label={t`Web address`}
+              hint={t`The convention's web address is set by the platform administrator.`}
             >
               {(control) => <Input {...control} value={tenant.slug} readOnly disabled />}
             </FormField>

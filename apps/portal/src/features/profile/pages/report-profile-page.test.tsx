@@ -77,12 +77,12 @@ describe('ReportProfilePage', () => {
     expect(screen.getByLabelText('Your email address (optional)')).toBeTruthy()
   })
 
-  it('says what the address is for and that nothing else of the sender is kept', async () => {
+  it('says what the email address is for and that nothing else of the sender is kept', async () => {
     await openPage()
 
     expect(
       screen.getByText(
-        'If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you.',
+        'If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you.',
       ),
     ).toBeTruthy()
   })
@@ -102,7 +102,7 @@ describe('ReportProfilePage', () => {
     )
   })
 
-  it('sends the note and the address with the reason, and says the report arrived', async () => {
+  it('sends the note and the email address with the reason, and says the report arrived', async () => {
     const user = await openPage()
 
     await user.type(screen.getByLabelText('What should we know? (optional)'), ' Not her picture. ')

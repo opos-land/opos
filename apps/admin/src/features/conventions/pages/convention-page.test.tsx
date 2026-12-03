@@ -68,7 +68,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ConventionPage', () => {
-  it('shows the convention, its address and its head organizers, by name and email address', async () => {
+  it('shows the convention, its web address and its head organizers, by name and email address', async () => {
     load.mockResolvedValue(convention())
     renderPage()
 
@@ -87,17 +87,17 @@ describe('ConventionPage', () => {
     expect(await screen.findByText(/No email goes to them/)).toBeTruthy()
   })
 
-  it('changes the address once it differs, with the convention the page shows', async () => {
+  it('changes the web address once it differs, with the convention the page shows', async () => {
     load.mockResolvedValue(convention())
     rename.mockResolvedValue(convention({ slug: 'moved' }))
     const user = renderPage()
 
     const button = await screen.findByRole<HTMLButtonElement>('button', {
-      name: 'Change the address',
+      name: 'Change the web address',
     })
     expect(button.disabled).toBe(true)
-    await user.clear(screen.getByRole('textbox', { name: 'Address' }))
-    await user.type(screen.getByRole('textbox', { name: 'Address' }), 'moved')
+    await user.clear(screen.getByRole('textbox', { name: 'Web address' }))
+    await user.type(screen.getByRole('textbox', { name: 'Web address' }), 'moved')
     await user.click(button)
 
     await vi.waitFor(() =>
@@ -105,13 +105,13 @@ describe('ConventionPage', () => {
     )
   })
 
-  it('refuses a malformed address beside the field and sends nothing', async () => {
+  it('refuses a malformed web address beside the field and sends nothing', async () => {
     load.mockResolvedValue(convention())
     const user = renderPage()
 
-    await user.clear(await screen.findByRole('textbox', { name: 'Address' }))
-    await user.type(screen.getByRole('textbox', { name: 'Address' }), 'Bad_Slug')
-    await user.click(screen.getByRole('button', { name: 'Change the address' }))
+    await user.clear(await screen.findByRole('textbox', { name: 'Web address' }))
+    await user.type(screen.getByRole('textbox', { name: 'Web address' }), 'Bad_Slug')
+    await user.click(screen.getByRole('button', { name: 'Change the web address' }))
 
     expect(
       await screen.findByText('Use 3 to 40 lowercase letters, digits and hyphens.'),

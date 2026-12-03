@@ -415,14 +415,8 @@ msgid "Added to the team: {name}. They have been told by email."
 msgstr "Added to the team: {name}. They have been told by email."
 
 #: src/features/edition-map/pages/map-page.tsx
-#: src/features/editions/components/edition-form.tsx
-#: src/features/tenants/pages/settings-page.tsx
 msgid "Address"
 msgstr "Address"
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Address of the guardian consent form"
-msgstr "Address of the guardian consent form"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Address of the seller"
@@ -699,8 +693,8 @@ msgid "Buyers pay straight into the convention’s own account with a payment pr
 msgstr "Buyers pay straight into the convention’s own account with a payment provider. OPOS holds no money."
 
 #: src/features/shop/components/seller-section.tsx
-msgid "Buyers write to this address. The shop and its emails show it."
-msgstr "Buyers write to this address. The shop and its emails show it."
+msgid "Buyers write to this email address. The shop and its emails show it."
+msgstr "Buyers write to this email address. The shop and its emails show it."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
@@ -855,8 +849,8 @@ msgid "Confirm with Google"
 msgstr "Confirm with Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Confirm your address"
+msgid "Confirm your email address"
+msgstr "Confirm your email address"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Confirmation link"
@@ -1452,9 +1446,10 @@ msgstr "Enter a valid date and time."
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/partners/components/partner-form.tsx
-msgid "Enter a web address starting with https:// or http://."
-msgstr "Enter a web address starting with https:// or http://."
+msgid "Enter a web address that starts with https:// or http://."
+msgstr "Enter a web address that starts with https:// or http://."
 
 #: src/features/catalog/components/item-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1485,10 +1480,6 @@ msgstr "Enter an address of up to 300 characters."
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an address of up to 500 characters."
 msgstr "Enter an address of up to 500 characters."
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Enter an address that starts with https:// or http://."
-msgstr "Enter an address that starts with https:// or http://."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "Enter an amount above zero, such as 40 or 40.50."
@@ -1883,12 +1874,12 @@ msgid "If an account uses {sentTo}, we sent it a link to set a new password. The
 msgstr "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
-msgstr "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
+msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
+msgstr "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
-msgstr "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgstr "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "In minutes. Optional."
@@ -2552,8 +2543,8 @@ msgid "Not sent yet: it is tried again"
 msgstr "Not sent yet: it is tried again"
 
 #: src/features/orders/components/email-sent.tsx
-msgid "Not sent: the order moved to another address before it went out"
-msgstr "Not sent: the order moved to another address before it went out"
+msgid "Not sent: the order moved to another email address before it went out"
+msgstr "Not sent: the order moved to another email address before it went out"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "Not valid"
@@ -2630,8 +2621,8 @@ msgid "Open the invitation link from your email to join a convention's team."
 msgstr "Open the invitation link from your email to join a convention's team."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Open the link from your email to confirm your address or reset your password."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Open the link in the email we sent you to confirm your email address or reset your password."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Open the shop"
@@ -2848,8 +2839,8 @@ msgid "Paired with a phone"
 msgstr "Paired with a phone"
 
 #: src/features/editions/components/edition-form.tsx
-msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
-msgstr "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
+msgid "Part of the edition's web address in the portal: lowercase letters, digits and hyphens."
+msgstr "Part of the edition's web address in the portal: lowercase letters, digits and hyphens."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Parted by commas or spaces, for example 3, 9, 24. Up to 12 lines."
@@ -2988,8 +2979,8 @@ msgid "Press the button to choose a new password."
 msgstr "Press the button to choose a new password."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Press the button to confirm your address. Then you choose your password."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Press the button to confirm your email address. Then you choose your password."
 
 #: src/features/edition-map/components/point-map.tsx
 msgid "Press the map where the point stands, or move the map with the arrow keys and press Enter to set its centre. Escape cancels."
@@ -3970,10 +3961,6 @@ msgstr "The convention has no payment provider account connected yet."
 msgid "The convention sells in one currency."
 msgstr "The convention sells in one currency."
 
-#: src/features/tenants/pages/settings-page.tsx
-msgid "The convention's address is set by the platform administrator."
-msgstr "The convention's address is set by the platform administrator."
-
 #: src/features/shop/model/documents.ts
 msgid "The convention’s payment provider account is connected and ready to sell."
 msgstr "The convention’s payment provider account is connected and ready to sell."
@@ -3981,6 +3968,10 @@ msgstr "The convention’s payment provider account is connected and ready to se
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The convention’s payment provider account is connected."
 msgstr "The convention’s payment provider account is connected."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The convention's web address is set by the platform administrator."
+msgstr "The convention's web address is set by the platform administrator."
 
 #: src/features/shop/model/providers.ts
 msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
@@ -4158,8 +4149,8 @@ msgid "The edition’s page stops showing it, and its logo is deleted with it."
 msgstr "The edition’s page stops showing it, and its logo is deleted with it."
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The email is changed, and both addresses are told."
-msgstr "The email is changed, and both addresses are told."
+msgid "The email is changed, and both email addresses are told."
+msgstr "The email is changed, and both email addresses are told."
 
 #: src/features/shop/model/providers.ts
 msgid "The fake provider reports this account as not ready."
@@ -4316,8 +4307,8 @@ msgid "The order expired"
 msgstr "The order expired"
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
-msgstr "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
+msgid "The order gets a new QR code and a new order link, sent to the new email address. The QR code and the order link sent so far stop working, and the old email address is told so."
+msgstr "The order gets a new QR code and a new order link, sent to the new email address. The QR code and the order link sent so far stop working, and the old email address is told so."
 
 #: src/features/orders/pages/order-page.tsx
 msgid "The order has no payment attempt."
@@ -4794,8 +4785,8 @@ msgid "This phone stays the scanner: it does not have to be paired again."
 msgstr "This phone stays the scanner: it does not have to be paired again."
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
-msgstr "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
+msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the IP address to enter there before you connect the account."
+msgstr "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the IP address to enter there before you connect the account."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
@@ -5188,12 +5179,21 @@ msgid "We sent a new link to {sentTo}."
 msgstr "We sent a new link to {sentTo}."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
-msgstr "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgid "We will send a confirmation link to your email address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgstr "We will send a confirmation link to your email address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "We will send you a link to set a new password."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Web address"
+msgstr "Web address"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Web address of the guardian consent form"
+msgstr "Web address of the guardian consent form"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
@@ -5337,13 +5337,13 @@ msgstr "You do not have permission to see this page. If you need access, ask a h
 msgid "You have no access to any edition of this convention yet. A head organizer can give it to you."
 msgstr "You have no access to any edition of this convention yet. A head organizer can give it to you."
 
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Your address {email} is confirmed. Choose the password you will sign in with."
-
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Your conventions"
 msgstr "Your conventions"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Your email address {email} is confirmed. Choose the password you will sign in with."
 
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Your password"

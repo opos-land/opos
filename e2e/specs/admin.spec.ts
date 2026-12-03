@@ -170,7 +170,7 @@ test.describe('conventions in the admin application', () => {
 
     await page.getByRole('link', { name: 'New convention' }).click()
     await page.getByLabel('Name', { exact: true }).fill(name)
-    await page.getByLabel('Address', { exact: true }).fill(slug)
+    await page.getByLabel('Web address', { exact: true }).fill(slug)
     await page.getByLabel('Convention language').selectOption('en')
     await page.getByLabel('Email address of the first head organizer').fill(head.email)
     await page.getByRole('button', { name: 'Create the convention' }).click()
@@ -206,7 +206,7 @@ test.describe('conventions in the admin application', () => {
 
     const attempt = async (slug: string, email: string, refusal: string) => {
       await page.getByLabel('Name', { exact: true }).fill(name)
-      await page.getByLabel('Address', { exact: true }).fill(slug)
+      await page.getByLabel('Web address', { exact: true }).fill(slug)
       await page.getByLabel('Email address of the first head organizer').fill(email)
       await page.getByRole('button', { name: 'Create the convention' }).click()
       await expect(notification(page, 'warning', refusal)).toBeVisible()
@@ -237,11 +237,11 @@ test.describe('conventions in the admin application', () => {
     await signInToAdmin(page, admin)
     await openConvention(page, tenant.name)
 
-    const address = page.getByRole('textbox', { name: 'Address', exact: true })
+    const address = page.getByRole('textbox', { name: 'Web address', exact: true })
     await expect(address).toHaveValue(tenant.slug)
     await address.fill(next)
-    await page.getByRole('button', { name: 'Change the address' }).click()
-    await expect(notification(page, 'success', 'The address is changed.')).toBeVisible()
+    await page.getByRole('button', { name: 'Change the web address' }).click()
+    await expect(notification(page, 'success', 'The web address is changed.')).toBeVisible()
 
     const portal = await context.newPage()
     await portal.goto(portalUrl(`/conventions/${next}`))

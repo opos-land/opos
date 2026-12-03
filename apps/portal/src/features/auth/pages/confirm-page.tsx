@@ -101,7 +101,7 @@ function RedeemLink({
     <AuthCard
       title={
         link.type === 'signup' ? (
-          <Trans>Confirm your address</Trans>
+          <Trans>Confirm your email address</Trans>
         ) : (
           <Trans>Reset your password</Trans>
         )
@@ -109,7 +109,9 @@ function RedeemLink({
     >
       <p className="text-sm">
         {link.type === 'signup' ? (
-          <Trans>Press the button to confirm your address. Then you choose your password.</Trans>
+          <Trans>
+            Press the button to confirm your email address. Then you choose your password.
+          </Trans>
         ) : (
           <Trans>Press the button to choose a new password.</Trans>
         )}
@@ -177,7 +179,10 @@ export function ConfirmPage() {
   return (
     <AuthCard title={<Trans>Confirmation link</Trans>}>
       <p className="text-sm">
-        <Trans>Open the link from your email to confirm your address or reset your password.</Trans>
+        <Trans>
+          Open the link in the email we sent you to confirm your email address or reset your
+          password.
+        </Trans>
       </p>
       <Link
         to={loginPath(returnTo)}

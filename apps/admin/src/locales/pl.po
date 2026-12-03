@@ -36,17 +36,6 @@ msgstr "Konto"
 msgid "Active"
 msgstr "Aktywny"
 
-#: src/features/conventions/components/convention-address.tsx
-#: src/features/conventions/pages/convention-page.tsx
-#: src/features/conventions/pages/conventions-page.tsx
-#: src/features/conventions/pages/new-convention-page.tsx
-msgid "Address"
-msgstr "Adres"
-
-#: src/features/profiles/pages/profile-reports-page.tsx
-msgid "Address of the sender"
-msgstr "Adres zgłaszającego"
-
 #: src/features/access/components/admin-frame.tsx
 msgid "Administration"
 msgstr "Administracja"
@@ -60,8 +49,8 @@ msgid "An account with a confirmed email address. Nothing is sent to it."
 msgstr "Konto z potwierdzonym adresem e-mail. Nic nie jest na nie wysyłane."
 
 #: src/features/profiles/pages/taken-down-profiles-page.tsx
-msgid "An organizer sees the address of a speaker in the panel."
-msgstr "Organizator widzi adres prelegenta w panelu."
+msgid "An organizer sees the email address of a speaker in the panel."
+msgstr "Organizator widzi adres e-mail prelegenta w panelu."
 
 #: src/features/profiles/pages/profile-page.tsx
 msgid "As it is now. Nothing keeps what it held when it was reported."
@@ -92,16 +81,16 @@ msgid "Cancel"
 msgstr "Anuluj"
 
 #: src/features/conventions/components/convention-address.tsx
-msgid "Change the address"
-msgstr "Zmień adres"
+msgid "Change the web address"
+msgstr "Zmień adres internetowy"
 
 #: src/features/log/pages/log-page.tsx
-msgid "Changed the address of the convention"
-msgstr "Zmieniono adres konwentu"
+msgid "Changed the web address of the convention"
+msgstr "Zmieniono adres internetowy konwentu"
 
 #: src/features/conventions/components/convention-address.tsx
-msgid "Changing the address breaks every old link to the convention. The address it leaves is free for another convention at once."
-msgstr "Zmiana adresu psuje każdy stary link do konwentu. Zwolniony adres od razu może zostać zajęty przez inny konwent."
+msgid "Changing the web address breaks every old link to the convention. The web address it leaves is free for another convention at once."
+msgstr "Zmiana adresu internetowego psuje każdy stary link do konwentu. Zwolniony adres internetowy od razu może zostać zajęty przez inny konwent."
 
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "Choose a time zone from the list."
@@ -232,6 +221,10 @@ msgstr "Adres e-mail konta"
 msgid "Email address of the first head organizer"
 msgstr "Adres e-mail pierwszego głównego organizatora"
 
+#: src/features/profiles/pages/profile-reports-page.tsx
+msgid "Email address of the sender"
+msgstr "Adres e-mail zgłaszającego"
+
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "Enter a name of up to 200 characters."
 msgstr "Podaj nazwę o długości do 200 znaków."
@@ -274,8 +267,8 @@ msgid "Every entry"
 msgstr "Wszystkie wpisy"
 
 #: src/features/conventions/components/delete-convention.tsx
-msgid "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its address is never given to another convention."
-msgstr "Razem z konwentem znika wszystko, co do niego należy: zespół, edycje, program i polubienia. Konta jego organizatorów i uczestników zostają. Jego adres nigdy nie trafi do innego konwentu."
+msgid "Everything the convention owns goes with it: its team, editions, programme and likes. The accounts of its organizers and attendees stay. Its web address is never given to another convention."
+msgstr "Razem z konwentem znika wszystko, co do niego należy: zespół, edycje, program i polubienia. Konta jego organizatorów i uczestników zostają. Jego adres internetowy nigdy nie trafi do innego konwentu."
 
 #: src/features/profiles/pages/taken-down-profiles-page.tsx
 msgid "Find an account"
@@ -634,10 +627,6 @@ msgstr "Konto nie ma awatara."
 msgid "The account signs in with its password alone until it turns two-factor authentication on again."
 msgstr "Konto loguje się samym hasłem, dopóki ponownie nie włączy uwierzytelniania dwuskładnikowego."
 
-#: src/features/conventions/components/convention-address.tsx
-msgid "The address is changed."
-msgstr "Adres został zmieniony."
-
 #: src/features/access/components/admin-gate.tsx
 msgid "The administrator role has to be granted again"
 msgstr "Rolę administratora trzeba nadać ponownie"
@@ -647,8 +636,8 @@ msgid "The changes are saved."
 msgstr "Zmiany zostały zapisane."
 
 #: src/features/accounts/pages/two-factor-reset-page.tsx
-msgid "The confirmed address the person signs in with."
-msgstr "Potwierdzony adres, którym ta osoba się loguje."
+msgid "The confirmed email address the person signs in with."
+msgstr "Potwierdzony adres e-mail, którym ta osoba się loguje."
 
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "The convention {name} is created."
@@ -667,8 +656,8 @@ msgid "The convention is suspended."
 msgstr "Konwent został zawieszony."
 
 #: src/features/conventions/pages/new-convention-page.tsx
-msgid "The convention's page opens at this address. Changing it later breaks every old link."
-msgstr "Pod tym adresem otwiera się strona konwentu. Późniejsza zmiana psuje każdy stary link."
+msgid "The convention's page opens at this web address. Changing it later breaks every old link."
+msgstr "Pod tym adresem internetowym otwiera się strona konwentu. Późniejsza zmiana psuje każdy stary link."
 
 #: src/features/profiles/components/reason-field.tsx
 msgid "The email to the account names the rule of the terms behind it."
@@ -703,8 +692,8 @@ msgid "The profile is taken down, but the email to the account could not be sent
 msgstr "Profil został zdjęty, ale e-maila do konta nie udało się wysłać. Poinformuj tę osobę samodzielnie."
 
 #: src/features/profiles/pages/profile-report-page.tsx
-msgid "The profile stays as it is. Who sent the report is told so, when they gave an address. A closed report is not opened again."
-msgstr "Profil zostaje bez zmian. Zgłaszający dostanie tę informację, jeśli podał adres. Zamkniętego zgłoszenia nie otwiera się ponownie."
+msgid "The profile stays as it is. Who sent the report is told so, when they gave an email address. A closed report is not opened again."
+msgstr "Profil zostaje bez zmian. Zgłaszający dostanie tę informację, jeśli podał adres e-mail. Zamkniętego zgłoszenia nie otwiera się ponownie."
 
 #: src/features/profiles/components/take-down-profile.tsx
 msgid "The profile stops being public at once and cannot be published until you restore it. Its avatar is removed and its open reports are closed. The account gets an email that says why, and who reported the profile is told."
@@ -757,6 +746,10 @@ msgstr "Zgłoszenie zostało zamknięte."
 #: src/features/accounts/pages/two-factor-reset-page.tsx
 msgid "The reset removes the account’s authenticator and its unused recovery codes, and the account gets an email that says so. An administrator’s account is never reset here: its role is taken away first, on the server."
 msgstr "Reset usuwa aplikację uwierzytelniającą konta i jego niewykorzystane kody odzyskiwania, a konto dostaje e-mail z tą informacją. Konta administratora nigdy się tu nie resetuje: najpierw odbiera się mu rolę, na serwerze."
+
+#: src/features/conventions/components/convention-address.tsx
+msgid "The web address is changed."
+msgstr "Adres internetowy został zmieniony."
 
 #: src/features/access/components/admin-gate.tsx
 msgid "This account does not hold the administrator role"
@@ -818,8 +811,8 @@ msgid "Two-factor reset"
 msgstr "Reset uwierzytelniania dwuskładnikowego"
 
 #: src/features/conventions/components/delete-convention.tsx
-msgid "Type the address of the convention to confirm: {address}"
-msgstr "Aby potwierdzić, wpisz adres konwentu: {address}"
+msgid "Type the web address of the convention to confirm: {address}"
+msgstr "Aby potwierdzić, wpisz adres internetowy konwentu: {address}"
 
 #: src/features/conventions/components/convention-address.tsx
 #: src/features/conventions/pages/new-convention-page.tsx
@@ -829,6 +822,13 @@ msgstr "Użyj od 3 do 40 małych liter, cyfr i myślników."
 #: src/shared/ui/messages.tsx
 msgid "We could not find what you are looking for."
 msgstr "Nie znaleźliśmy tego, czego szukasz."
+
+#: src/features/conventions/components/convention-address.tsx
+#: src/features/conventions/pages/convention-page.tsx
+#: src/features/conventions/pages/conventions-page.tsx
+#: src/features/conventions/pages/new-convention-page.tsx
+msgid "Web address"
+msgstr "Adres internetowy"
 
 #: src/features/log/pages/log-page.tsx
 msgid "What"
@@ -856,12 +856,12 @@ msgstr "Kto"
 
 #. placeholder {0}: data.email
 #: src/features/profiles/pages/profile-report-page.tsx
-msgid "Who sent it gave an address and is told what comes of the report: <0>{0}</0>"
-msgstr "Zgłaszający podał adres i dostanie informację o decyzji: <0>{0}</0>"
+msgid "Who sent it gave an email address and is told what comes of the report: <0>{0}</0>"
+msgstr "Zgłaszający podał adres e-mail i dostanie informację o decyzji: <0>{0}</0>"
 
 #: src/features/profiles/pages/profile-report-page.tsx
-msgid "Who sent it gave no address, so nobody is told what came of it."
-msgstr "Zgłaszający nie podał adresu, więc nikt nie dostanie informacji o decyzji."
+msgid "Who sent it gave no email address, so nobody is told what came of it."
+msgstr "Zgłaszający nie podał adresu e-mail, więc nikt nie dostanie informacji o decyzji."
 
 #: src/shared/lib/notify.ts
 msgid "Your sign-in is too old for this action. Sign in again with your password and the code, then repeat it."

@@ -47,7 +47,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 describe('ConventionsPage', () => {
-  it('lists every convention with its address and whether it is suspended', () => {
+  it('lists every convention with its web address and whether it is suspended', () => {
     renderPage([
       convention({}),
       convention({

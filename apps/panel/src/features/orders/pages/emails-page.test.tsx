@@ -151,7 +151,7 @@ describe('the emails page', () => {
         'Confirmation with the QR code',
         'buyer@example.test',
         'ABCDEFGHJK',
-        'Not sent: the order moved to another address before it went out',
+        'Not sent: the order moved to another email address before it went out',
       ],
     ])
     expect(asked.queries.at(-1)).toEqual({ offset: 0, limit: 50 })

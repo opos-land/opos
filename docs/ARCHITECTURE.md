@@ -18,12 +18,12 @@ graph LR
     auth --> pg
     api -->|bucket key| s3[("S3 bucket")]
     api -->|signed| imgproxy["imgproxy"]
-    imgproxy -->|signed address| s3
+    imgproxy -->|signed URL| s3
 ```
 
 | Part                | Role                                                                                                                                                                                                                                                                                                                                                |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase address or key                                                                                                                                      |
+| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase URL or key                                                                                                                                          |
 | `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                         |
 | `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                             |
 | `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the reset of an account's two-factor authentication, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                                                                                  |
@@ -32,13 +32,13 @@ graph LR
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
-| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at an address the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                     |
+| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
 
 - The packages have no build step; only the translation catalogs compile.
 - **The BFF boundary**
   ([0004](adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)). The panel, the
   portal and the admin application talk to the API alone: no `@supabase/*` package, Supabase
-  address or key, or `VITE_*` variable naming Supabase in their sources or bundles. The `react`
+  URL or key, or `VITE_*` variable naming Supabase in their sources or bundles. The `react`
   ESLint preset refuses the import, [bff-boundary.mjs](../scripts/bff-boundary.mjs) the rest (a
   hook, `pre-commit`, and CI over the built bundles), and every e2e scenario a request that leaves
   the API and the page's own origin.
@@ -103,7 +103,7 @@ and after every restore.
   email behind a write permission and a rate limit of the tenant, or by the confirmed email of
   an order as it is paid and of the recipient of an order's email as it is written, which
   answer nothing to anyone: the recipient's account is read for its language and for whether
-  the order is on it, and these shape the email to that address alone; by its own publication,
+  the order is on it, and these shape the email to that email address alone; by its own publication,
   as the profile it published and the avatar it uploaded, which answer its public name and never
   its identifier or its email address
   ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md)); or behind
@@ -125,13 +125,13 @@ and after every restore.
 
 | Query                                   | Bound                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown address                                                                                                                                                                                                                                                                                                         |
+| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown URL                                                                                                                                                                                                                                                                                                             |
 | `GET /me/memberships`                   | the session's account; expired memberships left out, and the editions of a suspended tenant                                                                                                                                                                                                                                                                                                                           |
 | `GET /me/schedule`                      | the session's own likes; published editions only, of tenants not suspended                                                                                                                                                                                                                                                                                                                                            |
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the address of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                                                      |
+| a payment attempt by its identifier     | the URL of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                                                          |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -248,7 +248,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   host, `Secure` beyond local `http`, a pair per application chosen by the request's `Origin`. No
   response carries a token
   ([0004](adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)).
-- Only the API calls Supabase Auth, with the secret key and the visitor's address in
+- Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
@@ -263,11 +263,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   two-factor authentication and the account's own name, language and theme; anything else answers
   `403` `request.origin-denied`, so a flaw in it cannot change an admin's credentials
   ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)). An API
-  process without the admin application's address and the connection of `opos_admin` serves none.
+  process without the admin application's URL and the connection of `opos_admin` serves none.
 - **The password comes after the confirmation**: a sign-up takes none, and the button of a link
-  that confirms the address, never its opening, replaces any password set before. **An email address
+  that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
-  password reset answer alike for any address.
+  password reset answer alike for any email address.
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
   it is the proof. A new password and a factor the account removes itself end the account's other
@@ -311,7 +311,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   transaction, then its one transaction keeps it; every other route keeps the default body limit.
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
   reads the bucket outside every transaction. A public route serves only a file that is for
-  everyone, after its own check in a short transaction of the tenant its address names, or, for an
+  everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the
   account's own transaction. The routes that take a file share one rate limit per
@@ -335,17 +335,17 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   the profile reports closed twelve months before, daily, which two processes do once. A job finds its
   rows across tenants by identifiers alone, passes a suspended tenant's by, and acts on each in
   its own tenant's transaction.
-- Every route has a default rate limit per account, or per address without a session; a route open
+- Every route has a default rate limit per account, or per IP address without a session; a route open
   to abuse adds its own in code
   ([route-rate-limit.ts](../apps/api/src/common/rate-limit/route-rate-limit.ts)). A limit counts
   against what the request proves, an account by its session, a scanner or an order link by its
-  token, and against the client address only where the request proves nothing or guesses; a
+  token, and against the client IP address only where the request proves nothing or guesses; a
   guess is counted once it is known to be one
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). The routes a scanner
   calls under its token skip the default limit, which the scanners and the visitors behind one
-  address would share. So do the routes that take a payment provider's notifications, which a
-  provider sends for every convention from a few addresses: they count against the client
-  address under a limit of their own. The counters live in the memory of each API process.
+  IP address would share. So do the routes that take a payment provider's notifications, which a
+  provider sends for every convention from a few IP addresses: they count against the
+  client IP address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
@@ -379,13 +379,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   convention, as the tab title and the panel's breadcrumb show them; `src/app/pages.test.ts`
   enforces it.
 - **The portal's document comes with the head of the page asked for**: the title the page gives
-  itself, a description, the page's own address and what the preview of a shared link reads, in the
-  convention's language on a convention's pages and in the default one elsewhere; an address
+  itself, a description, the page's own URL and what the preview of a shared link reads, in the
+  convention's language on a convention's pages and in the default one elsewhere; a URL
   nothing is at answers 404. A page that shows a stranger nothing asks search engines to leave it
   out there, and is named in the default language with no read of the API, under a convention's
-  address too. `src/server` of the portal makes the head, in a process beside the portal
-  that its web server asks for every address that is no built file. That process reads the API's
-  public routes alone, with no session and no secret, so the head of an address is the same for
+  URL too. `src/server` of the portal makes the head, in a process beside the portal
+  that its web server asks for every URL that is no built file. That process reads the API's
+  public routes alone, with no session and no secret, so the head of a URL is the same for
   every visitor, and it fails open: a page whose head cannot be made gets the plain one, and the
   web server answers the plain document when the process does not. A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
@@ -407,7 +407,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in either theme. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
-- A picture someone uploaded comes from the API's own address, in a variant its kind declares, and
+- A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and
   takes its width and height from the API, so that the page keeps its place before it loads. A
   deployed application's content security policy allows pictures from the API alone beside its own.
 - The browser holds no session state: no token, no cookie read, the account from `GET /me`. A `401`
@@ -427,7 +427,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   refuses its origin. A call that finds the admin's sign-in too old, 30 minutes, or 5 for the two
   actions that cannot be undone, leads back to sign-in, and the screen opens again afterwards. The
   deletion of a convention is the one modal that asks for more than a press: the convention's
-  address typed in ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
+  slug typed in ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
 - A write tells its outcome in a notification: a success, a warning for a refusal the member can act
   on, an error for a failure of the service or the network, the last two kept until closed. The
   query client of each application notifies every mutation; beside a form stays only the
@@ -443,7 +443,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   it cannot be undone; only the modal's own button acts. A change the same screen reverses asks
   nothing ([0023](adr/0023-ask-in-a-modal-before-an-action-that-cannot-be-undone.md)).
 - An entity, anything a list holds with an identity of its own, is added and changed on pages of
-  its own: a new one at `new` under the address of its list, an existing one at its id there. The
+  its own: a new one at `new` under the URL of its list, an existing one at its id there. The
   list holds the links to those pages and never a form; a page links back, and after adding or
   deleting leads to the entity's own page or to the list. What the list reverses by itself stays in
   the row: moving it, hiding it, ending a discount code. A part saved with its entity, such as a
@@ -505,7 +505,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | ----------- | ----------------------- | ----------------------------------------- | ------------------------------------------------------------- |
 | `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                                                  |
 | Supabase    | the CLI's local stack   | a Free project of its own                 | a Free project of its own, `eu-central-1`, until it needs Pro |
-| Addresses   | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
+| Domains     | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
 | Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
 | Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
 
@@ -526,7 +526,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   balancer and two replicas of every service, one on each node, so a node lost leaves every host
   answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
-- Dev's addresses sit in a zone delegated from `opos.land`: no credential that changes Dev's
+- Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
@@ -742,7 +742,7 @@ steps of [adding a feature](#adding-a-feature).
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
   transaction. A notification names its attempt alone and counts once its signature holds: one
-  whose signature does not hold answers as an unknown address. A confirmation is taken in three
+  whose signature does not hold answers as an unknown URL. A confirmation is taken in three
   steps, a transaction that locks the order and decides, the module's call, a transaction that
   writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
@@ -758,7 +758,7 @@ steps of [adding a feature](#adding-a-feature).
   until an edition's shop is open and shows its buyers the seller and names the provider. The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
-  file for everyone, served by the version's own identifier and bound to the tenant its address
+  file for everyone, served by the version's own identifier and bound to the tenant its URL
   names; it is not bound by its edition's publication, since a buyer reads what they accepted.
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
@@ -779,7 +779,7 @@ steps of [adding a feature](#adding-a-feature).
   identifier, as an order locks those of its cart, and a deletion of a merchandise item first
   locks its variants (invariant 9). A picture or a size chart of a merchandise item, and the
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
-  is published, served under the convention's address by the identifier its row holds; before
+  is published, served under the convention's URL by the identifier its row holds; before
   that the edition's orgs read it through a route of their own.
 - **Partners.** A partner stands in a section of its own edition and keeps its place within that
   section; a section goes with its partners and their logos. A partner's logo is a file for
@@ -794,7 +794,7 @@ steps of [adding a feature](#adding-a-feature).
   otherwise. The venue is the edition's, written by a route of its own behind the permission of
   the edition's page, which the edition's settings no longer write.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
-  its address and answer an unpublished edition and a suspended tenant as an unknown address; an
+  its URL and answer an unpublished edition and a suspended tenant as an unknown URL; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same
   way and a suspended tenant as every tenant route does. The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
@@ -851,7 +851,7 @@ steps of [adding a feature](#adding-a-feature).
   keeps its hash, unique in the edition and made with the account that places, so an account's
   key finds that account's order alone. A try whose key placed an order under the same email
   address places nothing and takes nothing again: it is answered with that order and a new
-  result token in place of the one before. A key whose order is under another address, was
+  result token in place of the one before. A key whose order is under another email address, was
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
@@ -869,24 +869,24 @@ steps of [adding a feature](#adding-a-feature).
   ([0056](adr/0056-cancel-and-decline-an-order-without-returning-money.md)). A changed email
   gives the order a new QR code: the old one is marked replaced once no order carries it, and
   the links sent before are ended. A QR code is searched by its hash, which the panel makes, and
-  never travels in an address
+  never travels in a URL
   ([0057](adr/0057-search-an-orders-qr-code-by-a-hash-the-panel-makes.md)). An email of an order
   is queued without a text: the outbox writes it from the order as it stands when it is sent,
   under the lock of the order's row, so each thing an org changes is a kind of email of its own,
-  and an email to the buyer queued for an address the order has left since is withdrawn, never
-  sent, whatever it says: that address gets the notice of the change alone, and an email to the
-  orgs is not judged by the order's address
+  and an email to the buyer queued for an email address the order has left since is withdrawn, never
+  sent, whatever it says: that email address gets the notice of the change alone, and an email to the
+  orgs is not judged by the order's email address
   ([0101](adr/0101-send-nothing-of-an-order-to-the-address-it-left-or-at-its-old-accounts-asking.md)).
   An email that says the order is paid, with its QR code, is withdrawn too once the order no
   longer is. What a sent email said is kept on its row, a subject and a text written
-  apart from the email that goes out, as for an address with no account: in the convention's
+  apart from the email that goes out, as for an email address with no account: in the convention's
   language and with no way to sign in. It holds neither the QR code nor the token of the order
   link: each is noted for leaving out where the outbox makes it, never by the kind of the email,
   and no read across tenants reaches the text
   ([0068](adr/0068-keep-what-a-sent-email-of-an-order-said-without-what-hands-the-order-over.md)).
   An order's page, the list of an edition's emails and what is kept of an email tell an org
-  neither whether an email address has an account nor the addresses of the orgs an alert went
-  to, and no search finds an alert by an address.
+  neither whether an email address has an account nor the email addresses of the orgs an alert went
+  to, and no search finds an alert by an email address.
 - **Discount codes.** A code's terms never leave the API. The offer names no code: the portal
   asks the quote for the price of the cart with the code a buyer entered, and the API prices it
   with the contract's one function. Every code that cannot be used answers the quote alike
@@ -896,10 +896,10 @@ steps of [adding a feature](#adding-a-feature).
   does, locks nothing, and spends the tries of a code as the quote for anyone does
   ([0098](adr/0098-price-a-buy-more-cart-with-its-discount-code-in-the-accounts-own-quote.md)).
   A quote or an order whose code cannot be used counts against a rate limit of its own for the
-  client's address, and an address that limit blocks prices no cart and places no order with a
-  code. No more of an address's quotes and orders with a code run at once than it has tries
+  client's IP address, and an IP address that limit blocks prices no cart and places no order with a
+  code. No more of an IP address's quotes and orders with a code run at once than it has tries
   left, so sending them, one by one or together, is no other way to try codes. A quote or an
-  order that uses its code counts against nothing: the buyers behind one address use a code as
+  order that uses its code counts against nothing: the buyers behind one IP address use a code as
   often as they buy
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)).
   A code is looked up within the edition the request names. An order names its code, and what
@@ -926,7 +926,7 @@ steps of [adding a feature](#adding-a-feature).
   carries and notes that the reminder went out in one transaction of the edition's tenant, so it
   is queued whole or not at all, once an edition. The email is written when it is sent, from the
   order as it then stands: it carries the QR code, so it is withdrawn like a confirmation when
-  the order has left its address, and an order canceled since gets none. The reminder of its
+  the order has left its email address, and an order canceled since gets none. The reminder of its
   code then goes to the earliest order on the code still paid, if one was paid before the
   reminder went out. A "Buy more" order has no age band: the guardian rules a reminder tells are
   those of the order on its code that holds the ticket.
@@ -934,18 +934,18 @@ steps of [adding a feature](#adding-a-feature).
   device's `Authorization: Bearer` token, carry at least 128 random bits, stored as a hash; their
   lookup returns only the ids that open the tenant context. A device's access ends no later than
   that of the org who enabled it.
-- **Buyer self-service.** An order link's token travels after the `#` of the portal's address
+- **Buyer self-service.** An order link's token travels after the `#` of the portal's URL
   and in the body of a request, never in a path or a query; its routes name no tenant, so every
   read behind them filters on the tenant the link's hash answered
   ([0063](adr/0063-open-an-order-link-by-a-token-after-the-hash-found-across-tenants.md)).
   What a link opens carries no email address and nothing of the ticket holder. An opening counts
   against the link, by the hash of its token, once the token finds its order, and against the
-  client address when it finds nothing; an address out of those is refused before a token is
-  looked up, so the buyers behind one address each open their own
+  client IP address when it finds nothing; an IP address out of those is refused before a token is
+  looked up, so the buyers behind one IP address each open their own
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). Asking for a
   fresh link answers alike for any token, and queues one at most once an hour for an order; the
   email that carries it hands the order over, and is withdrawn like a confirmation when the order
-  has left its address. The routes of an account's own orders are tenant routes that ask for no
+  has left its email address. The routes of an account's own orders are tenant routes that ask for no
   membership: their reads filter on the tenant and on the session's account, and another
   account's order is not there. An order an org moved to another email stays on the account it
   was on, whose list says that its confirmation is sent again no longer: "Resend QR code" is
@@ -956,8 +956,8 @@ steps of [adding a feature](#adding-a-feature).
   payment or an org makes it paid; it is priced by the contract's one function against what that
   order's ticket type offers and what was bought on its QR code, and
   once paid joins the QR code that order then carries, while the two are under one email: an
-  order an org moved to another address is added to no longer, and shares its code with nothing
-  its old address bought
+  order an org moved to another email address is added to no longer, and shares its code with nothing
+  its old email address bought
   ([0064](adr/0064-add-to-a-paid-order-with-an-order-of-its-own-on-the-same-qr-code.md)).
 - **The scanner.** A phone becomes a scanner by spending a pairing code, which travels in a
   request's body and after the `#` of a link, never in a path or a query; it is then known by its
@@ -980,14 +980,14 @@ steps of [adding a feature](#adding-a-feature).
   pairing code, which the scanner must still hold: a new pairing code replaces both, and the hash
   that found the scanner across tenants was read a moment before. The guard counts every request
   of a scanner's route: against the scanner its token names, under the limit of the route and
-  whatever the body then holds, or against the client address when the token names none, and an
-  address out of those refusals is refused before a token is looked up
+  whatever the body then holds, or against the client IP address when the token names none, and
+  an IP address out of those refusals is refused before a token is looked up
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An org gives a new pairing
   code only to a scanner that ends no later than its own access. A scan reads the orders of the scanner's own edition that the code
   carries, and no email address; a code of another edition is told as such, and nothing of its
   order is read. A hand-out is marked only under the code the scanner read, and names the
-  scanner. The list of an edition's scanners tells who enabled each by an address only to a
-  member who may read the team; another org is told its own address alone, and of any scanner
+  scanner. The list of an edition's scanners tells who enabled each by an email address only to a
+  member who may read the team; another org is told its own email address alone, and of any scanner
   whether the org who enabled it writes the tickets, is stopped or has left. QR codes are drawn and read in the browser, and a camera frame never leaves the phone
   ([0060](adr/0060-read-and-draw-qr-codes-in-the-panels-browser.md)).
 

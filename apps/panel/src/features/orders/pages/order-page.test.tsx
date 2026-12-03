@@ -295,7 +295,7 @@ describe('the page of an order', () => {
     expect(await emails.findByText('The organizers')).toBeDefined()
     expect(emails.getByText('A new order link')).toBeDefined()
     expect(emails.getByText('Reminder before the edition')).toBeDefined()
-    expect(emails.getByText(/Not sent: the order moved to another address/)).toBeDefined()
+    expect(emails.getByText(/Not sent: the order moved to another email address/)).toBeDefined()
   })
 
   it('opens the page of an email, where what it said is read, from its row', async () => {

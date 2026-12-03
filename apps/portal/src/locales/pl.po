@@ -145,6 +145,10 @@ msgstr "Nastolatek przynosi na konwent zgodę opiekuna na papierze."
 msgid "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
 msgstr "Akredytacja to wstęp na konwent. Po opłaceniu dostaniesz e-mail z kodem QR, który pokazujesz przy wejściu."
 
+#: src/features/profile/components/profile-form.tsx
+msgid "A web address that starts with https://. It is shown as it is, and opens in a new tab."
+msgstr "Adres internetowy zaczynający się od https://. Pokazujemy go w całości i otwiera się w nowej karcie."
+
 #: src/features/conventions/pages/edition-page.tsx
 msgid "About"
 msgstr "O edycji"
@@ -210,10 +214,6 @@ msgstr "Już zamówione. Możesz zamówić ponownie."
 msgid "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
 msgstr "Konto jest dla osoby, która ukończyła 16 lat. Młodszy uczestnik nie potrzebuje konta: akredytacja wskazuje swojego posiadacza, ktokolwiek ją zamówił."
 
-#: src/features/profile/components/profile-form.tsx
-msgid "An address that starts with https://. It is shown as it is, and opens in a new tab."
-msgstr "Adres zaczynający się od https://. Pokazujemy go w całości i otwiera się w nowej karcie."
-
 #: src/features/profile/components/takedown-notice.tsx
 msgid "An administrator took your profile down"
 msgstr "Administrator zdjął twój profil"
@@ -231,8 +231,8 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój profil jest opublikowany."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
-msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres jest zawarty wyłącznie w wysłanym na niego linku."
+msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
+msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
@@ -374,7 +374,7 @@ msgstr "Zmień swój profil"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "Change your profile and ask for a review on its page, or write to {CONTACT_EMAIL} and say why."
-msgstr "Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na adres {CONTACT_EMAIL} i podaj powód."
+msgstr "Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na {CONTACT_EMAIL} i podaj powód."
 
 #: src/features/auth/pages/register-page.tsx
 msgid "Check your inbox"
@@ -473,8 +473,8 @@ msgid "Confirm with Google"
 msgstr "Potwierdź przez Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Potwierdź swój adres"
+msgid "Confirm your email address"
+msgstr "Potwierdź swój adres e-mail"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/server/routes.ts
@@ -558,8 +558,8 @@ msgid "Deleting your account"
 msgstr "Usunięcie konta"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
-msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Zamówienia złożone z twoim adresem zostają w konwentach jako ich dokumentacja sprzedaży."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -643,8 +643,8 @@ msgid "Enter a valid email address."
 msgstr "Podaj prawidłowy adres e-mail."
 
 #: src/features/profile/components/profile-form.tsx
-msgid "Enter an address that starts with https://."
-msgstr "Wpisz adres zaczynający się od https://."
+msgid "Enter a web address that starts with https://."
+msgstr "Wpisz adres internetowy zaczynający się od https://."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Enter an email address, or leave the field empty."
@@ -820,7 +820,7 @@ msgstr "Wiem, że posiadacz akredytacji przynosi na konwent zgodę opiekuna na p
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
-msgstr "Jeśli adres {sentTo} należy do konta, wysłaliśmy na niego link do ustawienia nowego hasła. Link działa jeden raz, przez godzinę."
+msgstr "Jeśli adres e-mail {sentTo} należy do konta, wysłaliśmy na niego link do ustawienia nowego hasła. Link działa jeden raz, przez godzinę."
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "If this link belonged to an order, a new link is on its way to the email address of that order."
@@ -831,8 +831,8 @@ msgid "If you do not agree with a decision"
 msgstr "Jeśli nie zgadzasz się z decyzją"
 
 #: src/features/profile/pages/report-profile-page.tsx
-msgid "If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
-msgstr "Jeśli podasz adres, napiszemy na niego dwa razy: że zgłoszenie dotarło i co postanowiono. Widzą go tylko administratorzy i znika razem ze zgłoszeniem. Niczego więcej o tobie nie zapisujemy."
+msgid "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
+msgstr "Jeśli podasz adres e-mail, napiszemy na niego dwa razy: że zgłoszenie dotarło i co postanowiono. Widzą go tylko administratorzy i znika razem ze zgłoszeniem. Niczego więcej o tobie nie zapisujemy."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "If you report a profile: the reason, your note and the email address, if you give one. Only the administrators of OPOS read them."
@@ -1075,8 +1075,8 @@ msgid "Open in OpenStreetMap"
 msgstr "Otwórz w OpenStreetMap"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Otwórz link z wiadomości e-mail, aby potwierdzić adres lub ustawić nowe hasło."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Otwórz link z wiadomości, którą ci wysłaliśmy, aby potwierdzić adres e-mail lub ustawić nowe hasło."
 
 #: src/app/layout.tsx
 #: src/server/routes.ts
@@ -1142,8 +1142,8 @@ msgid "Order number: <0>{number}</0>"
 msgstr "Numer zamówienia: <0>{number}</0>"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
-msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem."
+msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
+msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem e-mail."
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -1244,8 +1244,8 @@ msgid "Press the button to choose a new password."
 msgstr "Naciśnij przycisk, aby wybrać nowe hasło."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Naciśnij przycisk, aby potwierdzić adres. Potem wybierzesz hasło."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Naciśnij przycisk, aby potwierdzić adres e-mail. Potem wybierzesz hasło."
 
 #: src/shared/ui/picture-gallery.tsx
 msgid "Previous picture"
@@ -1626,7 +1626,7 @@ msgstr "Motyw interfejsu został zapisany."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
+msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w panelu, na której organizatorzy ustawiają dojazd do miejsca, powstają z kafelków OpenFreeMap, usługi firmy Hyperknot Software Kft. z Węgier. Gdy mapa się wczytuje, twoja przeglądarka pobiera je z OpenFreeMap i przekazuje mu przy tym twój adres IP oraz to, co mówi o sobie, jak przy każdej otwieranej stronie. OpenFreeMap nie zapisuje ciasteczek i nie przechowuje adresów IP w logach dostępu; jego logi błędów przechowują adres IP przez 7 dni, a w razie incydentu bezpieczeństwa najwyżej przez 30. Korzystamy z niego na podstawie naszego prawnie uzasadnionego interesu, jakim jest pokazanie ci, gdzie odbywają się konwenty, i umożliwienie organizatorom wskazania tego miejsca. Jak OpenFreeMap przetwarza dane, opisuje <0>jego polityka prywatności</0>."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
@@ -1649,8 +1649,8 @@ msgid "The payment failed."
 msgstr "Płatność się nie powiodła."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter address."
-msgstr "Dostawca płatności nie przyjmuje tak długiego adresu e-mail jak adres twojego konta, więc z tego konta nie zapłacisz. Wyloguj się i zamów, podając krótszy adres."
+msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
+msgstr "Dostawca płatności nie przyjmuje tak długiego adresu e-mail jak ten przypisany do twojego konta, więc z tego konta nie zapłacisz. Wyloguj się i zamów, podając krótszy adres e-mail."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "The payment provider cannot take an email address this long. Use a shorter one."
@@ -1678,15 +1678,15 @@ msgstr "Zdjęcia są poglądowe: gadżet może się różnić w szczegółach."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "The QR code of your order will be sent to <0>{email}</0>."
-msgstr "Kod QR zamówienia wyślemy na adres <0>{email}</0>."
+msgstr "Kod QR zamówienia wyślemy na <0>{email}</0>."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code of your order will be sent to this address."
-msgstr "Na ten adres wyślemy kod QR zamówienia."
+msgid "The QR code of your order will be sent to this email address."
+msgstr "Na ten adres e-mail wyślemy kod QR zamówienia."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code will be sent to your account’s address: <0>{accountEmail}</0>"
-msgstr "Kod QR wyślemy na adres twojego konta: <0>{accountEmail}</0>"
+msgid "The QR code will be sent to your account’s email address: <0>{accountEmail}</0>"
+msgstr "Kod QR wyślemy na adres e-mail twojego konta: <0>{accountEmail}</0>"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "The rules of using OPOS. By creating an account you accept them."
@@ -1859,8 +1859,8 @@ msgid "Tickets sold out"
 msgstr "Akredytacje wyprzedane"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
-msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
+msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
+msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu e-mail, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -2011,20 +2011,20 @@ msgid "We have no confirmation of your payment yet. This page updates by itself 
 msgstr "Nie mamy jeszcze potwierdzenia płatności. Ta strona odświeży się sama, gdy płatność zostanie potwierdzona."
 
 #: src/features/auth/pages/register-page.tsx
-msgid "We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your password. The link works for one hour."
-msgstr "Wysłaliśmy link potwierdzający na adres {sentTo}. Otwórz go, aby potwierdzić adres i wybrać hasło. Link działa przez godzinę."
+msgid "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
+msgstr "Wysłaliśmy link potwierdzający na {sentTo}. Otwórz go, aby potwierdzić adres e-mail i wybrać hasło. Link działa przez godzinę."
 
 #: src/features/auth/components/resend-confirmation.tsx
 msgid "We sent a new confirmation link to {email}."
-msgstr "Wysłaliśmy nowy link potwierdzający na adres {email}."
+msgstr "Wysłaliśmy nowy link potwierdzający na {email}."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "We sent a new link to {email}. Open it to choose your password."
-msgstr "Wysłaliśmy nowy link na adres {email}. Otwórz go, aby wybrać hasło."
+msgstr "Wysłaliśmy nowy link na {email}. Otwórz go, aby wybrać hasło."
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "We sent a new link to {sentTo}."
-msgstr "Wysłaliśmy nowy link na adres {sentTo}."
+msgstr "Wysłaliśmy nowy link na {sentTo}."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "We sent the QR code of your order to your email address."
@@ -2061,7 +2061,7 @@ msgstr "To, co robisz na platformie: edycje, na które się zapisujesz, punkty p
 
 #: src/features/shop/components/summary-step.tsx
 msgid "What you order now joins the QR code of the order {joins}: you show the same code. Its confirmation will be sent to <0>{email}</0>."
-msgstr "To, co teraz zamawiasz, dołączy do kodu QR zamówienia {joins}: pokazujesz ten sam kod. Potwierdzenie wyślemy na adres <0>{email}</0>."
+msgstr "To, co teraz zamawiasz, dołączy do kodu QR zamówienia {joins}: pokazujesz ten sam kod. Potwierdzenie wyślemy na <0>{email}</0>."
 
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "What you show of yourself to everyone, once you publish it."
@@ -2120,7 +2120,7 @@ msgstr "Wycofaj profil"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "Write to the people who run OPOS at {CONTACT_EMAIL}."
-msgstr "Do osób prowadzących OPOS napiszesz na adres {CONTACT_EMAIL}."
+msgstr "Do osób prowadzących OPOS napiszesz na {CONTACT_EMAIL}."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Write to us"
@@ -2140,7 +2140,7 @@ msgstr "Poproszono o sprawdzenie. Administrator obejrzy twój profil."
 
 #: src/features/profile/components/takedown-notice.tsx
 msgid "You can change your profile and then ask for a review. If you do not agree with the decision, write to {CONTACT_EMAIL}."
-msgstr "Możesz zmienić profil, a potem poprosić o sprawdzenie. Jeśli nie zgadzasz się z decyzją, napisz na adres {CONTACT_EMAIL}."
+msgstr "Możesz zmienić profil, a potem poprosić o sprawdzenie. Jeśli nie zgadzasz się z decyzją, napisz na {CONTACT_EMAIL}."
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "You can order without an account. With an account you find your orders in one place."
@@ -2178,10 +2178,6 @@ msgstr "Twoje konto zostało usunięte."
 msgid "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
 msgstr "Twoje konto: imię i nazwisko, nazwa publiczna, adres e-mail i wybrany język interfejsu. Twoje imię i nazwisko widzą tylko organizatorzy konwentów, u których kupujesz albo z którymi współpracujesz, oraz administratorzy OPOS; twoją nazwę publiczną czyta każdy."
 
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Twój adres {email} jest potwierdzony. Wybierz hasło, którym będziesz się logować."
-
 #: src/features/profile/components/avatar-form.tsx
 #: src/features/profile/components/profile-summary.tsx
 msgid "Your avatar"
@@ -2206,6 +2202,10 @@ msgstr "Twoje dane"
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Your email address (optional)"
 msgstr "Twój adres e-mail (opcjonalnie)"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Twój adres e-mail {email} jest potwierdzony. Wybierz hasło, którym będziesz się logować."
 
 #: src/features/account/pages/account-page.tsx
 msgid "Your name"

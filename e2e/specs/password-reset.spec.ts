@@ -92,7 +92,7 @@ for (const { app, origin, start, home } of [
     // The person presses the button and leaves the password form, so nobody knows the password.
     await page.goto(used)
     await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByText(`Your address ${email} is confirmed.`)).toBeVisible()
+    await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
     await page.context().clearCookies()
 
     await page.goto(used)

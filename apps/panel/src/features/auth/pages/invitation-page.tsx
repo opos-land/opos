@@ -83,8 +83,8 @@ function JoinOptions({
         </Notice>
         <p className="text-muted-foreground text-sm">
           <Trans>
-            If no message arrives within a few minutes, the address may already have an account:
-            sign in, or ask for a password link.
+            If no message arrives within a few minutes, the email address may already have an
+            account: sign in, or ask for a password link.
           </Trans>
         </p>
         <Button variant="link" className="self-start" onClick={() => setSentTo(null)}>
@@ -109,8 +109,8 @@ function JoinOptions({
         </h2>
         <p className="text-muted-foreground text-sm">
           <Trans>
-            We will send a confirmation link to your address. Once you open it, you choose your
-            password here and join the team. You can also continue with Google above.
+            We will send a confirmation link to your email address. Once you open it, you choose
+            your password here and join the team. You can also continue with Google above.
           </Trans>
         </p>
         <EmailOnlyForm
@@ -125,8 +125,8 @@ function JoinOptions({
         </h2>
         <p className="text-muted-foreground text-sm">
           <Trans>
-            If you confirmed your address in another browser, or someone else registered it before
-            you, ask for a link that lets you set a new password.
+            If you confirmed your email address in another browser, or someone else registered it
+            before you, ask for a link that lets you set a new password.
           </Trans>
         </p>
         <EmailOnlyForm

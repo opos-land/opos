@@ -159,12 +159,12 @@ describe('MyProfilePage: what the profile holds', () => {
     )
   })
 
-  it('refuses a link that is not an https address and a description over 500 characters, and sends nothing', async () => {
+  it('refuses a link that is not an https web address and a description over 500 characters, and sends nothing', async () => {
     const user = await openPage()
 
     await user.type(screen.getByLabelText('Link 1'), 'http://example.test')
     await user.click(screen.getByRole('button', { name: 'Save the profile' }))
-    expect(await screen.findByText('Enter an address that starts with https://.')).toBeTruthy()
+    expect(await screen.findByText('Enter a web address that starts with https://.')).toBeTruthy()
 
     await user.clear(screen.getByLabelText('Link 1'))
     await user.click(screen.getByLabelText('About you'))

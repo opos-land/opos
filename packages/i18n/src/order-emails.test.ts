@@ -258,8 +258,8 @@ describe('the other emails of an order', () => {
     )
   })
 
-  // A convention whose seller's details hold no address leaves no hole in a sentence.
-  it('leave out the address to write to when the convention gave none', async () => {
+  // A convention whose seller's details hold no email address leaves no hole in a sentence.
+  it('leave out the email address to write to when the convention gave none', async () => {
     const review = await read(
       paymentUnderReviewEmail({ ...order, moneyWith: null, contactEmail: null }),
       'en',
@@ -357,7 +357,7 @@ describe('the emails of order management', () => {
     expect((await read(email, 'pl')).subject).toBe('Zmieniono gadżety w zamówieniu ABCDEFGHJK')
   })
 
-  it('tell the new address of an order its new QR code and order link, and the old one that its own stopped working', async () => {
+  it('tell the new email address of an order its new QR code and order link, and the old one that its own stopped working', async () => {
     const moved = orderEmailChangedEmail({
       ...order,
       ...contact,
@@ -380,11 +380,11 @@ describe('the emails of order management', () => {
     const old = await read(left, 'en')
     expect(old.subject).toBe('Your order ABCDEFGHJK for Pyrkon was moved to another email address')
     expect(old.parts).toEqual([
-      'An organizer of Pyrkon moved the order ABCDEFGHJK to another email address. The QR code and the order link sent to this address no longer work.',
+      'An organizer of Pyrkon moved the order ABCDEFGHJK to another email address. The QR code and the order link sent to this email address no longer work.',
       'If you did not ask for this change, write to shop@seller.test.',
     ])
     expect((await read(left, 'pl')).parts[0]).toBe(
-      'Organizator konwentu Pyrkon przeniósł zamówienie ABCDEFGHJK na inny adres e-mail. Kod QR i link do zamówienia wysłane na ten adres już nie działają.',
+      'Organizator konwentu Pyrkon przeniósł zamówienie ABCDEFGHJK na inny adres e-mail. Kod QR i link do zamówienia wysłane na ten adres e-mail już nie działają.',
     )
   })
 
@@ -519,7 +519,7 @@ describe('the emails of order management', () => {
     )
   })
 
-  it('leave out the address to write to when the convention gave none', async () => {
+  it('leave out the email address to write to when the convention gave none', async () => {
     const none = { ...order, contactEmail: null }
     for (const email of [
       orderHolderChangedEmail({ ...none, holderName: 'Ada' }),

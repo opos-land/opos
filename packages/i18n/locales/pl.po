@@ -78,6 +78,12 @@ msgctxt "export column"
 msgid "Add-ons"
 msgstr "Dodatki"
 
+#. Glossary term: address (a physical address, of a venue or a seller; never a web, an email or an IP address)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "address"
+msgstr "adres"
+
 #. Glossary term: admin
 #: src/glossary.ts
 msgctxt "glossary"
@@ -154,8 +160,8 @@ msgid "An organizer of {conventionName} looked at your payment for the order {nu
 msgstr "Organizator konwentu {conventionName} sprawdził twoją płatność za zamówienie {number} i ją odrzucił. Zamówienie nie jest opłacone i nie dostanie kodu QR."
 
 #: src/order-emails.ts
-msgid "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this address no longer work."
-msgstr "Organizator konwentu {conventionName} przeniósł zamówienie {number} na inny adres e-mail. Kod QR i link do zamówienia wysłane na ten adres już nie działają."
+msgid "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this email address no longer work."
+msgstr "Organizator konwentu {conventionName} przeniósł zamówienie {number} na inny adres e-mail. Kod QR i link do zamówienia wysłane na ten adres e-mail już nie działają."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} moved the order {number} to this email address."
@@ -281,8 +287,8 @@ msgid "Confirm the change of your email address"
 msgstr "Potwierdź zmianę adresu e-mail"
 
 #: src/emails.ts
-msgid "Confirm the new address"
-msgstr "Potwierdź nowy adres"
+msgid "Confirm the new email address"
+msgstr "Potwierdź nowy adres e-mail"
 
 #: src/emails.ts
 msgid "Confirm your email address"
@@ -371,6 +377,12 @@ msgctxt "export column"
 msgid "Email"
 msgstr "E-mail"
 
+#. Glossary term: email address
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "email address"
+msgstr "adres e-mail"
+
 #: src/exports.ts
 msgctxt "export value: a payment attempt"
 msgid "Ended"
@@ -430,8 +442,8 @@ msgid "hold"
 msgstr "rezerwacja"
 
 #: src/emails.ts
-msgid "If the button does not work, copy this address into your browser:"
-msgstr "Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:"
+msgid "If the button does not work, copy this link into your browser:"
+msgstr "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:"
 
 #: src/emails.ts
 msgid "If you did not ask for it, ignore this message. Your password stays the same."
@@ -443,7 +455,7 @@ msgstr "Jeśli to nie twoja prośba, możesz zignorować tę wiadomość: zamów
 
 #: src/order-emails.ts
 msgid "If you did not ask for it, you can ignore this email: the order is as it was. With questions, write to {contactEmail}."
-msgstr "Jeśli to nie twoja prośba, możesz zignorować tę wiadomość: zamówienie pozostaje bez zmian. W razie pytań napisz na adres {contactEmail}."
+msgstr "Jeśli to nie twoja prośba, możesz zignorować tę wiadomość: zamówienie pozostaje bez zmian. W razie pytań napisz na {contactEmail}."
 
 #: src/emails.ts
 msgid "If you did not ask for this change, do not confirm it and change your password."
@@ -455,7 +467,7 @@ msgstr "Jeśli to nie ty prosisz o tę zmianę, zignoruj tę wiadomość."
 
 #: src/order-emails.ts
 msgid "If you did not ask for this change, write to {contactEmail}."
-msgstr "Jeśli ta zmiana nie została wprowadzona na twoją prośbę, napisz na adres {contactEmail}."
+msgstr "Jeśli ta zmiana nie została wprowadzona na twoją prośbę, napisz na {contactEmail}."
 
 #: src/emails.ts
 msgid "If you did not create an account, ignore this message."
@@ -467,7 +479,7 @@ msgstr "Jeśli to nie ty, natychmiast zmień hasło i ponownie włącz uwierzyte
 
 #: src/emails.ts
 msgid "If you do not agree with this decision, write to {contact} and say why."
-msgstr "Jeśli nie zgadzasz się z tą decyzją, napisz na adres {contact} i podaj powód."
+msgstr "Jeśli nie zgadzasz się z tą decyzją, napisz na {contact} i podaj powód."
 
 #: src/emails.ts
 msgid "If you do not expect this invitation, ignore this message."
@@ -479,15 +491,15 @@ msgstr "Jeśli się tego nie spodziewasz, skontaktuj się z głównym organizato
 
 #: src/emails.ts
 msgid "If you have a question about this decision, write to {contact}."
-msgstr "Jeśli masz pytanie o tę decyzję, napisz na adres {contact}."
+msgstr "Jeśli masz pytanie o tę decyzję, napisz na {contact}."
 
 #: src/order-emails.ts
 msgid "If you have questions about the order or its payment, write to {contactEmail}."
-msgstr "W razie pytań o zamówienie lub płatność za nie napisz na adres {contactEmail}."
+msgstr "W razie pytań o zamówienie lub płatność za nie napisz na {contactEmail}."
 
 #: src/order-emails.ts
 msgid "If you have questions, write to {contactEmail}."
-msgstr "W razie pytań napisz na adres {contactEmail}."
+msgstr "W razie pytań napisz na {contactEmail}."
 
 #: src/errors.ts
 msgid "Images are temporarily unavailable. Try again in a moment."
@@ -496,6 +508,12 @@ msgstr "Obrazy są chwilowo niedostępne. Spróbuj ponownie za chwilę."
 #: src/emails.ts
 msgid "Invitation to the organizing team of {tenantName}"
 msgstr "Zaproszenie do zespołu organizatorów konwentu {tenantName}"
+
+#. Glossary term: IP address
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "IP address"
+msgstr "adres IP"
 
 #: src/profiles.ts
 msgid "It was cleared because the terms of OPOS do not allow an account to carry the name or the identity of someone else."
@@ -605,8 +623,8 @@ msgid "No account uses this email address."
 msgstr "Żadne konto nie używa tego adresu e-mail."
 
 #: src/errors.ts
-msgid "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this address."
-msgstr "Żadne potwierdzone konto nie używa adresu e-mail {email}. Poproś prelegenta o założenie konta, jeśli jeszcze go nie ma, i potwierdzenie tego adresu."
+msgid "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this email address."
+msgstr "Żadne potwierdzone konto nie używa adresu e-mail {email}. Poproś prelegenta o założenie konta, jeśli jeszcze go nie ma, i potwierdzenie tego adresu e-mail."
 
 #: src/errors.ts
 msgid "Nothing can be added to this order: you buy more only for your own paid order."
@@ -954,10 +972,6 @@ msgstr "Dziękujemy. Twoje zamówienie {number} w sklepie konwentu {conventionNa
 msgid "The account with this email address has not been confirmed yet."
 msgstr "Konto z tym adresem e-mail nie zostało jeszcze potwierdzone."
 
-#: src/errors.ts
-msgid "The address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
-msgstr "Adres może zawierać tylko małe litery, cyfry i myślniki, od 3 do 40 znaków."
-
 #: src/emails.ts
 msgid "The administrator wrote:"
 msgstr "Administrator napisał:"
@@ -1044,7 +1058,7 @@ msgstr "Płatność za zamówienie {number} została odrzucona"
 
 #: src/errors.ts
 msgid "The payment provider cannot take this email address. Use a shorter one."
-msgstr "Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego adresu."
+msgstr "Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego."
 
 #: src/errors.ts
 msgid "The payment provider did not answer. Try again in a moment."
@@ -1119,6 +1133,10 @@ msgid "The variants of this merchandise item have changed since this page read t
 msgstr "Warianty tego gadżetu zmieniły się, odkąd ta strona je wczytała. Formularz pokazuje je teraz w obecnej postaci: wprowadź swoje zmiany ponownie i zapisz."
 
 #: src/errors.ts
+msgid "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
+msgstr "Adres internetowy może zawierać tylko małe litery, cyfry i myślniki, od 3 do 40 znaków."
+
+#: src/errors.ts
 msgid "There is no room for more files. Remove the ones you no longer need."
 msgstr "Nie ma już miejsca na kolejne pliki. Usuń te, których nie potrzebujesz."
 
@@ -1133,18 +1151,6 @@ msgstr "To konto nie potrzebuje teraz kodu."
 #: src/errors.ts
 msgid "This account uses two-factor authentication. Enter the code from your authenticator app to continue."
 msgstr "To konto używa uwierzytelniania dwuskładnikowego. Wpisz kod z aplikacji uwierzytelniającej, aby kontynuować."
-
-#: src/errors.ts
-msgid "This address belonged to a deleted convention and cannot be used again."
-msgstr "Ten adres należał do usuniętego konwentu i nie można go użyć ponownie."
-
-#: src/errors.ts
-msgid "This address is already taken by another convention."
-msgstr "Ten adres jest już zajęty przez inny konwent."
-
-#: src/errors.ts
-msgid "This address is reserved for the platform. Choose another one."
-msgstr "Ten adres jest zarezerwowany dla platformy. Wybierz inny."
 
 #: src/errors.ts
 msgid "This can be done only with a paid order."
@@ -1163,8 +1169,8 @@ msgid "This code cannot be used for this order."
 msgstr "Tego kodu nie można użyć w tym zamówieniu."
 
 #: src/errors.ts
-msgid "This convention already has an edition with this address."
-msgstr "Ten konwent ma już edycję o tym adresie."
+msgid "This convention already has an edition with this web address."
+msgstr "Ten konwent ma już edycję o tym adresie internetowym."
 
 #: src/errors.ts
 msgid "This convention has orders, which are kept for at least five years. It cannot be deleted."
@@ -1255,8 +1261,8 @@ msgid "This invitation link is not valid. Check that you opened the whole link f
 msgstr "Ten link z zaproszeniem jest nieprawidłowy. Sprawdź, czy otwierasz cały link z wiadomości."
 
 #: src/errors.ts
-msgid "This invitation was sent to another email address. Sign in with the account that uses that address."
-msgstr "To zaproszenie wysłano na inny adres e-mail. Zaloguj się na konto, które używa tego adresu."
+msgid "This invitation was sent to another email address. Sign in with the account that uses that email address."
+msgstr "To zaproszenie wysłano na inny adres e-mail. Zaloguj się na konto, które używa tego adresu e-mail."
 
 #: src/order-emails.ts
 msgid "This is the new QR code of the order. The one sent before no longer works."
@@ -1307,8 +1313,8 @@ msgid "This QR code is not valid."
 msgstr "Ten kod QR jest nieważny."
 
 #: src/errors.ts
-msgid "This request cannot be made from this address. Reload the page and try again."
-msgstr "Tego żądania nie można wykonać z tego adresu. Odśwież stronę i spróbuj ponownie."
+msgid "This request cannot be made from this page. Reload the page and try again."
+msgstr "Tego żądania nie można wykonać z tej strony. Odśwież ją i spróbuj ponownie."
 
 #: src/errors.ts
 msgid "This scanner is stopped for now: the organizer who enabled it cannot manage tickets at the moment. Ask an organizer to restore that access, then try again."
@@ -1329,6 +1335,18 @@ msgstr "Ten sklep w tej chwili nie prowadzi sprzedaży."
 #: src/errors.ts
 msgid "This was already handed out."
 msgstr "To zostało już wydane."
+
+#: src/errors.ts
+msgid "This web address belonged to a deleted convention and cannot be used again."
+msgstr "Ten adres internetowy należał do usuniętego konwentu i nie można go użyć ponownie."
+
+#: src/errors.ts
+msgid "This web address is already taken by another convention."
+msgstr "Ten adres internetowy jest już zajęty przez inny konwent."
+
+#: src/errors.ts
+msgid "This web address is reserved for the platform. Choose another one."
+msgstr "Ten adres internetowy jest zarezerwowany dla platformy. Wybierz inny."
 
 #. Glossary term: ticket
 #: src/glossary.ts
@@ -1364,7 +1382,7 @@ msgstr "Rodzaj akredytacji"
 
 #: src/order-emails.ts
 msgid "To settle the return of the money, write to {contactEmail}."
-msgstr "Aby uzgodnić zwrot pieniędzy, napisz na adres {contactEmail}."
+msgstr "Aby uzgodnić zwrot pieniędzy, napisz na {contactEmail}."
 
 #: src/errors.ts
 msgid "Too many attempts. Try again in a few minutes."
@@ -1475,12 +1493,18 @@ msgid "We received your report of a profile"
 msgstr "Otrzymaliśmy twoje zgłoszenie profilu"
 
 #: src/emails.ts
-msgid "We will write to this address once more, to say what was decided. If you sent no report, ignore this message."
-msgstr "Napiszemy na ten adres jeszcze raz, żeby przekazać decyzję. Jeśli to nie twoje zgłoszenie, zignoruj tę wiadomość."
+msgid "We will write to this email address once more, to say what was decided. If you sent no report, ignore this message."
+msgstr "Napiszemy na ten adres e-mail jeszcze raz, żeby przekazać decyzję. Jeśli to nie twoje zgłoszenie, zignoruj tę wiadomość."
+
+#. Glossary term: web address (where a page opens, or a part of it such as a slug)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "web address"
+msgstr "adres internetowy"
 
 #: src/order-emails.ts
 msgid "With questions, write to {contactEmail}."
-msgstr "W razie pytań napisz na adres {contactEmail}."
+msgstr "W razie pytań napisz na {contactEmail}."
 
 #: src/exports.ts
 msgctxt "export value"
@@ -1506,17 +1530,17 @@ msgstr "Należysz teraz do zespołu organizatorów konwentu {tenantName} w OPOS.
 
 #: src/order-emails.ts
 msgid "You can also write to {contactEmail}."
-msgstr "Możesz też napisać na adres {contactEmail}."
+msgstr "Możesz też napisać na {contactEmail}."
 
 #. placeholder {0}: takedown.contact
 #: src/emails.ts
 msgid "You can change your profile and then ask for a review on the profile page of your account. If you do not agree with the decision, write to {0}."
-msgstr "Możesz zmienić profil, a potem poprosić o sprawdzenie na stronie profilu swojego konta. Jeśli nie zgadzasz się z decyzją, napisz na adres {0}."
+msgstr "Możesz zmienić profil, a potem poprosić o sprawdzenie na stronie profilu swojego konta. Jeśli nie zgadzasz się z decyzją, napisz na {0}."
 
 #. placeholder {0}: cleared.contact
 #: src/emails.ts
 msgid "You can enter a public name again in your account settings. If you do not agree with the decision, write to {0}."
-msgstr "Nazwę publiczną możesz wpisać ponownie w ustawieniach konta. Jeśli nie zgadzasz się z decyzją, napisz na adres {0}."
+msgstr "Nazwę publiczną możesz wpisać ponownie w ustawieniach konta. Jeśli nie zgadzasz się z decyzją, napisz na {0}."
 
 #: src/errors.ts
 msgid "You cannot change your own role or permissions, or remove yourself from the team."

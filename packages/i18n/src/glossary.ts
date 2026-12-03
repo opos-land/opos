@@ -209,6 +209,27 @@ export const glossary = {
     comment:
       "Glossary term: spot (a place at or by an edition's venue that its map shows: an entrance, the ticket desk, a sleeping room)",
   }),
+  address: msg({
+    message: 'address',
+    context: 'glossary',
+    comment:
+      'Glossary term: address (a physical address, of a venue or a seller; never a web, an email or an IP address)',
+  }),
+  webAddress: msg({
+    message: 'web address',
+    context: 'glossary',
+    comment: 'Glossary term: web address (where a page opens, or a part of it such as a slug)',
+  }),
+  emailAddress: msg({
+    message: 'email address',
+    context: 'glossary',
+    comment: 'Glossary term: email address',
+  }),
+  ipAddress: msg({
+    message: 'IP address',
+    context: 'glossary',
+    comment: 'Glossary term: IP address',
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

@@ -17,7 +17,7 @@ export interface EmailContent {
   ignore: MessageDescriptor
 }
 
-/** `signup`: confirming the address of a new account. */
+/** `signup`: confirming the email address of a new account. */
 export const signupEmail: EmailContent = {
   subject: msg`Confirm your email address`,
   body: msg`Confirm your email address to finish creating your OPOS account.`,
@@ -33,15 +33,15 @@ export const recoveryEmail: EmailContent = {
   ignore: msg`If you did not ask for it, ignore this message. Your password stays the same.`,
 }
 
-/** `email_change`, sent to the new address. */
+/** `email_change`, sent to the new email address. */
 export const emailChangeNewEmail = (email: string): EmailContent => ({
   subject: msg`Confirm your new email address`,
   body: msg`Confirm that ${email} is the new email address of your OPOS account.`,
-  action: msg`Confirm the new address`,
+  action: msg`Confirm the new email address`,
   ignore: msg`If you did not ask for this change, ignore this message.`,
 })
 
-/** `email_change`, sent to the current address when Supabase Auth asks both to confirm. */
+/** `email_change`, sent to the current email address when Supabase Auth asks both to confirm. */
 export const emailChangeCurrentEmail = (oldEmail: string, newEmail: string): EmailContent => ({
   subject: msg`Confirm the change of your email address`,
   body: msg`We received a request to change the email address of your OPOS account from ${oldEmail} to ${newEmail}. Confirm it with the link below.`,
@@ -52,9 +52,9 @@ export const emailChangeCurrentEmail = (oldEmail: string, newEmail: string): Ema
 /** Below the link in every email: Supabase Auth's links expire after GOTRUE_MAILER_OTP_EXP. */
 export const linkValidity = msg`The link is valid for 1 hour and works once.`
 
-export const linkFallback = msg`If the button does not work, copy this address into your browser:`
+export const linkFallback = msg`If the button does not work, copy this link into your browser:`
 
-/** An organizer invitation to an address without a confirmed account: the link to accept it. */
+/** An organizer invitation to an email address without a confirmed account: the link to accept it. */
 export const invitationEmail = (tenantName: string): EmailContent => ({
   subject: msg`Invitation to the organizing team of ${tenantName}`,
   body: msg`You have been invited to the organizing team of ${tenantName} in OPOS. Accept the invitation with the link below. If you do not have an OPOS account yet, you can create one on the same page.`,
@@ -97,14 +97,14 @@ export const mfaDisabledEmail: NoticeContent = {
 // hold no word of the report (R8); those to the account say what was done, under which rule of
 // the platform's terms, who decided and how to contest it (T5).
 
-/** To the address a report of a profile gave: the report arrived. */
+/** To the email address a report of a profile gave: the report arrived. */
 export const profileReportReceivedEmail: NoticeContent = {
   subject: msg`We received your report of a profile`,
   body: msg`Your report of a profile on OPOS has reached the administrators. They will look at the profile and decide whether it stays.`,
-  note: msg`We will write to this address once more, to say what was decided. If you sent no report, ignore this message.`,
+  note: msg`We will write to this email address once more, to say what was decided. If you sent no report, ignore this message.`,
 }
 
-/** To the address a report gave: the profile was taken down, or the report closed and the profile left. */
+/** To the email address a report gave: the profile was taken down, or the report closed and the profile left. */
 export const profileReportOutcomeEmail = (
   outcome: 'taken-down' | 'closed',
   contact: string,

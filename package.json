@@ -45,6 +45,7 @@
     "deploy:output": "node scripts/deploy.mjs output",
     "deploy:secret:set": "node scripts/deploy.mjs secret:set",
     "deploy:secret:get": "node scripts/deploy.mjs secret:get",
+    "deploy:recovery:copy": "node scripts/deploy.mjs recovery:copy",
     "deploy:cache:run": "node scripts/deploy.mjs cache:run",
     "deploy:admin:grant": "node scripts/deploy.mjs admin:grant",
     "deploy:admin:revoke": "node scripts/deploy.mjs admin:revoke",

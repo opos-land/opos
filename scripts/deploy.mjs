@@ -109,6 +109,18 @@ const HELP = {
       "Prints the current value of one of an environment's secrets, and only it, for a password manager or the clipboard.",
     who: OPERATOR,
   },
+  'recovery:copy': {
+    synopsis: '<environment> [--collection <id>]',
+    about:
+      'Copies what rebuilding the environment without Scaleway needs into one item of Bitwarden: the state\'s passphrase and every secret the secrets block of env.yaml names as hidden fields, and every unit\'s state, still encrypted, as an attachment, keeping the five newest. Run it after an apply or a new secret. Unlock Bitwarden first: export BW_SESSION="$(bw unlock --raw)".',
+    flags: [
+      [
+        '--collection <id>',
+        'makes the item in this collection of an organisation, the first time; it stays where it is afterwards',
+      ],
+    ],
+    who: OPERATOR,
+  },
   'cache:run': {
     synopsis: '<environment> <task>... [turbo flags] [--or-local]',
     about:
@@ -205,6 +217,40 @@ export function withSetting(text, block, key, value) {
   if (index === undefined) throw new Error(`env.yaml holds no ${block}.${key}`)
   lines[index] = `  ${key}: ${value}`
   return lines.join('\n')
+}
+
+/**
+ * The names of the secrets the secrets block of env.yaml lists: those a person enters, a list, and
+ * those OpenTofu generates, a map of each to its number.
+ */
+export function secretNames(text) {
+  const { lines, inside } = blockLines(text, 'secrets')
+  const names = { entered: [], generated: [] }
+  let part
+  for (const index of inside) {
+    const line = lines[index]
+    const key = /^ {2}(\w+):\s*$/.exec(line)
+    if (key) part = names[key[1]]
+    const name = /^ {4}(?:- ([\w-]+)|([\w-]+):\s*\S+)(?:\s+#.*)?\s*$/.exec(line)
+    if (name && part) part.push(name[1] ?? name[2])
+  }
+  return names
+}
+
+/** The keys of a page of an S3 listing, and the token of the next page when there is one. */
+function listedKeys(xml) {
+  const unescape = (text) =>
+    text
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&amp;', '&')
+  const keys = [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map(([, key]) => unescape(key))
+  if (!/<IsTruncated>true<\/IsTruncated>/.test(xml)) return { keys, next: '' }
+  const next = /<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1]
+  if (!next) throw failure('the listing of the bucket goes on, but names no next page')
+  return { keys, next: unescape(next) }
 }
 
 /**
@@ -886,6 +932,207 @@ export async function deploy({
         cache = {}
       }
       interactive('pnpm', ['turbo', 'run', ...tasks], { ...env, ...cache })
+    },
+
+    // Copies what rebuilding the environment without Scaleway needs into one item of the operators'
+    // Bitwarden (docs/adr/0140-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md):
+    // the state's passphrase and the secrets env.yaml names as hidden fields, and the states, as
+    // the bucket holds them, encrypted with that passphrase, in a JSON file attached to it. Secrets
+    // reach bw on its input alone and the operator's key reaches curl the same way; bw never
+    // prompts, so a locked vault stops the command before it reads anything.
+    async 'recovery:copy'() {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { collection: { type: 'string' } },
+        allowPositionals: true,
+      })
+      if (positionals.length !== 1) throw misuse()
+      const settings = environment(positionals[0])
+      const vars = operator(settings)
+
+      const bw = (words, input) => {
+        const { status, stdout } = run('bw', [...words, '--nointeraction'], { env, input })
+        if (status !== 0) throw failure(`bw ${words.join(' ')} failed`, status)
+        return stdout
+      }
+      const bwJson = (words, input) => JSON.parse(bw(words, input))
+      const encoded = (item) => Buffer.from(JSON.stringify(item)).toString('base64')
+      // The operator's own client of their password manager, which mise does not install
+      let status
+      try {
+        ;({ status } = bwJson(['status']))
+      } catch (error) {
+        if (!/could not run/.test(error.message)) throw error
+        throw failure(
+          `${error.message.replace(/:.*$/, '')}: install Bitwarden's CLI, bw, and sign in to it`,
+        )
+      }
+      if (status === 'unauthenticated') {
+        throw failure(
+          'Bitwarden is signed out: bw login, then export BW_SESSION="$(bw unlock --raw)" and run again',
+        )
+      }
+      if (status !== 'unlocked') {
+        throw failure('Bitwarden is locked: export BW_SESSION="$(bw unlock --raw)", then run again')
+      }
+      bw(['sync'])
+
+      // The passphrase first: without it no state opens, and the copy is worth nothing
+      const tool = scw(vars)
+      const value = (name) => {
+        const id = secretId(settings, tool, name)
+        if (!id) return undefined
+        const { status: read, stdout } = run(
+          'scw',
+          [
+            'secret',
+            'version',
+            'access',
+            `secret-id=${id}`,
+            'revision=latest_enabled',
+            `region=${settings.region}`,
+            '-o',
+            'json',
+          ],
+          { env: vars },
+        )
+        return read === 0 ? Buffer.from(JSON.parse(stdout).data, 'base64').toString() : undefined
+      }
+      const PASSPHRASE = 'tofu-state-passphrase'
+      const { entered, generated } = secretNames(settings.text)
+      const names = [...new Set([PASSPHRASE, ...entered, ...generated])]
+      const fields = []
+      const leftOut = []
+      for (const name of names) {
+        const secret = value(name)
+        if (secret === undefined && name === PASSPHRASE) {
+          throw failure(`${PASSPHRASE} holds no value: no state can be opened without it`)
+        }
+        if (secret === undefined) leftOut.push(name)
+        else fields.push({ name, value: secret, type: 1, linkedId: null })
+      }
+
+      // Every unit's state, as the bucket holds it: the lock files and anything else stay behind
+      const bucket = `${settings.project}-tofu-state`
+      const endpoint = `https://s3.${settings.region}.scw.cloud/${bucket}`
+      const s3 = (url) => {
+        const got = run(
+          'curl',
+          [
+            '--fail',
+            '--silent',
+            '--show-error',
+            '--aws-sigv4',
+            `aws:amz:${settings.region}:s3`,
+            '-K',
+            '-',
+            url,
+          ],
+          { env, input: `user = "${vars.AWS_ACCESS_KEY_ID}:${vars.AWS_SECRET_ACCESS_KEY}"\n` },
+        )
+        if (got.status !== 0) throw failure(`reading the bucket ${bucket} failed`, got.status)
+        return got.stdout
+      }
+      const keys = []
+      let next = ''
+      do {
+        const token = next ? `&continuation-token=${encodeURIComponent(next)}` : ''
+        const page = listedKeys(s3(`${endpoint}?list-type=2${token}`))
+        keys.push(...page.keys)
+        next = page.next
+      } while (next)
+      const stateKeys = keys.filter(
+        (key) => key === 'tofu.tfstate' || key.endsWith('/tofu.tfstate'),
+      )
+      if (stateKeys.length === 0) throw failure(`the bucket ${bucket} holds no state`)
+      const copiedAt = new Date(now()).toISOString()
+      const states = Object.fromEntries(
+        stateKeys.map((key) => [
+          key,
+          s3(`${endpoint}/${key.split('/').map(encodeURIComponent).join('/')}`),
+        ]),
+      )
+
+      // The item, found by its name wherever it is in the vault, and written whole each time
+      const itemName = `${settings.project} recovery copy`
+      const notes = [
+        `The secrets of ${settings.project} in Scaleway's Secret Manager, and its OpenTofu states as the bucket ${bucket} holds them, encrypted with ${PASSPHRASE}.`,
+        `Copied by pnpm deploy:recovery:copy ${settings.name} at ${copiedAt}.`,
+        'Restoring: infra/README.md, State.',
+      ].join('\n')
+      const found = bwJson(['list', 'items', '--search', itemName]).filter(
+        (candidate) => candidate.name === itemName,
+      )
+      if (found.length > 1) {
+        throw failure(`Bitwarden holds ${found.length} items named ${itemName}: keep one`)
+      }
+      let itemId = found[0]?.id
+      if (itemId) {
+        trace(`+ bw edit item ${itemId}`)
+        bw(['edit', 'item', itemId], encoded({ ...found[0], notes, fields }))
+      } else {
+        let place = { organizationId: null, collectionIds: [] }
+        if (values.collection) {
+          const collection = bwJson(['list', 'collections']).find(
+            (candidate) => candidate.id === values.collection,
+          )
+          if (!collection) {
+            throw failure(`Bitwarden has no collection ${values.collection} that you can reach`)
+          }
+          place = { organizationId: collection.organizationId, collectionIds: [collection.id] }
+        }
+        trace(`+ bw create item ${itemName}`)
+        itemId = bwJson(
+          ['create', 'item'],
+          encoded({
+            type: 2,
+            name: itemName,
+            notes,
+            secureNote: { type: 0 },
+            fields,
+            folderId: null,
+            favorite: false,
+            reprompt: 0,
+            ...place,
+          }),
+        ).id
+      }
+
+      // The states in a file of their own, for the owner alone, only until Bitwarden holds them
+      const prefix = `${bucket}-`
+      const fileName = `${prefix}${copiedAt.replace(/\.\d+Z$/, 'Z').replaceAll(':', '-')}.json`
+      const directory = join(settings.live, '.recovery')
+      const path = join(directory, fileName)
+      try {
+        fs.write(
+          path,
+          JSON.stringify(
+            { environment: settings.name, bucket, copied_at: copiedAt, states },
+            null,
+            2,
+          ),
+          { mode: 0o600 },
+        )
+        trace(`+ bw create attachment ${fileName}`)
+        bw(['create', 'attachment', '--file', path, '--itemid', itemId])
+      } finally {
+        fs.remove(directory)
+      }
+      // The five newest copies stay; their names sort by when they were made
+      const KEEP = 5
+      const copies = (bwJson(['get', 'item', itemId]).attachments ?? [])
+        .filter(
+          ({ fileName: name }) =>
+            name.startsWith(prefix) && /\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.json$/.test(name),
+        )
+        .sort((a, b) => a.fileName.localeCompare(b.fileName))
+      for (const attachment of copies.slice(0, Math.max(0, copies.length - KEEP))) {
+        trace(`+ bw delete attachment ${attachment.fileName}`)
+        bw(['delete', 'attachment', attachment.id, '--itemid', itemId])
+      }
+
+      log(`${itemName}: ${fields.length} secrets and ${stateKeys.length} states, ${fileName}`)
+      if (leftOut.length > 0) log(`Left out, holding no value: ${leftOut.join(', ')}`)
     },
 
     // OpenTofu's external key provider: a header, then the stored metadata on its input, then the

@@ -248,6 +248,12 @@ run = "pnpm deploy:secret:get"
 raw_args = true
 raw = true
 
+["deploy:recovery:copy"]
+description = "Copy an environment's secrets and state into Bitwarden: <environment> [--collection <id>]"
+run = "pnpm deploy:recovery:copy"
+raw_args = true
+raw = true
+
 ["deploy:cache:run"]
 description = "Run turbo tasks writing to an environment's remote cache: <environment> <task>..."
 run = "pnpm deploy:cache:run"

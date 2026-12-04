@@ -29,6 +29,8 @@ e2e/test-results/
 .terragrunt-graph.html
 # The kubeconfig pnpm tool:argo writes beside an environment's settings
 .kubeconfig.yaml
+# The states pnpm deploy:recovery:copy writes there while it attaches them in Bitwarden
+.recovery/
 *.tfstate
 *.tfstate.*
 *.tfplan

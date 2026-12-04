@@ -4,7 +4,16 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
-import { deploy, newPassphrase, nodeAsk, nodeFs, nodeRun, setting, withSetting } from './deploy.mjs'
+import {
+  deploy,
+  newPassphrase,
+  nodeAsk,
+  nodeFs,
+  nodeRun,
+  secretNames,
+  setting,
+  withSetting,
+} from './deploy.mjs'
 
 const ROOT = '/repo'
 const LIVE = `${ROOT}/infra/live/dev`
@@ -126,6 +135,8 @@ function fakeTools(state = {}) {
     databaseSteps: DATABASE_STEPS,
     conditions: ['', 'Complete'],
     logs: 'Granted the admin role to account a1b2.\n',
+    vault: [],
+    objects: {},
     ...state,
   }
   world.buckets = new Set(world.buckets)
@@ -169,6 +180,8 @@ function fakeTools(state = {}) {
         world.versions++
         return ok({})
       case 'secret version access':
+        // A secret with no version enabled, as Scaleway answers it
+        if (world.stored[value('secret-id')] === undefined) return { status: 1, stdout: '' }
         return ok({ data: Buffer.from(world.stored[value('secret-id')]).toString('base64') })
       case 'secret version access-by-path':
         return ok(world.passphrase ? { data: world.passphrase } : {})
@@ -263,7 +276,82 @@ function fakeTools(state = {}) {
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
     if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
     if (file === 'kubectl') return kubectl(args.slice(4), options.input)
+    if (world.missing?.includes(file)) throw new Error(`${file} could not run (ENOENT)`)
+    if (file === 'bw') return bw(args, options.input)
+    if (file === 'curl') return curl(args)
     throw new Error(`unexpected ${line}`)
+  }
+
+  // Bitwarden's CLI over `world.vault`, its items, and `world.collections`; an attachment keeps
+  // what the file held when it was attached, read from the files of the run
+  function bw(args, input) {
+    if (args.at(-1) !== '--nointeraction') throw new Error(`bw ${args.join(' ')} may prompt`)
+    const words = args.slice(0, -1)
+    const line = words.join(' ')
+    const flag = (name) => words[words.indexOf(name) + 1]
+    const item = (id) => world.vault.find((candidate) => candidate.id === id)
+    const decoded = () => JSON.parse(Buffer.from(input, 'base64').toString())
+    if (line === 'status') return ok({ status: world.bwStatus ?? 'unlocked' })
+    if (line === 'sync') return { status: 0, stdout: 'Syncing complete.' }
+    if (line === 'list collections') return ok(world.collections ?? [])
+    if (line.startsWith('list items --search ')) {
+      return ok(world.vault.filter(({ name }) => name.includes(flag('--search'))))
+    }
+    if (line === 'create item') {
+      const made = { ...decoded(), id: `item-${world.vault.length + 1}`, attachments: [] }
+      world.vault.push(made)
+      return ok(made)
+    }
+    if (line.startsWith('edit item ')) {
+      const index = world.vault.findIndex(({ id }) => id === words[2])
+      world.vault[index] = { ...decoded(), attachments: world.vault[index].attachments }
+      return ok(world.vault[index])
+    }
+    if (line.startsWith('get item ')) return ok(item(words[2]))
+    if (line.startsWith('create attachment ')) {
+      const path = flag('--file')
+      const held = item(flag('--itemid'))
+      held.attachments.push({
+        id: `attachment-${held.attachments.length + 1}`,
+        fileName: path.split('/').at(-1),
+        content: world.files[path],
+      })
+      return ok(held)
+    }
+    if (line.startsWith('delete attachment ')) {
+      const held = item(flag('--itemid'))
+      held.attachments = held.attachments.filter(({ id }) => id !== words[2])
+      return { status: 0, stdout: '' }
+    }
+    throw new Error(`unexpected bw ${line}`)
+  }
+
+  // The S3 API of the state's bucket, `world.objects` by key, listed `world.pageSize` keys a page
+  function curl(args) {
+    const url = new URL(args.at(-1))
+    if (url.searchParams.get('list-type') === '2') {
+      const keys = Object.keys(world.objects)
+      const from = Number(url.searchParams.get('continuation-token') ?? 0)
+      const size = world.pageSize ?? 1000
+      const page = keys.slice(from, from + size)
+      const more = from + size < keys.length
+      return {
+        status: 0,
+        stdout: [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">',
+          `<IsTruncated>${more}</IsTruncated>`,
+          ...page.map(
+            (key) =>
+              `<Contents><Key>${key.replaceAll('&', '&amp;')}</Key><Size>1</Size></Contents>`,
+          ),
+          ...(more ? [`<NextContinuationToken>${from + size}</NextContinuationToken>`] : []),
+          '</ListBucketResult>',
+        ].join(''),
+      }
+    }
+    const key = decodeURIComponent(url.pathname.split('/').slice(2).join('/'))
+    return { status: 0, stdout: world.objects[key] }
   }
 
   // The cluster's namespace: the Job of the database steps, and each Job made from it, whose
@@ -306,6 +394,7 @@ async function call(
   tools.world.keep = (path) => {
     files[path] = ''
   }
+  tools.world.files = files
   const out = []
   const traced = []
   const written = []
@@ -1716,6 +1805,302 @@ describe('cache:run', () => {
     await assert.rejects(
       call(['cache:run', 'dev'], { files: files() }),
       /usage: pnpm deploy:cache:run <environment> <task>\.\.\. \[turbo flags\]/,
+    )
+  })
+})
+
+describe('secretNames', () => {
+  it('reads the names of the entered and the generated secrets, past comments and other blocks', () => {
+    const text = [
+      'mail:',
+      '  smtp_secret: smtp-password',
+      'secrets:',
+      '  # A person enters the value',
+      '  entered:',
+      '    - coolify-api-token',
+      '    # a note',
+      '    - google-client-secret',
+      '  # OpenTofu generates the value',
+      '  generated:',
+      '    turbo-token-rw: 1',
+      '    # Seals something',
+      '    payment-credentials-key: 2',
+      'after:',
+      '  entered:',
+      '    - not-a-secret',
+      '',
+    ].join('\n')
+    assert.deepEqual(secretNames(text), {
+      entered: ['coolify-api-token', 'google-client-secret'],
+      generated: ['turbo-token-rw', 'payment-credentials-key'],
+    })
+    assert.deepEqual(secretNames(ENV_YAML), { entered: [], generated: [] })
+  })
+})
+
+describe('recovery:copy', () => {
+  const RECOVERY_YAML = [
+    ENV_YAML,
+    'secrets:',
+    '  entered:',
+    '    - coolify-api-token',
+    '    - google-client-secret',
+    '  generated:',
+    '    invite-secret: 1',
+    '',
+  ].join('\n')
+  const files = () => ({ [SETTINGS]: RECOVERY_YAML, [STACK]: STACK_HCL })
+  const secrets = [
+    { id: 'passphrase-id', name: 'tofu-state-passphrase' },
+    { id: 'token-id', name: 'coolify-api-token' },
+    { id: 'google-id', name: 'google-client-secret' },
+    { id: 'invite-id', name: 'invite-secret' },
+  ]
+  const stored = {
+    'passphrase-id': 'the-passphrase',
+    'token-id': 'the-token',
+    'google-id': 'the-google-secret',
+    'invite-id': 'the-invite-secret',
+  }
+  const objects = {
+    'live/dev/files/tofu.tfstate': '{"encrypted_data":"files","encryption_version":"v0"}',
+    'live/dev/files/tofu.tfstate.tflock': '{"ID":"lock"}',
+    'live/dev/secrets/tofu.tfstate': '{"encrypted_data":"secrets","encryption_version":"v0"}',
+    'notes/readme.txt': 'not a state',
+  }
+  const NAME = 'opos-land-dev recovery copy'
+  const FILE = 'opos-land-dev-tofu-state-2026-11-20T12-00-00Z.json'
+  const tools = (state = {}) => fakeTools({ secrets, stored, objects, ...state })
+
+  it('makes one item of the passphrase and the secrets env.yaml names, and attaches every state as stored', async () => {
+    const fake = tools()
+    const {
+      out,
+      traced,
+      files: after,
+      modes,
+    } = await call(['recovery:copy', 'dev'], {
+      tools: fake,
+      files: files(),
+    })
+    assert.equal(fake.world.vault.length, 1)
+    const [item] = fake.world.vault
+    assert.equal(item.name, NAME)
+    // A secure note, its secrets hidden fields
+    assert.equal(item.type, 2)
+    assert.deepEqual(item.secureNote, { type: 0 })
+    assert.equal(item.organizationId, null)
+    assert.deepEqual(item.fields, [
+      { name: 'tofu-state-passphrase', value: 'the-passphrase', type: 1, linkedId: null },
+      { name: 'coolify-api-token', value: 'the-token', type: 1, linkedId: null },
+      { name: 'google-client-secret', value: 'the-google-secret', type: 1, linkedId: null },
+      { name: 'invite-secret', value: 'the-invite-secret', type: 1, linkedId: null },
+    ])
+    assert.match(item.notes, /pnpm deploy:recovery:copy dev/)
+    assert.match(item.notes, /infra\/README\.md, State/)
+
+    // The states, byte for byte as the bucket holds them, and nothing else of it
+    assert.equal(item.attachments.length, 1)
+    assert.equal(item.attachments[0].fileName, FILE)
+    assert.deepEqual(JSON.parse(item.attachments[0].content), {
+      environment: 'dev',
+      bucket: 'opos-land-dev-tofu-state',
+      copied_at: '2026-11-20T12:00:00.000Z',
+      states: {
+        'live/dev/files/tofu.tfstate': objects['live/dev/files/tofu.tfstate'],
+        'live/dev/secrets/tofu.tfstate': objects['live/dev/secrets/tofu.tfstate'],
+      },
+    })
+    // Written for the owner alone, and gone once attached
+    const path = `${LIVE}/.recovery/${FILE}`
+    assert.equal(modes[path], 0o600)
+    assert.equal(path in after, false)
+
+    // Bitwarden never prompts, and runs after a sync
+    const bwLines = lines(fake.calls, 'bw')
+    assert.deepEqual(bwLines.slice(0, 2), ['status --nointeraction', 'sync --nointeraction'])
+    // The bucket is read with the operator's key, signed by curl, the key on its input alone
+    const curls = fake.calls.filter(({ file }) => file === 'curl')
+    assert.ok(curls.length >= 3)
+    for (const { args, input } of curls) {
+      assert.deepEqual(args.slice(0, 6), [
+        '--fail',
+        '--silent',
+        '--show-error',
+        '--aws-sigv4',
+        'aws:amz:fr-par:s3',
+        '-K',
+      ])
+      assert.match(args.at(-1), /^https:\/\/s3\.fr-par\.scw\.cloud\/opos-land-dev-tofu-state[/?]/)
+      assert.equal(input, 'user = "SCWOPERATOR:operator-secret"\n')
+    }
+    // No secret is ever an argument; one reaches bw on its input alone
+    const values = Object.values(stored)
+    assert.ok(
+      fake.calls.every(({ args }) => !args.some((arg) => values.some((v) => arg.includes(v)))),
+    )
+    assert.deepEqual(traced, [`+ bw create item ${NAME}`, `+ bw create attachment ${FILE}`])
+    assert.match(out, new RegExp(`${NAME}: 4 secrets and 2 states, ${FILE}`))
+  })
+
+  it('makes a new item in the collection given, in its organisation', async () => {
+    const fake = tools({
+      collections: [
+        { id: 'other-collection', organizationId: 'other-org' },
+        { id: 'collection-id', organizationId: 'org-id' },
+      ],
+    })
+    await call(['recovery:copy', 'dev', '--collection', 'collection-id'], {
+      tools: fake,
+      files: files(),
+    })
+    const [item] = fake.world.vault
+    assert.equal(item.organizationId, 'org-id')
+    assert.deepEqual(item.collectionIds, ['collection-id'])
+    await assert.rejects(
+      call(['recovery:copy', 'dev', '--collection', 'missing'], { tools: tools(), files: files() }),
+      /Bitwarden has no collection missing that you can reach/,
+    )
+  })
+
+  it('writes the item of that name again where it is, and keeps the five newest copies of the states', async () => {
+    const copy = (day) => ({
+      id: `old-${day}`,
+      fileName: `opos-land-dev-tofu-state-2026-11-0${day}T12-00-00Z.json`,
+    })
+    const existing = {
+      id: 'item-id',
+      type: 2,
+      name: NAME,
+      notes: 'old',
+      organizationId: 'org-id',
+      collectionIds: ['collection-id'],
+      secureNote: { type: 0 },
+      fields: [{ name: 'gone-secret', value: 'old', type: 1, linkedId: null }],
+      // Newest last, as Bitwarden does not promise
+      attachments: [
+        copy(3),
+        copy(1),
+        copy(5),
+        copy(2),
+        copy(6),
+        copy(4),
+        { id: 'own', fileName: 'notes.txt' },
+      ],
+    }
+    const fake = tools({
+      vault: [existing, { id: 'other', name: `${NAME} old`, attachments: [] }],
+    })
+    const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
+    const item = fake.world.vault.find(({ id }) => id === 'item-id')
+    assert.equal(fake.world.vault.length, 2)
+    assert.equal(item.organizationId, 'org-id')
+    assert.deepEqual(item.collectionIds, ['collection-id'])
+    assert.deepEqual(
+      item.fields.map(({ name }) => name),
+      ['tofu-state-passphrase', 'coolify-api-token', 'google-client-secret', 'invite-secret'],
+    )
+    assert.deepEqual(
+      item.attachments.map(({ id }) => id),
+      ['old-3', 'old-5', 'old-6', 'old-4', 'own', 'attachment-8'],
+    )
+    assert.deepEqual(traced, [
+      `+ bw edit item item-id`,
+      `+ bw create attachment ${FILE}`,
+      '+ bw delete attachment opos-land-dev-tofu-state-2026-11-01T12-00-00Z.json',
+      '+ bw delete attachment opos-land-dev-tofu-state-2026-11-02T12-00-00Z.json',
+    ])
+  })
+
+  it('reads every page of the listing of the bucket', async () => {
+    const fake = tools({ pageSize: 1 })
+    await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
+    const states = JSON.parse(fake.world.vault[0].attachments[0].content).states
+    assert.deepEqual(Object.keys(states), [
+      'live/dev/files/tofu.tfstate',
+      'live/dev/secrets/tofu.tfstate',
+    ])
+  })
+
+  it('leaves out and names a secret that holds no value, or that the project lacks', async () => {
+    const fake = tools({
+      secrets: secrets.filter(({ name }) => name !== 'invite-secret'),
+      stored: { ...stored, 'google-id': undefined },
+    })
+    const { out } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
+    assert.deepEqual(
+      fake.world.vault[0].fields.map(({ name }) => name),
+      ['tofu-state-passphrase', 'coolify-api-token'],
+    )
+    assert.match(out, /Left out, holding no value: google-client-secret, invite-secret/)
+  })
+
+  it('stops without the passphrase, which every state needs, and writes nothing', async () => {
+    const fake = tools({ stored: { ...stored, 'passphrase-id': undefined } })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: fake, files: files() }),
+      /tofu-state-passphrase holds no value: no state can be opened without it/,
+    )
+    assert.deepEqual(fake.world.vault, [])
+  })
+
+  it('stops before reading a secret while Bitwarden is locked or signed out', async () => {
+    for (const [bwStatus, hint] of [
+      ['locked', /Bitwarden is locked: export BW_SESSION="\$\(bw unlock --raw\)", then run again/],
+      ['unauthenticated', /Bitwarden is signed out: bw login, then export BW_SESSION/],
+    ]) {
+      const fake = tools({ bwStatus })
+      await assert.rejects(call(['recovery:copy', 'dev'], { tools: fake, files: files() }), hint)
+      assert.deepEqual(lines(fake.calls, 'curl'), [])
+      assert.ok(!lines(fake.calls, 'scw').some((line) => line.startsWith('secret version access')))
+    }
+  })
+
+  it("says to install Bitwarden's CLI where it is missing", async () => {
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: tools({ missing: ['bw'] }), files: files() }),
+      /bw could not run \(ENOENT\): install Bitwarden's CLI, bw, and sign in to it/,
+    )
+  })
+
+  it('stops when the bucket holds no state or cannot be read, and writes nothing', async () => {
+    const empty = tools({ objects: { 'notes/readme.txt': 'not a state' } })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: empty, files: files() }),
+      /the bucket opos-land-dev-tofu-state holds no state/,
+    )
+    assert.deepEqual(empty.world.vault, [])
+    const refused = tools({ status: { curl: 22 } })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: refused, files: files() }),
+      /reading the bucket opos-land-dev-tofu-state failed/,
+    )
+  })
+
+  it('stops for two items of that name rather than pick one', async () => {
+    const twice = { type: 2, name: NAME, attachments: [] }
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], {
+        tools: tools({
+          vault: [
+            { ...twice, id: 'a' },
+            { ...twice, id: 'b' },
+          ],
+        }),
+        files: files(),
+      }),
+      /Bitwarden holds 2 items named opos-land-dev recovery copy: keep one/,
+    )
+  })
+
+  it('asks for one environment', async () => {
+    await assert.rejects(
+      call(['recovery:copy']),
+      /usage: pnpm deploy:recovery:copy <environment> \[--collection <id>\]/,
+    )
+    await assert.rejects(
+      call(['recovery:copy', 'dev', 'production']),
+      /usage: pnpm deploy:recovery:copy/,
     )
   })
 })

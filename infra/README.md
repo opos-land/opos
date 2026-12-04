@@ -26,11 +26,12 @@ The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:grap
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
 [scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
 [scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
-where mise's tools are on the path, and mise installs every tool they drive
+where mise's tools are on the path, and mise installs every tool they drive but `bw`,
+Bitwarden's CLI, the operator's own client of their password manager
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
-command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set
-or destroy, nor secret:get or tool:argo, which print a secret.
+command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
+recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,6 +47,7 @@ or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection                                                                                                                                                                           |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
@@ -402,6 +404,17 @@ key derived from the secret `tofu-state-passphrase`.
 - **Damaged state:** the bucket keeps every earlier version; restore the last good one.
 - **Passphrase:** never delete it; losing it loses every state. Only an administrator of the
   organisation changes it.
+- **Copy outside Scaleway:** after an apply or a new value of a secret, unlock Bitwarden,
+  `export BW_SESSION="$(bw unlock --raw)"`, and run `mise run deploy:recovery:copy <environment>`.
+  The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
+  five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
+  a collection only the environment's operators reach
+  ([0140](../docs/adr/0140-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
+- **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
+  bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at
+  that key. Into a new project, make the secret `tofu-state-passphrase` with the field's value as
+  its first version before `deploy:bootstrap`, which keeps a passphrase that has one; the entered
+  secrets go back with `deploy:secret:set`, and the generated ones come back with their states.
 - **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
   keep the old one as its `fallback`; apply every unit, then drop the old one
   ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).

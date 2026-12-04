@@ -64,7 +64,10 @@ once a day beside them, with a copy Dev's server pulls
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
-[waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules.
+[waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules. Each
+environment's states, their passphrase and its secrets have a copy outside Scaleway, in one item of
+the operators' Bitwarden that an operator writes after an apply
+([0140](adr/0140-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 
 ## Tenant isolation
 

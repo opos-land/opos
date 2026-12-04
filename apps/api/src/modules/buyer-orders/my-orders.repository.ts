@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { type OrderStatus } from '@opos/contract'
 import { editions, orderAccounts, orders } from '@opos/db'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, or } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
 /** An order of an account as the list of its orders reads it. */
@@ -9,6 +9,7 @@ export interface ListedOrder {
   id: string
   number: string
   status: OrderStatus
+  test: boolean
   placedAt: Date
   holdEndsAt: Date | null
   holderName: string
@@ -39,6 +40,7 @@ export class MyOrdersRepository {
         id: orders.id,
         number: orders.number,
         status: orders.status,
+        test: orders.test,
         placedAt: orders.placedAt,
         holdEndsAt: orders.holdEndsAt,
         holderName: orders.holderName,
@@ -57,7 +59,9 @@ export class MyOrdersRepository {
           eq(orders.tenantId, tenantId),
           eq(orderAccounts.tenantId, tenantId),
           eq(orderAccounts.accountId, accountId),
-          eq(editions.isPublished, true),
+          // A test order is its org's whether its edition is published or not
+          // (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
+          or(eq(editions.isPublished, true), eq(orders.test, true)),
         ),
       )
       .orderBy(desc(orders.placedAt), desc(orders.id))

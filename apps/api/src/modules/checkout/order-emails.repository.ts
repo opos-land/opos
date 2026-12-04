@@ -117,6 +117,7 @@ export class OrderEmailsRepository {
         editionId: orders.editionId,
         number: orders.number,
         status: orders.status,
+        test: orders.test,
         email: orders.email,
         holderName: orders.holderName,
         ageBand: orders.ageBand,

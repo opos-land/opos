@@ -98,6 +98,7 @@ const order = (fields: object = {}) => ({
   placedAt: '2026-05-01T10:00:00.000Z',
   paidAt: '2026-05-01T10:05:00.000Z',
   manualReason: null,
+  test: false,
   note: null,
   reviewCause: null,
   canceledAt: null,
@@ -521,6 +522,19 @@ describe('the page of an order', () => {
     expect(screen.getByText('Invoice 7/2026')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Email of the order' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Resend the QR code' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Cancel the order' })).toBeDefined()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4-O6.
+  it('says a test order is one, and hands nothing out of it', async () => {
+    readOrder.mockResolvedValue(order({ test: true }))
+    view()
+
+    expect(await screen.findByText('Test order')).toBeDefined()
+    expect(screen.getByText(/It admits nobody, nothing is handed out of it/)).toBeDefined()
+    const lines = await section('What the order holds')
+    expect(lines.queryByRole('button', { name: /as handed out/ })).toBeNull()
+    // It is canceled as any order is.
     expect(screen.getByRole('heading', { name: 'Cancel the order' })).toBeDefined()
   })
 

@@ -18,12 +18,14 @@ import {
   addTicketType,
   addTravelOptions,
   closeTenantDb,
+  connectFake,
   deleteCreatedTenants,
   makeShopReady,
   member,
   type Member,
   openShop,
   setPublished,
+  startTesting,
   suspend,
   tenantWithHead,
 } from './tenants'
@@ -277,6 +279,23 @@ describe('the offer of a shop not yet open', () => {
 
     expect(offer).toEqual({ ...shown, discountCodesUsable: false })
     expect(offer.open).toBe(true)
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O1: a shop in test mode sells to its orgs.
+  it('of a shop in test mode is the one its orgs order from, through the test account', async () => {
+    const c = await convention()
+    await connectFake(c.t.id, 'demo-test', 'test')
+    await startTesting(c.t.id, c.hidden)
+
+    const offer = await offerOf(c, c.t.head)
+
+    expect(offer).toMatchObject({
+      open: true,
+      testing: true,
+      seller: null,
+      provider: { name: 'fake' },
+    })
+    expect(offer.ticketTypes.map(({ name }) => name)).toEqual(['Weekend'])
   })
 
   it('needs tickets read access', async () => {

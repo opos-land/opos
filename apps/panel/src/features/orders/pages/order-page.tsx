@@ -32,7 +32,7 @@ import {
 } from '../components/order-changes'
 import { EmailSent } from '../components/email-sent'
 import { OrderLines } from '../components/order-lines'
-import { OrderStatusBadge } from '../components/order-status'
+import { OrderStatusBadge, TestOrderBadge } from '../components/order-status'
 import {
   AGE_BAND_LABELS,
   ATTEMPT_STATUS_LABELS,
@@ -99,6 +99,7 @@ export function OrderPage() {
         actions={
           <>
             <OrderStatusBadge status={order.status} />
+            {order.test && <TestOrderBadge />}
             {canWrite && order.status === 'paid' && order.email && (
               <ResendButton editionId={editionId} order={order} />
             )}
@@ -109,6 +110,14 @@ export function OrderPage() {
         <ReviewPanel editionId={editionId} order={order} canWrite={canWrite} />
       )}
       <Section title={<Trans>The order</Trans>}>
+        {order.test && (
+          <p className="max-w-2xl text-sm">
+            <Trans>
+              This is a test order, placed while the shop was in test mode. It admits nobody,
+              nothing is handed out of it, and it goes when the test ends.
+            </Trans>
+          </p>
+        )}
         <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           <Fact label={<Trans>Placed</Trans>}>{time.format(order.placedAt)}</Fact>
           {order.paidAt && <Fact label={<Trans>Paid</Trans>}>{time.format(order.paidAt)}</Fact>}

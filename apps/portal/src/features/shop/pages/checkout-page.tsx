@@ -173,7 +173,7 @@ export function CheckoutPage() {
       <Checkout
         // Another ticket type asked for, another order added to, another account, or a shop that
         // opened or closed meanwhile, begins the checkout anew from what the tab kept.
-        key={`${shown.preview ? 'preview' : 'shop'}:${ticketType ?? ''}:${extendsId ?? ''}:${account?.id ?? ''}`}
+        key={`${shown.preview ? (shown.offer.testing ? 'test' : 'preview') : 'shop'}:${ticketType ?? ''}:${extendsId ?? ''}:${account?.id ?? ''}`}
         tenantSlug={tenantSlug}
         editionSlug={editionSlug}
         editionId={editionId}
@@ -213,7 +213,8 @@ function Checkout({
   offer: Offer
   /**
    * Whether only the edition's orgs see the checkout: its shop is not open or its edition not
-   * published. It is walked as the open shop's, and nothing is ordered.
+   * published. It is walked as the open shop's, and nothing is ordered, unless the shop is in
+   * test mode: its orgs then order in it, each order a test order.
    */
   preview: boolean
   /** Whether the edition is not published, which a preview says. */
@@ -229,7 +230,12 @@ function Checkout({
     () => (preview ? { ...shownOffer, open: true } : shownOffer),
     [preview, shownOffer],
   )
-  // A preview's checkout is kept apart, so that it never carries into a buyer's.
+  /**
+   * Whether the orgs order in a shop in test mode, through its account routes, each order a test
+   * order (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
+   */
+  const testing = preview && shownOffer.testing
+  // A preview's checkout, and a test's, is kept apart, so that it never carries into a buyer's.
   const keptAs = preview ? previewDrafts(editionSlug) : editionSlug
   const location = useLocation()
   const navigate = useNavigate()
@@ -340,8 +346,9 @@ function Checkout({
       draft ? cartOf(draft) : NO_CART,
       entered,
       draft?.extending?.orderId,
+      testing,
     ),
-    enabled: draft !== null && entered !== '' && !preview,
+    enabled: draft !== null && entered !== '' && (!preview || testing),
     retry: false,
   })
 
@@ -371,7 +378,7 @@ function Checkout({
       // The order is placed: the checkout is over, and its result page opens with the token.
       placedId.current = placed.orderId
       keepResultToken(placed.orderId, placed.resultToken)
-      clearDraft(tenantSlug, editionSlug, order.draft.extending?.orderId)
+      clearDraft(tenantSlug, keptAs, order.draft.extending?.orderId)
       if (placed.status === 'paid') return { placed, redirectUrl: null }
       try {
         const started = await startPaymentAttempt(at, placed.orderId, placed.resultToken, signedIn)
@@ -572,7 +579,7 @@ function Checkout({
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
       // browser still leaves for the provider or for the result. A preview places none.
-      if (placing || preview) return
+      if (placing || (preview && !testing)) return
       setNewTotal(null)
       setUnplaced(false)
       place.mutate({ draft, totalMinor, withCode: applied })
@@ -611,7 +618,13 @@ function Checkout({
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
         <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
-          {preview && <PreviewNotice unpublished={unpublished} shopClosed={!shownOffer.open} />}
+          {preview && (
+            <PreviewNotice
+              unpublished={unpublished}
+              shopClosed={!shownOffer.open}
+              testing={testing}
+            />
+          )}
           {removed.length > 0 && (
             <Notice>
               <Trans>
@@ -818,7 +831,7 @@ function Checkout({
                   <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : preview ? (
+                ) : problem || emptyMerchOnly ? null : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
                   <p className="text-muted-foreground text-sm lg:text-center">
                     <Trans>

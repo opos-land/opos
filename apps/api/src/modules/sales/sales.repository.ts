@@ -23,6 +23,12 @@ export const HELD = ['paid', 'paid-manual', 'awaiting-payment', 'needs-review'] 
 /** Sold: held by an order that is paid, in the shop or recorded by an org. */
 export const SOLD = ['paid', 'paid-manual'] as const
 
+/**
+ * A real order, never a test one: a test order sells nothing, and no report or list of sales
+ * names it (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+ */
+const real = eq(orders.test, false)
+
 type Held = (typeof HELD)[number]
 
 /**
@@ -55,7 +61,7 @@ export class SalesRepository {
         totalMinor: sql<number>`coalesce(sum(${orders.totalMinor}), 0)`.mapWith(Number),
       })
       .from(orders)
-      .where(and(eq(orders.editionId, editionId), inArray(orders.status, [...HELD])))
+      .where(and(eq(orders.editionId, editionId), real, inArray(orders.status, [...HELD])))
       .groupBy(orders.status) as Promise<{ status: Held; orders: number; totalMinor: number }[]>
   }
 
@@ -78,6 +84,7 @@ export class SalesRepository {
       .where(
         and(
           eq(orders.editionId, editionId),
+          real,
           inArray(orders.status, [...HELD]),
           eq(orders.holds, true),
         ),
@@ -126,7 +133,7 @@ export class SalesRepository {
         })
         .from(orders)
         .leftJoin(ticketsOf, eq(ticketsOf.orderId, orders.id))
-        .where(and(eq(orders.editionId, editionId), inArray(orders.status, [...SOLD])))
+        .where(and(eq(orders.editionId, editionId), real, inArray(orders.status, [...SOLD])))
         // By its place in the list: the time zone is a parameter, and one written twice is two
         // parameters, which the database does not take for the same expression.
         .groupBy(sql`1`, orders.status)
@@ -145,6 +152,7 @@ export class SalesRepository {
       .where(
         and(
           eq(orders.editionId, editionId),
+          real,
           inArray(orders.status, [...SOLD]),
           isNotNull(orders.ageBand),
         ),
@@ -163,7 +171,7 @@ export class SalesRepository {
       })
       .from(orderCustomFieldAnswers)
       .innerJoin(orders, eq(orders.id, orderCustomFieldAnswers.orderId))
-      .where(and(eq(orders.editionId, editionId), inArray(orders.status, [...SOLD])))
+      .where(and(eq(orders.editionId, editionId), real, inArray(orders.status, [...SOLD])))
       .groupBy(orderCustomFieldAnswers.customFieldId, orderCustomFieldAnswers.answer)
   }
 
@@ -194,7 +202,7 @@ export class SalesRepository {
       .from(orders)
       .innerJoin(orderLines, and(eq(orderLines.orderId, orders.id), eq(orderLines.kind, 'ticket')))
       .innerJoin(ticketTypes, eq(ticketTypes.id, orderLines.ticketTypeId))
-      .where(and(eq(orders.editionId, editionId), inArray(orders.status, [...statuses])))
+      .where(and(eq(orders.editionId, editionId), real, inArray(orders.status, [...statuses])))
       .orderBy(asc(orders.placedAt), asc(orders.id))
   }
 
@@ -220,7 +228,7 @@ export class SalesRepository {
       })
       .from(orderQrCodeOrders)
       .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))
-      .where(eq(orderQrCodeOrders.editionId, editionId))
+      .where(and(eq(orderQrCodeOrders.editionId, editionId), real))
   }
 
   /** Every answer of the edition's orders, by order and field. */
@@ -254,6 +262,7 @@ export class SalesRepository {
       .where(
         and(
           eq(orders.editionId, editionId),
+          real,
           eq(orderLines.kind, 'merchandise'),
           inArray(orders.status, [...SOLD]),
         ),
@@ -301,7 +310,7 @@ export class SalesRepository {
       })
       .from(paymentAttempts)
       .innerJoin(orders, eq(orders.id, paymentAttempts.orderId))
-      .where(eq(paymentAttempts.editionId, editionId))
+      .where(and(eq(paymentAttempts.editionId, editionId), real))
       .orderBy(asc(paymentAttempts.createdAt), asc(paymentAttempts.id))
   }
 }

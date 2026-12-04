@@ -521,7 +521,36 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
-    it.each(['orders', 'order_lines', 'payment_attempts', 'order_consents', 'order_emails'])(
+    // docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md: a test order goes, and
+    // its QR code with it, under a policy that keeps every real order and its code.
+    it.each([
+      ['orders', 'test_orders_alone'],
+      ['order_qr_codes', 'codes_of_test_orders_alone'],
+    ])('reports a delete from %s that %s no longer binds', async (table, policy) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`drop policy ${policy} on public.${table}`),
+      )
+      expect(problems.join('\n')).toContain(
+        `${table} has no restrictive policy ${policy} for DELETE`,
+      )
+    })
+
+    it.each([
+      ['orders', 'test_orders_alone'],
+      ['order_qr_codes', 'codes_of_test_orders_alone'],
+    ])('reports %s.%s widened to every row, or bound to another role', async (table, policy) => {
+      for (const change of [
+        `alter policy ${policy} on public.${table} using (true)`,
+        `alter policy ${policy} on public.${table} to opos_app, opos_admin`,
+      ]) {
+        const problems = await problemsAfter((sql) => sql.unsafe(change))
+        expect(problems.join('\n'), change).toContain(
+          `${table} has no restrictive policy ${policy} for DELETE`,
+        )
+      }
+    })
+
+    it.each(['order_lines', 'payment_attempts', 'order_consents', 'order_emails'])(
       'reports opos_app deleting from %s, whose rows stay for as long as their order does',
       async (table) => {
         const problems = await problemsAfter((sql) =>

@@ -115,6 +115,16 @@ describe('an order link', () => {
     expect(JSON.stringify(res.body)).not.toContain('Ada Lovelace')
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('marks a test order', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.paid()
+    await setColumn('orders', placed.orderId, 'test', true)
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId)
+
+    expect((await open(token).expect(200)).body).toMatchObject({ order: { test: true } })
+  })
+
   it('answers only that it expired for an expired link', async () => {
     const d = await orderDesk(app)
     const placed = await d.paid()

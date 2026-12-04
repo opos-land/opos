@@ -254,6 +254,20 @@ describe('ShopPage', () => {
     expect(screen.getByRole('link', { name: /questions/i })).toBeDefined()
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O1 and S4.
+  it('sells its orgs a shop in test mode, saying each order is a test order', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(offer({ testing: true, seller: null }))
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view()
+
+    const standard = (await screen.findByRole('heading', { name: 'Standard' })).closest('li')!
+    expect(within(standard).getByRole('link', { name: 'Choose Standard' })).toBeDefined()
+    expect(screen.getByRole('status').textContent).toMatch(
+      /^The shop is in test mode\. Only the organizers order in it, and each order is a test order/,
+    )
+  })
+
   it('shows an org without tickets read access what a visitor sees', async () => {
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, salesClosedMessage: null }))
     api.seen = { settled: true, edition: seenEdition(true, false) }

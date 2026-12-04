@@ -341,6 +341,39 @@ describe.each(Object.entries(pools))('as %s', (_, db) => {
       expect(await deleteTenant(db, id)).toMatchObject({ id })
     })
 
+    // docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md: a test order records no
+    // sale, so it goes with its convention and keeps it from no deletion, with what it holds.
+    it('deletes a suspended tenant whose orders are test orders, with them', async () => {
+      const { id } = await tenant()
+      const [edition] = await migrator<{ id: string }[]>`
+        insert into editions (tenant_id, slug, name, starts_at, ends_at)
+        values (${id}, 'tried', 'Tried', '2026-06-01', '2026-06-03') returning id
+      `
+      const [type] = await migrator<{ id: string }[]>`
+        insert into ticket_types (tenant_id, edition_id, name, sale_starts_at, sale_ends_at,
+          allows_child, allows_teen, allows_adult, position)
+        values (${id}, ${edition!.id}, 'Standard', '2026-01-01', '2099-01-01', true, true, true, 1)
+        returning id
+      `
+      const [order] = await migrator<{ id: string }[]>`
+        insert into orders (tenant_id, edition_id, number, status, email, holder_name, age_band,
+          total_minor, holds, result_token_hash, test)
+        values (${id}, ${edition!.id}, 'TESTTESTTE', 'paid', 'tester@example.test', 'Ada',
+          'adult', 0, true, repeat('0', 64), true)
+        returning id
+      `
+      await migrator`
+        insert into order_lines (tenant_id, edition_id, order_id, kind, ticket_type_id, quantity,
+          unit_amount_minor, amount_minor)
+        values (${id}, ${edition!.id}, ${order!.id}, 'ticket', ${type!.id}, 1, 0, 0)
+      `
+      await suspendTenant(db, id)
+
+      expect(await deleteTenant(db, id)).toMatchObject({ id })
+      expect(await row(id)).toBeUndefined()
+      expect(await migrator`select 1 from orders where tenant_id = ${id}`).toHaveLength(0)
+    })
+
     it('refuses a tenant that is not suspended and deletes nothing', async () => {
       const { id } = await tenant()
 

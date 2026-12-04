@@ -61,6 +61,8 @@ export class RemindersRepository {
           eq(orderQrCodeOrders.tenantId, tenantId),
           eq(orderQrCodeOrders.editionId, editionId),
           eq(orders.status, 'paid'),
+          // A test order admits nobody, and is reminded of nothing (docs/specs/0023, O4).
+          eq(orders.test, false),
           isNotNull(orders.email),
           isNull(orderQrCodes.replacedAt),
         ),

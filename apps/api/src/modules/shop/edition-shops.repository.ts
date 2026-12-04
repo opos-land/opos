@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import { editions, editionShops } from '@opos/db'
-import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import { editions, editionShops, orderQrCodeOrders, orderQrCodes, orders } from '@opos/db'
+import { and, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
 export interface StoredEditionShop {
+  testingSince: Date | null
   openedAt: Date | null
   teenFromAge: number | null
   adultFromAge: number | null
@@ -18,10 +19,13 @@ export interface StoredEditionShop {
 }
 
 /** What an org sets of a shop: everything but whether it is open and when its reminder went out. */
-export type EditionShopSettings = Partial<Omit<StoredEditionShop, 'openedAt' | 'reminderSentAt'>>
+export type EditionShopSettings = Partial<
+  Omit<StoredEditionShop, 'openedAt' | 'testingSince' | 'reminderSentAt'>
+>
 
 const columns = {
   openedAt: editionShops.openedAt,
+  testingSince: editionShops.testingSince,
   teenFromAge: editionShops.teenFromAge,
   adultFromAge: editionShops.adultFromAge,
   guardianConsentFormUrl: editionShops.guardianConsentFormUrl,
@@ -37,6 +41,7 @@ const columns = {
 /** A shop nothing was set for: closed, with no setting of its own. */
 const UNSET: StoredEditionShop = {
   openedAt: null,
+  testingSince: null,
   teenFromAge: null,
   adultFromAge: null,
   guardianConsentFormUrl: null,
@@ -78,6 +83,20 @@ export class EditionShopsRepository {
       .where(and(eq(editionShops.tenantId, this.tenantId()), isNotNull(editionShops.openedAt)))
       .limit(1)
     return open !== undefined
+  }
+
+  /**
+   * Whether a shop of the convention is in test mode: its test account then stays connected and
+   * ready (docs/specs/0023-test-a-shop-with-a-test-account.md, T5).
+   */
+  async anyTesting(): Promise<boolean> {
+    const [testing] = await this.context
+      .tx()
+      .select({ editionId: editionShops.editionId })
+      .from(editionShops)
+      .where(and(eq(editionShops.tenantId, this.tenantId()), isNotNull(editionShops.testingSince)))
+      .limit(1)
+    return testing !== undefined
   }
 
   /** The shop of the edition; an edition nothing was set for has a closed one. */
@@ -131,5 +150,77 @@ export class EditionShopsRepository {
       .update(editionShops)
       .set({ openedAt: null })
       .where(and(this.own(editionId), isNotNull(editionShops.openedAt)))
+  }
+
+  /**
+   * Puts a shop that is not open in test mode; one already testing keeps the moment it started
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, S1).
+   */
+  async startTesting(editionId: string) {
+    const testingSince = new Date()
+    await this.context
+      .tx()
+      .insert(editionShops)
+      .values({ tenantId: this.tenantId(), editionId, testingSince })
+      .onConflictDoUpdate({
+        target: editionShops.editionId,
+        set: { testingSince },
+        setWhere: and(isNull(editionShops.testingSince), isNull(editionShops.openedAt)),
+      })
+  }
+
+  /**
+   * Ends the test mode of the shop and deletes its test orders with what they hold (S2, and
+   * docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md). The test orders are
+   * locked first, so that a payment confirmed meanwhile gives none of them a code after the codes
+   * went. Their QR codes go next, while their orders still name them: the application role lets
+   * go of a code only while it carries test orders alone, and of an order only while it is a test
+   * order.
+   */
+  async endTesting(editionId: string) {
+    const tx = this.context.tx()
+    const testOrders = and(
+      eq(orders.tenantId, this.tenantId()),
+      eq(orders.editionId, editionId),
+      eq(orders.test, true),
+    )
+    await tx
+      .update(editionShops)
+      .set({ testingSince: null })
+      .where(and(this.own(editionId), isNotNull(editionShops.testingSince)))
+    await tx.select({ id: orders.id }).from(orders).where(testOrders).for('update')
+    await tx
+      .delete(orderQrCodes)
+      .where(
+        and(
+          eq(orderQrCodes.tenantId, this.tenantId()),
+          eq(orderQrCodes.editionId, editionId),
+          inArray(
+            orderQrCodes.id,
+            tx
+              .select({ id: orderQrCodeOrders.qrCodeId })
+              .from(orderQrCodeOrders)
+              .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))
+              .where(testOrders),
+          ),
+        ),
+      )
+    await tx.delete(orders).where(testOrders)
+  }
+
+  /** How many test orders the edition holds. */
+  async testOrders(editionId: string): Promise<number> {
+    const [row] = await this.context
+      .tx()
+      .select({ count: count() })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.tenantId, this.tenantId()),
+          eq(orders.editionId, editionId),
+          eq(orders.test, true),
+        ),
+      )
+    return row?.count ?? 0
   }
 }

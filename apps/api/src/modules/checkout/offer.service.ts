@@ -14,7 +14,8 @@ import { OfferRepository } from './offer.repository'
 /**
  * The offer of an edition's shop at a moment (docs/specs/0004-checkout-and-orders.md, S1-S6): what
  * anyone may see of it, and what a cart is priced against. It reads inside the transaction of the
- * tenant its caller opened; the caller found the edition, published, under that tenant.
+ * tenant its caller opened; the caller found the edition under that tenant: published for the
+ * shop's offer, published or not for the desk, the preview and a test.
  */
 @Injectable()
 export class OfferService {
@@ -58,25 +59,42 @@ export class OfferService {
     return this.build(tenantId, editionId, at, at, 'preview')
   }
 
+  /**
+   * The offer the edition's orgs order from while its shop is in test mode
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the catalog as the open shop sells
+   * it, paid through the convention's test account. The seller's details stay unnamed, as they
+   * do until the shop opens. Its caller found the shop in test mode, the edition published or
+   * not.
+   */
+  test(tenantId: string, editionId: string, at = new Date(), ticketsAt = at): Promise<Offer> {
+    return this.build(tenantId, editionId, at, ticketsAt, 'test')
+  }
+
   private async build(
     tenantId: string,
     editionId: string,
     at: Date,
     ticketsAt: Date,
-    mode: 'shop' | 'desk' | 'preview',
+    mode: 'shop' | 'desk' | 'preview' | 'test',
   ): Promise<Offer> {
     const desk = mode === 'desk'
+    const testing = mode === 'test'
     const shop = await this.offers.shop(editionId)
     const open = shop?.openedAt != null
     const documents = await this.documents.list(editionId)
     // The seller's details and the provider are for buyers: they stay behind the shop permission
-    // until the edition's shop is open.
-    const provider = open ? await this.offers.provider(tenantId) : undefined
+    // until the edition's shop is open. A test is paid through the test account.
+    const provider = testing
+      ? await this.offers.provider(tenantId, 'test')
+      : open
+        ? await this.offers.provider(tenantId)
+        : undefined
     const pages = provider && this.providers.pages(provider)
     const footer = {
+      testing,
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      seller: open ? await this.offers.seller(tenantId) : null,
+      seller: open && !testing ? await this.offers.seller(tenantId) : null,
       provider:
         provider && pages
           ? { name: provider, methods: pages.methods, ...pages.requirements }
@@ -126,7 +144,8 @@ export class OfferService {
 
     return {
       ...footer,
-      // The desk sells from a closed shop as from an open one; a preview says what the shop is.
+      // The desk and a test sell from a shop that is not open as from an open one; a preview says
+      // what the shop is.
       open: mode === 'preview' ? open : true,
       onSale: merchOnly || ticketTypes.some((type) => type.state === 'on-sale'),
       ageBands:

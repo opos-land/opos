@@ -81,7 +81,11 @@ export function ShopPage() {
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-14 lg:gap-y-8">
         <div className="flex min-w-0 flex-col gap-4 lg:flex-[999_1_35rem]">
-          <PreviewNotice unpublished={unpublished} shopClosed={shown.preview && !data.open} />
+          <PreviewNotice
+            unpublished={unpublished}
+            shopClosed={shown.preview && !data.open}
+            testing={shown.preview && data.testing}
+          />
           {!selling && (
             <Alert>
               <AlertDescription>

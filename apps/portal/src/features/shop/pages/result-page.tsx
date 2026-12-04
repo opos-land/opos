@@ -21,6 +21,7 @@ import { orderResultOptions, startPaymentAttemptByToken } from '../api/shop'
 import { useSentence } from '../hooks/use-money'
 import { leaveTo } from '../model/leave'
 import { resultToken } from '../model/result-token'
+import { TestOrderNotice } from '../components/test-order-notice'
 
 /** How often the page asks again while the payment is not confirmed. */
 const ASK_AGAIN_MS = 3000
@@ -87,13 +88,16 @@ export function ResultPage() {
 
   // `payable` is the shop's word, by its own clock, on whether another try would start: the
   // clock of this device is not asked. It is as fresh as the status, read every few seconds.
-  const { status, number, payable, failureReason, moneyWith } = result.data
+  const { status, number, payable, failureReason, moneyWith, test } = result.data
   const numberLine = (
-    <p>
-      <Trans>
-        Order number: <strong>{number}</strong>
-      </Trans>
-    </p>
+    <>
+      <p>
+        <Trans>
+          Order number: <strong>{number}</strong>
+        </Trans>
+      </p>
+      {test && <TestOrderNotice />}
+    </>
   )
 
   if (status === 'paid' || status === 'paid-manual') {

@@ -132,6 +132,13 @@ export interface PaymentProviderModule {
    * right. Credentials that name no account are the same as none.
    */
   sameAccount(one: Credentials, other: Credentials): boolean
+  /**
+   * Whether an account of these credentials takes real money, with no call: a test account takes
+   * only one that does not (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
+   */
+  takesMoney(credentials: Credentials): boolean
+  /** Whether no credentials of it ever take money: it then connects as a test account alone. */
+  readonly takesNoMoneyEver: boolean
   /** What it requires of the shop's pages, with no call. */
   requirements(): ProviderRequirements
   /** The payment methods the shop names: a fixed list a provider. */

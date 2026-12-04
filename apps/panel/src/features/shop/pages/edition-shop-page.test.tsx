@@ -12,6 +12,8 @@ const read = vi.hoisted(() => vi.fn())
 const update = vi.hoisted(() => vi.fn())
 const open = vi.hoisted(() => vi.fn())
 const close = vi.hoisted(() => vi.fn())
+const startTesting = vi.hoisted(() => vi.fn())
+const endTesting = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', () => ({
   atLeast: (held: string, needed: string) =>
@@ -48,6 +50,9 @@ vi.mock('../api/shop', () => ({
   updateEditionShopOptions: () => ({ mutationFn: update }),
   openShopOptions: () => ({ mutationFn: open }),
   closeShopOptions: () => ({ mutationFn: close }),
+  startTestingOptions: () => ({ mutationFn: startTesting }),
+  endTestingOptions: () => ({ mutationFn: endTesting }),
+  ordersKey: () => ['orders'],
   shopKey: () => ['shop'],
 }))
 
@@ -60,6 +65,10 @@ const met = {
 const closed = {
   open: false,
   openedAt: null,
+  testing: false,
+  testingSince: null,
+  testAccountReady: true,
+  testOrders: 0,
   salesClosedMessage: null,
   openingHours: null,
   reminderDaysBefore: null,
@@ -68,6 +77,12 @@ const closed = {
   conditions: met,
 }
 const opened = { ...closed, open: true, openedAt: '2027-06-01T08:00:00.000Z' }
+const testing = {
+  ...closed,
+  testing: true,
+  testingSince: '2027-05-01T08:00:00.000Z',
+  testOrders: 2,
+}
 
 const view = (
   path = '/convention-a/editions/2026/shop',
@@ -104,6 +119,8 @@ beforeEach(() => {
     .mockImplementation(({ body }: { body: object }) => Promise.resolve({ ...closed, ...body }))
   open.mockReset().mockResolvedValue(opened)
   close.mockReset().mockResolvedValue(closed)
+  startTesting.mockReset().mockResolvedValue(testing)
+  endTesting.mockReset().mockResolvedValue(closed)
 })
 
 afterEach(cleanup)
@@ -258,6 +275,138 @@ describe('EditionShopPage', () => {
     expect(await screen.findByText('The shop is closed: nothing can be ordered.')).toBeDefined()
     expect(close.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
     expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, S1-S3.
+  describe('test mode', () => {
+    const shown = () => screen.findByRole('heading', { name: 'Test mode', level: 2 })
+    const testMode = () =>
+      within(screen.getByRole('heading', { name: 'Test mode', level: 2 }).closest('section')!)
+
+    it('starts testing a closed shop, and says since when and what it lets the organizers do', async () => {
+      state.tickets = 'write'
+      view()
+      await shown()
+      expect(await testMode().findByText(/The shop is not in test mode/)).toBeDefined()
+
+      fireEvent.click(testMode().getByRole('button', { name: 'Start a test' }))
+
+      expect(
+        await testMode().findByText(
+          /The shop has been in test mode since at 2027-05-01T08:00:00.000Z/,
+        ),
+      ).toBeDefined()
+      expect(startTesting.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
+      expect(testMode().getByText(/2 test orders/)).toBeDefined()
+      expect(screen.queryByRole('button', { name: 'Start a test' })).toBeNull()
+    })
+
+    it('waits for the test account to be ready, and leads to it who reads the shop', async () => {
+      state.tickets = 'write'
+      state.shop = 'read'
+      read.mockResolvedValue({ ...closed, testAccountReady: false })
+      view()
+      await shown()
+
+      expect(
+        await testMode().findByText(/The convention’s test account is not ready to sell yet/),
+      ).toBeDefined()
+      expect(
+        testMode().getByRole('button', { name: 'Start a test' }).hasAttribute('disabled'),
+      ).toBe(true)
+      expect(
+        testMode()
+          .getByRole('link', { name: 'Shop settings of the convention' })
+          .getAttribute('href'),
+      ).toBe('/convention-a/settings/shop')
+    })
+
+    it('ends a test in a modal that names how many test orders go', async () => {
+      state.tickets = 'write'
+      read.mockResolvedValue(testing)
+      view()
+      await shown()
+      await testMode().findByText(/The shop has been in test mode since/)
+
+      fireEvent.click(testMode().getByRole('button', { name: 'End the test' }))
+      const dialog = screen.getByRole('alertdialog', {
+        name: 'End the test and delete 2 test orders?',
+      })
+      expect(dialog.textContent).toContain('This action cannot be undone.')
+      expect(endTesting).not.toHaveBeenCalled()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'End the test' }))
+
+      expect(await screen.findByText(/The shop is not in test mode/)).toBeDefined()
+      expect(endTesting.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
+    })
+
+    it('ends a test that holds no test order with nothing to ask: a new one starts here', async () => {
+      state.tickets = 'write'
+      read.mockResolvedValue({ ...testing, testOrders: 0 })
+      view()
+      await shown()
+      await testMode().findByText(/The shop has been in test mode since/)
+
+      fireEvent.click(testMode().getByRole('button', { name: 'End the test' }))
+
+      await vi.waitFor(() => expect(endTesting).toHaveBeenCalledTimes(1))
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+    })
+
+    it('opens a testing shop in a modal that names how many test orders go', async () => {
+      state.tickets = 'write'
+      read.mockResolvedValue(testing)
+      view()
+      await shown()
+      await testMode().findByText(/The shop has been in test mode since/)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open the shop' }))
+      const dialog = screen.getByRole('alertdialog', {
+        name: 'Open the shop and delete 2 test orders?',
+      })
+      expect(open).not.toHaveBeenCalled()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Open the shop' }))
+
+      expect(await screen.findByText(/The shop has been open since/)).toBeDefined()
+      expect(open).toHaveBeenCalledTimes(1)
+    })
+
+    // The orders a test held are gone: no list of them shows them from what it read before.
+    it.each([
+      ['End the test', 'End the test'],
+      ['Open the shop', 'Open the shop'],
+    ])('reads the orders anew once %s deletes the test orders', async (press, confirm) => {
+      state.tickets = 'write'
+      read.mockResolvedValue(testing)
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const invalidated = vi.spyOn(client, 'invalidateQueries')
+      view(undefined, client)
+      await shown()
+
+      fireEvent.click(screen.getByRole('button', { name: press }))
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: confirm }),
+      )
+
+      await vi.waitFor(() => expect(invalidated).toHaveBeenCalledWith({ queryKey: ['orders'] }))
+    })
+
+    it('offers no test of an open shop, nor to who only reads the tickets', async () => {
+      state.tickets = 'write'
+      read.mockResolvedValue(opened)
+      const { unmount } = view()
+      await shown()
+      expect(await testMode().findByText(/Close the shop to test it/)).toBeDefined()
+      expect(testMode().queryByRole('button')).toBeNull()
+
+      unmount()
+      state.tickets = 'read'
+      read.mockResolvedValue(closed)
+      view()
+      await shown()
+      await testMode().findByText(/The shop is not in test mode/)
+      expect(testMode().queryByRole('button')).toBeNull()
+    })
   })
 
   it('saves the message of a shop with nothing on sale, and clears it with an empty field', async () => {

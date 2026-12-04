@@ -89,6 +89,12 @@ export const orders = pgTable(
     currency: text().notNull().default('PLN'),
     /** Whether its lines count against stock and capacity. */
     holds: boolean().notNull(),
+    /**
+     * Placed while its shop was in test mode, paid through the test account: it admits nobody,
+     * the reports leave it out, and it goes when the test ends
+     * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1-O7).
+     */
+    test: boolean().notNull().default(false),
     /** When the hold of an order awaiting payment ends. */
     holdEndsAt: timestamp({ withTimezone: true }),
     placedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -163,6 +169,11 @@ export const orders = pgTable(
       sql`${t.status} <> 'paid-manual' or ${t.manualReason} is not null`,
     ),
     check('orders_manual_no_email', sql`${t.manualReason} is null or ${t.email} is null`),
+    // A test order is placed in the shop, under its buyer's email, never recorded at the desk.
+    check(
+      'orders_test_in_shop',
+      sql`not ${t.test} or (${t.manualReason} is null and ${t.email} is not null)`,
+    ),
     check('orders_note', sql`char_length(${t.note}) <= 500`),
     check('orders_cancel_reason', sql`char_length(btrim(${t.cancelReason})) between 1 and 500`),
     check('orders_decline_reason', sql`char_length(btrim(${t.declineReason})) between 1 and 500`),
@@ -490,6 +501,8 @@ export const paymentAttempts = pgTable(
     ...timestamps,
   },
   (t) => [
+    // What the fake provider keeps of an attempt points at.
+    unique('payment_attempts_id_tenant_edition_unique').on(t.id, t.tenantId, t.editionId),
     index('payment_attempts_tenant_order_idx').on(t.tenantId, t.orderId),
     // What the job that asks again reads: the attempts nobody confirmed that were not asked about.
     index('payment_attempts_to_recheck_idx')

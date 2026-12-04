@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
-import { editionShops, orderLines, orders, paymentProviderAccounts, shopSellers } from '@opos/db'
+import {
+  editionShops,
+  orderLines,
+  orders,
+  paymentProviderAccounts,
+  type ProviderAccountMode,
+  shopSellers,
+} from '@opos/db'
 import { and, eq, sql } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
@@ -27,6 +34,7 @@ export class OfferRepository {
       .tx()
       .select({
         openedAt: editionShops.openedAt,
+        testingSince: editionShops.testingSince,
         teenFromAge: editionShops.teenFromAge,
         adultFromAge: editionShops.adultFromAge,
         guardianConsentFormUrl: editionShops.guardianConsentFormUrl,
@@ -60,8 +68,14 @@ export class OfferRepository {
     }
   }
 
-  /** The provider of the convention's account while it is ready to sell; never its credentials. */
-  async provider(tenantId: string): Promise<PaymentProvider | undefined> {
+  /**
+   * The provider of the convention's account in `mode` while it is ready to sell; never its
+   * credentials.
+   */
+  async provider(
+    tenantId: string,
+    mode: ProviderAccountMode = 'live',
+  ): Promise<PaymentProvider | undefined> {
     const [row] = await this.context
       .tx()
       .select({
@@ -69,7 +83,9 @@ export class OfferRepository {
         readyAt: paymentProviderAccounts.readyAt,
       })
       .from(paymentProviderAccounts)
-      .where(eq(paymentProviderAccounts.tenantId, tenantId))
+      .where(
+        and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+      )
     return row?.readyAt ? row.provider : undefined
   }
 

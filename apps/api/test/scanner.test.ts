@@ -413,6 +413,15 @@ describe('a scan', () => {
     expect((await scan(g.token, first.code).expect(409)).body).toMatchObject(notValid('canceled'))
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O5: a test ticket admits nobody.
+  it('is "Not valid" for a test order, as a test ticket, and hands nothing out', async () => {
+    const g = await gate()
+    const test = await g.paid()
+    await setColumn('orders', test.id, 'test', true)
+
+    expect((await scan(g.token, test.code).expect(409)).body).toMatchObject(notValid('test'))
+  })
+
   it('is "Not valid", with the reason, for a canceled order, a replaced code and one nobody knows', async () => {
     const g = await gate()
     const canceled = await g.paid()

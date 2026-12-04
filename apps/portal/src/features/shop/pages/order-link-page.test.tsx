@@ -19,6 +19,7 @@ const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
   number: 'ABCDEFGHJK',
   status: 'paid',
+  test: false,
   placedAt: '2027-05-01T10:00:00.000Z',
   convention: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
   edition: {
@@ -103,6 +104,18 @@ describe('the page an order link opens', () => {
     // Nothing on the page changes the order.
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3-O4.
+  it('says of a test order that it is one', async () => {
+    api.open.mockResolvedValue({ state: 'valid', order: order({ test: true }) })
+    view()
+
+    expect(
+      await screen.findByText(
+        'This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends.',
+      ),
+    ).toBeDefined()
   })
 
   it('shows no QR code of an order that is not paid, and says what became of it', async () => {

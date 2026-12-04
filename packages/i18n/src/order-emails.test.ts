@@ -2,6 +2,7 @@ import { setupI18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 import { activateLocale } from './catalog'
 import {
+  asTestOrder,
   type ConfirmationData,
   type EmailPart,
   needsReviewEmail,
@@ -47,7 +48,11 @@ async function read(content: OrderEmailContent, locale: 'en' | 'pl') {
         return [...part.lines]
     }
   })
-  return { subject: i18n._(content.subject), parts }
+  const subject = i18n._(content.subject)
+  return {
+    subject: content.mark ? i18n._({ ...content.mark, values: { subject } }) : subject,
+    parts,
+  }
 }
 
 const confirmation: ConfirmationData = {
@@ -76,6 +81,23 @@ const confirmation: ConfirmationData = {
   documents: [{ title: 'Shop terms', url: 'https://api.test/terms' }],
   guardianConsent: null,
 }
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O3: a test order's every email says so.
+describe('an email of a test order', () => {
+  it('is marked before its subject and says so first, in each language', async () => {
+    const english = await read(asTestOrder(orderConfirmationEmail(confirmation)), 'en')
+    const polish = await read(asTestOrder(orderConfirmationEmail(confirmation)), 'pl')
+
+    expect(english.subject).toBe('[Test order] Your order ABCDEFGHJK for Pyrkon is paid')
+    expect(english.parts[0]).toBe(
+      'This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends.',
+    )
+    expect(polish.subject).toMatch(/^\[Zamówienie testowe\] /)
+    expect(polish.parts[0]).toBe(
+      'To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza i zniknie po zakończeniu testu.',
+    )
+  })
+})
 
 describe('the confirmation of a paid order', () => {
   it('holds the lines, the total, the QR code, the order link and the seller', async () => {

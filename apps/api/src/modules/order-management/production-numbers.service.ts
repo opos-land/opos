@@ -48,6 +48,8 @@ export class ProductionNumbersService {
       .where(
         and(
           eq(orders.editionId, editionId),
+          // A test order sells nothing (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+          eq(orders.test, false),
           isNotNull(orderLines.merchandiseVariantId),
           inArray(orders.status, [...COUNTED]),
         ),

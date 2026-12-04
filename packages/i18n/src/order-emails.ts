@@ -23,8 +23,29 @@ export type EmailPart =
 
 export interface OrderEmailContent {
   subject: MessageDescriptor
+  /** The subject as a test order's email says it, holding the subject itself as `{subject}`. */
+  mark?: MessageDescriptor
   parts: readonly EmailPart[]
 }
+
+/**
+ * An email of a test order: marked before its subject, and saying first that it is one
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+ */
+export const asTestOrder = (content: OrderEmailContent): OrderEmailContent => ({
+  ...content,
+  mark: msg({
+    message: '[Test order] {subject}',
+    comment: 'The subject of an email of a test order; {subject} is the subject of the email',
+  }),
+  parts: [
+    {
+      kind: 'paragraph',
+      text: msg`This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends.`,
+    },
+    ...content.parts,
+  ],
+})
 
 /** The order an email is about. */
 export interface OrderOf {

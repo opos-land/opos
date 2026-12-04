@@ -28,6 +28,8 @@ const linkedLineSchema = z.object({
 export const linkedOrderSchema = z.object({
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
+  /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
+  test: z.boolean(),
   placedAt: timestamp,
   convention: z.object({ slug: z.string(), name: z.string(), timezone: z.string() }),
   edition: z.object({
@@ -98,6 +100,8 @@ export const myOrderSchema = z.object({
   id: z.uuid(),
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
+  /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
+  test: z.boolean(),
   placedAt: timestamp,
   /** When the hold of an order awaiting payment ends: "Pay now" starts only within it. */
   holdEndsAt: timestamp.nullable(),

@@ -96,6 +96,7 @@ describe('an order as the list shows it', () => {
       'number',
       'placedAt',
       'status',
+      'test',
       'ticketType',
       'totalMinor',
     ])
@@ -134,6 +135,7 @@ describe('an order as its page shows it', () => {
       'placedAt',
       'reviewCause',
       'status',
+      'test',
       'totalMinor',
     ])
   })

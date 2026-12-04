@@ -18,7 +18,7 @@ import {
   tenants,
   ticketTypes,
 } from '@opos/db'
-import { and, asc, eq, gt, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
 /** A link as it stands: the order it opens, when it expires and whether it was ended. */
@@ -61,8 +61,10 @@ export class OrderLinksRepository {
 
   /**
    * The order of the tenant with its edition and its convention, while the edition is
-   * published: a link of an edition taken back opens nothing, as its shop does. With `lock` its
-   * row is locked until the transaction ends.
+   * published: a link of an edition taken back opens nothing, as its shop does. A test order's
+   * opens whether it is or not, as its shop's test does
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O3). With `lock` its row is locked
+   * until the transaction ends.
    */
   async order(tenantId: string, orderId: string, lock = false): Promise<OrderOfLink | undefined> {
     const query = this.context
@@ -74,6 +76,7 @@ export class OrderLinksRepository {
         email: orders.email,
         number: orders.number,
         status: orders.status,
+        test: orders.test,
         placedAt: orders.placedAt,
         totalMinor: orders.totalMinor,
         currency: orders.currency,
@@ -89,7 +92,11 @@ export class OrderLinksRepository {
       .innerJoin(editions, eq(editions.id, orders.editionId))
       .innerJoin(tenants, eq(tenants.id, orders.tenantId))
       .where(
-        and(eq(orders.tenantId, tenantId), eq(orders.id, orderId), eq(editions.isPublished, true)),
+        and(
+          eq(orders.tenantId, tenantId),
+          eq(orders.id, orderId),
+          or(eq(editions.isPublished, true), eq(orders.test, true)),
+        ),
       )
     // Locked for a renewal: of several asked for at the same moment, one finds no fresh link
     // queued and queues it, and the others then find it.
@@ -102,6 +109,7 @@ export class OrderLinksRepository {
       email: row.email,
       number: row.number,
       status: row.status,
+      test: row.test,
       placedAt: row.placedAt.toISOString(),
       totalMinor: row.totalMinor,
       currency: row.currency,

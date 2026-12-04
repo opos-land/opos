@@ -27,6 +27,7 @@ const order = {
   currency: 'PLN',
   qrCode: 'A'.repeat(32),
   pickupInformation: null,
+  test: false,
 }
 
 describe('the token of an order link', () => {
@@ -99,10 +100,13 @@ describe("an account's orders in a convention", () => {
       addOnIds: [],
       itemIds: [],
     },
+    test: false,
   }
 
   it('are listed with what each holds and what "Buy more" would add to', () => {
     expect(myOrderSchema.parse(mine)).toEqual(mine)
+    // A test order is marked (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+    expect(myOrderSchema.safeParse({ ...mine, test: undefined }).success).toBe(false)
     // An order that is not paid adds to nothing.
     const awaiting = {
       ...mine,

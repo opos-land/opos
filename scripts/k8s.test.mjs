@@ -142,6 +142,16 @@ describe('the manifests of production', () => {
     }
   })
 
+  // A decode of a large source takes a few hundred MB: imgproxy's workers must fit its memory, and
+  // what waits beyond a short queue is refused rather than held.
+  it("bound imgproxy's work at once to what its memory holds", () => {
+    const given = variables(named('Deployment', 'imgproxy'))
+    const workers = Number(given.get('IMGPROXY_WORKERS')?.value)
+    const queue = Number(given.get('IMGPROXY_REQUESTS_QUEUE_SIZE')?.value)
+    assert.ok(workers >= 1 && workers <= 2, `${workers} workers`)
+    assert.ok(queue >= 1, `a queue of ${queue}`)
+  })
+
   it('run imgproxy at the image and with the settings of the compose file', () => {
     const imgproxy = named('Deployment', 'imgproxy')
     assert.equal(containerOf(imgproxy).image, compose.imgproxy.image)

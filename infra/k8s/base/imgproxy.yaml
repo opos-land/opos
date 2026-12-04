@@ -63,6 +63,12 @@ spec:
               value: '1'
             - name: IMGPROXY_MAX_RESULT_DIMENSION
               value: '4096'
+            # Two decodes of a large source at once fit the memory limit; more wait in a short
+            # queue, and past it are answered 429, which the API tells as images out of reach
+            - name: IMGPROXY_WORKERS
+              value: '2'
+            - name: IMGPROXY_REQUESTS_QUEUE_SIZE
+              value: '8'
           readinessProbe:
             httpGet:
               path: /health

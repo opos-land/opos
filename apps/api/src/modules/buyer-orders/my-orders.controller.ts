@@ -56,7 +56,8 @@ export class MyOrdersController {
           lines: await this.read.lines(tenantId, order.id),
           totalMinor: order.totalMinor,
           currency: order.currency,
-          bought: held ? await this.orders.boughtWith(tenantId, order.id) : null,
+          // A test has no "Buy more" (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
+          bought: held && !order.test ? await this.orders.boughtWith(tenantId, order.id) : null,
         })
       }
       return shown

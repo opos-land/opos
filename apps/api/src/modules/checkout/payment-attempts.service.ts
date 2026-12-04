@@ -164,9 +164,10 @@ export class PaymentAttempts {
   }
 
   /**
-   * The order of the tenant its opener may open, or `404`: a published edition's, by its result
-   * token for 24 hours from its placing, or the account's own of the edition named. `lock` holds
-   * its row until the transaction ends.
+   * The order of the tenant its opener may open, or `404`: a published edition's, or a test
+   * order of an edition published or not (docs/specs/0023-test-a-shop-with-a-test-account.md,
+   * O1), by its result token for 24 hours from its placing, or the account's own of the edition
+   * named. `lock` holds its row until the transaction ends.
    */
   private async opened(
     tenantId: string,
@@ -176,7 +177,7 @@ export class PaymentAttempts {
     lock = false,
   ): Promise<PayableOrder> {
     const order = await this.payments.order(tenantId, orderId, lock)
-    if (!order?.editionPublished) throw notFound('order')
+    if (!order || (!order.editionPublished && !order.test)) throw notFound('order')
     if ('accountId' in opener) {
       const own =
         order.editionId === opener.editionId &&

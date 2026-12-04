@@ -167,6 +167,18 @@ describe("an account's orders in a convention", () => {
     })
   })
 
+  // O1: a test has no "Buy more"; its paid order is sent its QR code again as any.
+  it('offer no "Buy more" of a paid test order', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    await setColumn('orders', paid.orderId, 'test', true)
+
+    const [order] = await mine(d, buyer)
+
+    expect(order).toMatchObject({ id: paid.orderId, test: true, resendable: true, bought: null })
+  })
+
   it('are read with a session alone, and are none for an account that bought nothing', async () => {
     const d = await orderDesk(app)
     await d.paid()

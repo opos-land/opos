@@ -25,6 +25,7 @@ import {
   addEdition,
   addMerchandiseItem,
   addOrder,
+  addOrderLinkWithToken,
   addEditionAccess,
   addOrg,
   addTicketType,
@@ -1200,6 +1201,37 @@ describe('a test order', () => {
 
     expect(res.body).toMatchObject({ code: 'order.not-extendable' })
     expect(await s.orders()).toEqual([])
+  })
+
+  // O1, O3 and O4: the edition published or not, a test order is paid, shown and opened as any.
+  it('is paid, shown, listed and opened by its link in an edition that is not published', async () => {
+    const s = await testing(false)
+    const reader = await org(s, { tickets: 'read' })
+    const order = placed(await orderAs(s, reader, body(s)).expect(201))
+    const inTenant = (sent: request.Test) =>
+      sent.use(session(reader.token)).set('X-Tenant-Slug', s.t.slug)
+
+    const started = await inTenant(
+      request(app.getHttpServer()).post(
+        `/editions/${s.edition}/orders/${order.orderId}/payment-attempts`,
+      ),
+    )
+      .set(RESULT_TOKEN_HEADER, order.resultToken)
+      .expect(201)
+    expect(started.body).toMatchObject({ redirectUrl: expect.any(String) as string })
+    const result = await request(app.getHttpServer())
+      .get(`/public/tenants/${s.t.slug}/orders/${order.orderId}/result`)
+      .set(RESULT_TOKEN_HEADER, order.resultToken)
+      .expect(200)
+    expect(result.body).toMatchObject({ number: order.number, test: true })
+    const mine = await inTenant(request(app.getHttpServer()).get('/orders/mine')).expect(200)
+    expect(mine.body).toMatchObject([{ id: order.orderId, test: true }])
+    const token = await addOrderLinkWithToken(s.t.id, s.edition, order.orderId)
+    const link = await request(app.getHttpServer())
+      .post('/public/order-links/open')
+      .send({ token })
+      .expect(200)
+    expect(link.body).toMatchObject({ order: { number: order.number, test: true } })
   })
 
   it('is placed only while the shop tests', async () => {

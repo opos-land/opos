@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, NotFoundException, Param, Res } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
+import { ApiError } from '../../common/errors/api-error'
 import { isUuid } from '../../common/uuid'
 import { FakeProvider } from './fake-provider'
 import { PROVIDER_MODULES } from './payment-providers'
@@ -35,9 +36,12 @@ const escape = (text: string) =>
 
 /**
  * The pay page of the fake provider: where an attempt it started sends the buyer, on every
- * environment for a test account, off production for the real account too. A press of a button is the whole payment: the provider tells the API, as a real one
- * does from its own servers, and sends the buyer back to the shop. The actions are links, since a
- * navigation carries no Origin and no JSON; they change nothing but the fake provider's own word.
+ * environment for a test account, off production for the real account too. A press of a button
+ * is the whole payment: the provider tells the API, as a real one does from its own servers, and
+ * sends the buyer back to the shop. The actions are links, since a navigation carries no Origin
+ * and no JSON; they change nothing but the fake provider's own word. Its URL holds the
+ * attempt's identifier, a secret of the buyer's, by which the attempt is found across tenants
+ * (docs/ARCHITECTURE.md, Tenant isolation); a suspended convention's is unknown.
  */
 @Controller('payments/fake/pay')
 export class FakePayController {
@@ -53,8 +57,10 @@ export class FakePayController {
   private async started(attemptId: string): Promise<{ fake: FakeProvider; request: StartRequest }> {
     const fake = this.modules.get('fake')
     if (!(fake instanceof FakeProvider) || !isUuid(attemptId)) throw new NotFoundException()
-    await fake.recall(attemptId)
-    const request = fake.started(attemptId)
+    const request = await fake.started(attemptId).catch((error: unknown) => {
+      if (error instanceof ApiError && error.code === 'tenant.suspended') return undefined
+      throw error
+    })
     if (!request) throw new NotFoundException()
     return { fake, request }
   }
@@ -109,11 +115,10 @@ ${actions}
     @Res() res: Page,
   ) {
     const { fake, request } = await this.started(attemptId)
-    if (!(outcome in OUTCOMES)) throw new NotFoundException()
+    if (!Object.hasOwn(OUTCOMES, outcome)) throw new NotFoundException()
     const paid = outcome === 'paid'
-    const body = paid ? fake.pay(attemptId) : fake.fail(attemptId, outcome)
     // What was paid is kept for the other processes before the shop is told of it.
-    await fake.remember(attemptId)
+    const body = paid ? await fake.pay(attemptId) : await fake.fail(attemptId, outcome)
     // The provider tells the API at its public address. A notification that does not arrive is
     // not sent again by this provider: the shop asks for the state of the attempt when it needs.
     await fetch(paid ? request.notificationUrl : request.additionalNotificationUrl, {

@@ -3,7 +3,7 @@ CREATE TABLE "fake_provider_attempts" (
 	"tenant_id" uuid NOT NULL,
 	"edition_id" uuid NOT NULL,
 	"account" text NOT NULL,
-	"request" jsonb NOT NULL,
+	"request" text NOT NULL,
 	"payment" jsonb,
 	"refused_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

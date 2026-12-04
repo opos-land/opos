@@ -988,6 +988,7 @@ export async function addCustomField(
 /** What orders the rows of a table that has no moment of its own making. */
 const ROW_ORDER: Record<string, string> = {
   edition_shops: 'edition_id',
+  fake_provider_attempts: 'created_at, attempt_id',
   uploaded_files: 'created_at, id',
   merchandise_option_axes: 'merchandise_item_id, position',
   merchandise_option_values: 'axis_id, position',

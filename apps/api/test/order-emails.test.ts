@@ -112,10 +112,10 @@ async function shop(locale?: string) {
     return (res.body as StartedAttempt).redirectUrl.split('/').pop()!
   }
   /** The buyer pays the attempt at the fake provider, which tells the API. */
-  const paid = (attemptId: string, amountMinor?: number) =>
+  const paid = async (attemptId: string, amountMinor?: number) =>
     request(app.getHttpServer())
       .post(`/payments/fake/notifications/${attemptId}`)
-      .send(fake().pay(attemptId, { amountMinor }))
+      .send(await fake().pay(attemptId, { amountMinor }))
       .expect(200)
   const pay = async (placed: PlacedOrder, amountMinor?: number) => {
     await paid(await started(placed), amountMinor)

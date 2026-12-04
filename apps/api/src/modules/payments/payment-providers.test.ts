@@ -5,7 +5,8 @@ import { CredentialsVault, PaymentProviders, providerModules } from './payment-p
 
 const API_URL = 'https://api.test/'
 const context = new TenantContextService({} as never)
-const providers = new PaymentProviders(providerModules({ OPOS_ENV: 'local', API_URL }))
+const LOCAL = { OPOS_ENV: 'local' } as const
+const providers = new PaymentProviders(providerModules({ ...LOCAL, API_URL }), LOCAL)
 
 describe('providerModules', () => {
   it.each(['local', 'dev'] as const)('loads the fake provider on %s', (OPOS_ENV) => {
@@ -109,7 +110,7 @@ describe('PaymentProviders', () => {
 
   it('answers that a provider with no module loaded is none it knows', async () => {
     // An environment that loads the fake provider alone.
-    const fakeAlone = new PaymentProviders(new Map([['fake', new FakeProvider()]]))
+    const fakeAlone = new PaymentProviders(new Map([['fake', new FakeProvider()]]), LOCAL)
 
     expect(
       await context.run(() => fakeAlone.connect('przelewy24', { a: 'b' }), '127.0.0.1'),
@@ -123,7 +124,7 @@ describe('PaymentProviders', () => {
     const module = Object.assign(new FakeProvider(), {
       connect: () => Promise.reject(new TypeError('refused for key=my-secret')),
     })
-    const failing = new PaymentProviders(new Map([['fake', module]]))
+    const failing = new PaymentProviders(new Map([['fake', module]]), LOCAL)
 
     const answer = await context.run(
       () => failing.connect('fake', { account: 'my-secret' }),
@@ -150,7 +151,7 @@ describe('PaymentProviders', () => {
     const module = Object.assign(new FakeProvider(), {
       connect: () => Promise.reject(new TypeError('fetch failed', { cause })),
     })
-    const failing = new PaymentProviders(new Map([['fake', module]]))
+    const failing = new PaymentProviders(new Map([['fake', module]]), LOCAL)
 
     const answer = await context.run(() => failing.connect('fake', { a: 'b' }), '127.0.0.1')
 
@@ -169,6 +170,19 @@ describe('PaymentProviders', () => {
     expect(there.names('test')).toEqual(['fake', 'przelewy24'])
   })
 
+  // T3: on production a real account of a provider that never takes money sells nothing, however
+  // it came to be connected.
+  it('sells through the fake provider on production for the test account alone', () => {
+    const production = { OPOS_ENV: 'production', API_URL } as const
+    const there = new PaymentProviders(providerModules(production), production)
+
+    expect(there.loaded('fake', 'live')).toBe(false)
+    expect(there.loaded('fake', 'test')).toBe(true)
+    expect(there.loaded('przelewy24', 'live')).toBe(true)
+    expect(providers.loaded('fake', 'live')).toBe(true)
+    expect(new PaymentProviders(new Map(), LOCAL).loaded('fake', 'test')).toBe(false)
+  })
+
   // A provider's call is outbound I/O, which never runs inside a transaction
   // (docs/ARCHITECTURE.md, API conventions).
   it('refuses to call a provider inside a transaction', async () => {
@@ -183,7 +197,7 @@ describe('PaymentProviders', () => {
   it('says whether two sets of credentials name one account without calling anyone, and never for a provider with no module', () => {
     expect(providers.sameAccount('fake', { account: 'demo' }, { account: 'demo' })).toBe(true)
     expect(providers.sameAccount('fake', { account: 'demo' }, { account: 'other' })).toBe(false)
-    const none = new PaymentProviders(new Map())
+    const none = new PaymentProviders(new Map(), LOCAL)
     expect(none.sameAccount('fake', { account: 'demo' }, { account: 'demo' })).toBe(false)
   })
 
@@ -193,7 +207,7 @@ describe('PaymentProviders', () => {
     ])
     expect(providers.missing('fake', { account: 'demo' })).toEqual([])
     expect(
-      new PaymentProviders(new Map([['fake', new FakeProvider()]])).missing('przelewy24', {
+      new PaymentProviders(new Map([['fake', new FakeProvider()]]), LOCAL).missing('przelewy24', {
         a: 'b',
       }),
     ).toEqual(['provider.not-loaded'])
@@ -262,9 +276,9 @@ describe('a payment asked of a provider', () => {
       state: fail,
       information: fail,
     })
-    return new PaymentProviders(new Map([['fake', module]]))
+    return new PaymentProviders(new Map([['fake', module]]), LOCAL)
   }
-  const none = new PaymentProviders(new Map())
+  const none = new PaymentProviders(new Map(), LOCAL)
 
   it('starts at the pay page of the fake provider, served at the API\u2019s own address', async () => {
     expect(await outside(() => providers.start('fake', demo, request))).toEqual({
@@ -276,7 +290,7 @@ describe('a payment asked of a provider', () => {
   it('reads a notification through the module, and nothing where no module is loaded', async () => {
     await outside(() => providers.start('fake', demo, request))
     const fake = providerOf(providers)
-    const body = fake.pay('a1')
+    const body = await fake.pay('a1')
 
     expect(providers.read('fake', demo, attempt, body, false)).toMatchObject({ kind: 'payment' })
     expect(none.read('fake', demo, attempt, body, false)).toBeUndefined()
@@ -284,7 +298,7 @@ describe('a payment asked of a provider', () => {
 
   it('settles, refuses, tells the state and gives the information of a payment', async () => {
     await outside(() => providers.start('fake', demo, request))
-    providerOf(providers).pay('a1')
+    await providerOf(providers).pay('a1')
 
     expect(await outside(() => providers.settle('fake', demo, attempt, payment))).toEqual({
       outcome: 'settled',

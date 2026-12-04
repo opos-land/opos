@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
 import { type ProviderAccountMode } from '@opos/db'
 import { open, providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
@@ -44,7 +44,8 @@ export function providerModules(
     }),
   })
   const modules: PaymentProviderModule[] = [
-    new FakeProvider(env.API_URL.replace(/\/$/, ''), store),
+    // On production it serves a test account alone: an attempt of any other order is none.
+    new FakeProvider(env.API_URL.replace(/\/$/, ''), store, env.OPOS_ENV === 'production'),
     przelewy24,
   ]
   return new Map(modules.map((module) => [module.name, module]))
@@ -72,9 +73,9 @@ export class PaymentProviders {
   constructor(
     @Inject(PROVIDER_MODULES)
     private readonly modules: ReadonlyMap<PaymentProvider, PaymentProviderModule>,
-    @Optional() @Inject(ENV) env?: Pick<Env, 'OPOS_ENV'>,
+    @Inject(ENV) env: Pick<Env, 'OPOS_ENV'>,
   ) {
-    this.production = env?.OPOS_ENV === 'production'
+    this.production = env.OPOS_ENV === 'production'
   }
 
   /**
@@ -88,9 +89,14 @@ export class PaymentProviders {
       .map((module) => module.name)
   }
 
-  /** Whether a module of the provider is loaded here. */
-  loaded(provider: PaymentProvider) {
-    return this.modules.has(provider)
+  /**
+   * Whether an account of the mode sells through the provider here: a module of it is loaded,
+   * and on production the real account's takes money
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
+   */
+  loaded(provider: PaymentProvider, mode: ProviderAccountMode = 'live') {
+    const module = this.modules.get(provider)
+    return module !== undefined && (mode === 'test' || !this.production || !module.takesNoMoneyEver)
   }
 
   /** A provider is asked outside every transaction: outbound I/O never runs in one. */

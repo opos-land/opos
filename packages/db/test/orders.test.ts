@@ -442,6 +442,17 @@ describe('the account and the QR code of an order', () => {
 })
 
 describe('payment_attempts', () => {
+  // docs/adr/0051-keep-an-orders-secrets-as-hashes-and-its-qr-code-sealed.md: what the fake
+  // provider was asked carries the result token, so it is kept sealed for its attempt, as text.
+  it('keep what the fake provider was asked as sealed text', async () => {
+    const [column] = await migrator<{ data_type: string }[]>`
+      select data_type from information_schema.columns
+      where table_schema = 'public' and table_name = 'fake_provider_attempts'
+        and column_name = 'request'
+    `
+    expect(column).toEqual({ data_type: 'text' })
+  })
+
   it('is an attempt of an order of its own edition', async () => {
     const [a, b] = await Promise.all([place(), place()])
 

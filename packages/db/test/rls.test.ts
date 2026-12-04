@@ -362,7 +362,8 @@ async function order(
   })
   await add(
     'fake_provider_attempts',
-    { attempt_id: attempt, account: 'demo', request: migrator.json({ amountMinor: 10000 }) },
+    // What it was asked is sealed for its attempt, as text.
+    { attempt_id: attempt, account: 'demo', request: 'sealed' },
     'attempt_id',
   )
   await add('order_emails', {

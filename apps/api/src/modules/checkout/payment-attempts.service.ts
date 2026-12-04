@@ -204,7 +204,7 @@ export class PaymentAttempts {
   /** The account the order is paid into, with its credentials opened. */
   private async account(tenantId: string, mode: ProviderAccountMode) {
     const account = await this.payments.providerAccount(tenantId, mode)
-    if (!account || !this.providers.loaded(account.provider)) {
+    if (!account || !this.providers.loaded(account.provider, mode)) {
       throw providerUnavailable('the convention has no account of a provider loaded here')
     }
     let credentials: Credentials

@@ -17,7 +17,8 @@ export const fakeProviderAttempts = pgTable(
     editionId: uuid().notNull(),
     /** The fake account the attempt was started for, whose text signs what the provider sends. */
     account: text().notNull(),
-    request: jsonb().$type<Record<string, unknown>>().notNull(),
+    /** What it was asked, its result token in it: sealed for its attempt, never kept in clear. */
+    request: text().notNull(),
     payment: jsonb().$type<Record<string, unknown>>(),
     refusedAt: timestamp({ withTimezone: true }),
     ...timestamps,

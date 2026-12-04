@@ -79,80 +79,94 @@ export const fakeNotification = (
   fields: Omit<FakeNotification, 'signature'>,
 ): FakeNotification => ({ ...fields, signature: signed(credentials, fields) })
 
-/** What the fake provider remembers of an attempt it started. */
+/** What the fake provider knows of an attempt it started, as its store gives it back. */
 interface FakeAttempt {
   request: StartRequest
   credentials: Credentials
   payment?: ReportedPayment
 }
 
+/** What a store keeps of an attempt: what it was started with, and the payment once made. */
+interface KeptAttempt {
+  request: StartRequest
+  account: string
+  payment: ReportedPayment | null
+  /** Whether the attempt pays a test order. */
+  test: boolean
+}
+
 /**
- * Where the fake provider keeps what it started beyond its process, as a real provider keeps it
- * on its own servers: what every process of the API reads
+ * Where the fake provider keeps what it started, as a real provider keeps it on its own servers:
+ * what every process of the API reads, and nothing else
  * (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md). A value comes back
  * as JSON keeps it, its dates as text.
  */
 export interface FakeAttemptStore {
   save(attempt: { request: StartRequest; account: string }): Promise<void>
-  find(
-    attemptId: string,
-  ): Promise<
-    { request: StartRequest; account: string; payment: ReportedPayment | null } | undefined
-  >
-  setPayment(attemptId: string, payment: ReportedPayment | null): Promise<void>
+  find(attemptId: string): Promise<KeptAttempt | undefined>
+  setPayment(attemptId: string, payment: ReportedPayment): Promise<void>
+  /** The payment is given back: it counts no longer, and the refusal is kept. */
+  refuse(attemptId: string): Promise<void>
 }
 
-/** A request as a store gives it back, its moments dates again. */
-const revived = (request: StartRequest): StartRequest => ({
-  ...request,
-  payableUntil: new Date(request.payableUntil),
-})
-
-/** A payment as a store gives it back, its moment a date again. */
-const revivedPayment = (payment: ReportedPayment): ReportedPayment => ({
-  ...payment,
-  paidAt: new Date(payment.paidAt),
-})
+/** A store in the memory of the process: for a provider with no database beside it, as a test. */
+function memoryStore(): FakeAttemptStore {
+  const rows = new Map<string, string>()
+  const kept = (id: string) => JSON.parse(rows.get(id)!) as KeptAttempt
+  return {
+    save: ({ request, account }) => {
+      rows.set(request.id, JSON.stringify({ request, account, payment: null, test: false }))
+      return Promise.resolve()
+    },
+    find: (id) => Promise.resolve(rows.has(id) ? kept(id) : undefined),
+    setPayment: (id, payment) => {
+      if (rows.has(id)) rows.set(id, JSON.stringify({ ...kept(id), payment }))
+      return Promise.resolve()
+    },
+    refuse: (id) => {
+      if (rows.has(id)) rows.set(id, JSON.stringify({ ...kept(id), payment: null }))
+      return Promise.resolve()
+    },
+  }
+}
 
 /**
  * The fake payment provider, loaded on every environment for a test account, and off production
  * for the real one too (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
  * It accepts any credentials but the accounts above, so that every answer of a real provider has
  * a test and a demo convention can connect an account. It takes no money: a payment is a press
- * of a button on its pay page. What it started and what was paid it remembers in this process,
- * and in `store` for the others, as a real provider does on its own servers.
+ * of a button on its pay page. What it started and what was paid it keeps in `store` alone, read
+ * anew for every answer, so that each process of the API answers alike. With
+ * `testOrdersAlone`, as on production, it knows no attempt but one of a test order.
  */
 export class FakeProvider implements PaymentProviderModule {
   readonly name = 'fake'
   readonly takesNoMoneyEver = true
-  private readonly attempts = new Map<string, FakeAttempt>()
 
   /** `apiUrl` is where its pay page is served: this API's own address. */
   constructor(
     private readonly apiUrl = 'http://localhost',
-    private readonly store?: FakeAttemptStore,
+    private readonly store: FakeAttemptStore = memoryStore(),
+    private readonly testOrdersAlone = false,
   ) {}
 
-  /**
-   * Whether it knows the attempt, read from the store where this process did not start it:
-   * another process may have.
-   */
-  async recall(attemptId: string): Promise<boolean> {
-    if (this.attempts.has(attemptId)) return true
-    const kept = await this.store?.find(attemptId)
-    if (!kept) return false
-    this.attempts.set(attemptId, {
-      request: revived(kept.request),
+  /** The attempt as the store keeps it now, or undefined for one it does not know. */
+  private async attempt(attemptId: string): Promise<FakeAttempt | undefined> {
+    const kept = await this.store.find(attemptId)
+    if (!kept || (this.testOrdersAlone && !kept.test)) return undefined
+    return {
+      request: { ...kept.request, payableUntil: new Date(kept.request.payableUntil) },
       credentials: { account: kept.account },
-      ...(kept.payment && { payment: revivedPayment(kept.payment) }),
-    })
-    return true
+      ...(kept.payment && {
+        payment: { ...kept.payment, paidAt: new Date(kept.payment.paidAt) },
+      }),
+    }
   }
 
-  /** Keeps what became of the attempt in this process for the others. */
-  async remember(attemptId: string): Promise<void> {
-    const attempt = this.attempts.get(attemptId)
-    if (attempt) await this.store?.setPayment(attemptId, attempt.payment ?? null)
+  private async known(attemptId: string): Promise<FakeAttempt> {
+    const attempt = await this.attempt(attemptId)
+    if (!attempt) throw new Error(`The fake provider started no attempt ${attemptId}`)
+    return attempt
   }
 
   connect(credentials: Credentials): Promise<CheckAnswer> {
@@ -213,14 +227,13 @@ export class FakeProvider implements PaymentProviderModule {
     if (credentials.account === FAKE_ACCOUNT.startRefused) {
       return { outcome: 'refused', reason: 'the fake provider is asked to refuse' }
     }
-    this.attempts.set(request.id, { request, credentials })
-    await this.store?.save({ request, account: credentials.account ?? '' })
+    await this.store.save({ request, account: credentials.account ?? '' })
     return { outcome: 'started', redirectUrl: `${this.apiUrl}/payments/fake/pay/${request.id}` }
   }
 
   /** What the pay page shows of an attempt this provider started, or undefined. */
-  started(attemptId: string): StartRequest | undefined {
-    return this.attempts.get(attemptId)?.request
+  async started(attemptId: string): Promise<StartRequest | undefined> {
+    return (await this.attempt(attemptId))?.request
   }
 
   /**
@@ -228,35 +241,31 @@ export class FakeProvider implements PaymentProviderModule {
    * provider sends of it is answered. `amountMinor` is for a provider that reports another
    * amount than the one it was asked for.
    */
-  pay(
+  async pay(
     attemptId: string,
     { amountMinor, at = new Date() }: { amountMinor?: number; at?: Date } = {},
-  ) {
-    const attempt = this.known(attemptId)
-    attempt.payment = {
+  ): Promise<FakeNotification> {
+    const attempt = await this.known(attemptId)
+    const payment = {
       paidAmountMinor: amountMinor ?? attempt.request.amountMinor,
       paidAt: at,
       providerReference: attempt.payment?.providerReference ?? `FAKE-${randomUUID()}`,
     }
+    // Kept before the shop is told of it, so that any process answers it paid.
+    await this.store.setPayment(attemptId, payment)
     return fakeNotification(attempt.credentials, {
       attemptId,
       event: 'paid',
-      amountMinor: attempt.payment.paidAmountMinor,
+      amountMinor: payment.paidAmountMinor,
       paidAt: at.toISOString(),
-      transaction: attempt.payment.providerReference!,
+      transaction: payment.providerReference,
     })
   }
 
   /** The payment fails at the fake provider, with one of its own codes: the notification of it. */
-  fail(attemptId: string, code: string) {
-    const attempt = this.known(attemptId)
+  async fail(attemptId: string, code: string): Promise<FakeNotification> {
+    const attempt = await this.known(attemptId)
     return fakeNotification(attempt.credentials, { attemptId, event: 'failed', code })
-  }
-
-  private known(attemptId: string): FakeAttempt {
-    const attempt = this.attempts.get(attemptId)
-    if (!attempt) throw new Error(`The fake provider started no attempt ${attemptId}`)
-    return attempt
   }
 
   read(
@@ -279,7 +288,7 @@ export class FakeProvider implements PaymentProviderModule {
       const code = fields.code ?? null
       return {
         kind: 'failure',
-        reason: (code !== null && FAILURES[code]) || 'failed',
+        reason: (code !== null && Object.hasOwn(FAILURES, code) && FAILURES[code]) || 'failed',
         code,
         message: `The fake provider reports ${code ?? 'a failure'}`,
       }
@@ -316,10 +325,7 @@ export class FakeProvider implements PaymentProviderModule {
       return Promise.resolve({ refused: false })
     }
     // Refused, the payment is the buyer's again: the provider no longer counts it as made.
-    await this.recall(attempt.id)
-    const known = this.attempts.get(attempt.id)
-    if (known) delete known.payment
-    await this.remember(attempt.id)
+    if (await this.attempt(attempt.id)) await this.store.refuse(attempt.id)
     return { refused: true }
   }
 
@@ -327,8 +333,7 @@ export class FakeProvider implements PaymentProviderModule {
     if (credentials.account === FAKE_ACCOUNT.stateUnavailable) {
       return { state: 'unavailable', reason: 'the fake provider is asked to be' }
     }
-    await this.recall(attempt.id)
-    const payment = this.attempts.get(attempt.id)?.payment
+    const payment = (await this.attempt(attempt.id))?.payment
     return payment ? { state: 'paid', payment } : { state: 'not-paid' }
   }
 

@@ -32,7 +32,9 @@ export class ShopConditions {
   async testAccountReady(): Promise<boolean> {
     const account = await this.accounts.readiness('test')
     return (
-      account !== undefined && account.readyAt !== null && this.providers.loaded(account.provider)
+      account !== undefined &&
+      account.readyAt !== null &&
+      this.providers.loaded(account.provider, 'test')
     )
   }
 

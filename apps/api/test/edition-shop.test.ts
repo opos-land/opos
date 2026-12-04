@@ -468,6 +468,30 @@ describe('the test mode of a shop', () => {
     expect(await storedRows('order_qr_codes', c.t.id)).toEqual([])
   })
 
+  // O7 and docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md: no code of a test
+  // order outlives the test, one it let go of when it moved to another email neither, and every
+  // code of a real order stays.
+  it('ends with no code of its test orders left, and every code of a real order kept', async () => {
+    const c = await ready()
+    await c.as('post', '/shop/start-testing').expect(200)
+    const [test, real] = [
+      await addOrder(c.t.id, c.edition, { ticketTypeId: c.ticketType, test: true, status: 'paid' }),
+      await addOrder(c.t.id, c.edition, { ticketTypeId: c.ticketType, status: 'paid' }),
+    ]
+    await addQrCode(c.t.id, c.edition, test.id, aQrCode())
+    await addQrCode(c.t.id, c.edition, real.id, aQrCode())
+    const realCode = (await storedRows('order_qr_code_orders', c.t.id)).find(
+      (link) => link.order_id === real.id,
+    )!.qr_code_id
+
+    await c.as('put', `/orders/${test.id}/email`, { email: 'moved@example.test' }).expect(200)
+    // The code it let go of goes at once: the order carries its new one alone.
+    expect(await storedRows('order_qr_codes', c.t.id)).toHaveLength(2)
+    await c.as('post', '/shop/end-testing').expect(200)
+
+    expect((await storedRows('order_qr_codes', c.t.id)).map(({ id }) => id)).toEqual([realCode])
+  })
+
   it('ends when the shop opens, which deletes its test orders first', async () => {
     const c = await ready()
     await c.as('post', '/shop/start-testing').expect(200)

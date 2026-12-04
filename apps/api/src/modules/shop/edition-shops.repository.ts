@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { editions, editionShops, orderQrCodes, orders } from '@opos/db'
-import { and, count, eq, isNotNull, isNull } from 'drizzle-orm'
+import { editions, editionShops, orderQrCodeOrders, orderQrCodes, orders } from '@opos/db'
+import { and, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
 export interface StoredEditionShop {
@@ -171,28 +171,41 @@ export class EditionShopsRepository {
 
   /**
    * Ends the test mode of the shop and deletes its test orders with what they hold (S2, and
-   * docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md). Its QR codes go first,
-   * while their orders still name them: the application role lets go of a code only while it
-   * carries test orders alone, and of an order only while it is a test order.
+   * docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md). The test orders are
+   * locked first, so that a payment confirmed meanwhile gives none of them a code after the codes
+   * went. Their QR codes go next, while their orders still name them: the application role lets
+   * go of a code only while it carries test orders alone, and of an order only while it is a test
+   * order.
    */
   async endTesting(editionId: string) {
     const tx = this.context.tx()
+    const testOrders = and(
+      eq(orders.tenantId, this.tenantId()),
+      eq(orders.editionId, editionId),
+      eq(orders.test, true),
+    )
     await tx
       .update(editionShops)
       .set({ testingSince: null })
       .where(and(this.own(editionId), isNotNull(editionShops.testingSince)))
+    await tx.select({ id: orders.id }).from(orders).where(testOrders).for('update')
     await tx
       .delete(orderQrCodes)
-      .where(and(eq(orderQrCodes.tenantId, this.tenantId()), eq(orderQrCodes.editionId, editionId)))
-    await tx
-      .delete(orders)
       .where(
         and(
-          eq(orders.tenantId, this.tenantId()),
-          eq(orders.editionId, editionId),
-          eq(orders.test, true),
+          eq(orderQrCodes.tenantId, this.tenantId()),
+          eq(orderQrCodes.editionId, editionId),
+          inArray(
+            orderQrCodes.id,
+            tx
+              .select({ id: orderQrCodeOrders.qrCodeId })
+              .from(orderQrCodeOrders)
+              .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))
+              .where(testOrders),
+          ),
         ),
       )
+    await tx.delete(orders).where(testOrders)
   }
 
   /** How many test orders the edition holds. */

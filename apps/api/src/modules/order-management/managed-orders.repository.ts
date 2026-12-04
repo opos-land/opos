@@ -101,9 +101,31 @@ export class ManagedOrdersRepository {
   /**
    * The order lets go of the QR code it carries. A code no order carries any more is marked
    * replaced, so the scanner can say why it is refused; one another order still carries stays.
+   * A test order's goes instead, so that none outlives the test
+   * (docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md).
    */
-  async releaseQrCode(order: Pick<ManagedOrder, 'id' | 'editionId'>, at: Date) {
+  async releaseQrCode(order: Pick<ManagedOrder, 'id' | 'editionId' | 'test'>, at: Date) {
     const tx = this.context.tx()
+    if (order.test) {
+      await tx.delete(orderQrCodes).where(
+        and(
+          eq(orderQrCodes.editionId, order.editionId),
+          inArray(
+            orderQrCodes.id,
+            tx
+              .select({ id: orderQrCodeOrders.qrCodeId })
+              .from(orderQrCodeOrders)
+              .where(
+                and(
+                  eq(orderQrCodeOrders.editionId, order.editionId),
+                  eq(orderQrCodeOrders.orderId, order.id),
+                ),
+              ),
+          ),
+        ),
+      )
+      return
+    }
     const [carried] = await tx
       .delete(orderQrCodeOrders)
       .where(

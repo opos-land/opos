@@ -101,7 +101,10 @@ ${quoteHtml}<p style="margin:0 0 24px;font-size:14px">${escapeHtml(note)}</p>
 export function renderOrderEmail(i18n: I18n, content: OrderEmailContent): RenderedEmail {
   const said = (label: MessageDescriptor | string) =>
     typeof label === 'string' ? label : i18n._(label)
-  const subject = i18n._(content.subject)
+  // A test order's mark goes before its subject (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+  const subject = content.mark
+    ? `${i18n._(content.mark)} ${i18n._(content.subject)}`
+    : i18n._(content.subject)
 
   const text = [
     ...content.parts.map((part): string => {

@@ -105,6 +105,8 @@ export const orderSummarySchema = z.object({
   manualReason: z.enum(MANUAL_REASONS).nullable(),
   /** The name of the ticket type it holds a ticket of; null for merchandise alone. */
   ticketType: z.string().nullable(),
+  /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
+  test: z.boolean(),
 })
 
 export type OrderSummary = z.infer<typeof orderSummarySchema>
@@ -214,6 +216,8 @@ export const orderDetailSchema = z.object({
   id: z.uuid(),
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
+  /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
+  test: z.boolean(),
   email: z.string().nullable(),
   holderName: z.string(),
   ageBand: z.enum(AGE_BANDS).nullable(),

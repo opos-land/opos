@@ -158,6 +158,7 @@ export class OrderReadsRepository {
         placedAt: orders.placedAt,
         manualReason: orders.manualReason,
         ticketType: ticketTypes.name,
+        test: orders.test,
       })
       .from(orders)
       // An order holds at most one ticket, so the join adds no row.
@@ -285,6 +286,7 @@ export class OrderReadsRepository {
       id: order.id,
       number: order.number,
       status: order.status,
+      test: order.test,
       email: order.email,
       holderName: order.holderName,
       ageBand: order.ageBand,

@@ -80,6 +80,7 @@ export class OrderLinks {
           order: {
             number: order.number,
             status: order.status,
+            test: order.test,
             placedAt: order.placedAt,
             convention: order.convention,
             edition: order.edition,

@@ -195,6 +195,22 @@ describe('the confirmation of a paid order', () => {
     expect(await mailTo(to)).toHaveLength(1)
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3.
+  it('says of a test order that it is one, in its subject and first', async () => {
+    const s = await shop()
+    const to = buyer()
+    await connectFake(s.t.id, 'demo', 'test')
+    const placed = await s.place(to)
+    await setColumn('orders', placed.orderId, 'test', true)
+    await s.pay(placed)
+
+    expect(await send(s)).toMatchObject({ sent: 1 })
+
+    const [mail] = await mailTo(to)
+    expect(mail!.Subject).toMatch(/^\[Zamówienie testowe\] Twoje zamówienie /)
+    expect(mail!.Text).toMatch(/^To zamówienie testowe/)
+  })
+
   it('tells where merchandise is picked up when the edition says so', async () => {
     const s = await shop('en')
     const to = buyer()

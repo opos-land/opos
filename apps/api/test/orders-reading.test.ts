@@ -54,6 +54,25 @@ const hashOf = (code: string) => createHash('sha256').update(code).digest('hex')
 const days = (n: number) => new Date(Date.now() - n * 24 * 60 * 60_000).toISOString()
 
 describe('the list of an edition’s orders', () => {
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('marks a test order in the list and on its page', async () => {
+    const d = await orderDesk(app)
+    const real = await addOrder(d.t.id, d.edition, { status: 'paid' })
+    const test = await addOrder(d.t.id, d.edition, { status: 'paid', test: true })
+
+    const list = await d.head('get', '/orders').expect(200)
+    const marks = Object.fromEntries(
+      (list.body as { orders: { id: string; test: boolean }[] }).orders.map((order) => [
+        order.id,
+        order.test,
+      ]),
+    )
+    expect(marks).toEqual({ [real.id]: false, [test.id]: true })
+    expect((await d.head('get', `/orders/${test.id}`).expect(200)).body).toMatchObject({
+      test: true,
+    })
+  })
+
   it('holds the orders needing review first, and then the newest', async () => {
     const d = await orderDesk(app)
     const old = await addOrder(d.t.id, d.edition, { status: 'paid', placedAt: days(3) })
@@ -92,6 +111,7 @@ describe('the list of an edition’s orders', () => {
       placedAt: expect.any(String) as string,
       manualReason: null,
       ticketType: 'Standard',
+      test: false,
     })
     expect(list(res).orders[3]).toMatchObject({
       email: null,

@@ -9,6 +9,7 @@ export interface ListedOrder {
   id: string
   number: string
   status: OrderStatus
+  test: boolean
   placedAt: Date
   holdEndsAt: Date | null
   holderName: string
@@ -39,6 +40,7 @@ export class MyOrdersRepository {
         id: orders.id,
         number: orders.number,
         status: orders.status,
+        test: orders.test,
         placedAt: orders.placedAt,
         holdEndsAt: orders.holdEndsAt,
         holderName: orders.holderName,

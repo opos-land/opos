@@ -190,6 +190,13 @@ describe('renderOrderEmail', () => {
     return renderOrderEmail(i18n, email)
   }
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3.
+  it('writes the mark of a test order before the subject', async () => {
+    const email = await render('en', { ...content, mark: { id: 'm', message: '[Test order]' } })
+
+    expect(email.subject).toBe('[Test order] Order <A&B>')
+  })
+
   it('renders the parts in order as text, with every link written out', async () => {
     const email = await render('en')
 

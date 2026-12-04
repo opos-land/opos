@@ -23,6 +23,7 @@ const MINUTE = 60_000
 const result = (changes: Partial<OrderResult> = {}): OrderResult => ({
   number: 'ABCDEFGHJK',
   status: 'awaiting-payment',
+  test: false,
   holdEndsAt: new Date(Date.now() + 20 * MINUTE).toISOString(),
   payable: true,
   failureReason: null,

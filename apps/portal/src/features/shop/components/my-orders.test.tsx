@@ -44,6 +44,7 @@ const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   id: `order-${number}`,
   number,
   status: 'paid',
+  test: false,
   placedAt: '2027-05-01T10:00:00.000Z',
   holdEndsAt: null,
   payable: false,

@@ -618,6 +618,8 @@ export const attemptHeaders = resultTokenHeaders.extend({
 export const orderResultSchema = z.object({
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
+  /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
+  test: z.boolean(),
   /** When the hold of an order awaiting payment ends: a payment attempt starts only within it. */
   holdEndsAt: timestamp.nullable(),
   /**

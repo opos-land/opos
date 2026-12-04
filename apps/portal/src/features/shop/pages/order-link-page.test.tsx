@@ -19,6 +19,7 @@ const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
   number: 'ABCDEFGHJK',
   status: 'paid',
+  test: false,
   placedAt: '2027-05-01T10:00:00.000Z',
   convention: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
   edition: {

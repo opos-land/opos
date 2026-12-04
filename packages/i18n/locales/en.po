@@ -8,6 +8,10 @@ msgstr ""
 "Language: en\n"
 
 #: src/order-emails.ts
+msgid "[Test order]"
+msgstr "[Test order]"
+
+#: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"
 msgstr "{editionName} starts soon: your QR code"
 
@@ -1289,6 +1293,10 @@ msgstr "This invitation link is not valid. Check that you opened the whole link 
 #: src/errors.ts
 msgid "This invitation was sent to another email address. Sign in with the account that uses that email address."
 msgstr "This invitation was sent to another email address. Sign in with the account that uses that email address."
+
+#: src/order-emails.ts
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
 
 #: src/errors.ts
 msgid "This is a test order: it admits nobody and nothing of it is handed out."

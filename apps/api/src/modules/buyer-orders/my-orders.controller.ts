@@ -45,6 +45,7 @@ export class MyOrdersController {
           id: order.id,
           number: order.number,
           status: order.status,
+          test: order.test,
           placedAt: order.placedAt.toISOString(),
           holdEndsAt: order.holdEndsAt?.toISOString() ?? null,
           // What "Pay now" would answer, so the list offers it only while an attempt starts.

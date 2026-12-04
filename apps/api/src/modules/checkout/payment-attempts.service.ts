@@ -144,6 +144,7 @@ export class PaymentAttempts {
       return {
         number: order.number,
         status: order.status,
+        test: order.test,
         holdEndsAt:
           order.status === 'awaiting-payment' ? (order.holdEndsAt?.toISOString() ?? null) : null,
         // What starting an attempt would answer, so the page offers a try only while one starts.

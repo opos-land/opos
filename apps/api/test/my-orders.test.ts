@@ -151,6 +151,22 @@ describe("an account's orders in a convention", () => {
     expect(await mine(elsewhere, buyer)).toHaveLength(1)
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('mark a test order', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const real = await placed(d, buyer)
+    const test = await placed(d, buyer)
+    await setColumn('orders', test.orderId, 'test', true)
+
+    const orders = await mine(d, buyer)
+
+    expect(Object.fromEntries(orders.map((order) => [order.id, order.test]))).toEqual({
+      [real.orderId]: false,
+      [test.orderId]: true,
+    })
+  })
+
   it('are read with a session alone, and are none for an account that bought nothing', async () => {
     const d = await orderDesk(app)
     await d.paid()

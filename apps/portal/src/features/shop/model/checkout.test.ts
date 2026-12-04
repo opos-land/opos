@@ -658,6 +658,7 @@ describe('a checkout that adds to a paid order', () => {
     id: id(40),
     number: 'ABCDEFGHJK',
     status: 'paid',
+    test: false,
     placedAt: '2027-05-01T10:00:00.000Z',
     holdEndsAt: null,
     payable: false,

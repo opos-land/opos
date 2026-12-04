@@ -181,6 +181,18 @@ describe('the account an order is paid through', () => {
   })
 })
 
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the result page marks a test order.
+describe('the result of a test order', () => {
+  it('says it is a test order, and of any other that it is none', async () => {
+    const s = await shop()
+    const [real, test] = [await s.place(), await s.place('tester@example.test')]
+    await setColumn('orders', test.orderId, 'test', true)
+
+    expect((await s.result(real).expect(200)).body).toMatchObject({ test: false })
+    expect((await s.result(test).expect(200)).body).toMatchObject({ test: true })
+  })
+})
+
 describe('a payment attempt', () => {
   it('starts at the provider with the order’s total and number, and nothing of the buyer', async () => {
     const s = await shop()
@@ -835,6 +847,7 @@ describe('the result of an order', () => {
       failureReason: null,
       moneyWith: null,
       editionSlug: s.slug,
+      test: false,
     })
     const holdEnds = new Date(awaiting.holdEndsAt!).getTime()
     expect(holdEnds).toBeGreaterThan(Date.now() + (HOLD_MINUTES - 1) * MINUTE)

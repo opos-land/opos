@@ -35,7 +35,8 @@ export class Quotes {
     extending?: Extending,
     test = false,
   ): Promise<Quote> {
-    // A test's cart is priced on the offer its orgs order from (docs/specs/0023, O1).
+    // A test's cart is priced on the offer its orgs order from
+    // (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
     const offer = test
       ? await this.offers.test(tenantId, editionId)
       : await this.offers.of(tenantId, editionId)

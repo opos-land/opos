@@ -18,7 +18,10 @@ export const notInReview = () =>
 /** Only a paid order has a confirmation to resend, and something to hand out (S1, H1). */
 export const notPaid = () => new ApiError(409, 'order.not-paid', 'The order is not paid')
 
-/** A test order admits nobody: nothing of it is handed out (docs/specs/0023, O5). */
+/**
+ * A test order admits nobody: nothing of it is handed out
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, O5).
+ */
 export const testOrder = () =>
   new ApiError(409, 'order.test', 'The order is a test order, which admits nobody')
 

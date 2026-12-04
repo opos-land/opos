@@ -28,7 +28,10 @@ export interface ManagedOrder {
   manualReason: ManualReason | null
   /** The discount code the order used; an order that holds nothing holds no use of it. */
   discountCodeId: string | null
-  /** A test order, of which nothing is handed out (docs/specs/0023, O5). */
+  /**
+   * A test order, of which nothing is handed out
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O5).
+   */
   test: boolean
 }
 

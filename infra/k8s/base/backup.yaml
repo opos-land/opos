@@ -146,7 +146,7 @@ spec:
               drop: [ALL]
 ---
 # The uploaded files, once a day
-# (docs/adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md): copied
+# (docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md): copied
 # with a key that only reads their bucket into scratch space of a bounded size, archived and
 # encrypted there, then uploaded. The job holds no postgres password and not the API's key.
 apiVersion: batch/v1

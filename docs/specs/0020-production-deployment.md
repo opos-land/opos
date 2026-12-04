@@ -4,7 +4,7 @@
 - Domain owner: the team: the deployment is part of the platform, not of a module
 - Decisions: [0113](../adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md),
   [0114](../adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
-  [0136](../adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+  [0139](../adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
   [0115](../adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md),
   [0119](../adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md),
   [0120](../adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),

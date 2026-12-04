@@ -1,5 +1,5 @@
 // The backup of production (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-// docs/adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md,
+// docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md,
 // docs/specs/0020-production-deployment.md, B1, B5 and X4): an encrypted dump of public, auth and
 // drizzle into the backups bucket, run every six hours and before every release, and once a day an
 // encrypted archive of the bucket of uploaded files. The script runs with pg_dump, rclone, tar, age,

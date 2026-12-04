@@ -60,7 +60,7 @@ verified against Supabase's CA ([0115](adr/0115-reach-postgres-through-supavisor
 backups, every six hours and before every release into a bucket of their own, the uploaded files
 once a day beside them, with a copy Dev's server pulls
 ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
-[0136](adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+[0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules

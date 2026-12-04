@@ -2,7 +2,7 @@
 
 Production's own backups and the monthly drill that proves them
 ([0114](../docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
-[0136](../docs/adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+[0139](../docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
 [spec 0020](../docs/specs/0020-production-deployment.md), B1–B5). The steps below run on an
 operator's machine, signed in with `mise run deploy:login production`, never by an agent.
 

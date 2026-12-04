@@ -12,6 +12,9 @@ const putSeller = vi.hoisted(() => vi.fn())
 const readAccount = vi.hoisted(() => vi.fn())
 const connect = vi.hoisted(() => vi.fn())
 const disconnect = vi.hoisted(() => vi.fn())
+const readTestAccount = vi.hoisted(() => vi.fn())
+const connectTest = vi.hoisted(() => vi.fn())
+const disconnectTest = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', () => ({
   atLeast: (held: string, needed: string) =>
@@ -29,6 +32,12 @@ vi.mock('../api/shop', () => ({
   providerAccountOptions: () => ({ queryKey: ['shop', 'account'], queryFn: readAccount }),
   connectProviderAccountOptions: () => ({ mutationFn: connect }),
   disconnectProviderAccountOptions: () => ({ mutationFn: disconnect }),
+  testProviderAccountOptions: () => ({
+    queryKey: ['shop', 'test-account'],
+    queryFn: readTestAccount,
+  }),
+  connectTestProviderAccountOptions: () => ({ mutationFn: connectTest }),
+  disconnectTestProviderAccountOptions: () => ({ mutationFn: disconnectTest }),
   shopKey: () => ['shop'],
 }))
 
@@ -70,8 +79,11 @@ const view = () =>
 
 const section = (name: string) =>
   within(screen.getByRole('heading', { name, level: 2 }).closest('section')!)
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const type = (
+  label: string,
+  value: string,
+  scope: Pick<typeof screen, 'getByLabelText'> = screen,
+) => fireEvent.change(scope.getByLabelText(label), { target: { value } })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -88,6 +100,13 @@ beforeEach(() => {
   readAccount.mockReset().mockResolvedValue({ account: null, providers: ['fake'], callsFrom: null })
   connect.mockReset().mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
   disconnect.mockReset().mockResolvedValue(undefined)
+  readTestAccount
+    .mockReset()
+    .mockResolvedValue({ account: null, providers: ['fake', 'przelewy24'], callsFrom: null })
+  connectTest
+    .mockReset()
+    .mockResolvedValue({ account, providers: ['fake', 'przelewy24'], callsFrom: null })
+  disconnectTest.mockReset().mockResolvedValue(undefined)
 })
 
 afterEach(cleanup)
@@ -171,7 +190,7 @@ describe('ShopSettingsPage', () => {
     const button = provider.getByRole('button', { name: 'Connect the account' })
     expect(button.hasAttribute('disabled')).toBe(true)
 
-    type('Account', 'demo')
+    type('Account', 'demo', provider)
     fireEvent.click(button)
 
     expect(await provider.findByText('Ready to sell')).toBeDefined()
@@ -179,7 +198,7 @@ describe('ShopSettingsPage', () => {
       body: { provider: 'fake', credentials: { account: 'demo' } },
     })
     // The credentials are given and never shown: the field is empty again.
-    expect(screen.getByLabelText<HTMLInputElement>('Account').value).toBe('')
+    expect(provider.getByLabelText<HTMLInputElement>('Account').value).toBe('')
     expect(provider.getByText('at 2027-06-01T08:00:00.000Z')).toBeDefined()
   })
 
@@ -305,7 +324,7 @@ describe('ShopSettingsPage', () => {
     const provider = section('Payment provider account')
     await provider.findByText('Ready to sell')
 
-    type('Account', 'other')
+    type('Account', 'other', provider)
     fireEvent.click(provider.getByRole('button', { name: 'Replace the credentials' }))
     const dialog = screen.getByRole('alertdialog', {
       name: 'Replace the credentials of the payment provider account?',
@@ -339,5 +358,68 @@ describe('ShopSettingsPage', () => {
 
     expect(await provider.findByText('No payment provider account is connected.')).toBeDefined()
     expect(disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T4.
+  it('connects a test account beside the real one, a Przelewy24 one as a sandbox account', async () => {
+    state.shop = 'write'
+    const around = { providers: ['fake', 'przelewy24'], callsFrom: '203.0.113.7' }
+    readTestAccount
+      .mockResolvedValueOnce({ account: null, ...around })
+      .mockResolvedValue({ account: { ...account, provider: 'przelewy24' }, ...around })
+    connectTest.mockResolvedValue({ account: { ...account, provider: 'przelewy24' }, ...around })
+    view()
+    const test = section('Test account')
+    expect(await test.findByText('No test account is connected.')).toBeDefined()
+    expect(test.getByText(/takes no money/)).toBeDefined()
+
+    fireEvent.change(test.getByLabelText('Provider'), { target: { value: 'przelewy24' } })
+    // A Przelewy24 sandbox answers only the addresses entered in its panel too.
+    expect(test.getByText(/203\.0\.113\.7/)).toBeDefined()
+    // A test account takes no money: it is a sandbox account, not asked whether it is one.
+    expect(test.queryByRole('checkbox', { name: /sandbox account/ })).toBeNull()
+    type('Merchant ID', '123456', test)
+    type('Point of sale ID', '123456', test)
+    type('CRC key', 'crc-key', test)
+    type('API key', 'api-key', test)
+    fireEvent.click(test.getByRole('checkbox', { name: /abandoned payment is off/ }))
+    fireEvent.click(test.getByRole('button', { name: 'Connect the test account' }))
+
+    expect(await test.findByText('Ready to sell')).toBeDefined()
+    expect(connectTest.mock.calls[0]?.[0]).toEqual({
+      body: {
+        provider: 'przelewy24',
+        credentials: {
+          merchantId: '123456',
+          posId: '123456',
+          crc: 'crc-key',
+          apiKey: 'api-key',
+          sandbox: 'true',
+          abandonedPaymentEmailOff: 'true',
+        },
+      },
+    })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
+  it('disconnects the test account once its modal is confirmed', async () => {
+    state.shop = 'write'
+    readTestAccount
+      .mockResolvedValueOnce({ account, providers: ['fake'], callsFrom: null })
+      .mockResolvedValue({ account: null, providers: ['fake'], callsFrom: null })
+    view()
+    const test = section('Test account')
+    await test.findByText('Ready to sell')
+
+    fireEvent.click(test.getByRole('button', { name: 'Disconnect the test account' }))
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Disconnect the test account of Convention A?',
+    })
+    expect(dialog.textContent).toContain('no shop of the convention can start a test')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect the test account' }))
+
+    expect(await test.findByText('No test account is connected.')).toBeDefined()
+    expect(disconnectTest).toHaveBeenCalledTimes(1)
+    expect(disconnect).not.toHaveBeenCalled()
   })
 })

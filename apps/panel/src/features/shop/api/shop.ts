@@ -13,6 +13,16 @@ export const connectProviderAccountOptions = (api: Api) =>
 export const disconnectProviderAccountOptions = (api: Api) =>
   api.shop.providerAccount.remove.mutationOptions()
 
+// The test account, which takes no money (docs/specs/0023-test-a-shop-with-a-test-account.md).
+export const testProviderAccountOptions = (api: Api) =>
+  api.shop.testProviderAccount.get.queryOptions()
+
+export const connectTestProviderAccountOptions = (api: Api) =>
+  api.shop.testProviderAccount.put.mutationOptions()
+
+export const disconnectTestProviderAccountOptions = (api: Api) =>
+  api.shop.testProviderAccount.remove.mutationOptions()
+
 // What belongs to one edition, behind its tickets permission.
 export const editionShopOptions = (api: Api, editionId: string) =>
   api.shop.edition.get.queryOptions({ input: { params: { editionId } } })
@@ -22,6 +32,10 @@ export const updateEditionShopOptions = (api: Api) => api.shop.edition.update.mu
 export const openShopOptions = (api: Api) => api.shop.edition.open.mutationOptions()
 
 export const closeShopOptions = (api: Api) => api.shop.edition.close.mutationOptions()
+
+export const startTestingOptions = (api: Api) => api.shop.edition.startTesting.mutationOptions()
+
+export const endTestingOptions = (api: Api) => api.shop.edition.endTesting.mutationOptions()
 
 export const documentsOptions = (api: Api, editionId: string) =>
   api.shop.documents.list.queryOptions({ input: { params: { editionId } } })

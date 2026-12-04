@@ -1,5 +1,5 @@
 import { msg } from '@lingui/core/macro'
-import { Trans, useLingui } from '@lingui/react/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { type EditionShop, SHOP_CONDITIONS } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
@@ -16,6 +16,7 @@ import {
   FieldSet,
   FormField,
   Input,
+  IrreversibleAction,
   LoadingView,
   NoPermissionView,
   PageHeader,
@@ -28,16 +29,18 @@ import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import {
   closeShopOptions,
   editionShopOptions,
+  endTestingOptions,
   openShopOptions,
   shopKey,
+  startTestingOptions,
   updateEditionShopOptions,
 } from '../api/shop'
 import { CONDITION_LABELS, missingConditions } from '../model/documents'
 
 /**
  * The shop of an edition (`/editions/:editionSlug/shop`): whether it is open, what opening asks
- * for, each condition as met or missing, the message of a shop with nothing on sale, the
- * reminder before the edition and, last, where its payment provider is set. Reading needs
+ * for, each condition as met or missing, its test mode, the message of a shop with nothing on
+ * sale, the reminder before the edition and, last, where its payment provider is set. Reading needs
  * tickets>=read in the edition, changing tickets=write. Of the convention's provider account and seller's
  * details it shows a yes or a no, and leads to them only who holds the shop permission.
  */
@@ -73,6 +76,7 @@ export function EditionShopPage() {
             editionSlug={edition.slug}
             canWrite={canWrite}
           />
+          <TestMode shop={shop.data} editionId={edition.id} canWrite={canWrite} />
           {/* What the edition holds by now fills each form anew. */}
           <ClosedMessage
             key={`message ${shop.data.salesClosedMessage ?? ''}`}
@@ -168,6 +172,8 @@ function Opening({
           <Trans>
             The shop has been open since {openedAt}. Buyers reach it while the edition is published.
           </Trans>
+        ) : shop.testing ? (
+          <Trans>The shop is in test mode: only the organizers order in it.</Trans>
         ) : (
           <Trans>The shop is closed: nothing can be ordered.</Trans>
         )}
@@ -175,8 +181,14 @@ function Opening({
       <PortalLink
         path={`/conventions/${tenant.slug}/${editionSlug}/shop`}
         hint={
-          !shop.open && (
-            <Trans>Before the shop opens, only the organizers see its offer in the portal.</Trans>
+          shop.testing ? (
+            <Trans>
+              In test mode, the organizers order in the portal, each order a test order.
+            </Trans>
+          ) : (
+            !shop.open && (
+              <Trans>Before the shop opens, only the organizers see its offer in the portal.</Trans>
+            )
           )
         }
       >
@@ -242,12 +254,151 @@ function Opening({
             >
               <Trans>Close the shop</Trans>
             </Button>
+          ) : shop.testing && shop.testOrders > 0 ? (
+            // Opening ends the test, whose orders go (docs/specs/0023-test-a-shop-with-a-test-account.md, S2).
+            <IrreversibleAction
+              label={<Trans>Open the shop</Trans>}
+              title={
+                <Plural
+                  value={shop.testOrders}
+                  one="Open the shop and delete # test order?"
+                  other="Open the shop and delete # test orders?"
+                />
+              }
+              action={<Trans>Open the shop</Trans>}
+              onConfirm={() => open.mutateAsync({ params: { editionId } })}
+            >
+              <TestOrdersGo />
+            </IrreversibleAction>
           ) : (
             <Button
               disabled={open.isPending}
               onClick={() => open.mutate({ params: { editionId } })}
             >
               <Trans>Open the shop</Trans>
+            </Button>
+          )}
+        </div>
+      )}
+    </Section>
+  )
+}
+
+/** What goes with the test orders when a test ends, by itself or by opening the shop. */
+function TestOrdersGo() {
+  return (
+    <Trans>
+      The test ends, and its test orders go with what they hold: their tickets, their payments and
+      their emails. The places, the stock and the uses of discount codes they hold are freed.
+    </Trans>
+  )
+}
+
+/**
+ * The shop's test mode (docs/specs/0023-test-a-shop-with-a-test-account.md, S1-S4): whether it
+ * is in it and since when, how many test orders it holds, and the buttons that start and end
+ * it. A test starts in a shop that is not open, once the convention's test account is ready.
+ */
+function TestMode({
+  shop,
+  editionId,
+  canWrite,
+}: {
+  shop: EditionShop
+  editionId: string
+  canWrite: boolean
+}) {
+  const { tenant, access, api } = useCurrentTenant()
+  const time = useTenantTime()
+  const queryClient = useQueryClient()
+  const set = (saved: EditionShop) =>
+    queryClient.setQueryData(editionShopOptions(api, editionId).queryKey, saved)
+  const start = useMutation({
+    ...startTestingOptions(api),
+    meta: { success: msg`The test has started.` },
+    onSuccess: set,
+    // A refusal says what keeps the test from starting: the shop is read again, as it stands now.
+    onError: () => queryClient.invalidateQueries({ queryKey: shopKey(api) }),
+  })
+  const end = useMutation({
+    ...endTestingOptions(api),
+    meta: { success: msg`The test has ended.` },
+    onSuccess: set,
+  })
+  const since = shop.testingSince ? time.format(shop.testingSince) : ''
+
+  return (
+    <Section title={<Trans>Test mode</Trans>}>
+      <p className="max-w-2xl text-sm">
+        <Trans>
+          In test mode, the organizers who read the tickets order in the shop in the portal as
+          buyers will, and pay through the convention’s test account, which takes no money. Each
+          such order is a test order: it admits nobody, and it goes when the test ends. Buyers see
+          the shop closed.
+        </Trans>
+      </p>
+      <p className="text-sm">
+        {shop.open ? (
+          <Trans>The shop is open. Close the shop to test it.</Trans>
+        ) : shop.testing ? (
+          <>
+            <Trans>The shop has been in test mode since {since}.</Trans>{' '}
+            <Plural
+              value={shop.testOrders}
+              _0="It holds no test order yet."
+              one="It holds # test order."
+              other="It holds # test orders."
+            />
+          </>
+        ) : (
+          <Trans>The shop is not in test mode.</Trans>
+        )}
+      </p>
+      {!shop.open && !shop.testing && !shop.testAccountReady && (
+        <p className="text-sm">
+          <Trans>
+            The convention’s test account is not ready to sell yet: a test starts once it is.
+          </Trans>{' '}
+          {atLeast(access.shop, 'read') && (
+            <Link to={`/${tenant.slug}/settings/shop`} className="text-primary underline">
+              <Trans>Shop settings of the convention</Trans>
+            </Link>
+          )}
+        </p>
+      )}
+      {canWrite && !shop.open && (
+        <div>
+          {!shop.testing ? (
+            <Button
+              variant="outline"
+              disabled={!shop.testAccountReady || start.isPending}
+              onClick={() => start.mutate({ params: { editionId } })}
+            >
+              <Trans>Start a test</Trans>
+            </Button>
+          ) : shop.testOrders > 0 ? (
+            <IrreversibleAction
+              label={<Trans>End the test</Trans>}
+              title={
+                <Plural
+                  value={shop.testOrders}
+                  one="End the test and delete # test order?"
+                  other="End the test and delete # test orders?"
+                />
+              }
+              action={<Trans>End the test</Trans>}
+              onConfirm={() => end.mutateAsync({ params: { editionId } })}
+            >
+              <TestOrdersGo />
+            </IrreversibleAction>
+          ) : (
+            // A test with no order ends with nothing to ask: another starts here.
+            <Button
+              variant="outline"
+              disabled={end.isPending}
+              onClick={() => end.mutate({ params: { editionId } })}
+            >
+              <Trans>End the test</Trans>
             </Button>
           )}
         </div>

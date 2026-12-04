@@ -11,6 +11,21 @@ msgstr ""
 msgid "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 msgstr "„Sprzedane” liczy to, co zawierają opłacone zamówienia, w tym ręczne. „Oczekujące” liczy zamówienia oczekujące na płatność i te do wyjaśnienia, które mogą jeszcze odpaść. Zamówienie wygasłe, odrzucone lub anulowane nie jest liczone nigdzie."
 
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+msgstr "{0, plural, =0 {Nie ma w nim jeszcze żadnego zamówienia testowego.} one {Jest w nim # zamówienie testowe.} few {Są w nim # zamówienia testowe.} many {Jest w nim # zamówień testowych.} other {Jest w nim # zamówienia testowego.}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+msgstr "{0, plural, one {Zakończyć test i usunąć # zamówienie testowe?} few {Zakończyć test i usunąć # zamówienia testowe?} many {Zakończyć test i usunąć # zamówień testowych?} other {Zakończyć test i usunąć # zamówienia testowego?}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+msgstr "{0, plural, one {Otworzyć sklep i usunąć # zamówienie testowe?} few {Otworzyć sklep i usunąć # zamówienia testowe?} many {Otworzyć sklep i usunąć # zamówień testowych?} other {Otworzyć sklep i usunąć # zamówienia testowego?}}"
+
 #. placeholder {0}: item.name
 #: src/features/orders/pages/orders-page.tsx
 msgid "{0}: any variant"
@@ -869,6 +884,10 @@ msgid "Connect the account"
 msgstr "Podłącz konto"
 
 #: src/features/shop/components/provider-account-section.tsx
+msgid "Connect the test account"
+msgstr "Podłącz konto testowe"
+
+#: src/features/shop/components/provider-account-section.tsx
 msgid "Connected"
 msgstr "Podłączono"
 
@@ -1184,6 +1203,14 @@ msgstr "Odłącz konto"
 msgid "Disconnect the payment provider account of {name}?"
 msgstr "Odłączyć konto konwentu {name} u dostawcy płatności?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account"
+msgstr "Odłącz konto testowe"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account of {name}?"
+msgstr "Odłączyć konto testowe konwentu {name}?"
+
 #: src/features/orders/components/order-lines.tsx
 msgid "Discount"
 msgstr "Rabat"
@@ -1357,6 +1384,10 @@ msgstr "Włączony przez"
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgid "End the code"
 msgstr "Zakończ kod"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "End the test"
+msgstr "Zakończ test"
 
 #: src/features/scanner/components/scanner-state.ts
 msgid "Ended"
@@ -1893,6 +1924,14 @@ msgstr "Jeśli adres e-mail został potwierdzony w innej przeglądarce albo kto�
 msgid "In minutes. Optional."
 msgstr "W minutach. Opcjonalnie."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers order in the portal, each order a test order."
+msgstr "W trybie testowym organizatorzy zamawiają w portalu, a każde ich zamówienie jest zamówieniem testowym."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
+msgstr "W trybie testowym organizatorzy z wglądem w bilety zamawiają w sklepie w portalu tak, jak zrobią to kupujący, i płacą przez konto testowe konwentu, które nie pobiera pieniędzy. Każde takie zamówienie jest zamówieniem testowym: nikogo nie wpuszcza i zniknie po zakończeniu testu. Kupujący widzą sklep jako zamknięty."
+
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
 #: src/features/editions/components/edition-form.tsx
@@ -1950,6 +1989,10 @@ msgstr "Gadżety edycji"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie otworzy się, dopóki konto nie zostanie podłączone ponownie."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
+msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie rozpocznie testu, dopóki konto testowe nie zostanie podłączone ponownie."
 
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
@@ -2509,6 +2552,10 @@ msgstr "Dopóki nie ustawisz liczby dni, przypomnienie nie jest wysyłane."
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "No size chart."
 msgstr "Brak tabeli rozmiarów."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No test account is connected."
+msgstr "Nie podłączono konta testowego."
 
 #: src/features/orders/pages/manual-order-page.tsx
 msgid "No ticket: merchandise alone"
@@ -3282,6 +3329,10 @@ msgstr "Zmień dane dostępowe"
 msgid "Replace the credentials of the payment provider account?"
 msgstr "Zmienić dane dostępowe konta u dostawcy płatności?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials of the test account?"
+msgstr "Zmienić dane dostępowe konta testowego?"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/partners/components/partner-logo.tsx
 msgid "Replace the logo"
@@ -3770,6 +3821,10 @@ msgstr "Punkty"
 msgid "Spots of the edition"
 msgstr "Punkty edycji"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Start a test"
+msgstr "Rozpocznij test"
+
 #: src/features/orders/pages/order-page.tsx
 msgid "Started"
 msgstr "Rozpoczęto"
@@ -3869,6 +3924,18 @@ msgstr "Zespół"
 #: src/features/sales/pages/sales-page.tsx
 msgid "Teen"
 msgstr "Nastolatek"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Test account"
+msgstr "Konto testowe"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Test mode"
+msgstr "Tryb testowy"
+
+#: src/features/orders/components/order-status.tsx
+msgid "Test order"
+msgstr "Zamówienie testowe"
 
 #: src/features/sales/components/sales-over-time.tsx
 msgctxt "sales, on a day"
@@ -3976,6 +4043,10 @@ msgstr "Konto konwentu u dostawcy płatności jest podłączone i gotowe do sprz
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The convention’s payment provider account is connected."
 msgstr "Konto konwentu u dostawcy płatności jest podłączone."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s test account is not ready to sell yet: a test starts once it is."
+msgstr "Konto testowe konwentu nie jest jeszcze gotowe do sprzedaży: test można rozpocząć, gdy będzie gotowe."
 
 #: src/features/tenants/pages/settings-page.tsx
 msgid "The convention's web address is set by the platform administrator."
@@ -4581,6 +4652,10 @@ msgid "The settings are saved."
 msgstr "Ustawienia zostały zapisane."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop has been in test mode since {since}."
+msgstr "Sklep jest w trybie testowym od {since}."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 msgstr "Sklep jest otwarty od {openedAt}. Kupujący mają do niego dostęp, dopóki edycja jest opublikowana."
 
@@ -4593,8 +4668,20 @@ msgid "The shop is closed."
 msgstr "Sklep jest zamknięty."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is in test mode: only the organizers order in it."
+msgstr "Sklep jest w trybie testowym: zamawiają w nim tylko organizatorzy."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is not in test mode."
+msgstr "Sklep nie jest w trybie testowym."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is open."
 msgstr "Sklep jest otwarty."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is open. Close the shop to test it."
+msgstr "Sklep jest otwarty. Zamknij go, aby go przetestować."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The shop says beside the pictures that the item may look different."
@@ -4664,6 +4751,26 @@ msgstr "Motyw systemu"
 #: src/features/team/pages/edition-access-page.tsx
 msgid "The team has no organizers besides its head organizers."
 msgstr "Zespół nie ma organizatorów poza głównymi organizatorami."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is connected."
+msgstr "Konto testowe zostało podłączone."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is disconnected."
+msgstr "Konto testowe zostało odłączone."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+msgstr "Test się kończy, a jego zamówienia testowe zostaną usunięte wraz z tym, co zawierają: biletami, płatnościami i e-mailami. Miejsca, stany magazynowe i użycia kodów rabatowych, które zajmują, zostaną zwolnione."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has ended."
+msgstr "Test został zakończony."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has started."
+msgstr "Test został rozpoczęty."
 
 #: src/features/orders/pages/email-page.tsx
 msgid "The text is shown in the convention’s language, whichever language the email went out in."
@@ -4770,6 +4877,10 @@ msgstr "To środowisko nie ma dostępu do dostawcy tego konta."
 #: src/features/shop/model/providers.ts
 msgid "This is a sandbox account"
 msgstr "To konto sandbox"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
+msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza, nic z niego się nie wydaje i zniknie po zakończeniu testu."
 
 #: src/features/scanner/model/labels.ts
 msgid "This is a test ticket: it admits nobody."
@@ -5306,6 +5417,10 @@ msgstr "Gdzie i kiedy wydawane są gadżety. Kupujący czyta ją na stronie swoj
 #: src/features/orders/pages/order-page.tsx
 msgid "Where the money is"
 msgstr "Gdzie są pieniądze"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgstr "Gdy sklep konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"

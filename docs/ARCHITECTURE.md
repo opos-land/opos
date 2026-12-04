@@ -517,8 +517,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
 | Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
 
-- `OPOS_ENV` is the one switch between environments; a fake payment provider serves `local` and
-  `dev`. Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
+- `OPOS_ENV` is the one switch between environments; a fake payment provider is loaded on each,
+  on production for the test account alone ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
   that holds it alone, so that the API's key opens it and nothing else, and its deployment runs
   imgproxy beside the API
   ([0069](adr/0069-keep-an-environments-uploaded-files-in-a-scaleway-project-of-their-own.md));
@@ -745,7 +745,7 @@ steps of [adding a feature](#adding-a-feature).
   ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
   keeps what the provider's module gives for the orgs, the amount, the time and the provider's
   number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant and provider, never returned,
+  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
   logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
@@ -760,7 +760,12 @@ steps of [adding a feature](#adding-a-feature).
   finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
   the log but the call and the answer's HTTP status, or the code of the error of a call that
   could not be made, which say why credentials were refused or the provider was out of reach.
-  Only `local` and `dev` load a fake provider, and only there does a sandbox account connect.
+  Whether an account takes money decides the mode it connects as: the test account takes only
+  one that takes none, the fake provider's or a sandbox's, and on production the real account
+  only one that does. An order says whether it is a test order, and every step of its payment
+  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
+  it started in a tenant table, so that any process of the API answers its pay page
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
   until an edition's shop is open and shows its buyers the seller and names the provider. The
@@ -771,7 +776,13 @@ steps of [adding a feature](#adding-a-feature).
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
-  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)).
+  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)). A shop is
+  closed, testing or open, never testing and open at once. Ending its test, by itself or by
+  opening the shop, deletes the edition's test orders in the same transaction: `opos_app` deletes
+  an order only while it is a test order, and a QR code only while it carries test orders alone,
+  each by a restrictive policy `pnpm db:verify` keeps, and deleting an edition deletes its test
+  orders first, by a trigger
+  ([0138](adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md)).
 - **The catalog.** What an edition sells lies in edition tables behind `tickets`. A list a row
   carries, such as a ticket type's price tiers or an item's option axes, travels with its row as
   a whole. A ticket type has one price at a moment or none: an exclusion constraint keeps its
@@ -812,7 +823,11 @@ steps of [adding a feature](#adding-a-feature).
   names the seller and the provider only while it is open, and offers no discount code. No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, and the public routes read no session
-  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The reads that decide which order a
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
+  shop in test mode: the account's routes then place and price a test order for an org with
+  tickets read access, decided in the handler, the edition published or not, and its result,
+  payment, own orders and order link open whether its edition is published or not
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
   contract, which the portal runs for the running total and the API for the order
   ([0050](adr/0050-price-a-cart-with-one-function-of-the-contract.md)); an order is placed at

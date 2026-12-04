@@ -1,6 +1,6 @@
 # Test a shop with a test account
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions: [0137](../adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md),
   [0138](../adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md)
@@ -112,8 +112,8 @@ with a reason of its own.
   of its own; what the order holds goes with it, its QR code too. No other order is ever deleted.
 - The credentials of the test account are sealed for their tenant, their provider and their mode,
   so a value moved between the accounts opens nothing.
-- The read across tenants that finds an attempt from a provider's notification reads whether its
-  order is a test order, and nothing more.
+- No read across tenants changes: whether an order is a test order, and so which account its
+  payment reads, is read inside its tenant's transaction.
 - The read across tenants for the home page
   ([0112](../adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) is not touched: a
   shop in test mode is not open there, and its test orders are gone before it opens.

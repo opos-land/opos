@@ -29,7 +29,8 @@ build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
 for app in panel portal admin; do
-  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" -t "opos-$app:check"
+  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid -t "opos-$app:check"
 done
 build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" -t opos-portal-head:check
 

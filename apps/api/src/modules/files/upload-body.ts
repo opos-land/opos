@@ -20,7 +20,7 @@ export function uploadRoutes(router: AnyContractRouter): { method: string; path:
  * parsed body alone; every other route keeps the default limit.
  */
 export function uploadBodyParser(router: AnyContractRouter): RequestHandler {
-  const json = express.json({ limit: MAX_UPLOAD_BODY })
+  const json = express.json({ limit: MAX_UPLOAD_BODY, inflate: false })
   const parse: RequestHandler = (req, res, next) =>
     json(req, res, (error?: unknown) => {
       const tooLarge = (error as { type?: unknown } | undefined)?.type === 'entity.too.large'

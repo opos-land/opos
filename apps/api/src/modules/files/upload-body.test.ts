@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { MAX_UPLOAD_BODY, tenantRoute } from '@opos/contract'
 import express from 'express'
 import request from 'supertest'
@@ -61,6 +62,15 @@ describe('uploadBodyParser', () => {
       .send(body(MAX_UPLOAD_BODY + 1))
     expect(response.status).toBe(413)
     expect(response.body).toEqual({ code: 'file.too-large' })
+  })
+
+  it('inflates no compressed body, which could grow past its limit only once inflated', async () => {
+    const response = await request(app())
+      .post('/editions/7a1e6b56-2c3f-4d55-9a2e-1f0b7c3d9e10/pictures')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'gzip')
+      .send(gzipSync(JSON.stringify(body(1024))))
+    expect(response.status).toBe(415)
   })
 
   // A router answers OPTIONS itself for a path it holds a route of: the preflight of an upload

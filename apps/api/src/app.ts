@@ -8,7 +8,7 @@ import {
   requireOriginForSession,
   restrictAdminOrigin,
 } from './common/http/application'
-import { requireJsonBody } from './common/json-body'
+import { requireJsonBody, requireParsedBody } from './common/json-body'
 import { type Env } from './config/env'
 import { uploadBodyParser } from './modules/files/upload-body'
 
@@ -16,6 +16,8 @@ import { uploadBodyParser } from './modules/files/upload-body'
 export const APP_OPTIONS = {
   // The send-email hook verifies its signature over the exact bytes Supabase Auth sent.
   rawBody: true,
+  // configureApp places the parser itself, before the check that every body was read.
+  bodyParser: false,
 } satisfies NestApplicationOptions
 
 export async function configureApp(app: NestExpressApplication, env: Env) {
@@ -36,6 +38,9 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
   app.use(requireJsonBody)
   // Before Nest's own parser, which leaves a body already parsed alone.
   app.use(uploadBodyParser(contract))
+  // A compressed body is refused by requireJsonBody already; neither parser inflates one either.
+  app.useBodyParser('json', { inflate: false })
+  app.use(requireParsedBody)
   app.use(requireOriginForSession(env))
   app.use(restrictAdminOrigin(env))
   // The credentials header goes out for the applications' origins only: `cors` sets it for any

@@ -4771,6 +4771,10 @@ msgstr "This environment cannot reach the provider of this account."
 msgid "This is a sandbox account"
 msgstr "This is a sandbox account"
 
+#: src/features/scanner/model/labels.ts
+msgid "This is a test ticket: it admits nobody."
+msgstr "This is a test ticket: it admits nobody."
+
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "This is the convention's active edition."

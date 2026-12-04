@@ -59,6 +59,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'shop.not-ready': msg`The shop cannot be opened yet: something it needs is missing.`,
   'shop.test-account-not-ready': msg`The convention's test account is not ready yet. Connect it in the shop settings first.`,
   'shop.testing': msg`A shop of this convention is in test mode. End the test first.`,
+  'order.test': msg`This is a test order: it admits nobody and nothing of it is handed out.`,
   'provider.credentials-refused': msg`The payment provider refused these credentials. Check them and try again.`,
   'provider.unavailable': msg`The payment provider did not answer. Try again in a moment.`,
   'document.in-use': msg`A consent links this document. Change or delete the consent first.`,

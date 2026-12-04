@@ -127,7 +127,8 @@ export type PairedScanner = z.infer<typeof pairedScannerSchema>
 export const scanSchema = z.strictObject({ code: z.string().regex(QR_CODE_PATTERN) })
 
 /** Why a QR code is "Not valid". */
-export const SCAN_REFUSALS = ['unknown', 'other-edition', 'replaced', 'canceled'] as const
+/** Why a code is "Not valid"; `test` for a test order, which admits nobody (docs/specs/0023, O5). */
+export const SCAN_REFUSALS = ['unknown', 'other-edition', 'replaced', 'canceled', 'test'] as const
 
 export type ScanRefusal = (typeof SCAN_REFUSALS)[number]
 

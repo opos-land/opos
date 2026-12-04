@@ -45,6 +45,16 @@ describe('errorMessage', () => {
     ['provider.unavailable', 'Dostawca płatności nie odpowiada. Spróbuj ponownie za chwilę.'],
     ['document.in-use', 'Do tego dokumentu odsyła zgoda. Najpierw zmień lub usuń tę zgodę.'],
     ['shop.closed', 'Ten sklep w tej chwili nie prowadzi sprzedaży.'],
+    // docs/specs/0023-test-a-shop-with-a-test-account.md.
+    [
+      'shop.test-account-not-ready',
+      'Konto testowe konwentu nie jest jeszcze gotowe. Najpierw podłącz je w ustawieniach sklepu.',
+    ],
+    [
+      'shop.testing',
+      'Sklep jednej z edycji tego konwentu jest w trybie testowym. Najpierw zakończ test.',
+    ],
+    ['order.test', 'To zamówienie testowe: nikogo nie wpuszcza i nic z niego się nie wydaje.'],
     [
       'catalog.in-use',
       'Ta zmiana usunęłaby coś, co jest już w zamówieniu. Zamiast usuwać, ukryj tę pozycję: zniknie z oferty, a w zamówieniach pozostanie.',

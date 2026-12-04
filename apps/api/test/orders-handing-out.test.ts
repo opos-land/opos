@@ -13,6 +13,7 @@ import {
   closeTenantDb,
   deleteCreatedTenants,
   offerWith,
+  setColumn,
 } from './tenants'
 
 // Resending an order's confirmation, and marking a hand-out on an order's page for a buyer whose
@@ -139,6 +140,17 @@ describe('handing out on the page of an order', () => {
     expect(marks(entry)).toEqual([true, false])
     expect(Date.parse(detail(entry).lines[0]!.handedOutAt!)).toBeGreaterThanOrEqual(before - 1000)
     expect(marks(await o.handOut([o.pins.id]).expect(200))).toEqual([true, true])
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O5.
+  it('hands nothing out of a test order', async () => {
+    const d = await orderDesk(app)
+    const o = await withPins(d)
+    await setColumn('orders', o.placed.orderId, 'test', true)
+
+    const res = await o.handOut([o.ticket.id]).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'order.test' })
   })
 
   it('refuses a line already handed out, and marks none of the others with it', async () => {

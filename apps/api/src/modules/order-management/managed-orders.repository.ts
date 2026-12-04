@@ -28,6 +28,8 @@ export interface ManagedOrder {
   manualReason: ManualReason | null
   /** The discount code the order used; an order that holds nothing holds no use of it. */
   discountCodeId: string | null
+  /** A test order, of which nothing is handed out (docs/specs/0023, O5). */
+  test: boolean
 }
 
 /** What an org's change makes of an order's own row. */
@@ -78,6 +80,7 @@ export class ManagedOrdersRepository {
         totalMinor: orders.totalMinor,
         manualReason: orders.manualReason,
         discountCodeId: orders.discountCodeId,
+        test: orders.test,
       })
       .from(orders)
       .where(and(eq(orders.editionId, editionId), eq(orders.id, orderId)))

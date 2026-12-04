@@ -90,10 +90,10 @@ describe('shop_sellers', () => {
 })
 
 describe('payment_provider_accounts', () => {
-  const account = (tenantId: string, provider = 'fake') =>
+  const account = (tenantId: string, provider = 'fake', mode = 'live') =>
     migrator`
-      insert into payment_provider_accounts (tenant_id, provider, credentials)
-      values (${tenantId}, ${provider}, 'sealed')
+      insert into payment_provider_accounts (tenant_id, mode, provider, credentials)
+      values (${tenantId}, ${mode}, ${provider}, 'sealed')
     `
 
   it('holds one account a tenant, not ready until it is said to be', async () => {
@@ -105,6 +105,27 @@ describe('payment_provider_accounts', () => {
     `
     expect(row).toEqual({ ready_at: null })
     await expect(account(tenant.id)).rejects.toThrow(/payment_provider_accounts_pkey/)
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, T1: a test account beside the real one.
+  it('holds one live and one test account a tenant, live unless said', async () => {
+    const tenant = await createTenant()
+    await migrator`
+      insert into payment_provider_accounts (tenant_id, provider, credentials)
+      values (${tenant.id}, 'fake', 'sealed')
+    `
+    await account(tenant.id, 'fake', 'test')
+
+    const rows = await migrator`
+      select mode from payment_provider_accounts where tenant_id = ${tenant.id} order by mode
+    `
+    expect(rows).toEqual([{ mode: 'live' }, { mode: 'test' }])
+    await expect(account(tenant.id, 'fake', 'test')).rejects.toThrow(
+      /payment_provider_accounts_pkey/,
+    )
+    await expect(account(tenant.id, 'fake', 'trial')).rejects.toThrow(
+      /payment_provider_accounts_mode/,
+    )
   })
 
   it('refuses a provider OPOS has no module of, and empty credentials', async () => {
@@ -121,6 +142,25 @@ describe('payment_provider_accounts', () => {
 })
 
 describe('edition_shops', () => {
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, S1: closed, testing or open.
+  it('is never testing and open at once', async () => {
+    const tenant = await createTenant()
+    const edition = await createEdition(tenant.id)
+    const shop = (columns: string) =>
+      migrator.unsafe(
+        `insert into edition_shops (tenant_id, edition_id, ${columns})
+         values ($1, $2, now()${columns.includes(',') ? ', now()' : ''})
+         on conflict (edition_id) do nothing`,
+        [tenant.id, edition],
+      )
+
+    await expect(shop('opened_at, testing_since')).rejects.toThrow(/edition_shops_one_state/)
+    await shop('testing_since')
+    await expect(
+      migrator`update edition_shops set opened_at = now() where edition_id = ${edition}`,
+    ).rejects.toThrow(/edition_shops_one_state/)
+  })
+
   // docs/specs/0019-edition-faq.md, F1: the questions on the edition's page take its place.
   it('holds no address of an FAQ', async () => {
     expect(

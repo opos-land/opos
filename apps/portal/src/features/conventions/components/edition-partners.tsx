@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type PartnerSize, type PublicPartnerSection } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
+import { usePictureUrls } from '../../preview'
 import { bySize, LOGO_PLACE, partnerLogoUrl } from '../model/partners'
 import { EditionBlock } from './edition-block'
 
@@ -71,16 +72,26 @@ function PartnerTile({ tenantSlug, partner }: { tenantSlug: string; partner: Sho
   const box =
     'bg-card flex min-w-0 items-center justify-center overflow-hidden rounded-lg border text-center'
   const padding = { padding: PADDING[partner.size] }
+  const [src] = usePictureUrls(
+    'partner',
+    partner.logo ? [{ fileId: partner.logo.fileId, variant: partner.size }] : [],
+    ({ fileId }) => partnerLogoUrl(env.VITE_API_URL, tenantSlug, fileId, partner.size),
+  )
   const logo = partner.logo ? (
-    <img
-      src={partnerLogoUrl(env.VITE_API_URL, tenantSlug, partner.logo.fileId, partner.size)}
-      width={partner.logo.width}
-      height={partner.logo.height}
-      alt={partner.name}
-      loading="lazy"
-      decoding="async"
-      className="h-auto max-h-full w-auto max-w-full object-contain"
-    />
+    // A logo read with the session holds its place, named, until it is read.
+    !src ? (
+      <span role="img" aria-label={partner.name} className="block size-full" />
+    ) : (
+      <img
+        src={src}
+        width={partner.logo.width}
+        height={partner.logo.height}
+        alt={partner.name}
+        loading="lazy"
+        decoding="async"
+        className="h-auto max-h-full w-auto max-w-full object-contain"
+      />
+    )
   ) : (
     <span className={cn('font-extrabold', partner.size === 'small' ? 'text-sm' : 'text-base')}>
       {partner.name}

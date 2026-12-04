@@ -11,6 +11,21 @@ msgstr ""
 msgid "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 msgstr "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+msgstr "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+msgstr "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+msgstr "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+
 #. placeholder {0}: item.name
 #: src/features/orders/pages/orders-page.tsx
 msgid "{0}: any variant"
@@ -655,6 +670,10 @@ msgstr "Back to the invitation"
 msgid "Back to the team"
 msgstr "Back to the team"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Before the shop opens, only the organizers see its offer in the portal."
+msgstr "Before the shop opens, only the organizers see its offer in the portal."
+
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a travel option"
 msgid "Bike racks"
@@ -863,6 +882,10 @@ msgstr "Confirmation with the QR code"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
 msgstr "Connect the account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Connect the test account"
+msgstr "Connect the test account"
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connected"
@@ -1180,6 +1203,14 @@ msgstr "Disconnect the account"
 msgid "Disconnect the payment provider account of {name}?"
 msgstr "Disconnect the payment provider account of {name}?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account"
+msgstr "Disconnect the test account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account of {name}?"
+msgstr "Disconnect the test account of {name}?"
+
 #: src/features/orders/components/order-lines.tsx
 msgid "Discount"
 msgstr "Discount"
@@ -1353,6 +1384,10 @@ msgstr "Enabled by"
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgid "End the code"
 msgstr "End the code"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "End the test"
+msgstr "End the test"
 
 #: src/features/scanner/components/scanner-state.ts
 msgid "Ended"
@@ -1877,6 +1912,10 @@ msgstr "If an account uses {sentTo}, we sent it a link to set a new password. Th
 msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 msgstr "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 
+#: src/shared/ui/portal-link.tsx
+msgid "If the portal asks you to sign in, use the same account."
+msgstr "If the portal asks you to sign in, use the same account."
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
 msgstr "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
@@ -1884,6 +1923,14 @@ msgstr "If you confirmed your email address in another browser, or someone else 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "In minutes. Optional."
 msgstr "In minutes. Optional."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers order in the portal, each order a test order."
+msgstr "In test mode, the organizers order in the portal, each order a test order."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
+msgstr "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
 
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1942,6 +1989,10 @@ msgstr "Items of the edition"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 msgstr "Its credentials are removed, and no shop of the convention can open until an account is connected again."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
+msgstr "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
 
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
@@ -2501,6 +2552,10 @@ msgstr "No reminder is sent while no number of days is set."
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "No size chart."
 msgstr "No size chart."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No test account is connected."
+msgstr "No test account is connected."
 
 #: src/features/orders/pages/manual-order-page.tsx
 msgid "No ticket: merchandise alone"
@@ -3274,6 +3329,10 @@ msgstr "Replace the credentials"
 msgid "Replace the credentials of the payment provider account?"
 msgstr "Replace the credentials of the payment provider account?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials of the test account?"
+msgstr "Replace the credentials of the test account?"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/partners/components/partner-logo.tsx
 msgid "Replace the logo"
@@ -3762,6 +3821,10 @@ msgstr "Spots"
 msgid "Spots of the edition"
 msgstr "Spots of the edition"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Start a test"
+msgstr "Start a test"
+
 #: src/features/orders/pages/order-page.tsx
 msgid "Started"
 msgstr "Started"
@@ -3861,6 +3924,18 @@ msgstr "Team"
 #: src/features/sales/pages/sales-page.tsx
 msgid "Teen"
 msgstr "Teen"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Test account"
+msgstr "Test account"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Test mode"
+msgstr "Test mode"
+
+#: src/features/orders/components/order-status.tsx
+msgid "Test order"
+msgstr "Test order"
 
 #: src/features/sales/components/sales-over-time.tsx
 msgctxt "sales, on a day"
@@ -3968,6 +4043,10 @@ msgstr "The convention’s payment provider account is connected and ready to se
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The convention’s payment provider account is connected."
 msgstr "The convention’s payment provider account is connected."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s test account is not ready to sell yet: a test starts once it is."
+msgstr "The convention’s test account is not ready to sell yet: a test starts once it is."
 
 #: src/features/tenants/pages/settings-page.tsx
 msgid "The convention's web address is set by the platform administrator."
@@ -4115,8 +4194,8 @@ msgstr "The edition has no travel options yet."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
-msgid "The edition is not published: the portal does not show it."
-msgstr "The edition is not published: the portal does not show it."
+msgid "The edition is not published: the portal shows it to its organizers alone."
+msgstr "The edition is not published: the portal shows it to its organizers alone."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -4573,6 +4652,10 @@ msgid "The settings are saved."
 msgstr "The settings are saved."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop has been in test mode since {since}."
+msgstr "The shop has been in test mode since {since}."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 msgstr "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 
@@ -4585,8 +4668,20 @@ msgid "The shop is closed."
 msgstr "The shop is closed."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is in test mode: only the organizers order in it."
+msgstr "The shop is in test mode: only the organizers order in it."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is not in test mode."
+msgstr "The shop is not in test mode."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is open."
 msgstr "The shop is open."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is open. Close the shop to test it."
+msgstr "The shop is open. Close the shop to test it."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The shop says beside the pictures that the item may look different."
@@ -4656,6 +4751,26 @@ msgstr "The system's theme"
 #: src/features/team/pages/edition-access-page.tsx
 msgid "The team has no organizers besides its head organizers."
 msgstr "The team has no organizers besides its head organizers."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is connected."
+msgstr "The test account is connected."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is disconnected."
+msgstr "The test account is disconnected."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+msgstr "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has ended."
+msgstr "The test has ended."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has started."
+msgstr "The test has started."
 
 #: src/features/orders/pages/email-page.tsx
 msgid "The text is shown in the convention’s language, whichever language the email went out in."
@@ -4740,6 +4855,10 @@ msgid "This browser cannot draw the map, so a point cannot be set in it."
 msgstr "This browser cannot draw the map, so a point cannot be set in it."
 
 #: src/features/scanner/model/labels.ts
+msgid "This code is of a test order: it admits nobody."
+msgstr "This code is of a test order: it admits nobody."
+
+#: src/features/scanner/model/labels.ts
 msgid "This code is of an order of another edition."
 msgstr "This code is of an order of another edition."
 
@@ -4762,6 +4881,10 @@ msgstr "This environment cannot reach the provider of this account."
 #: src/features/shop/model/providers.ts
 msgid "This is a sandbox account"
 msgstr "This is a sandbox account"
+
+#: src/features/orders/pages/order-page.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -5142,6 +5265,14 @@ msgstr "Versions"
 msgid "Versions of the document"
 msgstr "Versions of the document"
 
+#: src/features/editions/pages/edition-dashboard-page.tsx
+msgid "View in the portal"
+msgstr "View in the portal"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "View the shop in the portal"
+msgstr "View the shop in the portal"
+
 #: src/features/scanner/components/scanner-state.ts
 msgid "Waiting for a phone"
 msgstr "Waiting for a phone"
@@ -5286,6 +5417,10 @@ msgstr "Where and when merchandise is handed over. A buyer reads it on the page 
 #: src/features/orders/pages/order-page.tsx
 msgid "Where the money is"
 msgstr "Where the money is"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"

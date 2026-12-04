@@ -77,6 +77,7 @@ const order = (number: string, fields: object = {}) => ({
   placedAt: '2026-05-01T10:00:00.000Z',
   manualReason: null,
   ticketType: 'Standard',
+  test: false,
   ...fields,
 })
 
@@ -158,6 +159,21 @@ describe('the orders page', () => {
     // How many of the edition's orders wait for an org, whatever is searched.
     expect(screen.getByText(/1 order needs review/i)).toBeDefined()
     expect(lastQuery()).toEqual({ offset: 0, limit: 50 })
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('marks a test order in its row', async () => {
+    readOrders.mockResolvedValue({
+      orders: [order('TEST222222', { test: true }), order('REAL222222')],
+      total: 2,
+      needsReview: 0,
+    })
+
+    view()
+
+    const rows = await screen.findAllByRole('row')
+    expect(within(rows[1]!).getByText('Test order')).toBeDefined()
+    expect(within(rows[2]!).queryByText('Test order')).toBeNull()
   })
 
   // A number is a code in the interface's own face, its digits in columns: the monospace face

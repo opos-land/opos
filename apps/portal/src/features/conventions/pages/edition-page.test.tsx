@@ -2,7 +2,8 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
@@ -16,6 +17,12 @@ const api = vi.hoisted(() => ({
   gettingThere: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
+  /** Whether the offer is what only the edition's orgs see. */
+  shopPreview: false,
+  /** The edition as its orgs see it before it is published, once it is known. */
+  seen: { settled: true, edition: undefined as object | undefined },
+  /** The parts of the page an org reads of an unpublished edition. */
+  previewParts: {},
   prefetchEdition: vi.fn(),
 }))
 
@@ -33,10 +40,33 @@ vi.mock('../api/conventions', () => ({
 }))
 // The shop's offer is the shop's to read, and its tickets its to show, with tests of their own.
 vi.mock('../../shop', () => ({
-  useShopOpen: () => api.shopOpen,
-  useOffer: () => api.offer,
+  useShownOffer: () =>
+    api.offer === undefined
+      ? { status: 'not-found' }
+      : {
+          status: 'ready',
+          offer: { ...api.offer, open: api.shopOpen },
+          preview: api.shopPreview,
+        },
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
+}))
+// What its orgs see before the edition is public has tests of its own: here it is what they say.
+vi.mock('../../preview', () => ({
+  usePreviewEdition: () => api.seen,
+  usePreviewParts: (_slug: string, _edition: unknown, enabled: boolean) =>
+    enabled ? api.previewParts : {},
+  PreviewNotice: ({ unpublished, shopClosed }: { unpublished: boolean; shopClosed: boolean }) =>
+    unpublished || shopClosed ? (
+      <p role="status">
+        {[unpublished && 'Not published.', shopClosed && 'Shop not open.']
+          .filter(Boolean)
+          .join(' ')}
+      </p>
+    ) : null,
+  PictureSource: ({ children }: { children: ReactNode }) => children,
+  usePictureUrls: (_kind: string, files: unknown[], publicUrl: (file: unknown) => string) =>
+    files.map(publicUrl),
 }))
 // MapLibre draws with WebGL on a real screen: here the map names its marks, each one a button
 // that chooses it, and the one chosen.
@@ -197,6 +227,9 @@ beforeEach(() => {
     .mockResolvedValue({ travelOptions: [tram, route, carPark], spots: [gate] })
   api.shopOpen = true
   api.offer = offer()
+  api.shopPreview = false
+  api.seen = { settled: true, edition: undefined }
+  api.previewParts = {}
 })
 
 afterEach(() => {
@@ -696,6 +729,84 @@ describe('EditionPage', () => {
     api.edition.mockRejectedValue(notFound())
     view()
 
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, W1-W3 and P2.
+  it('shows an unpublished edition to the orgs who see it, saying so, with the parts they read', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.questions.mockRejectedValue(notFound())
+    api.gettingThere.mockRejectedValue(notFound())
+    api.seen = {
+      settled: true,
+      edition: { ...edition(), isPublished: false, reads: { page: true, shop: true } },
+    }
+    api.previewParts = {
+      questions: [{ id: 'q-1', question: 'Is there a cloakroom?', answer: 'Yes.' }],
+      gettingThere: { travelOptions: [tram], spots: [] },
+      partners: [],
+    }
+    api.shopOpen = false
+    api.shopPreview = true
+    view()
+
+    expect(await opened()).toBeDefined()
+    expect(document.title).toBe('Convention A 2027 · OPOS')
+    expect(screen.getByRole('status').textContent).toBe('Not published. Shop not open.')
+    const faq = within(screen.getByRole('region', { name: 'Frequently asked questions' }))
+    expect(faq.getByText('Is there a cloakroom?')).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Buy a ticket' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/2027/shop',
+    )
+    expect(screen.getByRole('region', { name: 'Tickets of the shop' })).toBeDefined()
+  })
+
+  it('leaves out of an unpublished edition the parts the org does not read', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.questions.mockRejectedValue(notFound())
+    api.gettingThere.mockRejectedValue(notFound())
+    api.partners.mockRejectedValue(notFound())
+    api.seen = {
+      settled: true,
+      edition: { ...edition(), isPublished: false, reads: { page: false, shop: false } },
+    }
+    api.offer = undefined
+    view()
+
+    await opened()
+    expect(screen.getByRole('status').textContent).toBe('Not published.')
+    expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+    expect(document.getElementById('tickets')).toBeNull()
+  })
+
+  it('says nothing of a published edition and an open shop', async () => {
+    view()
+
+    await opened()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('says an edition is not there only once it is known what the account sees', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.seen = { settled: false, edition: undefined }
+    const { rerender } = view()
+
+    await waitFor(() => expect(api.edition).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull()
+
+    api.seen = { settled: true, edition: undefined }
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <MemoryRouter initialEntries={['/conventions/convention-a/2027']}>
+            <Routes>
+              <Route path="/conventions/:tenantSlug/:editionSlug" element={<EditionPage />} />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    )
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
   })
 

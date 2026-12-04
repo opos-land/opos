@@ -336,6 +336,10 @@ msgstr "Dokupowanie do zamówienia"
 msgid "Buyer"
 msgstr "Kupujący"
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+msgstr "Tu kupujący złożą zamówienie, gdy sklep będzie dla nich dostępny. Teraz niczego nie można zamówić."
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "By car and bike"
 msgstr "Samochodem i rowerem"
@@ -1033,6 +1037,10 @@ msgstr "Żadne z nich nie uruchomi się, dopóki na to nie pozwolisz. Wybór zmi
 msgid "Not paid yet"
 msgstr "Jeszcze nieopłacone"
 
+#: src/features/conventions/pages/convention-page.tsx
+msgid "Not published"
+msgstr "Nieopublikowana"
+
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Jeszcze nie w sprzedaży"
@@ -1591,6 +1599,10 @@ msgstr "Daj znać administratorom OPOS, że tego profilu nie powinno tu być. Cz
 msgid "Terms"
 msgstr "Regulamin"
 
+#: src/features/shop/components/my-orders.tsx
+msgid "Test order"
+msgstr "Zamówienie testowe"
+
 #: src/features/profile/components/takedown-notice.tsx
 msgid "The administrator wrote:"
 msgstr "Administrator napisał:"
@@ -1696,6 +1708,14 @@ msgstr "Zasady korzystania z OPOS. Zakładając konto, akceptujesz je."
 msgid "The sales report of each edition."
 msgstr "Raport sprzedaży każdej edycji."
 
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
+msgstr "Sklep jest w trybie testowym. Zamawiają w nim tylko organizatorzy, a każde zamówienie jest zamówieniem testowym: płacą za nie przez konto testowe konwentu, które nie pobiera pieniędzy, a samo zamówienie nikogo nie wpuszcza i zniknie po zakończeniu testu."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
+msgstr "Sklep nie jest jeszcze otwarty. Jego ofertę widzą tylko organizatorzy i niczego nie można zamówić."
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
 msgstr "Sklep nie oferuje już czegoś, co było wybrane, więc usunęliśmy to z zamówienia. Sprawdź zamówienie, zanim je złożysz."
@@ -1764,12 +1784,20 @@ msgstr "Ta przeglądarka nie potrafi narysować mapy. Adres i dojazd są obok."
 msgid "This code cannot be used for this order."
 msgstr "Tego kodu nie można użyć w tym zamówieniu."
 
+#: src/features/preview/components/preview-notice.tsx
+msgid "This edition is not published. Only its organizers see this page."
+msgstr "Ta edycja nie jest opublikowana. Tę stronę widzą tylko jej organizatorzy."
+
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/profile/components/profile-form.tsx
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "This field holds a character that cannot be seen. Type it again."
 msgstr "To pole zawiera znak, którego nie widać. Wpisz tekst od nowa."
+
+#: src/features/shop/components/test-order-notice.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza i zniknie po zakończeniu testu."
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "This link does not open an order. Use the link from the newest email about your order: an earlier one stops working when the email address of the order changes."

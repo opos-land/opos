@@ -33,8 +33,12 @@ export class Quotes {
     editionId: string,
     { discountCode, ...cart }: QuoteRequest,
     extending?: Extending,
+    test = false,
   ): Promise<Quote> {
-    const offer = await this.offers.of(tenantId, editionId)
+    // A test's cart is priced on the offer its orgs order from (docs/specs/0023, O1).
+    const offer = test
+      ? await this.offers.test(tenantId, editionId)
+      : await this.offers.of(tenantId, editionId)
     // What cannot be had of the cart is told first, as it is without a code.
     const plain = priceCart(offer, cart, undefined, extending)
     if ('problem' in plain) throw cartRefusal(plain.problem)

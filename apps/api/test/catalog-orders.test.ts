@@ -523,6 +523,16 @@ describe('what else an order keeps in place', () => {
     await call(c.t.head, 'delete', `/editions/${empty}`, undefined, c.t.slug).expect(204)
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O7: a test order keeps nothing.
+  it('goes with an edition that has test orders alone, which take their rows along', async () => {
+    const c = await convention()
+    await addOrder(c.t.id, c.edition, { test: true })
+
+    await call(c.t.head, 'delete', `/editions/${c.edition}`, undefined, c.t.slug).expect(204)
+
+    expect(await storedRows('orders', c.t.id)).toEqual([])
+  })
+
   /** Gives the credentials of a fake account, as an org with shop write access does. */
   const connect = (c: Awaited<ReturnType<typeof convention>>, credentials: object) =>
     call(c.t.head, 'put', '/shop/provider-account', { provider: 'fake', credentials }, c.t.slug)

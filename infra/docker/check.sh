@@ -29,7 +29,8 @@ build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
 for app in panel portal admin; do
-  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" -t "opos-$app:check"
+  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid -t "opos-$app:check"
 done
 build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" -t opos-portal-head:check
 
@@ -96,6 +97,8 @@ expect() {
 expect "content-type: text/html"
 # The portal may call the tiles of its map, as the panel may and the admin application may not
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
+# A file read with the session is shown from the page's own copy of it
+expect "content-security-policy: .*img-src 'self' data: blob: $api_url;"
 expect "strict-transport-security: max-age=63072000; includeSubDomains"
 expect "x-frame-options: DENY"
 expect "x-content-type-options: nosniff"

@@ -7,7 +7,8 @@ import { SellerSection } from '../components/seller-section'
 
 /**
  * What the convention sets once before any of its editions sells (`/settings/shop`): the seller's
- * details and its own payment provider account. Reading needs shop>=read, changing shop=write.
+ * details, its own payment provider account and the test account its shops are tested through.
+ * Reading needs shop>=read, changing shop=write.
  * What one edition sets is in the edition's own menu.
  */
 export function ShopSettingsPage() {
@@ -23,6 +24,7 @@ export function ShopSettingsPage() {
       <PageHeader title={<Trans>Shop</Trans>} description={tenant.name} />
       <SellerSection canWrite={canWrite} />
       <ProviderAccountSection canWrite={canWrite} />
+      <ProviderAccountSection canWrite={canWrite} mode="test" />
     </>
   )
 }

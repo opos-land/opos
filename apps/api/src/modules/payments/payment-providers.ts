@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
+import { type ProviderAccountMode } from '@opos/db'
 import { open, providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { ENV, type Env } from '../../config/env'
-import { FakeProvider } from './fake-provider'
+import { type FakeAttemptStore, FakeProvider } from './fake-provider'
 import { PRZELEWY24_ADDRESSES, Przelewy24Client } from './przelewy24/client'
 import { Przelewy24Provider } from './przelewy24/przelewy24-provider'
 import {
@@ -26,26 +27,27 @@ import {
 export const PROVIDER_MODULES = Symbol('PROVIDER_MODULES')
 
 /**
- * The provider modules this environment loads, by name. Przelewy24 is loaded everywhere, and
- * connects a sandbox account only where no real money is taken. Only local and dev load the fake
- * provider (docs/ARCHITECTURE.md, Modules waiting for their domain owner): on production no
- * credentials connect an account that takes no money.
+ * The provider modules this environment loads, by name: the fake provider and Przelewy24, on
+ * every environment. Which mode an account of theirs connects as, PaymentProviders.connect says
+ * by whether it takes money (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
+ * The fake provider keeps what it started in `store`, where every process reads it.
  */
 export function providerModules(
   env: Pick<Env, 'OPOS_ENV' | 'API_URL'> &
     Partial<Pick<Env, 'PRZELEWY24_URL' | 'PRZELEWY24_SANDBOX_URL'>>,
+  store?: FakeAttemptStore,
 ): ReadonlyMap<PaymentProvider, PaymentProviderModule> {
-  const production = env.OPOS_ENV === 'production'
   const przelewy24 = new Przelewy24Provider({
-    sandboxAllowed: !production,
     client: new Przelewy24Client({
       production: env.PRZELEWY24_URL ?? PRZELEWY24_ADDRESSES.production,
       sandbox: env.PRZELEWY24_SANDBOX_URL ?? PRZELEWY24_ADDRESSES.sandbox,
     }),
   })
-  const modules: PaymentProviderModule[] = production
-    ? [przelewy24]
-    : [new FakeProvider(env.API_URL.replace(/\/$/, '')), przelewy24]
+  const modules: PaymentProviderModule[] = [
+    // On production it serves a test account alone: an attempt of any other order is none.
+    new FakeProvider(env.API_URL.replace(/\/$/, ''), store, env.OPOS_ENV === 'production'),
+    przelewy24,
+  ]
   return new Map(modules.map((module) => [module.name, module]))
 }
 
@@ -65,19 +67,36 @@ function causeCode(error: unknown): string | undefined {
 /** The payment providers of this environment, as the shop asks them. */
 @Injectable()
 export class PaymentProviders {
+  /** Whether real money is taken here: the real account then takes only an account that does. */
+  private readonly production: boolean
+
   constructor(
     @Inject(PROVIDER_MODULES)
     private readonly modules: ReadonlyMap<PaymentProvider, PaymentProviderModule>,
-  ) {}
-
-  /** The providers this environment has a module of. */
-  names(): PaymentProvider[] {
-    return [...this.modules.keys()]
+    @Inject(ENV) env: Pick<Env, 'OPOS_ENV'>,
+  ) {
+    this.production = env.OPOS_ENV === 'production'
   }
 
-  /** Whether a module of the provider is loaded here. */
-  loaded(provider: PaymentProvider) {
-    return this.modules.has(provider)
+  /**
+   * The providers an account of the mode can connect to here: those this environment has a
+   * module of, but for the real account on production one that never takes money
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
+   */
+  names(mode: ProviderAccountMode): PaymentProvider[] {
+    return [...this.modules.values()]
+      .filter((module) => mode === 'test' || !this.production || !module.takesNoMoneyEver)
+      .map((module) => module.name)
+  }
+
+  /**
+   * Whether an account of the mode sells through the provider here: a module of it is loaded,
+   * and on production the real account's takes money
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
+   */
+  loaded(provider: PaymentProvider, mode: ProviderAccountMode = 'live') {
+    const module = this.modules.get(provider)
+    return module !== undefined && (mode === 'test' || !this.production || !module.takesNoMoneyEver)
   }
 
   /** A provider is asked outside every transaction: outbound I/O never runs in one. */
@@ -113,12 +132,25 @@ export class PaymentProviders {
 
   /**
    * Checks the credentials with their provider and says whether the account is ready to sell: a
-   * call out, refused inside a transaction.
+   * call out, refused inside a transaction. The test account takes only an account that takes no
+   * money, and on production the real one only an account that does; either is refused before
+   * the provider is asked (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
    */
-  async connect(provider: PaymentProvider, credentials: Credentials): Promise<ConnectAnswer> {
+  async connect(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    mode: ProviderAccountMode = 'live',
+  ): Promise<ConnectAnswer> {
     this.outside()
     const module = this.modules.get(provider)
     if (!module) return { outcome: 'unknown-provider' }
+    const takesMoney = module.takesMoney(credentials)
+    if (mode === 'test' && takesMoney) {
+      return { outcome: 'refused', reason: 'a test account takes no money' }
+    }
+    if (mode === 'live' && this.production && !takesMoney) {
+      return { outcome: 'refused', reason: 'the real account takes money here' }
+    }
     const answer = await this.ask<CheckAnswer>(
       provider,
       (asked) => asked.connect(credentials),
@@ -245,10 +277,12 @@ export class PaymentProviders {
   }
 }
 
-/** The account credentials are sealed for: a tenant's, with one provider. */
+/** The account credentials are sealed for: a tenant's, with one provider, real or test. */
 export interface SealedFor {
   tenantId: string
   provider: PaymentProvider
+  /** The real account unless told: a value moved between the two opens nothing. */
+  mode?: ProviderAccountMode
 }
 
 /**
@@ -268,13 +302,13 @@ export class CredentialsVault {
     return seal(
       this.key,
       JSON.stringify(credentials),
-      providerAccountOf(account.tenantId, account.provider),
+      providerAccountOf(account.tenantId, account.provider, account.mode),
     )
   }
 
   open(account: SealedFor, sealed: string): Credentials {
     return JSON.parse(
-      open(this.key, sealed, providerAccountOf(account.tenantId, account.provider)),
+      open(this.key, sealed, providerAccountOf(account.tenantId, account.provider, account.mode)),
     ) as Credentials
   }
 }

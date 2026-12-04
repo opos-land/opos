@@ -6,7 +6,7 @@ import { RequireEdition } from '../../common/decorators/require-edition.decorato
 import { reminderWindow } from '../reminders/reminder-window'
 import { type EditionShopSettings, EditionShopsRepository } from './edition-shops.repository'
 import { missingOf, ShopConditions } from './shop-conditions'
-import { shopNotReady } from './shop.errors'
+import { shopNotReady, shopOpen, testAccountNotReady } from './shop.errors'
 
 /** A change as the row takes it: the two ages apart, the deadline as a moment. */
 export function settingsOf(body: UpdateEditionShop): EditionShopSettings {
@@ -50,6 +50,10 @@ export class EditionShopController {
     return {
       open: shop.openedAt !== null,
       openedAt: shop.openedAt?.toISOString() ?? null,
+      testing: shop.testingSince !== null,
+      testingSince: shop.testingSince?.toISOString() ?? null,
+      testAccountReady: await this.conditions.testAccountReady(),
+      testOrders: await this.shops.testOrders(editionId),
       ageBands:
         shop.teenFromAge === null || shop.adultFromAge === null
           ? null
@@ -96,8 +100,37 @@ export class EditionShopController {
       const { editionId } = input.params
       const missing = missingOf(await this.conditions.of(editionId))
       if (missing.length > 0) throw shopNotReady(missing)
+      // Opening ends a test, with its test orders (docs/specs/0023-test-a-shop-with-a-test-account.md, S2).
+      await this.shops.endTesting(editionId)
       await this.shops.open(editionId)
       return this.shown(editionId)
+    })
+  }
+
+  /**
+   * A test starts in a shop that is not open, once the convention's test account is ready to
+   * sell; it needs nothing else of what opening needs (S1). Read under the tenant's write lock, as
+   * opening is.
+   */
+  @Implement(contract.shop.edition.startTesting)
+  @RequireEdition('tickets', 'write')
+  startTesting() {
+    return implement(contract.shop.edition.startTesting).handler(async ({ input }) => {
+      const { editionId } = input.params
+      if ((await this.shops.find(editionId)).openedAt !== null) throw shopOpen()
+      if (!(await this.conditions.testAccountReady())) throw testAccountNotReady()
+      await this.shops.startTesting(editionId)
+      return this.shown(editionId)
+    })
+  }
+
+  /** Ending a test deletes its test orders with what they hold (S2). */
+  @Implement(contract.shop.edition.endTesting)
+  @RequireEdition('tickets', 'write')
+  endTesting() {
+    return implement(contract.shop.edition.endTesting).handler(async ({ input }) => {
+      await this.shops.endTesting(input.params.editionId)
+      return this.shown(input.params.editionId)
     })
   }
 

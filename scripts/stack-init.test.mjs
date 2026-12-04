@@ -50,7 +50,8 @@ const TEMPLATES = {
     'S3_SECRET_ACCESS_KEY=',
     '',
   ].join('\n'),
-  'apps/panel/.env.example': 'VITE_API_URL=http://api.opos.localhost:3001\n',
+  'apps/panel/.env.example':
+    'VITE_API_URL=http://api.opos.localhost:3001\nVITE_PORTAL_URL=http://opos.localhost:5174\n',
   'apps/portal/.env.example': 'VITE_API_URL=http://api.opos.localhost:3001\n',
   'apps/admin/.env.example': 'VITE_API_URL=http://api.opos.localhost:3001\n',
 }
@@ -584,6 +585,15 @@ test('initStack warns about an address that differs from the template, naming no
   await ctx.run()
   assert.deepEqual(ctx.warnings, [
     'apps/api/.env: PANEL_URL differs from apps/api/.env.example; change it by hand if the address is not meant to differ',
+  ])
+})
+
+// The panel links the portal it was built with: a local portal on another port is set by hand.
+test("initStack warns about a panel's portal URL that differs from the template", async () => {
+  const ctx = setup({ files: { 'apps/panel/.env': 'VITE_PORTAL_URL=http://opos.localhost:1\n' } })
+  await ctx.run()
+  assert.deepEqual(ctx.warnings, [
+    'apps/panel/.env: VITE_PORTAL_URL differs from apps/panel/.env.example; change it by hand if the address is not meant to differ',
   ])
 })
 

@@ -14,6 +14,8 @@ const app = (name: string) => fileURLToPath(new URL(`../apps/${name}/`, import.m
 const devServerEnv = {
   ...(process.env as Record<string, string>),
   VITE_API_URL: stack.api,
+  // The panel links an edition's page and its shop in the portal under test.
+  VITE_PORTAL_URL: stack.portal,
   OPOS_PANEL_PORT: portOf(stack.panel),
   OPOS_PORTAL_PORT: portOf(stack.portal),
   OPOS_ADMIN_PORT: portOf(stack.admin),

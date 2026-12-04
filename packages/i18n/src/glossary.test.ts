@@ -49,6 +49,10 @@ describe('glossary', () => {
     ['webAddress', 'web address', 'adres internetowy'],
     ['emailAddress', 'email address', 'adres e-mail'],
     ['ipAddress', 'IP address', 'adres IP'],
+    // The terms of a shop's test (docs/specs/0023-test-a-shop-with-a-test-account.md).
+    ['testMode', 'test mode', 'tryb testowy'],
+    ['testAccount', 'test account', 'konto testowe'],
+    ['testOrder', 'test order', 'zamówienie testowe'],
   ] as const)('renders %s as its one word in each language', async (term, en, pl) => {
     const i18n = setupI18n()
 

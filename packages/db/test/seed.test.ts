@@ -489,11 +489,11 @@ describe('db:seed shop', () => {
         select id from editions where tenant_id = ${tenant} and slug = ${slug}
       `
     )[0]!.id
-  const account = async (tenant: string) =>
+  const account = async (tenant: string, mode = 'live') =>
     (
       await migrator<{ provider: string; credentials: string; ready_at: Date | null }[]>`
         select provider, credentials, ready_at from payment_provider_accounts
-        where tenant_id = ${tenant}
+        where tenant_id = ${tenant} and mode = ${mode}
       `
     )[0]
   const documents = (edition: string) =>
@@ -540,9 +540,25 @@ describe('db:seed shop', () => {
         ),
       ).toEqual({ account: 'demo' })
 
-      // A rerun keeps the account it finds: its row is replaced, never changed, by the API alone.
+      // Its test account is the fake provider's too, sealed apart from the real one's
+      // (docs/specs/0023-test-a-shop-with-a-test-account.md, T1).
+      const test = (await account(a, 'test'))!
+      expect(test.provider).toBe('fake')
+      expect(test.ready_at).toBeInstanceOf(Date)
+      expect(
+        JSON.parse(
+          open(
+            sealingKey(env('PAYMENT_CREDENTIALS_KEY')),
+            test.credentials,
+            providerAccountOf(a, 'fake', 'test'),
+          ),
+        ),
+      ).toEqual({ account: 'demo-test' })
+
+      // A rerun keeps the accounts it finds: a row is replaced, never changed, by the API alone.
       expect(runSeed('local').status).toBe(0)
       expect(await account(a)).toEqual(stored)
+      expect(await account(a, 'test')).toEqual(test)
     },
   )
 

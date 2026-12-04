@@ -10,7 +10,7 @@ import { CredentialsVault, PaymentProviders } from '../payments/payment-provider
 import { type Credentials } from '../payments/provider'
 import { OrdersRepository } from './orders.repository'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
-import { PaymentsRepository } from './payments.repository'
+import { modeOf, PaymentsRepository } from './payments.repository'
 
 /** How often the job looks for orders whose hold ended. */
 const EXPIRY_EVERY_MS = 60_000
@@ -164,7 +164,8 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
       const open = (await this.payments.attempts(orderId)).filter(
         (attempt) => attempt.status === 'started' || attempt.status === 'failed',
       )
-      const account = open.length > 0 ? await this.payments.providerAccount(tenantId) : undefined
+      const account =
+        open.length > 0 ? await this.payments.providerAccount(tenantId, modeOf(order)) : undefined
       return { order, open, account }
     })
     // Paid or expired since it was found.
@@ -181,7 +182,10 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
       if (account.provider !== attempt.provider) continue
       let credentials: Credentials
       try {
-        credentials = this.vault.open({ tenantId, provider: account.provider }, account.credentials)
+        credentials = this.vault.open(
+          { tenantId, provider: account.provider, mode: modeOf(order) },
+          account.credentials,
+        )
       } catch {
         return 'waiting'
       }
@@ -274,7 +278,11 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
       if (!attempt || attempt.confirmedAt || attempt.recheckedAt) return undefined
       const order = await this.payments.order(tenantId, attempt.orderId)
       if (order?.status !== 'expired') return undefined
-      return { order, attempt, account: await this.payments.providerAccount(tenantId) }
+      return {
+        order,
+        attempt,
+        account: await this.payments.providerAccount(tenantId, modeOf(order)),
+      }
     })
     // Confirmed, asked about, or its order paid by another attempt, since it was found.
     if (!read) return undefined
@@ -287,7 +295,10 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
     if (account.provider === attempt.provider) {
       let credentials: Credentials
       try {
-        credentials = this.vault.open({ tenantId, provider: account.provider }, account.credentials)
+        credentials = this.vault.open(
+          { tenantId, provider: account.provider, mode: modeOf(order) },
+          account.credentials,
+        )
       } catch {
         round.out.add(tenantId)
         return 'waiting'

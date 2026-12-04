@@ -11,7 +11,7 @@ import { type Credentials } from '../payments/provider'
 import { PublicConvention } from '../public/public-convention'
 import { PaymentAttempts } from './payment-attempts.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
-import { PaymentsRepository } from './payments.repository'
+import { modeOf, PaymentsRepository } from './payments.repository'
 
 /**
  * Paying for an order, without sign-in (docs/specs/0004-checkout-and-orders.md): the result page
@@ -99,12 +99,14 @@ export class PaymentsController {
       .withTenant(tenantId, async () => {
         const attempt = await this.payments.attempt(address.attemptId)
         const order = attempt && (await this.payments.order(tenantId, attempt.orderId))
-        const account = await this.payments.providerAccount(tenantId)
-        if (!attempt || !order || account?.provider !== attempt.provider) return undefined
+        if (!attempt || !order) return undefined
+        // The test account judges a test order's notifications, the real one any other's.
+        const account = await this.payments.providerAccount(tenantId, modeOf(order))
+        if (account?.provider !== attempt.provider) return undefined
         let credentials: Credentials
         try {
           credentials = this.vault.open(
-            { tenantId, provider: account.provider },
+            { tenantId, provider: account.provider, mode: modeOf(order) },
             account.credentials,
           )
         } catch {

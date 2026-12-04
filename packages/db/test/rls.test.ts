@@ -56,6 +56,7 @@ const covered = [
   ['order_qr_codes', 'tenant_id'],
   ['order_qr_code_orders', 'tenant_id'],
   ['payment_attempts', 'tenant_id'],
+  ['fake_provider_attempts', 'tenant_id'],
   ['order_emails', 'tenant_id'],
   ['order_links', 'tenant_id'],
   ['scanner_devices', 'tenant_id'],
@@ -353,12 +354,18 @@ async function order(
   await add('order_accounts', { ...ofOrder, account_id: head!.account_id }, 'order_id')
   const code = await add('order_qr_codes', { code_hash: `${id}-hash`, code: 'sealed' })
   await add('order_qr_code_orders', { ...ofOrder, qr_code_id: code }, 'order_id')
-  await add('payment_attempts', {
+  const attempt = await add('payment_attempts', {
     ...ofOrder,
     provider: 'fake',
     status: 'started',
     amount_minor: 10000,
   })
+  await add(
+    'fake_provider_attempts',
+    // What it was asked is sealed for its attempt, as text.
+    { attempt_id: attempt, account: 'demo', request: 'sealed' },
+    'attempt_id',
+  )
   await add('order_emails', {
     ...ofOrder,
     kind: 'order-confirmation',

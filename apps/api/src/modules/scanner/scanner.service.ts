@@ -213,6 +213,8 @@ export class ScannerService {
     if (found.editionId !== scanner.editionId) throw scanNotValid('other-edition')
     if (found.replacedAt) throw scanNotValid('replaced')
     const orders = await this.scans.orders(scanner.tenantId, scanner.editionId, found.id)
+    // A test order's code is a test ticket, which admits nobody (docs/specs/0023, O5).
+    if (orders.some((order) => order.test)) throw scanNotValid('test')
     // Every order on the code that is not canceled; refused once every one is.
     const valid = orders.filter((order) => order.status === 'paid')
     if (valid.length === 0) throw scanNotValid(orders.length > 0 ? 'canceled' : 'unknown')

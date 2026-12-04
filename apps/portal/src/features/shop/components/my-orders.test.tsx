@@ -44,6 +44,7 @@ const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   id: `order-${number}`,
   number,
   status: 'paid',
+  test: false,
   placedAt: '2027-05-01T10:00:00.000Z',
   holdEndsAt: null,
   payable: false,
@@ -138,6 +139,15 @@ describe('the orders of an account on a convention’s page', () => {
     expect(within(paid).getByText(/Ada Lovelace/)).toBeDefined()
     expect(within(paid).getByRole('rowheader', { name: '2 × T-shirt (M)' })).toBeDefined()
     expect(within(await item('NEWEST2222')).getByText('Awaiting payment')).toBeDefined()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('mark a test order', async () => {
+    api.list.mockResolvedValue([order('TEST222222', { test: true }), order('REAL222222')])
+    view()
+
+    expect(within(await item('TEST222222')).getByText('Test order')).toBeDefined()
+    expect(within(await item('REAL222222')).queryByText('Test order')).toBeNull()
   })
 
   // Nobody has to be named: an order with no name says its edition and its day alone.

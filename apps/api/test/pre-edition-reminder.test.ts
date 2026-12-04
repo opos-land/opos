@@ -156,7 +156,9 @@ describe('the reminder of an edition', () => {
     const gone = await paid(d, 'left@example.test', { status: 'canceled', holds: false })
     const stays = await addOrder(d.t.id, d.edition, { status: 'paid', email: 'left@example.test' })
     await carry(d, stays.id, gone.codeId)
-    // A canceled order, one that awaits payment and a manual one get none.
+    // A canceled order, one that awaits payment, a manual one and a test one get none
+    // (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+    await paid(d, 'tester@example.test', { test: true })
     await paid(d, 'canceled@example.test', { status: 'canceled', holds: false })
     await addOrder(d.t.id, d.edition, { status: 'awaiting-payment', email: 'waits@example.test' })
     await addOrder(d.t.id, d.edition, {

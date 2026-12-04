@@ -133,7 +133,7 @@ and after every restore.
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the URL of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                                                          |
+| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -225,6 +225,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
   (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
+- An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
+  `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
+  of an edition apply the same rule, each from its own side.
 - A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
   of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
   row of another parent that a body names.
@@ -389,7 +392,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   that its web server asks for every URL that is no built file. That process reads the API's
   public routes alone, with no session and no secret, so the head of a URL is the same for
   every visitor, and it fails open: a page whose head cannot be made gets the plain one, and the
-  web server answers the plain document when the process does not. A route added to the router is
+  web server answers the plain document when the process does not. An edition or a shop its orgs
+  see before it is public keeps the head of a page not there; the browser then reads the API's
+  preview routes with the org's session and shows the page under a notice
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The panel is
+  built with the portal's URL beside the API's, to link an edition's page and its shop there.
+  A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
   uses; `src/server/routes.router.test.ts` fails until it is. No module the browser runs imports
   `src/server`, which takes from the portal only modules that run without a browser;
@@ -511,8 +519,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
 | Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
 
-- `OPOS_ENV` is the one switch between environments; a fake payment provider serves `local` and
-  `dev`. Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
+- `OPOS_ENV` is the one switch between environments; a fake payment provider is loaded on each,
+  on production for the test account alone ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
   that holds it alone, so that the API's key opens it and nothing else, and its deployment runs
   imgproxy beside the API
   ([0069](adr/0069-keep-an-environments-uploaded-files-in-a-scaleway-project-of-their-own.md));
@@ -739,7 +747,7 @@ steps of [adding a feature](#adding-a-feature).
   ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
   keeps what the provider's module gives for the orgs, the amount, the time and the provider's
   number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant and provider, never returned,
+  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
   logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
@@ -754,10 +762,19 @@ steps of [adding a feature](#adding-a-feature).
   finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
   the log but the call and the answer's HTTP status, or the code of the error of a call that
   could not be made, which say why credentials were refused or the provider was out of reach.
-  Only `local` and `dev` load a fake provider, and only there does a sandbox account connect.
+  Whether an account takes money decides the mode it connects as: the test account takes only
+  one that takes none, the fake provider's or a sandbox's, and on production the real account
+  only one that does. An order says whether it is a test order, and every step of its payment
+  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
+  it started in a tenant table, so that any process of the API answers its pay page. That page
+  finds its attempt as a notification does, by the identifier its URL holds, which only the
+  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
+  production a test order's alone
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
-  until an edition's shop is open and shows its buyers the seller and names the provider. The
+  until an edition's shop is open and shows its buyers the seller and names the provider, or is
+  in test mode, where its orgs with tickets read access are named the test account's provider. The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL
@@ -765,7 +782,13 @@ steps of [adding a feature](#adding-a-feature).
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
-  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)).
+  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)). A shop is
+  closed, testing or open, never testing and open at once. Ending its test, by itself or by
+  opening the shop, deletes the edition's test orders in the same transaction: `opos_app` deletes
+  an order only while it is a test order, and a QR code only while it carries test orders alone,
+  each by a restrictive policy `pnpm db:verify` keeps, and deleting an edition deletes its test
+  orders first, by a trigger
+  ([0138](adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md)).
 - **The catalog.** What an edition sells lies in edition tables behind `tickets`. A list a row
   carries, such as a ticket type's price tiers or an item's option axes, travels with its row as
   a whole. A ticket type has one price at a moment or none: an exclusion constraint keeps its
@@ -782,7 +805,9 @@ steps of [adding a feature](#adding-a-feature).
   locks its variants (invariant 9). A picture or a size chart of a merchandise item, and the
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
   is published, served under the convention's URL by the identifier its row holds; before
-  that the edition's orgs read it through a route of their own.
+  that the edition's orgs read it through a route of their own, the panel and the portal's
+  preview alike, with the session, and the page shows its own copy of the file, which the
+  frontends' Content-Security-Policy admits beside the API's files.
 - **Partners.** A partner stands in a section of its own edition and keeps its place within that
   section; a section goes with its partners and their logos. A partner's logo is a file for
   everyone on the same terms as an add-on's picture: once the partner is not hidden and its
@@ -798,7 +823,18 @@ steps of [adding a feature](#adding-a-feature).
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its URL and answer an unpublished edition and a suspended tenant as an unknown URL; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same
-  way and a suspended tenant as every tenant route does. The reads that decide which order a
+  way and a suspended tenant as every tenant route does. The orgs' preview of an edition and its
+  shop is read through tenant routes of its own, each part behind the edition permission that
+  holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
+  names the seller and the provider only while it is open, and offers no discount code. No route
+  of the checkout, an org's cart included, places an order or prices a cart outside a published
+  edition with an open shop, and the public routes read no session
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
+  shop in test mode: the account's routes then place and price a test order for an org with
+  tickets read access, decided in the handler, the edition published or not, and its result,
+  payment, own orders and order link open whether its edition is published or not, for its
+  buyer as any order's do, whatever becomes of that org's membership until the test ends
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
   contract, which the portal runs for the running total and the API for the order
   ([0050](adr/0050-price-a-cart-with-one-function-of-the-contract.md)); an order is placed at

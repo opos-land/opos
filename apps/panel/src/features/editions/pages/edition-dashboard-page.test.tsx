@@ -73,9 +73,26 @@ describe('EditionDashboardPage', () => {
     expect(screen.getByText('the dates of the edition')).toBeDefined()
     expect(screen.getByText("This is the convention's active edition.")).toBeDefined()
     expect(
-      screen.getByText('The edition is not published: the portal does not show it.'),
+      screen.getByText(
+        'The edition is not published: the portal shows it to its organizers alone.',
+      ),
     ).toBeDefined()
     expect(document.title).toBe('Edition 2026 · OPOS panel')
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, N1.
+  it("leads to the edition's page in the portal, in a new tab, saying the portal asks a sign-in", () => {
+    view()
+
+    const link = screen.getByRole('link', { name: /View in the portal/ })
+    expect(link.getAttribute('href')).toBe(
+      'http://opos.localhost:5174/conventions/convention-a/2026',
+    )
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noreferrer')
+    expect(
+      screen.getByText('If the portal asks you to sign in, use the same account.'),
+    ).toBeDefined()
   })
 
   it('says when the edition is not the active one', () => {

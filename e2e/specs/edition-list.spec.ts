@@ -171,7 +171,7 @@ test('an edition is on the list only while it is published', async ({
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}/settings`))
   await page.getByRole('button', { name: 'Unpublish' }).click()
   await expect(
-    page.getByText('The edition is not published: the portal does not show it.'),
+    page.getByText('The edition is not published: the portal shows it to its organizers alone.'),
   ).toBeVisible()
 
   await page.goto(portalUrl('/'))

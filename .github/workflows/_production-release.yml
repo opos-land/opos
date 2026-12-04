@@ -94,10 +94,11 @@ jobs:
         shell: bash
         env:
           API_URL: ${{ vars.API_URL }}
+          PORTAL_URL: ${{ vars.PORTAL_URL }}
         run: |
           # The API's and the database's images are the same for every environment; the frontends
-          # bake production's API address into their bundles. No cache: a release builds its
-          # images from the commit alone
+          # bake production's API address into their bundles, and the panel the portal's URL it
+          # links. No cache: a release builds its images from the commit alone
           push() {
             local image=$1
             shift
@@ -109,7 +110,8 @@ jobs:
           push opos-tools --target tools
           push opos-backup --target backup
           for app in portal panel admin; do
-            push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL"
+            push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
+              --build-arg VITE_PORTAL_URL="$PORTAL_URL"
           done
           push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL"
 

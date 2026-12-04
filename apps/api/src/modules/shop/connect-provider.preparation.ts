@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { type PaymentProvider, putProviderAccountSchema } from '@opos/contract'
+import { type ProviderAccountMode } from '@opos/db'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { type Preparation } from '../../common/decorators/prepares.decorator'
 import { ApiError } from '../../common/errors/api-error'
@@ -31,6 +32,9 @@ export interface CheckedCredentials {
  */
 @Injectable()
 export class ConnectProviderPreparation implements Preparation<CheckedCredentials> {
+  /** The account it connects: the real one here, the test one in its subclass. */
+  protected readonly mode: ProviderAccountMode = 'live'
+
   constructor(
     private readonly providers: PaymentProviders,
     private readonly context: TenantContextService,
@@ -56,12 +60,12 @@ export class ConnectProviderPreparation implements Preparation<CheckedCredential
     // that guessed credentials never get OPOS throttled for every other convention.
     const tenantId = this.context.tenant().id
     await this.limiter.consume('providerConnects', `tenant:${tenantId}`)
-    const answer = await this.providers.connect(provider, credentials)
+    const answer = await this.providers.connect(provider, credentials, this.mode)
     if (answer.outcome === 'unknown-provider') throw unknown()
     // Read in a short transaction of its own: the provider is asked about them after it ended.
     const { account, underWay } = await this.context.withTenant(tenantId, async () => ({
-      underWay: await this.accounts.paymentsUnderWay(),
-      account: await this.accounts.find(),
+      underWay: await this.accounts.paymentsUnderWay(undefined, this.mode),
+      account: await this.accounts.find(this.mode),
     }))
     const stored = account && {
       credentials: account.credentials,
@@ -85,7 +89,11 @@ export class ConnectProviderPreparation implements Preparation<CheckedCredential
   ): Promise<boolean> {
     let opened: Credentials
     try {
-      const sealedFor = { tenantId: this.context.tenant().id, provider: stored.provider }
+      const sealedFor = {
+        tenantId: this.context.tenant().id,
+        provider: stored.provider,
+        mode: this.mode,
+      }
       opened = this.vault.open(sealedFor, stored.credentials)
     } catch {
       return true
@@ -94,6 +102,15 @@ export class ConnectProviderPreparation implements Preparation<CheckedCredential
       return true
     }
     if (!underWay) return false
-    return (await this.providers.connect(stored.provider, opened)).outcome === 'refused'
+    return (await this.providers.connect(stored.provider, opened, this.mode)).outcome === 'refused'
   }
+}
+
+/**
+ * The same for the convention's test account, which takes only an account that takes no money
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T3).
+ */
+@Injectable()
+export class ConnectTestProviderPreparation extends ConnectProviderPreparation {
+  protected override readonly mode = 'test'
 }

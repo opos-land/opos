@@ -21,6 +21,7 @@ import { OrderLines } from '../components/order-lines'
 import { OrderQrCode } from '../components/order-qr-code'
 import { tokenFromHash } from '../model/order-link'
 import { ORDER_STATUS_LABELS } from '../model/order-status'
+import { TestOrderNotice } from '../components/test-order-notice'
 
 /**
  * The page an order link opens (docs/specs/0009-buyer-self-service.md, K1-K4): one order, shown
@@ -90,6 +91,7 @@ function Opened({ order }: { order: LinkedOrder }) {
         </dt>
         <dd>{placed}</dd>
       </dl>
+      {order.test && <TestOrderNotice />}
       {order.qrCode && (
         <Section title={<Trans>Your QR code</Trans>}>
           <OrderQrCode number={number} code={order.qrCode} />

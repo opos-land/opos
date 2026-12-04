@@ -67,6 +67,10 @@ async function merchandise(d: OrderDesk) {
     ...of(shirt.variantId, 1),
   })
   await addOrder(d.t.id, d.edition, { status: 'needs-review', ...of(plain, 2) })
+  // A test order sells nothing (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+  for (const status of ['paid', 'awaiting-payment']) {
+    await addOrder(d.t.id, d.edition, { status, test: true, ...of(shirt.variantId, 5) })
+  }
   // What nobody will pick up is no part of the numbers.
   for (const status of ['expired', 'declined', 'canceled']) {
     await addOrder(d.t.id, d.edition, { status, holds: false, ...of(shirt.variantId, 7) })

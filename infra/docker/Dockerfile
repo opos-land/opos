@@ -132,13 +132,16 @@ RUN test -n "$APP" && pnpm turbo prune "@opos/$APP" --docker
 
 FROM base AS build-web
 ARG APP
-# Baked into the bundle: an environment has its own build
+# Baked into the bundle: an environment has its own build. The panel also links the portal
 ARG VITE_API_URL
+ARG VITE_PORTAL_URL
 COPY --from=prune-web /repo/out/json/ ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts
 COPY --from=prune-web /repo/out/full/ ./
-RUN test -n "$VITE_API_URL" && VITE_API_URL="$VITE_API_URL" pnpm turbo run build --filter="@opos/$APP"
+RUN test -n "$VITE_API_URL" && { test "$APP" != panel || test -n "$VITE_PORTAL_URL"; } && \
+    VITE_API_URL="$VITE_API_URL" VITE_PORTAL_URL="$VITE_PORTAL_URL" \
+    pnpm turbo run build --filter="@opos/$APP"
 
 FROM ${CADDY_IMAGE} AS web
 ARG APP

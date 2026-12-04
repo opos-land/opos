@@ -42,6 +42,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 const offer = (changes: Partial<Offer> = {}): Offer => ({
   open: true,
+  testing: false,
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',
@@ -657,6 +658,7 @@ describe('a checkout that adds to a paid order', () => {
     id: id(40),
     number: 'ABCDEFGHJK',
     status: 'paid',
+    test: false,
     placedAt: '2027-05-01T10:00:00.000Z',
     holdEndsAt: null,
     payable: false,

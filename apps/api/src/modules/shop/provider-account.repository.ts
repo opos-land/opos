@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
-import { orders, paymentAttempts, paymentProviderAccounts } from '@opos/db'
+import {
+  orders,
+  paymentAttempts,
+  paymentProviderAccounts,
+  type ProviderAccountMode,
+} from '@opos/db'
 import { and, eq, exists, gt, isNull, or, sql } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { providerAccountLockKey } from './provider-account-lock'
@@ -28,23 +33,28 @@ const columns = {
 }
 
 /**
- * The payment provider account of the tenant in context, one row a tenant; RLS keeps it inside.
- * Credentials given again are a new row in place of the old: the row is never changed.
+ * The payment provider accounts of the tenant in context, its real one and its test one
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md); RLS keeps them inside. Each method acts
+ * on the real account unless told. Credentials given again are a new row in place of the old: the
+ * row is never changed.
  */
 @Injectable()
 export class ProviderAccountRepository {
   constructor(private readonly context: TenantContextService) {}
 
-  private own() {
-    return eq(paymentProviderAccounts.tenantId, this.context.tenant().id)
+  private own(mode: ProviderAccountMode) {
+    return and(
+      eq(paymentProviderAccounts.tenantId, this.context.tenant().id),
+      eq(paymentProviderAccounts.mode, mode),
+    )
   }
 
-  async find(): Promise<StoredProviderAccount | undefined> {
+  async find(mode: ProviderAccountMode = 'live'): Promise<StoredProviderAccount | undefined> {
     const [row] = await this.context
       .tx()
       .select(columns)
       .from(paymentProviderAccounts)
-      .where(this.own())
+      .where(this.own(mode))
     return row
   }
 
@@ -52,12 +62,14 @@ export class ProviderAccountRepository {
    * What opening a shop asks of the account, without its credentials: its provider, and whether
    * it was ready to sell when it was connected.
    */
-  async readiness(): Promise<Pick<StoredProviderAccount, 'provider' | 'readyAt'> | undefined> {
+  async readiness(
+    mode: ProviderAccountMode = 'live',
+  ): Promise<Pick<StoredProviderAccount, 'provider' | 'readyAt'> | undefined> {
     const [row] = await this.context
       .tx()
       .select({ provider: columns.provider, readyAt: columns.readyAt })
       .from(paymentProviderAccounts)
-      .where(this.own())
+      .where(this.own(mode))
     return row
   }
 
@@ -76,7 +88,7 @@ export class ProviderAccountRepository {
    * an order with something to pay shares it while it is placed: one being placed is waited for
    * and counted, and one placed after waits for the change of the credentials.
    */
-  async paymentsUnderWay(now = new Date()): Promise<boolean> {
+  async paymentsUnderWay(now = new Date(), mode: ProviderAccountMode = 'live'): Promise<boolean> {
     const tx = this.context.tx()
     const tenantId = this.context.tenant().id
     await tx.execute(sql`select pg_advisory_xact_lock(${providerAccountLockKey(tenantId)}::bigint)`)
@@ -101,6 +113,8 @@ export class ProviderAccountRepository {
       .where(
         and(
           eq(orders.tenantId, tenantId),
+          // A payment under way through the test account is a test order's, and the other way.
+          eq(orders.test, mode === 'test'),
           or(
             eq(orders.status, 'awaiting-payment'),
             and(eq(orders.status, 'expired'), gt(orders.holdEndsAt, since), exists(confirmable)),
@@ -112,25 +126,24 @@ export class ProviderAccountRepository {
   }
 
   /** Removes the account with its credentials; answers whether there was one. */
-  async remove(): Promise<boolean> {
+  async remove(mode: ProviderAccountMode = 'live'): Promise<boolean> {
     const gone = await this.context
       .tx()
       .delete(paymentProviderAccounts)
-      .where(this.own())
+      .where(this.own(mode))
       .returning({ tenantId: paymentProviderAccounts.tenantId })
     return gone.length > 0
   }
 
-  async replace(account: {
-    provider: PaymentProvider
-    credentials: string
-    readyAt: Date | null
-  }): Promise<StoredProviderAccount> {
-    await this.remove()
+  async replace(
+    account: { provider: PaymentProvider; credentials: string; readyAt: Date | null },
+    mode: ProviderAccountMode = 'live',
+  ): Promise<StoredProviderAccount> {
+    await this.remove(mode)
     const [row] = await this.context
       .tx()
       .insert(paymentProviderAccounts)
-      .values({ tenantId: this.context.tenant().id, ...account })
+      .values({ tenantId: this.context.tenant().id, mode, ...account })
       .returning(columns)
     return row!
   }

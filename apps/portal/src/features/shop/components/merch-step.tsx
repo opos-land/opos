@@ -20,6 +20,7 @@ import {
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredItems } from '../model/checkout'
 import { merchandiseFileUrl } from '../model/files'
+import { usePictureUrls } from '../../preview'
 
 type Item = Offer['items'][number]
 type Variant = Item['variants'][number]
@@ -71,6 +72,25 @@ function ItemCard({
   const charts = item.axes.flatMap((axis) =>
     axis.values.flatMap((value) => (value.sizeChart ? [{ ...value, chart: value.sizeChart }] : [])),
   )
+  // The pictures and the size charts, each from its public URL, or read with the session for
+  // an edition not published yet (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md,
+  // P4): a picture shows once both of its sizes are read, a chart once it is.
+  const urls = usePictureUrls(
+    'merchandise',
+    [
+      ...item.pictures.flatMap(({ fileId }) => [
+        { fileId, variant: 'small' as const },
+        { fileId, variant: 'large' as const },
+      ]),
+      ...charts.map(({ chart }) => ({ fileId: chart.fileId, variant: 'large' as const })),
+    ],
+    ({ fileId, variant }) => merchandiseFileUrl(env.VITE_API_URL, tenantSlug, fileId, variant),
+  )
+  const pictures = item.pictures.flatMap(({ width, height }, at) => {
+    const [small, large] = [urls[at * 2], urls[at * 2 + 1]]
+    return small && large ? [{ small, large, width, height }] : []
+  })
+  const chartUrl = (at: number) => urls[item.pictures.length * 2 + at]
   const [first, ...rest] = item.axes
   const optionLabel = (held: Variant) => {
     const label = labelsOf(item, held)
@@ -101,23 +121,13 @@ function ItemCard({
           </p>
         )}
         {item.description && <p>{item.description}</p>}
-        {item.pictures.length > 0 && (
-          <PictureGallery
-            name={item.name}
-            pictures={item.pictures.map((picture) => ({
-              small: merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'small'),
-              large: merchandiseFileUrl(env.VITE_API_URL, tenantSlug, picture.fileId, 'large'),
-              width: picture.width,
-              height: picture.height,
-            }))}
-          />
-        )}
+        {pictures.length > 0 && <PictureGallery name={item.name} pictures={pictures} />}
         {item.pictures.length > 0 && item.picturesIllustrative && (
           <p className="text-muted-foreground text-sm">
             <Trans>The pictures are illustrative: the item may differ in details.</Trans>
           </p>
         )}
-        {charts.map((value) => (
+        {charts.map((value, at) => (
           <Dialog key={value.id}>
             <DialogTrigger className={`${linkClass} self-start text-sm`}>
               {charts.length > 1 ? t`Size chart: ${value.label}` : t`Size chart`}
@@ -125,7 +135,7 @@ function ItemCard({
             <DialogContent className="sm:max-w-2xl">
               <DialogTitle>{t`Size chart: ${value.label}`}</DialogTitle>
               <img
-                src={merchandiseFileUrl(env.VITE_API_URL, tenantSlug, value.chart.fileId, 'large')}
+                src={chartUrl(at)}
                 alt={t`The size chart of ${item.name}, ${value.label}`}
                 width={value.chart.width}
                 height={value.chart.height}

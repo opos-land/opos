@@ -83,6 +83,36 @@ const file = async (d: OrderDesk, path: string, language = 'en') => {
 }
 
 // D1-D5.
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O4: a test order sells nothing.
+describe('the test orders of an edition', () => {
+  it('count in no report and stand in no list', async () => {
+    const { d, workshop, pin, order, pins } = await desk()
+    await order({ totalMinor: 10000, addOnIds: [workshop], variants: pins(1) })
+    for (const status of ['paid', 'awaiting-payment'] as const) {
+      await order({ status, test: true, totalMinor: 5000, addOnIds: [workshop], variants: pins(4) })
+    }
+
+    const report = await sales(d)
+
+    expect(report).toMatchObject({
+      revenue: { paidMinor: 10000, manualMinor: 0 },
+      orders: { paid: 1, manual: 0, awaitingPayment: 0, needsReview: 0 },
+      ticketTypes: [{ id: d.standard, name: 'Standard', sold: 1, pending: 0 }],
+    })
+    expect(report.addOns.find(({ id }) => id === workshop)).toMatchObject({ sold: 1, pending: 0 })
+    expect(report.items).toMatchObject([{ id: pin.id, variants: [{ sold: 1, pending: 0 }] }])
+    for (const path of [
+      '/exports/ticket-holders',
+      '/exports/merchandise-pick-list',
+      '/exports/payments',
+    ]) {
+      const { rows } = await file(d, path)
+      expect(rows.flat().join(' '), path).not.toMatch(/5000|50[.,]00/)
+    }
+    expect((await file(d, '/exports/ticket-holders')).rows).toHaveLength(1)
+  })
+})
+
 describe('the dashboard of an edition’s sales', () => {
   it('counts what paid orders hold apart from what awaits payment or needs review, and nothing else', async () => {
     const { d, workshop, room, pin, order, pins } = await desk()

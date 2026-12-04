@@ -1,5 +1,7 @@
 import { Controller, Get, Inject, NotFoundException, Param, Res } from '@nestjs/common'
 import { type PaymentProvider } from '@opos/contract'
+import { ApiError } from '../../common/errors/api-error'
+import { isUuid } from '../../common/uuid'
 import { FakeProvider } from './fake-provider'
 import { PROVIDER_MODULES } from './payment-providers'
 import { type PaymentProviderModule, type StartRequest } from './provider'
@@ -23,8 +25,8 @@ const OUTCOMES = {
 const TEXT = {
   title: { en: 'Fake payment provider', pl: 'Testowy dostawca płatności' },
   note: {
-    en: 'This page stands in for a payment provider on test environments. It takes no money.',
-    pl: 'Ta strona zastępuje dostawcę płatności w środowiskach testowych. Nie pobiera pieniędzy.',
+    en: 'This page stands in for a payment provider in tests. It takes no money.',
+    pl: 'Ta strona zastępuje dostawcę płatności przy testach. Nie pobiera pieniędzy.',
   },
   back: { en: 'Return to the shop without paying', pl: 'Wróć do sklepu bez płacenia' },
 } as const
@@ -33,10 +35,13 @@ const escape = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
 
 /**
- * The pay page of the fake provider: where an attempt it started sends the buyer, on local and
- * dev alone. A press of a button is the whole payment: the provider tells the API, as a real one
- * does from its own servers, and sends the buyer back to the shop. The actions are links, since a
- * navigation carries no Origin and no JSON; they change nothing but the fake provider's own word.
+ * The pay page of the fake provider: where an attempt it started sends the buyer, on every
+ * environment for a test account, off production for the real account too. A press of a button
+ * is the whole payment: the provider tells the API, as a real one does from its own servers, and
+ * sends the buyer back to the shop. The actions are links, since a navigation carries no Origin
+ * and no JSON; they change nothing but the fake provider's own word. Its URL holds the
+ * attempt's identifier, a secret of the buyer's, by which the attempt is found across tenants
+ * (docs/ARCHITECTURE.md, Tenant isolation); a suspended convention's is unknown.
  */
 @Controller('payments/fake/pay')
 export class FakePayController {
@@ -45,17 +50,24 @@ export class FakePayController {
     private readonly modules: ReadonlyMap<PaymentProvider, PaymentProviderModule>,
   ) {}
 
-  /** The attempt the fake provider of this environment started, or `404`. */
-  private started(attemptId: string): { fake: FakeProvider; request: StartRequest } {
+  /**
+   * The attempt the fake provider started, in this process or another, or `404`. An identifier
+   * that is no uuid is none it started.
+   */
+  private async started(attemptId: string): Promise<{ fake: FakeProvider; request: StartRequest }> {
     const fake = this.modules.get('fake')
-    const request = fake instanceof FakeProvider ? fake.started(attemptId) : undefined
-    if (!(fake instanceof FakeProvider) || !request) throw new NotFoundException()
+    if (!(fake instanceof FakeProvider) || !isUuid(attemptId)) throw new NotFoundException()
+    const request = await fake.started(attemptId).catch((error: unknown) => {
+      if (error instanceof ApiError && error.code === 'tenant.suspended') return undefined
+      throw error
+    })
+    if (!request) throw new NotFoundException()
     return { fake, request }
   }
 
   @Get(':attemptId')
-  page(@Param('attemptId') attemptId: string, @Res() res: Page) {
-    const { request } = this.started(attemptId)
+  async page(@Param('attemptId') attemptId: string, @Res() res: Page) {
+    const { request } = await this.started(attemptId)
     const locale = request.locale === 'pl' ? 'pl' : 'en'
     const amount = new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -102,10 +114,11 @@ ${actions}
     @Param('outcome') outcome: string,
     @Res() res: Page,
   ) {
-    const { fake, request } = this.started(attemptId)
-    if (!(outcome in OUTCOMES)) throw new NotFoundException()
+    const { fake, request } = await this.started(attemptId)
+    if (!Object.hasOwn(OUTCOMES, outcome)) throw new NotFoundException()
     const paid = outcome === 'paid'
-    const body = paid ? fake.pay(attemptId) : fake.fail(attemptId, outcome)
+    // What was paid is kept for the other processes before the shop is told of it.
+    const body = paid ? await fake.pay(attemptId) : await fake.fail(attemptId, outcome)
     // The provider tells the API at its public address. A notification that does not arrive is
     // not sent again by this provider: the shop asks for the state of the attempt when it needs.
     await fetch(paid ? request.notificationUrl : request.additionalNotificationUrl, {

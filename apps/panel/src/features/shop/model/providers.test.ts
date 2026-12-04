@@ -1,6 +1,12 @@
 import { PAYMENT_PROVIDERS } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { credentialsBody, emptyCredentials, missingMessage, PROVIDERS } from './providers'
+import {
+  askedFields,
+  credentialsBody,
+  emptyCredentials,
+  missingMessage,
+  PROVIDERS,
+} from './providers'
 
 describe('the payment providers the panel knows', () => {
   it('describes every provider of the contract, each with a name', () => {
@@ -72,6 +78,19 @@ describe('the payment providers the panel knows', () => {
       credentialsBody('przelewy24', { ...typed, abandonedPaymentEmailOff: 'true' })?.credentials,
     ).toMatchObject({ sandbox: 'false', abandonedPaymentEmailOff: 'true' })
     expect(credentialsBody('przelewy24', { ...typed, crc: ' ' })).toBeNull()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, T1: a test account takes no money, so a
+  // Przelewy24 one is a sandbox account, and is not asked whether it is one.
+  it('carries a Przelewy24 test account as a sandbox one, whatever was ticked', () => {
+    const typed = { merchantId: '123', posId: '123', crc: 'c', apiKey: 'k', sandbox: 'false' }
+
+    expect(credentialsBody('przelewy24', typed, 'test')?.credentials).toMatchObject({
+      sandbox: 'true',
+    })
+    expect(askedFields('przelewy24', 'test').map((field) => field.name)).not.toContain('sandbox')
+    expect(askedFields('przelewy24', 'live').map((field) => field.name)).toContain('sandbox')
+    expect(askedFields('fake', 'test')).toEqual(PROVIDERS.fake.fields)
   })
 
   it('words the conditions it knows, and leaves another to its code', () => {

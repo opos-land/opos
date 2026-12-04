@@ -728,6 +728,7 @@ test('check builds both applications against the control address and scans them'
   assert.notEqual(build, -1)
   const environment = steps.slice(build, steps.indexOf('- name: start the built api'))
   assert.match(environment, /VITE_API_URL: https:\/\/opos-control\.invalid/)
+  assert.match(environment, /VITE_PORTAL_URL: https:\/\/opos-control\.invalid/)
   assert.match(environment, /SUPABASE_SECRET_KEY: opos-canary-secret-x/)
   assert.ok(build < steps.indexOf('- run: node scripts/bff-boundary.mjs --dist'))
 })
@@ -735,6 +736,7 @@ test('check builds both applications against the control address and scans them'
 test('the build task hashes the control address, the canary and the .env files, so no cache stands in', () => {
   const { tasks } = JSON.parse(read('../turbo.json'))
   assert.ok(tasks.build.env.includes('VITE_API_URL'))
+  assert.ok(tasks.build.env.includes('VITE_PORTAL_URL'))
   assert.ok(tasks.build.env.includes('SUPABASE_SECRET_KEY'))
   assert.ok(!(tasks.build.passThroughEnv ?? []).includes('SUPABASE_SECRET_KEY'))
   assert.ok(tasks.build.inputs.includes('$TURBO_DEFAULT$'))
@@ -935,6 +937,9 @@ test('the production release builds every image of the release from the commit, 
   }
   assert.match(release, /for app in portal panel admin; do/)
   assert.match(release, /--build-arg VITE_API_URL="\$API_URL"/)
+  // The panel links an edition's page and its shop in production's portal.
+  assert.match(release, /^ {10}PORTAL_URL: \$\{\{ vars\.PORTAL_URL \}\}$/m)
+  assert.match(release, /--build-arg VITE_PORTAL_URL="\$PORTAL_URL"/)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })

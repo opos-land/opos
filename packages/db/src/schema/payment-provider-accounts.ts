@@ -1,22 +1,35 @@
 import { sql } from 'drizzle-orm'
-import { check, foreignKey, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { check, foreignKey, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 import { tenants } from './tenants'
 
-/** The payment providers OPOS has a module of; the fake one is loaded on local and dev alone. */
+/**
+ * The payment providers OPOS has a module of; the fake one takes no money and serves a test
+ * account on every environment, and the real account off production
+ * (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
+ */
 export const PAYMENT_PROVIDERS = ['fake', 'przelewy24'] as const
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
 /**
- * The convention's own account with a payment provider, one row a tenant
- * (docs/specs/0002-shop-setup.md). The credentials are sealed with a key the API alone holds and
+ * What an account is for: `live` takes the money of the shop when it is open, `test` takes none
+ * and serves a shop in test mode (docs/specs/0023-test-a-shop-with-a-test-account.md, T1).
+ */
+export const PROVIDER_ACCOUNT_MODES = ['live', 'test'] as const
+
+export type ProviderAccountMode = (typeof PROVIDER_ACCOUNT_MODES)[number]
+
+/**
+ * The convention's own accounts with a payment provider, one of each mode a tenant
+ * (docs/specs/0002-shop-setup.md, docs/specs/0023-test-a-shop-with-a-test-account.md). The credentials are sealed with a key the API alone holds and
  * leave it in no answer. Giving credentials again is a new row in place of the old: the row is
  * added and removed, never changed.
  */
 export const paymentProviderAccounts = pgTable(
   'payment_provider_accounts',
   {
-    tenantId: uuid().primaryKey(),
+    tenantId: uuid().notNull(),
+    mode: text().$type<ProviderAccountMode>().notNull().default('live'),
     provider: text().$type<PaymentProvider>().notNull(),
     credentials: text().notNull(),
     // Empty while the account is connected but not ready to sell.
@@ -24,6 +37,7 @@ export const paymentProviderAccounts = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    primaryKey({ name: 'payment_provider_accounts_pkey', columns: [t.tenantId, t.mode] }),
     foreignKey({
       name: 'payment_provider_accounts_tenant_fk',
       columns: [t.tenantId],
@@ -34,5 +48,9 @@ export const paymentProviderAccounts = pgTable(
       sql`${t.provider} in (${sql.raw(PAYMENT_PROVIDERS.map((name) => `'${name}'`).join(', '))})`,
     ),
     check('payment_provider_accounts_credentials', sql`${t.credentials} <> ''`),
+    check(
+      'payment_provider_accounts_mode',
+      sql`${t.mode} in (${sql.raw(PROVIDER_ACCOUNT_MODES.map((mode) => `'${mode}'`).join(', '))})`,
+    ),
   ],
 )

@@ -32,7 +32,7 @@ import { addOnsOptions, merchandiseOptions, ticketTypesOptions, useMoney } from 
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import { ordersOptions } from '../api/orders'
-import { OrderStatusBadge } from '../components/order-status'
+import { OrderStatusBadge, TestOrderBadge } from '../components/order-status'
 import { MANUAL_REASON_LABELS, STATUS_HEADING, STATUS_LABELS } from '../model/labels'
 import { type OrderSearch, ORDERS_PAGE, pageOf, searchOf } from '../model/search'
 
@@ -319,7 +319,10 @@ export function OrdersPage() {
                     <RowLink to={`${base}/orders/${order.id}`}>{order.number}</RowLink>
                   </TableCell>
                   <TableCell>
-                    <OrderStatusBadge status={order.status} />
+                    <div className="flex flex-wrap gap-1">
+                      <OrderStatusBadge status={order.status} />
+                      {order.test && <TestOrderBadge />}
+                    </div>
                   </TableCell>
                   <TableCell>{order.holderName || '—'}</TableCell>
                   <TableCell>

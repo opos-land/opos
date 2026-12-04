@@ -62,6 +62,13 @@ export const tenantRequirements: Record<string, Need> = {
   'partners.partners.putLogo': editionPage('write'),
   'partners.partners.removeLogo': editionPage('write'),
   'partners.partners.file': editionPage('read'),
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md: the editions a member sees, and
+  // each part of one under the permission that holds it in the panel.
+  'preview.editions': anyMember,
+  'preview.partners': editionPage('read'),
+  'preview.questions': editionPage('read'),
+  'preview.gettingThere': editionPage('read'),
+  'preview.shop': tickets('read'),
   'questions.list': editionPage('read'),
   'questions.create': editionPage('write'),
   'questions.update': editionPage('write'),

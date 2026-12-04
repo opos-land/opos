@@ -12,7 +12,7 @@ import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
@@ -40,13 +40,13 @@ import {
   Page,
 } from '../../../shared/ui'
 import { loginPath, registerPath } from '../../auth'
+import { PictureSource, PreviewNotice, usePreviewEdition } from '../../preview'
 import {
   conventionOptions,
   discountQuoteOptions,
   editionOptions,
   myOrdersOptions,
   offerKey,
-  offerOptions,
   placeOrder,
   startPaymentAttempt,
 } from '../api/shop'
@@ -56,6 +56,7 @@ import { MerchStep } from '../components/merch-step'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
 import { useMoney } from '../hooks/use-money'
+import { useShownOffer } from '../hooks/use-shown-offer'
 import {
   beginCheckout,
   cartOf,
@@ -67,6 +68,7 @@ import {
   loadDraft,
   newPlacementKey,
   orderBody,
+  previewDrafts,
   quoteOf,
   rekeyed,
   resumeExtension,
@@ -109,7 +111,10 @@ export function CheckoutPage() {
   const sessionReady = useSession((state) => state.status !== 'loading')
   const convention = useQuery(conventionOptions(tenantSlug))
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
-  const offer = useQuery(offerOptions(tenantSlug, editionSlug))
+  // The orgs of an edition walk its checkout before it is public, and order nothing
+  // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S3-S4).
+  const seen = usePreviewEdition(tenantSlug, editionSlug)
+  const shown = useShownOffer(tenantSlug, editionSlug)
   const location = useLocation()
   const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
   const ticketType = params.get('ticketType')
@@ -120,15 +125,32 @@ export function CheckoutPage() {
     enabled: extendsId !== null && account !== null,
   })
 
-  if (convention.isError || edition.isError || offer.isError) {
-    const failed = convention.error ?? edition.error ?? offer.error
-    return isNotFound(failed) ? <NotFoundView /> : <ErrorMessage error={failed} />
+  const unpublished = edition.isError && isNotFound(edition.error)
+  if (convention.isError) {
+    return isNotFound(convention.error) ? (
+      <NotFoundView />
+    ) : (
+      <ErrorMessage error={convention.error} />
+    )
   }
-  if (convention.isPending || edition.isPending || offer.isPending || !sessionReady) {
+  if (edition.isError && !unpublished) return <ErrorMessage error={edition.error} />
+  if (shown.status === 'error') return <ErrorMessage error={shown.error} />
+  if (shown.status === 'not-found') return <NotFoundView />
+  if (
+    convention.isPending ||
+    edition.isPending ||
+    shown.status === 'pending' ||
+    !sessionReady ||
+    (unpublished && !seen.settled)
+  ) {
     return <LoadingView />
   }
-  // A closed shop sells nothing: its page says so.
-  if (!offer.data.open) return <Navigate to={shop} replace />
+  const editionId = edition.data?.id ?? seen.edition?.id
+  if (!editionId) return <NotFoundView />
+  // A closed shop sells nothing: its page says so. Its orgs walk it before it opens, with no "Buy
+  // more", which adds to an order the shop sold.
+  if (!shown.offer.open && !shown.preview) return <Navigate to={shop} replace />
+  if (shown.preview && extendsId !== null) return <Navigate to={shop} replace />
 
   let extending: MyOrder | undefined
   if (extendsId !== null) {
@@ -139,27 +161,31 @@ export function CheckoutPage() {
     if (mine.isError) return <ErrorMessage error={mine.error} />
     if (mine.isPending) return <LoadingView />
     extending = mine.data.find(
-      (order) =>
-        order.id === extendsId && order.edition.id === edition.data.id && order.bought !== null,
+      (order) => order.id === extendsId && order.edition.id === editionId && order.bought !== null,
     )
     // Not the account's, not of this edition or not paid: nothing is added to it.
     if (!extending) return <Navigate to={shop} replace />
   }
 
   return (
-    <Checkout
-      // Another ticket type asked for, another order added to, or another account, begins the
-      // checkout anew from what the tab kept.
-      key={`${ticketType ?? ''}:${extendsId ?? ''}:${account?.id ?? ''}`}
-      tenantSlug={tenantSlug}
-      editionSlug={editionSlug}
-      editionId={edition.data.id}
-      timeZone={convention.data.timezone}
-      offer={offer.data}
-      account={account}
-      wanted={asked(ticketType)}
-      extending={extending}
-    />
+    // The pictures of an unpublished edition are its orgs' alone, read with the session.
+    <PictureSource value={unpublished ? { tenantSlug, editionId } : null}>
+      <Checkout
+        // Another ticket type asked for, another order added to, another account, or a shop that
+        // opened or closed meanwhile, begins the checkout anew from what the tab kept.
+        key={`${shown.preview ? 'preview' : 'shop'}:${ticketType ?? ''}:${extendsId ?? ''}:${account?.id ?? ''}`}
+        tenantSlug={tenantSlug}
+        editionSlug={editionSlug}
+        editionId={editionId}
+        timeZone={convention.data.timezone}
+        offer={shown.offer}
+        preview={shown.preview}
+        unpublished={unpublished}
+        account={account}
+        wanted={asked(ticketType)}
+        extending={extending}
+      />
+    </PictureSource>
   )
 }
 
@@ -173,7 +199,9 @@ function Checkout({
   editionSlug,
   editionId,
   timeZone,
-  offer,
+  offer: shownOffer,
+  preview,
+  unpublished,
   account,
   wanted,
   extending,
@@ -183,12 +211,26 @@ function Checkout({
   editionId: string
   timeZone: string
   offer: Offer
+  /**
+   * Whether only the edition's orgs see the checkout: its shop is not open or its edition not
+   * published. It is walked as the open shop's, and nothing is ordered.
+   */
+  preview: boolean
+  /** Whether the edition is not published, which a preview says. */
+  unpublished: boolean
   account: Account | null
   wanted: string | null | undefined
   /** The account's paid order "Buy more" adds to. */
   extending?: MyOrder
 }) {
   const { i18n, t } = useLingui()
+  // A preview is priced as the open shop will price it; its order is never placed.
+  const offer = useMemo(
+    () => (preview ? { ...shownOffer, open: true } : shownOffer),
+    [preview, shownOffer],
+  )
+  // A preview's checkout is kept apart, so that it never carries into a buyer's.
+  const keptAs = preview ? previewDrafts(editionSlug) : editionSlug
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -201,7 +243,7 @@ function Checkout({
   const accountId = account?.id ?? null
 
   const [begun] = useState(() => {
-    const kept = loadDraft(tenantSlug, editionSlug, extending?.id, accountId)
+    const kept = loadDraft(tenantSlug, keptAs, extending?.id, accountId)
     const start = extending
       ? {
           // "Buy more" has a checkout of its own, kept apart from the edition's.
@@ -279,8 +321,8 @@ function Checkout({
   // Kept in the tab on every change, so a reload resumes on the same step with the same data. A
   // checkout whose order is placed is over: a change still on its way then keeps nothing.
   useEffect(() => {
-    if (draft && placedId.current === null) saveDraft(tenantSlug, editionSlug, draft, accountId)
-  }, [draft, tenantSlug, editionSlug, accountId])
+    if (draft && placedId.current === null) saveDraft(tenantSlug, keptAs, draft, accountId)
+  }, [draft, tenantSlug, keptAs, accountId])
 
   const step = draft?.step
   useEffect(() => {
@@ -299,7 +341,7 @@ function Checkout({
       entered,
       draft?.extending?.orderId,
     ),
-    enabled: draft !== null && entered !== '',
+    enabled: draft !== null && entered !== '' && !preview,
     retry: false,
   })
 
@@ -529,8 +571,8 @@ function Checkout({
       // Never at a price the buyer has not seen: the code's is still being asked.
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
-      // browser still leaves for the provider or for the result.
-      if (placing) return
+      // browser still leaves for the provider or for the result. A preview places none.
+      if (placing || preview) return
       setNewTotal(null)
       setUnplaced(false)
       place.mutate({ draft, totalMinor, withCode: applied })
@@ -569,6 +611,7 @@ function Checkout({
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
         <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+          {preview && <PreviewNotice unpublished={unpublished} shopClosed={!shownOffer.open} />}
           {removed.length > 0 && (
             <Notice>
               <Trans>
@@ -775,7 +818,15 @@ function Checkout({
                   <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : (
+                ) : problem || emptyMerchOnly ? null : preview ? (
+                  // Only the organizers see the shop: the place of the order says what comes there.
+                  <p className="text-muted-foreground text-sm lg:text-center">
+                    <Trans>
+                      Buyers place their order here once the shop is open to them. Nothing can be
+                      ordered now.
+                    </Trans>
+                  </p>
+                ) : (
                   // Nothing to place while a part of the order cannot be had: the page says which.
                   <Button
                     type="submit"

@@ -1,0 +1,139 @@
+import { ORPCError } from '@orpc/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { type ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useShownOffer } from './use-shown-offer'
+
+// The offer a page shows: the shop's, as anyone reads it, or for an org with tickets read access
+// the catalog of a shop that is not open yet, or of an unpublished edition's
+// (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S5).
+
+const api = vi.hoisted(() => ({
+  offer: vi.fn<() => Promise<unknown>>(),
+  preview: vi.fn<() => Promise<unknown>>(),
+  seen: { settled: true, edition: undefined as object | undefined },
+}))
+
+vi.mock('../api/shop', () => ({
+  offerOptions: (slug: string, editionSlug: string) => ({
+    queryKey: ['offer', slug, editionSlug],
+    queryFn: api.offer,
+  }),
+}))
+vi.mock('../../preview', () => ({
+  usePreviewEdition: () => api.seen,
+  previewOfferOptions: (slug: string, editionId: string) => ({
+    queryKey: ['preview-offer', slug, editionId],
+    queryFn: api.preview,
+  }),
+}))
+
+const notFound = () => new ORPCError('request.not-found', { status: 404 })
+const open = { open: true, ticketTypes: [{ name: 'Weekend' }] }
+const closed = { open: false, ticketTypes: [] }
+const catalog = { open: false, ticketTypes: [{ name: 'Weekend' }] }
+const org = (shop: boolean) => ({ id: 'e-2027', slug: '2027', reads: { page: true, shop } })
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+)
+
+const shown = () => renderHook(() => useShownOffer('convention-a', '2027'), { wrapper }).result
+
+beforeEach(() => {
+  api.offer.mockReset()
+  api.preview.mockReset().mockResolvedValue(catalog)
+  api.seen = { settled: true, edition: undefined }
+})
+
+describe('useShownOffer', () => {
+  it('is the open shop for everyone, an org included, and reads no preview', async () => {
+    api.offer.mockResolvedValue(open)
+    api.seen = { settled: true, edition: org(true) }
+
+    const result = shown()
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: open, preview: false }),
+    )
+    expect(api.preview).not.toHaveBeenCalled()
+  })
+
+  it('is the closed shop for a visitor and for an org without tickets read access', async () => {
+    api.offer.mockResolvedValue(closed)
+    const visitor = shown()
+    await waitFor(() =>
+      expect(visitor.current).toEqual({ status: 'ready', offer: closed, preview: false }),
+    )
+
+    api.seen = { settled: true, edition: org(false) }
+    const without = shown()
+    await waitFor(() =>
+      expect(without.current).toEqual({ status: 'ready', offer: closed, preview: false }),
+    )
+    expect(api.preview).not.toHaveBeenCalled()
+  })
+
+  it('is the catalog of a closed shop for an org with tickets read access', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+
+    const result = shown()
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+  })
+
+  it('is the shop of an unpublished edition for such an org, and not found for anyone else', async () => {
+    api.offer.mockRejectedValue(notFound())
+    api.preview.mockResolvedValue(open)
+    api.seen = { settled: true, edition: org(true) }
+    const seen = shown()
+    await waitFor(() =>
+      expect(seen.current).toEqual({ status: 'ready', offer: open, preview: true }),
+    )
+
+    api.seen = { settled: true, edition: undefined }
+    const unseen = shown()
+    await waitFor(() => expect(unseen.current).toEqual({ status: 'not-found' }))
+  })
+
+  it('waits for the account before it says a shop is closed or not there', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: false, edition: undefined }
+    const closedShop = shown()
+    await waitFor(() => expect(api.offer).toHaveBeenCalled())
+    expect(closedShop.current).toEqual({ status: 'pending' })
+
+    api.offer.mockReset().mockRejectedValue(notFound())
+    const unknown = shown()
+    await waitFor(() => expect(api.offer).toHaveBeenCalled())
+    expect(unknown.current).toEqual({ status: 'pending' })
+  })
+
+  // An org whose tickets permission was taken away since its editions were read is answered 403.
+  it('is what anyone sees of a closed shop where its preview cannot be read', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.preview.mockRejectedValue(new ORPCError('permission.denied', { status: 403 }))
+    api.seen = { settled: true, edition: org(true) }
+
+    const result = shown()
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
+    )
+  })
+
+  it('tells an error that is no "not found"', async () => {
+    const down = new ORPCError('internal', { status: 500 })
+    api.offer.mockRejectedValue(down)
+
+    const result = shown()
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'error', error: down }))
+  })
+})

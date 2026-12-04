@@ -123,6 +123,8 @@ services:
       args:
         APP: panel
         VITE_API_URL: ${API_URL:?}
+        # The panel links an edition's page and its shop in the portal
+        VITE_PORTAL_URL: ${PORTAL_URL:?}
     restart: unless-stopped
     expose:
       - '8080'

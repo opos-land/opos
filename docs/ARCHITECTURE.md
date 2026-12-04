@@ -223,6 +223,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
   (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
+- An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
+  `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
+  of an edition apply the same rule, each from its own side.
 - A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
   of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
   row of another parent that a body names.
@@ -387,7 +390,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   that its web server asks for every URL that is no built file. That process reads the API's
   public routes alone, with no session and no secret, so the head of a URL is the same for
   every visitor, and it fails open: a page whose head cannot be made gets the plain one, and the
-  web server answers the plain document when the process does not. A route added to the router is
+  web server answers the plain document when the process does not. An edition or a shop its orgs
+  see before it is public keeps the head of a page not there; the browser then reads the API's
+  preview routes with the org's session and shows the page under a notice
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The panel is
+  built with the portal's URL beside the API's, to link an edition's page and its shop there.
+  A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
   uses; `src/server/routes.router.test.ts` fails until it is. No module the browser runs imports
   `src/server`, which takes from the portal only modules that run without a browser;
@@ -780,7 +788,9 @@ steps of [adding a feature](#adding-a-feature).
   locks its variants (invariant 9). A picture or a size chart of a merchandise item, and the
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
   is published, served under the convention's URL by the identifier its row holds; before
-  that the edition's orgs read it through a route of their own.
+  that the edition's orgs read it through a route of their own, the panel and the portal's
+  preview alike, with the session, and the page shows its own copy of the file, which the
+  frontends' Content-Security-Policy admits beside the API's files.
 - **Partners.** A partner stands in a section of its own edition and keeps its place within that
   section; a section goes with its partners and their logos. A partner's logo is a file for
   everyone on the same terms as an add-on's picture: once the partner is not hidden and its
@@ -796,7 +806,13 @@ steps of [adding a feature](#adding-a-feature).
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
   its URL and answer an unpublished edition and a suspended tenant as an unknown URL; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same
-  way and a suspended tenant as every tenant route does. The reads that decide which order a
+  way and a suspended tenant as every tenant route does. The orgs' preview of an edition and its
+  shop is read through tenant routes of its own, each part behind the edition permission that
+  holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
+  names the seller and the provider only while it is open, and offers no discount code. No route
+  of the checkout, an org's cart included, places an order or prices a cart outside a published
+  edition with an open shop, and the public routes read no session
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
   contract, which the portal runs for the running total and the API for the order
   ([0050](adr/0050-price-a-cart-with-one-function-of-the-contract.md)); an order is placed at

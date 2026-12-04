@@ -5,15 +5,39 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as preview from '../../preview'
 import { ids, offer } from './offer.fixture'
 import { ShopPage } from './shop-page'
 
-const api = vi.hoisted(() => ({ offer: vi.fn(), questions: vi.fn() }))
+const api = vi.hoisted(() => ({
+  offer: vi.fn(),
+  questions: vi.fn(),
+  previewOffer: vi.fn(),
+  /** The edition as its orgs see it before it is public, once it is known. */
+  seen: { settled: true, edition: undefined as object | undefined },
+  previewParts: {},
+}))
 
 vi.mock('../api/shop', () => ({
   offerOptions: () => ({ queryKey: ['offer'], queryFn: api.offer }),
   questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
 }))
+// Who sees what before the edition is public has tests of its own; the notice is shown as it is.
+vi.mock('../../preview', async (original) => ({
+  ...(await original<typeof preview>()),
+  usePreviewEdition: () => api.seen,
+  usePreviewParts: (_slug: string, _edition: unknown, enabled: boolean) =>
+    enabled ? api.previewParts : {},
+  previewOfferOptions: () => ({ queryKey: ['preview-offer'], queryFn: api.previewOffer }),
+}))
+
+/** An edition the account sees before it is public, with the parts it reads. */
+const seenEdition = (isPublished: boolean, shop = true) => ({
+  id: 'e-2027',
+  slug: '2027',
+  isPublished,
+  reads: { page: true, shop },
+})
 
 const view = () =>
   render(
@@ -41,6 +65,9 @@ beforeEach(() => {
     .mockResolvedValue([
       { id: '5a1c2b3d-0000-4000-8000-000000000001', question: 'How?', answer: 'So.' },
     ])
+  api.previewOffer.mockReset()
+  api.seen = { settled: true, edition: undefined }
+  api.previewParts = {}
 })
 
 afterEach(cleanup)
@@ -191,5 +218,49 @@ describe('ShopPage', () => {
     view()
 
     expect(await screen.findByText(/not found|does not exist|Nothing here/i)).toBeDefined()
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1, S3 and P2.
+  it('shows its orgs the offer of a shop not open yet, saying so, and leads them into the checkout', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(offer({ open: false, seller: null, provider: null }))
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view()
+
+    const standard = (await screen.findByRole('heading', { name: 'Standard' })).closest('li')!
+    expect(
+      within(standard).getByRole('link', { name: 'Choose Standard' }).getAttribute('href'),
+    ).toBe(`/conventions/convention-a/2027/shop/checkout?ticketType=${ids.standard}`)
+    expect(screen.getByRole('status').textContent).toBe(
+      'The shop is not open yet. Only the organizers see its offer, and nothing can be ordered.',
+    )
+    expect(screen.queryByText('Sales are closed for now.')).toBeNull()
+  })
+
+  it('shows its orgs the shop of an edition not published yet, with its questions', async () => {
+    api.offer.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.questions.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.previewOffer.mockResolvedValue(offer())
+    api.previewParts = {
+      questions: [{ id: '5a1c2b3d-0000-4000-8000-000000000009', question: 'Why?', answer: 'So.' }],
+    }
+    api.seen = { settled: true, edition: seenEdition(false) }
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Standard' })).toBeDefined()
+    expect(screen.getByRole('status').textContent).toBe(
+      'This edition is not published. Only its organizers see this page.',
+    )
+    expect(screen.getByRole('link', { name: /questions/i })).toBeDefined()
+  })
+
+  it('shows an org without tickets read access what a visitor sees', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, salesClosedMessage: null }))
+    api.seen = { settled: true, edition: seenEdition(true, false) }
+    view()
+
+    expect(await screen.findByText('Sales are closed for now.')).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(api.previewOffer).not.toHaveBeenCalled()
   })
 })

@@ -36,7 +36,7 @@ export class OfferService {
    * everything else are read as they stand at `at`.
    */
   of(tenantId: string, editionId: string, at = new Date(), ticketsAt = at): Promise<Offer> {
-    return this.build(tenantId, editionId, at, ticketsAt, false)
+    return this.build(tenantId, editionId, at, ticketsAt, 'shop')
   }
 
   /**
@@ -45,7 +45,17 @@ export class OfferService {
    * with merchandise sold alone whatever the shop lets a buyer do.
    */
   atDesk(tenantId: string, editionId: string, at = new Date()): Promise<Offer> {
-    return this.build(tenantId, editionId, at, at, true)
+    return this.build(tenantId, editionId, at, at, 'desk')
+  }
+
+  /**
+   * What the edition's orgs see of the shop before it opens
+   * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S3): its catalog as the open
+   * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
+   * seller and the provider stay unnamed until the shop opens.
+   */
+  preview(tenantId: string, editionId: string, at = new Date()): Promise<Offer> {
+    return this.build(tenantId, editionId, at, at, 'preview')
   }
 
   private async build(
@@ -53,8 +63,9 @@ export class OfferService {
     editionId: string,
     at: Date,
     ticketsAt: Date,
-    desk: boolean,
+    mode: 'shop' | 'desk' | 'preview',
   ): Promise<Offer> {
+    const desk = mode === 'desk'
     const shop = await this.offers.shop(editionId)
     const open = shop?.openedAt != null
     const documents = await this.documents.list(editionId)
@@ -77,7 +88,7 @@ export class OfferService {
           : [{ kind: document.kind, title: document.title, versionId: document.versions[0].id }],
       ),
     } as const
-    if (!desk && !open) {
+    if (mode === 'shop' && !open) {
       // A closed shop offers nothing: what it sells is not for anyone to read yet.
       return {
         ...footer,
@@ -115,7 +126,8 @@ export class OfferService {
 
     return {
       ...footer,
-      open: true,
+      // The desk sells from a closed shop as from an open one; a preview says what the shop is.
+      open: mode === 'preview' ? open : true,
       onSale: merchOnly || ticketTypes.some((type) => type.state === 'on-sale'),
       ageBands:
         shop?.teenFromAge == null || shop.adultFromAge === null
@@ -124,7 +136,7 @@ export class OfferService {
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,
-      discountCodesUsable: await this.discounts.anyUsable(editionId, at),
+      discountCodesUsable: mode !== 'preview' && (await this.discounts.anyUsable(editionId, at)),
       consents: (await this.consents.list(editionId))
         .filter((consent) => !consent.hidden)
         .map((consent) => ({

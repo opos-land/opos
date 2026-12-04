@@ -228,6 +228,14 @@ logo, the edition's dates and venue with the way to it on a map, its tickets whi
 open, its documents and the convention's other editions, and leads to its shop while it is open.
 A convention with no logo shows none.
 
+**An edition's orgs see it before it is public.** Signed in to the portal, an org the panel opens
+an edition to sees it at its URLs before it is published, each part under the permission that
+holds the part in the panel, and with the tickets permission walks its shop's checkout before the
+shop opens, ordering nothing; each such page says that only the organizers see it, and the
+convention's page lists the org's unpublished editions, marked. To everyone else, and to a search
+engine, the edition and the shop stay as they were, and the panel leads to both
+([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)).
+
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the
 page it leads to is named before anyone opens it: a convention, an edition, its shop or a
 published profile by its name, with when and where an edition takes place and what a profile says
@@ -334,7 +342,7 @@ its consents, and opens a shop of its own.
 | Opening                      | needs the provider account ready to sell, the seller's details complete, and a published version of the edition's shop terms and privacy policy; a refusal names what is missing                                                                                                                                                                                                                                                                                                             |
 | While a shop is open         | the account stays connected and ready to sell, the details stay complete, and the last document standing for the shop terms or the privacy policy is neither hidden nor deleted                                                                                                                                                                                                                                                                                                              |
 | While a payment is under way | which is while an order awaits payment, and for 24 hours from the end of the hold while an expired order has a payment attempt nobody confirmed, but for an attempt its provider refused to register, which is never confirmed: the account is not disconnected, and takes new credentials only of the same account, or once its own can no longer be read or its provider refuses them ([0093](adr/0093-change-a-provider-account-under-a-payment-only-where-the-payment-loses-nothing.md)) |
-| Publication                  | an edition is published without an open shop, and a shop may open before its edition is published; buyers reach the shop only while both hold                                                                                                                                                                                                                                                                                                                                                |
+| Publication                  | an edition is published without an open shop, and a shop may open before its edition is published; buyers reach the shop only while both hold, and before that an org with tickets read access sees the shop's offer and walks its checkout, ordering nothing ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md))                                                                                                                                               |
 | Documents                    | published as PDF versions that never change: a correction is a new version, and a published version stays readable by its link for as long as the convention is on the platform                                                                                                                                                                                                                                                                                                              |
 | Consents                     | their wording, and which of them a buyer must accept, are the convention's own: OPOS ships no legal text of a shop and requires no consent of a buyer by itself; a consent links one document for good, and the sentence of a consent an order accepted is never changed: another sentence is a new consent, asked for in place of the old one, which is hidden ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md))                                            |
 | Limits                       | 30 documents an edition, 50 versions a document, 20 consents an edition; 20 checks of credentials with the provider a convention an hour                                                                                                                                                                                                                                                                                                                                                     |
@@ -581,7 +589,9 @@ interface language.
   with its venue, the convention's logo, the edition's partners
   ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)), its questions
   ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)) and the way to its
-  venue ([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md))
+  venue ([0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)), which
+  its orgs see before it is published, with its shop before it opens
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md))
 - The programme, rebuilt from its domain owner's rules and hidden until then
   ([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md))
 - Tickets and merchandise ([0085](adr/0085-sell-merchandise-in-the-mvp.md)) sold to the

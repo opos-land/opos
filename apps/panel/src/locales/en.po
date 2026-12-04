@@ -655,6 +655,10 @@ msgstr "Back to the invitation"
 msgid "Back to the team"
 msgstr "Back to the team"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Before the shop opens, only the organizers see its offer in the portal."
+msgstr "Before the shop opens, only the organizers see its offer in the portal."
+
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a travel option"
 msgid "Bike racks"
@@ -1876,6 +1880,10 @@ msgstr "If an account uses {sentTo}, we sent it a link to set a new password. Th
 #: src/features/auth/pages/invitation-page.tsx
 msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 msgstr "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
+
+#: src/shared/ui/portal-link.tsx
+msgid "If the portal asks you to sign in, use the same account."
+msgstr "If the portal asks you to sign in, use the same account."
 
 #: src/features/auth/pages/invitation-page.tsx
 msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
@@ -4115,8 +4123,8 @@ msgstr "The edition has no travel options yet."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
-msgid "The edition is not published: the portal does not show it."
-msgstr "The edition is not published: the portal does not show it."
+msgid "The edition is not published: the portal shows it to its organizers alone."
+msgstr "The edition is not published: the portal shows it to its organizers alone."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -5141,6 +5149,14 @@ msgstr "Versions"
 #: src/features/shop/pages/document-page.tsx
 msgid "Versions of the document"
 msgstr "Versions of the document"
+
+#: src/features/editions/pages/edition-dashboard-page.tsx
+msgid "View in the portal"
+msgstr "View in the portal"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "View the shop in the portal"
+msgstr "View the shop in the portal"
 
 #: src/features/scanner/components/scanner-state.ts
 msgid "Waiting for a phone"

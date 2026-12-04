@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type TenantMembership } from '../als/tenant-context.service'
-import { decideEdition, decideTenant, type EditionAccess } from './permissions'
+import { decideEdition, decideTenant, type EditionAccess, seesEdition } from './permissions'
 
 const membership = (overrides: Partial<TenantMembership> = {}): TenantMembership => ({
   id: 'm',
@@ -88,5 +88,35 @@ describe('decideEdition', () => {
     for (const resource of ['program', 'websiteContent', 'tickets'] as const) {
       expect(decideEdition(membership(), page, resource, 'read')).toBe('forbidden')
     }
+  })
+})
+
+// docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, W1: the edition opens to whoever
+// the panel opens it to.
+describe('seesEdition', () => {
+  it('needs a membership, and lets a head see every edition', () => {
+    expect(seesEdition(null, edition({ ticketsAccess: 'write' }))).toBe(false)
+    expect(seesEdition(membership({ role: 'head' }), null)).toBe(true)
+  })
+
+  it.each(['read', 'write'] as const)('opens every edition to settings=%s', (level) => {
+    expect(seesEdition(membership({ settingsAccess: level }), null)).toBe(true)
+  })
+
+  it.each([
+    ['websiteContentAccess', 'read'],
+    ['editionPageAccess', 'read'],
+    ['ticketsAccess', 'read'],
+    ['ticketsAccess', 'write'],
+  ] as const)('opens the edition to %s=%s in it', (resource, level) => {
+    expect(seesEdition(membership(), edition({ [resource]: level }))).toBe(true)
+  })
+
+  it('opens none by the programme, by branding or by the shop, nor with no row of the edition', () => {
+    expect(seesEdition(membership(), edition({ programAccess: 'write' }))).toBe(false)
+    expect(
+      seesEdition(membership({ brandingAccess: 'write', shopConfigAccess: 'write' }), edition()),
+    ).toBe(false)
+    expect(seesEdition(membership(), null)).toBe(false)
   })
 })

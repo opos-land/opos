@@ -26,6 +26,7 @@ import {
   addMerchandiseItem,
   addOrder,
   addTicketType,
+  closeShop,
   closeTenantDb,
   deleteCreatedTenants,
   makeShopReady,
@@ -942,6 +943,29 @@ describe('an order placed by an account', () => {
     const gone = await asAccount(s, buyer, body(s)).expect(409)
     expect(gone.body).toMatchObject({ code: 'order.unavailable' })
     expect(await storedRows('order_accounts', s.t.id)).toEqual([])
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, U1: the orgs see a closed shop
+  // and an unpublished edition, and order in neither, the head included.
+  it('places nothing and prices nothing for the head in a closed shop or an unpublished edition', async () => {
+    const s = await shop()
+    const quote = () =>
+      request(app.getHttpServer())
+        .post(`/editions/${s.edition}/shop/quote`)
+        .use(session(s.t.head.token))
+        .set('X-Tenant-Slug', s.t.slug)
+        .send(s.order().cart)
+
+    await closeShop(s.edition)
+    const closed = await asAccount(s, s.t.head, body(s)).expect(409)
+    expect(closed.body).toMatchObject({ code: 'shop.closed' })
+    expect((await quote().expect(409)).body).toMatchObject({ code: 'shop.closed' })
+
+    await openShop(s.t.id, s.edition)
+    await setPublished(s.edition, false)
+    await asAccount(s, s.t.head, body(s)).expect(404)
+    await quote().expect(404)
+    expect(await s.orders()).toEqual([])
   })
 
   it('finds no edition of another convention, and none that is not published', async () => {

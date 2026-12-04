@@ -515,7 +515,7 @@ export const addOnRoutes = {
     })
     .input(addOn),
   putPicture: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_MERCHANDISE_IMAGE_SIZE } })
     .route({
       method: 'PUT',
       path: '/editions/{editionId}/add-ons/{addOnId}/picture',
@@ -700,7 +700,7 @@ export const merchandiseRoutes = {
     .input(variant.extend({ body: putStockSchema }))
     .output(merchandiseItemSchema),
   addPicture: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_MERCHANDISE_IMAGE_SIZE } })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/merchandise-items/{itemId}/pictures',
@@ -719,7 +719,7 @@ export const merchandiseRoutes = {
     })
     .input(picture),
   putSizeChart: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_MERCHANDISE_IMAGE_SIZE } })
     .route({
       method: 'PUT',
       path: '/editions/{editionId}/merchandise-items/{itemId}/option-values/{valueId}/size-chart',

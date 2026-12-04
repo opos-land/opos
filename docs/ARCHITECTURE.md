@@ -312,8 +312,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
   failure.
 - **A route that takes a file** (`takesFile` in the contract, `@TakesFile` in the API) is a write:
-  its requirement is judged, then the file in its JSON body, up to 21 MB, is received outside every
-  transaction, then its one transaction keeps it; every other route keeps the default body limit.
+  its requirement is judged, then the file in its JSON body, up to what its largest file needs as
+  base64 and 21 MB at most, is received outside every transaction, then its one transaction keeps
+  it; every other route keeps the default body limit.
   Its body is read only once its headers show a session whose account has uploads left, and while
   its process holds a slot for it, four at once and two of an account; anything else is answered
   before a byte of the body is read

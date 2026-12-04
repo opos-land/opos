@@ -24,10 +24,11 @@ export interface ContractMeta {
   /** A route of the admin application, for an account holding the admin role. */
   admin?: boolean
   /**
-   * A feature's route that takes a file in its JSON body: it gets the body limit of an upload and
-   * receives the file before its transaction (docs/specs/0012-file-storage.md).
+   * A feature's route that takes a file of up to `maxSize` bytes in its JSON body: it gets the body
+   * limit of such an upload and receives the file before its transaction
+   * (docs/specs/0012-file-storage.md).
    */
-  takesFile?: boolean
+  takesFile?: { maxSize: number }
   /** A feature's route that answers a kept file, under the headers of the storage. */
   servesFile?: boolean
   /**

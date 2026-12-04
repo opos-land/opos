@@ -302,7 +302,7 @@ export const documentRoutes = {
     .input(document.extend({ body: updateDocumentSchema }))
     .output(documentSchema),
   publishVersion: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_DOCUMENT_SIZE } })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/documents/{documentId}/versions',

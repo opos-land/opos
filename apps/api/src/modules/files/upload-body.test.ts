@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib'
-import { MAX_UPLOAD_BODY, tenantRoute } from '@opos/contract'
+import { MAX_FILE_SIZE, MAX_UPLOAD_BODY, tenantRoute } from '@opos/contract'
 import express from 'express'
 import request from 'supertest'
 import { describe, expect, it, vi } from 'vitest'
@@ -9,11 +9,14 @@ import { uploadRoutes, uploadBodyParser } from './upload-body'
 const contract = {
   pictures: {
     add: tenantRoute
-      .meta({ takesFile: true })
+      .meta({ takesFile: { maxSize: MAX_FILE_SIZE } })
       .route({ method: 'POST', path: '/editions/{editionId}/pictures' })
       .input(z.object({ params: z.object({ editionId: z.uuid() }) })),
     list: tenantRoute.route({ method: 'GET', path: '/editions/{editionId}/pictures' }),
   },
+  logo: tenantRoute
+    .meta({ takesFile: { maxSize: 1024 * 1024 } })
+    .route({ method: 'PUT', path: '/logo' }),
   other: tenantRoute.route({ method: 'POST', path: '/other' }),
 }
 
@@ -45,7 +48,8 @@ const body = (bytes: number) => ({ file: { data: 'A'.repeat(bytes) } })
 describe('uploadRoutes', () => {
   it('finds the routes of the contract that take a file', () => {
     expect(uploadRoutes(contract)).toEqual([
-      { method: 'POST', path: '/editions/:editionId/pictures' },
+      { method: 'POST', path: '/editions/:editionId/pictures', maxSize: MAX_FILE_SIZE },
+      { method: 'PUT', path: '/logo', maxSize: 1024 * 1024 },
     ])
   })
 })
@@ -64,6 +68,23 @@ describe('uploadBodyParser', () => {
       .send(body(MAX_UPLOAD_BODY + 1))
     expect(response.status).toBe(413)
     expect(response.body).toEqual({ code: 'file.too-large' })
+  })
+
+  it('limits the body of a route to what the largest file it takes needs', async () => {
+    const server = app()
+    server.put(/.*/, (_req, res) => {
+      res.sendStatus(204)
+    })
+    const fits = await request(server)
+      .put('/logo')
+      .send(body(Math.ceil((1024 * 1024) / 3) * 4))
+    const above = await request(server)
+      .put('/logo')
+      .send(body(3 * 1024 * 1024))
+
+    expect(fits.status).toBe(204)
+    expect(above.status).toBe(413)
+    expect(above.body).toEqual({ code: 'file.too-large' })
   })
 
   it('reads a body only once admitted, and gives its slot back when the answer ends', async () => {

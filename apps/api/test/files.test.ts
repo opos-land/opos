@@ -559,7 +559,7 @@ describe('a route that takes or serves a file', () => {
         const withoutSignIn = Array.isArray(operation?.security) && operation.security.length === 0
         return withoutSignIn ? [value['~orpc'].meta as ContractMeta] : []
       })
-    for (const meta of open(contract)) expect(meta.takesFile).not.toBe(true)
+    for (const meta of open(contract)) expect(meta.takesFile).toBeUndefined()
   })
 })
 

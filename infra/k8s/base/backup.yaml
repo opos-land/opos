@@ -1,8 +1,8 @@
 # Production's backup (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0020-production-deployment.md, B1): an encrypted dump of public, auth and drizzle into
-# the backups bucket, on the schedule of env.yaml and before every release
-# (infra/docker/backup.sh). The job holds the age public key alone, never the identity that opens a
-# dump.
+# docs/specs/0020-production-deployment.md, B1 and B5): an encrypted dump of public, auth and
+# drizzle into the backups bucket, on the schedule of env.yaml and before every release, and an
+# encrypted archive of the uploaded files once a day (infra/docker/backup.sh). Each job holds the
+# age public key alone, never the identity that opens a dump.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -144,3 +144,88 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+---
+# The uploaded files, once a day
+# (docs/adr/0136-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md): copied
+# with a key that only reads their bucket into scratch space of a bounded size, archived and
+# encrypted there, then uploaded. The job holds no postgres password and not the API's key.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-files
+spec:
+  # The overlay sets the schedule of env.yaml
+  schedule: '0 0 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup-files
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: registry
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: opos-backup
+              args: [backup, files]
+              env:
+                - name: FILES_ENDPOINT
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_ENDPOINT } }
+                - name: FILES_REGION
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_REGION } }
+                - name: FILES_BUCKET
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_BUCKET } }
+                - name: FILES_ACCESS_KEY_ID
+                  valueFrom:
+                    { configMapKeyRef: { name: opos-environment, key: FILES_BACKUP_ACCESS_KEY_ID } }
+                - name: FILES_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: backup-files, key: FILES_SECRET_ACCESS_KEY } }
+                - name: BACKUP_RECIPIENT
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: BACKUP_RECIPIENT } }
+                - name: BACKUP_ENDPOINT
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: BACKUP_ENDPOINT } }
+                - name: BACKUP_REGION
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: BACKUP_REGION } }
+                - name: BACKUP_BUCKET
+                  valueFrom: { configMapKeyRef: { name: opos-environment, key: BACKUP_BUCKET } }
+                - name: BACKUP_ACCESS_KEY_ID
+                  valueFrom:
+                    { configMapKeyRef: { name: opos-environment, key: BACKUP_ACCESS_KEY_ID } }
+                - name: BACKUP_SECRET_ACCESS_KEY
+                  valueFrom: { secretKeyRef: { name: backup-files, key: BACKUP_SECRET_ACCESS_KEY } }
+              volumeMounts:
+                - name: scratch
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                  ephemeral-storage: 1Gi
+                limits:
+                  memory: 512Mi
+                  ephemeral-storage: 8Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+          # The files and their archive side by side: twice the bucket at most
+          volumes:
+            - name: scratch
+              emptyDir:
+                sizeLimit: 8Gi

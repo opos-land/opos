@@ -59,8 +59,8 @@ fi
 # without its connection
 echo "Running the backup without its environment"
 log=$(docker run --rm opos-backup:check sh -c \
-  'pg_dump --version && age --version && curl --version && backup' 2>&1 || true)
-for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' 'backup needs PGHOST'; do
+  'pg_dump --version && age --version && curl --version && rclone version && backup' 2>&1 || true)
+for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' '^rclone v1\.' 'backup needs PGHOST'; do
   if ! grep -q "$expected" <<<"$log"; then
     echo "$log" >&2
     echo "The backup image did not show $expected" >&2

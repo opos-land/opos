@@ -545,8 +545,9 @@ remove an entry, and an entry outlives the convention and the accounts it names
 ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)).
 
 Supabase hosts the database and sign-in in the EU on our behalf. Production data never leaves
-production: Dev holds demo data and the team's own accounts. Backups are encrypted; our own copies
-are kept up to three months, one of them on Dev's server, which holds no key to open it. **Uploaded files stay in the EU behind OPOS**, in an encrypted bucket of
+production: Dev holds demo data and the team's own accounts. Backups of the database and of the uploaded
+files are encrypted; our own copies are kept up to three months, one of them on Dev's server, which
+holds no key to open it. **Uploaded files stay in the EU behind OPOS**, in an encrypted bucket of
 each environment that no browser reaches
 ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)): only inert types, a PDF
 or a picture, each checked against its content. A picture is kept without what a camera wrote into

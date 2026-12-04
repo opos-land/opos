@@ -304,7 +304,7 @@ unit "cluster-config" {
       mock_outputs = {
         files_access_key    = "mock"
         smtp_key            = "mock"
-        service_access_keys = { backups-write = "mock" }
+        service_access_keys = { backups-write = "mock", files-backup-read = "mock" }
       }
       mock_outputs_allowed_terraform_commands = local.mockable
       mock_outputs_merge_strategy_with_state  = "shallow"
@@ -383,6 +383,8 @@ unit "cluster-config" {
         BACKUP_BUCKET        = dependency.backups.outputs.bucket
         BACKUP_ACCESS_KEY_ID = dependency.shared.outputs.service_access_keys["backups-write"]
         BACKUP_RECIPIENT     = try(coalesce(local.backups.recipient), "")
+
+        FILES_BACKUP_ACCESS_KEY_ID = dependency.shared.outputs.service_access_keys["files-backup-read"]
 
         REGISTRY = dependency.registry.outputs.endpoint
       }
@@ -505,6 +507,13 @@ unit "shared" {
         permission_sets = ["ObjectStorageObjectsRead", "ObjectStorageBucketsRead"]
         project_id      = local.backups.project_id
         secret          = local.backups.read_secret
+        version         = local.backups.key_version
+      }
+      "files-backup-read" = {
+        description     = "Reads the uploaded files of ${local.env.scaleway.project} for the backup, which archives them into the backups bucket"
+        permission_sets = ["ObjectStorageObjectsRead", "ObjectStorageBucketsRead"]
+        project_id      = local.files.project_id
+        secret          = local.backups.files_read_secret
         version         = local.backups.key_version
       }
     }

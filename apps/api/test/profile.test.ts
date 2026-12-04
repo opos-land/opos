@@ -361,6 +361,19 @@ describe('the avatar', () => {
     expect((await agent.get('/me/profile')).body).toEqual(empty)
   })
 
+  // The bytes would otherwise lie in the bucket, counted against no limit, until the sweep.
+  it('stores nothing for a request the route refuses beside its file', async () => {
+    const { account, agent } = await someone()
+
+    const res = await agent
+      .put('/me/profile/avatar')
+      .send({ file: picture(), extra: 1 })
+      .expect(400)
+
+    expect(res.body).toMatchObject({ code: 'request.invalid', params: { field: 'extra' } })
+    expect(await objectKeys(`accounts/${account.id}/`)).toEqual([])
+  })
+
   it('belongs to the session account alone', async () => {
     const [a, b] = await Promise.all([someone(), someone()])
     const kept = (await a.agent.put('/me/profile/avatar').send({ file: picture() }).expect(200))

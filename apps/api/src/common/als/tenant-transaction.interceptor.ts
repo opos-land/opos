@@ -24,6 +24,7 @@ import { decideEdition, decideTenant, type Requirement } from '../permissions/pe
 import { TenantWriteQueue } from '../permissions/tenant-write-queue'
 import { fileTooLarge, fileTypeRefused } from '../../modules/files/errors'
 import { FilesService } from '../../modules/files/files.service'
+import { judgeUploadInput } from '../../modules/files/upload-input'
 import {
   SERVES_FILE,
   TAKES_FILE,
@@ -220,6 +221,8 @@ export class TenantTransactionInterceptor implements NestInterceptor {
       if (issue?.path[0] === 'data' && issue.code === 'too_big') throw fileTooLarge()
       throw new ApiError(400, 'request.invalid', 'The file is missing or malformed', { field })
     }
+    // The rest of the input too, so that a request the route refuses stores nothing.
+    await judgeUploadInput(request)
     const files = this.modules.get(FilesService, { strict: false })
     TenantContextService.store().received = await files.receive(kind, parsed.data)
   }

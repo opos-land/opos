@@ -1,22 +1,30 @@
 import { type ContractMeta, uploadBodyLimit } from '@opos/contract'
-import { type AnyContractRouter, isContractProcedure } from '@orpc/contract'
+import { type AnyContractRouter, type AnySchema, isContractProcedure } from '@orpc/contract'
 import express, { type RequestHandler } from 'express'
 import { fileTooLarge } from './errors'
 import { type AdmitUpload } from './upload-admission'
+import { noteUploadInput } from './upload-input'
 
 /**
- * The method, Express path and largest file of every route of the contract marked as taking a
- * file.
+ * The method, Express path, largest file and input schema of every route of the contract marked as
+ * taking a file.
  */
 export function uploadRoutes(
   router: AnyContractRouter,
-): { method: string; path: string; maxSize: number }[] {
+): { method: string; path: string; maxSize: number; input?: AnySchema }[] {
   return Object.values(router).flatMap((value: AnyContractRouter) => {
     if (!isContractProcedure(value)) return uploadRoutes(value)
     const meta = value['~orpc'].meta as ContractMeta
     if (!meta.takesFile) return []
     const { method = 'GET', path = '/' } = value['~orpc'].route
-    return [{ method, path: path.replace(/\{(\w+)\}/g, ':$1'), maxSize: meta.takesFile.maxSize }]
+    return [
+      {
+        method,
+        path: path.replace(/\{(\w+)\}/g, ':$1'),
+        maxSize: meta.takesFile.maxSize,
+        input: value['~orpc'].inputSchema as AnySchema | undefined,
+      },
+    ]
   })
 }
 
@@ -38,7 +46,7 @@ function uploadParser(maxSize: number): RequestHandler {
  */
 export function uploadBodyParser(router: AnyContractRouter, admit: AdmitUpload): RequestHandler {
   const routes = express.Router()
-  for (const { method, path, maxSize } of uploadRoutes(router)) {
+  for (const { method, path, maxSize, input } of uploadRoutes(router)) {
     const parse = uploadParser(maxSize)
     // Under every method, not the route's own alone: a router answers OPTIONS itself for a path
     // it holds no handler of that method for, and the preflight of an upload would end here,
@@ -58,6 +66,7 @@ export function uploadBodyParser(router: AnyContractRouter, admit: AdmitUpload):
         return
       }
       res.once('close', release)
+      noteUploadInput(req, input)
       parse(req, res, next)
     })
   }

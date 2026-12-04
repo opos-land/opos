@@ -48,8 +48,13 @@ const body = (bytes: number) => ({ file: { data: 'A'.repeat(bytes) } })
 describe('uploadRoutes', () => {
   it('finds the routes of the contract that take a file', () => {
     expect(uploadRoutes(contract)).toEqual([
-      { method: 'POST', path: '/editions/:editionId/pictures', maxSize: MAX_FILE_SIZE },
-      { method: 'PUT', path: '/logo', maxSize: 1024 * 1024 },
+      {
+        method: 'POST',
+        path: '/editions/:editionId/pictures',
+        maxSize: MAX_FILE_SIZE,
+        input: contract.pictures.add['~orpc'].inputSchema,
+      },
+      { method: 'PUT', path: '/logo', maxSize: 1024 * 1024, input: undefined },
     ])
   })
 })

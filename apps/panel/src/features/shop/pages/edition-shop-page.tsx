@@ -31,6 +31,7 @@ import {
   editionShopOptions,
   endTestingOptions,
   openShopOptions,
+  ordersKey,
   shopKey,
   startTestingOptions,
   updateEditionShopOptions,
@@ -153,7 +154,11 @@ function Opening({
   const open = useMutation({
     ...openShopOptions(api),
     meta: { success: msg`The shop is open.` },
-    onSuccess: set,
+    onSuccess: async (saved) => {
+      set(saved)
+      // Opening ended the test, whose orders went.
+      if (shop.testing) await queryClient.invalidateQueries({ queryKey: ordersKey(api) })
+    },
     // A refusal names what is missing: the conditions are read again, as they stand now.
     onError: () => queryClient.invalidateQueries({ queryKey: shopKey(api) }),
   })
@@ -323,7 +328,11 @@ function TestMode({
   const end = useMutation({
     ...endTestingOptions(api),
     meta: { success: msg`The test has ended.` },
-    onSuccess: set,
+    onSuccess: async (saved) => {
+      set(saved)
+      // Its test orders went.
+      await queryClient.invalidateQueries({ queryKey: ordersKey(api) })
+    },
   })
   const since = shop.testingSince ? time.format(shop.testingSince) : ''
 

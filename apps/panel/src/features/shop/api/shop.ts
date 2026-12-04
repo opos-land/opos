@@ -37,6 +37,9 @@ export const startTestingOptions = (api: Api) => api.shop.edition.startTesting.m
 
 export const endTestingOptions = (api: Api) => api.shop.edition.endTesting.mutationOptions()
 
+/** Every query of the orders, which ending a test changes: its test orders go. */
+export const ordersKey = (api: Api) => api.orders.key()
+
 export const documentsOptions = (api: Api, editionId: string) =>
   api.shop.documents.list.queryOptions({ input: { params: { editionId } } })
 

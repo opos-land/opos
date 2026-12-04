@@ -52,6 +52,7 @@ vi.mock('../api/shop', () => ({
   closeShopOptions: () => ({ mutationFn: close }),
   startTestingOptions: () => ({ mutationFn: startTesting }),
   endTestingOptions: () => ({ mutationFn: endTesting }),
+  ordersKey: () => ['orders'],
   shopKey: () => ['shop'],
 }))
 
@@ -368,6 +369,26 @@ describe('EditionShopPage', () => {
 
       expect(await screen.findByText(/The shop has been open since/)).toBeDefined()
       expect(open).toHaveBeenCalledTimes(1)
+    })
+
+    // The orders a test held are gone: no list of them shows them from what it read before.
+    it.each([
+      ['End the test', 'End the test'],
+      ['Open the shop', 'Open the shop'],
+    ])('reads the orders anew once %s deletes the test orders', async (press, confirm) => {
+      state.tickets = 'write'
+      read.mockResolvedValue(testing)
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const invalidated = vi.spyOn(client, 'invalidateQueries')
+      view(undefined, client)
+      await shown()
+
+      fireEvent.click(screen.getByRole('button', { name: press }))
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: confirm }),
+      )
+
+      await vi.waitFor(() => expect(invalidated).toHaveBeenCalledWith({ queryKey: ['orders'] }))
     })
 
     it('offers no test of an open shop, nor to who only reads the tickets', async () => {

@@ -274,7 +274,43 @@ describe('the compose file of a deployment', () => {
     const dropped = compose.replace("      IMGPROXY_STRIP_METADATA: 'true'\n", '')
     assert.notDeepEqual(imgproxySettings(dropped), imgproxySettings(local))
   })
+
+  // Coolify fills a build argument only from a variable it marks for the build: any other is empty
+  // while an image is built, and the frontend is built without its address
+  it('builds with every variable a build argument reads, marked for the build in Coolify', () => {
+    assert.deepEqual(buildArguments(compose), ['API_URL', 'PORTAL_URL'])
+    assert.deepEqual(buildVariables(deployment), buildArguments(compose))
+  })
+
+  it('catches a build argument reading a variable not marked for the build', () => {
+    const added = compose.replace(
+      '        VITE_PORTAL_URL: ${PORTAL_URL:?}\n',
+      '        VITE_PORTAL_URL: ${PORTAL_URL:?}\n        VITE_ADMIN_URL: ${ADMIN_URL:?}\n',
+    )
+    assert.notDeepEqual(buildVariables(deployment), buildArguments(added))
+  })
 })
+
+const deployment = readFileSync(
+  new URL('../infra/modules/deployment/main.tf', import.meta.url),
+  'utf8',
+)
+
+/** The variables the build arguments of the compose file read, sorted, each once. */
+function buildArguments(text) {
+  const names = new Set()
+  for (const [, block] of text.matchAll(/^ {6}args:\n((?: {8}.*\n)*)/gm)) {
+    for (const [, name] of block.matchAll(/\$\{(\w+)/g)) names.add(name)
+  }
+  return [...names].sort()
+}
+
+/** The variables the deployment module marks for the build in Coolify, sorted. */
+function buildVariables(text) {
+  const list = /^ {2}build_variables = \[([^\]]*)\]$/m.exec(text)?.[1] ?? ''
+  assert.match(text, /^ {2}is_build += contains\(local\.build_variables, each\.key\)$/m)
+  return [...list.matchAll(/"(\w+)"/g)].map(([, name]) => name).sort()
+}
 
 /**
  * Runs the tools' entrypoint with pnpm, touch and sleep replaced by fakes that log their call, the

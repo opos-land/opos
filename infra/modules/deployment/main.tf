@@ -141,6 +141,10 @@ locals {
 
     BASIC_AUTH_PASSWORD = local.secret.basic_auth_password
   })
+
+  # What the build arguments of the compose file read: the frontends are built for the API's
+  # address, and the panel for the portal's, which it links
+  build_variables = ["API_URL", "PORTAL_URL"]
 }
 
 resource "coolify_environment_variable" "this" {
@@ -151,8 +155,7 @@ resource "coolify_environment_variable" "this" {
   value            = local.environment[each.key]
   # Taken as written: a $ in a password stays a $
   is_literal = true
-  # The frontends are built for the API's address
-  is_build   = each.key == "API_URL"
+  is_build   = contains(local.build_variables, each.key)
   is_runtime = true
   is_preview = false
 }

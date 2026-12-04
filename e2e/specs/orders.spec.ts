@@ -140,7 +140,7 @@ test('a changed email gives the new address the QR code, and ends the links sent
   await expect(dialog).toContainText('This action cannot be undone.')
   await dialog.getByRole('button', { name: 'Change the email' }).click()
   await expect(
-    notification(page, 'success', 'The email is changed, and both addresses are told.'),
+    notification(page, 'success', 'The email is changed, and both email addresses are told.'),
   ).toBeVisible()
   await expect(page.getByText(moved).first()).toBeVisible()
 

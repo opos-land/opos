@@ -1,6 +1,6 @@
 # Organizers preview an edition and its shop
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the domain owner of tickets for the shop and its checkout
   ([CONTRIBUTORS.md](../../CONTRIBUTORS.md)); the team for the edition's page, part of the core
 - Decisions: [0136](../adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)
@@ -58,10 +58,10 @@ are the team's.
 
 ### What does not change
 
-| #   | Rule                                                                                                                                                                                   |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| U1  | Nothing places an order or prices a cart in a shop that is not open or an edition that is not published, an org's cart included: buyers reach the shop only while both hold.           |
-| U2  | The portal's home page lists the published editions alone ([0043](../adr/0043-list-every-published-edition-on-the-portals-home-page.md)), and its read across tenants does not change. |
+| #   | Rule                                                                                                                                                                                                                                            |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | No route of the checkout places an order or prices a cart in a shop that is not open or an edition that is not published, an org's cart included: buyers reach the shop only while both hold, and a sale outside the shop stays a manual order. |
+| U2  | The portal's home page lists the published editions alone ([0043](../adr/0043-list-every-published-edition-on-the-portals-home-page.md)), and its read across tenants does not change.                                                          |
 
 ### The panel
 

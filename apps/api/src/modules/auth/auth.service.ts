@@ -17,6 +17,7 @@ import { RECENT_SIGN_IN_SECONDS } from '../accounts/account-deletion.service'
 import { AccountsRepository } from '../accounts/accounts.repository'
 import { AuthAdminClient } from './auth-admin.client'
 import { isAnswered5xx, isHookFailure, toApiError } from './auth-refusal'
+import { bindSession } from './bound-session'
 import { SupabaseAuthFactory } from './supabase-auth.factory'
 import {
   clearSessionCookies,
@@ -310,7 +311,7 @@ export class AuthService {
 
     const client = this.auth.forRequest()
     try {
-      unwrap(await client.setSession({ access_token: access, refresh_token: refresh }))
+      await bindSession(client, access, refresh)
       const { error } = await client.updateUser({ password })
       if (error && error.code !== 'same_password') throw error
       const { error: othersError } = await client.signOut({ scope: 'others' })

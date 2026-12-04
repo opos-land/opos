@@ -280,6 +280,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   admin API ends a session only with that session's own token. Every admin route needs a sign-in
   younger than 30 minutes, and deleting a tenant and resetting an account's two-factor
   authentication one younger than 5.
+- A route that acts through Supabase Auth with the session itself, two-factor authentication's
+  and the change of a password, acts only when the refresh cookie is of the same account and
+  session as the access cookie the guard verified, after a refresh of a session near its end; a
+  pair of two sessions answers `401` and clears the cookies
+  ([0141](adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
 - **Two-factor authentication.** With a verified factor, a session below `aal2` reaches only the
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.

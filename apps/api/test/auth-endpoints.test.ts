@@ -16,6 +16,7 @@ import {
   foreignKey,
   mintToken,
   originOf,
+  refreshTokenOf,
   signedInAgent,
   signIn,
   TEST_PASSWORD,
@@ -936,6 +937,30 @@ describe('password', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.reauthentication-required' })
+  })
+
+  // The access and refresh cookies travel apart: a refresh near the end of the access token, which
+  // the client of Supabase Auth makes by itself, must not carry the change to another session.
+  it('refuses a refresh cookie of another session, and changes no password', async () => {
+    const caller = await confirmedAccount()
+    const victim = await confirmedAccount()
+    const now = Math.floor(Date.now() / 1000)
+    const access = await mintToken({
+      sub: caller.id,
+      expiresIn: '60s',
+      amr: [{ method: 'password', timestamp: now }],
+    })
+    const refresh = await refreshTokenOf(victim.email)
+
+    const res = await request(server)
+      .put('/auth/password')
+      .set('Origin', portal)
+      .set('Cookie', `opos_portal_access=${access}; opos_portal_refresh=${refresh}`)
+      .send({ password: 'another-pass-2' })
+
+    expect(res.status).toBe(401)
+    expect(res.body).toMatchObject({ code: 'session.invalid' })
+    await post('/auth/sign-in', { email: victim.email, password: TEST_PASSWORD }).expect(200)
   })
 
   it('refuses a request without a session', async () => {

@@ -7,9 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. The subject of an email of a test order; {subject} is the subject of the email
 #: src/order-emails.ts
-msgid "[Test order]"
-msgstr "[Test order]"
+msgid "[Test order] {subject}"
+msgstr "[Test order] {subject}"
 
 #: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"

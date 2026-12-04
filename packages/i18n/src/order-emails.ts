@@ -23,7 +23,7 @@ export type EmailPart =
 
 export interface OrderEmailContent {
   subject: MessageDescriptor
-  /** A word written before the subject, as a test order's mark. */
+  /** The subject as a test order's email says it, holding the subject itself as `{subject}`. */
   mark?: MessageDescriptor
   parts: readonly EmailPart[]
 }
@@ -34,7 +34,10 @@ export interface OrderEmailContent {
  */
 export const asTestOrder = (content: OrderEmailContent): OrderEmailContent => ({
   ...content,
-  mark: msg`[Test order]`,
+  mark: msg({
+    message: '[Test order] {subject}',
+    comment: 'The subject of an email of a test order; {subject} is the subject of the email',
+  }),
   parts: [
     {
       kind: 'paragraph',

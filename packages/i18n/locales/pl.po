@@ -7,9 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: pl\n"
 
+#. The subject of an email of a test order; {subject} is the subject of the email
 #: src/order-emails.ts
-msgid "[Test order]"
-msgstr "[Zamówienie testowe]"
+msgid "[Test order] {subject}"
+msgstr "[Zamówienie testowe] {subject}"
 
 #: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"
@@ -1300,7 +1301,7 @@ msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nik
 
 #: src/errors.ts
 msgid "This is a test order: it admits nobody and nothing of it is handed out."
-msgstr "To zamówienie testowe: nikogo nie wpuszcza i nic z niego się nie wydaje."
+msgstr "To zamówienie testowe: nikogo nie wpuszcza i nic z niego nie jest wydawane."
 
 #: src/order-emails.ts
 msgid "This is the new QR code of the order. The one sent before no longer works."

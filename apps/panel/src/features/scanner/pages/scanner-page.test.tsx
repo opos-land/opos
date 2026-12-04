@@ -342,7 +342,7 @@ describe('a scanner', () => {
   it.each([
     ['canceled', /order was canceled/],
     // docs/specs/0023-test-a-shop-with-a-test-account.md, O5.
-    ['test', /test ticket: it admits nobody/],
+    ['test', /code is of a test order: it admits nobody/],
     ['replaced', /code was replaced/],
     ['other-edition', /another edition/],
     ['unknown', /does not know this code/],

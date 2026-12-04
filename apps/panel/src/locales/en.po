@@ -4855,6 +4855,10 @@ msgid "This browser cannot draw the map, so a point cannot be set in it."
 msgstr "This browser cannot draw the map, so a point cannot be set in it."
 
 #: src/features/scanner/model/labels.ts
+msgid "This code is of a test order: it admits nobody."
+msgstr "This code is of a test order: it admits nobody."
+
+#: src/features/scanner/model/labels.ts
 msgid "This code is of an order of another edition."
 msgstr "This code is of an order of another edition."
 
@@ -4881,10 +4885,6 @@ msgstr "This is a sandbox account"
 #: src/features/orders/pages/order-page.tsx
 msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
 msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
-
-#: src/features/scanner/model/labels.ts
-msgid "This is a test ticket: it admits nobody."
-msgstr "This is a test ticket: it admits nobody."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx

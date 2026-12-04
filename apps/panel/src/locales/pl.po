@@ -1930,7 +1930,7 @@ msgstr "W trybie testowym organizatorzy zamawiają w portalu, a każde ich zamó
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
-msgstr "W trybie testowym organizatorzy z wglądem w bilety zamawiają w sklepie w portalu tak, jak zrobią to kupujący, i płacą przez konto testowe konwentu, które nie pobiera pieniędzy. Każde takie zamówienie jest zamówieniem testowym: nikogo nie wpuszcza i zniknie po zakończeniu testu. Kupujący widzą sklep jako zamknięty."
+msgstr "W trybie testowym organizatorzy z wglądem w akredytacje zamawiają w sklepie w portalu tak, jak zrobią to kupujący, i płacą przez konto testowe konwentu, które nie pobiera pieniędzy. Każde takie zamówienie jest zamówieniem testowym: nikogo nie wpuszcza i zniknie po zakończeniu testu. Kupujący widzą sklep jako zamknięty."
 
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1992,7 +1992,7 @@ msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie otw
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
-msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie rozpocznie testu, dopóki konto testowe nie zostanie podłączone ponownie."
+msgstr "Jego dane dostępowe zostaną usunięte, a w żadnym sklepie konwentu nie będzie można rozpocząć testu, dopóki konto testowe nie zostanie podłączone ponownie."
 
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
@@ -4681,7 +4681,7 @@ msgstr "Sklep jest otwarty."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is open. Close the shop to test it."
-msgstr "Sklep jest otwarty. Zamknij go, aby go przetestować."
+msgstr "Sklep jest otwarty. Zamknij sklep, aby go przetestować."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The shop says beside the pictures that the item may look different."
@@ -4762,7 +4762,7 @@ msgstr "Konto testowe zostało odłączone."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
-msgstr "Test się kończy, a jego zamówienia testowe zostaną usunięte wraz z tym, co zawierają: biletami, płatnościami i e-mailami. Miejsca, stany magazynowe i użycia kodów rabatowych, które zajmują, zostaną zwolnione."
+msgstr "Test zostanie zakończony, a jego zamówienia testowe zostaną usunięte wraz z tym, co zawierają: akredytacjami, płatnościami i e-mailami. Miejsca, stany magazynowe i użycia kodów rabatowych, które zajmują, zostaną zwolnione."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The test has ended."
@@ -4855,6 +4855,10 @@ msgid "This browser cannot draw the map, so a point cannot be set in it."
 msgstr "Ta przeglądarka nie potrafi narysować mapy, więc nie da się w niej zaznaczyć położenia."
 
 #: src/features/scanner/model/labels.ts
+msgid "This code is of a test order: it admits nobody."
+msgstr "To kod zamówienia testowego: nikogo nie wpuszcza."
+
+#: src/features/scanner/model/labels.ts
 msgid "This code is of an order of another edition."
 msgstr "To kod zamówienia z innej edycji."
 
@@ -4880,11 +4884,7 @@ msgstr "To konto sandbox"
 
 #: src/features/orders/pages/order-page.tsx
 msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
-msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza, nic z niego się nie wydaje i zniknie po zakończeniu testu."
-
-#: src/features/scanner/model/labels.ts
-msgid "This is a test ticket: it admits nobody."
-msgstr "To bilet testowy: nikogo nie wpuszcza."
+msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza, nic z niego nie jest wydawane, a po zakończeniu testu zniknie."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -5420,7 +5420,7 @@ msgstr "Gdzie są pieniądze"
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
-msgstr "Gdy sklep konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24."
+msgstr "Gdy sklep którejś z edycji konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"

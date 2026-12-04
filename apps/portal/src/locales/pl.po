@@ -1710,7 +1710,7 @@ msgstr "Raport sprzedaży każdej edycji."
 
 #: src/features/preview/components/preview-notice.tsx
 msgid "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
-msgstr "Sklep jest w trybie testowym. Zamawiają w nim tylko organizatorzy, a każde zamówienie jest zamówieniem testowym: opłaca się je przez konto testowe konwentu, które nie pobiera pieniędzy, a samo zamówienie nikogo nie wpuszcza i zniknie po zakończeniu testu."
+msgstr "Sklep jest w trybie testowym. Zamawiają w nim tylko organizatorzy, a każde zamówienie jest zamówieniem testowym: płacą za nie przez konto testowe konwentu, które nie pobiera pieniędzy, a samo zamówienie nikogo nie wpuszcza i zniknie po zakończeniu testu."
 
 #: src/features/preview/components/preview-notice.tsx
 msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."

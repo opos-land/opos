@@ -49,7 +49,10 @@ async function read(content: OrderEmailContent, locale: 'en' | 'pl') {
     }
   })
   const subject = i18n._(content.subject)
-  return { subject: content.mark ? `${i18n._(content.mark)} ${subject}` : subject, parts }
+  return {
+    subject: content.mark ? i18n._({ ...content.mark, values: { subject } }) : subject,
+    parts,
+  }
 }
 
 const confirmation: ConfirmationData = {

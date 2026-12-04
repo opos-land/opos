@@ -84,7 +84,9 @@ test('an org tests a shop through a test account, and opening it deletes the tes
   await phone.getByLabel('QR code').fill(code!)
   await phone.getByRole('button', { name: 'Read the code' }).click()
   await expect(phone.getByRole('alert')).toContainText('Not valid')
-  await expect(phone.getByRole('alert')).toContainText('This is a test ticket: it admits nobody.')
+  await expect(phone.getByRole('alert')).toContainText(
+    'This code is of a test order: it admits nobody.',
+  )
 
   // The panel marks it among the edition's orders.
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}/orders`))

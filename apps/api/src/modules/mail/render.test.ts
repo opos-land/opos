@@ -192,7 +192,10 @@ describe('renderOrderEmail', () => {
 
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O3.
   it('writes the mark of a test order before the subject', async () => {
-    const email = await render('en', { ...content, mark: { id: 'm', message: '[Test order]' } })
+    const email = await render('en', {
+      ...content,
+      mark: { id: 'm', message: '[Test order] {subject}' },
+    })
 
     expect(email.subject).toBe('[Test order] Order <A&B>')
   })

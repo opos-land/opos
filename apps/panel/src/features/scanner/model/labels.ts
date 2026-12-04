@@ -9,7 +9,7 @@ export const REFUSAL_LABELS: Record<ScanRefusal, MessageDescriptor> = {
   replaced: msg`This code was replaced: the order has a new one, sent to its new email address.`,
   canceled: msg`The order was canceled.`,
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O5.
-  test: msg`This is a test ticket: it admits nobody.`,
+  test: msg`This code is of a test order: it admits nobody.`,
 }
 
 /** What the org checks before letting a ticket holder in, by the age band. */

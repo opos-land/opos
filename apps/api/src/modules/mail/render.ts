@@ -103,7 +103,7 @@ export function renderOrderEmail(i18n: I18n, content: OrderEmailContent): Render
     typeof label === 'string' ? label : i18n._(label)
   // A test order's mark goes before its subject (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
   const subject = content.mark
-    ? `${i18n._(content.mark)} ${i18n._(content.subject)}`
+    ? i18n._({ ...content.mark, values: { subject: i18n._(content.subject) } })
     : i18n._(content.subject)
 
   const text = [

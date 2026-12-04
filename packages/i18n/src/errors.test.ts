@@ -54,7 +54,7 @@ describe('errorMessage', () => {
       'shop.testing',
       'Sklep jednej z edycji tego konwentu jest w trybie testowym. Najpierw zakończ test.',
     ],
-    ['order.test', 'To zamówienie testowe: nikogo nie wpuszcza i nic z niego się nie wydaje.'],
+    ['order.test', 'To zamówienie testowe: nikogo nie wpuszcza i nic z niego nie jest wydawane.'],
     [
       'catalog.in-use',
       'Ta zmiana usunęłaby coś, co jest już w zamówieniu. Zamiast usuwać, ukryj tę pozycję: zniknie z oferty, a w zamówieniach pozostanie.',

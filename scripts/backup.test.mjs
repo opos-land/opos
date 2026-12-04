@@ -53,8 +53,9 @@ const FILES_ENV = {
  * Runs the backup with fakes on the path: pg_dump prints a dump, rclone copies one file into the
  * directory it is given and keeps the settings it read from its environment, tar prints an
  * archive, age copies its input to its output with a mark, curl keeps the file it uploads and the
- * configuration it reads from stdin. `fakes` adds or replaces fakes. The command named `fail`
- * fails. Returns the exit status, the calls in order, what curl read, what it uploaded and what
+ * configuration it reads from stdin, rclone rcat keeps what it read once its input ended.
+ * `fakes` adds or replaces fakes. The command named `fail` fails, and `rcat` fails rclone's upload
+ * alone. Returns the exit status, the calls in order, what curl read, what was uploaded and what
  * rclone read from its environment.
  */
 function runBackup({ env = ENV, args = [], fail = '', fakes: extra = {} } = {}) {
@@ -62,10 +63,17 @@ function runBackup({ env = ENV, args = [], fail = '', fakes: extra = {} } = {}) 
   const log = join(dir, 'log')
   const fakes = {
     pg_dump: 'printf "DUMP"',
-    rclone:
-      'env | grep "^RCLONE_CONFIG_FILES_" | sort > "$DIR/rclone-env"; for last; do :; done; mkdir -p "$last" && printf PICTURE > "$last/picture.jpg"',
+    rclone: [
+      'if [ "$1" = rcat ]; then',
+      '  env | grep "^RCLONE_CONFIG_BACKUPS_" | sort > "$DIR/rcat-env"',
+      '  [ "$FAIL" = rcat ] && exit 4',
+      '  cat > "$DIR/part" && mv "$DIR/part" "$DIR/uploaded"',
+      'else',
+      '  env | grep "^RCLONE_CONFIG_FILES_" | sort > "$DIR/rclone-env"; for last; do :; done; mkdir -p "$last" && printf PICTURE > "$last/picture.jpg"',
+      'fi',
+    ].join('\n'),
     tar: 'printf "TAR"',
-    age: 'out=""; while [ $# -gt 0 ]; do [ "$1" = --output ] && out=$2; shift; done; { printf "AGE:"; cat; } > "$out"',
+    age: 'out=""; while [ $# -gt 0 ]; do [ "$1" = --output ] && out=$2; shift; done; if [ -n "$out" ]; then { printf "AGE:"; cat; } > "$out"; else printf "AGE:"; cat; fi',
     curl: 'cat > "$DIR/config"; file=""; while [ $# -gt 0 ]; do [ "$1" = --upload-file ] && file=$2; shift; done; cp "$file" "$DIR/uploaded"',
     date: 'echo 2026-11-30T061500Z',
     ...extra,
@@ -91,6 +99,7 @@ function runBackup({ env = ENV, args = [], fail = '', fakes: extra = {} } = {}) 
     config: read('config'),
     uploaded: read('uploaded'),
     rcloneEnv: read('rclone-env'),
+    rcatEnv: read('rcat-env'),
   }
   rmSync(dir, { recursive: true })
   return result
@@ -198,14 +207,30 @@ describe('the archive of the uploaded files', () => {
     assert.equal(status, 0)
     const names = calls.map((call) => call.split(' ')[0])
     assert.ok(names.indexOf('rclone') < names.indexOf('tar'))
-    assert.deepEqual([...names].sort(), ['age', 'curl', 'date', 'rclone', 'tar'])
-    assert.ok(calls.at(-1).startsWith('curl '))
-    const call = (name) => calls.find((line) => line.startsWith(`${name} `))
-    assert.match(call('rclone'), /^rclone copy files:production-opos-land-files \S+$/)
+    assert.deepEqual([...names].sort(), ['age', 'date', 'rclone', 'rclone', 'tar'])
+    const call = (start) => calls.find((line) => line.startsWith(start))
+    assert.match(
+      call('rclone copy'),
+      /^rclone copy --exclude \/\*\/\*\/\*\/upload files:production-opos-land-files \S+$/,
+    )
     assert.match(call('tar'), /^tar -C \S+ -cf - \.$/)
-    assert.match(call('age'), new RegExp(`^age --encrypt --recipient ${RECIPIENT} --output \\S+$`))
-    assert.match(calls.at(-1), new RegExp(`${OBJECT}/2026-11-30T061500Z-files\\.tar\\.age$`))
+    assert.equal(call('age'), `age --encrypt --recipient ${RECIPIENT}`)
+    assert.equal(
+      call('rclone rcat'),
+      'rclone rcat backups:production-opos-land-backups/2026-11-30T061500Z-files.tar.age',
+    )
+    assert.ok(!names.includes('curl'))
     assert.equal(uploaded, 'AGE:TAR')
+  })
+
+  // The archive streams into a multipart upload: neither Scaleway's 5 GB for one upload nor
+  // scratch space for a second copy bounds it.
+  it('streams the archive into its upload, holding no copy of it and no size limit', () => {
+    const { status, calls } = runFiles({ fakes: { wc: 'echo 5000000001' } })
+
+    assert.equal(status, 0)
+    assert.ok(!calls.some((call) => call.startsWith('wc')))
+    assert.ok(!calls.some((call) => / --output /.test(call)))
   })
 
   it('reads the bucket of uploaded files with its own key, through the environment', () => {
@@ -225,11 +250,25 @@ describe('the archive of the uploaded files', () => {
     )
   })
 
-  it('uploads with the key of the backups bucket, read from stdin', () => {
-    const { calls, config } = runFiles()
+  it('uploads with the key of the backups bucket, through the environment, and reads nothing back', () => {
+    const { rcatEnv } = runFiles()
 
-    assert.match(calls.at(-1), /--aws-sigv4 aws:amz:fr-par:s3 /)
-    assert.equal(config, `user = "SCWBACKUPKEY:${SECRET}"\n`)
+    assert.equal(
+      rcatEnv,
+      [
+        'RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID=SCWBACKUPKEY',
+        'RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M',
+        'RCLONE_CONFIG_BACKUPS_ENDPOINT=https://s3.fr-par.scw.cloud',
+        'RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true',
+        'RCLONE_CONFIG_BACKUPS_NO_HEAD=true',
+        'RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway',
+        'RCLONE_CONFIG_BACKUPS_REGION=fr-par',
+        `RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY=${SECRET}`,
+        'RCLONE_CONFIG_BACKUPS_TYPE=s3',
+        'RCLONE_CONFIG_BACKUPS_UPLOAD_CONCURRENCY=2',
+        '',
+      ].join('\n'),
+    )
   })
 
   it('never passes a key as an argument', () => {
@@ -250,21 +289,22 @@ describe('the archive of the uploaded files', () => {
     }
   })
 
+  // The upload ends only once the archive is whole: a failure stops it before its last part, so no
+  // part of an archive is ever an object.
   it('uploads nothing when the copy, the archive or its encryption fails', () => {
     for (const fail of ['rclone', 'tar', 'age']) {
-      const { status, calls } = runFiles({ fail })
+      const { status, stderr, uploaded } = runFiles({ fail })
       assert.notEqual(status, 0, fail)
-      assert.ok(!calls.some((call) => call.startsWith('curl')), fail)
+      assert.match(stderr, /nothing uploaded/, fail)
+      assert.equal(uploaded, '', fail)
     }
   })
 
-  // Scaleway takes an object of at most 5 GB in one upload
-  it('uploads nothing when the archive outgrows one upload', () => {
-    const { status, stderr, calls } = runFiles({ fakes: { wc: 'echo 5000000001' } })
+  it('fails when the upload fails', () => {
+    const { status, stderr } = runFiles({ fail: 'rcat' })
 
     assert.notEqual(status, 0)
-    assert.match(stderr, /5 GB/)
-    assert.ok(!calls.some((call) => call.startsWith('curl')))
+    assert.match(stderr, /upload/)
   })
 })
 

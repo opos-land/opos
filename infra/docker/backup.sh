@@ -7,8 +7,9 @@
 # archives the bucket of uploaded files.
 #
 # libpq reads the connection from PG* and verifies the server against PGSSLROOTCERT; rclone reads
-# the bucket of uploaded files from RCLONE_CONFIG_FILES_*; the backups bucket's key reaches curl on
-# stdin. No secret is an argument of a command.
+# the bucket of uploaded files from RCLONE_CONFIG_FILES_* and writes an archive with the backups
+# bucket's key from RCLONE_CONFIG_BACKUPS_*; the key reaches curl, which uploads a dump, on stdin.
+# No secret is an argument of a command.
 set -eu
 
 reason=${1:-scheduled}
@@ -60,38 +61,65 @@ if [ "$reason" = files ]; then
     RCLONE_CONFIG_FILES_REGION="$FILES_REGION" \
     RCLONE_CONFIG_FILES_ACCESS_KEY_ID="$FILES_ACCESS_KEY_ID" \
     RCLONE_CONFIG_FILES_SECRET_ACCESS_KEY="$FILES_SECRET_ACCESS_KEY"
-  if ! rclone copy "files:$FILES_BUCKET" "$dir/files"; then
+  # The archive goes into the backups bucket in parts as it is made, so neither one upload's 5 GB
+  # nor scratch space for a copy of it bounds it: Scaleway takes 1000 parts, 62.5 GiB of 64 MiB
+  # each, two held at once. The backup's key writes alone: rclone checks no bucket and reads nothing
+  # back.
+  export RCLONE_CONFIG_BACKUPS_TYPE=s3 \
+    RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway \
+    RCLONE_CONFIG_BACKUPS_ENDPOINT="$BACKUP_ENDPOINT" \
+    RCLONE_CONFIG_BACKUPS_REGION="$BACKUP_REGION" \
+    RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID="$BACKUP_ACCESS_KEY_ID" \
+    RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY="$BACKUP_SECRET_ACCESS_KEY" \
+    RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true \
+    RCLONE_CONFIG_BACKUPS_NO_HEAD=true \
+    RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M \
+    RCLONE_CONFIG_BACKUPS_UPLOAD_CONCURRENCY=2
+  # The copy an upload keeps while imgproxy makes its image is no file
+  if ! rclone copy --exclude '/*/*/*/upload' "files:$FILES_BUCKET" "$dir/files"; then
     echo 'copying the bucket of uploaded files failed: nothing uploaded' >&2
     exit 1
   fi
-  {
-    status=0
-    tar -C "$dir/files" -cf - . || status=$?
-    echo "$status" > "$dir/status"
-  } | age --encrypt --recipient "$BACKUP_RECIPIENT" --output "$dir/upload"
-  if [ "$(cat "$dir/status")" != 0 ]; then
-    echo 'archiving the uploaded files failed: nothing uploaded' >&2
-    exit 1
-  fi
-  rm -rf "$dir/files"
 
-  # Scaleway takes at most 5 GB in one upload
-  if [ "$(wc -c < "$dir/upload")" -gt 5000000000 ]; then
-    echo 'the archive of the uploaded files is over 5 GB, more than one upload takes: nothing uploaded' >&2
-    exit 1
-  fi
-else
-  name="$time-$reason.dump.age"
-
+  # The upload ends only once the archive is whole: the pipe stays open until the archive's status
+  # is known, and a failure stops the upload before its last part, so no part of an archive is ever
+  # an object.
+  mkfifo "$dir/archive"
+  rclone rcat "backups:$BACKUP_BUCKET/$name" < "$dir/archive" &
+  upload=$!
   {
-    status=0
-    pg_dump --format=custom --no-owner --schema=public --schema=auth --schema=drizzle || status=$?
-    echo "$status" > "$dir/status"
-  } | age --encrypt --recipient "$BACKUP_RECIPIENT" --output "$dir/upload"
-  if [ "$(cat "$dir/status")" != 0 ]; then
-    echo 'pg_dump failed: nothing uploaded' >&2
+    {
+      status=0
+      tar -C "$dir/files" -cf - . || status=$?
+      echo "$status" > "$dir/status"
+    } | age --encrypt --recipient "$BACKUP_RECIPIENT" || echo age > "$dir/status"
+    if [ "$(cat "$dir/status")" != 0 ]; then
+      kill "$upload" 2> /dev/null || true
+    fi
+  } > "$dir/archive"
+  uploaded=0
+  wait "$upload" || uploaded=$?
+  # An upload that fails leaves tar and age writing to a closed pipe, so either step's failure
+  # shows in both: the two statuses tell which came first.
+  archived=$(cat "$dir/status")
+  if [ "$archived" != 0 ] || [ "$uploaded" != 0 ]; then
+    echo "archiving or uploading the uploaded files failed (archive $archived, upload $uploaded): nothing uploaded" >&2
     exit 1
   fi
+  echo "uploaded $name"
+  exit 0
+fi
+
+name="$time-$reason.dump.age"
+
+{
+  status=0
+  pg_dump --format=custom --no-owner --schema=public --schema=auth --schema=drizzle || status=$?
+  echo "$status" > "$dir/status"
+} | age --encrypt --recipient "$BACKUP_RECIPIENT" --output "$dir/upload"
+if [ "$(cat "$dir/status")" != 0 ]; then
+  echo 'pg_dump failed: nothing uploaded' >&2
+  exit 1
 fi
 
 printf 'user = "%s:%s"\n' "$BACKUP_ACCESS_KEY_ID" "$BACKUP_SECRET_ACCESS_KEY" |

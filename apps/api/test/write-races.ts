@@ -25,6 +25,7 @@ import {
   addScanner,
   addTicketType,
   addVariant,
+  connectFake,
   makeShopReady,
   type Member,
   member,
@@ -174,6 +175,15 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { provider: 'fake', credentials: { account: 'late' } },
   }),
   'shop.providerAccount.remove': () => ({ method: 'delete', path: '/shop/provider-account' }),
+  'shop.testProviderAccount.put': () => ({
+    method: 'put',
+    path: '/shop/test-provider-account',
+    body: { provider: 'fake', credentials: { account: 'late-test' } },
+  }),
+  'shop.testProviderAccount.remove': () => ({
+    method: 'delete',
+    path: '/shop/test-provider-account',
+  }),
   'shop.edition.update': (s) => ({
     method: 'patch',
     path: `/editions/${s.edition}/shop`,
@@ -553,6 +563,7 @@ export function writeRaces(app: NestExpressApplication) {
     const item = await addProgramItem(t.id, edition)
     await addLogo(t.id)
     await makeShopReady(t.id, edition)
+    await connectFake(t.id, 'demo-test', 'test')
     const { id: document } = await addDocument(t.id, edition)
     const consent = await addConsent(t.id, edition)
     const addOn = await addAddOn(t.id, edition)

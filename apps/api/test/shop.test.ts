@@ -75,6 +75,80 @@ const connect = (tenant: Tenant, account = 'demo') =>
     tenant.slug,
   )
 
+// docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T3: a test account beside the real one.
+describe('the test account', () => {
+  const connectTest = (
+    tenant: Tenant,
+    body: object = { provider: 'fake', credentials: { account: 'demo-test' } },
+  ) => call(tenant.head, 'put', '/shop/test-provider-account', body, tenant.slug)
+
+  it('is none until one is connected, whatever the real account', async () => {
+    const t = await tenantWithHead()
+    await connect(t).expect(200)
+
+    const res = await call(t.head, 'get', '/shop/test-provider-account', undefined, t.slug).expect(
+      200,
+    )
+
+    expect(res.body).toEqual({ account: null, providers: ['fake', 'przelewy24'], callsFrom: null })
+  })
+
+  it('connects beside the real account, sealed apart, and leaves the real one as it was', async () => {
+    const t = await tenantWithHead()
+    await connect(t, 'real-account').expect(200)
+
+    const res = await connectTest(t).expect(200)
+
+    expect(res.body).toMatchObject({ account: { provider: 'fake', ready: true, missing: [] } })
+    const test = (await storedProviderAccount(t.id, 'test'))!
+    expect(
+      JSON.parse(
+        open(
+          sealingKey(env.PAYMENT_CREDENTIALS_KEY),
+          test.credentials,
+          providerAccountOf(t.id, 'fake', 'test'),
+        ),
+      ),
+    ).toEqual({ account: 'demo-test' })
+    expect(() => opened(t.id, test.credentials)).toThrow()
+    expect(JSON.parse(opened(t.id, (await storedProviderAccount(t.id))!.credentials))).toEqual({
+      account: 'real-account',
+    })
+    const real = await call(t.head, 'get', '/shop/provider-account', undefined, t.slug).expect(200)
+    expect(real.body).toMatchObject({ account: { provider: 'fake', ready: true } })
+  })
+
+  it('refuses an account that takes money, storing nothing', async () => {
+    const t = await tenantWithHead()
+
+    const res = await connectTest(t, {
+      provider: 'przelewy24',
+      credentials: {
+        merchantId: '1',
+        posId: '1',
+        crc: 'c'.repeat(16),
+        apiKey: 'k'.repeat(32),
+        sandbox: 'false',
+        abandonedPaymentEmailOff: 'true',
+      },
+    }).expect(422)
+
+    expect(res.body).toMatchObject({ code: 'provider.credentials-refused' })
+    expect(await storedProviderAccount(t.id, 'test')).toBeUndefined()
+  })
+
+  it('disconnects alone, leaving the real account', async () => {
+    const t = await tenantWithHead()
+    await connect(t).expect(200)
+    await connectTest(t).expect(200)
+
+    await call(t.head, 'delete', '/shop/test-provider-account', undefined, t.slug).expect(204)
+
+    expect(await storedProviderAccount(t.id, 'test')).toBeUndefined()
+    expect(await storedProviderAccount(t.id)).toBeDefined()
+  })
+})
+
 describe("the seller's details", () => {
   it('are empty and incomplete until they are set, in PLN', async () => {
     const t = await tenantWithHead()

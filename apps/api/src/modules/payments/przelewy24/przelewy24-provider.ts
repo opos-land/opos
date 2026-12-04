@@ -14,7 +14,14 @@ import {
   type StartRequest,
   type StateAnswer,
 } from '../provider'
-import { accountOf, type Przelewy24Account, providerDate, reasonOf, sameAccount } from './account'
+import {
+  accountOf,
+  FIELDS,
+  type Przelewy24Account,
+  providerDate,
+  reasonOf,
+  sameAccount,
+} from './account'
 import { Przelewy24Client } from './client'
 import {
   cardFailureSignature,
@@ -64,14 +71,13 @@ const dataOf = (body: unknown) => (isRecord(body) && isRecord(body.data) ? body.
  */
 export class Przelewy24Provider implements PaymentProviderModule {
   readonly name = 'przelewy24'
+  readonly takesNoMoneyEver = false
 
   constructor(
     private readonly options: {
-      /** Whether a sandbox account may be connected here: never on production. */
-      sandboxAllowed: boolean
       client?: Przelewy24Client
       now?: () => Date
-    },
+    } = {},
     private readonly client = options.client ?? new Przelewy24Client(),
     private readonly now = options.now ?? (() => new Date()),
   ) {}
@@ -85,12 +91,9 @@ export class Przelewy24Provider implements PaymentProviderModule {
 
   async connect(credentials: Credentials): Promise<CheckAnswer> {
     const account = accountOf(credentials)
-    // Not an account, or a sandbox account where real money is taken: nothing is asked.
+    // Not an account: nothing is asked. Which mode takes a sandbox account is the port's to say.
     if (!account) {
       return { outcome: 'refused', reason: 'the credentials do not name a Przelewy24 account' }
-    }
-    if (account.sandbox && !this.options.sandboxAllowed) {
-      return { outcome: 'refused', reason: 'a sandbox account cannot be connected here' }
     }
     // Asked for the payment methods, not the access test: the sandbox answers the access test 401
     // to credentials it takes everywhere else.
@@ -113,6 +116,14 @@ export class Przelewy24Provider implements PaymentProviderModule {
 
   sameAccount(one: Credentials, other: Credentials): boolean {
     return sameAccount(one, other)
+  }
+
+  /**
+   * A sandbox account takes no money; anything else is taken as one that does. Read from its
+   * answer alone, so that credentials short of another field are refused for what they miss.
+   */
+  takesMoney(credentials: Credentials): boolean {
+    return credentials[FIELDS.sandbox] !== 'true'
   }
 
   /** The consent to Przelewy24's terms is asked on its own page: the shop shows none. */

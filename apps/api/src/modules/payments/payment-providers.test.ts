@@ -12,8 +12,10 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('fake')
   })
 
-  it('loads no fake provider on production', () => {
-    expect([...providerModules({ OPOS_ENV: 'production', API_URL }).keys()]).not.toContain('fake')
+  // docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md: a test account of
+  // the fake provider connects on every environment.
+  it('loads the fake provider on production too', () => {
+    expect([...providerModules({ OPOS_ENV: 'production', API_URL }).keys()]).toContain('fake')
   })
 
   // The first real provider is there wherever the API runs.
@@ -21,21 +23,64 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('przelewy24')
   })
 
-  it('connects no sandbox account of Przelewy24 on production, before anything is asked', async () => {
-    const sandbox = {
-      merchantId: '1',
-      posId: '1',
-      crc: 'c',
-      apiKey: 'k',
-      sandbox: 'true',
-      abandonedPaymentEmailOff: 'true',
-    }
-    const production = providerModules({ OPOS_ENV: 'production', API_URL }).get('przelewy24')!
+  it('says which accounts take money: none of the fake provider, a sandbox none', () => {
+    const modules = providerModules({ OPOS_ENV: 'production', API_URL })
+    const merchant = { merchantId: '1', posId: '1', crc: 'c', apiKey: 'k' }
 
-    expect(await production.connect(sandbox)).toEqual({
+    expect(modules.get('fake')!.takesMoney({ account: 'demo' })).toBe(false)
+    expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'true' })).toBe(false)
+    expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'false' })).toBe(true)
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, T3: the test account takes only an account
+// that takes no money, and on production the real one only an account that does.
+describe('the accounts a mode takes', () => {
+  const production = new PaymentProviders(providerModules({ OPOS_ENV: 'production', API_URL }), {
+    OPOS_ENV: 'production',
+  })
+  const merchant = {
+    merchantId: '1',
+    posId: '1',
+    crc: 'c',
+    apiKey: 'k',
+    abandonedPaymentEmailOff: 'true',
+  }
+  const connect = (
+    on: PaymentProviders,
+    provider: 'fake' | 'przelewy24',
+    credentials: Record<string, string>,
+    mode: 'live' | 'test',
+  ) => context.run(() => on.connect(provider, credentials, mode), '127.0.0.1')
+
+  it('refuses a test account that takes money, before anything is asked', async () => {
+    for (const on of [providers, production]) {
+      expect(await connect(on, 'przelewy24', { ...merchant, sandbox: 'false' }, 'test')).toEqual({
+        outcome: 'refused',
+        reason: 'a test account takes no money',
+      })
+    }
+  })
+
+  it('refuses on production a real account that takes no money, before anything is asked', async () => {
+    expect(await connect(production, 'fake', { account: 'demo' }, 'live')).toEqual({
       outcome: 'refused',
-      reason: 'a sandbox account cannot be connected here',
+      reason: 'the real account takes money here',
     })
+    expect(
+      await connect(production, 'przelewy24', { ...merchant, sandbox: 'true' }, 'live'),
+    ).toEqual({ outcome: 'refused', reason: 'the real account takes money here' })
+  })
+
+  it('connects a fake account as the test account on production, and as either elsewhere', async () => {
+    expect(await connect(production, 'fake', { account: 'demo' }, 'test')).toEqual({
+      outcome: 'ready',
+    })
+    for (const mode of ['live', 'test'] as const) {
+      expect(await connect(providers, 'fake', { account: 'demo' }, mode)).toEqual({
+        outcome: 'ready',
+      })
+    }
   })
 })
 
@@ -113,11 +158,15 @@ describe('PaymentProviders', () => {
     expect(JSON.stringify(answer)).not.toContain('my-secret')
   })
 
-  it('names the providers the environment has a module of: no fake one on production', () => {
-    expect(providers.names()).toEqual(['fake', 'przelewy24'])
-    expect(
-      new PaymentProviders(providerModules({ OPOS_ENV: 'production', API_URL })).names(),
-    ).toEqual(['przelewy24'])
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, T3: production connects the fake
+  // provider as the test account alone.
+  it('names the providers each account can connect to, the fake one on production for the test account alone', () => {
+    expect(providers.names('live')).toEqual(['fake', 'przelewy24'])
+    expect(providers.names('test')).toEqual(['fake', 'przelewy24'])
+    const production = { OPOS_ENV: 'production', API_URL } as const
+    const there = new PaymentProviders(providerModules(production), production)
+    expect(there.names('live')).toEqual(['przelewy24'])
+    expect(there.names('test')).toEqual(['fake', 'przelewy24'])
   })
 
   // A provider's call is outbound I/O, which never runs inside a transaction

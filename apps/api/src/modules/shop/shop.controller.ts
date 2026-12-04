@@ -1,12 +1,17 @@
 import { Controller, Inject } from '@nestjs/common'
 import { contract, type ProviderAccount } from '@opos/contract'
+import { type ProviderAccountMode } from '@opos/db'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { ENV, type Env } from '../../config/env'
 import { Prepares } from '../../common/decorators/prepares.decorator'
 import { RequireTenant } from '../../common/decorators/require-tenant.decorator'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
-import { type CheckedCredentials, ConnectProviderPreparation } from './connect-provider.preparation'
+import {
+  type CheckedCredentials,
+  ConnectProviderPreparation,
+  ConnectTestProviderPreparation,
+} from './connect-provider.preparation'
 import { EditionShopsRepository } from './edition-shops.repository'
 import {
   ProviderAccountRepository,
@@ -32,9 +37,9 @@ export class ShopController {
   ) {}
 
   /** What the provider account's screen shows beside the account itself. */
-  private around() {
+  private around(mode: ProviderAccountMode) {
     return {
-      providers: this.providers.names(),
+      providers: this.providers.names(mode),
       // For a provider that answers only to the addresses entered in its panel.
       callsFrom: this.env.API_EGRESS_ADDRESS ?? null,
     }
@@ -59,44 +64,14 @@ export class ShopController {
   @Implement(contract.shop.providerAccount.get)
   @RequireTenant('shop', 'read')
   providerAccount() {
-    return implement(contract.shop.providerAccount.get).handler(async () => {
-      const account = await this.accounts.find()
-      return { account: account ? this.shown(account) : null, ...this.around() }
-    })
+    return implement(contract.shop.providerAccount.get).handler(() => this.state('live'))
   }
 
-  /**
-   * The credentials were checked with the provider before this transaction: refused ones and a
-   * provider out of reach store nothing, and the account the convention had stays. Accepted ones
-   * take the place of the stored, sealed.
-   */
   @Implement(contract.shop.providerAccount.put)
   @RequireTenant('shop', 'write')
   @Prepares(ConnectProviderPreparation)
   connectProviderAccount() {
-    return implement(contract.shop.providerAccount.put).handler(async () => {
-      const { provider, credentials, answer, stored } = this.context.prepared<CheckedCredentials>()
-      // Whatever the provider said of the new credentials, the stored ones stay while a payment
-      // that started with them is under way, unless they were found to give way. That was found
-      // before this transaction, of the credentials stored then: others stored since stay.
-      if (await this.accounts.paymentsUnderWay()) {
-        const current = await this.accounts.find()
-        if (!stored?.givesWay || stored.credentials !== current?.credentials) {
-          throw paymentsUnderWay()
-        }
-      }
-      if (answer.outcome === 'refused') throw credentialsRefused(answer.reason)
-      if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
-      // An open shop keeps a ready account: credentials that leave it not ready wait for the
-      // shop to close, as disconnecting does.
-      if (answer.outcome !== 'ready' && (await this.shops.anyOpen())) throw shopOpen()
-      const account = await this.accounts.replace({
-        provider,
-        credentials: this.vault.seal({ tenantId: this.context.tenant().id, provider }, credentials),
-        readyAt: answer.outcome === 'ready' ? new Date() : null,
-      })
-      return { account: this.shown(account), ...this.around() }
-    })
+    return implement(contract.shop.providerAccount.put).handler(() => this.connect('live'))
   }
 
   /**
@@ -106,11 +81,79 @@ export class ShopController {
   @Implement(contract.shop.providerAccount.remove)
   @RequireTenant('shop', 'write')
   disconnectProviderAccount() {
-    return implement(contract.shop.providerAccount.remove).handler(async () => {
-      if (await this.shops.anyOpen()) throw shopOpen()
-      if (await this.accounts.paymentsUnderWay()) throw paymentsUnderWay()
-      await this.accounts.remove()
-    })
+    return implement(contract.shop.providerAccount.remove).handler(() => this.disconnect('live'))
+  }
+
+  /** The test account (docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T5). */
+  @Implement(contract.shop.testProviderAccount.get)
+  @RequireTenant('shop', 'read')
+  testProviderAccount() {
+    return implement(contract.shop.testProviderAccount.get).handler(() => this.state('test'))
+  }
+
+  @Implement(contract.shop.testProviderAccount.put)
+  @RequireTenant('shop', 'write')
+  @Prepares(ConnectTestProviderPreparation)
+  connectTestProviderAccount() {
+    return implement(contract.shop.testProviderAccount.put).handler(() => this.connect('test'))
+  }
+
+  /** Refused while a shop of the convention is in test mode, and while a test order awaits payment. */
+  @Implement(contract.shop.testProviderAccount.remove)
+  @RequireTenant('shop', 'write')
+  disconnectTestProviderAccount() {
+    return implement(contract.shop.testProviderAccount.remove).handler(() =>
+      this.disconnect('test'),
+    )
+  }
+
+  private async state(mode: ProviderAccountMode) {
+    const account = await this.accounts.find(mode)
+    return { account: account ? this.shown(account, mode) : null, ...this.around(mode) }
+  }
+
+  /**
+   * The credentials were checked with the provider before this transaction: refused ones and a
+   * provider out of reach store nothing, and the account the convention had stays. Accepted ones
+   * take the place of the stored, sealed for their mode.
+   */
+  private async connect(mode: ProviderAccountMode) {
+    const { provider, credentials, answer, stored } = this.context.prepared<CheckedCredentials>()
+    // Whatever the provider said of the new credentials, the stored ones stay while a payment
+    // that started with them is under way, unless they were found to give way. That was found
+    // before this transaction, of the credentials stored then: others stored since stay.
+    if (await this.accounts.paymentsUnderWay(undefined, mode)) {
+      const current = await this.accounts.find(mode)
+      if (!stored?.givesWay || stored.credentials !== current?.credentials) {
+        throw paymentsUnderWay()
+      }
+    }
+    if (answer.outcome === 'refused') throw credentialsRefused(answer.reason)
+    if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
+    // An open shop keeps a ready real account, and a shop in test mode a ready test account:
+    // credentials that leave it not ready wait for the shop to close, as disconnecting does.
+    if (answer.outcome !== 'ready' && (await this.inUse(mode))) throw shopOpen()
+    const tenantId = this.context.tenant().id
+    const account = await this.accounts.replace(
+      {
+        provider,
+        credentials: this.vault.seal({ tenantId, provider, mode }, credentials),
+        readyAt: answer.outcome === 'ready' ? new Date() : null,
+      },
+      mode,
+    )
+    return { account: this.shown(account, mode), ...this.around(mode) }
+  }
+
+  private async disconnect(mode: ProviderAccountMode) {
+    if (await this.inUse(mode)) throw shopOpen()
+    if (await this.accounts.paymentsUnderWay(undefined, mode)) throw paymentsUnderWay()
+    await this.accounts.remove(mode)
+  }
+
+  /** Whether a shop of the convention sells through the account: open for the real, testing for the test one. */
+  private inUse(mode: ProviderAccountMode) {
+    return mode === 'live' ? this.shops.anyOpen() : this.shops.anyTesting()
   }
 
   /**
@@ -118,10 +161,10 @@ export class ShopController {
    * miss. Credentials this API can no longer open, as after its key was replaced, leave the
    * account not ready until its convention gives them again.
    */
-  private shown(account: StoredProviderAccount): ProviderAccount {
+  private shown(account: StoredProviderAccount, mode: ProviderAccountMode): ProviderAccount {
     let missing: string[]
     try {
-      const sealedFor = { tenantId: this.context.tenant().id, provider: account.provider }
+      const sealedFor = { tenantId: this.context.tenant().id, provider: account.provider, mode }
       missing = this.providers.missing(
         account.provider,
         this.vault.open(sealedFor, account.credentials),

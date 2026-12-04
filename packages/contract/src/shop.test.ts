@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { errorCodes } from './errors'
+import { contract } from './index'
 import {
   PAYMENT_PROVIDERS,
   providerAccountSchema,
@@ -139,4 +140,22 @@ describe('the codes of the shop', () => {
       expect(errorCodes).toContain(code)
     },
   )
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T2.
+describe('the routes of the test account', () => {
+  it('stand beside those of the real account, taking and answering the same', () => {
+    const routes = Object.values(contract.shop.testProviderAccount).map(
+      (procedure) => `${procedure['~orpc'].route.method} ${procedure['~orpc'].route.path}`,
+    )
+
+    expect(routes).toEqual([
+      'GET /shop/test-provider-account',
+      'PUT /shop/test-provider-account',
+      'DELETE /shop/test-provider-account',
+    ])
+    expect(contract.shop.testProviderAccount.get['~orpc'].outputSchema).toBe(
+      providerAccountStateSchema,
+    )
+  })
 })

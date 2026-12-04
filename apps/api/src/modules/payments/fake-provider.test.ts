@@ -230,3 +230,86 @@ describe('a payment at the fake provider', () => {
     ).toEqual({})
   })
 })
+
+// docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md: production runs two
+// processes of the API, and either answers the pay page and the state of an attempt.
+describe('what the fake provider keeps beyond its process', () => {
+  /** A store as the database keeps it: what was saved comes back through JSON. */
+  function store() {
+    const rows = new Map<string, string>()
+    return {
+      save: ({ request, account }: { request: StartRequest; account: string }) => {
+        rows.set(request.id, JSON.stringify({ request, account, payment: null }))
+        return Promise.resolve()
+      },
+      find: (id: string) => {
+        const row = rows.get(id)
+        return Promise.resolve(row ? (JSON.parse(row) as never) : undefined)
+      },
+      setPayment: (id: string, payment: unknown) => {
+        const row = JSON.parse(rows.get(id)!) as Record<string, unknown>
+        rows.set(id, JSON.stringify({ ...row, payment }))
+        return Promise.resolve()
+      },
+    }
+  }
+  const request: StartRequest = {
+    id: 'kept-1',
+    amountMinor: 5000,
+    currency: 'PLN',
+    reference: 'ABCDEFGHJK',
+    description: 'Order ABCDEFGHJK',
+    email: 'buyer@example.test',
+    locale: 'en',
+    returnUrl: 'https://portal.test/result',
+    payableUntil: new Date('2026-05-01T10:30:00Z'),
+    notificationUrl: 'https://api.test/payments/fake/notifications/kept-1',
+    additionalNotificationUrl: 'https://api.test/payments/fake/notifications/kept-1/additional',
+  }
+  const attempt = { id: 'kept-1', amountMinor: 5000, currency: 'PLN', reference: 'ABCDEFGHJK' }
+
+  it('answers in another process what one started and what was paid there', async () => {
+    const kept = store()
+    const [one, other] = [
+      new FakeProvider('https://api.test', kept),
+      new FakeProvider('https://api.test', kept),
+    ]
+    await one.start({ account: 'demo' }, request)
+
+    expect(other.started('kept-1')).toBeUndefined()
+    expect(await other.recall('kept-1')).toBe(true)
+    expect(other.started('kept-1')).toEqual(request)
+
+    const notification = other.pay('kept-1', { at: new Date('2026-05-01T10:00:00Z') })
+    await other.remember('kept-1')
+    expect(one.read({ account: 'demo' }, attempt, notification, false)).toMatchObject({
+      kind: 'payment',
+    })
+    const third = new FakeProvider('https://api.test', kept)
+    expect(await third.state({ account: 'demo' }, attempt)).toMatchObject({
+      state: 'paid',
+      payment: { paidAmountMinor: 5000, paidAt: new Date('2026-05-01T10:00:00Z') },
+    })
+    expect(await third.recall('unknown')).toBe(false)
+  })
+
+  it('forgets a refused payment in every process', async () => {
+    const kept = store()
+    const one = new FakeProvider('https://api.test', kept)
+    await one.start({ account: 'demo' }, request)
+    one.pay('kept-1')
+    await one.remember('kept-1')
+
+    await one.refuse({ account: 'demo' }, attempt, {
+      paidAmountMinor: 5000,
+      paidAt: new Date(),
+      providerReference: null,
+    })
+
+    expect(
+      await new FakeProvider('https://api.test', kept).state({ account: 'demo' }, attempt),
+    ).toEqual({
+      state: 'not-paid',
+    })
+  })
+})

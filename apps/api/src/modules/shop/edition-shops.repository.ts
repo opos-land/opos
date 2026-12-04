@@ -80,6 +80,20 @@ export class EditionShopsRepository {
     return open !== undefined
   }
 
+  /**
+   * Whether a shop of the convention is in test mode: its test account then stays connected and
+   * ready (docs/specs/0023-test-a-shop-with-a-test-account.md, T5).
+   */
+  async anyTesting(): Promise<boolean> {
+    const [testing] = await this.context
+      .tx()
+      .select({ editionId: editionShops.editionId })
+      .from(editionShops)
+      .where(and(eq(editionShops.tenantId, this.tenantId()), isNotNull(editionShops.testingSince)))
+      .limit(1)
+    return testing !== undefined
+  }
+
   /** The shop of the edition; an edition nothing was set for has a closed one. */
   async find(editionId: string): Promise<StoredEditionShop> {
     const [row] = await this.context

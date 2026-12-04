@@ -87,18 +87,73 @@ interface FakeAttempt {
 }
 
 /**
- * The fake payment provider, loaded on local and dev alone (docs/ARCHITECTURE.md, Environments).
+ * Where the fake provider keeps what it started beyond its process, as a real provider keeps it
+ * on its own servers: what every process of the API reads
+ * (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md). A value comes back
+ * as JSON keeps it, its dates as text.
+ */
+export interface FakeAttemptStore {
+  save(attempt: { request: StartRequest; account: string }): Promise<void>
+  find(
+    attemptId: string,
+  ): Promise<
+    { request: StartRequest; account: string; payment: ReportedPayment | null } | undefined
+  >
+  setPayment(attemptId: string, payment: ReportedPayment | null): Promise<void>
+}
+
+/** A request as a store gives it back, its moments dates again. */
+const revived = (request: StartRequest): StartRequest => ({
+  ...request,
+  payableUntil: new Date(request.payableUntil),
+})
+
+/** A payment as a store gives it back, its moment a date again. */
+const revivedPayment = (payment: ReportedPayment): ReportedPayment => ({
+  ...payment,
+  paidAt: new Date(payment.paidAt),
+})
+
+/**
+ * The fake payment provider, loaded on every environment for a test account, and off production
+ * for the real one too (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
  * It accepts any credentials but the accounts above, so that every answer of a real provider has
  * a test and a demo convention can connect an account. It takes no money: a payment is a press
- * of a button on its pay page. What it started and what was paid it remembers in this process
- * alone, as a real provider does on its own servers.
+ * of a button on its pay page. What it started and what was paid it remembers in this process,
+ * and in `store` for the others, as a real provider does on its own servers.
  */
 export class FakeProvider implements PaymentProviderModule {
   readonly name = 'fake'
+  readonly takesNoMoneyEver = true
   private readonly attempts = new Map<string, FakeAttempt>()
 
   /** `apiUrl` is where its pay page is served: this API's own address. */
-  constructor(private readonly apiUrl = 'http://localhost') {}
+  constructor(
+    private readonly apiUrl = 'http://localhost',
+    private readonly store?: FakeAttemptStore,
+  ) {}
+
+  /**
+   * Whether it knows the attempt, read from the store where this process did not start it:
+   * another process may have.
+   */
+  async recall(attemptId: string): Promise<boolean> {
+    if (this.attempts.has(attemptId)) return true
+    const kept = await this.store?.find(attemptId)
+    if (!kept) return false
+    this.attempts.set(attemptId, {
+      request: revived(kept.request),
+      credentials: { account: kept.account },
+      ...(kept.payment && { payment: revivedPayment(kept.payment) }),
+    })
+    return true
+  }
+
+  /** Keeps what became of the attempt in this process for the others. */
+  async remember(attemptId: string): Promise<void> {
+    const attempt = this.attempts.get(attemptId)
+    if (attempt) await this.store?.setPayment(attemptId, attempt.payment ?? null)
+  }
 
   connect(credentials: Credentials): Promise<CheckAnswer> {
     if (credentials.account === FAKE_ACCOUNT.refused) {
@@ -112,6 +167,11 @@ export class FakeProvider implements PaymentProviderModule {
 
   missing(credentials: Credentials): string[] {
     return credentials.account === FAKE_ACCOUNT.notReady ? ['fake.not-ready'] : []
+  }
+
+  /** It takes no money, whatever the account. */
+  takesMoney(): boolean {
+    return false
   }
 
   /** Its `account` is the account: whatever else the credentials carry may change. */
@@ -146,18 +206,16 @@ export class FakeProvider implements PaymentProviderModule {
     return ['blik', 'transfer', 'card']
   }
 
-  start(credentials: Credentials, request: StartRequest): Promise<StartAnswer> {
+  async start(credentials: Credentials, request: StartRequest): Promise<StartAnswer> {
     if (credentials.account === FAKE_ACCOUNT.startUnavailable) {
-      return Promise.resolve({ outcome: 'unavailable', reason: 'the fake provider is asked to be' })
+      return { outcome: 'unavailable', reason: 'the fake provider is asked to be' }
     }
     if (credentials.account === FAKE_ACCOUNT.startRefused) {
-      return Promise.resolve({ outcome: 'refused', reason: 'the fake provider is asked to refuse' })
+      return { outcome: 'refused', reason: 'the fake provider is asked to refuse' }
     }
     this.attempts.set(request.id, { request, credentials })
-    return Promise.resolve({
-      outcome: 'started',
-      redirectUrl: `${this.apiUrl}/payments/fake/pay/${request.id}`,
-    })
+    await this.store?.save({ request, account: credentials.account ?? '' })
+    return { outcome: 'started', redirectUrl: `${this.apiUrl}/payments/fake/pay/${request.id}` }
   }
 
   /** What the pay page shows of an attempt this provider started, or undefined. */
@@ -249,7 +307,7 @@ export class FakeProvider implements PaymentProviderModule {
     return Promise.resolve({ outcome: 'settled' })
   }
 
-  refuse(
+  async refuse(
     credentials: Credentials,
     attempt: AttemptOf,
     _payment: ReportedPayment,
@@ -258,17 +316,20 @@ export class FakeProvider implements PaymentProviderModule {
       return Promise.resolve({ refused: false })
     }
     // Refused, the payment is the buyer's again: the provider no longer counts it as made.
+    await this.recall(attempt.id)
     const known = this.attempts.get(attempt.id)
     if (known) delete known.payment
-    return Promise.resolve({ refused: true })
+    await this.remember(attempt.id)
+    return { refused: true }
   }
 
-  state(credentials: Credentials, attempt: AttemptOf): Promise<StateAnswer> {
+  async state(credentials: Credentials, attempt: AttemptOf): Promise<StateAnswer> {
     if (credentials.account === FAKE_ACCOUNT.stateUnavailable) {
-      return Promise.resolve({ state: 'unavailable', reason: 'the fake provider is asked to be' })
+      return { state: 'unavailable', reason: 'the fake provider is asked to be' }
     }
+    await this.recall(attempt.id)
     const payment = this.attempts.get(attempt.id)?.payment
-    return Promise.resolve(payment ? { state: 'paid', payment } : { state: 'not-paid' })
+    return payment ? { state: 'paid', payment } : { state: 'not-paid' }
   }
 
   moneyWith(where: MoneyWith): Sentence {

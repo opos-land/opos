@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common'
-import { ConnectProviderPreparation } from './connect-provider.preparation'
+import {
+  ConnectProviderPreparation,
+  ConnectTestProviderPreparation,
+} from './connect-provider.preparation'
 import { ConsentsController } from './consents.controller'
 import { ConsentsRepository } from './consents.repository'
 import { DocumentsController } from './documents.controller'
@@ -21,6 +24,7 @@ import { ShopController } from './shop.controller'
     ConsentsRepository,
     ShopConditions,
     ConnectProviderPreparation,
+    ConnectTestProviderPreparation,
   ],
   // The public route that serves a published version reads which file it points at; the shop's
   // offer reads the documents and the consents of an edition.

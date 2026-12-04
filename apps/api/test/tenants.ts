@@ -153,24 +153,30 @@ export const addProviderAccount = (tenantId: string) =>
  * through the shop's settings stores them; it takes the place of the tenant's account. The
  * `account` chooses how the fake provider answers (FAKE_ACCOUNT).
  */
-export const connectFake = (tenantId: string, account = 'demo') =>
-  connectAccount(tenantId, 'fake', { account })
+export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | 'test' = 'live') =>
+  connectAccount(tenantId, 'fake', { account }, mode)
 
-/** A provider account of the tenant with these credentials, sealed as the API seals them. */
+/**
+ * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
+ * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md).
+ */
 export async function connectAccount(
   tenantId: string,
   provider: 'fake' | 'przelewy24',
   credentials: Record<string, string>,
+  mode: 'live' | 'test' = 'live',
 ) {
   const sealed = seal(
     sealingKey(loadEnv().PAYMENT_CREDENTIALS_KEY),
     JSON.stringify(credentials),
-    providerAccountOf(tenantId, provider),
+    providerAccountOf(tenantId, provider, mode),
   )
-  await db.execute(sql`delete from payment_provider_accounts where tenant_id = ${tenantId}`)
+  await db.execute(
+    sql`delete from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}`,
+  )
   await db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-    values (${tenantId}, ${provider}, ${sealed}, now())
+    insert into payment_provider_accounts (tenant_id, mode, provider, credentials, ready_at)
+    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now())
   `)
 }
 
@@ -1045,11 +1051,11 @@ export const moveProviderAccount = (from: string, to: string) =>
   db.execute(sql`update payment_provider_accounts set tenant_id = ${to} where tenant_id = ${from}`)
 
 /** The provider account of the tenant, as stored. */
-export const storedProviderAccount = async (tenantId: string) =>
+export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'test' = 'live') =>
   (
     await db.execute<{ provider: string; credentials: string; readyAt: string | null }>(sql`
       select provider, credentials, ready_at as "readyAt"
-      from payment_provider_accounts where tenant_id = ${tenantId}
+      from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]
 

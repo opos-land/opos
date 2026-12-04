@@ -11,11 +11,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { loadEnv } from '../src/config/env'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
-import {
-  FAKE_ACCOUNT,
-  fakeNotification,
-  type FakeProvider,
-} from '../src/modules/payments/fake-provider'
+import { FAKE_ACCOUNT, fakeNotification, FakeProvider } from '../src/modules/payments/fake-provider'
+import { FakeAttempts } from '../src/modules/payments/fake-attempts.repository'
 import { PROVIDER_MODULES } from '../src/modules/payments/payment-providers'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, session } from './auth'
@@ -905,6 +902,26 @@ describe('the pay page of the fake provider', () => {
     const res = await page(`${attemptId}/canceled`).expect(303)
 
     expect(res.headers.location).toBe(fake().started(attemptId)!.returnUrl)
+  })
+
+  // docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md: production runs two
+  // processes, and either answers what the other started and what was paid there.
+  it('keeps what it started and what was paid where another process of the API reads it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const other = () => new FakeProvider('https://api.test', app.get(FakeAttempts))
+
+    expect(await other().recall(attemptId)).toBe(true)
+    expect(other().started(attemptId)).toBeUndefined()
+    await page(`${attemptId}/paid`).expect(303)
+
+    const attempt = { id: attemptId, amountMinor: 0, currency: 'PLN', reference: placed.number }
+    expect(await other().state({ account: 'demo' }, attempt)).toMatchObject({
+      state: 'paid',
+      payment: { paidAmountMinor: fake().started(attemptId)!.amountMinor },
+    })
+    expect(await other().recall('0198c1a0-0000-7000-8000-000000000001')).toBe(false)
   })
 
   it('is an unknown address for an attempt the provider did not start', async () => {

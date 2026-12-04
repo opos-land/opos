@@ -108,6 +108,29 @@ describe('uploadBodyParser', () => {
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
   })
 
+  it('gives back at once a slot granted to a client that left while it waited', async () => {
+    const release = vi.fn()
+    let grant!: () => void
+    const server = express()
+    server.use(
+      uploadBodyParser(contract, () => new Promise((resolve) => (grant = () => resolve(release)))),
+    )
+    server.post(/.*/, (_req, res) => {
+      res.sendStatus(204)
+    })
+
+    const leaving = request(server)
+      .post('/editions/7a1e6b56-2c3f-4d55-9a2e-1f0b7c3d9e10/pictures')
+      .send(body(16))
+      .timeout(100)
+    await expect(leaving).rejects.toThrow()
+    // The server has seen the client go before the slot comes.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    grant()
+
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
+  })
+
   it('answers a refused upload without reading its body, and closes the connection', async () => {
     const server = express()
     server.use(

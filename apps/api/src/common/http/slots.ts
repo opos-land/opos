@@ -11,6 +11,9 @@ const busy = (what: string) =>
     { expected: true },
   )
 
+/** The refusal of a wait its request gave up, which nobody reads. */
+const givenUp = () => new Error('The request was given up while it waited for a slot')
+
 interface Waiter {
   key: string
   grant: (release: () => void) => void
@@ -34,21 +37,33 @@ export class Slots {
     private readonly what = 'requests',
   ) {}
 
-  /** A slot for `key`: the function it resolves to releases it, once however often it is called. */
-  take(key: string): Promise<() => void> {
+  /**
+   * A slot for `key`: the function it resolves to releases it, once however often it is called.
+   * `left` gives the wait up, as a request whose client went away: it takes no slot, which nothing
+   * would give back.
+   */
+  take(key: string, left?: AbortSignal): Promise<() => void> {
+    if (left?.aborted) return Promise.reject(givenUp())
     if (this.fits(key)) return Promise.resolve(this.grant(key))
     return new Promise((resolve, reject) => {
+      const leave = (error: Error) => {
+        clearTimeout(timer)
+        left?.removeEventListener('abort', abort)
+        const index = this.waiting.indexOf(waiter)
+        if (index !== -1) this.waiting.splice(index, 1)
+        reject(error)
+      }
+      const abort = () => leave(givenUp())
       const waiter: Waiter = {
         key,
         grant: (release) => {
           clearTimeout(timer)
+          left?.removeEventListener('abort', abort)
           resolve(release)
         },
       }
-      const timer = setTimeout(() => {
-        this.waiting.splice(this.waiting.indexOf(waiter), 1)
-        reject(busy(this.what))
-      }, this.timeoutMs)
+      const timer = setTimeout(() => leave(busy(this.what)), this.timeoutMs)
+      left?.addEventListener('abort', abort, { once: true })
       this.waiting.push(waiter)
     })
   }

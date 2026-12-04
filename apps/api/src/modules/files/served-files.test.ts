@@ -17,10 +17,12 @@ function app(slots: Slots) {
   const server = express()
   server.set('trust proxy', 1)
   const waiting: (() => void)[] = []
+  const entered: string[] = []
   let running = 0
   let most = 0
   server.use(servedFileSlots(contract, slots))
-  server.get(/.*/, (_req, res) => {
+  server.get(/.*/, (req, res) => {
+    entered.push(req.url)
     running++
     most = Math.max(most, running)
     waiting.push(() => {
@@ -38,6 +40,7 @@ function app(slots: Slots) {
     running: () => running,
     most: () => most,
     finish: () => waiting.shift()?.(),
+    entered,
   }
 }
 
@@ -67,6 +70,29 @@ describe('servedFileSlots', () => {
 
     expect(await Promise.all([...answers, other])).toEqual([200, 200, 200, 200])
     expect(served.most()).toBe(3)
+  })
+
+  it('keeps no slot for a client that left while it waited', async () => {
+    const served = app(new Slots(1, 1, 2000))
+    const first = request(served.server)
+      .get('/documents/1')
+      .then((res) => res.status)
+    await expect.poll(served.running).toBe(1)
+    // A client that leaves while its file waits for the slot.
+    const leaving = request(served.server).get('/documents/2').timeout(100)
+    await expect(leaving).rejects.toThrow()
+    // The server has seen the client go before the slot frees.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    served.finish()
+    expect(await first).toBe(200)
+    const after = request(served.server)
+      .get('/documents/3')
+      .then((res) => res.status)
+    await expect.poll(served.running).toBe(1)
+    expect(served.entered).toEqual(['/documents/1', '/documents/3'])
+    served.finish()
+    expect(await after).toBe(200)
   })
 
   it('answers 503 to a file that waited too long, and leaves other routes alone', async () => {

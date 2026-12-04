@@ -18,8 +18,11 @@ interface Request {
   headers: Record<string, string | string[] | undefined>
 }
 
-/** Lets an upload's body be read, or throws the answer it gets instead: a slot, released once. */
-export type AdmitUpload = (req: Request) => Promise<() => void>
+/**
+ * Lets an upload's body be read, or throws the answer it gets instead: a slot, released once.
+ * `left` gives the wait for a slot up when the client went away.
+ */
+export type AdmitUpload = (req: Request, left?: AbortSignal) => Promise<() => void>
 
 /**
  * Admits the body of an upload before a byte of it is read: every route that takes a file asks a
@@ -34,7 +37,7 @@ export function uploadAdmission(
   limiter: Pick<RouteRateLimiter, 'check'>,
   slots = new Slots(UPLOAD_SLOTS, UPLOAD_SLOTS_PER_ACCOUNT, UPLOAD_SLOT_WAIT_MS, 'uploads'),
 ): AdmitUpload {
-  return async (req) => {
+  return async (req, left) => {
     const token = credentialOf(req, env)
     if (!token) throw unauthenticated('Missing session')
     const check = await verifyOnce(req, verifier, token)
@@ -44,6 +47,6 @@ export function uploadAdmission(
     }
     // The account's id is its token's subject: the tracker FilesService.receive spends.
     limiter.check('uploads', `account:${check.payload.sub}`)
-    return slots.take(check.payload.sub)
+    return slots.take(check.payload.sub, left)
   }
 }

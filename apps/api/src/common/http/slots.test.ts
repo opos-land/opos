@@ -56,6 +56,32 @@ describe('Slots', () => {
     await expect(next).resolves.toBeTypeOf('function')
   })
 
+  // A request whose client left while it waited takes no slot: given one, it would never answer,
+  // and nothing would give the slot back.
+  it('drops a taker whose wait was given up, and gives the slot to the next', async () => {
+    const slots = new Slots(1, 1, 60_000)
+    const held = await slots.take('a')
+    const gone = new AbortController()
+    const left = slots.take('b', gone.signal)
+    const refused = expect(left).rejects.toThrow()
+    let next = false
+    void slots.take('c').then(() => (next = true))
+
+    gone.abort()
+    await refused
+    held()
+    await vi.waitFor(() => expect(next).toBe(true), { timeout: 100 })
+  })
+
+  it('gives no slot to a taker whose wait was given up before it asked', async () => {
+    const slots = new Slots(1, 1, 1000)
+    const gone = new AbortController()
+    gone.abort()
+
+    await expect(slots.take('a', gone.signal)).rejects.toThrow()
+    await expect(slots.take('b')).resolves.toBeTypeOf('function')
+  })
+
   it('counts a slot released twice once', async () => {
     const slots = new Slots(1, 1, 1000)
     const release = await slots.take('a')

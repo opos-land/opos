@@ -56,16 +56,26 @@ export function uploadBodyParser(router: AnyContractRouter, admit: AdmitUpload):
         next()
         return
       }
-      let release: () => void
+      // The answer's end gives the slot back, or gives the wait up when the client left first.
+      const left = new AbortController()
+      let release: (() => void) | undefined
+      res.once('close', () => {
+        left.abort()
+        release?.()
+      })
       try {
-        release = await admit(req)
+        release = await admit(req, left.signal)
       } catch (error) {
+        if (left.signal.aborted) return
         // The body stays unread: the connection ends with the answer instead of reading it first.
         res.setHeader('Connection', 'close')
         next(error)
         return
       }
-      res.once('close', release)
+      if (left.signal.aborted) {
+        release()
+        return
+      }
       noteUploadInput(req, input)
       parse(req, res, next)
     })

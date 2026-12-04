@@ -43,13 +43,21 @@ export function servedFileSlots(
         next()
         return
       }
+      // The answer's end gives the slot back, or gives the wait up when the client left first.
+      const left = new AbortController()
+      let release: (() => void) | undefined
+      res.once('close', () => {
+        left.abort()
+        release?.()
+      })
       try {
-        res.once('close', await slots.take(normalizeIp(String(req.ip))))
+        release = await slots.take(normalizeIp(String(req.ip)), left.signal)
       } catch (error) {
-        next(error)
+        if (!left.signal.aborted) next(error)
         return
       }
-      next()
+      if (left.signal.aborted) release()
+      else next()
     })
   }
   return routes

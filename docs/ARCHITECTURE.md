@@ -332,7 +332,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   before a byte of the body is read
   ([0140](adr/0140-admit-an-upload-before-its-body-is-read.md)).
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
-  reads the bucket outside every transaction. A public route serves only a file that is for
+  reads the bucket outside every transaction. A process serves 24 files at once, six to one client
+  IP address, each holding its slot until its answer ends, since the file is held in memory until
+  its client has read it. A public route serves only a file that is for
   everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the

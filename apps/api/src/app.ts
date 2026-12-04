@@ -13,6 +13,7 @@ import { requireJsonBody, requireParsedBody } from './common/json-body'
 import { RouteRateLimiter } from './common/rate-limit/route-rate-limit'
 import { type Env } from './config/env'
 import { uploadAdmission } from './modules/files/upload-admission'
+import { servedFileSlots } from './modules/files/served-files'
 import { uploadBodyParser } from './modules/files/upload-body'
 
 /** Options for creating the application, in main.ts and in the tests alike. */
@@ -52,6 +53,7 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
   // A compressed body is refused by requireJsonBody already; neither parser inflates one either.
   app.useBodyParser('json', { inflate: false })
   app.use(requireParsedBody)
+  app.use(servedFileSlots(contract))
   // The credentials header goes out for the applications' origins only: `cors` sets it for any
   // request when `credentials` is fixed, so the options are chosen per request.
   app.enableCors((req, callback) => {

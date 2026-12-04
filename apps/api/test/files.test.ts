@@ -282,6 +282,10 @@ describe('refusals', () => {
       'file.limit-reached',
     )
     expect(await objectKeys(`tenants/${tenant.id}/`)).toEqual([])
+    // Each convention's room is its own: another's full 5 GB take none of it.
+    expect(await receive(a, KINDS.terms.name, upload(pdf(), 'application/pdf'))).toMatchObject({
+      ownerId: a.id,
+    })
   })
 
   it("refuses a file once the account's 50 MB are taken", async () => {

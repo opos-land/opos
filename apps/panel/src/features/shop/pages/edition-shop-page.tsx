@@ -19,6 +19,7 @@ import {
   LoadingView,
   NoPermissionView,
   PageHeader,
+  PortalLink,
   Section,
   Textarea,
 } from '../../../shared/ui'
@@ -171,6 +172,16 @@ function Opening({
           <Trans>The shop is closed: nothing can be ordered.</Trans>
         )}
       </p>
+      <PortalLink
+        path={`/conventions/${tenant.slug}/${editionSlug}/shop`}
+        hint={
+          !shop.open && (
+            <Trans>Before the shop opens, only the organizers see its offer in the portal.</Trans>
+          )
+        }
+      >
+        <Trans>View the shop in the portal</Trans>
+      </PortalLink>
       {refused.length > 0 && (
         <Alert variant="destructive">
           <AlertTitle>

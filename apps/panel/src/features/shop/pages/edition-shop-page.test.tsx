@@ -188,6 +188,21 @@ describe('EditionShopPage', () => {
     ).toBe('/convention-a/settings/shop')
   })
 
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, N1.
+  it('leads to the shop in the portal, where its orgs see it before it opens', async () => {
+    state.tickets = 'read'
+    view()
+
+    const link = await screen.findByRole('link', { name: /View the shop in the portal/ })
+    expect(link.getAttribute('href')).toBe(
+      'http://opos.localhost:5174/conventions/convention-a/2026/shop',
+    )
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(
+      screen.getByText(/Before the shop opens, only the organizers see its offer in the portal/),
+    ).toBeDefined()
+  })
+
   it('opens the shop, and says since when it is open', async () => {
     state.tickets = 'write'
     view()

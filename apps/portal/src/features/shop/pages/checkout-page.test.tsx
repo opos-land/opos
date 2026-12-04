@@ -46,13 +46,17 @@ vi.mock('../api/shop', () => ({
     cart: object,
     discountCode: string,
     extendsOrderId?: string,
+    test = false,
   ) => ({
-    queryKey: ['quote', cart, discountCode, extendsOrderId ?? null],
-    // The order a "Buy more" checkout adds to is named only by such a checkout.
+    queryKey: ['quote', cart, discountCode, extendsOrderId ?? null, test],
+    // The order a "Buy more" checkout adds to is named only by such a checkout, and a test
+    // order is priced as one only by a test's.
     queryFn: () =>
-      (extendsOrderId === undefined
-        ? api.quote(cart, discountCode)
-        : api.quote(cart, discountCode, extendsOrderId)) as unknown,
+      (test
+        ? api.quote(cart, discountCode, 'test')
+        : extendsOrderId === undefined
+          ? api.quote(cart, discountCode)
+          : api.quote(cart, discountCode, extendsOrderId)) as unknown,
   }),
   startPaymentAttempt: api.start,
 }))
@@ -1568,6 +1572,76 @@ describe('CheckoutPage before the shop is public', () => {
 
     expect(await screen.findByText('The shop')).toBeDefined()
     expect(api.previewOffer).not.toHaveBeenCalled()
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1: while the shop tests, its orgs order in
+// it as buyers will, and each order is a test order, paid through the convention's test account.
+describe('CheckoutPage of a shop in test mode', () => {
+  const org = (isPublished = true) => ({
+    id: 'edition-1',
+    slug: '2027',
+    name: 'Convention A 2027',
+    isPublished,
+    reads: { page: true, shop: true },
+  })
+  const notice =
+    'The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends.'
+
+  beforeEach(() => {
+    useSession.setState({ status: 'ready', account: account as never })
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(offer({ testing: true }))
+    api.seen = { settled: true, edition: org() }
+  })
+
+  it('places a test order as the account and sends it to the test account, saying so', async () => {
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe(notice)
+    press('Select all required')
+    fireEvent.click(screen.getByRole('checkbox', { name: /terms of the provider/ }))
+    press('Order and pay')
+
+    await waitFor(() => expect(api.leave).toHaveBeenCalledWith('https://provider.test/pay/1'))
+    const [at, , signedIn] = api.place.mock.calls[0] as [object, object, boolean]
+    expect(at).toEqual({ slug: 'convention-a', editionSlug: '2027', editionId: 'edition-1' })
+    expect(signedIn).toBe(true)
+    expect(api.start).toHaveBeenCalledWith(at, 'order-1', 'token-1', true)
+    // The test's checkout is over, and the tab forgets it.
+    expect(loadDraft('convention-a', '2027:preview', undefined, 'account-1')).toBeNull()
+  })
+
+  it('prices a discount code as a test order', async () => {
+    api.quote.mockRejectedValue(new ORPCError('discount.not-applicable', { status: 409 }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+    await stepHeading('Summary')
+
+    type('Discount code', 'EARLY10')
+    press('Apply the code')
+
+    await waitFor(() =>
+      expect(api.quote).toHaveBeenCalledWith(
+        { ticket: { ticketTypeId: ids.standard }, addOnIds: [], items: [] },
+        'EARLY10',
+        'test',
+      ),
+    )
+  })
+
+  it('orders in an edition not published yet, saying both', async () => {
+    api.edition.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.offer.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.seen = { settled: true, edition: org(false) }
+    view()
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByRole('status').textContent).toBe(
+      `This edition is not published. Only its organizers see this page.${notice}`,
+    )
   })
 })
 

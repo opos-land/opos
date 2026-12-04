@@ -9,7 +9,7 @@ import { errorCode } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { notifyFailure } from '../../../shared/lib/notify'
 import { useSession } from '../../../shared/lib/session'
-import { Button, buttonVariants, ErrorMessage, Section } from '../../../shared/ui'
+import { Badge, Button, buttonVariants, ErrorMessage, Section } from '../../../shared/ui'
 import { myOrdersOptions, payNow, resendConfirmation } from '../api/shop'
 import { leaveTo } from '../model/leave'
 import { ORDER_STATUS_LABELS } from '../model/order-status'
@@ -107,7 +107,15 @@ function OrderRow({
         <h3 id={headingId} className="font-medium">
           <Trans>Order {number}</Trans>
         </h3>
-        <span className="text-sm font-medium">{i18n._(ORDER_STATUS_LABELS[order.status])}</span>
+        <span className="flex flex-wrap items-baseline gap-2 text-sm font-medium">
+          {/* docs/specs/0023-test-a-shop-with-a-test-account.md, O4. */}
+          {order.test && (
+            <Badge variant="outline" className="border-dashed">
+              <Trans>Test order</Trans>
+            </Badge>
+          )}
+          {i18n._(ORDER_STATUS_LABELS[order.status])}
+        </span>
       </div>
       <p className="text-muted-foreground text-sm">
         {/* Nobody has to be named: an order with no name says its edition and its day alone. */}

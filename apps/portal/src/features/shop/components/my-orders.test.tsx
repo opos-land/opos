@@ -141,6 +141,15 @@ describe('the orders of an account on a convention’s page', () => {
     expect(within(await item('NEWEST2222')).getByText('Awaiting payment')).toBeDefined()
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('mark a test order', async () => {
+    api.list.mockResolvedValue([order('TEST222222', { test: true }), order('REAL222222')])
+    view()
+
+    expect(within(await item('TEST222222')).getByText('Test order')).toBeDefined()
+    expect(within(await item('REAL222222')).queryByText('Test order')).toBeNull()
+  })
+
   // Nobody has to be named: an order with no name says its edition and its day alone.
   it('name the ticket holder of an order only when it has one', async () => {
     api.list.mockResolvedValue([order('NAMED22222'), order('NAMELESS22', { holderName: '' })])

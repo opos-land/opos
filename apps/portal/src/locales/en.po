@@ -1599,6 +1599,10 @@ msgstr "Tell the administrators of OPOS that this profile should not be here. Th
 msgid "Terms"
 msgstr "Terms"
 
+#: src/features/shop/components/my-orders.tsx
+msgid "Test order"
+msgstr "Test order"
+
 #: src/features/profile/components/takedown-notice.tsx
 msgid "The administrator wrote:"
 msgstr "The administrator wrote:"
@@ -1705,6 +1709,10 @@ msgid "The sales report of each edition."
 msgstr "The sales report of each edition."
 
 #: src/features/preview/components/preview-notice.tsx
+msgid "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
+msgstr "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
+
+#: src/features/preview/components/preview-notice.tsx
 msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
 msgstr "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
 
@@ -1786,6 +1794,10 @@ msgstr "This edition is not published. Only its organizers see this page."
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "This field holds a character that cannot be seen. Type it again."
 msgstr "This field holds a character that cannot be seen. Type it again."
+
+#: src/features/shop/components/test-order-notice.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "This link does not open an order. Use the link from the newest email about your order: an earlier one stops working when the email address of the order changes."

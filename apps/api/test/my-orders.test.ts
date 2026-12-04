@@ -201,6 +201,20 @@ describe("an account's orders in a convention", () => {
 })
 
 describe('"Resend QR code"', () => {
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3: a test order has its QR code as any
+  // order, its edition published or not.
+  it('sends the confirmation of a paid test order again, its edition not published', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    await setColumn('orders', paid.orderId, 'test', true)
+    await setPublished(d.edition, false)
+
+    await as(d, buyer, 'post', `/orders/mine/${paid.orderId}/resend-confirmation`).expect(204)
+
+    expect(await d.emails(paid.orderId)).toHaveLength(2)
+  })
+
   it('sends the confirmation of the account’s own paid order again, and of no other', async () => {
     const d = await orderDesk(app)
     const [buyer, other] = [await member(), await member()]

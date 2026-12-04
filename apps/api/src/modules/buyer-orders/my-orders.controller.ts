@@ -76,8 +76,12 @@ export class MyOrdersController {
       const tenantId = this.context.tenant().id
       const account = this.context.account()
       const order = await this.orders.own(tenantId, account.id, input.params.orderId)
-      // An edition taken back answers as an unknown address, as the list of orders does.
-      if (!order || !(await this.orders.publishedEdition(tenantId, order.editionId))) {
+      // An edition taken back answers as an unknown address, as the list of orders does, but for
+      // a test order (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+      if (
+        !order ||
+        (!order.test && !(await this.orders.publishedEdition(tenantId, order.editionId)))
+      ) {
         throw notFound('order')
       }
       if (order.status !== 'paid' || order.email === null) throw notPaid()

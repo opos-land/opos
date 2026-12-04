@@ -80,6 +80,7 @@ export interface OwnOrder {
   status: OrderStatus
   email: string | null
   holderName: string
+  test: boolean
 }
 
 /** The order a placement key placed, as a checkout sent again is answered with it. */
@@ -396,6 +397,7 @@ export class OrdersRepository {
         status: orders.status,
         email: orders.email,
         holderName: orders.holderName,
+        test: orders.test,
       })
       .from(orders)
       .innerJoin(orderAccounts, eq(orderAccounts.orderId, orders.id))

@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
-import { type AddressInfo } from 'node:net'
+import { type AddressInfo, connect } from 'node:net'
+import { gzipSync } from 'node:zlib'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
@@ -13,6 +14,7 @@ import {
   mintToken,
   originOf,
   session,
+  sessionHeaders,
   signIn,
   unsignedToken,
 } from './auth'
@@ -38,6 +40,16 @@ afterAll(async () => {
 })
 
 const me = () => request(app.getHttpServer()).get('/me')
+
+/** The status of a request written byte by byte to the listening API. */
+async function rawStatus(bytes: Buffer) {
+  const { port } = app.getHttpServer().address() as AddressInfo
+  const socket = connect(port, '127.0.0.1')
+  socket.write(bytes)
+  let answer = ''
+  for await (const chunk of socket) answer += String(chunk)
+  return Number(/^HTTP\/1\.1 (\d{3})/.exec(answer)?.[1])
+}
 
 describe('JwtAuthGuard', () => {
   it('accepts a Supabase Auth session and returns the account', async () => {
@@ -317,6 +329,34 @@ describe('errors', () => {
 
       expect(res.body).toMatchObject({ code: 'request.invalid' })
     }
+  })
+
+  it('refuses a body of a type the parsers would leave unread', async () => {
+    // Node reads a header as latin1: the byte 0xa0 arrives as the character U+00A0, which a
+    // client of Node's would send as two bytes of UTF-8. So the request is written by hand.
+    const body = '{"locale":"en"}'
+    const head = [
+      'PATCH /me HTTP/1.1',
+      'Host: localhost',
+      'Connection: close',
+      ...Object.entries(sessionHeaders(token)).map(([name, value]) => `${name}: ${value}`),
+      `Content-Type: application/json${String.fromCharCode(0xa0)}`,
+      `Content-Length: ${body.length}`,
+    ]
+
+    expect(await rawStatus(Buffer.from(`${head.join('\r\n')}\r\n\r\n${body}`, 'latin1'))).toBe(415)
+  })
+
+  it('refuses a compressed body before it is inflated', async () => {
+    const res = await request(app.getHttpServer())
+      .patch('/me')
+      .use(session(token))
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'gzip')
+      .send(gzipSync('{"locale":"en"}'))
+      .expect(415)
+
+    expect(res.body).toMatchObject({ code: 'request.invalid' })
   })
 
   it('answers a body that is not JSON in the error format', async () => {

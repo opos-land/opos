@@ -118,6 +118,19 @@ describe('the manifests of production', () => {
     }
   })
 
+  // Node sizes its heap from the memory it sees, and a process past the container's limit is
+  // killed with every request it holds; past its heap it fails alone and the pod restarts it.
+  it("size the API's heap below its memory limit, with room for what lives off the heap", () => {
+    const api = containerOf(named('Deployment', 'api'))
+    const heap = /--max-old-space-size=(\d+)/.exec(
+      variables(named('Deployment', 'api')).get('NODE_OPTIONS')?.value ?? '',
+    )
+    const limit = /^(\d+)Mi$/.exec(api.resources.limits.memory)
+    assert.ok(heap, 'the API names no heap size')
+    assert.ok(limit, 'the API names no memory limit in Mi')
+    assert.ok(Number(heap[1]) <= (Number(limit[1]) * 2) / 3, `${heap[1]} MiB of ${limit[1]} Mi`)
+  })
+
   it('name the released commit in each answer of the API and the frontends', () => {
     for (const service of ['api', 'portal', 'panel', 'admin']) {
       const commit = variables(named(...WORKLOADS[service])).get('SOURCE_COMMIT')
@@ -127,6 +140,16 @@ describe('the manifests of production', () => {
         service,
       )
     }
+  })
+
+  // A decode of a large source takes a few hundred MB: imgproxy's workers must fit its memory, and
+  // what waits beyond a short queue is refused rather than held.
+  it("bound imgproxy's work at once to what its memory holds", () => {
+    const given = variables(named('Deployment', 'imgproxy'))
+    const workers = Number(given.get('IMGPROXY_WORKERS')?.value)
+    const queue = Number(given.get('IMGPROXY_REQUESTS_QUEUE_SIZE')?.value)
+    assert.ok(workers >= 1 && workers <= 2, `${workers} workers`)
+    assert.ok(queue >= 1, `a queue of ${queue}`)
   })
 
   it('run imgproxy at the image and with the settings of the compose file', () => {

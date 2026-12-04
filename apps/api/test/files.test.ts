@@ -277,9 +277,15 @@ describe('refusals', () => {
       insert into uploaded_files (tenant_id, kind, content_type, size, sha256, name)
       values (${tenant.id}, 'test-terms', 'application/pdf', ${5 * 1024 ** 3 - 341 * 15728640 - 100}, repeat('0', 64), 'x.pdf')
     `)
-    expect(await code(kept(tenant, KINDS.terms.name, upload(pdf(), 'application/pdf')))).toBe(
+    // Refused before a byte is stored, so a refused upload leaves nothing for the sweep.
+    expect(await code(receive(tenant, KINDS.terms.name, upload(pdf(), 'application/pdf')))).toBe(
       'file.limit-reached',
     )
+    expect(await objectKeys(`tenants/${tenant.id}/`)).toEqual([])
+    // Each convention's room is its own: another's full 5 GB take none of it.
+    expect(await receive(a, KINDS.terms.name, upload(pdf(), 'application/pdf'))).toMatchObject({
+      ownerId: a.id,
+    })
   })
 
   it("refuses a file once the account's 50 MB are taken", async () => {
@@ -289,9 +295,26 @@ describe('refusals', () => {
       select ${id}, 'test-avatar', 'application/pdf', ${(50 * 1024 * 1024) / 4}, repeat('0', 64), 'x.pdf'
       from generate_series(1, 4)
     `)
+    expect(
+      await code(
+        asAccount(context, id, () =>
+          files.receive(KINDS.avatar.name, upload(pdf(), 'application/pdf')),
+        ),
+      ),
+    ).toBe('file.limit-reached')
+    expect(await objectKeys(`accounts/${id}/`)).toEqual([])
+  })
+
+  it('keeps no file whose room another took while it was received', async () => {
+    const { id } = await createAccount()
     const received = await asAccount(context, id, () =>
       files.receive(KINDS.avatar.name, upload(pdf(), 'application/pdf')),
     )
+    await asPostgres(sql`
+      insert into account_files (account_id, kind, content_type, size, sha256, name)
+      select ${id}, 'test-avatar', 'application/pdf', ${(50 * 1024 * 1024) / 4}, repeat('0', 64), 'x.pdf'
+      from generate_series(1, 4)
+    `)
     expect(
       await code(
         asAccount(context, id, () => context.accountTransaction(() => files.keep(received))),
@@ -559,7 +582,7 @@ describe('a route that takes or serves a file', () => {
         const withoutSignIn = Array.isArray(operation?.security) && operation.security.length === 0
         return withoutSignIn ? [value['~orpc'].meta as ContractMeta] : []
       })
-    for (const meta of open(contract)) expect(meta.takesFile).not.toBe(true)
+    for (const meta of open(contract)) expect(meta.takesFile).toBeUndefined()
   })
 })
 

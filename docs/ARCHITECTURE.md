@@ -61,6 +61,7 @@ backups, every six hours and before every release into a bucket of their own, th
 once a day beside them, with a copy Dev's server pulls
 ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
 [0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+[0144](adr/0144-stream-the-archive-of-the-uploaded-files-into-an-upload-in-parts.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
@@ -162,7 +163,8 @@ stand, of which the route answers the summary alone
 that route, never a pattern: no other feature reads a tenant's catalog or orders across tenants,
 and a slow tenant read is made faster inside its tenant's transaction. The read, its filters and
 its columns in `globalReads` change only on the user's explicit request, with a decision record
-that supersedes 0112.
+that supersedes 0112. A process runs four of these reads at once, two of one client IP address,
+since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
 [AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
@@ -272,7 +274,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - **The password comes after the confirmation**: a sign-up takes none, and the button of a link
   that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
-  password reset answer alike for any email address.
+  password reset answer alike for any email address, and no sooner than a second, so their time
+  tells nothing either; together they mail one address five times an hour, whoever asks, and
+  Supabase Auth's mail used up is logged as an error, since nobody gets a link meanwhile. The send-email hook answers before its email is sent and logs a failed
+  send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
   it is the proof. A new password and a factor the account removes itself end the account's other
@@ -280,17 +285,23 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   admin API ends a session only with that session's own token. Every admin route needs a sign-in
   younger than 30 minutes, and deleting a tenant and resetting an account's two-factor
   authentication one younger than 5.
+- A route that acts through Supabase Auth with the session itself, two-factor authentication's
+  and the change of a password, acts only when the refresh cookie is of the same account and
+  session as the access cookie the guard verified, after a refresh of a session near its end; a
+  pair of two sessions answers `401` and clears the cookies
+  ([0141](adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
 - **Two-factor authentication.** With a verified factor, a session below `aal2` reaches only the
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
 - Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
   path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads
-  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md));
-  local `http` keeps the plain names, which a browser takes without `Secure`. The API serves the
-  files a tenant or an account uploaded from its own origin, but only inert types, under their
-  stored type with `nosniff`, a content security policy that allows nothing and sandboxes them, a
-  resource policy of the same site, and a PDF as a download.
+  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)), and
+  it reads a cookie's name as the browser keeps it, stripped of spaces and tabs alone, and no
+  cookie of a name sent twice; local `http` keeps the plain names, which a browser takes without
+  `Secure`. The API serves the files a tenant or an account uploaded from its own origin, but only
+  inert types, under their stored type with `nosniff`, a content security policy that allows
+  nothing and sandboxes them, a resource policy of the same site, and a PDF as a download.
 
 ## API conventions
 
@@ -312,15 +323,27 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
   failure.
 - **A route that takes a file** (`takesFile` in the contract, `@TakesFile` in the API) is a write:
-  its requirement is judged, then the file in its JSON body, up to 21 MB, is received outside every
-  transaction, then its one transaction keeps it; every other route keeps the default body limit.
+  its requirement is judged, then the file in its JSON body, up to what its largest file needs as
+  base64 and 21 MB at most, is received outside every transaction, then its one transaction keeps
+  it; every other route keeps the default body limit. Nothing of it is stored before the rest of
+  its input passed the route's schema and its owner has room for it, which keeping it judges
+  again.
+  Its body is read only once its headers show a session whose account has uploads left this hour,
+  of which it spends one, and while its process holds a slot for it, four at once and two of an
+  account; anything else is answered before a byte of the body is read
+  ([0140](adr/0140-admit-an-upload-before-its-body-is-read.md)).
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
-  reads the bucket outside every transaction. A public route serves only a file that is for
+  reads the bucket outside every transaction. A process serves 24 files at once, six to one client
+  IP address, each holding its slot until its answer ends, since the file is held in memory until
+  its client has read it. A public route serves only a file that is for
   everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the
-  account's own transaction. The routes that take a file share one rate limit per
-  account. The bucket or imgproxy out of reach stops nothing else of the API.
+  account's own transaction. The routes that take a file share one rate limit per account, and
+  those that take an account's own files a second one a day, since a replaced file stays
+  recoverable in the bucket. A process asks imgproxy for two images at once, and imgproxy decodes
+  two and queues a few more, refusing the rest, so that decodes of large sources fit its memory.
+  The bucket or imgproxy out of reach stops nothing else of the API.
 - **A route that asks outside before it writes** (`@Prepares`), as connecting a payment provider
   account does, is a write: its requirement is judged, then the call out runs outside every
   transaction, then its one transaction judges the actor again and acts on the answer. An answer
@@ -346,9 +369,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   against what the request proves, an account by its session, a scanner or an order link by its
   token, and against the client IP address only where the request proves nothing or guesses; a
   guess is counted once it is known to be one
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). The routes a scanner
-  calls under its token skip the default limit, which the scanners and the visitors behind one
-  IP address would share. So do the routes that take a payment provider's notifications, which a
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). A wrong password counts
+  besides against the email address it was tried for, from any client IP address, and an address
+  that used its tries up is refused before Supabase Auth is asked
+  ([0143](adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md)). The
+  routes a scanner calls under its token skip the default limit, which the scanners and the
+  visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
   client IP address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
@@ -368,7 +394,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `409`  | an invariant or unique constraint, by constraint name; an owner's files over its limit                                                      | always specific                                              |
 | `410`  | an invitation expired or revoked                                                                                                            | `invitation.expired`, `invitation.revoked`                   |
 | `413`  | a file over its kind's limit, or an image over 50 megapixels                                                                                | `file.too-large`                                             |
-| `415`  | a body that is not JSON                                                                                                                     | `request.invalid`                                            |
+| `415`  | a body that is not JSON, or a compressed body                                                                                               | `request.invalid`                                            |
 | `422`  | a file whose content is not what its type says, or not of its kind's types; credentials a payment provider refuses                          | `file.type-refused`, `provider.credentials-refused`          |
 | `429`  | rate limit, with `Retry-After`                                                                                                              | `request.rate-limited`                                       |
 | `500`  | unexpected; no details in the body                                                                                                          | `server.error`                                               |

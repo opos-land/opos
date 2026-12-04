@@ -4,6 +4,7 @@ import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
 import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
+import { Slots } from '../../common/http/slots'
 import { isUuid } from '../../common/uuid'
 import { LogoRepository } from '../branding/logo.repository'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
@@ -22,6 +23,12 @@ import { ticketSales } from './ticket-sales'
 // its context with withTenant.
 @Controller()
 export class PublicController {
+  /**
+   * The reads of coming editions' ticket sales one process runs at once, and two of one client
+   * address: one page may read many rows, on the pool every tenant's public pages share.
+   */
+  private readonly comingReads = new Slots(4, 2, 15_000, 'reads of coming editions')
+
   constructor(
     private readonly global: GlobalDbService,
     private readonly context: TenantContextService,
@@ -56,6 +63,16 @@ export class PublicController {
     })
   }
 
+  /** The ticket sales of coming editions, read in a slot of the client address. */
+  private async ticketSalesOf(ids: string[]) {
+    const release = await this.comingReads.take(this.context.clientAddress())
+    try {
+      return await this.global.listedTicketSales(ids)
+    } finally {
+      release()
+    }
+  }
+
   /**
    * The list of editions on the portal's home page, read across conventions. A coming edition
    * says where its ticket sales stand, told by the rules of the shop's offer from one read across
@@ -76,9 +93,7 @@ export class PublicController {
       })
       const at = new Date()
       const sales =
-        period === 'coming'
-          ? await this.global.listedTicketSales(listed.map(({ id }) => id))
-          : undefined
+        period === 'coming' ? await this.ticketSalesOf(listed.map(({ id }) => id)) : undefined
       const editions = listed.flatMap((edition): ListedEdition[] => {
         if (!sales) return [{ ...edition, ticketSales: null }]
         const read = sales.get(edition.id)

@@ -224,7 +224,7 @@ spec:
                 allowPrivilegeEscalation: false
                 capabilities:
                   drop: [ALL]
-          # The files and their archive side by side: twice the bucket at most
+          # The files alone, as large as the bucket: their archive streams into the backups bucket
           volumes:
             - name: scratch
               emptyDir:

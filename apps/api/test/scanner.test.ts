@@ -607,7 +607,7 @@ describe('the rate limits of a scanner’s routes', () => {
       .expect(200)
   })
 
-  it('count a request with no scanner’s token against its address, refused then before a token is looked up', async () => {
+  it('count a request with no scanner’s token against its address, refused then unless its token names a scanner', async () => {
     const g = await gate()
     const order = await g.paid()
     const ip = '203.0.113.61'
@@ -621,8 +621,8 @@ describe('the rate limits of a scanner’s routes', () => {
 
     limitedResponse(await scanFrom(ip, 'y'.repeat(43), { code: order.code }))
     limitedResponse(await scanFrom(ip, null, { code: order.code }))
-    // Refused before its token is looked up: a scanner behind that address waits with it.
-    limitedResponse(await scanFrom(ip, g.token, { code: order.code }))
+    // A token that names a scanner proves more than the address: the gates behind it go on.
+    await scanFrom(ip, g.token, { code: order.code }).expect(200)
     await scanFrom('203.0.113.62', g.token, { code: order.code }).expect(200)
   })
 

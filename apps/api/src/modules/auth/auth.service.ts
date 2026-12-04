@@ -253,11 +253,28 @@ export class AuthService {
     }
   }
 
+  /**
+   * A wrong password counts against the email address it was tried for, from whatever client
+   * address (docs/adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md);
+   * an address that used its tries up is refused before Supabase Auth is asked.
+   */
   async signIn(req: AuthRequest, body: { email: string; password: string }): Promise<Me> {
     const app = await this.publicRoute(req)
-    const result = await this.auth.forRequest().signInWithPassword(body)
-    if (result.error) throw toApiError(result.error)
-    return this.signedIn(req, app, result.data.session)
+    try {
+      const session = await this.limiter.counting(
+        'signInFailures',
+        `email:${body.email.trim().toLowerCase()}`,
+        async () => {
+          const result = await this.auth.forRequest().signInWithPassword(body)
+          if (result.error) throw result.error
+          return result.data.session
+        },
+        (error) => isAuthError(error) && error.code === 'invalid_credentials',
+      )
+      return await this.signedIn(req, app, session)
+    } catch (error) {
+      throw toApiError(error)
+    }
   }
 
   /**

@@ -364,9 +364,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   against what the request proves, an account by its session, a scanner or an order link by its
   token, and against the client IP address only where the request proves nothing or guesses; a
   guess is counted once it is known to be one
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). The routes a scanner
-  calls under its token skip the default limit, which the scanners and the visitors behind one
-  IP address would share. So do the routes that take a payment provider's notifications, which a
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). A wrong password counts
+  besides against the email address it was tried for, from any client IP address, and an address
+  that used its tries up is refused before Supabase Auth is asked
+  ([0143](adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md)). The
+  routes a scanner calls under its token skip the default limit, which the scanners and the
+  visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
   client IP address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is

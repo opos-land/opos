@@ -6,6 +6,7 @@ import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { authUrl, loadEnv } from '../src/config/env'
+import { ROUTE_RATE_LIMITS } from '../src/common/rate-limit/route-rate-limit'
 import { MAIL_ROUTE_MS } from '../src/modules/auth/auth.service'
 import { createApp } from './app'
 import {
@@ -687,6 +688,35 @@ describe('sign-in', () => {
     )
     expect(cookiesOf(wrong)).toEqual([])
   })
+
+  // Counted per client address alone, the guesses at one account's password grow with the
+  // addresses a guesser holds; a wrong password counts against the address it was tried for.
+  it('refuses an email address its wrong passwords used up, from any client address', async () => {
+    const { email } = await confirmedAccount()
+    const limit = ROUTE_RATE_LIMITS.signInFailures.limit
+    const from = (ip: string, password: string) =>
+      request(server)
+        .post('/auth/sign-in')
+        .set({ Origin: portal, 'X-Forwarded-For': ip })
+        .send({ email: ` ${email.toUpperCase()} `, password })
+
+    for (let i = 0; i < limit; i++) {
+      expect((await from(`198.51.100.${i + 10}`, 'wrong-pass-1')).status).toBe(400)
+    }
+    const right = await from('203.0.113.9', TEST_PASSWORD)
+
+    expect(right.status).toBe(429)
+    expect(right.body).toMatchObject({ code: 'request.rate-limited' })
+    expect(cookiesOf(right)).toEqual([])
+  })
+
+  it('counts no sign-in that succeeds against its address', async () => {
+    const { email } = await confirmedAccount()
+
+    for (let i = 0; i <= ROUTE_RATE_LIMITS.signInFailures.limit; i++) {
+      await post('/auth/sign-in', { email, password: TEST_PASSWORD }).expect(200)
+    }
+  })
 })
 
 describe('Origin', () => {
@@ -1285,7 +1315,10 @@ describe('the shared limit of the auth routes', () => {
         for (let spent = 0; spent < count; spent += 25) {
           const batch = Array.from({ length: Math.min(25, count - spent) }, (_, i) =>
             (spent + i) % 2 === 0
-              ? send('/auth/sign-in', ip, { ...nobody, password: 'x' })
+              ? send('/auth/sign-in', ip, {
+                  email: `nobody-${spent + i}@example.test`,
+                  password: 'x',
+                })
               : send('/auth/password/forgot', ip, nobody),
           )
           const results = await Promise.all(batch)

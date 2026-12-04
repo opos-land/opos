@@ -14,6 +14,11 @@ import { type RateLimit } from './rate-limit'
 export const ROUTE_RATE_LIMITS = {
   /** Sign-up, resend, sign-in, verify, forgot and Google: one counter, per client address. */
   authentication: { limit: 300, ttl: 300_000 },
+  /**
+   * A sign-in with a wrong password, per email address, from any client address: the guesses at
+   * one account's password, which a guesser's many addresses would otherwise multiply.
+   */
+  signInFailures: { limit: 20, ttl: 900_000 },
   /** `POST /tenants/current/members`, per tenant. */
   invitations: { limit: 20, ttl: 3_600_000 },
   /** `GET /invitations/preview`, per client address. */

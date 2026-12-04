@@ -85,6 +85,22 @@ describe('seal and open', () => {
     expect(() => open(key, seal(key, 'secret-value', a), a)).not.toThrow()
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md: a value moved between the real and the
+  // test account opens nothing, and the real account's values sealed before modes still open.
+  it('names the test account apart from the real one, which keeps its name', () => {
+    const tenant = '0198c1a0-0000-7000-8000-00000000000a'
+
+    expect(providerAccountOf(tenant, 'fake', 'live')).toBe(
+      `payment-provider-account:${tenant}:fake`,
+    )
+    expect(providerAccountOf(tenant, 'fake')).toBe(providerAccountOf(tenant, 'fake', 'live'))
+    expect(providerAccountOf(tenant, 'fake', 'test')).not.toBe(providerAccountOf(tenant, 'fake'))
+    const sealed = seal(key, 'secret-value', providerAccountOf(tenant, 'fake', 'test'))
+    expect(() => open(key, sealed, providerAccountOf(tenant, 'fake'))).toThrow(
+      /could not be opened/,
+    )
+  })
+
   it.each(['', 'plain text', 'v2.a.b.c', 'v1.a.b'])(
     'refuses %j, which it never sealed',
     (value) => {

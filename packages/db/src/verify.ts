@@ -362,6 +362,7 @@ const appUpdates = [
   'edition_shops.reminder_days_before',
   'edition_shops.opening_hours',
   'edition_shops.reminder_sent_at',
+  'edition_shops.testing_since',
   'ticket_types.name',
   'ticket_types.short_description',
   'ticket_types.long_description',
@@ -473,6 +474,8 @@ const appUpdates = [
   'payment_attempts.failure_message',
   'payment_attempts.information',
   'payment_attempts.rechecked_at',
+  'fake_provider_attempts.payment',
+  'fake_provider_attempts.refused_at',
   'order_emails.sent_at',
   'order_emails.failed_attempts',
   'order_emails.next_attempt_at',
@@ -587,6 +590,18 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
       )
     }
   }
+  // The application role deletes an order only while it is a test order, and a QR code only
+  // while it carries test orders alone (docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md):
+  // a restrictive policy for DELETE binds each delete its privilege allows.
+  for (const [table, name] of [
+    ['orders', 'test_orders_alone'],
+    ['order_qr_codes', 'codes_of_test_orders_alone'],
+  ] as const) {
+    const policy = policies.find((p) => p.table === table && p.name === name)
+    if (!policy || policy.permissive || policy.command !== 'd') {
+      problems.push(`${table} has no restrictive policy ${name} for DELETE`)
+    }
+  }
   // Permissive policies are OR-ed together, so any other one widens what tenant_isolation lets through.
   const extra = policies.filter((p) => p.permissive && p.name !== 'tenant_isolation')
   if (extra.length > 0) {
@@ -667,7 +682,11 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
     ['order_qr_codes', 'INSERT'],
     ['order_qr_code_orders', 'INSERT'],
     ['order_qr_code_orders', 'DELETE'],
+    // A test order goes with its QR code when its shop's test ends (docs/adr/0138).
+    ['orders', 'DELETE'],
+    ['order_qr_codes', 'DELETE'],
     ['payment_attempts', 'INSERT'],
+    ['fake_provider_attempts', 'INSERT'],
     ['order_emails', 'INSERT'],
     ['order_links', 'INSERT'],
     ['scanner_devices', 'INSERT'],

@@ -27,6 +27,11 @@ export const editionShops = pgTable(
     editionId: uuid().primaryKey(),
     tenantId: uuid().notNull(),
     openedAt: timestamp({ withTimezone: true }),
+    /**
+     * Since when the shop is in test mode, which only the edition's orgs order in, through the
+     * test account (docs/specs/0023-test-a-shop-with-a-test-account.md, S1).
+     */
+    testingSince: timestamp({ withTimezone: true }),
     /** The age a teen starts at, on the edition's first day; below it a ticket holder is a child. */
     teenFromAge: integer(),
     /** The age an adult starts at. */
@@ -57,6 +62,8 @@ export const editionShops = pgTable(
       'edition_shops_age_bands',
       sql`(${t.teenFromAge} is null) = (${t.adultFromAge} is null) and (${t.teenFromAge} is null or (${t.teenFromAge} >= 1 and ${t.adultFromAge} > ${t.teenFromAge} and ${t.adultFromAge} <= 150))`,
     ),
+    // Closed, testing or open: never two at once.
+    check('edition_shops_one_state', sql`${t.openedAt} is null or ${t.testingSince} is null`),
     check('edition_shops_sales_closed_message', sql`char_length(${t.salesClosedMessage}) <= 1000`),
     check('edition_shops_pickup_information', sql`char_length(${t.pickupInformation}) <= 1000`),
     check('edition_shops_reminder_days_before', sql`${t.reminderDaysBefore} between 1 and 60`),

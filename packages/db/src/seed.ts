@@ -1807,6 +1807,19 @@ async function seedShop(tx: Tx, tenantId: string, shop: SeedShop) {
     .values({ tenantId, ...seller })
     .onConflictDoUpdate({ target: shopSellers.tenantId, set: seller })
 
+  // Its real account and its test account, each of the fake provider
+  // (docs/specs/0023-test-a-shop-with-a-test-account.md, T1).
+  await seedProviderAccount(tx, tenantId, 'live', credentials)
+  await seedProviderAccount(tx, tenantId, 'test', { account: `${credentials.account}-test` })
+}
+
+/** An account of the fake provider in `mode`, ready to sell; one that opens to them is kept. */
+async function seedProviderAccount(
+  tx: Tx,
+  tenantId: string,
+  mode: 'live' | 'test',
+  credentials: SeedShop['credentials'],
+) {
   const [account] = await tx
     .select({
       provider: paymentProviderAccounts.provider,
@@ -1814,9 +1827,11 @@ async function seedShop(tx: Tx, tenantId: string, shop: SeedShop) {
       readyAt: paymentProviderAccounts.readyAt,
     })
     .from(paymentProviderAccounts)
-    .where(eq(paymentProviderAccounts.tenantId, tenantId))
+    .where(
+      and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+    )
   const wanted = JSON.stringify(credentials)
-  const sealedFor = providerAccountOf(tenantId, 'fake')
+  const sealedFor = providerAccountOf(tenantId, 'fake', mode)
   const opens = (sealed: string) => {
     try {
       return open(credentialsKey, sealed, sealedFor) === wanted
@@ -1826,9 +1841,14 @@ async function seedShop(tx: Tx, tenantId: string, shop: SeedShop) {
     }
   }
   if (account?.provider === 'fake' && account.readyAt && opens(account.credentials)) return
-  await tx.delete(paymentProviderAccounts).where(eq(paymentProviderAccounts.tenantId, tenantId))
+  await tx
+    .delete(paymentProviderAccounts)
+    .where(
+      and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+    )
   await tx.insert(paymentProviderAccounts).values({
     tenantId,
+    mode,
     provider: 'fake',
     credentials: seal(credentialsKey, wanted, sealedFor),
     readyAt: new Date(),

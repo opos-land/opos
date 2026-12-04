@@ -26,8 +26,7 @@ The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:grap
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
 [scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
 [scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
-where mise's tools are on the path, and mise installs every tool they drive but `bw`,
-Bitwarden's CLI, the operator's own client of their password manager
+where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,

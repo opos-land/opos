@@ -957,16 +957,7 @@ export async function deploy({
       }
       const bwJson = (words, input) => JSON.parse(bw(words, input))
       const encoded = (item) => Buffer.from(JSON.stringify(item)).toString('base64')
-      // The operator's own client of their password manager, which mise does not install
-      let status
-      try {
-        ;({ status } = bwJson(['status']))
-      } catch (error) {
-        if (!/could not run/.test(error.message)) throw error
-        throw failure(
-          `${error.message.replace(/:.*$/, '')}: install Bitwarden's CLI, bw, and sign in to it`,
-        )
-      }
+      const { status } = bwJson(['status'])
       if (status === 'unauthenticated') {
         throw failure(
           'Bitwarden is signed out: bw login, then export BW_SESSION="$(bw unlock --raw)" and run again',

@@ -276,7 +276,6 @@ function fakeTools(state = {}) {
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
     if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
     if (file === 'kubectl') return kubectl(args.slice(4), options.input)
-    if (world.missing?.includes(file)) throw new Error(`${file} could not run (ENOENT)`)
     if (file === 'bw') return bw(args, options.input)
     if (file === 'curl') return curl(args)
     throw new Error(`unexpected ${line}`)
@@ -2054,13 +2053,6 @@ describe('recovery:copy', () => {
       assert.deepEqual(lines(fake.calls, 'curl'), [])
       assert.ok(!lines(fake.calls, 'scw').some((line) => line.startsWith('secret version access')))
     }
-  })
-
-  it("says to install Bitwarden's CLI where it is missing", async () => {
-    await assert.rejects(
-      call(['recovery:copy', 'dev'], { tools: tools({ missing: ['bw'] }), files: files() }),
-      /bw could not run \(ENOENT\): install Bitwarden's CLI, bw, and sign in to it/,
-    )
   })
 
   it('stops when the bucket holds no state or cannot be read, and writes nothing', async () => {

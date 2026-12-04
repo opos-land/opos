@@ -10,6 +10,9 @@ node = "24.15.0"
 "aqua:gruntwork-io/terragrunt" = "1.2.1"
 "aqua:scaleway/scaleway-cli" = "2.65.2"
 "aqua:cli/cli" = "2.103.3"
+# Bitwarden's CLI, which deploy:recovery:copy writes the operators' copy of an environment with: the
+# open-source build of its releases, as aqua's registry finds none of their assets
+"github:bitwarden/clients" = { version = "2026.11.1", version_prefix = "cli-v", platforms = { linux-x64 = { asset_pattern = "bw-oss-linux-*.zip" }, macos-arm64 = { asset_pattern = "bw-oss-macos-arm64-*.zip" }, windows-x64 = { asset_pattern = "bw-oss-windows-*.zip" } } }
 # Build production's manifests and check them against the schemas of their kinds (infra:check)
 "aqua:kubernetes-sigs/kustomize" = "5.8.3"
 "aqua:yannh/kubeconform" = "0.8.0"

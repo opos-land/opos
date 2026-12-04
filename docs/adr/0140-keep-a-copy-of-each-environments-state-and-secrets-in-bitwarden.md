@@ -60,4 +60,6 @@ passphrase had no such copy.
   only the environment's operators reach. An item made without `--collection` lies in the personal
   vault of the operator who ran it, until they move it.
 - Attachments need Bitwarden Premium or an organisation.
-- `bw` is the operator's own client of their password manager: mise does not install it.
+- mise installs `bw` like the other tools of the deploy commands: the open-source build of
+  Bitwarden's own releases, by its checksum. It sits beside the operator's own client and shares
+  its data, so the two are best kept at close versions.

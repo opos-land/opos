@@ -935,9 +935,9 @@ export async function deploy({
     }
     const vars = operator(settings)
 
-    // The cluster's kubeconfig beside the environment's settings, where tool:argo writes it; it
-    // holds no secret, since kubectl asks scw for a token on every call. scw's name filter matches
-    // a part of the name.
+    // The cluster's kubeconfig beside the environment's settings, where tool:kubeconfig writes
+    // it; it holds no secret, since kubectl asks scw for a token on every call. scw's name filter
+    // matches a part of the name.
     const id = scw(vars)
       .read([
         'k8s',

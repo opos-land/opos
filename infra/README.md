@@ -23,9 +23,10 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 ## Commands
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
-[scripts/infra-graph.mjs](../scripts/infra-graph.mjs) and `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs); each also runs as `pnpm <name>` where mise's
-tools are on the path, and mise installs every tool they drive
+[scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
+[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
+where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set
@@ -49,6 +50,7 @@ or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C                                                                                                                                                                                                                                                              |
+| `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it                                                                                                                                                                                         |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
@@ -306,8 +308,9 @@ never by an agent:
 
 Argo CD's view of a sync, through the operator's own key: `mise run tool:argo production` prints
 the admin's password and opens `http://localhost:8080` through a port-forward, which Ctrl-C closes.
-It leaves the cluster's kubeconfig in `infra/live/production/.kubeconfig.yaml`, for `kubectl` by
-hand.
+For `kubectl` by hand, `mise run tool:kubeconfig production` writes the cluster's kubeconfig to
+`infra/live/production/.kubeconfig.yaml` and prints the `export KUBECONFIG=` that points at it;
+`tool:argo` writes the same file.
 
 The pods' logs are in Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in
 with the operator's Scaleway account), in the dashboard OPOS pods' logs of the folder OPOS; Argo

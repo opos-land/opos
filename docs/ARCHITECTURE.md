@@ -131,7 +131,7 @@ and after every restore.
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the URL of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                                                          |
+| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -764,11 +764,15 @@ steps of [adding a feature](#adding-a-feature).
   one that takes none, the fake provider's or a sandbox's, and on production the real account
   only one that does. An order says whether it is a test order, and every step of its payment
   reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
-  it started in a tenant table, so that any process of the API answers its pay page
+  it started in a tenant table, so that any process of the API answers its pay page. That page
+  finds its attempt as a notification does, by the identifier its URL holds, which only the
+  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
+  production a test order's alone
   ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
-  until an edition's shop is open and shows its buyers the seller and names the provider. The
+  until an edition's shop is open and shows its buyers the seller and names the provider, or is
+  in test mode, where its orgs with tickets read access are named the test account's provider. The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL
@@ -826,7 +830,8 @@ steps of [adding a feature](#adding-a-feature).
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
   shop in test mode: the account's routes then place and price a test order for an org with
   tickets read access, decided in the handler, the edition published or not, and its result,
-  payment, own orders and order link open whether its edition is published or not
+  payment, own orders and order link open whether its edition is published or not, for its
+  buyer as any order's do, whatever becomes of that org's membership until the test ends
   ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
   contract, which the portal runs for the running total and the API for the order

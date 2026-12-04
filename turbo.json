@@ -16,7 +16,7 @@
     "build": {
       "dependsOn": ["^build", "i18n:compile"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["VITE_API_URL", "SUPABASE_SECRET_KEY"],
+      "env": ["VITE_API_URL", "VITE_PORTAL_URL", "SUPABASE_SECRET_KEY"],
       "outputs": ["dist/**", "build/**"]
     },
     "local:start": {

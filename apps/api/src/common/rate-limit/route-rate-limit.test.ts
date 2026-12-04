@@ -209,6 +209,8 @@ describe('RouteRateLimiter', () => {
       paymentAttemptsOfOrder: { limit: 20, ttl: 3_600_000 },
       providerNotifications: { limit: 1200, ttl: 60_000 },
       confirmationResends: { limit: 5, ttl: 3_600_000 },
+      orderCorrections: { limit: 10, ttl: 3_600_000 },
+      tenantCorrections: { limit: 200, ttl: 3_600_000 },
       discountCodeTries: { limit: 30, ttl: 3_600_000 },
       salesExports: { limit: 30, ttl: 3_600_000 },
       orderLinkOpens: { limit: 60, ttl: 3_600_000 },

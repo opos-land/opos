@@ -63,6 +63,13 @@ export const ROUTE_RATE_LIMITS = {
   /** Resending an order's confirmation, per order: each one is an email to its buyer. */
   confirmationResends: { limit: 5, ttl: 3_600_000 },
   /**
+   * A correction of an order's holder, email or variant that tells its buyer, per order: each is
+   * an email, two when the email changes.
+   */
+  orderCorrections: { limit: 10, ttl: 3_600_000 },
+  /** The same, per tenant: their emails go out through the outbox every tenant shares. */
+  tenantCorrections: { limit: 200, ttl: 3_600_000 },
+  /**
    * A quote and an order whose discount code cannot be used: one counter, per client address. A
    * code is guessed by nobody, and a quote or an order that uses its code spends nothing.
    */

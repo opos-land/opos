@@ -134,6 +134,53 @@ const notifyMore = (attemptId: string, body: object) =>
 const pay = (attemptId: string, payment: Parameters<FakeProvider['pay']>[1] = {}) =>
   notify(attemptId, fake().pay(attemptId, payment))
 
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1 and T6: a test order is paid through the
+// test account, and a real order through the real one; a notification signed by the other is
+// none of theirs.
+describe('the account an order is paid through', () => {
+  const paid = (attemptId: string, account: string) =>
+    notify(
+      attemptId,
+      fakeNotification(
+        { account },
+        {
+          attemptId,
+          event: 'paid',
+          amountMinor: 10000,
+          paidAt: new Date().toISOString(),
+          transaction: `T-${attemptId}`,
+        },
+      ),
+    )
+
+  it('is the test account for a test order, and the real one for any other', async () => {
+    const s = await shop()
+    await connectFake(s.t.id, 'demo-test', 'test')
+    const [real, test] = [await s.place(), await s.place('tester@example.test')]
+    await setColumn('orders', test.orderId, 'test', true)
+    const [realAttempt, testAttempt] = [await s.started(real), await s.started(test)]
+
+    expect(fake().started(testAttempt)).toBeDefined()
+    await paid(testAttempt, 'demo').expect(404)
+    await paid(realAttempt, 'demo-test').expect(404)
+    await paid(testAttempt, 'demo-test').expect(200)
+    await paid(realAttempt, 'demo').expect(200)
+
+    expect(await s.order(test.orderId)).toMatchObject({ status: 'paid' })
+    expect(await s.order(real.orderId)).toMatchObject({ status: 'paid' })
+  })
+
+  it('finds no test account to pay a test order into while the convention has none', async () => {
+    const s = await shop()
+    const test = await s.place()
+    await setColumn('orders', test.orderId, 'test', true)
+
+    const res = await s.start(test).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+  })
+})
+
 describe('a payment attempt', () => {
   it('starts at the provider with the order’s total and number, and nothing of the buyer', async () => {
     const s = await shop()

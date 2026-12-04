@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { type OrderResult, RESULT_TOKEN_HOURS, type StartedAttempt } from '@opos/contract'
 import { parseAcceptLanguage } from '@opos/i18n'
+import { type ProviderAccountMode } from '@opos/db'
 import { TenantContextService, type TenantInContext } from '../../common/als/tenant-context.service'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
@@ -13,7 +14,7 @@ import { alreadyPaid, holdEnded } from './checkout.errors'
 import { hashOf } from './codes'
 import { withinHold } from './hold'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
-import { type PayableOrder, PaymentsRepository } from './payments.repository'
+import { modeOf, type PayableOrder, PaymentsRepository } from './payments.repository'
 
 const HOUR = 3_600_000
 
@@ -65,7 +66,7 @@ export class PaymentAttempts {
       // Counted for the order once its opener may open it, so nobody else spends its starts, and
       // before the provider is asked: each start asks about every attempt before it.
       await this.limiter.consume('paymentAttemptsOfOrder', `order:${order.id}`)
-      const account = await this.account(tenant.id)
+      const account = await this.account(tenant.id, modeOf(order))
       const earlier = (await this.payments.attempts(order.id)).filter(
         (attempt) => attempt.status === 'started' || attempt.status === 'failed',
       )
@@ -199,14 +200,17 @@ export class PaymentAttempts {
   }
 
   /** The account the order is paid into, with its credentials opened. */
-  private async account(tenantId: string) {
-    const account = await this.payments.providerAccount(tenantId)
+  private async account(tenantId: string, mode: ProviderAccountMode) {
+    const account = await this.payments.providerAccount(tenantId, mode)
     if (!account || !this.providers.loaded(account.provider)) {
       throw providerUnavailable('the convention has no account of a provider loaded here')
     }
     let credentials: Credentials
     try {
-      credentials = this.vault.open({ tenantId, provider: account.provider }, account.credentials)
+      credentials = this.vault.open(
+        { tenantId, provider: account.provider, mode },
+        account.credentials,
+      )
     } catch {
       // Credentials this API can no longer open, as after its key was replaced.
       throw providerUnavailable('the credentials of the account cannot be opened')

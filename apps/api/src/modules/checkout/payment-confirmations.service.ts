@@ -5,7 +5,12 @@ import { type AttemptOf, type Credentials, type ReportedPayment } from '../payme
 import { providerUnavailable } from '../shop/shop.errors'
 import { OrderSettlement } from './order-settlement.service'
 import { OrdersRepository } from './orders.repository'
-import { type PayableOrder, PaymentsRepository, type StoredAttempt } from './payments.repository'
+import {
+  modeOf,
+  type PayableOrder,
+  PaymentsRepository,
+  type StoredAttempt,
+} from './payments.repository'
 
 /**
  * What a payment does of its order: it pays it, sends it to review, or is one the order no
@@ -140,12 +145,13 @@ export class PaymentConfirmations {
     const order = await this.payments.order(tenantId, attempt.orderId, true)
     // The order a "Buy more" order adds to, before any limit: a payment joins its QR code.
     if (order) await this.orders.lockExtended({ tenantId, orderId: order.id })
-    const account = await this.payments.providerAccount(tenantId)
-    if (!order || account?.provider !== attempt.provider) return undefined
+    if (!order) return undefined
+    const account = await this.payments.providerAccount(tenantId, modeOf(order))
+    if (account?.provider !== attempt.provider) return undefined
     // Read again under the order's lock: another request may have confirmed it meanwhile.
     const current = (await this.payments.attempt(attemptId))!
     const credentials = this.vault.open(
-      { tenantId, provider: account.provider },
+      { tenantId, provider: account.provider, mode: modeOf(order) },
       account.credentials,
     )
     return { order, attempt: current, credentials }

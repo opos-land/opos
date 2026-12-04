@@ -162,7 +162,8 @@ stand, of which the route answers the summary alone
 that route, never a pattern: no other feature reads a tenant's catalog or orders across tenants,
 and a slow tenant read is made faster inside its tenant's transaction. The read, its filters and
 its columns in `globalReads` change only on the user's explicit request, with a decision record
-that supersedes 0112.
+that supersedes 0112. A process runs four of these reads at once, two of one client IP address,
+since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
 [AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in

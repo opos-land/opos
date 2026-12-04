@@ -63,14 +63,6 @@ export class PublicController {
     })
   }
 
-  /**
-   * The list of editions on the portal's home page, read across conventions. A coming edition
-   * says where its ticket sales stand, told by the rules of the shop's offer from one read across
-   * tenants for the whole page, which opens no tenant's transaction; of what that read holds, the
-   * answer carries the summary alone. An edition unpublished or whose convention was suspended
-   * meanwhile leaves the page. A full page names the place of its last row, by the moment its
-   * part is ordered by, for the next one to continue from.
-   */
   /** The ticket sales of coming editions, read in a slot of the client address. */
   private async ticketSalesOf(ids: string[]) {
     const release = await this.comingReads.take(this.context.clientAddress())
@@ -81,6 +73,14 @@ export class PublicController {
     }
   }
 
+  /**
+   * The list of editions on the portal's home page, read across conventions. A coming edition
+   * says where its ticket sales stand, told by the rules of the shop's offer from one read across
+   * tenants for the whole page, which opens no tenant's transaction; of what that read holds, the
+   * answer carries the summary alone. An edition unpublished or whose convention was suspended
+   * meanwhile leaves the page. A full page names the place of its last row, by the moment its
+   * part is ordered by, for the next one to continue from.
+   */
   @Implement(contract.public.editionList)
   editionList() {
     return implement(contract.public.editionList).handler(async ({ input }) => {

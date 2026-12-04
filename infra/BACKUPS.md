@@ -39,16 +39,20 @@ kept in the password manager until the last of them expires.
 
 ## Dev's copy
 
-Once `mise run deploy:apply production shared` has made the read key:
+Once `mise run deploy:apply production shared` has made the read key, an operator of both
+environments enters both of its halves into Dev's secrets; the public repository holds neither:
 
-1. Write its access key, `service_access_keys["backups-read"]` of
-   `mise run deploy:output production shared`, into `backups_pull.read_access_key` of
-   `infra/live/dev/env.yaml`.
-2. Enter its secret key into Dev's project, by hand from one to the other:
+1. `mise run deploy:apply dev secrets`, which makes the two secrets `backups_pull` names.
+2. Enter its access key, `service_access_keys["backups-read"]` of
+   `mise run deploy:output production shared`:
+   `mise run deploy:secret:set dev backups-read-access-key`.
+3. Enter its secret key, by hand from one to the other:
    `mise run deploy:secret:get production backups-read-key`, then
    `mise run deploy:secret:set dev backups-read-key`.
-3. `mise run deploy:apply dev backups-pull`. The service pulls every hour; its log says what it
-   copied.
+4. `mise run deploy:apply dev backups-pull`, with `backups_pull.enabled` true in
+   `infra/live/dev/env.yaml`. The service pulls every hour; its log says what it copied.
+
+A new read key (production's `backups.key_version` raised) is entered the same way, steps 2 to 4.
 
 ## The monthly drill
 

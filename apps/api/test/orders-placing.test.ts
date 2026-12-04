@@ -1178,6 +1178,30 @@ describe('a test order', () => {
     expect(await s.orders()).toEqual([])
   })
 
+  // docs/ARCHITECTURE.md, Tenant isolation: the tickets of an edition of one convention place no
+  // test order in another's, and an expired membership places none.
+  it('is placed by no org of another convention, and none whose membership expired', async () => {
+    const [s, other] = [await testing(), await testing()]
+    const theirs = await org(other, { tickets: 'write' })
+    const expired = await member()
+    const membership = await addOrg(s.t.id, expired, { expired: true })
+    await addEditionAccess(s.t.id, membership, s.edition, { tickets: 'write' })
+
+    // Under its own convention, the other's edition is none of it.
+    await request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/orders`)
+      .use(session(theirs.token))
+      .set('X-Tenant-Slug', other.t.slug)
+      .send(body(s))
+      .expect(404)
+    for (const res of [await orderAs(s, theirs, body(s)), await orderAs(s, expired, body(s))]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'shop.closed' })
+    }
+    expect(await s.orders()).toEqual([])
+    expect(await other.orders()).toEqual([])
+  })
+
   it('counts in no limit of orders awaiting payment, and takes what any order takes', async () => {
     const s = await testing(true, { capacity: MAX_UNPAID_ORDERS + 1 })
     const reader = await org(s, { tickets: 'read' })

@@ -56,6 +56,10 @@ msgid "A scanner cannot work longer than your access to the convention. Set an e
 msgstr "Skaner nie może działać dłużej niż twój dostęp do konwentu. Ustaw wcześniejszy koniec albo poproś organizatora, którego dostęp trwa dłużej."
 
 #: src/errors.ts
+msgid "A shop of this convention is in test mode. End the test first."
+msgstr "Sklep jednej z edycji tego konwentu jest w trybie testowym. Najpierw zakończ test."
+
+#: src/errors.ts
 msgid "A shop of this convention is open. Close it first."
 msgstr "Sklep jednej z edycji tego konwentu jest otwarty. Najpierw go zamknij."
 
@@ -964,6 +968,24 @@ msgctxt "glossary"
 msgid "terms"
 msgstr "regulamin"
 
+#. Glossary term: test account (a convention's payment provider account that takes no money)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test account"
+msgstr "konto testowe"
+
+#. Glossary term: test mode (a shop's state in which the edition's orgs order through the test account and buyers do not)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test mode"
+msgstr "tryb testowy"
+
+#. Glossary term: test order (an order placed while its shop is in test mode: it admits nobody)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test order"
+msgstr "zamówienie testowe"
+
 #: src/order-emails.ts
 msgid "Thank you. Your order {number} for {conventionName} is paid."
 msgstr "Dziękujemy. Twoje zamówienie {number} w sklepie konwentu {conventionName} jest opłacone."
@@ -991,6 +1013,10 @@ msgstr "Zapłacona kwota, {paid}, różni się od kwoty zamówienia, {total}."
 #: src/errors.ts
 msgid "The code is wrong, has expired or was already used. Check it and try again."
 msgstr "Kod jest nieprawidłowy, wygasł lub został już użyty. Sprawdź go i spróbuj ponownie."
+
+#: src/errors.ts
+msgid "The convention's test account is not ready yet. Connect it in the shop settings first."
+msgstr "Konto testowe konwentu nie jest jeszcze gotowe. Najpierw podłącz je w ustawieniach sklepu."
 
 #: src/profiles.ts
 msgid "The decision followed a report someone sent about your profile."

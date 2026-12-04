@@ -193,6 +193,17 @@ export const writes: Record<string, (s: Setup) => Request> = {
   // On a closed shop, which it leaves as it is: an open one would refuse the writes above that
   // take away what it needs.
   'shop.edition.close': (s) => ({ method: 'post', path: `/editions/${s.edition}/shop/close` }),
+  // The test account of setup() is ready, and its shop is not open.
+  'shop.edition.startTesting': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/start-testing`,
+  }),
+  // On a shop that is not testing, which it leaves as it is: a testing one would refuse the
+  // disconnecting of the test account above.
+  'shop.edition.endTesting': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/end-testing`,
+  }),
   'shop.documents.create': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/documents`,

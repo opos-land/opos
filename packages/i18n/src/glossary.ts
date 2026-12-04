@@ -230,6 +230,24 @@ export const glossary = {
     context: 'glossary',
     comment: 'Glossary term: IP address',
   }),
+  testMode: msg({
+    message: 'test mode',
+    context: 'glossary',
+    comment:
+      "Glossary term: test mode (a shop's state in which the edition's orgs order through the test account and buyers do not)",
+  }),
+  testAccount: msg({
+    message: 'test account',
+    context: 'glossary',
+    comment:
+      "Glossary term: test account (a convention's payment provider account that takes no money)",
+  }),
+  testOrder: msg({
+    message: 'test order',
+    context: 'glossary',
+    comment:
+      'Glossary term: test order (an order placed while its shop is in test mode: it admits nobody)',
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

@@ -18,7 +18,16 @@ import {
   type StoredProviderAccount,
 } from './provider-account.repository'
 import { isComplete, SellerRepository } from './seller.repository'
-import { credentialsRefused, paymentsUnderWay, providerUnavailable, shopOpen } from './shop.errors'
+import {
+  credentialsRefused,
+  paymentsUnderWay,
+  providerUnavailable,
+  shopOpen,
+  shopTesting,
+} from './shop.errors'
+
+/** What keeps an account in place: an open shop the real one, a shop in test mode the test one. */
+const inUseBy = (mode: ProviderAccountMode) => (mode === 'live' ? shopOpen() : shopTesting())
 
 /**
  * What belongs to the whole convention of its shop, behind the shop permission: the seller's
@@ -132,7 +141,7 @@ export class ShopController {
     if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
     // An open shop keeps a ready real account, and a shop in test mode a ready test account:
     // credentials that leave it not ready wait for the shop to close, as disconnecting does.
-    if (answer.outcome !== 'ready' && (await this.inUse(mode))) throw shopOpen()
+    if (answer.outcome !== 'ready' && (await this.inUse(mode))) throw inUseBy(mode)
     const tenantId = this.context.tenant().id
     const account = await this.accounts.replace(
       {
@@ -146,7 +155,7 @@ export class ShopController {
   }
 
   private async disconnect(mode: ProviderAccountMode) {
-    if (await this.inUse(mode)) throw shopOpen()
+    if (await this.inUse(mode)) throw inUseBy(mode)
     if (await this.accounts.paymentsUnderWay(undefined, mode)) throw paymentsUnderWay()
     await this.accounts.remove(mode)
   }

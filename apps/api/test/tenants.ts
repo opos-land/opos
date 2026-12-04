@@ -621,6 +621,8 @@ export async function addOrder(
     addOnIds?: string[]
     variants?: { itemId: string; variantId: string; quantity: number }[]
     holdEndsAt?: string
+    /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md). */
+    test?: boolean
   } = {},
 ) {
   const number = Array.from(
@@ -629,14 +631,15 @@ export async function addOrder(
   ).join('')
   const [order] = await db.execute<{ id: string }>(sql`
     insert into orders (tenant_id, edition_id, number, status, email, holder_name, age_band,
-      total_minor, holds, hold_ends_at, result_token_hash, placed_at, manual_reason, review_cause)
+      total_minor, holds, hold_ends_at, result_token_hash, placed_at, manual_reason, review_cause,
+      test)
     values (${tenantId}, ${editionId}, ${number}, ${values.status ?? 'awaiting-payment'},
       ${values.email === undefined ? 'buyer@example.test' : values.email},
       ${values.holderName ?? 'Ada'}, ${values.ageBand === undefined ? 'adult' : values.ageBand},
       ${values.totalMinor ?? 10000},
       ${values.holds ?? true}, ${values.holdEndsAt ?? '2099-01-01T00:00:00Z'}, repeat('0', 64),
       ${values.placedAt ?? sql`now()`}, ${values.manualReason ?? null},
-      ${values.reviewCause ?? null})
+      ${values.reviewCause ?? null}, ${values.test ?? false})
     returning id
   `)
   const at = sql`${tenantId}, ${editionId}, ${order!.id}`

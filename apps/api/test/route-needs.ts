@@ -46,6 +46,8 @@ export const tenantRequirements: Record<string, Need> = {
   'shop.edition.update': tickets('write'),
   'shop.edition.open': tickets('write'),
   'shop.edition.close': tickets('write'),
+  'shop.edition.startTesting': tickets('write'),
+  'shop.edition.endTesting': tickets('write'),
   'shop.documents.list': tickets('read'),
   'shop.documents.create': tickets('write'),
   'shop.documents.update': tickets('write'),

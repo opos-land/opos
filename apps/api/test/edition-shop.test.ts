@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
+  type EditionShop,
   MAX_DOCUMENT_SIZE,
   MAX_DOCUMENT_VERSIONS,
   MAX_EDITION_CONSENTS,
@@ -19,8 +20,13 @@ import {
   addEdition,
   addEditionAccess,
   addOrg,
+  addOrder,
   addProviderAccount,
+  aQrCode,
+  addQrCode,
   addSeller,
+  addTicketType,
+  connectFake,
   closeTenantDb,
   deleteCreatedTenants,
   makeShopReady,
@@ -31,6 +37,7 @@ import {
   seededDocumentVersion,
   setPublished,
   storedFiles,
+  storedRows,
   storedShop,
   suspend,
   tenantWithHead,
@@ -120,6 +127,12 @@ const terms = (name = 'terms.pdf') => upload(pdf(), 'application/pdf', name)
 
 /** The settings of the catalog on a shop nothing was set for (docs/specs/0003-catalog.md). */
 const noSettings = {
+  // Not in test mode, with no test account of the convention and no test order
+  // (docs/specs/0023-test-a-shop-with-a-test-account.md).
+  testing: false,
+  testingSince: null,
+  testAccountReady: false,
+  testOrders: 0,
   ageBands: null,
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
@@ -345,6 +358,11 @@ describe('the shop of an edition', () => {
       'reminderDueAt',
       'reminderSentAt',
       'salesClosedMessage',
+      // Of the test account too, a yes or a no alone.
+      'testAccountReady',
+      'testOrders',
+      'testing',
+      'testingSince',
     ])
     expect(read.body).toMatchObject({ conditions: everythingMet })
     expect(JSON.stringify([read.body, opened.body])).not.toMatch(/Seller Ltd|sealed|fake/)
@@ -391,6 +409,99 @@ describe('the shop of an edition', () => {
     expect(read.status).toBe(404)
     expect(opened.status).toBe(404)
     expect(await storedShop(editionB)).toBeUndefined()
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, S1-S3 and O7: closed, testing or open.
+describe('the test mode of a shop', () => {
+  /** A shop ready to open, its convention's test account ready too, with a ticket type. */
+  async function ready() {
+    const c = await convention()
+    await makeShopReady(c.t.id, c.edition)
+    await connectFake(c.t.id, 'demo-test', 'test')
+    const ticketType = await addTicketType(c.t.id, c.edition)
+    return { ...c, ticketType }
+  }
+  const shown = (res: { body: unknown }) => res.body as EditionShop
+
+  it('starts once the test account is ready, needing no seller and no document', async () => {
+    const c = await convention()
+    const refused = await c.as('post', '/shop/start-testing').expect(409)
+    expect(refused.body).toMatchObject({ code: 'shop.test-account-not-ready' })
+
+    await connectFake(c.t.id, 'demo-test', 'test')
+    const res = await c.as('post', '/shop/start-testing').expect(200)
+
+    expect(shown(res)).toMatchObject({
+      open: false,
+      testing: true,
+      testingSince: expect.any(String) as string,
+      testAccountReady: true,
+      testOrders: 0,
+    })
+    expect((await storedShop(c.edition))!.openedAt).toBeNull()
+  })
+
+  it('does not start in a shop that is open', async () => {
+    const c = await ready()
+    await openShop(c.t.id, c.edition)
+
+    const res = await c.as('post', '/shop/start-testing').expect(409)
+
+    expect(res.body).toMatchObject({ code: 'shop.open' })
+  })
+
+  it('ends by deleting its test orders with what they hold, and no real order', async () => {
+    const c = await ready()
+    await c.as('post', '/shop/start-testing').expect(200)
+    const [test, real] = [
+      await addOrder(c.t.id, c.edition, { ticketTypeId: c.ticketType, test: true }),
+      await addOrder(c.t.id, c.edition, { ticketTypeId: c.ticketType }),
+    ]
+    await addQrCode(c.t.id, c.edition, test.id, aQrCode())
+    expect(shown(await c.as('get', '/shop').expect(200)).testOrders).toBe(1)
+
+    const res = await c.as('post', '/shop/end-testing').expect(200)
+
+    expect(shown(res)).toMatchObject({ testing: false, testingSince: null, testOrders: 0 })
+    expect((await storedRows('orders', c.t.id)).map(({ id }) => id)).toEqual([real.id])
+    expect(await storedRows('order_qr_codes', c.t.id)).toEqual([])
+  })
+
+  it('ends when the shop opens, which deletes its test orders first', async () => {
+    const c = await ready()
+    await c.as('post', '/shop/start-testing').expect(200)
+    await addOrder(c.t.id, c.edition, { ticketTypeId: c.ticketType, test: true })
+
+    const res = await c.as('post', '/shop/open').expect(200)
+
+    expect(shown(res)).toMatchObject({ open: true, testing: false, testOrders: 0 })
+    expect(await storedRows('orders', c.t.id)).toEqual([])
+  })
+
+  it('keeps the test account connected and ready while it runs', async () => {
+    const c = await ready()
+    await c.as('post', '/shop/start-testing').expect(200)
+    const settings = (method: Method, body?: object) =>
+      call(c.t.head, method, '/shop/test-provider-account', body, c.t.slug)
+
+    expect((await settings('delete').expect(409)).body).toMatchObject({ code: 'shop.testing' })
+    const notReady = await settings('put', {
+      provider: 'fake',
+      credentials: { account: 'not-ready' },
+    }).expect(409)
+    expect(notReady.body).toMatchObject({ code: 'shop.testing' })
+
+    await c.as('post', '/shop/end-testing').expect(200)
+    await settings('delete').expect(204)
+  })
+
+  it('needs tickets write access to start and to end', async () => {
+    const c = await ready()
+    const reader = await orgWith(c, 'read')
+
+    await c.as('post', '/shop/start-testing', undefined, reader).expect(403)
+    await c.as('post', '/shop/end-testing', undefined, reader).expect(403)
   })
 })
 

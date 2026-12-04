@@ -40,6 +40,16 @@ export type AgeBands = z.infer<typeof ageBandsSchema>
 export const editionShopSchema = z.object({
   open: z.boolean(),
   openedAt: timestamp.nullable(),
+  /**
+   * Whether the shop is in test mode, in which the edition's orgs order through the test account
+   * and buyers do not (docs/specs/0023-test-a-shop-with-a-test-account.md, S1-S4).
+   */
+  testing: z.boolean(),
+  testingSince: timestamp.nullable(),
+  /** Whether the convention's test account is ready to sell: what starting a test needs. */
+  testAccountReady: z.boolean(),
+  /** How many test orders the shop holds: what ending the test or opening the shop deletes. */
+  testOrders: z.number().int().nonnegative(),
   /** Null until the edition sets them. */
   ageBands: ageBandsSchema.nullable(),
   /** The form a teen's guardian prints, when the edition gives one. */
@@ -231,7 +241,7 @@ export const editionShopRoutes = {
       method: 'POST',
       path: '/editions/{editionId}/shop/open',
       summary:
-        "Open the edition's shop; refused with shop.not-ready, its params naming every condition that is missing; needs tickets=write",
+        "Open the edition's shop, ending its test mode with its test orders; refused with shop.not-ready, its params naming every condition that is missing; needs tickets=write",
     })
     .input(edition)
     .output(editionShopSchema),
@@ -240,6 +250,24 @@ export const editionShopRoutes = {
       method: 'POST',
       path: '/editions/{editionId}/shop/close',
       summary: "Close the edition's shop, which stops new orders alone; needs tickets=write",
+    })
+    .input(edition)
+    .output(editionShopSchema),
+  startTesting: tenantRoute
+    .route({
+      method: 'POST',
+      path: '/editions/{editionId}/shop/start-testing',
+      summary:
+        "Put the edition's shop in test mode, in which its orgs order through the convention's test account; refused with shop.open for an open shop and shop.test-account-not-ready; needs tickets=write",
+    })
+    .input(edition)
+    .output(editionShopSchema),
+  endTesting: tenantRoute
+    .route({
+      method: 'POST',
+      path: '/editions/{editionId}/shop/end-testing',
+      summary:
+        "End the test mode of the edition's shop, which deletes its test orders with what they hold; needs tickets=write",
     })
     .input(edition)
     .output(editionShopSchema),

@@ -111,7 +111,8 @@ export function OrderLines({
               {canChange && (
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* Nothing is handed out of a test order (docs/specs/0023, O5). */}
+                    {/* Nothing is handed out of a test order
+                        (docs/specs/0023-test-a-shop-with-a-test-account.md, O5). */}
                     {line.kind === 'discount' || order.test ? null : line.handedOutAt ? (
                       <Button
                         variant="outline"

@@ -291,11 +291,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
 - Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
   path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads
-  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md));
-  local `http` keeps the plain names, which a browser takes without `Secure`. The API serves the
-  files a tenant or an account uploaded from its own origin, but only inert types, under their
-  stored type with `nosniff`, a content security policy that allows nothing and sandboxes them, a
-  resource policy of the same site, and a PDF as a download.
+  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)), and
+  it reads a cookie's name as the browser keeps it, stripped of spaces and tabs alone, and no
+  cookie of a name sent twice; local `http` keeps the plain names, which a browser takes without
+  `Secure`. The API serves the files a tenant or an account uploaded from its own origin, but only
+  inert types, under their stored type with `nosniff`, a content security policy that allows
+  nothing and sandboxes them, a resource policy of the same site, and a PDF as a download.
 
 ## API conventions
 

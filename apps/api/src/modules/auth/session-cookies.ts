@@ -90,18 +90,36 @@ export function clearSessionCookies(
   res.clearCookie(refresh, attributes(env))
 }
 
-/** The cookies of one `Cookie` header; the first of a repeated name wins, a bad value is skipped. */
+/** A cookie name as RFC 6265 has it: a token, with no blank, separator or byte above ASCII. */
+const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
+
+/** What a browser strips around a cookie's name and value: a space and a tab, nothing else. */
+const trimBlanks = (text: string) => text.replace(/^[ \t]+|[ \t]+$/g, '')
+
+/**
+ * The cookies of one `Cookie` header. A name that is no token is skipped, as is a bad value: the
+ * header is read in latin1, and a byte a browser keeps in a name must not vanish here, or a cookie
+ * another host set would pass for one of the API's. A name sent twice gives no cookie: the API sets
+ * each of its own once, and which of two a browser sends first is the other host's to choose.
+ */
 export function parseCookies(header: string): Map<string, string> {
   const cookies = new Map<string, string>()
+  const repeated = new Set<string>()
   for (const part of header.split(';')) {
     const separator = part.indexOf('=')
     if (separator < 0) continue
-    const name = part.slice(0, separator).trim()
-    if (cookies.has(name)) continue
+    const name = trimBlanks(part.slice(0, separator))
+    if (!COOKIE_NAME.test(name)) continue
+    if (cookies.has(name) || repeated.has(name)) {
+      cookies.delete(name)
+      repeated.add(name)
+      continue
+    }
     try {
-      cookies.set(name, decodeURIComponent(part.slice(separator + 1).trim()))
+      cookies.set(name, decodeURIComponent(trimBlanks(part.slice(separator + 1))))
     } catch {
-      // A value that is not valid percent-encoding is no session of ours.
+      // A value that is not valid percent-encoding is no session of ours; the name still counts.
+      repeated.add(name)
     }
   }
   return cookies

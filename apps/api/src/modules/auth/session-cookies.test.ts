@@ -181,11 +181,44 @@ describe('readSessionCookies', () => {
     ).toEqual({ access: 'a', refresh: 'r' })
   })
 
-  it('takes the first of a name sent twice', () => {
+  // The API sets each of its cookies once, on its own host: a second of the same name is one some
+  // other host set, and which of the two a browser sends first is that host's to choose.
+  it('takes no cookie of a name sent twice', () => {
     expect(
-      readSessionCookies(req('opos_portal_access=one; opos_portal_access=two'), 'portal', local),
-    ).toEqual({
-      access: 'one',
-    })
+      readSessionCookies(
+        req('opos_portal_access=one; opos_portal_refresh=r; opos_portal_access=two'),
+        'portal',
+        local,
+      ),
+    ).toEqual({ refresh: 'r' })
+  })
+
+  // A browser strips a space and a tab around a name, nothing else: a name that starts with
+  // another blank is no __Host- name to it, whoever set it, and must be none to the API either.
+  it.each(['00A0', 'FEFF', '2028', '3000'])(
+    'reads no cookie whose name carries the blank U+%s',
+    (code) => {
+      const blank = String.fromCharCode(Number.parseInt(code, 16))
+      expect(
+        readSessionCookies(
+          req(`${blank}__Host-opos_portal_access=planted; __Host-opos_portal_refresh=r`),
+          'portal',
+          https,
+        ),
+      ).toEqual({ refresh: 'r' })
+      expect(
+        readSessionCookies(req(`__Host-opos_portal_access${blank}=planted`), 'portal', https),
+      ).toEqual({})
+    },
+  )
+
+  it('strips a space and a tab around a name and a value', () => {
+    expect(
+      readSessionCookies(
+        req(' \topos_portal_access\t = a \t;opos_portal_refresh=r'),
+        'portal',
+        local,
+      ),
+    ).toEqual({ access: 'a', refresh: 'r' })
   })
 })

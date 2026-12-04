@@ -8,8 +8,11 @@ import {
   requireOriginForSession,
   restrictAdminOrigin,
 } from './common/http/application'
+import { ACCESS_TOKEN_VERIFIER } from './common/guards/access-token'
 import { requireJsonBody, requireParsedBody } from './common/json-body'
+import { RouteRateLimiter } from './common/rate-limit/route-rate-limit'
 import { type Env } from './config/env'
+import { uploadAdmission } from './modules/files/upload-admission'
 import { uploadBodyParser } from './modules/files/upload-body'
 
 /** Options for creating the application, in main.ts and in the tests alike. */
@@ -35,14 +38,20 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
     res.vary('Origin')
     next()
   })
+  // These read the headers alone, so they refuse a request before any body is read.
   app.use(requireJsonBody)
-  // Before Nest's own parser, which leaves a body already parsed alone.
-  app.use(uploadBodyParser(contract))
+  app.use(requireOriginForSession(env))
+  app.use(restrictAdminOrigin(env))
+  // Before the default parser, which leaves a body already parsed alone.
+  app.use(
+    uploadBodyParser(
+      contract,
+      uploadAdmission(env, app.get(ACCESS_TOKEN_VERIFIER), app.get(RouteRateLimiter)),
+    ),
+  )
   // A compressed body is refused by requireJsonBody already; neither parser inflates one either.
   app.useBodyParser('json', { inflate: false })
   app.use(requireParsedBody)
-  app.use(requireOriginForSession(env))
-  app.use(restrictAdminOrigin(env))
   // The credentials header goes out for the applications' origins only: `cors` sets it for any
   // request when `credentials` is fixed, so the options are chosen per request.
   app.enableCors((req, callback) => {

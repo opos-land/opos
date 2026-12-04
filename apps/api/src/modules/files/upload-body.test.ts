@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib'
 import { MAX_UPLOAD_BODY, tenantRoute } from '@opos/contract'
 import express from 'express'
 import request from 'supertest'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { uploadRoutes, uploadBodyParser } from './upload-body'
 
@@ -20,7 +20,7 @@ const contract = {
 /** An app with the upload parser, then the default JSON parser, echoing the body's size. */
 function app() {
   const server = express()
-  server.use(uploadBodyParser(contract))
+  server.use(uploadBodyParser(contract, admitAll))
   server.use(express.json())
   server.post(/.*/, (req, res) => {
     res.json({ length: JSON.stringify(req.body).length })
@@ -37,6 +37,8 @@ function app() {
   )
   return server
 }
+
+const admitAll = () => Promise.resolve(() => undefined)
 
 const body = (bytes: number) => ({ file: { data: 'A'.repeat(bytes) } })
 
@@ -64,6 +66,42 @@ describe('uploadBodyParser', () => {
     expect(response.body).toEqual({ code: 'file.too-large' })
   })
 
+  it('reads a body only once admitted, and gives its slot back when the answer ends', async () => {
+    const release = vi.fn()
+    const server = express()
+    server.use(uploadBodyParser(contract, () => Promise.resolve(release)))
+    server.post(/.*/, (req, res) => {
+      res.json({ parsed: req.body !== undefined, released: release.mock.calls.length })
+    })
+
+    const response = await request(server)
+      .post('/editions/7a1e6b56-2c3f-4d55-9a2e-1f0b7c3d9e10/pictures')
+      .send(body(16))
+
+    expect(response.body).toEqual({ parsed: true, released: 0 })
+    await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
+  })
+
+  it('answers a refused upload without reading its body, and closes the connection', async () => {
+    const server = express()
+    server.use(
+      uploadBodyParser(contract, () => Promise.reject(Object.assign(new Error(), { status: 401 }))),
+    )
+    server.use(
+      (error: { status: number }, req: express.Request, res: express.Response, _next: unknown) => {
+        res.status(error.status).json({ read: req.body !== undefined })
+      },
+    )
+
+    const response = await request(server)
+      .post('/editions/7a1e6b56-2c3f-4d55-9a2e-1f0b7c3d9e10/pictures')
+      .send(body(16))
+
+    expect(response.status).toBe(401)
+    expect(response.body).toEqual({ read: false })
+    expect(response.headers.connection).toBe('close')
+  })
+
   it('inflates no compressed body, which could grow past its limit only once inflated', async () => {
     const response = await request(app())
       .post('/editions/7a1e6b56-2c3f-4d55-9a2e-1f0b7c3d9e10/pictures')
@@ -77,7 +115,7 @@ describe('uploadBodyParser', () => {
   // would end there, before CORS says who may send it.
   it('leaves the preflight of a route that takes a file to what follows', async () => {
     const server = express()
-    server.use(uploadBodyParser(contract))
+    server.use(uploadBodyParser(contract, admitAll))
     server.options(/.*/, (_req, res) => {
       res.set('x-answered-by', 'cors').sendStatus(204)
     })
@@ -92,7 +130,7 @@ describe('uploadBodyParser', () => {
 
   it('parses no body of another method on the path of a route that takes a file', async () => {
     const server = express()
-    server.use(uploadBodyParser(contract))
+    server.use(uploadBodyParser(contract, admitAll))
     server.get(/.*/, (req, res) => {
       res.json({ parsed: req.body !== undefined })
     })

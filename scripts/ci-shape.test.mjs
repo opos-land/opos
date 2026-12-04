@@ -633,7 +633,7 @@ test("the pre-push hook's worker count reaches every test task but the API's", (
   assert.ok(!turbo.tasks['@opos/api#test'].passThroughEnv.includes('VITEST_MAX_WORKERS'))
   assert.match(
     read('../lefthook.yml'),
-    /VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run /,
+    /VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/memory-cap\.mjs node scripts\/deploy\.mjs cache:run /,
   )
 })
 
@@ -743,12 +743,12 @@ test('the build task hashes the control address, the canary and the .env files, 
   assert.ok(tasks.build.inputs.includes('.env*'))
 })
 
-test('the pre-push hook runs its tasks with the remote cache, and on the local one when signed out', () => {
+test('the pre-push hook runs its tasks under a memory cap, with the remote cache, and on the local one when signed out', () => {
   const hook = /^ {4}- name: typecheck and test\n {6}run: (.+)$/m.exec(read('../lefthook.yml'))
   assert.ok(hook, 'the typecheck and test job of pre-push')
   assert.match(
     hook[1],
-    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
+    /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/memory-cap\.mjs node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
   )
 })
 
@@ -757,7 +757,10 @@ test('the root typecheck, lint and test run two tasks at a time unless the envir
   const cap = ' --concurrency="${TURBO_CONCURRENCY:-2}"'
   assert.equal(scripts.typecheck, `turbo run typecheck${cap}`)
   assert.equal(scripts.lint, `turbo run lint${cap}`)
-  assert.equal(scripts.test, `VITEST_MAX_WORKERS="\${VITEST_MAX_WORKERS:-4}" turbo run test${cap}`)
+  assert.equal(
+    scripts.test,
+    `VITEST_MAX_WORKERS="\${VITEST_MAX_WORKERS:-4}" node scripts/memory-cap.mjs turbo run test${cap}`,
+  )
 })
 
 test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-commit', () => {

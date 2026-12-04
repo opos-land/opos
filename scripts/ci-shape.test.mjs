@@ -883,6 +883,34 @@ test('OpenTofu gives the release job the webhook secret, and the application tak
   assert.match(deployment, /is_auto_deploy_enabled += true/)
 })
 
+// The organisation caps an API key's life at a year, so Scaleway gives every key an expiry it was
+// not asked for; the provider replaces a key whose expiry differs from the configuration's
+test('keeps each API key through the expiry Scaleway gives it, replaced by its version alone', () => {
+  const main = read('../infra/modules/shared/main.tf')
+  const keys = [...main.matchAll(/^resource "scaleway_iam_api_key" "(\w+)" \{\n([\s\S]*?)^\}$/gm)]
+  assert.deepEqual(
+    keys.map(([, name]) => name),
+    ['smtp', 'files', 'service'],
+  )
+  for (const [, name, body] of keys) {
+    assert.match(body, /^ {4}ignore_changes += \[expires_at\]$/m, name)
+    assert.match(
+      body,
+      /^ {4}replace_triggered_by = \[terraform_data\.\w+_key_version(\[each\.key\])?\]$/m,
+      name,
+    )
+  }
+})
+
+// Scaleway hands a policy's projects back sorted, and a list in another order plans an update
+test("lists the operators' projects in the order Scaleway hands them back", () => {
+  const main = read('../infra/modules/shared/main.tf')
+  assert.match(
+    main,
+    /^ {4}project_ids += sort\(compact\(\[var\.files_project_id, var\.backups_project_id\]\)\)$/m,
+  )
+})
+
 test('a unit puts off reading a generated secret it reads anew, or whose number rose, until the apply', () => {
   // A plan reads a secret the secrets unit has not written yet, or its version before a rotation,
   // unless a change planned beside the read puts it off

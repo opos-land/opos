@@ -380,6 +380,12 @@ secrets. The SMTP key and the bucket's key are made by the shared unit: raise
 apply the rest. The API's Supabase key is made by the
 `supabase` unit ([SUPABASE.md](SUPABASE.md#changes)).
 
+Every API key the shared unit makes expires a year after it is made: the organisation's security
+settings cap a key's life at 365 days, and Scaleway gives each key that expiry unasked. OpenTofu
+leaves the expiry alone, so a key is replaced only when its version rises. Rotate each key before
+its year ends by raising its `key_version` in `env.yaml`, as above; `scw iam api-key list` names
+each key's expiry.
+
 ## Images
 
 [docker/Dockerfile](docker/Dockerfile) builds every image from the repository root, and

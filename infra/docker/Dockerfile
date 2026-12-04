@@ -107,11 +107,13 @@ CMD ["tools"]
 
 # --- the backup ------------------------------------------------------------------------------
 
-# Production's dump, encrypted with age and uploaded with curl
-# (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md). Only pg_dump
-# of the postgres image is used; it holds no key that decrypts a dump.
+# Production's dump and the archive of its uploaded files, copied with rclone, encrypted with age
+# and uploaded with curl
+# (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
+# docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md). Only
+# pg_dump of the postgres image is used; it holds no key that decrypts a dump.
 FROM ${POSTGRES_IMAGE} AS backup
-RUN apk add --no-cache age~1.3 curl~8
+RUN apk add --no-cache age~1.3 curl~8 rclone~1.75
 ENV PGSSLROOTCERT=/etc/ssl/supabase/ca.crt \
     PGSSLMODE=verify-full \
     PGAPPNAME=opos-backup

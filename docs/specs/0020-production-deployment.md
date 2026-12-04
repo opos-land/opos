@@ -4,6 +4,7 @@
 - Domain owner: the team: the deployment is part of the platform, not of a module
 - Decisions: [0113](../adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md),
   [0114](../adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
+  [0139](../adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
   [0115](../adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md),
   [0119](../adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md),
   [0120](../adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
@@ -40,7 +41,7 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 | P5  | The records of `opos.land` are written by production's OpenTofu at Cloudflare, DNS only; certificates come from Let's Encrypt by the HTTP challenge.                                                                                                                                         |
 | P6  | Production's Supabase project is Free, in `eu-central-1`, in an organisation of its own owned by its operators. Its database is reached through Supavisor's session mode, and every API process sizes its pools so that the replicas of a rollout stay within Supavisor's pool of each role. |
 | P7  | Production sends its mail through Transactional Email from `opos.land`; nothing of it is caught.                                                                                                                                                                                             |
-| P8  | The seed never runs on production, and production's data never leaves production but as the encrypted backups of B1–B3.                                                                                                                                                                      |
+| P8  | The seed never runs on production, and production's data never leaves production but as the encrypted backups of B1–B5.                                                                                                                                                                      |
 
 ### Who changes what
 
@@ -64,12 +65,13 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 
 ### Backups
 
-| #   | Rule                                                                                                                                                                                                                  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | Every six hours, and before every release, a job in the cluster writes an encrypted `pg_dump` of `public`, `auth` and `drizzle` into the backups bucket, with a key that writes objects there and cannot delete them. |
-| B2  | The bucket keeps each dump three months. Dev's server pulls each new dump with a key that only reads the bucket and keeps its copy three months, deleting none because the bucket did.                                |
-| B3  | A restore drill runs monthly on a throwaway server, never on a developer's machine nor on Dev's, and ends with `pnpm db:roles`, `pnpm db:verify` and a sign-in with a restored account.                               |
-| B4  | An alert reaches the operators when the newest dump is more than seven hours old.                                                                                                                                     |
+| #   | Rule                                                                                                                                                                                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Every six hours, and before every release, a job in the cluster writes an encrypted `pg_dump` of `public`, `auth` and `drizzle` into the backups bucket, with a key that writes objects there and cannot delete them.                                                  |
+| B2  | The bucket keeps each dump and each archive of B5 three months. Dev's server pulls each new one with a key that only reads the bucket and keeps its copy three months, deleting none because the bucket did.                                                           |
+| B3  | A restore drill runs monthly on a throwaway server, never on a developer's machine nor on Dev's, restores the newest dump and the newest archive of B5, and ends with `pnpm db:roles`, `pnpm db:verify`, a sign-in with a restored account and a restored file opened. |
+| B4  | An alert reaches the operators when the newest dump is more than seven hours old, or the newest archive of B5 more than 25 hours.                                                                                                                                      |
+| B5  | Once a day a job in the cluster copies the bucket of uploaded files with a key that only reads it, and writes an encrypted archive of it into the backups bucket with the key of B1.                                                                                   |
 
 ### Observing
 
@@ -128,8 +130,8 @@ basic auth, seed and mail catcher.
 - The operators' rights in production's project add Kubernetes, the Container Registry, the Private
   Network and Cockpit to those of spec 0015.
 - The keys of the running services: one sends mail, one reads, writes and deletes the objects of the
-  files bucket, one writes objects of the backups bucket, one reads production's secrets, and one
-  pushes images. None changes a setting.
+  files bucket, one only reads its objects for the backup, one writes objects of the backups bucket,
+  one reads production's secrets, and one pushes images. None changes a setting.
 - Argo CD reads the public repository with no credential and holds none of GitHub's.
 
 ## Tests
@@ -139,7 +141,8 @@ On every run, without signing in:
 - `scripts/k8s.test.mjs`:
   - every variable compose gives a service, its workload gets too, less Dev's alone;
   - every secret an external secret reads is named in production's `env.yaml`;
-  - the `postgres` URL reaches only the tools and the backup, and the bucket's key only the API;
+  - the `postgres` URL reaches only the tools and the backup, the bucket's key only the API, and
+    the files backup's read key only the archive of the uploaded files;
   - every image comes from production's registry, tagged with the release;
   - no Kubernetes secret is written in the manifests.
 - `mise run infra:check`: the units of both environments valid, and every manifest of
@@ -147,11 +150,13 @@ On every run, without signing in:
 - `scripts/ci-shape.test.mjs`: the release job runs only in `production`, only on `main`, pins
   every action, and alone writes to the repository, to `release/production`.
 - `scripts/deploy.test.mjs`: the bootstrap of a zone at Cloudflare, and the sign-in's kubeconfig.
+- `scripts/backup.test.mjs`: the dump and the archive of the uploaded files upload only
+  ciphertext, take no secret as an argument, and upload nothing when a step fails.
 - `mise run infra:images`: the backup image builds and dumps against the local stack.
 
 After the first deployment, by hand: the checks of [infra/README.md](../../infra/README.md), with
-one node drained, a forged `X-Forwarded-For`, a sign-up mail, an image's variant, a dump in the
-bucket and on Dev's server, and a restore drill.
+one node drained, a forged `X-Forwarded-For`, a sign-up mail, an image's variant, a dump and an archive of the
+uploaded files in the bucket and on Dev's server, and a restore drill.
 
 ## Out of scope
 

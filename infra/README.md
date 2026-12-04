@@ -317,16 +317,17 @@ variable, and syncs Grafana's data sources after it replaces the source or the a
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
 
-| Check, after the first release                  | Expect                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------- |
-| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application           |
-| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address               |
-| `kubectl drain` of one node                     | every host keeps answering                                    |
-| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
-| an uploaded image and a variant of it           | both answer                                                   |
-| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
-| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address   |
+| Check, after the first release                  | Expect                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------ |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                     |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                    |
+| `kubectl drain` of one node                     | every host keeps answering                                         |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                |
+| an uploaded image and a variant of it           | both answer                                                        |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server      |
+| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server |
+| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address        |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

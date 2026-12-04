@@ -85,6 +85,7 @@ const SECRET_NAMES = new Set([
   env.supabase.secret_key_secret,
   env.registry.pull_secret,
   env.backups.write_secret,
+  env.backups.files_read_secret,
 ])
 
 /** The Secret Manager names an ExternalSecret reads, by the Kubernetes secret it makes. */
@@ -191,7 +192,12 @@ describe('the manifests of production', () => {
         .sort()
     assert.deepEqual(holding(env.files.key_secret), ['api'])
     assert.deepEqual(holding('imgproxy-key'), ['api', 'imgproxy'])
-    assert.deepEqual(holding(env.backups.write_secret), ['backup', 'backup-before-release'])
+    assert.deepEqual(holding(env.backups.write_secret), [
+      'backup',
+      'backup-before-release',
+      'backup-files',
+    ])
+    assert.deepEqual(holding(env.backups.files_read_secret), ['backup-files'])
   })
 
   it('read every plain setting from the settings the cluster-config unit writes', () => {
@@ -260,6 +266,23 @@ describe('the manifests of production', () => {
     const overlay = read(`${OVERLAY}/kustomization.yaml`)
     assert.ok(overlay.includes(`value: '${env.backups.schedule}'`))
     assert.deepEqual(containerOf(named('CronJob', 'backup')).args, ['backup'])
+    assert.ok(overlay.includes(`value: '${env.backups.files_schedule}'`))
+    assert.deepEqual(containerOf(named('CronJob', 'backup-files')).args, ['backup', 'files'])
+  })
+
+  // docs/specs/0020-production-deployment.md, B5: the files are copied into scratch space of a
+  // bounded size, never the node's disk without a limit
+  it('archive the uploaded files in scratch space of its own, of a bounded size', () => {
+    const cronJob = named('CronJob', 'backup-files')
+    const pod = podOf(cronJob).spec
+    const [mount] = containerOf(cronJob).volumeMounts
+    assert.equal(mount.mountPath, '/tmp')
+    const volume = pod.volumes.find((entry) => entry.name === mount.name)
+    assert.match(volume.emptyDir.sizeLimit, /^\d+Gi$/)
+    assert.equal(
+      containerOf(cronJob).resources.limits['ephemeral-storage'],
+      volume.emptyDir.sizeLimit,
+    )
   })
 
   it('route the hosts of env.yaml, each with its certificate', () => {

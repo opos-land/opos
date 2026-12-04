@@ -57,8 +57,10 @@ Dev's deployment is described in [infra](../infra/README.md)
 ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)); a
 deployed environment reaches its database through Supavisor's session mode, over IPv4, with TLS
 verified against Supabase's CA ([0115](adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). Production's
-backups, every six hours and before every release into a bucket of their own, with a copy Dev's
-server pulls ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
+backups, every six hours and before every release into a bucket of their own, the uploaded files
+once a day beside them, with a copy Dev's server pulls
+([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
+[0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules

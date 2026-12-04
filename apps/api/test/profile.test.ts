@@ -2,6 +2,7 @@ import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type MyProfile } from '@opos/contract'
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { fileKey } from '../src/modules/files/owners'
 import { createApp } from './app'
 import { bindApi, createAccount, deleteCreatedAccounts, signedInAgent } from './auth'
@@ -359,6 +360,21 @@ describe('the avatar', () => {
     expect(res.body).toMatchObject({ code })
     expect(await fileRows(account.id)).toEqual([])
     expect((await agent.get('/me/profile')).body).toEqual(empty)
+  })
+
+  // Each replaced avatar stays recoverable in the bucket for months, counted against no limit.
+  it('takes ten avatars of an account a day', async () => {
+    const { account, agent } = await someone()
+    const limiter = app.get(RouteRateLimiter)
+    for (let i = 1; i < ROUTE_RATE_LIMITS.accountUploads.limit; i++) {
+      await limiter.consume('accountUploads', `account:${account.id}`)
+    }
+
+    await agent.put('/me/profile/avatar').send({ file: picture() }).expect(200)
+    const res = await agent.put('/me/profile/avatar').send({ file: picture() }).expect(429)
+
+    expect(res.body).toMatchObject({ code: 'request.rate-limited' })
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(3600)
   })
 
   // The bytes would otherwise lie in the bucket, counted against no limit, until the sweep.

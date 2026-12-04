@@ -26,6 +26,11 @@ export const ROUTE_RATE_LIMITS = {
   adminWrites: { limit: 60, ttl: 3_600_000 },
   /** Every route that takes a file: one counter, per account (modules/files). */
   uploads: { limit: 120, ttl: 3_600_000 },
+  /**
+   * Every route that takes a file of an account's own, per account, a day: a file it replaces stays
+   * recoverable in the bucket for months, counted against no limit (modules/files).
+   */
+  accountUploads: { limit: 10, ttl: 86_400_000 },
   /** `PUT /shop/provider-account`, per tenant: each one asks the payment provider from OPOS. */
   providerConnects: { limit: 20, ttl: 3_600_000 },
   /** `POST .../shop/quote`, per client address: a cart is priced on every change of it. */

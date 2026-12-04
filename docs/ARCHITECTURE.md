@@ -332,8 +332,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the
-  account's own transaction. The routes that take a file share one rate limit per
-  account. The bucket or imgproxy out of reach stops nothing else of the API.
+  account's own transaction. The routes that take a file share one rate limit per account, and
+  those that take an account's own files a second one a day, since a replaced file stays
+  recoverable in the bucket. The bucket or imgproxy out of reach stops nothing else of the API.
 - **A route that asks outside before it writes** (`@Prepares`), as connecting a payment provider
   account does, is a write: its requirement is judged, then the call out runs outside every
   transaction, then its one transaction judges the actor again and acts on the answer. An answer

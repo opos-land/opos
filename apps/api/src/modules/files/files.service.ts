@@ -111,6 +111,9 @@ export class FilesService {
     const kind = this.kind(kindName)
     const account = this.context.account()
     await this.limiter.consume('uploads', `account:${account.id}`)
+    if (!OWNERS[kind.owner].inTenant) {
+      await this.limiter.consume('accountUploads', `account:${account.id}`)
+    }
     const ownerId = OWNERS[kind.owner].inTenant ? this.context.tenant().id : account.id
 
     if (!kind.types.includes(upload.type)) throw fileTypeRefused()

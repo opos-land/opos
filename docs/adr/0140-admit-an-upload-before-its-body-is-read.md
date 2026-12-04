@@ -17,11 +17,12 @@ limit counted the inflated bytes.
 
 - Every route that takes a file asks a session, so its body is read only once its headers show
   one: the access cookie of the application its `Origin` names, verified as the guard verifies
-  it, and an account that has uploads left. A request without them is answered from its headers
-  alone, and its connection closes with the answer instead of reading the body first.
+  it, and an account that has uploads left this hour. An admitted upload spends one, whether or
+  not its body ever comes or its route takes it. A request without them is answered from its
+  headers alone, and its connection closes with the answer instead of reading the body first.
 - An admitted upload holds one of a few slots of its process until its response ends: four at
   once, two of one account. An upload waits for a slot for ten seconds at most, then is answered
-  `503` `request.busy`.
+  `503` `request.busy`; one whose client leaves while it waits takes no slot.
 - No request body is taken compressed, and no parser inflates one. A body a parser left unread is
   refused after the parsers, so nothing reads one past their limit.
 

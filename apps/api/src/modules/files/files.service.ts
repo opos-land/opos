@@ -110,7 +110,7 @@ export class FilesService {
     this.outsideTransactions('receive')
     const kind = this.kind(kindName)
     const account = this.context.account()
-    await this.limiter.consume('uploads', `account:${account.id}`)
+    // The hourly limit of uploads is spent when the body is admitted (upload-admission.ts).
     if (!OWNERS[kind.owner].inTenant) {
       await this.limiter.consume('accountUploads', `account:${account.id}`)
     }

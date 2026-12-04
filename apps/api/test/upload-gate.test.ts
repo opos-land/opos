@@ -1,7 +1,7 @@
 import { type AddressInfo, connect } from 'node:net'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, originOf, sessionHeaders, signIn } from './auth'
@@ -76,6 +76,21 @@ describe('a route that takes a file', () => {
 
     expect(answer).toMatch(/^HTTP\/1\.1 429 /)
     expect(answer).toMatch(/\r\nretry-after: \d+\r\n/i)
+  })
+
+  // An upload that never sends its body, or one the route refuses after it, holds a slot all the
+  // same: it costs one of the account's uploads once admitted.
+  it('spends one of the account’s uploads once it admits the body, before reading it', async () => {
+    const account = await createAccount()
+    const token = await signIn(account.email)
+    const consume = vi.spyOn(RouteRateLimiter.prototype, 'consume')
+    try {
+      expect(await answerBeforeTheBody(sessionHeaders(token))).toBeNull()
+
+      expect(consume).toHaveBeenCalledWith('uploads', `account:${account.id}`)
+    } finally {
+      consume.mockRestore()
+    }
   })
 
   it('reads the body of a signed-in upload', async () => {

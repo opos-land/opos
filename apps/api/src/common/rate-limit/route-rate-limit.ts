@@ -34,7 +34,7 @@ export const ROUTE_RATE_LIMITS = {
   mfa: { limit: 10, ttl: 900_000 },
   /** Every admin route that changes anything: one counter, per admin. */
   adminWrites: { limit: 60, ttl: 3_600_000 },
-  /** Every route that takes a file: one counter, per account (modules/files). */
+  /** Every route that takes a file, spent when its body is admitted: one counter, per account. */
   uploads: { limit: 120, ttl: 3_600_000 },
   /**
    * Every route that takes a file of an account's own, per account, a day: a file it replaces stays

@@ -26,15 +26,15 @@ export type AdmitUpload = (req: Request, left?: AbortSignal) => Promise<() => vo
 
 /**
  * Admits the body of an upload before a byte of it is read: every route that takes a file asks a
- * session, so a request with none, or with an account out of uploads, is answered from its headers
- * alone. The token is checked once for the request, and the guard reuses the outcome. An admitted
+ * session, so a request with none, or with an account out of uploads this hour, is answered from
+ * its headers alone, and an admitted one spends one of them. The token is checked once for the request, and the guard reuses the outcome. An admitted
  * upload holds a slot until its response ends, so that a process holds a few bodies of this size
  * at once.
  */
 export function uploadAdmission(
   env: CredentialEnv,
   verifier: AccessTokenVerifier,
-  limiter: Pick<RouteRateLimiter, 'check'>,
+  limiter: Pick<RouteRateLimiter, 'consume'>,
   slots = new Slots(UPLOAD_SLOTS, UPLOAD_SLOTS_PER_ACCOUNT, UPLOAD_SLOT_WAIT_MS, 'uploads'),
 ): AdmitUpload {
   return async (req, left) => {
@@ -45,8 +45,10 @@ export function uploadAdmission(
     if (check.status === 'invalid') {
       throw unauthenticated('Invalid or expired token, or no account id in it')
     }
-    // The account's id is its token's subject: the tracker FilesService.receive spends.
-    limiter.check('uploads', `account:${check.payload.sub}`)
+    // Spent here, not once the file is received: an upload that never sends its body, or one its
+    // route refuses after reading it, holds a slot all the same. The account's id is its token's
+    // subject.
+    await limiter.consume('uploads', `account:${check.payload.sub}`)
     return slots.take(check.payload.sub, left)
   }
 }

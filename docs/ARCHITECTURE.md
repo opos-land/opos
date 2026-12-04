@@ -328,9 +328,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   it; every other route keeps the default body limit. Nothing of it is stored before the rest of
   its input passed the route's schema and its owner has room for it, which keeping it judges
   again.
-  Its body is read only once its headers show a session whose account has uploads left, and while
-  its process holds a slot for it, four at once and two of an account; anything else is answered
-  before a byte of the body is read
+  Its body is read only once its headers show a session whose account has uploads left this hour,
+  of which it spends one, and while its process holds a slot for it, four at once and two of an
+  account; anything else is answered before a byte of the body is read
   ([0140](adr/0140-admit-an-upload-before-its-body-is-read.md)).
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
   reads the bucket outside every transaction. A process serves 24 files at once, six to one client

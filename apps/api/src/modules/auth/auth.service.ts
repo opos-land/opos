@@ -6,6 +6,7 @@ import { AuthApiError, type GoTrueClient, isAuthError, type Session } from '@sup
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { ApiError, mfaRequired, originDenied, unauthenticated } from '../../common/errors/api-error'
 import { isAal2, meOf, signInMethodsOf } from '../../common/guards/access-token'
+import { atLeast } from '../../common/http/at-least'
 import {
   type Application,
   applicationFromOrigin,
@@ -37,6 +38,12 @@ export function unwrap<T>(result: { data: T; error: Error | null }): T {
   if (result.error) throw result.error
   return result.data
 }
+
+/**
+ * How long sign-up, resending and a password reset take at least, longer than Supabase Auth takes
+ * for an address it mails: their time then tells nothing of whether an address has an account.
+ */
+export const MAIL_ROUTE_MS = 1000
 
 /** A password nobody knows: the API never returns or keeps it. */
 const randomPassword = () => randomBytes(32).toString('base64url')
@@ -158,38 +165,44 @@ export class AuthService {
     acceptLanguage: string | undefined,
   ): Promise<void> {
     const app = await this.publicRoute(req)
-    // The person chooses the password after the link proves the address.
-    const { error } = await this.auth.forRequest().signUp({
-      email: body.email,
-      password: randomPassword(),
-      options: {
-        emailRedirectTo: this.confirmUrl(app),
-        data: {
-          ...(body.publicName ? { public_name: body.publicName } : {}),
-          locale: detectLocale({ acceptLanguage }),
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      // The person chooses the password after the link proves the address.
+      const { error } = await this.auth.forRequest().signUp({
+        email: body.email,
+        password: randomPassword(),
+        options: {
+          emailRedirectTo: this.confirmUrl(app),
+          data: {
+            ...(body.publicName ? { public_name: body.publicName } : {}),
+            locale: detectLocale({ acceptLanguage }),
+          },
         },
-      },
+      })
+      // The same answer for an address already registered, so the form reveals nothing about it.
+      if (error && !(error.code && REGISTERED.has(error.code))) this.mailRefused(error, 'sign-up')
     })
-    // The same answer for an address already registered, so the form reveals nothing about it.
-    if (error && !(error.code && REGISTERED.has(error.code))) this.mailRefused(error, 'sign-up')
   }
 
   async resend(req: CookieRequest, email: string): Promise<void> {
     const app = await this.publicRoute(req)
-    const { error } = await this.auth.forRequest().resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: this.confirmUrl(app) },
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      const { error } = await this.auth.forRequest().resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: this.confirmUrl(app) },
+      })
+      if (error) this.mailRefused(error, 'resend')
     })
-    if (error) this.mailRefused(error, 'resend')
   }
 
   async forgotPassword(req: CookieRequest, email: string): Promise<void> {
     const app = await this.publicRoute(req)
-    const { error } = await this.auth
-      .forRequest()
-      .resetPasswordForEmail(email, { redirectTo: this.confirmUrl(app) })
-    if (error) this.mailRefused(error, 'password reset')
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      const { error } = await this.auth
+        .forRequest()
+        .resetPasswordForEmail(email, { redirectTo: this.confirmUrl(app) })
+      if (error) this.mailRefused(error, 'password reset')
+    })
   }
 
   async verify(

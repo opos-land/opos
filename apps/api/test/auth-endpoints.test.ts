@@ -6,6 +6,7 @@ import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { authUrl, loadEnv } from '../src/config/env'
+import { MAIL_ROUTE_MS } from '../src/modules/auth/auth.service'
 import { createApp } from './app'
 import {
   bindApi,
@@ -372,6 +373,21 @@ describe('the mail routes and the mail rate limit', () => {
       if (unknownAccount) deleteLater(unknownAccount.id)
     },
   )
+
+  // Supabase Auth mails a known address and not an unknown one, and its answer takes the longer
+  // the more it does: an answer no sooner than a fixed time tells nothing by its time.
+  it.each(routes)('answers %s no sooner than a second, whatever the address', async (route) => {
+    const known = await confirmedAccount()
+    const unknown = newAddress()
+
+    for (const email of [known.email, unknown]) {
+      const started = performance.now()
+      await post(route, { email }).expect(202)
+      expect(performance.now() - started).toBeGreaterThanOrEqual(MAIL_ROUTE_MS)
+    }
+    const unknownAccount = await accountByEmail(unknown)
+    if (unknownAccount) deleteLater(unknownAccount.id)
+  })
 
   it.each(routes)(
     'answers 202 on %s when Supabase Auth has no mail left, and logs a warning naming nobody',

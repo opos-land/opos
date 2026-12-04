@@ -272,7 +272,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - **The password comes after the confirmation**: a sign-up takes none, and the button of a link
   that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
-  password reset answer alike for any email address.
+  password reset answer alike for any email address, and no sooner than a second, so their time
+  tells nothing either. The send-email hook answers before its email is sent and logs a failed
+  send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
   it is the proof. A new password and a factor the account removes itself end the account's other

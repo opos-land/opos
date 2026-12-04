@@ -100,6 +100,13 @@ export class AuthService {
     return app
   }
 
+  /** The application of a route that mails `email`, which spends that address's limit too. */
+  private async mailRoute(req: CookieRequest, email: string): Promise<Application> {
+    const app = await this.publicRoute(req)
+    await this.limiter.consume('authMails', `email:${email.trim().toLowerCase()}`)
+    return app
+  }
+
   /** The application of a request that spends the shared limit of the six public routes. */
   private async publicRoute(req: CookieRequest): Promise<Application> {
     const app = this.application(req)
@@ -144,7 +151,9 @@ export class AuthService {
    */
   private mailRefused(error: unknown, route: string): void {
     if (isAuthError(error) && error.code === 'over_email_send_rate_limit') {
-      this.logger.warn(`Supabase Auth refused a mail for ${route}: over_email_send_rate_limit`)
+      // Nobody gets a link until the window passes, and the answer cannot say so: an error, which
+      // an alert of the log watches for.
+      this.logger.error(`Supabase Auth refused a mail for ${route}: over_email_send_rate_limit`)
       return
     }
     if (isAnswered5xx(error)) {
@@ -164,7 +173,7 @@ export class AuthService {
     body: { email: string; publicName?: string },
     acceptLanguage: string | undefined,
   ): Promise<void> {
-    const app = await this.publicRoute(req)
+    const app = await this.mailRoute(req, body.email)
     await atLeast(MAIL_ROUTE_MS, async () => {
       // The person chooses the password after the link proves the address.
       const { error } = await this.auth.forRequest().signUp({
@@ -184,7 +193,7 @@ export class AuthService {
   }
 
   async resend(req: CookieRequest, email: string): Promise<void> {
-    const app = await this.publicRoute(req)
+    const app = await this.mailRoute(req, email)
     await atLeast(MAIL_ROUTE_MS, async () => {
       const { error } = await this.auth.forRequest().resend({
         type: 'signup',
@@ -196,7 +205,7 @@ export class AuthService {
   }
 
   async forgotPassword(req: CookieRequest, email: string): Promise<void> {
-    const app = await this.publicRoute(req)
+    const app = await this.mailRoute(req, email)
     await atLeast(MAIL_ROUTE_MS, async () => {
       const { error } = await this.auth
         .forRequest()

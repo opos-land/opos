@@ -194,6 +194,7 @@ describe('RouteRateLimiter', () => {
     expect(ROUTE_RATE_LIMITS).toEqual({
       authentication: { limit: 300, ttl: 300_000 },
       signInFailures: { limit: 20, ttl: 900_000 },
+      authMails: { limit: 5, ttl: 3_600_000 },
       invitations: { limit: 20, ttl: 3_600_000 },
       invitationPreview: { limit: 30, ttl: 3_600_000 },
       speakers: { limit: 100, ttl: 3_600_000 },

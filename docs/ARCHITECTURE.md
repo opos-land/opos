@@ -273,7 +273,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
   password reset answer alike for any email address, and no sooner than a second, so their time
-  tells nothing either. The send-email hook answers before its email is sent and logs a failed
+  tells nothing either; together they mail one address five times an hour, whoever asks, and
+  Supabase Auth's mail used up is logged as an error, since nobody gets a link meanwhile. The send-email hook answers before its email is sent and logs a failed
   send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,

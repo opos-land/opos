@@ -375,6 +375,28 @@ describe('the mail routes and the mail rate limit', () => {
     },
   )
 
+  // Each call may mail the address it names, which need not be the caller's own.
+  it('mails one address five times an hour across the three routes, whoever asks', async () => {
+    const address = newAddress()
+    const from = (route: string, ip: string) =>
+      request(server)
+        .post(route)
+        .set({ Origin: portal, 'X-Forwarded-For': ip })
+        .send({ email: address })
+
+    const statuses = []
+    for (let call = 0; call < ROUTE_RATE_LIMITS.authMails.limit; call++) {
+      statuses.push((await from(routes[call % 3]!, `198.51.100.${call + 40}`)).status)
+    }
+    const over = await from('/auth/password/forgot', '203.0.113.40')
+
+    expect(statuses.every((status) => status === 202)).toBe(true)
+    expect(over.status).toBe(429)
+    expect(over.body).toMatchObject({ code: 'request.rate-limited' })
+    const account = await accountByEmail(address)
+    if (account) deleteLater(account.id)
+  })
+
   // Supabase Auth mails a known address and not an unknown one, and its answer takes the longer
   // the more it does: an answer no sooner than a fixed time tells nothing by its time.
   it.each(routes)('answers %s no sooner than a second, whatever the address', async (route) => {
@@ -391,13 +413,14 @@ describe('the mail routes and the mail rate limit', () => {
   })
 
   it.each(routes)(
-    'answers 202 on %s when Supabase Auth has no mail left, and logs a warning naming nobody',
+    // Nobody gets a link while the mail of Supabase Auth is used up, and the answer cannot say so:
+    // an error is what an alert of the log watches for.
+    'answers 202 on %s when Supabase Auth has no mail left, and logs an error naming nobody',
     async (route) => {
       const stub = await stubbedSupabaseAuth(429, {
         error_code: 'over_email_send_rate_limit',
         msg: 'email rate limit exceeded',
       })
-      const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
       const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
       try {
         const res = await request(stub.app.getHttpServer())
@@ -407,9 +430,9 @@ describe('the mail routes and the mail rate limit', () => {
 
         expect(res.status).toBe(202)
         expect(res.text).toBe('')
-        expect(warned).toHaveBeenCalledTimes(1)
-        expect(JSON.stringify(warned.mock.calls)).not.toMatch(/anna|secret|example/)
-        expect(logged).not.toHaveBeenCalled()
+        expect(logged).toHaveBeenCalledTimes(1)
+        expect(JSON.stringify(logged.mock.calls)).toContain('over_email_send_rate_limit')
+        expect(JSON.stringify(logged.mock.calls)).not.toMatch(/anna|secret|example/)
       } finally {
         await stub.close()
       }
@@ -1319,7 +1342,7 @@ describe('the shared limit of the auth routes', () => {
                   email: `nobody-${spent + i}@example.test`,
                   password: 'x',
                 })
-              : send('/auth/password/forgot', ip, nobody),
+              : send('/auth/password/forgot', ip, { email: `nobody-${spent + i}@example.test` }),
           )
           const results = await Promise.all(batch)
           for (const res of results) expect(res.status).not.toBe(429)

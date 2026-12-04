@@ -19,6 +19,11 @@ export const ROUTE_RATE_LIMITS = {
    * one account's password, which a guesser's many addresses would otherwise multiply.
    */
   signInFailures: { limit: 20, ttl: 900_000 },
+  /**
+   * Sign-up, resend and a password reset, per email address, from any client address: each one may
+   * be an email to an address that need not be the caller's own.
+   */
+  authMails: { limit: 5, ttl: 3_600_000 },
   /** `POST /tenants/current/members`, per tenant. */
   invitations: { limit: 20, ttl: 3_600_000 },
   /** `GET /invitations/preview`, per client address. */

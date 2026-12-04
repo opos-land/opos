@@ -336,6 +336,10 @@ msgstr "Buy more"
 msgid "Buyer"
 msgstr "Buyer"
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+msgstr "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "By car and bike"
 msgstr "By car and bike"
@@ -1033,6 +1037,10 @@ msgstr "None of them runs until you allow it. You can change your choice at any 
 msgid "Not paid yet"
 msgstr "Not paid yet"
 
+#: src/features/conventions/pages/convention-page.tsx
+msgid "Not published"
+msgstr "Not published"
+
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Not yet on sale"
@@ -1696,6 +1704,10 @@ msgstr "The rules of using OPOS. By creating an account you accept them."
 msgid "The sales report of each edition."
 msgstr "The sales report of each edition."
 
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
+msgstr "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
 msgstr "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
@@ -1763,6 +1775,10 @@ msgstr "This browser cannot draw the map. The address and the way there are besi
 #: src/features/shop/components/summary-step.tsx
 msgid "This code cannot be used for this order."
 msgstr "This code cannot be used for this order."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "This edition is not published. Only its organizers see this page."
+msgstr "This edition is not published. Only its organizers see this page."
 
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx

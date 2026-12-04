@@ -1,0 +1,47 @@
+import { type Offer } from '@opos/contract'
+import { useQuery } from '@tanstack/react-query'
+import { isNotFound } from '../../../shared/lib/errors'
+import { previewOfferOptions, usePreviewEdition } from '../../preview'
+import { offerOptions } from '../api/shop'
+
+/** The offer a page shows, once it is known. */
+export type ShownOffer =
+  | { status: 'pending' }
+  | {
+      status: 'ready'
+      offer: Offer
+      /** Whether it is what only the edition's orgs see: the shop or its edition is not public. */
+      preview: boolean
+    }
+  | { status: 'not-found' }
+  | { status: 'error'; error: unknown }
+
+/**
+ * The offer of an edition's shop as the page shows it: the shop's, as anyone reads it, or, for an
+ * org with tickets read access, its catalog while the shop is not open or the edition not
+ * published (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S5). An open shop
+ * shows at once; a closed one and one not there wait until it is known what the account sees.
+ */
+export function useShownOffer(tenantSlug: string, editionSlug: string): ShownOffer {
+  const shop = useQuery(offerOptions(tenantSlug, editionSlug))
+  const seen = usePreviewEdition(tenantSlug, editionSlug)
+  const notThere = shop.isError && isNotFound(shop.error)
+  const needed = seen.edition?.reads.shop === true && (notThere || shop.data?.open === false)
+  const preview = useQuery({
+    ...previewOfferOptions(tenantSlug, seen.edition?.id ?? ''),
+    enabled: needed,
+  })
+
+  if (needed) {
+    if (preview.data) return { status: 'ready', offer: preview.data, preview: true }
+    if (preview.isPending) return { status: 'pending' }
+    // A preview that cannot be read, as after the org's permission was taken away, leaves the
+    // shop as anyone sees it.
+    if (!shop.data) return { status: 'error', error: preview.error }
+  }
+  if (shop.isPending) return { status: 'pending' }
+  if (shop.isError && !notThere) return { status: 'error', error: shop.error }
+  if (shop.data?.open === true) return { status: 'ready', offer: shop.data, preview: false }
+  if (!seen.settled) return { status: 'pending' }
+  return shop.data ? { status: 'ready', offer: shop.data, preview: false } : { status: 'not-found' }
+}

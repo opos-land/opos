@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { Link, useParams } from 'react-router'
 import { env } from '../../../shared/config/env'
-import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Alert,
@@ -17,9 +16,11 @@ import {
   Page,
   plateLinkClass,
 } from '../../../shared/ui'
-import { offerOptions, questionsOptions } from '../api/shop'
+import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
+import { questionsOptions } from '../api/shop'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
+import { useShownOffer } from '../hooks/use-shown-offer'
 import { documentVersionUrl } from '../model/files'
 
 /** How a payment method a provider's module lists is named; one the shop does not know, as it is. */
@@ -42,21 +43,26 @@ const PROVIDER_BRANDS: Partial<Record<NonNullable<Offer['provider']>['name'], st
 export function ShopPage() {
   const { t } = useLingui()
   const { tenantSlug = '', editionSlug = '' } = useParams()
-  const offer = useQuery(offerOptions(tenantSlug, editionSlug))
+  const shown = useShownOffer(tenantSlug, editionSlug)
   const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
+  // An org who sees the shop before its edition is published reads its questions as its orgs do.
+  const seen = usePreviewEdition(tenantSlug, editionSlug)
+  const unpublished =
+    shown.status === 'ready' && shown.preview && seen.edition?.isPublished === false
+  const preview = usePreviewParts(tenantSlug, seen.edition, unpublished)
   usePageTitle(t`Shop`)
-  const money = useMoney(offer.data?.currency ?? 'PLN')
+  const money = useMoney(shown.status === 'ready' ? shown.offer.currency : 'PLN')
   const methodName = useMethodName()
   const sentence = useSentence()
   const base = `/conventions/${tenantSlug}/${editionSlug}`
 
-  if (offer.isError) {
-    return isNotFound(offer.error) ? <NotFoundView /> : <ErrorMessage error={offer.error} />
-  }
-  if (offer.isPending) return <LoadingView />
-  const { data } = offer
-  const asked = (questions.data?.length ?? 0) > 0
-  const selling = data.open && data.onSale
+  if (shown.status === 'error') return <ErrorMessage error={shown.error} />
+  if (shown.status === 'not-found') return <NotFoundView />
+  if (shown.status === 'pending') return <LoadingView />
+  const data = shown.offer
+  const asked = ((unpublished ? preview.questions : questions.data)?.length ?? 0) > 0
+  // Its orgs walk a shop that is not open yet as its buyers will (S1-S3); nothing is ordered.
+  const selling = (data.open || shown.preview) && data.onSale
   const methods = data.provider?.methods.map(methodName).join(', ') ?? ''
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
   const checkout = (ticketType: string) => `${base}/shop/checkout?ticketType=${ticketType}`
@@ -75,6 +81,7 @@ export function ShopPage() {
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-14 lg:gap-y-8">
         <div className="flex min-w-0 flex-col gap-4 lg:flex-[999_1_35rem]">
+          <PreviewNotice unpublished={unpublished} shopClosed={shown.preview && !data.open} />
           {!selling && (
             <Alert>
               <AlertDescription>

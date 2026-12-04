@@ -336,6 +336,10 @@ msgstr "Dokupowanie do zamówienia"
 msgid "Buyer"
 msgstr "Kupujący"
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+msgstr "Tu kupujący złożą zamówienie, gdy sklep będzie dla nich dostępny. Teraz niczego nie można zamówić."
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "By car and bike"
 msgstr "Samochodem i rowerem"
@@ -1033,6 +1037,10 @@ msgstr "Żadne z nich nie uruchomi się, dopóki na to nie pozwolisz. Wybór zmi
 msgid "Not paid yet"
 msgstr "Jeszcze nieopłacone"
 
+#: src/features/conventions/pages/convention-page.tsx
+msgid "Not published"
+msgstr "Nieopublikowana"
+
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Jeszcze nie w sprzedaży"
@@ -1696,6 +1704,10 @@ msgstr "Zasady korzystania z OPOS. Zakładając konto, akceptujesz je."
 msgid "The sales report of each edition."
 msgstr "Raport sprzedaży każdej edycji."
 
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
+msgstr "Sklep nie jest jeszcze otwarty. Jego ofertę widzą tylko organizatorzy i niczego nie można zamówić."
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
 msgstr "Sklep nie oferuje już czegoś, co było wybrane, więc usunęliśmy to z zamówienia. Sprawdź zamówienie, zanim je złożysz."
@@ -1763,6 +1775,10 @@ msgstr "Ta przeglądarka nie potrafi narysować mapy. Adres i dojazd są obok."
 #: src/features/shop/components/summary-step.tsx
 msgid "This code cannot be used for this order."
 msgstr "Tego kodu nie można użyć w tym zamówieniu."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "This edition is not published. Only its organizers see this page."
+msgstr "Ta edycja nie jest opublikowana. Tę stronę widzą tylko jej organizatorzy."
 
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx

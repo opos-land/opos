@@ -2,9 +2,43 @@ import { Plural, Trans } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
 import { env } from '../../../shared/config/env'
 import { CheckCard, PictureGallery } from '../../../shared/ui'
+import { usePictureUrls } from '../../preview'
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredAddOns } from '../model/checkout'
 import { addOnFileUrl } from '../model/files'
+
+type Picture = NonNullable<Offer['addOns'][number]['picture']>
+
+/**
+ * The picture of an add-on, from its public URL, or read with the session for an edition not
+ * published yet (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P4); its place
+ * stays empty until it is read.
+ */
+function AddOnPicture({
+  tenantSlug,
+  name,
+  picture,
+}: {
+  tenantSlug: string
+  name: string
+  picture: Picture
+}) {
+  const [small, large] = usePictureUrls(
+    'add-on',
+    [
+      { fileId: picture.fileId, variant: 'small' as const },
+      { fileId: picture.fileId, variant: 'large' as const },
+    ],
+    ({ fileId, variant }) => addOnFileUrl(env.VITE_API_URL, tenantSlug, fileId, variant),
+  )
+  if (!small || !large) return null
+  return (
+    <PictureGallery
+      name={name}
+      pictures={[{ small, large, width: picture.width, height: picture.height }]}
+    />
+  )
+}
 
 /**
  * The add-ons step (docs/specs/0004-checkout-and-orders.md, C10): each add-on offered with the
@@ -86,27 +120,7 @@ export function AddOnsStep({
               {addOn.picture && (
                 // A button in the card opens the picture; it ticks nothing.
                 <span className="mt-1">
-                  <PictureGallery
-                    name={addOn.name}
-                    pictures={[
-                      {
-                        small: addOnFileUrl(
-                          env.VITE_API_URL,
-                          tenantSlug,
-                          addOn.picture.fileId,
-                          'small',
-                        ),
-                        large: addOnFileUrl(
-                          env.VITE_API_URL,
-                          tenantSlug,
-                          addOn.picture.fileId,
-                          'large',
-                        ),
-                        width: addOn.picture.width,
-                        height: addOn.picture.height,
-                      },
-                    ]}
-                  />
+                  <AddOnPicture tenantSlug={tenantSlug} name={addOn.name} picture={addOn.picture} />
                 </span>
               )}
             </CheckCard>

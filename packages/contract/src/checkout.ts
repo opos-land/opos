@@ -33,6 +33,12 @@ const image = z.object({
 export const offerSchema = z.object({
   /** Whether the edition's shop is open. A closed one offers nothing. */
   open: z.boolean(),
+  /**
+   * Whether the offer is the one its orgs order from while the shop is in test mode: their orders
+   * are test orders, paid through the test account
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). Never so for anyone else.
+   */
+  testing: z.boolean(),
   /** Whether anything can be bought now; where not, the message stands in place of products. */
   onSale: z.boolean(),
   salesClosedMessage: z.string().nullable(),

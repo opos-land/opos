@@ -11,6 +11,7 @@ import {
   seesEdition,
 } from '../../common/permissions/permissions'
 import { OfferService } from '../checkout/offer.service'
+import { OrdersRepository } from '../checkout/orders.repository'
 import { EditionMapRepository } from '../edition-map/edition-map.repository'
 import { PartnersRepository } from '../partners/partners.repository'
 import { QuestionsRepository } from '../questions/questions.repository'
@@ -32,6 +33,7 @@ export class PreviewController {
     private readonly questions: QuestionsRepository,
     private readonly map: EditionMapRepository,
     private readonly offers: OfferService,
+    private readonly orders: OrdersRepository,
   ) {}
 
   @Implement(contract.preview.editions)
@@ -76,11 +78,19 @@ export class PreviewController {
     )
   }
 
+  /**
+   * A shop in test mode offers its orgs what they order from, through the test account
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1); any other its preview.
+   */
   @Implement(contract.preview.shop)
   @RequireEdition('tickets', 'read')
   shop() {
-    return implement(contract.preview.shop).handler(({ input }) =>
-      this.offers.preview(this.context.tenant().id, input.params.editionId),
-    )
+    return implement(contract.preview.shop).handler(async ({ input }) => {
+      const tenantId = this.context.tenant().id
+      const { editionId } = input.params
+      return (await this.orders.testing(tenantId, editionId))
+        ? this.offers.test(tenantId, editionId)
+        : this.offers.preview(tenantId, editionId)
+    })
   }
 }

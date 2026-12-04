@@ -33,6 +33,7 @@ const [STANDARD, SUPPORTER, ROOM, WORKSHOP, SHIRT, PIN, WOMENS_S, WOMENS_M, PIN_
 
 const offer = (changes: Partial<Offer> = {}): Offer => ({
   open: true,
+  testing: false,
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',

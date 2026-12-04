@@ -42,6 +42,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 const offer = (changes: Partial<Offer> = {}): Offer => ({
   open: true,
+  testing: false,
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',

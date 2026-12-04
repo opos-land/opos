@@ -8,8 +8,11 @@ import { InTenant } from '../../common/decorators/require-tenant.decorator'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { BotCheckPreparation } from './bot-check.preparation'
+import { AccessRepository } from '../../common/permissions/access.repository'
+import { decideEdition } from '../../common/permissions/permissions'
 import {
   botCheckFailed,
+  notExtendable,
   quoteRefusedForDiscountCode,
   refusedForDiscountCode,
 } from './checkout.errors'
@@ -33,7 +36,31 @@ export class OrdersController {
     private readonly attempts: PaymentAttempts,
     private readonly limiter: RouteRateLimiter,
     private readonly context: TenantContextService,
+    private readonly access: AccessRepository,
   ) {}
+
+  /**
+   * Whether the account orders in a test of the edition's shop
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the shop is in test mode and the
+   * account holds the tickets of the edition, at read or more. Anyone else meets the shop as
+   * buyers do, closed, and only a published edition answers.
+   */
+  private async testing(tenantId: string, editionId: string): Promise<boolean> {
+    if (!(await this.orders.testing(tenantId, editionId))) return false
+    const membership = this.context.membership()
+    if (!membership) return false
+    const access = await this.access.editionAccess(membership.id, editionId)
+    return decideEdition(membership, access ?? null, 'tickets', 'read') === 'allow'
+  }
+
+  /** The edition an order is priced or placed in: any of a test, a published one otherwise. */
+  private async edition(tenantId: string, editionId: string, test: boolean) {
+    const edition = test
+      ? { id: editionId }
+      : await this.orders.publishedEdition(tenantId, editionId)
+    if (!edition) throw notFound('edition')
+    return edition
+  }
 
   /**
    * The price of the account's cart, with the discount code the buyer entered. A cart that adds
@@ -47,10 +74,12 @@ export class OrdersController {
       const address = this.context.clientAddress()
       await this.limiter.consume('shopQuotes', `ip:${address}`)
       const tenantId = this.context.tenant().id
-      const edition = await this.orders.publishedEdition(tenantId, input.params.editionId)
-      if (!edition) throw notFound('edition')
+      const test = await this.testing(tenantId, input.params.editionId)
+      const edition = await this.edition(tenantId, input.params.editionId, test)
       const account = this.context.account()
       const { extendsOrderId, ...request } = input.body
+      // A test has no "Buy more": there is no paid order of the shop to add to.
+      if (test && extendsOrderId !== undefined) throw notExtendable()
       const price = async () => {
         const more =
           extendsOrderId === undefined
@@ -61,7 +90,7 @@ export class OrdersController {
                 { email: account.email, accountId: account.id },
                 extendsOrderId,
               )
-        return this.quotes.of(tenantId, edition.id, request, more?.extending)
+        return this.quotes.of(tenantId, edition.id, request, more?.extending, test)
       }
       if (request.discountCode === undefined) return price()
       // A code that is refused is a try of one, counted with an order's and with the quote for
@@ -88,14 +117,18 @@ export class OrdersController {
       }
       if (!this.context.prepared<boolean>()) throw botCheckFailed()
       const tenantId = this.context.tenant().id
-      const edition = await this.orders.publishedEdition(tenantId, input.params.editionId)
-      if (!edition) throw notFound('edition')
+      const test = await this.testing(tenantId, input.params.editionId)
+      const edition = await this.edition(tenantId, input.params.editionId, test)
       const account = this.context.account()
       const place = () =>
-        this.placement.place(tenantId, edition.id, input.body, {
-          email: account.email,
-          accountId: account.id,
-        })
+        this.placement.place(
+          tenantId,
+          edition.id,
+          input.body,
+          { email: account.email, accountId: account.id },
+          undefined,
+          test,
+        )
       if (input.body.discountCode === undefined) return place()
       // A code that cannot be used is a try of one, counted with a quote's; one used is none.
       // Orders sent together are counted as those sent one by one.

@@ -25,8 +25,12 @@ import {
   addEdition,
   addMerchandiseItem,
   addOrder,
+  addEditionAccess,
+  addOrg,
   addTicketType,
   closeShop,
+  connectFake,
+  endTesting,
   closeTenantDb,
   deleteCreatedTenants,
   makeShopReady,
@@ -37,6 +41,7 @@ import {
   setCatalogSettings,
   setColumn,
   setPublished,
+  startTesting,
   storedRows,
   suspend,
   tenantWithHead,
@@ -1103,5 +1108,107 @@ describe('an order placed by an account', () => {
 
     expect(answers.map((res) => res.status).sort()).toEqual([201, 201, 201, 409, 409, 409])
     expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS)
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1-O2: while a shop tests, the edition's
+// orgs with the tickets order in it as buyers do, and every such order is a test order.
+describe('a test order', () => {
+  /** A shop in test mode, the convention's test account ready, its edition published or not. */
+  async function testing(published = true, ticketType: Parameters<typeof shop>[0] = {}) {
+    const s = await shop(ticketType)
+    if (!published) await setPublished(s.edition, false)
+    await connectFake(s.t.id, 'demo-test', 'test')
+    await startTesting(s.t.id, s.edition)
+    return s
+  }
+  /** An org of the convention holding the tickets of the edition at `tickets` alone. */
+  async function org(s: Shop, access: { tickets?: 'read' | 'write'; editionPage?: 'read' }) {
+    const who = await member()
+    const id = await addOrg(s.t.id, who)
+    await addEditionAccess(s.t.id, id, s.edition, access)
+    return who
+  }
+  const body = (s: Shop, changes: Row = {}) =>
+    Object.fromEntries(Object.entries(s.order(changes)).filter(([key]) => !key.startsWith('email')))
+  const orderAs = (s: Shop, who: Member, sent: Row) =>
+    request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/orders`)
+      .use(session(who.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send(sent)
+  const quoteAs = (s: Shop, who: Member) =>
+    request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/quote`)
+      .use(session(who.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send(s.order().cart)
+
+  it('is placed and priced by an org with tickets read access, the edition published or not', async () => {
+    for (const published of [true, false]) {
+      const s = await testing(published)
+      const reader = await org(s, { tickets: 'read' })
+
+      expect((await quoteAs(s, reader).expect(200)).body).toMatchObject({ totalMinor: 10000 })
+      const res = await orderAs(s, reader, body(s)).expect(201)
+
+      expect(await s.orders()).toMatchObject([
+        { id: placed(res).orderId, test: true, email: reader.email.toLowerCase() },
+      ])
+    }
+  })
+
+  it('is placed by nobody else: a visitor, an account outside the team, an org without the tickets', async () => {
+    const s = await testing()
+    const outsider = await member()
+    const pageOnly = await org(s, { editionPage: 'read' })
+
+    for (const res of [
+      await s.place(),
+      await orderAs(s, outsider, body(s)),
+      await orderAs(s, pageOnly, body(s)),
+      await quoteAs(s, outsider),
+    ]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'shop.closed' })
+    }
+    await setPublished(s.edition, false)
+    await orderAs(s, outsider, body(s)).expect(404)
+    expect(await s.orders()).toEqual([])
+  })
+
+  it('counts in no limit of orders awaiting payment, and takes what any order takes', async () => {
+    const s = await testing(true, { capacity: MAX_UNPAID_ORDERS + 1 })
+    const reader = await org(s, { tickets: 'read' })
+
+    for (let n = 0; n <= MAX_UNPAID_ORDERS; n++) await orderAs(s, reader, body(s)).expect(201)
+    const full = await orderAs(s, reader, body(s)).expect(409)
+
+    expect(full.body).toMatchObject({ code: 'order.unavailable' })
+    expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS + 1)
+  })
+
+  it('adds to no order: a test has no "Buy more"', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+
+    const res = await orderAs(
+      s,
+      reader,
+      body(s, { extendsOrderId: randomUUID(), cart: { ticket: null, addOnIds: [], items: [] } }),
+    ).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'order.not-extendable' })
+    expect(await s.orders()).toEqual([])
+  })
+
+  it('is placed only while the shop tests', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+    await endTesting(s.edition)
+
+    const res = await orderAs(s, reader, body(s)).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'shop.closed' })
   })
 })

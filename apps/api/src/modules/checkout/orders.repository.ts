@@ -11,6 +11,7 @@ import {
   accounts,
   addOns,
   editions,
+  editionShops,
   merchandiseVariants,
   orderAccounts,
   orderConsents,
@@ -68,6 +69,8 @@ export interface NewOrder {
   discountCodeId?: string | null
   /** The order a "Buy more" order adds to, whose QR code it joins once paid. */
   extendsOrderId?: string | null
+  /** Placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). */
+  test?: boolean
 }
 
 /** An account's own order, as "Buy more" and "Resend QR code" judge it. */
@@ -99,6 +102,23 @@ export type OrderEmailKind = (typeof orderEmails.kind.enumValues)[number]
 @Injectable()
 export class OrdersRepository {
   constructor(private readonly context: TenantContextService) {}
+
+  /**
+   * Whether the shop of the edition of the tenant is in test mode, its edition published or not
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). `lock` shares the lock of the
+   * shop's row until the transaction ends, so that a test ended or a shop opened meanwhile is
+   * waited for and read: no test order is placed past the end of its test.
+   */
+  async testing(tenantId: string, editionId: string, lock = false): Promise<boolean> {
+    if (!isUuid(editionId)) return false
+    const query = this.context
+      .tx()
+      .select({ testingSince: editionShops.testingSince })
+      .from(editionShops)
+      .where(and(eq(editionShops.tenantId, tenantId), eq(editionShops.editionId, editionId)))
+    const [row] = await (lock ? query.for('share') : query)
+    return row?.testingSince != null
+  }
 
   /**
    * The published edition of the tenant, or undefined. It is the only guard of the route an
@@ -250,6 +270,8 @@ export class OrdersRepository {
         and(
           eq(orders.editionId, editionId),
           eq(orders.status, 'awaiting-payment'),
+          // A test order counts in no buyer's limit (docs/specs/0023-test-a-shop-with-a-test-account.md, O2).
+          eq(orders.test, false),
           'accountId' in buyer
             ? exists(attached)
             : and(eq(orders.email, buyer.email), notExists(attached)),

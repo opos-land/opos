@@ -139,6 +139,21 @@ export const closeShop = (editionId: string) =>
   db.execute(sql`update edition_shops set opened_at = null where edition_id = ${editionId}`)
 
 /**
+ * Puts the shop of an edition in test mode, closed to buyers, as its page does
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, S1).
+ */
+export const startTesting = (tenantId: string, editionId: string) =>
+  db.execute(sql`
+    insert into edition_shops (tenant_id, edition_id, testing_since)
+    values (${tenantId}, ${editionId}, now())
+    on conflict (edition_id) do update set opened_at = null, testing_since = now()
+  `)
+
+/** Ends the test mode of an edition's shop, leaving its test orders to the test's own end. */
+export const endTesting = (editionId: string) =>
+  db.execute(sql`update edition_shops set testing_since = null where edition_id = ${editionId}`)
+
+/**
  * A provider account of the tenant as its row alone, with credentials nothing opens: for a test
  * of what a refused request leaves, or of a disconnection.
  */

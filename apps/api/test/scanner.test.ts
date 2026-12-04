@@ -152,7 +152,7 @@ describe('a scanner', () => {
   // A device's access ends no later than that of the org who enabled it: their tickets write
   // access to the scanner's edition, not their place in the team alone. The org is still in the
   // team, so the refusal is one that passes, told apart from that of a revoked scanner.
-  it('is stopped while its org has no tickets write access to its edition, whoever paired it since', async () => {
+  it('is stopped while its org has no tickets write access to its edition, until another org pairs it', async () => {
     const g = await gate()
     const order = await g.paid()
     const org = await member()
@@ -182,7 +182,8 @@ describe('a scanner', () => {
     await setColumn('edition_memberships', String(access!.id), 'tickets_access', 'write')
     await scan(ofOrg.token, order.code).expect(200)
 
-    // The head pairs the phone again: the scanner stays the org's, and stops with their access.
+    // The head pairs the phone again: the scanner answers to the head from then on, who holds
+    // every edition's access by the role itself, and no longer stops with the org's access.
     const renewed = await request(app.getHttpServer())
       .post(`/editions/${g.edition}/scanners/${ofOrg.id}/pairing-code`)
       .use(session(g.t.head.token))
@@ -195,9 +196,33 @@ describe('a scanner', () => {
     const removing = await openTransaction()
     await removing.sql`delete from edition_memberships where id = ${String(access!.id)}`
     await removing.commit()
+    await scan(paired.token, order.code).expect(200)
+  })
+
+  // The phone a new pairing code pairs is in the hands of the org who gave it the code: the
+  // scanner answers to that org from then on, and stops with their access.
+  it('answers to the org who gave it its last pairing code', async () => {
+    const g = await gate()
+    const order = await g.paid()
+    const org = await member()
+    const orgId = await addOrg(g.t.id, org)
+    await addEditionAccess(g.t.id, orgId, g.edition, { tickets: 'write' })
+    const [access] = (await storedRows('edition_memberships', g.t.id)).filter(
+      (row) => row.tenant_membership_id === orgId,
+    )
+
+    // The head's scanner, given a new pairing code by the org.
+    const renewed = await request(app.getHttpServer())
+      .post(`/editions/${g.edition}/scanners/${g.scanner.id}/pairing-code`)
+      .use(session(org.token))
+      .set('X-Tenant-Slug', g.t.slug)
+      .expect(200)
+    const paired = (await pair((renewed.body as { pairingCode: string }).pairingCode).expect(200))
+      .body as PairedScanner
+    await scan(paired.token, order.code).expect(200)
+
+    await setColumn('edition_memberships', String(access!.id), 'tickets_access', 'read')
     expect((await scan(paired.token, order.code).expect(403)).body).toMatchObject(stopped)
-    // A head's scanner holds every edition's access by the role itself.
-    await scan(g.token, order.code).expect(200)
   })
 
   it('reads nothing once it is revoked or has ended, is stopped while its org’s access has ended, and is no scanner once its org left', async () => {

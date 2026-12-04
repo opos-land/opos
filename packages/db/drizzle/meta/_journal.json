@@ -659,6 +659,13 @@
       "when": 1796356041074,
       "tag": "0093_shop_test_mode_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796404633221,
+      "tag": "0094_scanner_handed_over_privileges",
+      "breakpoints": true
     }
   ]
 }

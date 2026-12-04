@@ -295,8 +295,9 @@ const authTriggers: Record<string, Record<string, string>> = {
 
 /**
  * The columns opos_app updates: never `id` or `tenant_id`, and never a column that points a row
- * at an account or another row, but for the two exceptions named below, each with a record of
- * its own: the variant of an order's line and the scanner that marked a line handed out. A
+ * at an account or another row, but for the three exceptions named below, each with a record of
+ * its own: the variant of an order's line, the scanner that marked a line handed out and the org
+ * a scanner answers to. A
  * column the API starts changing joins this list in the PR of the migration that grants it.
  */
 const appUpdates = [
@@ -463,6 +464,9 @@ const appUpdates = [
   'scanner_devices.token_hash',
   'scanner_devices.last_used_at',
   'scanner_devices.revoked_at',
+  // The org a scanner answers to, handed to the one who gives it a new pairing code and kept
+  // within its tenant by the scanner's constraints.
+  'scanner_devices.enabled_by_membership_id',
   'payment_attempts.status',
   'payment_attempts.paid_amount_minor',
   'payment_attempts.paid_at',

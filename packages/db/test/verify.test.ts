@@ -501,10 +501,10 @@ describe('verifyDatabase', () => {
       ['the order an order extends', 'extends_order_id', 'orders'],
       // The key a checkout placed its order with is written once, with the order.
       ['the placement key of an order', 'placement_key_hash', 'orders'],
-      // A scanner's name, its end and the org behind it are set once, when it is enabled.
+      // A scanner's name and its end are set once, when it is enabled; the org behind it changes
+      // with a new pairing code alone.
       ['the name of a scanner', 'name', 'scanner_devices'],
       ['when a scanner ends', 'expires_at', 'scanner_devices'],
-      ['the org behind a scanner', 'enabled_by_membership_id', 'scanner_devices'],
       ['the edition of an order', 'edition_id', 'orders'],
       ['the price of a line', 'amount_minor', 'order_lines'],
       ['what a line sells', 'ticket_type_id', 'order_lines'],

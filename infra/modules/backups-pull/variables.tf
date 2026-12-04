@@ -48,10 +48,15 @@ variable "bucket_region" {
   type        = string
 }
 
-variable "read_access_key" {
-  description = "The access key of production's key that only reads the bucket; empty until production's shared unit made it"
+variable "enabled" {
+  description = "Whether Dev pulls the backups: false until an operator entered both halves of production's read key"
+  type        = bool
+  default     = false
+}
+
+variable "read_access_key_secret" {
+  description = "The secret of Dev's project that holds the access key of production's key that only reads the bucket, entered by an operator of both environments"
   type        = string
-  default     = ""
 }
 
 variable "read_key_secret" {

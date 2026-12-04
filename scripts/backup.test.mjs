@@ -298,4 +298,22 @@ describe("Dev's copy of the backups", () => {
     assert.match(dev, /^ {2}image: rclone\/rclone:[\d.]+@sha256:[0-9a-f]{64}$/m)
     assert.match(dev, /^ {4}- backups-read-key$/m)
   })
+
+  // The public repository holds no access key: both halves of the read key are Dev's secrets
+  it("reads both halves of the read key from Dev's secrets, never from the repository", () => {
+    const dev = readFileSync(
+      fileURLToPath(new URL('../infra/live/dev/env.yaml', import.meta.url)),
+      'utf8',
+    )
+    assert.match(dev, /^ {4}- backups-read-access-key$/m)
+    assert.doesNotMatch(dev, /SCW[A-Z0-9]{17}/)
+    const main = readFileSync(
+      fileURLToPath(new URL('../infra/modules/backups-pull/main.tf', import.meta.url)),
+      'utf8',
+    )
+    assert.match(
+      main,
+      /BACKUPS_ACCESS_KEY_ID += base64decode\(data\.scaleway_secret_version\.read_access_key\[0\]\.data\)/,
+    )
+  })
 })

@@ -535,6 +535,21 @@ describe('verifyDatabase', () => {
       )
     })
 
+    it.each([
+      ['orders', 'test_orders_alone'],
+      ['order_qr_codes', 'codes_of_test_orders_alone'],
+    ])('reports %s.%s widened to every row, or bound to another role', async (table, policy) => {
+      for (const change of [
+        `alter policy ${policy} on public.${table} using (true)`,
+        `alter policy ${policy} on public.${table} to opos_app, opos_admin`,
+      ]) {
+        const problems = await problemsAfter((sql) => sql.unsafe(change))
+        expect(problems.join('\n'), change).toContain(
+          `${table} has no restrictive policy ${policy} for DELETE`,
+        )
+      }
+    })
+
     it.each(['order_lines', 'payment_attempts', 'order_consents', 'order_emails'])(
       'reports opos_app deleting from %s, whose rows stay for as long as their order does',
       async (table) => {

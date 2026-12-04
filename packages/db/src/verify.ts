@@ -559,12 +559,14 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
       command: string
       permissive: boolean
       forPublic: boolean
+      roles: string[]
       using: string | null
       withCheck: string | null
     }[]
   >`
     select c.relname as table, p.polname as name, p.polcmd as command,
       p.polpermissive as permissive, p.polroles = '{0}' as "forPublic",
+      p.polroles::regrole[]::text[] as roles,
       pg_get_expr(p.polqual, p.polrelid) as using,
       pg_get_expr(p.polwithcheck, p.polrelid) as "withCheck"
     from pg_policy p
@@ -593,12 +595,26 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
   // The application role deletes an order only while it is a test order, and a QR code only
   // while it carries test orders alone (docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md):
   // a restrictive policy for DELETE binds each delete its privilege allows.
-  for (const [table, name] of [
-    ['orders', 'test_orders_alone'],
-    ['order_qr_codes', 'codes_of_test_orders_alone'],
+  // Its condition is pinned as Postgres deparses it, its spacing and schema aside, and its role.
+  for (const [table, name, using] of [
+    ['orders', 'test_orders_alone', 'test'],
+    [
+      'order_qr_codes',
+      'codes_of_test_orders_alone',
+      '((EXISTS ( SELECT 1 FROM (order_qr_code_orders l JOIN orders o ON ((o.id = l.order_id))) ' +
+        'WHERE ((l.qr_code_id = order_qr_codes.id) AND o.test))) AND (NOT (EXISTS ( SELECT 1 ' +
+        'FROM (order_qr_code_orders l JOIN orders o ON ((o.id = l.order_id))) ' +
+        'WHERE ((l.qr_code_id = order_qr_codes.id) AND (NOT o.test))))))',
+    ],
   ] as const) {
     const policy = policies.find((p) => p.table === table && p.name === name)
-    if (!policy || policy.permissive || policy.command !== 'd') {
+    if (
+      !policy ||
+      policy.permissive ||
+      policy.command !== 'd' ||
+      policy.roles.join(',') !== 'opos_app' ||
+      policy.using?.replace(/\s+/g, ' ').replaceAll('public.', '') !== using
+    ) {
       problems.push(`${table} has no restrictive policy ${name} for DELETE`)
     }
   }

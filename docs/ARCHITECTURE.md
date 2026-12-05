@@ -608,6 +608,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
   database steps and is deleted once it ends; the cluster's add-ons are the units'
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  Each application Argo CD applies names a project of the cluster-config unit that bounds it: the
+  root application writes applications into Argo CD's namespace alone, and a release applies into
+  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. The
+  `default` project admits nothing, and a kind a manifest adds is added to the release's project
+  in the same change
+  ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
 - A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
   they passed, through a push to Coolify's webhook signed with a secret that can deploy and change
   nothing; CI never reaches Coolify's API

@@ -35,13 +35,13 @@ function Probe() {
 /** The address bar of the confirm route, apart from the pages it navigates to. */
 function Address() {
   const location = useLocation()
-  return <p data-testid="address">{location.pathname + location.search}</p>
+  return <p data-testid="address">{location.pathname + location.search + location.hash}</p>
 }
 
-function renderConfirm(search: string) {
+function renderConfirm(after: string) {
   return render(
     <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/auth/confirm${search}`]}>
+      <MemoryRouter initialEntries={[`/auth/confirm${after}`]}>
         <Routes>
           <Route
             path="/auth/confirm"
@@ -89,7 +89,7 @@ afterEach(cleanup)
 
 describe('ConfirmPage with a token', () => {
   it('opening the page sends nothing', () => {
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     expect(verifyLink).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
@@ -98,7 +98,7 @@ describe('ConfirmPage with a token', () => {
   it('the button sends tokenHash and type once', async () => {
     const user = userEvent.setup()
     verifySignsIn()
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.dblClick(screen.getByRole('button', { name: 'Continue' }))
 
@@ -118,7 +118,7 @@ describe('ConfirmPage with a token', () => {
           }
         }),
     )
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -131,9 +131,9 @@ describe('ConfirmPage with a token', () => {
   it('drops the spent link from the address, so a reload cannot press it again', async () => {
     const user = userEvent.setup()
     verifySignsIn()
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
     expect(screen.getByTestId('address').textContent).toBe(
-      '/auth/confirm?token_hash=hash-a&type=signup',
+      '/auth/confirm#token_hash=hash-a&type=signup',
     )
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -147,7 +147,7 @@ describe('ConfirmPage with a token', () => {
     const user = userEvent.setup()
     verifySignsIn()
     rememberAuthReturn('/conventions/convention-a')
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText(/Your email address reader@x.test is confirmed/)).toBeTruthy()
@@ -161,7 +161,7 @@ describe('ConfirmPage with a token', () => {
   it('opens the account page when the round trip left no return', async () => {
     const user = userEvent.setup()
     verifySignsIn()
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByLabelText(/New password/)
@@ -174,7 +174,7 @@ describe('ConfirmPage with a token', () => {
     const user = userEvent.setup()
     verifySignsIn()
     rememberAuthReturn('/account/profile')
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText(/Your email address reader@x.test is confirmed/)).toBeTruthy()
@@ -187,7 +187,7 @@ describe('ConfirmPage with a token', () => {
   it('an account with two-factor authentication shows no error: the code screen follows, and returns here without the spent token', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('session.mfa-required', { status: 401 }))
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -197,7 +197,7 @@ describe('ConfirmPage with a token', () => {
 
   it('a browser holding a session that waits for its code still shows the button of an unspent link', () => {
     useSession.setState({ status: 'mfa-required', account: null })
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     expect(verifyLink).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
@@ -206,7 +206,7 @@ describe('ConfirmPage with a token', () => {
   it('a new link is not tied to one browser', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await user.type(await screen.findByLabelText('Email'), 'reader@x.test')
@@ -220,7 +220,7 @@ describe('ConfirmPage with a token', () => {
   it('the sign-in link after a failure is at least 44 px tall', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('server.unavailable', { status: 503 }))
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -231,7 +231,7 @@ describe('ConfirmPage with a token', () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
     rememberAuthReturn('/conventions/convention-a')
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
@@ -247,7 +247,7 @@ describe('ConfirmPage with a token', () => {
   it('says a new link was sent for a recovery link', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await user.type(await screen.findByLabelText('Email'), 'reader@x.test')
@@ -261,7 +261,7 @@ describe('ConfirmPage with a token', () => {
   it('otp_expired offers a password link for a recovery link', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
-    renderConfirm('?token_hash=hash-a&type=recovery')
+    renderConfirm('#token_hash=hash-a&type=recovery')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('alert')
@@ -279,7 +279,7 @@ describe('ConfirmPage with a token', () => {
     async (code, status, text) => {
       const user = userEvent.setup()
       vi.mocked(verifyLink).mockResolvedValue(new ORPCError(code, { status }))
-      renderConfirm('?token_hash=hash-a&type=signup')
+      renderConfirm('#token_hash=hash-a&type=signup')
 
       await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -295,7 +295,7 @@ describe('ConfirmPage with a token', () => {
   it('a network failure leaves Continue to press again, and the second press sends again', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValueOnce(new TypeError('Failed to fetch'))
-    renderConfirm('?token_hash=hash-a&type=signup')
+    renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('alert')
@@ -311,23 +311,27 @@ describe('ConfirmPage with a token', () => {
 })
 
 describe('ConfirmPage without a token', () => {
-  it.each(['', '?token_hash=hash-a', '?token_hash=hash-a&type=magiclink', '?type=signup'])(
-    'a page opened with %j offers the login to a browser without a session',
-    (search) => {
-      renderConfirm(search)
+  // A link in the query, which reaches the server's log, is no link.
+  it.each([
+    '',
+    '#token_hash=hash-a',
+    '#token_hash=hash-a&type=magiclink',
+    '#type=signup',
+    '?token_hash=hash-a&type=signup',
+  ])('a page opened with %j offers the login to a browser without a session', (after) => {
+    renderConfirm(after)
 
-      expect(
-        screen.getByText(
-          'Open the link in the email we sent you to confirm your email address or reset your password.',
-        ),
-      ).toBeTruthy()
-      const link = screen.getByRole('link', { name: 'Go to sign-in' })
-      expect(link.getAttribute('href')).toBe('/login')
-      expect(link.className).toContain('min-h-11')
-      expect(verifyLink).not.toHaveBeenCalled()
-      expect(screen.queryByLabelText(/New password/)).toBeNull()
-    },
-  )
+    expect(
+      screen.getByText(
+        'Open the link in the email we sent you to confirm your email address or reset your password.',
+      ),
+    ).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'Go to sign-in' })
+    expect(link.getAttribute('href')).toBe('/login')
+    expect(link.className).toContain('min-h-11')
+    expect(verifyLink).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText(/New password/)).toBeNull()
+  })
 
   it('shows the password form to a browser holding a session', async () => {
     const user = userEvent.setup()

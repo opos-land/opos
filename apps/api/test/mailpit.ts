@@ -33,10 +33,13 @@ export async function waitForMail(address: string, count = 1, timeoutMs = 10_000
 
 /** The first link to an application's `/auth/confirm` in the text part of a message. */
 export function confirmLinkIn(mail: Mail) {
-  const link = /https?:\/\/\S+\/auth\/confirm\?\S+/.exec(mail.Text)?.[0]
+  const link = /https?:\/\/\S+\/auth\/confirm#\S+/.exec(mail.Text)?.[0]
   if (!link) throw new Error(`no confirm link in "${mail.Subject}"`)
   return new URL(link)
 }
+
+/** What a link carries after its hash, where its token travels. */
+export const fragmentOf = (link: URL) => new URLSearchParams(link.hash.slice(1))
 
 /** Removes the messages to `address`, so Mailpit keeps no test mail behind. */
 export async function deleteMail(address: string) {

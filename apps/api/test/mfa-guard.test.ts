@@ -24,7 +24,7 @@ import {
   testEmail,
 } from './auth'
 import { HOOK_PORT_TIMEOUT_MS, listenOnHookPort } from './hook-port'
-import { confirmLinkIn, deleteMail, waitForMail } from './mailpit'
+import { confirmLinkIn, deleteMail, fragmentOf, waitForMail } from './mailpit'
 import { ProbeModule } from './probe'
 import { addVerifiedFactor, closeTenantDb } from './tenants'
 
@@ -321,7 +321,7 @@ describe('sign-in paths on an account with 2FA', () => {
     await request(server).post('/auth/password/forgot').set('Origin', portal).send({ email })
     const mails = await waitForMail(email)
     const link = confirmLinkIn(mails[0]!)
-    const tokenHash = link.searchParams.get('token_hash')!
+    const tokenHash = fragmentOf(link).get('token_hash')!
 
     const agent = request.agent(server).set('Origin', portal)
     const verified = await agent.post('/auth/verify').send({ tokenHash, type: 'recovery' })
@@ -367,7 +367,7 @@ describe('sign-in paths on an account with 2FA', () => {
     const res = await request(server)
       .post('/auth/verify')
       .set('Origin', portal)
-      .send({ tokenHash: link.searchParams.get('token_hash')!, type: 'signup' })
+      .send({ tokenHash: fragmentOf(link).get('token_hash')!, type: 'signup' })
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject(mfaRequired)

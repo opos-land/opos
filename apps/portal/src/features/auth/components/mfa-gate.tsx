@@ -10,9 +10,11 @@ const SIGN_IN_PATHS = ['/login', '/register']
  * code: the sign-in and registration pages, and the page of a link opened with no link in the
  * address. A link in the address is unspent until its button is pressed, so that page stays.
  */
-function holdsSignIn({ pathname, search }: { pathname: string; search: string }) {
+function holdsSignIn({ pathname, hash }: { pathname: string; hash: string }) {
   if (SIGN_IN_PATHS.includes(pathname)) return true
-  return pathname === '/auth/confirm' && !new URLSearchParams(search).has('token_hash')
+  return (
+    pathname === '/auth/confirm' && !new URLSearchParams(hash.replace(/^#/, '')).has('token_hash')
+  )
 }
 
 /**

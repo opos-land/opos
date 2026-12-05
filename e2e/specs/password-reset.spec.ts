@@ -103,7 +103,7 @@ for (const { app, origin, start, home } of [
     await expect(page.getByRole('status')).toHaveText(`We sent a new link to ${email}.`)
 
     const fresh = confirmLinkIn(await waitForMail(email, 2))
-    expect(new URL(fresh).searchParams.get('type')).toBe('recovery')
+    expect(new URLSearchParams(new URL(fresh).hash.slice(1)).get('type')).toBe('recovery')
     await choosePassword(page, fresh)
 
     await expect(page).toHaveURL(start(home))

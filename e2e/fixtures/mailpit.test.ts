@@ -5,7 +5,7 @@ const mail = (Text: string) => ({ Subject: 'Subject', Text })
 
 describe('links in a message', () => {
   it('finds the /auth/confirm link of an application in the text part', () => {
-    const link = 'http://panel.opos.localhost:5173/auth/confirm?token_hash=abc&type=signup'
+    const link = 'http://panel.opos.localhost:5173/auth/confirm#token_hash=abc&type=signup'
     expect(confirmLinkIn(mail(`Confirm your address:\n${link}\n\nThanks`))).toBe(link)
   })
 

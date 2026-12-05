@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { verifySchema } from '@opos/contract'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
@@ -23,8 +23,13 @@ import { loginPath } from '../model/redirect'
 
 type EmailLink = NonNullable<ReturnType<typeof readLink>>
 
-/** The `token_hash` and `type` an email link carries, or null for a page opened without them. */
-function readLink(params: URLSearchParams) {
+/**
+ * The `token_hash` and `type` an email link carries after its hash, or null for a page opened
+ * without them. The hash never reaches a server, so no access log holds the token; a link in the
+ * query is no link.
+ */
+function readLink(hash: string) {
+  const params = new URLSearchParams(hash.replace(/^#/, ''))
   const parsed = verifySchema.safeParse({
     tokenHash: params.get('token_hash'),
     type: params.get('type'),
@@ -144,8 +149,7 @@ export function ConfirmPage() {
   usePageTitle(t`Confirmation link`)
   const navigate = useNavigate()
   const location = useLocation()
-  const [params] = useSearchParams()
-  const [link] = useState(() => readLink(params))
+  const [link] = useState(() => readLink(location.hash))
   const [returnTo] = useState(authReturn)
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)

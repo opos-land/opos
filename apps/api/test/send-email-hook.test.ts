@@ -17,7 +17,7 @@ import {
   TEST_PASSWORD,
 } from './auth'
 import { HOOK_PORT_TIMEOUT_MS, listenOnHookPort } from './hook-port'
-import { confirmLinkIn, deleteMail, waitForMail } from './mailpit'
+import { confirmLinkIn, deleteMail, fragmentOf, waitForMail } from './mailpit'
 import { closeTenantDb, emailConfirmed } from './tenants'
 
 // Supabase Auth calls the hook at host.docker.internal:<PORT>, so this file runs the API on the
@@ -47,8 +47,8 @@ const auth = (path: string, init: RequestInit = {}) =>
  */
 async function redeem(link: URL) {
   const query = new URLSearchParams({
-    token: link.searchParams.get('token_hash') ?? '',
-    type: link.searchParams.get('type') ?? '',
+    token: fragmentOf(link).get('token_hash') ?? '',
+    type: fragmentOf(link).get('type') ?? '',
     redirect_to: confirmUrl,
   })
   const response = await fetch(`${authUrl(env)}/verify?${query.toString()}`, { redirect: 'manual' })
@@ -112,7 +112,7 @@ describe('emails from Supabase Auth', () => {
     expect(await emailConfirmed(id)).toBe(false)
 
     const link = confirmLinkIn(mail!)
-    expect(link.searchParams.get('type')).toBe('signup')
+    expect(fragmentOf(link).get('type')).toBe('signup')
     expect(await redeem(link)).toContain(confirmUrl)
     await expect(signIn(email)).resolves.toBeTypeOf('string')
     expect(await emailConfirmed(id)).toBe(true)
@@ -132,8 +132,8 @@ describe('emails from Supabase Auth', () => {
       const [mail] = await waitForMail(email)
       const link = confirmLinkIn(mail!)
       expect(`${link.origin}${link.pathname}`).toBe(redirectTo)
-      expect(link.searchParams.get('type')).toBe('signup')
-      expect(link.searchParams.get('token_hash')).toBeTruthy()
+      expect(fragmentOf(link).get('type')).toBe('signup')
+      expect(fragmentOf(link).get('token_hash')).toBeTruthy()
       expect(mail?.Text).not.toContain('/verify')
     },
   )
@@ -169,7 +169,7 @@ describe('emails from Supabase Auth', () => {
     const [mail] = await waitForMail(account.email)
     expect(mail?.Subject).toBe('Reset your password')
     const link = confirmLinkIn(mail!)
-    expect(link.searchParams.get('type')).toBe('recovery')
+    expect(fragmentOf(link).get('type')).toBe('recovery')
     expect(await redeem(link)).toContain('access_token=')
   })
 

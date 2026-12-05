@@ -110,13 +110,17 @@ const HELP = {
     who: OPERATOR,
   },
   'recovery:copy': {
-    synopsis: '<environment> [--collection <id>]',
+    synopsis: '<environment> [--collection <id>] [--folder <name or id>]',
     about:
       'Copies what rebuilding the environment without Scaleway needs into one item of Bitwarden: the state\'s passphrase and every secret the secrets block of env.yaml names as hidden fields, and every unit\'s state, still encrypted, as an attachment, keeping the five newest. Run it after an apply or a new secret. Unlock Bitwarden first: export BW_SESSION="$(bw unlock --raw)".',
     flags: [
       [
         '--collection <id>',
-        'makes the item in this collection of an organisation, the first time; it stays where it is afterwards',
+        'the collection of an organisation the item belongs in, checked before a secret is read: makes the item there the first time, and stops when the item lies elsewhere rather than move it',
+      ],
+      [
+        '--folder <name or id>',
+        'the folder of your vault the item goes in, checked before a secret is read; without it the item stays in its own',
       ],
     ],
     who: OPERATOR,
@@ -935,7 +939,7 @@ export async function deploy({
     },
 
     // Copies what rebuilding the environment without Scaleway needs into one item of the operators'
-    // Bitwarden (docs/adr/0140-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md):
+    // Bitwarden (docs/adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md):
     // the state's passphrase and the secrets env.yaml names as hidden fields, and the states, as
     // the bucket holds them, encrypted with that passphrase, in a JSON file attached to it. Secrets
     // reach bw on its input alone and the operator's key reaches curl the same way; bw never
@@ -943,7 +947,7 @@ export async function deploy({
     async 'recovery:copy'() {
       const { values, positionals } = parseArgs({
         args: rest,
-        options: { collection: { type: 'string' } },
+        options: { collection: { type: 'string' }, folder: { type: 'string' } },
         allowPositionals: true,
       })
       if (positionals.length !== 1) throw misuse()
@@ -967,6 +971,49 @@ export async function deploy({
         throw failure('Bitwarden is locked: export BW_SESSION="$(bw unlock --raw)", then run again')
       }
       bw(['sync'])
+
+      // Where the item goes, settled before a secret is read: the item of that name wherever it is
+      // in the vault, the collection given, which must hold an item that exists already, and the
+      // folder given, by its name or its id
+      const itemName = `${settings.project} recovery copy`
+      const found = bwJson(['list', 'items', '--search', itemName]).filter(
+        (candidate) => candidate.name === itemName,
+      )
+      if (found.length > 1) {
+        throw failure(`Bitwarden holds ${found.length} items named ${itemName}: keep one`)
+      }
+      const [existing] = found
+      let place = { organizationId: null, collectionIds: [] }
+      if (values.collection) {
+        const collection = bwJson(['list', 'collections']).find(
+          (candidate) => candidate.id === values.collection,
+        )
+        if (!collection) {
+          throw failure(`Bitwarden has no collection ${values.collection} that you can reach`)
+        }
+        place = { organizationId: collection.organizationId, collectionIds: [collection.id] }
+        if (existing && !existing.collectionIds.includes(collection.id)) {
+          const where = existing.organizationId
+            ? `it lies in the collections ${existing.collectionIds.join(', ')}`
+            : 'it lies in your personal vault'
+          throw failure(
+            `${itemName} is not in the collection ${collection.id}: ${where}. Move it there in Bitwarden, or leave --collection out`,
+          )
+        }
+      }
+      let folderId = existing ? existing.folderId : null
+      if (values.folder) {
+        const folders = bwJson(['list', 'folders']).filter(
+          ({ id, name }) => id === values.folder || name === values.folder,
+        )
+        if (folders.length === 0) throw failure(`Bitwarden has no folder ${values.folder}`)
+        if (folders.length > 1) {
+          throw failure(
+            `Bitwarden holds ${folders.length} folders named ${values.folder}: keep one`,
+          )
+        }
+        folderId = folders[0].id
+      }
 
       // The passphrase first: without it no state opens, and the copy is worth nothing
       const tool = scw(vars)
@@ -1044,34 +1091,17 @@ export async function deploy({
         ]),
       )
 
-      // The item, found by its name wherever it is in the vault, and written whole each time
-      const itemName = `${settings.project} recovery copy`
+      // The item, written whole each time
       const notes = [
         `The secrets of ${settings.project} in Scaleway's Secret Manager, and its OpenTofu states as the bucket ${bucket} holds them, encrypted with ${PASSPHRASE}.`,
         `Copied by pnpm deploy:recovery:copy ${settings.name} at ${copiedAt}.`,
         'Restoring: infra/README.md, State.',
       ].join('\n')
-      const found = bwJson(['list', 'items', '--search', itemName]).filter(
-        (candidate) => candidate.name === itemName,
-      )
-      if (found.length > 1) {
-        throw failure(`Bitwarden holds ${found.length} items named ${itemName}: keep one`)
-      }
-      let itemId = found[0]?.id
+      let itemId = existing?.id
       if (itemId) {
         trace(`+ bw edit item ${itemId}`)
-        bw(['edit', 'item', itemId], encoded({ ...found[0], notes, fields }))
+        bw(['edit', 'item', itemId], encoded({ ...existing, notes, fields, folderId }))
       } else {
-        let place = { organizationId: null, collectionIds: [] }
-        if (values.collection) {
-          const collection = bwJson(['list', 'collections']).find(
-            (candidate) => candidate.id === values.collection,
-          )
-          if (!collection) {
-            throw failure(`Bitwarden has no collection ${values.collection} that you can reach`)
-          }
-          place = { organizationId: collection.organizationId, collectionIds: [collection.id] }
-        }
         trace(`+ bw create item ${itemName}`)
         itemId = bwJson(
           ['create', 'item'],
@@ -1081,7 +1111,7 @@ export async function deploy({
             notes,
             secureNote: { type: 0 },
             fields,
-            folderId: null,
+            folderId,
             favorite: false,
             reprompt: 0,
             ...place,

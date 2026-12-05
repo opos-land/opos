@@ -43,7 +43,9 @@ export function releaseApplication(env) {
     '  name: opos',
     '  namespace: argocd',
     'spec:',
-    '  project: default',
+    // The project of the cluster-config unit that admits OPOS's namespace and its kinds alone
+    // (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
+    '  project: opos',
     '  source:',
     `    repoURL: https://github.com/${repository}`,
     `    targetRevision: ${commit}`,

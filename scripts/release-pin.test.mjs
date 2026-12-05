@@ -33,6 +33,22 @@ describe('releaseApplication', () => {
     assert.deepEqual(syncPolicy.automated, { prune: true, selfHeal: true })
   })
 
+  // docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md: the project
+  // that admits OPOS's namespace and its kinds alone, which the cluster-config unit makes
+  it("deploys in OPOS's project, never in Argo CD's default one", () => {
+    const application = parse(releaseApplication(ENV))
+    assert.equal(application.spec.project, 'opos')
+    const project = parse(
+      readFileSync(
+        fileURLToPath(
+          new URL('../infra/modules/cluster-config/projects/opos.yaml', import.meta.url),
+        ),
+        'utf8',
+      ),
+    )
+    assert.equal(project.metadata.name, application.spec.project)
+  })
+
   it('names every image the manifests run, and only those', () => {
     const base = fileURLToPath(new URL('../infra/k8s/base/', import.meta.url))
     const images = new Set(

@@ -168,14 +168,14 @@ An org holds permissions **per resource** on two levels, each **none** (the defa
 | Level      | Permissions                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | convention | settings (data and team), shop (payment provider account, seller's details), branding (logo, the preview of a link to the convention's page)                                                                                                                                                                                                                                                                                                                                       |
-| edition    | programme, tickets (the edition's shop, its sales, its scanners and the preview of its link), edition page (its partners, its questions, its map: the venue, the travel options and the spots, and the preview of its link, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md), [0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)), website content |
+| edition    | programme, tickets (the edition's shop, its sales, its scanners and the preview of its link), edition page (its partners, its questions, its map: the venue, the travel options and the spots, and the preview of its link, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md), [0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)), website content |
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
 are ready; an org with the shop permission alone opens no shop. The preview of a page's link
 shows what it takes from another page, the edition's page or the convention's page, to whoever
 reads that preview, with nothing to change in it
-([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)). Until the programme is rebuilt,
+([0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)). Until the programme is rebuilt,
 the panel neither shows nor grants the programme permission, which alone opens no edition
 ([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)).
 
@@ -251,8 +251,8 @@ that holds the page; a page with none shows another's, the shop the edition's pa
 edition's page the convention's page's picture, and else says when and where the edition takes
 place, or what OPOS is, beside the convention's logo. A picture is at least 1200 × 630 pixels and
 shown cropped to that size, as JPEG, which every place a link is shared in reads
-([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
-[0149](adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)); the panel shows each page's
+([0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
+[0150](adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md)); the panel shows each page's
 preview as a link shows it. A convention's pages that anyone may open are named in the
 convention's language; every other page as it names itself in the tab, in the default language. A page that shows a stranger nothing asks search
 engines to leave it out: an account's own pages, the page a confirmation link opens, the second

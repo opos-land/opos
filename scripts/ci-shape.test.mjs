@@ -74,6 +74,7 @@ test("every workflow reads the repository, and no job's own token writes it", ()
   assert.doesNotMatch(coolifyRelease, /^ {4}permissions:/m)
   assert.doesNotMatch(productionRelease, /^ {4}permissions:/m)
   for (const name of [
+    'static',
     'check',
     'frontend',
     'e2e',
@@ -134,9 +135,9 @@ test('a job installs only Node and the Supabase CLI unless it enables another to
   assert.deepEqual(disabled[1].split(',').sort(), others.sort())
 })
 
-test('check runs the doc links and the migration journal', () => {
-  assert.match(ci, /check-doc-links\.mjs/)
-  assert.match(ci, /check-migrations\.mjs --base/)
+test('static runs the doc links and the migration journal', () => {
+  assert.match(job('static'), /check-doc-links\.mjs/)
+  assert.match(job('static'), /check-migrations\.mjs --base/)
 })
 
 test('the migration journal is checked against the base branch and against the previous push', () => {
@@ -194,7 +195,8 @@ test('every job installs the tools from mise.lock alone', () => {
 
 test('a pull request warns once of the tools of mise.toml with a release past the release age', () => {
   const step = ci.split(/\n(?= {6}- )/).find((chunk) => chunk.includes('mise outdated'))
-  assert.ok(step, 'check looks for newer tools')
+  assert.ok(step, 'static looks for newer tools')
+  assert.ok(job('static').includes(step), 'static looks for newer tools')
   assert.match(step, /^ {6}- if: github\.event_name == 'pull_request'$/m)
   // The release age of the dependencies, the tools CI does not install too, and a token against
   // the rate limit of GitHub's API, which mise reads the releases from
@@ -346,10 +348,10 @@ test('check and e2e set up the stack with stack:init, before the database steps'
 // docs/adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)
 test("e2e runs on a push, on Dependabot's pull request, and on one into main unless its scope says it cannot fail it", () => {
   const e2e = job('e2e')
-  assert.deepEqual(needs(e2e), ['scope', 'tested'])
+  assert.deepEqual(needs(e2e), ['scope', 'static'])
   assert.match(
     e2e,
-    /^ {4}if: \$\{\{ !cancelled\(\) && \(github\.event_name == 'push' \|\| github\.base_ref == 'main' \|\| github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'\) && needs\.scope\.outputs\.e2e != 'false' && needs\.tested\.outputs\.run == '' \}\}$/m,
+    /^ {4}if: \$\{\{ !cancelled\(\) && \(github\.event_name == 'push' \|\| github\.base_ref == 'main' \|\| github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'\) && needs\.scope\.outputs\.e2e != 'false' && needs\.static\.result == 'success' \}\}$/m,
   )
 })
 
@@ -371,12 +373,22 @@ test("a push to main that holds a tree develop's push checked skips the checks",
   const checkout = step('tested', '- uses: actions/checkout@')
   assert.match(checkout, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/)
 
-  for (const name of ['check', 'frontend', 'images', 'secrets']) {
+  for (const name of ['static', 'secrets']) {
     const body = job(name)
     assert.deepEqual(needs(body), ['tested'], name)
     assert.match(
       body,
       /^ {4}if: \$\{\{ !cancelled\(\) && needs\.tested\.outputs\.run == '' \}\}$/m,
+      name,
+    )
+  }
+  // Skipped with static, as static is with tested
+  for (const name of ['check', 'frontend', 'images']) {
+    const body = job(name)
+    assert.deepEqual(needs(body), ['static'], name)
+    assert.match(
+      body,
+      /^ {4}if: \$\{\{ !cancelled\(\) && needs\.static\.result == 'success' \}\}$/m,
       name,
     )
   }
@@ -404,6 +416,41 @@ test('scope diffs a pull request into main against main, and otherwise runs with
 test('a push to develop runs e2e before its release, which never takes a skipped e2e', () => {
   assert.ok(needs(job('release')).includes('e2e'))
   assert.doesNotMatch(job('release'), /always\(\)|!cancelled\(\)/)
+})
+
+/** The run steps of a job, each step's first line. */
+const runs = (name) =>
+  [...job(name).matchAll(/^ {6}- (?:if: .*\n {8})?run: (.+)$/gm)].map((match) => match[1])
+
+// What needs neither the stack nor a build fails the run in a minute: the jobs that start the stack,
+// build or test wait for it, and a failure skips them instead of leaving them running for minutes
+test('static runs the checks that need no stack, and every job that needs one waits for it', () => {
+  const fast = [
+    'pnpm deps:licenses',
+    'pnpm format:check',
+    'pnpm test:scripts',
+    'node .claude/skills/docs-sync/scripts/check-doc-links.mjs',
+    'node scripts/tests-first.mjs --base "origin/$BASE_REF"',
+    'node scripts/check-migrations.mjs --base "origin/$BASE_REF"',
+    'node scripts/check-migrations.mjs --base "$BEFORE_SHA"',
+    'pnpm i18n:check',
+  ]
+  const own = runs('static')
+  for (const command of fast) {
+    assert.ok(own.includes(command), `static runs ${command}`)
+    for (const name of ['check', 'frontend', 'e2e', 'images']) {
+      assert.ok(!runs(name).includes(command), `${name} leaves ${command} to static`)
+    }
+  }
+  assert.doesNotMatch(
+    job('static'),
+    /stack:|db:|turbo run (typecheck|lint|test|build)|pnpm build|docker/,
+  )
+  // tests-first and the migration journal diff against the base branch and need the history
+  assert.match(step('static', '- uses: actions/checkout@'), /fetch-depth: 0/)
+  for (const name of ['check', 'frontend', 'e2e', 'images']) {
+    assert.ok(needs(job(name)).includes('static'), name)
+  }
 })
 
 test('no job starts the stack through compose', () => {
@@ -674,8 +721,15 @@ test('the test files that write the admin log run one after another, each in a g
   assert.doesNotMatch(config, /fileParallelism:/)
 })
 
-test('the ruleset requires check, e2e, frontend and secrets', () => {
-  assert.deepEqual(requiredChecks(ruleset).sort(), ['check', 'e2e', 'frontend', 'secrets'])
+// A job skipped because static failed passes a required check: static is required itself
+test('the ruleset requires static, check, e2e, frontend and secrets', () => {
+  assert.deepEqual(requiredChecks(ruleset).sort(), [
+    'check',
+    'e2e',
+    'frontend',
+    'secrets',
+    'static',
+  ])
 })
 
 test('the ruleset targets main, forbids deletion and force pushes and requires a pull request', () => {
@@ -750,6 +804,19 @@ test('the pre-push hook runs its tasks under a memory cap, with the remote cache
     hook[1],
     /^VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/memory-cap\.mjs node scripts\/deploy\.mjs cache:run dev typecheck test --filter=\.\.\.\[origin\/develop\] --concurrency="\$\{TURBO_CONCURRENCY:-2\}" --or-local$/,
   )
+})
+
+// A mistake test:scripts finds, such as a decision record's number, stops the push in seconds,
+// before the typecheck and the tests of the stack
+test('the pre-push hook runs the script tests first and stops at the first failure', () => {
+  const lefthook = read('../lefthook.yml')
+  const prePush = lefthook.slice(lefthook.search(/^pre-push:$/m))
+  assert.match(prePush, /^pre-push:\n(?: {2}#.*\n)* {2}piped: true\n/)
+  const jobs = [...prePush.matchAll(/^ {4}- name: (.+)\n {6}run: (.+)$/gm)].map((match) => match[2])
+  assert.equal(jobs[0], 'pnpm test:scripts')
+  // The migration journal takes a second too; the typecheck and the tests come last
+  assert.equal(jobs[1], 'node scripts/check-migrations.mjs --merge-base origin/develop')
+  assert.match(jobs.at(-1), /cache:run dev typecheck test/)
 })
 
 test('the root typecheck, lint and test run two tasks at a time unless the environment says otherwise', () => {
@@ -838,7 +905,14 @@ test('ci releases a push to develop once its checks passed, through the signed p
     release,
     /^ {4}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/develop'$/m,
   )
-  assert.deepEqual(needs(release).sort(), ['check', 'e2e', 'frontend', 'images', 'secrets'])
+  assert.deepEqual(needs(release).sort(), [
+    'check',
+    'e2e',
+    'frontend',
+    'images',
+    'secrets',
+    'static',
+  ])
   assert.match(release, CALLS_THE_RELEASE)
   assert.doesNotMatch(release, /steps:|COOLIFY_/)
 })
@@ -1090,6 +1164,7 @@ test('ci releases a push to main once its checks passed, through the production 
     'frontend',
     'images',
     'secrets',
+    'static',
     'tested',
   ])
   assert.match(release, CALLS_THE_PRODUCTION_RELEASE)

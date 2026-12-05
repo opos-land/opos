@@ -110,13 +110,17 @@ const HELP = {
     who: OPERATOR,
   },
   'recovery:copy': {
-    synopsis: '<environment> [--collection <id>]',
+    synopsis: '<environment> [--collection <id>] [--folder <name or id>]',
     about:
-      'Copies what rebuilding the environment without Scaleway needs into one item of Bitwarden: the state\'s passphrase and every secret the secrets block of env.yaml names as hidden fields, and every unit\'s state, still encrypted, as an attachment, keeping the five newest. The item sits in the folder opos-land recovery, made the first time. Run it after an apply or a new secret. Unlock Bitwarden first: export BW_SESSION="$(bw unlock --raw)".',
+      'Copies what rebuilding the environment without Scaleway needs into one item of Bitwarden: the state\'s passphrase and every secret the secrets block of env.yaml names as hidden fields, and every unit\'s state, still encrypted, as an attachment, keeping the five newest. Run it after an apply or a new secret. Unlock Bitwarden first: export BW_SESSION="$(bw unlock --raw)".',
     flags: [
       [
         '--collection <id>',
         'the collection of an organisation the item belongs in, checked before a secret is read: makes the item there the first time, and stops when the item lies elsewhere rather than move it',
+      ],
+      [
+        '--folder <name or id>',
+        'the folder of your vault the item goes in, checked before a secret is read; without it the item stays in its own',
       ],
     ],
     who: OPERATOR,
@@ -943,7 +947,7 @@ export async function deploy({
     async 'recovery:copy'() {
       const { values, positionals } = parseArgs({
         args: rest,
-        options: { collection: { type: 'string' } },
+        options: { collection: { type: 'string' }, folder: { type: 'string' } },
         allowPositionals: true,
       })
       if (positionals.length !== 1) throw misuse()
@@ -969,7 +973,8 @@ export async function deploy({
       bw(['sync'])
 
       // Where the item goes, settled before a secret is read: the item of that name wherever it is
-      // in the vault, and the collection given, which must hold an item that exists already
+      // in the vault, the collection given, which must hold an item that exists already, and the
+      // folder given, by its name or its id
       const itemName = `${settings.project} recovery copy`
       const found = bwJson(['list', 'items', '--search', itemName]).filter(
         (candidate) => candidate.name === itemName,
@@ -995,6 +1000,19 @@ export async function deploy({
             `${itemName} is not in the collection ${collection.id}: ${where}. Move it there in Bitwarden, or leave --collection out`,
           )
         }
+      }
+      let folderId = existing ? existing.folderId : null
+      if (values.folder) {
+        const folders = bwJson(['list', 'folders']).filter(
+          ({ id, name }) => id === values.folder || name === values.folder,
+        )
+        if (folders.length === 0) throw failure(`Bitwarden has no folder ${values.folder}`)
+        if (folders.length > 1) {
+          throw failure(
+            `Bitwarden holds ${folders.length} folders named ${values.folder}: keep one`,
+          )
+        }
+        folderId = folders[0].id
       }
 
       // The passphrase first: without it no state opens, and the copy is worth nothing
@@ -1073,24 +1091,12 @@ export async function deploy({
         ]),
       )
 
-      // The item, written whole each time, in the one folder of the recovery copies
+      // The item, written whole each time
       const notes = [
         `The secrets of ${settings.project} in Scaleway's Secret Manager, and its OpenTofu states as the bucket ${bucket} holds them, encrypted with ${PASSPHRASE}.`,
         `Copied by pnpm deploy:recovery:copy ${settings.name} at ${copiedAt}.`,
         'Restoring: infra/README.md, State.',
       ].join('\n')
-      const FOLDER = 'opos-land recovery'
-      const folders = bwJson(['list', 'folders', '--search', FOLDER]).filter(
-        (candidate) => candidate.name === FOLDER,
-      )
-      if (folders.length > 1) {
-        throw failure(`Bitwarden holds ${folders.length} folders named ${FOLDER}: keep one`)
-      }
-      let folderId = folders[0]?.id
-      if (!folderId) {
-        trace(`+ bw create folder ${FOLDER}`)
-        folderId = bwJson(['create', 'folder'], encoded({ name: FOLDER })).id
-      }
       let itemId = existing?.id
       if (itemId) {
         trace(`+ bw edit item ${itemId}`)

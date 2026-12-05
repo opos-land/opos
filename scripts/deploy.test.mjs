@@ -293,15 +293,8 @@ function fakeTools(state = {}) {
     if (line === 'status') return ok({ status: world.bwStatus ?? 'unlocked' })
     if (line === 'sync') return { status: 0, stdout: 'Syncing complete.' }
     if (line === 'list collections') return ok(world.collections ?? [])
-    world.folders ??= []
-    if (line.startsWith('list folders --search ')) {
-      return ok(world.folders.filter(({ name }) => name.includes(flag('--search'))))
-    }
-    if (line === 'create folder') {
-      const made = { ...decoded(), id: `folder-${world.folders.length + 1}` }
-      world.folders.push(made)
-      return ok(made)
-    }
+    if (line === 'list folders')
+      return ok([{ id: null, name: 'No Folder' }, ...(world.folders ?? [])])
     if (line.startsWith('list items --search ')) {
       return ok(world.vault.filter(({ name }) => name.includes(flag('--search'))))
     }
@@ -1880,7 +1873,6 @@ describe('recovery:copy', () => {
     'notes/readme.txt': 'not a state',
   }
   const NAME = 'opos-land-dev recovery copy'
-  const FOLDER = 'opos-land recovery'
   const FILE = 'opos-land-dev-tofu-state-2026-11-20T12-00-00Z.json'
   const tools = (state = {}) => fakeTools({ secrets, stored, objects, ...state })
 
@@ -1902,9 +1894,8 @@ describe('recovery:copy', () => {
     assert.equal(item.type, 2)
     assert.deepEqual(item.secureNote, { type: 0 })
     assert.equal(item.organizationId, null)
-    // In the folder of the recovery copies, made for it
-    assert.deepEqual(fake.world.folders, [{ id: 'folder-1', name: FOLDER }])
-    assert.equal(item.folderId, 'folder-1')
+    // In no folder, none given
+    assert.equal(item.folderId, null)
     assert.deepEqual(item.fields, [
       { name: 'tofu-state-passphrase', value: 'the-passphrase', type: 1, linkedId: null },
       { name: 'coolify-api-token', value: 'the-token', type: 1, linkedId: null },
@@ -1954,11 +1945,7 @@ describe('recovery:copy', () => {
     assert.ok(
       fake.calls.every(({ args }) => !args.some((arg) => values.some((v) => arg.includes(v)))),
     )
-    assert.deepEqual(traced, [
-      `+ bw create folder ${FOLDER}`,
-      `+ bw create item ${NAME}`,
-      `+ bw create attachment ${FILE}`,
-    ])
+    assert.deepEqual(traced, [`+ bw create item ${NAME}`, `+ bw create attachment ${FILE}`])
     assert.match(out, new RegExp(`${NAME}: 4 secrets and 2 states, ${FILE}`))
   })
 
@@ -2023,32 +2010,44 @@ describe('recovery:copy', () => {
         !lines(outside.calls, 'scw').some((line) => line.startsWith('secret version access')),
       )
       assert.deepEqual(outside.world.vault, [item(place)])
-      assert.deepEqual(outside.world.folders ?? [], [])
     }
   })
 
-  it('keeps the items in the one folder of that name, and stops for two', async () => {
+  it('puts the item in the folder given by its name or its id, the item that exists too', async () => {
     const folders = [
-      { id: 'folder-id', name: FOLDER },
-      { id: 'near-id', name: `${FOLDER} old` },
+      { id: 'folder-id', name: 'OPOS' },
+      { id: 'near-id', name: 'OPOS old' },
     ]
-    const fake = tools({ folders })
-    const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
-    assert.equal(fake.world.vault[0].folderId, 'folder-id')
-    assert.equal(fake.world.folders.length, 2)
-    assert.ok(!traced.some((line) => line.startsWith('+ bw create folder')))
+    for (const folder of ['OPOS', 'folder-id']) {
+      const fake = tools({ folders })
+      await call(['recovery:copy', 'dev', '--folder', folder], { tools: fake, files: files() })
+      assert.equal(fake.world.vault[0].folderId, 'folder-id')
+    }
+    const existing = { id: 'item-id', type: 2, name: NAME, folderId: 'near-id', attachments: [] }
+    const moved = tools({ folders, vault: [existing] })
+    await call(['recovery:copy', 'dev', '--folder', 'OPOS'], { tools: moved, files: files() })
+    assert.equal(moved.world.vault[0].folderId, 'folder-id')
+  })
 
-    const twice = tools({
-      folders: [
-        { id: 'a', name: FOLDER },
-        { id: 'b', name: FOLDER },
+  it('stops before reading a secret for a folder it cannot tell', async () => {
+    for (const [folders, refusal] of [
+      [[{ id: 'folder-id', name: 'OPOS' }], /Bitwarden has no folder nowhere/],
+      [
+        [
+          { id: 'a', name: 'nowhere' },
+          { id: 'b', name: 'nowhere' },
+        ],
+        /Bitwarden holds 2 folders named nowhere: keep one/,
       ],
-    })
-    await assert.rejects(
-      call(['recovery:copy', 'dev'], { tools: twice, files: files() }),
-      /Bitwarden holds 2 folders named opos-land recovery: keep one/,
-    )
-    assert.deepEqual(twice.world.vault, [])
+    ]) {
+      const fake = tools({ folders })
+      await assert.rejects(
+        call(['recovery:copy', 'dev', '--folder', 'nowhere'], { tools: fake, files: files() }),
+        refusal,
+      )
+      assert.ok(!lines(fake.calls, 'scw').some((line) => line.startsWith('secret version access')))
+      assert.deepEqual(fake.world.vault, [])
+    }
   })
 
   it('writes the item of that name again where it is, and keeps the five newest copies of the states', async () => {
@@ -2079,14 +2078,14 @@ describe('recovery:copy', () => {
     }
     const fake = tools({
       vault: [existing, { id: 'other', name: `${NAME} old`, attachments: [] }],
-      folders: [{ id: 'folder-id', name: FOLDER }],
     })
     const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
     const item = fake.world.vault.find(({ id }) => id === 'item-id')
     assert.equal(fake.world.vault.length, 2)
     assert.equal(item.organizationId, 'org-id')
     assert.deepEqual(item.collectionIds, ['collection-id'])
-    assert.equal(item.folderId, 'folder-id')
+    // No folder given, it stays in its own
+    assert.equal(item.folderId, 'elsewhere')
     assert.deepEqual(
       item.fields.map(({ name }) => name),
       ['tofu-state-passphrase', 'coolify-api-token', 'google-client-secret', 'invite-secret'],
@@ -2197,7 +2196,7 @@ describe('recovery:copy', () => {
   it('asks for one environment', async () => {
     await assert.rejects(
       call(['recovery:copy']),
-      /usage: pnpm deploy:recovery:copy <environment> \[--collection <id>\]/,
+      /usage: pnpm deploy:recovery:copy <environment> \[--collection <id>\] \[--folder <name or id>\]/,
     )
     await assert.rejects(
       call(['recovery:copy', 'dev', 'production']),

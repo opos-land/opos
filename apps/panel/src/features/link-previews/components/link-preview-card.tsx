@@ -38,7 +38,7 @@ function CardImage({ source, large, alt }: { source: PictureSource; large: boole
 }
 
 /**
- * The preview of a shared link as messengers and social networks commonly draw one
+ * The preview of a shared link as messaging apps and social networks commonly draw one
  * (docs/specs/0024-link-previews.md, N2): the picture across the top, or the logo small beside the
  * text, then the portal's host, the title and the description.
  */

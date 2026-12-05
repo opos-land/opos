@@ -177,8 +177,9 @@ export function BrandingPage() {
       <Section title={<Trans>Link preview</Trans>}>
         <p className="max-w-xl">
           <Trans>
-            What a link to the convention’s page shows where it is shared, in messengers and social
-            networks. The links to its editions show its picture too, unless they have their own.
+            What a link to the convention’s page shows where it is shared, in messaging apps and
+            social networks. The links to its editions show its picture too, unless they have their
+            own.
           </Trans>
         </p>
         <LinkPreviewEditor page="convention" canWrite={canWrite} />

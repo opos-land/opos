@@ -2011,7 +2011,7 @@ msgstr "Jego dane dostępowe zostaną usunięte, a w żadnym sklepie konwentu ni
 
 #: src/features/link-previews/components/link-preview-editor.tsx
 msgid "Its file is deleted with it, and the link shows another picture in its place, as the preview then does."
-msgstr "Jego plik zostanie usunięty razem z nim, a link pokaże w jego miejscu inny obrazek, tak jak wtedy podgląd."
+msgstr "Jego plik zostanie usunięty razem z nim, a link pokaże w jego miejscu inny obrazek, ten sam, który pojawi się wtedy w podglądzie."
 
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
@@ -2273,8 +2273,8 @@ msgid "Message of a closed shop"
 msgstr "Komunikat zamkniętego sklepu"
 
 #: src/features/link-previews/components/link-preview-editor.tsx
-msgid "Messengers and social networks each draw a link their own way, from the same picture, title and description."
-msgstr "Komunikatory i serwisy społecznościowe rysują link każdy po swojemu, z tego samego obrazka, tytułu i opisu."
+msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
+msgstr "Każdy komunikator i serwis społecznościowy wyświetla link po swojemu, ale z tego samego obrazka, tytułu i opisu."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
@@ -2699,7 +2699,7 @@ msgstr "Po dodaniu albo usunięciu osi znikną wszystkie warianty gadżetu razem
 
 #: src/features/link-previews/components/link-preview-editor.tsx
 msgid "One line. Left empty, the link says what the preview shows now."
-msgstr "Jedna linijka. Gdy pole zostanie puste, link powie to, co teraz pokazuje podgląd."
+msgstr "Jedna linijka. Jeśli zostawisz pole puste, link pokaże to, co teraz widać w podglądzie."
 
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
@@ -4514,11 +4514,11 @@ msgstr "Organizatorzy"
 
 #: src/features/link-previews/components/link-preview-editor.tsx
 msgid "The page has a picture of its own. Links show it cropped from its middle to 1200 × 630 pixels."
-msgstr "Strona ma własny obrazek. Linki pokazują go przycięty od środka do 1200 × 630 pikseli."
+msgstr "Strona ma własny obrazek. Linki pokazują z niego prostokąt 1200 × 630 pikseli wycięty ze środka."
 
 #: src/features/link-previews/components/link-preview-editor.tsx
 msgid "The page has no picture of its own: its link shows the one in the preview. A picture of the page’s own needs at least 1200 × 630 pixels, and links show it cropped from its middle to that size."
-msgstr "Strona nie ma własnego obrazka: jej link pokazuje ten z podglądu. Własny obrazek strony musi mieć co najmniej 1200 × 630 pikseli, a linki pokazują go przycięty od środka do tego rozmiaru."
+msgstr "Strona nie ma własnego obrazka: jej link pokazuje ten z podglądu. Własny obrazek strony musi mieć co najmniej 1200 × 630 pikseli, a linki pokazują z niego prostokąt tej wielkości wycięty ze środka."
 
 #: src/features/partners/pages/partner-page.tsx
 msgid "The partner “{name}” is deleted."
@@ -5436,16 +5436,16 @@ msgid "What a buyer types at the Summary, in any case."
 msgstr "To, co kupujący wpisuje w podsumowaniu; wielkość liter nie ma znaczenia."
 
 #: src/features/branding/pages/branding-page.tsx
-msgid "What a link to the convention’s page shows where it is shared, in messengers and social networks. The links to its editions show its picture too, unless they have their own."
-msgstr "Co pokazuje link do strony konwentu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych. Linki do jego edycji też pokazują jego obrazek, chyba że mają własny."
+msgid "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+msgstr "To, co pokazuje link do strony konwentu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych. Linki do jego edycji też pokazują jego obrazek, chyba że mają własny."
 
 #: src/features/link-previews/pages/edition-link-preview-page.tsx
-msgid "What a link to the edition’s page shows where it is shared, in messengers and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
-msgstr "Co pokazuje link do strony edycji tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Link do sklepu pokazuje to samo, chyba że sklep ma własne, ustawiane w jego ustawieniach."
+msgid "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgstr "To, co pokazuje link do strony edycji tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Link do sklepu pokazuje to samo, chyba że w ustawieniach sklepu ma własny opis lub obrazek."
 
 #: src/features/shop/pages/edition-shop-page.tsx
-msgid "What a link to the shop shows where it is shared, in messengers and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
-msgstr "Co pokazuje link do sklepu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Bez własnego opisu lub obrazka pokazuje te ze strony edycji."
+msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgstr "To, co pokazuje link do sklepu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Bez własnego opisu lub obrazka pokazuje te ze strony edycji."
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"

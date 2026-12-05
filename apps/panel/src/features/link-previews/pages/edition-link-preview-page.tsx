@@ -35,7 +35,7 @@ export function EditionLinkPreviewPage() {
       <PageHeader title={<Trans>Link preview</Trans>} description={edition.name} />
       <p className="mb-4 max-w-3xl text-sm">
         <Trans>
-          What a link to the edition’s page shows where it is shared, in messengers and social
+          What a link to the edition’s page shows where it is shared, in messaging apps and social
           networks, once the edition is published. The shop’s link shows the same unless the shop
           has its own, set in its settings.
         </Trans>

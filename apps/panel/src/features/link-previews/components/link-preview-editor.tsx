@@ -215,8 +215,8 @@ function Editor({
         )}
         <p className="text-muted-foreground max-w-md">
           <Trans>
-            Messengers and social networks each draw a link their own way, from the same picture,
-            title and description.
+            Messaging apps and social networks each show a link their own way, from the same
+            picture, title and description.
           </Trans>
         </p>
       </div>

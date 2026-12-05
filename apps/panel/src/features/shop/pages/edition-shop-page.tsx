@@ -96,9 +96,9 @@ export function EditionShopPage() {
           <Section title={<Trans>Link preview</Trans>}>
             <p className="max-w-xl">
               <Trans>
-                What a link to the shop shows where it is shared, in messengers and social networks,
-                once the edition is published. Without a description or a picture of its own, it
-                shows those of the edition’s page.
+                What a link to the shop shows where it is shared, in messaging apps and social
+                networks, once the edition is published. Without a description or a picture of its
+                own, it shows those of the edition’s page.
               </Trans>
             </p>
             <LinkPreviewEditor page="shop" edition={edition} canWrite={canWrite} />

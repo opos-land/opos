@@ -100,6 +100,11 @@ describe('LinkPreviewEditor', () => {
 
     const shown = await card()
     expect(await shown.findByText('Sklep · Konwent A 2027')).toBeDefined()
+    expect(
+      screen.getByText(
+        'Messaging apps and social networks each show a link their own way, from the same picture, title and description.',
+      ),
+    ).toBeDefined()
     expect(shown.getByText('Trzy dni gier')).toBeDefined()
     expect(shown.getByRole('img', { name: 'Picture of the link preview' })).toBeDefined()
   })

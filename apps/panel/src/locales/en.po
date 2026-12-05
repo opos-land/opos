@@ -2273,8 +2273,8 @@ msgid "Message of a closed shop"
 msgstr "Message of a closed shop"
 
 #: src/features/link-previews/components/link-preview-editor.tsx
-msgid "Messengers and social networks each draw a link their own way, from the same picture, title and description."
-msgstr "Messengers and social networks each draw a link their own way, from the same picture, title and description."
+msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
+msgstr "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
@@ -5436,16 +5436,16 @@ msgid "What a buyer types at the Summary, in any case."
 msgstr "What a buyer types at the Summary, in any case."
 
 #: src/features/branding/pages/branding-page.tsx
-msgid "What a link to the convention’s page shows where it is shared, in messengers and social networks. The links to its editions show its picture too, unless they have their own."
-msgstr "What a link to the convention’s page shows where it is shared, in messengers and social networks. The links to its editions show its picture too, unless they have their own."
+msgid "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+msgstr "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
 
 #: src/features/link-previews/pages/edition-link-preview-page.tsx
-msgid "What a link to the edition’s page shows where it is shared, in messengers and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
-msgstr "What a link to the edition’s page shows where it is shared, in messengers and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgid "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgstr "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
 
 #: src/features/shop/pages/edition-shop-page.tsx
-msgid "What a link to the shop shows where it is shared, in messengers and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
-msgstr "What a link to the shop shows where it is shared, in messengers and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgstr "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"

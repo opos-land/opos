@@ -4,8 +4,8 @@
 - Domain owner: the team for the convention's page and the edition's page, part of the core; the
   domain owner of tickets for the shop's ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions:
-  [0148](../adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
-  [0149](../adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)
+  [0149](../adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
+  [0150](../adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md)
 
 ## Goal
 

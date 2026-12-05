@@ -1,4 +1,4 @@
-# 0148. Let the orgs choose the picture and the description of a shared link
+# 0149. Let the orgs choose the picture and the description of a shared link
 
 - Status: Accepted
 - Date: 2026-12-05

@@ -49,7 +49,7 @@ graph LR
   requirement. A file never changes, keeps only the inert types PDF, JPEG, PNG and WebP, each
   checked against its content, and an image is kept as a cleaned master, decoded only by imgproxy.
   A variant is WebP, but one a kind declares as JPEG for a reader that takes no WebP, the place a
-  shared link is pasted in ([0149](adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)); a kind
+  shared link is pasted in ([0150](adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md)); a kind
   may name the least size of an image it takes, judged on the upright master before anything is
   kept.
 - **The admin** works in the admin application, through the admin routes of the API
@@ -238,7 +238,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   One read crosses them: a page's link preview shows, read-only, the description and the picture
   it takes from the edition's page or the convention's page, and the shop's route serves the
   picture of its own edition's page it shows, since anyone reads them once the edition is
-  published ([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)).
+  published ([0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)).
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.

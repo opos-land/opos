@@ -45,7 +45,7 @@ export const brandingContract = {
     })
     .output(brandingSchema),
   putLogo: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_LOGO_SIZE } })
     .route({
       method: 'PUT',
       path: '/branding/logo',

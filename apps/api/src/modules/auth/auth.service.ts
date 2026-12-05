@@ -6,6 +6,7 @@ import { AuthApiError, type GoTrueClient, isAuthError, type Session } from '@sup
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { ApiError, mfaRequired, originDenied, unauthenticated } from '../../common/errors/api-error'
 import { isAal2, meOf, signInMethodsOf } from '../../common/guards/access-token'
+import { atLeast } from '../../common/http/at-least'
 import {
   type Application,
   applicationFromOrigin,
@@ -17,6 +18,7 @@ import { RECENT_SIGN_IN_SECONDS } from '../accounts/account-deletion.service'
 import { AccountsRepository } from '../accounts/accounts.repository'
 import { AuthAdminClient } from './auth-admin.client'
 import { isAnswered5xx, isHookFailure, toApiError } from './auth-refusal'
+import { bindSession } from './bound-session'
 import { SupabaseAuthFactory } from './supabase-auth.factory'
 import {
   clearSessionCookies,
@@ -36,6 +38,12 @@ export function unwrap<T>(result: { data: T; error: Error | null }): T {
   if (result.error) throw result.error
   return result.data
 }
+
+/**
+ * How long sign-up, resending and a password reset take at least, longer than Supabase Auth takes
+ * for an address it mails: their time then tells nothing of whether an address has an account.
+ */
+export const MAIL_ROUTE_MS = 1000
 
 /** A password nobody knows: the API never returns or keeps it. */
 const randomPassword = () => randomBytes(32).toString('base64url')
@@ -92,6 +100,13 @@ export class AuthService {
     return app
   }
 
+  /** The application of a route that mails `email`, which spends that address's limit too. */
+  private async mailRoute(req: CookieRequest, email: string): Promise<Application> {
+    const app = await this.publicRoute(req)
+    await this.limiter.consume('authMails', `email:${email.trim().toLowerCase()}`)
+    return app
+  }
+
   /** The application of a request that spends the shared limit of the six public routes. */
   private async publicRoute(req: CookieRequest): Promise<Application> {
     const app = this.application(req)
@@ -136,7 +151,9 @@ export class AuthService {
    */
   private mailRefused(error: unknown, route: string): void {
     if (isAuthError(error) && error.code === 'over_email_send_rate_limit') {
-      this.logger.warn(`Supabase Auth refused a mail for ${route}: over_email_send_rate_limit`)
+      // Nobody gets a link until the window passes, and the answer cannot say so: an error, which
+      // an alert of the log watches for.
+      this.logger.error(`Supabase Auth refused a mail for ${route}: over_email_send_rate_limit`)
       return
     }
     if (isAnswered5xx(error)) {
@@ -156,39 +173,45 @@ export class AuthService {
     body: { email: string; publicName?: string },
     acceptLanguage: string | undefined,
   ): Promise<void> {
-    const app = await this.publicRoute(req)
-    // The person chooses the password after the link proves the address.
-    const { error } = await this.auth.forRequest().signUp({
-      email: body.email,
-      password: randomPassword(),
-      options: {
-        emailRedirectTo: this.confirmUrl(app),
-        data: {
-          ...(body.publicName ? { public_name: body.publicName } : {}),
-          locale: detectLocale({ acceptLanguage }),
+    const app = await this.mailRoute(req, body.email)
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      // The person chooses the password after the link proves the address.
+      const { error } = await this.auth.forRequest().signUp({
+        email: body.email,
+        password: randomPassword(),
+        options: {
+          emailRedirectTo: this.confirmUrl(app),
+          data: {
+            ...(body.publicName ? { public_name: body.publicName } : {}),
+            locale: detectLocale({ acceptLanguage }),
+          },
         },
-      },
+      })
+      // The same answer for an address already registered, so the form reveals nothing about it.
+      if (error && !(error.code && REGISTERED.has(error.code))) this.mailRefused(error, 'sign-up')
     })
-    // The same answer for an address already registered, so the form reveals nothing about it.
-    if (error && !(error.code && REGISTERED.has(error.code))) this.mailRefused(error, 'sign-up')
   }
 
   async resend(req: CookieRequest, email: string): Promise<void> {
-    const app = await this.publicRoute(req)
-    const { error } = await this.auth.forRequest().resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: this.confirmUrl(app) },
+    const app = await this.mailRoute(req, email)
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      const { error } = await this.auth.forRequest().resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: this.confirmUrl(app) },
+      })
+      if (error) this.mailRefused(error, 'resend')
     })
-    if (error) this.mailRefused(error, 'resend')
   }
 
   async forgotPassword(req: CookieRequest, email: string): Promise<void> {
-    const app = await this.publicRoute(req)
-    const { error } = await this.auth
-      .forRequest()
-      .resetPasswordForEmail(email, { redirectTo: this.confirmUrl(app) })
-    if (error) this.mailRefused(error, 'password reset')
+    const app = await this.mailRoute(req, email)
+    await atLeast(MAIL_ROUTE_MS, async () => {
+      const { error } = await this.auth
+        .forRequest()
+        .resetPasswordForEmail(email, { redirectTo: this.confirmUrl(app) })
+      if (error) this.mailRefused(error, 'password reset')
+    })
   }
 
   async verify(
@@ -239,11 +262,28 @@ export class AuthService {
     }
   }
 
+  /**
+   * A wrong password counts against the email address it was tried for, from whatever client
+   * address (docs/adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md);
+   * an address that used its tries up is refused before Supabase Auth is asked.
+   */
   async signIn(req: AuthRequest, body: { email: string; password: string }): Promise<Me> {
     const app = await this.publicRoute(req)
-    const result = await this.auth.forRequest().signInWithPassword(body)
-    if (result.error) throw toApiError(result.error)
-    return this.signedIn(req, app, result.data.session)
+    try {
+      const session = await this.limiter.counting(
+        'signInFailures',
+        `email:${body.email.trim().toLowerCase()}`,
+        async () => {
+          const result = await this.auth.forRequest().signInWithPassword(body)
+          if (result.error) throw result.error
+          return result.data.session
+        },
+        (error) => isAuthError(error) && error.code === 'invalid_credentials',
+      )
+      return await this.signedIn(req, app, session)
+    } catch (error) {
+      throw toApiError(error)
+    }
   }
 
   /**
@@ -310,7 +350,7 @@ export class AuthService {
 
     const client = this.auth.forRequest()
     try {
-      unwrap(await client.setSession({ access_token: access, refresh_token: refresh }))
+      await bindSession(client, access, refresh)
       const { error } = await client.updateUser({ password })
       if (error && error.code !== 'same_password') throw error
       const { error: othersError } = await client.signOut({ scope: 'others' })

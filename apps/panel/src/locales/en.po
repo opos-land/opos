@@ -779,6 +779,14 @@ msgstr "Child"
 msgid "Choose a convention"
 msgstr "Choose a convention"
 
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date"
+msgstr "Choose a date"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date and time"
+msgstr "Choose a date and time"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/catalog/components/image-picker.tsx
 msgid "Choose a JPEG, PNG or WebP image."
@@ -2478,6 +2486,10 @@ msgstr "New version"
 msgid "Newest version"
 msgstr "Newest version"
 
+#: src/shared/ui/date-time-field.tsx
+msgid "Next month"
+msgstr "Next month"
+
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Next page"
@@ -3044,6 +3056,10 @@ msgstr "Press the map where the point stands, or move the map with the arrow key
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
 msgstr "Press the map where the spot stands."
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Previous month"
+msgstr "Previous month"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -5004,6 +5020,12 @@ msgstr "Tickets of {name}"
 #: src/features/sales/components/sales-over-time.tsx
 msgid "Tickets sold so far"
 msgstr "Tickets sold so far"
+
+#. The time of a day, hour and minute, below the calendar of a date field
+#: src/shared/ui/date-time-field.tsx
+msgctxt "date field"
+msgid "Time"
+msgstr "Time"
 
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Time zone"

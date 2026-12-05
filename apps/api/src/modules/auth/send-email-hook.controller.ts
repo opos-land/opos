@@ -1,4 +1,12 @@
-import { Controller, HttpCode, Inject, Post, Req } from '@nestjs/common'
+import {
+  Controller,
+  HttpCode,
+  Inject,
+  Logger,
+  type OnApplicationShutdown,
+  Post,
+  Req,
+} from '@nestjs/common'
 import { ENV, type Env } from '../../config/env'
 import { ApiError } from '../../common/errors/api-error'
 import { AccountsRepository } from '../accounts/accounts.repository'
@@ -17,9 +25,17 @@ interface HookRequest {
  * Supabase Auth sends no email itself: it calls this hook for every message. Outside
  * the oRPC contract, called server to server only. A status outside 2xx makes Supabase Auth report
  * the send as failed.
+ *
+ * The hook answers once the email is on its way, not once it is sent: Supabase Auth calls it for an
+ * address it knows alone, and an answer that waited for SMTP would tell by its time which addresses
+ * those are. A failed send is logged; the routes that mail answer the same whatever happened to it.
  */
 @Controller('hooks')
-export class SendEmailHookController {
+export class SendEmailHookController implements OnApplicationShutdown {
+  private readonly logger = new Logger(SendEmailHookController.name)
+  /** The sends still under way, which a shutdown waits for, each within its deadline. */
+  private readonly sending = new Set<Promise<void>>()
+
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly accounts: AccountsRepository,
@@ -54,16 +70,18 @@ export class SendEmailHookController {
       account: await this.accounts.localeForHook(user.id),
       signUp: user.user_metadata?.locale,
     })
-    try {
-      await Promise.all(emails.map((email) => this.mail.sendLinkEmail({ ...email, locale })))
-    } catch (error) {
-      // The 500 makes Supabase Auth report the failed send. The filter logs this error's reason
-      // once; the nodemailer error itself is not passed on, as its message quotes the recipient.
-      throw new ApiError(500, 'server.error', 'Internal server error', undefined, undefined, {
-        expected: true,
-        reason: `The email was not sent: ${mailFailure(error)}`,
+    const send = Promise.all(emails.map((email) => this.mail.sendLinkEmail({ ...email, locale })))
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        // The nodemailer error itself is not logged, as its message quotes the recipient.
+        this.logger.error(`The email was not sent: ${mailFailure(error)}`)
       })
-    }
+      .finally(() => this.sending.delete(send))
+    this.sending.add(send)
     return {}
+  }
+
+  async onApplicationShutdown() {
+    await Promise.all(this.sending)
   }
 }

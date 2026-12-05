@@ -28,6 +28,20 @@ describe('FormField', () => {
     expect(input.getAttribute('aria-describedby')).toBeNull()
   })
 
+  // A label's `for` names an input alone: a control such as the group of a date's segments is
+  // named by the label it points to.
+  it('names a control that is no input, such as a group, by its label', () => {
+    render(
+      <FormField label="Starts" hint="In the convention's time zone.">
+        {(control) => <div role="group" {...control} />}
+      </FormField>,
+    )
+
+    expect(
+      screen.getByRole('group', { name: 'Starts', description: "In the convention's time zone." }),
+    ).toBeDefined()
+  })
+
   // A form shows one alert, its own; a field's error is read through its control.
   it('announces no alert of its own', () => {
     render(

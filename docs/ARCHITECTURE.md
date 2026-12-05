@@ -61,6 +61,7 @@ backups, every six hours and before every release into a bucket of their own, th
 once a day beside them, with a copy Dev's server pulls
 ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
 [0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+[0144](adr/0144-stream-the-archive-of-the-uploaded-files-into-an-upload-in-parts.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
@@ -165,7 +166,8 @@ stand, of which the route answers the summary alone
 that route, never a pattern: no other feature reads a tenant's catalog or orders across tenants,
 and a slow tenant read is made faster inside its tenant's transaction. The read, its filters and
 its columns in `globalReads` change only on the user's explicit request, with a decision record
-that supersedes 0112.
+that supersedes 0112. A process runs four of these reads at once, two of one client IP address,
+since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
 [AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
@@ -180,11 +182,12 @@ may reach is in `adminReads`, `adminWrites`, `adminInserts` and `adminUpdates` o
 
 **Migrations.** RLS, grants and triggers are hand-written in the PR of their table; a merged
 migration never changes. `opos_app` never updates `id`, `tenant_id` or a column pointing at an
-account or another row, but for two pointers of an order's line that its constraints keep
-within its edition and its tenant: the variant a merchandise line names
+account or another row, but for three pointers that their row's constraints keep within its
+tenant: of an order's line, kept within its edition too, the variant a merchandise line names
 ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)) and the scanner that
 marked a line handed out
-([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
+([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)); and the org a scanner
+answers to ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
 `opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`
 and `timezone` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
 `auth.mfa_factors` are listed in verify.ts. A `security definer` function pins `search_path = ''`
@@ -275,7 +278,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - **The password comes after the confirmation**: a sign-up takes none, and the button of a link
   that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
-  password reset answer alike for any email address.
+  password reset answer alike for any email address, and no sooner than a second, so their time
+  tells nothing either; together they mail one address five times an hour, whoever asks, and
+  Supabase Auth's mail used up is logged as an error, since nobody gets a link meanwhile. The send-email hook answers before its email is sent and logs a failed
+  send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
   it is the proof. A new password and a factor the account removes itself end the account's other
@@ -283,17 +289,23 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   admin API ends a session only with that session's own token. Every admin route needs a sign-in
   younger than 30 minutes, and deleting a tenant and resetting an account's two-factor
   authentication one younger than 5.
+- A route that acts through Supabase Auth with the session itself, two-factor authentication's
+  and the change of a password, acts only when the refresh cookie is of the same account and
+  session as the access cookie the guard verified, after a refresh of a session near its end; a
+  pair of two sessions answers `401` and clears the cookies
+  ([0141](adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
 - **Two-factor authentication.** With a verified factor, a session below `aal2` reaches only the
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
 - Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
   path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads
-  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md));
-  local `http` keeps the plain names, which a browser takes without `Secure`. The API serves the
-  files a tenant or an account uploaded from its own origin, but only inert types, under their
-  stored type with `nosniff`, a content security policy that allows nothing and sandboxes them, a
-  resource policy of the same site, and a PDF as a download.
+  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)), and
+  it reads a cookie's name as the browser keeps it, stripped of spaces and tabs alone, and no
+  cookie of a name sent twice; local `http` keeps the plain names, which a browser takes without
+  `Secure`. The API serves the files a tenant or an account uploaded from its own origin, but only
+  inert types, under their stored type with `nosniff`, a content security policy that allows
+  nothing and sandboxes them, a resource policy of the same site, and a PDF as a download.
 
 ## API conventions
 
@@ -315,15 +327,27 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
   failure.
 - **A route that takes a file** (`takesFile` in the contract, `@TakesFile` in the API) is a write:
-  its requirement is judged, then the file in its JSON body, up to 21 MB, is received outside every
-  transaction, then its one transaction keeps it; every other route keeps the default body limit.
+  its requirement is judged, then the file in its JSON body, up to what its largest file needs as
+  base64 and 21 MB at most, is received outside every transaction, then its one transaction keeps
+  it; every other route keeps the default body limit. Nothing of it is stored before the rest of
+  its input passed the route's schema and its owner has room for it, which keeping it judges
+  again.
+  Its body is read only once its headers show a session whose account has uploads left this hour,
+  of which it spends one, and while its process holds a slot for it, four at once and two of an
+  account; anything else is answered before a byte of the body is read
+  ([0140](adr/0140-admit-an-upload-before-its-body-is-read.md)).
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
-  reads the bucket outside every transaction. A public route serves only a file that is for
+  reads the bucket outside every transaction. A process serves 24 files at once, six to one client
+  IP address, each holding its slot until its answer ends, since the file is held in memory until
+  its client has read it. A public route serves only a file that is for
   everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the
-  account's own transaction. The routes that take a file share one rate limit per
-  account. The bucket or imgproxy out of reach stops nothing else of the API.
+  account's own transaction. The routes that take a file share one rate limit per account, and
+  those that take an account's own files a second one a day, since a replaced file stays
+  recoverable in the bucket. A process asks imgproxy for two images at once, and imgproxy decodes
+  two and queues a few more, refusing the rest, so that decodes of large sources fit its memory.
+  The bucket or imgproxy out of reach stops nothing else of the API.
 - **A route that asks outside before it writes** (`@Prepares`), as connecting a payment provider
   account does, is a write: its requirement is judged, then the call out runs outside every
   transaction, then its one transaction judges the actor again and acts on the answer. An answer
@@ -349,9 +373,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   against what the request proves, an account by its session, a scanner or an order link by its
   token, and against the client IP address only where the request proves nothing or guesses; a
   guess is counted once it is known to be one
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). The routes a scanner
-  calls under its token skip the default limit, which the scanners and the visitors behind one
-  IP address would share. So do the routes that take a payment provider's notifications, which a
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). A wrong password counts
+  besides against the email address it was tried for, from any client IP address, and an address
+  that used its tries up is refused before Supabase Auth is asked
+  ([0143](adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md)). The
+  routes a scanner calls under its token skip the default limit, which the scanners and the
+  visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
   client IP address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
@@ -371,7 +398,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `409`  | an invariant or unique constraint, by constraint name; an owner's files over its limit                                                      | always specific                                              |
 | `410`  | an invitation expired or revoked                                                                                                            | `invitation.expired`, `invitation.revoked`                   |
 | `413`  | a file over its kind's limit, or an image over 50 megapixels                                                                                | `file.too-large`                                             |
-| `415`  | a body that is not JSON                                                                                                                     | `request.invalid`                                            |
+| `415`  | a body that is not JSON, or a compressed body                                                                                               | `request.invalid`                                            |
 | `422`  | a file whose content is not what its type says, or not of its kind's types; credentials a payment provider refuses                          | `file.type-refused`, `provider.credentials-refused`          |
 | `429`  | rate limit, with `Retry-After`                                                                                                              | `request.rate-limited`                                       |
 | `500`  | unexpected; no details in the body                                                                                                          | `server.error`                                               |
@@ -410,7 +437,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Screens are built from shadcn/ui components on Base UI, which the CLI of each application adds to
   its `shared/ui` as it writes them, but for formatting, lint fixes, their own texts moved into
   Lingui macros and the classes the design needs where the tokens cannot say it; an application's
-  own compositions of them sit beside them. The look is the team's own design, held in the tokens
+  own compositions of them sit beside them. The date fields alone are React Aria's, styled through
+  the same tokens ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The look is the team's own design, held in the tokens
   of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
   design looks like is the code's to hold and the team's to change. Their fonts are packages
   served from the application's own origin
@@ -470,6 +498,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   control inside the row keeps its own press; `src/app/tables.test.ts` of the panel and of the
   admin application refuses a plain link in a table cell
   ([0067](adr/0067-list-entities-in-a-table-whose-row-opens-the-entitys-page.md)).
+- A date, a time of a day or both are entered in the segments of React Aria's date picker, in the
+  order and on the 24-hour clock of the interface language, or picked from its calendar, which
+  opens on the convention's day and holds the time below it: the `DateField` and `DateTimeField` of `shared/ui`, never the
+  browser's own date and time fields. A date pasted whole fills every segment. They hold the
+  convention's wall time as the browser's fields held it, and follow a disabled fieldset as those
+  fields do; `src/app/date-fields.test.ts` of the panel refuses a browser's own one
+  ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - A tracker, anything the portal does not strictly need (analytics, a pixel, an embed, a script,
   stylesheet or font from another origin, its cookies), is an entry of the consent feature's
   `TRACKERS`, started by that feature alone after the visitor allowed its category. Only it creates
@@ -510,6 +545,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in the tenant's `timezone`, never the browser's; a date with no tenant, such as an invitation's
   expiry, in the browser's. Numbers go through `Intl.NumberFormat`, money in minor units with its
   currency.
+- A date field of the panel writes its segments as React Aria's `pl-PL` and `en-GB` do, whose own
+  translations name the segments and announce the calendar's days; the buttons of the field and of
+  its calendar's months and the label of the time below it are the panel's messages, and the day
+  the calendar marks as today is the convention's ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - Tenant content is single-language data outside Lingui.
 
 ## Environments
@@ -1021,10 +1060,14 @@ steps of [adding a feature](#adding-a-feature).
   pairing code, which the scanner must still hold: a new pairing code replaces both, and the hash
   that found the scanner across tenants was read a moment before. The guard counts every request
   of a scanner's route: against the scanner its token names, under the limit of the route and
-  whatever the body then holds, or against the client IP address when the token names none, and
-  an IP address out of those refusals is refused before a token is looked up
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An org gives a new pairing
-  code only to a scanner that ends no later than its own access. A scan reads the orders of the scanner's own edition that the code
+  whatever the body then holds, or against the client IP address when the token names none
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An IP address out of
+  those refusals is refused, unless its token names a scanner: its tokens are still looked up, a
+  few at once
+  ([0145](adr/0145-let-a-scanners-token-pass-where-its-address-is-out-of-refusals.md)). An org gives a new pairing
+  code only to a scanner that ends no later than its own access, and the scanner answers to that
+  org from then on
+  ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). A scan reads the orders of the scanner's own edition that the code
   carries, and no email address; a code of another edition is told as such, and nothing of its
   order is read. A hand-out is marked only under the code the scanner read, and names the
   scanner. The list of an edition's scanners tells who enabled each by an email address only to a

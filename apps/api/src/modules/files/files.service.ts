@@ -12,7 +12,7 @@ import { fileLimitReached, fileTooLarge, fileTypeRefused, storageUnavailable } f
 import { FileStorage } from './file-storage'
 import { ImageServer } from './image-server'
 import { masterRequest, variantRequest } from './imgproxy'
-import { type FileKind, isImageType } from './kinds'
+import { type FileKind, type FileOwner, isImageType } from './kinds'
 import { fileKey, fileLimitLockKey, OWNERS } from './owners'
 import { sniff } from './sniff'
 
@@ -110,7 +110,10 @@ export class FilesService {
     this.outsideTransactions('receive')
     const kind = this.kind(kindName)
     const account = this.context.account()
-    await this.limiter.consume('uploads', `account:${account.id}`)
+    // The hourly limit of uploads is spent when the body is admitted (upload-admission.ts).
+    if (!OWNERS[kind.owner].inTenant) {
+      await this.limiter.consume('accountUploads', `account:${account.id}`)
+    }
     const ownerId = OWNERS[kind.owner].inTenant ? this.context.tenant().id : account.id
 
     if (!kind.types.includes(upload.type)) throw fileTypeRefused()
@@ -118,6 +121,11 @@ export class FilesService {
     if (bytes.length > (kind.maxSize ?? MAX_FILE_SIZE)) throw fileTooLarge()
     const sniffed = sniff(bytes)
     if (sniffed?.type !== upload.type) throw fileTypeRefused()
+    // Judged again when the file is kept, which decides; here so that a refused upload stores
+    // nothing, which no limit would count until the sweep.
+    if ((await this.usedBy(kind.owner, ownerId)) + bytes.length > OWNERS[kind.owner].limit) {
+      throw fileLimitReached()
+    }
 
     const id = randomUUID()
     const key = fileKey(kind.owner, ownerId, id)
@@ -134,6 +142,28 @@ export class FilesService {
     }
     if ((sniffed.width ?? 0) * (sniffed.height ?? 0) > MAX_IMAGE_PIXELS) throw fileTooLarge()
     return { ...received, ...(await this.storeImage(kind, key, bytes, upload.type)) }
+  }
+
+  /** The bytes an owner's kept files hold, read in a short transaction of their own. */
+  private async usedBy(owner: FileOwner, ownerId: string): Promise<number> {
+    if (!OWNERS[owner].inTenant) {
+      return this.context.accountTransaction(async () => {
+        const [used] = await this.context
+          .accountTx()
+          .select({ bytes: sum(accountFiles.size).mapWith(Number) })
+          .from(accountFiles)
+          .where(eq(accountFiles.accountId, ownerId))
+        return used?.bytes ?? 0
+      })
+    }
+    // RLS counts the files of the tenant in context alone, its editions' included.
+    return this.context.withTenant(ownerId, async () => {
+      const [used] = await this.context
+        .tx()
+        .select({ bytes: sum(uploadedFiles.size).mapWith(Number) })
+        .from(uploadedFiles)
+      return used?.bytes ?? 0
+    })
   }
 
   /** The upload goes to imgproxy, which answers the master; the upload itself is not kept. */

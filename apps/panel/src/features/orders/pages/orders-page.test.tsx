@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrdersPage } from './orders-page'
+import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readOrders = vi.hoisted(() => vi.fn())
@@ -27,6 +28,7 @@ vi.mock('../../tenants', () => ({
   }),
   useTenantTime: () => ({
     format: (iso: string) => `at ${iso}`,
+    timeZone: 'UTC',
     fromInput: (value: string) => `${value}:00.000Z`,
   }),
 }))
@@ -261,8 +263,8 @@ describe('the orders page', () => {
     )
 
     fireEvent.change(screen.getByLabelText('Holds'), { target: { value: 'ticket:standard' } })
-    fireEvent.change(screen.getByLabelText('Placed from'), { target: { value: '2026-05-01' } })
-    fireEvent.change(screen.getByLabelText('Placed until'), { target: { value: '2026-05-31' } })
+    pasteDate('Placed from', '2026-05-01')
+    pasteDate('Placed until', '2026-05-31')
     await waitFor(() =>
       expect(lastQuery()).toEqual({
         status: 'canceled',

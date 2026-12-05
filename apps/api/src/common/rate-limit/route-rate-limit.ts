@@ -14,6 +14,16 @@ import { type RateLimit } from './rate-limit'
 export const ROUTE_RATE_LIMITS = {
   /** Sign-up, resend, sign-in, verify, forgot and Google: one counter, per client address. */
   authentication: { limit: 300, ttl: 300_000 },
+  /**
+   * A sign-in with a wrong password, per email address, from any client address: the guesses at
+   * one account's password, which a guesser's many addresses would otherwise multiply.
+   */
+  signInFailures: { limit: 20, ttl: 900_000 },
+  /**
+   * Sign-up, resend and a password reset, per email address, from any client address: each one may
+   * be an email to an address that need not be the caller's own.
+   */
+  authMails: { limit: 5, ttl: 3_600_000 },
   /** `POST /tenants/current/members`, per tenant. */
   invitations: { limit: 20, ttl: 3_600_000 },
   /** `GET /invitations/preview`, per client address. */
@@ -24,8 +34,13 @@ export const ROUTE_RATE_LIMITS = {
   mfa: { limit: 10, ttl: 900_000 },
   /** Every admin route that changes anything: one counter, per admin. */
   adminWrites: { limit: 60, ttl: 3_600_000 },
-  /** Every route that takes a file: one counter, per account (modules/files). */
+  /** Every route that takes a file, spent when its body is admitted: one counter, per account. */
   uploads: { limit: 120, ttl: 3_600_000 },
+  /**
+   * Every route that takes a file of an account's own, per account, a day: a file it replaces stays
+   * recoverable in the bucket for months, counted against no limit (modules/files).
+   */
+  accountUploads: { limit: 10, ttl: 86_400_000 },
   /** `PUT /shop/provider-account`, per tenant: each one asks the payment provider from OPOS. */
   providerConnects: { limit: 20, ttl: 3_600_000 },
   /** `POST .../shop/quote`, per client address: a cart is priced on every change of it. */
@@ -47,6 +62,13 @@ export const ROUTE_RATE_LIMITS = {
   providerNotifications: { limit: 1200, ttl: 60_000 },
   /** Resending an order's confirmation, per order: each one is an email to its buyer. */
   confirmationResends: { limit: 5, ttl: 3_600_000 },
+  /**
+   * A correction of an order's holder, email or variant that tells its buyer, per order: each is
+   * an email, two when the email changes.
+   */
+  orderCorrections: { limit: 10, ttl: 3_600_000 },
+  /** The same, per tenant: their emails go out through the outbox every tenant shares. */
+  tenantCorrections: { limit: 200, ttl: 3_600_000 },
   /**
    * A quote and an order whose discount code cannot be used: one counter, per client address. A
    * code is guessed by nobody, and a quote or an order that uses its code spends nothing.

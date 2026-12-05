@@ -4,6 +4,7 @@ import { type NestExpressApplication } from '@nestjs/platform-express'
 import { loadCatalogs } from '@opos/i18n'
 import { APP_OPTIONS, configureApp } from './app'
 import { AppModule } from './app.module'
+import { applyServerTimeouts } from './common/http/server-timeouts'
 import { DEFAULT_RATE_LIMIT } from './common/rate-limit/rate-limit'
 import { loadEnv } from './config/env'
 
@@ -18,4 +19,5 @@ const app = await NestFactory.create<NestExpressApplication>(
   APP_OPTIONS,
 )
 await configureApp(app, env)
+applyServerTimeouts(app.getHttpServer())
 await app.listen(env.PORT)

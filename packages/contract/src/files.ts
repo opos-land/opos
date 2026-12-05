@@ -14,11 +14,17 @@ export const MAX_FILE_SIZE = 15 * 1024 * 1024
 /** The base64 of a file of MAX_FILE_SIZE bytes. */
 const MAX_FILE_BASE64 = Math.ceil(MAX_FILE_SIZE / 3) * 4
 
+/** What the JSON body of a route that takes a file holds besides the file's bytes, in bytes. */
+const UPLOAD_FORM_ROOM = 1024 * 1024
+
 /**
- * The JSON body a route that takes a file accepts, in bytes: the file as base64 and the rest of its
- * form. Every other route keeps the default limit.
+ * The JSON body a route that takes files of up to `maxSize` bytes accepts, in bytes: the file as
+ * base64 and the rest of its form. Every other route keeps the default limit.
  */
-export const MAX_UPLOAD_BODY = 21 * 1024 * 1024
+export const uploadBodyLimit = (maxSize: number) => Math.ceil(maxSize / 3) * 4 + UPLOAD_FORM_ROOM
+
+/** The largest body of a route that takes a file: one of MAX_FILE_SIZE. */
+export const MAX_UPLOAD_BODY = uploadBodyLimit(MAX_FILE_SIZE)
 
 /**
  * A file in a JSON body: the name it was chosen under, the type the browser declares and its bytes

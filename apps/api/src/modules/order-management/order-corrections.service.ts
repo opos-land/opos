@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { type Cart } from '@opos/contract'
 import { notFound } from '../../common/errors/api-error'
+import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { orderUnavailable } from '../checkout/checkout.errors'
 import { OrderSettlement } from '../checkout/order-settlement.service'
 import { type OrderEmailKind, OrdersRepository } from '../checkout/orders.repository'
@@ -20,12 +21,14 @@ export class OrderCorrections {
     private readonly orders: OrdersRepository,
     private readonly payments: PaymentsRepository,
     private readonly settlement: OrderSettlement,
+    private readonly limiter: RouteRateLimiter,
   ) {}
 
   /** The ticket holder's name: only an edit, nothing else changes with it. */
   async holder(editionId: string, orderId: string, holderName: string) {
     const order = await this.correctable(editionId, orderId)
     if (order.holderName === holderName) return
+    await this.counted(order)
     await this.managed.change(order, { holderName })
     await this.tell(order, 'order-holder-changed')
   }
@@ -39,6 +42,7 @@ export class OrderCorrections {
     // A manual order has no email to change.
     if (order.email === null) throw notCorrectable()
     if (order.email === email) return
+    await this.counted(order)
     const of = { tenantId: order.tenantId, editionId: order.editionId, orderId: order.id }
     await this.managed.releaseQrCode(order, at)
     await this.settlement.issueQrCode(of)
@@ -60,6 +64,7 @@ export class OrderCorrections {
       throw notFound('variant')
     }
     if (line.variantId === variantId) return
+    await this.counted(order)
     const taken: Cart = {
       ticket: null,
       addOnIds: [],
@@ -82,6 +87,16 @@ export class OrderCorrections {
     const order = await this.managed.locked(editionId, orderId)
     if (order.status !== 'paid' && order.status !== 'paid-manual') throw notCorrectable()
     return order
+  }
+
+  /**
+   * Spends a correction that tells the buyer, against its order and its tenant: each is an email,
+   * from the outbox every tenant shares. A manual order tells nobody and spends nothing.
+   */
+  private async counted(order: ManagedOrder) {
+    if (order.email === null) return
+    await this.limiter.consume('orderCorrections', `order:${order.id}`)
+    await this.limiter.consume('tenantCorrections', `tenant:${order.tenantId}`)
   }
 
   /** Tells the buyer what changed; a manual order has no buyer to tell. */

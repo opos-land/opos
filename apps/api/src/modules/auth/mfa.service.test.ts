@@ -25,14 +25,27 @@ const accountId = randomUUID()
 const factorId = randomUUID()
 const otherFactorId = randomUUID()
 
-/** A token of the portal at `aal`; the service reads only the level of it. */
-const token = (aal: 'aal1' | 'aal2') =>
-  `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify({ aal })).toString('base64url')}.`
+/**
+ * A token of the portal at `aal`, of the account's session unless named otherwise, ending in ten
+ * minutes unless said otherwise; the service reads its claims, never its signature.
+ */
+const token = (
+  aal: 'aal1' | 'aal2',
+  { sub = accountId, sessionId = 'session-1', endsIn = 600 } = {},
+) =>
+  `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(
+    JSON.stringify({
+      aal,
+      sub,
+      session_id: sessionId,
+      exp: Math.floor(Date.now() / 1000) + endsIn,
+    }),
+  ).toString('base64url')}.`
 
-const request = (aal: 'aal1' | 'aal2' = 'aal1') => ({
+const request = (aal: 'aal1' | 'aal2' = 'aal1', access = token(aal)) => ({
   headers: {
     origin: 'http://portal.test',
-    cookie: `opos_portal_access=${token(aal)}; opos_portal_refresh=refresh-1`,
+    cookie: `opos_portal_access=${access}; opos_portal_refresh=refresh-1`,
   },
   res: { cookie: vi.fn(), clearCookie: vi.fn() },
 })
@@ -76,6 +89,11 @@ function setup(
     setSession: log('setSession', { data: { session: null }, error: null }),
     getSession: vi.fn(() => {
       calls.push('getSession')
+      return Promise.resolve({ data: { session: held.current }, error: null })
+    }),
+    refreshSession: vi.fn(() => {
+      calls.push('refreshSession')
+      held.current = { ...session, access_token: token('aal1') }
       return Promise.resolve({ data: { session: held.current }, error: null })
     }),
     signOut: log('signOut', { error: null }),
@@ -141,6 +159,7 @@ describe('MfaService.recover', () => {
     expect(calls).toEqual([
       'consume',
       'setSession',
+      'getSession',
       'hasUnused',
       'listFactors',
       'deleteFactor',
@@ -513,6 +532,7 @@ describe('MfaService.disable', () => {
 
     expect(calls).toEqual([
       'setSession',
+      'getSession',
       'listFactors',
       'deleteFactor',
       'signOut',
@@ -624,6 +644,57 @@ describe('MfaService.verify', () => {
   )
 })
 
+describe('the session of a request', () => {
+  it.each([
+    ['another account', { sub: randomUUID() }],
+    ['another session of the account', { sessionId: 'session-2' }],
+  ])('refuses a refresh cookie of %s, acts on nothing and clears the cookies', async (_, of) => {
+    const { service, held, mfa } = setup()
+    // What the client holds once it refreshed with the refresh cookie the browser sent.
+    held.current = { ...session, access_token: token('aal1', of) }
+    const req = request()
+
+    const failure = await failureOf(service.verify(req, { code: '123456' }))
+
+    expect(toErrorResponse(failure)).toMatchObject({
+      status: 401,
+      body: { code: 'session.invalid' },
+    })
+    expect(mfa.listFactors).not.toHaveBeenCalled()
+    expect(mfa.challengeAndVerify).not.toHaveBeenCalled()
+    expect(req.res.cookie).not.toHaveBeenCalled()
+    expect(req.res.clearCookie).toHaveBeenCalled()
+  })
+
+  // Near its end the client would refresh by itself in the middle of the work, with whatever
+  // refresh token it holds; refreshed first, it is checked before the work starts.
+  it('refreshes a session near its end before any work, and goes on with its own', async () => {
+    const { service, calls, held } = setup()
+    const access = token('aal1', { endsIn: 100 })
+    held.current = { ...session, access_token: access }
+
+    await service.verify(request('aal1', access), { code: '123456' })
+
+    expect(calls.slice(0, 4)).toEqual(['consume', 'setSession', 'getSession', 'refreshSession'])
+    expect(calls.indexOf('listFactors')).toBeGreaterThan(calls.indexOf('refreshSession'))
+  })
+
+  it('refuses a session near its end that refreshes into another account', async () => {
+    const { service, client, held, mfa } = setup()
+    const access = token('aal1', { endsIn: 100 })
+    held.current = { ...session, access_token: access }
+    client.refreshSession.mockImplementationOnce(() => {
+      held.current = { ...session, access_token: token('aal1', { sub: randomUUID() }) }
+      return Promise.resolve({ data: { session: held.current }, error: null })
+    })
+
+    const failure = await failureOf(service.verify(request('aal1', access), { code: '123456' }))
+
+    expect(toErrorResponse(failure)).toMatchObject({ status: 401 })
+    expect(mfa.challengeAndVerify).not.toHaveBeenCalled()
+  })
+})
+
 describe('MfaService.enroll', () => {
   it('removes a stale unverified factor, then enrolls and answers the secret', async () => {
     const { service, calls } = setup({
@@ -633,7 +704,14 @@ describe('MfaService.enroll', () => {
 
     const result = await service.enroll(request())
 
-    expect(calls).toEqual(['setSession', 'listFactors', 'unenroll', 'enroll', 'getSession'])
+    expect(calls).toEqual([
+      'setSession',
+      'getSession',
+      'listFactors',
+      'unenroll',
+      'enroll',
+      'getSession',
+    ])
     expect(result).toEqual({
       factorId,
       qrCode: 'data:image/svg+xml;utf8,<svg/>',

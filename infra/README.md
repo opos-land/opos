@@ -416,7 +416,7 @@ key derived from the secret `tofu-state-passphrase`.
   a collection only the environment's operators reach (`bw list collections` names them); given
   again, the collection is checked before a secret is read, and a run whose item lies elsewhere
   stops. `--folder <name or id>` puts the item in a folder of your vault
-  ([0150](../docs/adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
+  ([0148](../docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 - **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
   bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at
   that key. Into a new project, make the secret `tofu-state-passphrase` with the field's value as

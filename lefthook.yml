@@ -51,8 +51,9 @@ pre-push:
       run: node scripts/check-migrations.mjs --merge-base origin/develop
     # Two tasks of four test workers by default: vitest otherwise starts one per core in every
     # package at once, more than a machine holds beside the stack. The API tests, which mostly
-    # wait, keep their own count (apps/api/vitest.config.ts): turbo passes VITEST_MAX_WORKERS to
-    # every test task but theirs. The run lasts as long as the db tests and then the API tests,
+    # wait, keep their own count (apps/api/vitest.config.ts), and the db tests run one file at a
+    # time (packages/db/vitest.config.ts): turbo passes VITEST_MAX_WORKERS to every test task but
+    # those two, as the variable overrides fileParallelism. The run lasts as long as the db tests and then the API tests,
     # which wait for them, so two tasks finish everything else beside them as soon as four would.
     # The environment's VITEST_MAX_WORKERS and TURBO_CONCURRENCY override them. Signed in with
     # pnpm deploy:login dev, the results go to the remote cache for CI and the other operators;

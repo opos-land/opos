@@ -174,13 +174,14 @@ describe('a new pairing code', () => {
   // alone, and only with the new code, so that no phone keeps the scanner through the change.
   it('hands the scanner to the org who gave the code, of its own tenant alone, with the code', async () => {
     const [at, stranger] = await Promise.all([place(), place()])
+    // Before the org joins, so that the scanner is the head's: membership() takes any of them.
+    const id = await device(at, { paired_at: '2027-01-01T10:00:00Z', token_hash: hash() })
     const org = await one(migrator`
       insert into tenant_memberships (account_id, tenant_id, role)
       select account_id, ${at.tenant}, 'org' from tenant_memberships
       where tenant_id = ${stranger.tenant}
       returning id
     `)
-    const id = await device(at, { paired_at: '2027-01-01T10:00:00Z', token_hash: hash() })
     const handOver = async (scanner: string, membershipId: string, code: string | null) =>
       inTenant(at.tenant, (sql) =>
         code === null

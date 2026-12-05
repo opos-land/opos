@@ -673,11 +673,24 @@ test('the API tests wait for the schema tests, which hold table locks, with the 
   assert.deepEqual(settings, { ...rest, passThroughEnv: workers })
 })
 
-test("the pre-push hook's worker count reaches every test task but the API's", () => {
+// The schema tests share one database and clean up after each file, so one file runs at a time;
+// VITEST_MAX_WORKERS overrides fileParallelism, and would run them side by side
+test('the schema tests run one file at a time, with the settings of test but the worker count', () => {
+  const { tasks } = JSON.parse(read('../turbo.json'))
+  const { passThroughEnv, ...rest } = tasks.test
+  assert.deepEqual(tasks['@opos/db#test'], {
+    ...rest,
+    passThroughEnv: passThroughEnv.filter((name) => name !== 'VITEST_MAX_WORKERS'),
+  })
+  assert.match(read('../packages/db/vitest.config.ts'), /fileParallelism: false,/)
+})
+
+test("the pre-push hook's worker count reaches every test task but the API's and the schema's", () => {
   const turbo = JSON.parse(read('../turbo.json'))
   assert.ok(!(turbo.globalPassThroughEnv ?? []).includes('VITEST_MAX_WORKERS'))
   assert.ok(turbo.tasks.test.passThroughEnv.includes('VITEST_MAX_WORKERS'))
-  assert.ok(!turbo.tasks['@opos/api#test'].passThroughEnv.includes('VITEST_MAX_WORKERS'))
+  for (const task of ['@opos/api#test', '@opos/db#test'])
+    assert.ok(!turbo.tasks[task].passThroughEnv.includes('VITEST_MAX_WORKERS'), task)
   assert.match(
     read('../lefthook.yml'),
     /VITEST_MAX_WORKERS="\$\{VITEST_MAX_WORKERS:-4\}" node scripts\/memory-cap\.mjs node scripts\/deploy\.mjs cache:run /,

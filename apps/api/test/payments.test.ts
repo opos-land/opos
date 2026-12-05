@@ -230,11 +230,13 @@ describe('a payment attempt', () => {
     // What the buyer reads at the provider carries no personal data.
     expect(sent.description).toContain(placed.number)
     expect(sent.description).not.toMatch(/Ada|buyer@/)
-    // The buyer returns to the portal's result page, which opens with the result token.
+    // The buyer returns to the portal's result page, which opens with the result token. It travels
+    // after the hash, which the browser never sends: no access log holds it.
     const back = new URL(sent.returnUrl)
     expect(back.origin).toBe(new URL(env.PORTAL_URL).origin)
     expect(back.pathname).toBe(`/conventions/${s.t.slug}/${s.slug}/shop/result/${placed.orderId}`)
-    expect(back.searchParams.get('token')).toBe(placed.resultToken)
+    expect(back.search).toBe('')
+    expect(new URLSearchParams(back.hash.slice(1)).get('token')).toBe(placed.resultToken)
     // Starting an attempt pays nothing.
     expect(await s.order(placed.orderId)).toMatchObject({ status: 'awaiting-payment' })
   })
@@ -468,15 +470,13 @@ describe('a payment attempt of an account', () => {
     const [attempt] = await s.attempts()
     expect((res.body as StartedAttempt).redirectUrl).toContain(String(attempt!.id))
     // The tab holds the token; the address the buyer returns to carries it when the tab sent it.
-    expect(
-      new URL((await fake().started(String(attempt!.id)))!.returnUrl).searchParams.has('token'),
-    ).toBe(false)
+    expect(new URL((await fake().started(String(attempt!.id)))!.returnUrl).hash).toBe('')
     const again = await startAs(s, buyer, placed.orderId)
       .set(RESULT_TOKEN_HEADER, placed.resultToken)
       .expect(201)
     const second = (again.body as StartedAttempt).redirectUrl.split('/').pop()!
-    expect(new URL((await fake().started(second))!.returnUrl).searchParams.get('token')).toBe(
-      placed.resultToken,
+    expect(new URL((await fake().started(second))!.returnUrl).hash).toBe(
+      `#token=${placed.resultToken}`,
     )
   })
 

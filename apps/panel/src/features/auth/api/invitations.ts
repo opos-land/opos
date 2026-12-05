@@ -1,7 +1,7 @@
 import { accountApi } from '../../../shared/lib/api'
 
 export const invitationPreviewOptions = (token: string) => ({
-  ...accountApi.invitations.preview.queryOptions({ input: { query: { token } } }),
+  ...accountApi.invitations.preview.queryOptions({ input: { body: { token } } }),
   retry: false,
 })
 

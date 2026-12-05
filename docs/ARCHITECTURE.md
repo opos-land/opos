@@ -392,6 +392,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
+- A token that opens anything travels after the `#` of a link, in a header or in the body of a
+  request, never in a path or a query, which production's ingress keeps in its access log. A page
+  reads its token from after the `#` alone, and drops it from the address once it no longer needs
+  it there. The `code` of a Google sign-in is the one exception, useless without the PKCE verifier
+  ([0152](adr/0152-carry-a-token-after-the-hash-never-in-a-path-or-a-query.md)).
 - A transaction Postgres ends for another to go on, the victim of a deadlock or one it could not
   serialise, is no unexpected error on any route: all of it is rolled back, the answer is `503`
   `request.busy` with `Retry-After`, as for a write that waited too long for its tenant, and the

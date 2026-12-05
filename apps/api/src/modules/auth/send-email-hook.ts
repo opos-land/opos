@@ -41,9 +41,10 @@ const CONFIRM_PATH = '/auth/confirm'
 
 /**
  * The link of an email. `redirect_to` is `/auth/confirm` of the portal or the panel, and the link
- * goes there with `token_hash` and `type`: opening it spends nothing. Any other address becomes the
- * portal's `/auth/confirm`; no link is built from the rest of the redirect list, and none names
- * Supabase Auth.
+ * goes there with `token_hash` and `type` after the hash, which the browser never sends, so no
+ * server's log holds them: opening it spends nothing. Any other address becomes the portal's
+ * `/auth/confirm`; no link is built from the rest of the redirect list, and none names Supabase
+ * Auth.
  */
 export function confirmLink(urls: HookUrls, tokenHash: string, type: string, redirectTo?: string) {
   const target = parseUrl(redirectTo)
@@ -51,8 +52,8 @@ export function confirmLink(urls: HookUrls, tokenHash: string, type: string, red
   const confirming =
     target !== undefined && applications.includes(target.origin) && target.pathname === CONFIRM_PATH
   const origin = confirming ? target.origin : new URL(urls.portalUrl).origin
-  const query = new URLSearchParams({ token_hash: tokenHash, type })
-  return `${origin}${CONFIRM_PATH}?${query.toString()}`
+  const fragment = new URLSearchParams({ token_hash: tokenHash, type })
+  return `${origin}${CONFIRM_PATH}#${fragment.toString()}`
 }
 
 function parseUrl(value: string | undefined) {

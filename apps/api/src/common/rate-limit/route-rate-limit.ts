@@ -26,7 +26,7 @@ export const ROUTE_RATE_LIMITS = {
   authMails: { limit: 5, ttl: 3_600_000 },
   /** `POST /tenants/current/members`, per tenant. */
   invitations: { limit: 20, ttl: 3_600_000 },
-  /** `GET /invitations/preview`, per client address. */
+  /** `POST /invitations/preview`, per client address. */
   invitationPreview: { limit: 30, ttl: 3_600_000 },
   /** `PUT .../speakers`, per tenant, one for each address not yet a speaker in the edition. */
   speakers: { limit: 100, ttl: 3_600_000 },

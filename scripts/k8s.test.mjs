@@ -537,3 +537,85 @@ describe("production's logs", () => {
     assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
   })
 })
+
+// Each application Argo CD applies is confined by a project of its own, and its default project
+// admits nothing (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
+describe("Argo CD's projects", () => {
+  const CONFIG = 'infra/modules/cluster-config'
+  const config = read(`${CONFIG}/main.tf`)
+  const SETTINGS = {
+    namespace: 'opos',
+    argo_cd_namespace: 'argocd',
+    repository_url: 'https://github.com/opos-land/opos',
+  }
+  /** A project's file as the unit's templatefile renders it, with the settings above. */
+  const project = (name) => {
+    const text = read(`${CONFIG}/projects/${name}.yaml`).replace(/\$\{(\w+)\}/g, (_, key) => {
+      assert.ok(key in SETTINGS, key)
+      return SETTINGS[key]
+    })
+    const parsed = parse(text)
+    assert.equal(parsed.kind, 'AppProject', name)
+    assert.deepEqual(parsed.metadata, { name, namespace: 'argocd' }, name)
+    return parsed.spec
+  }
+  /** The group of an apiVersion, '' for the core group. */
+  const groupOf = (apiVersion) => (apiVersion.includes('/') ? apiVersion.split('/')[0] : '')
+  const kinds = (list) => list.map(({ group, kind }) => `${group}/${kind}`).sort()
+
+  it('make the projects of the files beside the unit, and no other', () => {
+    assert.deepEqual(readdirSync(join(ROOT, CONFIG, 'projects')).sort(), [
+      'default.yaml',
+      'opos.yaml',
+      'release.yaml',
+    ])
+    assert.match(
+      config,
+      /for_each = \{ for file in fileset\("\$\{path\.module\}\/projects", "\*\.yaml"\) : trimsuffix\(file, "\.yaml"\) => file \}/,
+    )
+    assert.match(config, /templatefile\("\$\{path\.module\}\/projects\/\$\{each\.value\}"/)
+  })
+
+  it('admit nothing through the default project, which Argo CD makes and the unit takes over', () => {
+    const spec = project('default')
+    assert.deepEqual(spec.sourceRepos, [])
+    assert.deepEqual(spec.sourceNamespaces, [])
+    assert.deepEqual(spec.destinations, [])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    assert.deepEqual(spec.namespaceResourceBlacklist, [{ group: '*', kind: '*' }])
+    assert.match(
+      config,
+      /import \{\s+to += kubernetes_manifest\.project\["default"\]\s+id += "apiVersion=argoproj\.io\/v1alpha1,kind=AppProject,namespace=\$\{var\.argo_cd_namespace\},name=default"\s+\}/,
+    )
+    // Argo CD's server owns the fields it wrote when it made the project
+    assert.match(config, /field_manager \{\s+force_conflicts = true\s+\}/)
+  })
+
+  it("let the root application write applications into Argo CD's namespace, and nothing else", () => {
+    const spec = project('release')
+    assert.deepEqual(spec.sourceRepos, [SETTINGS.repository_url])
+    assert.deepEqual(spec.destinations, [
+      { server: 'https://kubernetes.default.svc', namespace: 'argocd' },
+    ])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    assert.deepEqual(kinds(spec.namespaceResourceWhitelist), ['argoproj.io/Application'])
+    const root = config.match(/resource "kubernetes_manifest" "root" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(root)
+    assert.match(root, /project += "release"/)
+  })
+
+  it("let a release apply into OPOS's namespace the kinds its manifests hold, and nothing else", () => {
+    const spec = project('opos')
+    assert.deepEqual(spec.sourceRepos, [SETTINGS.repository_url])
+    assert.deepEqual(spec.destinations, [
+      { server: 'https://kubernetes.default.svc', namespace: 'opos' },
+    ])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    const used = [...new Set(resources.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`))].sort()
+    assert.deepEqual(kinds(spec.namespaceResourceWhitelist), used)
+    // Nothing a release applies grants rights or runs as another identity
+    for (const kind of ['Role', 'RoleBinding', 'ServiceAccount', 'Secret']) {
+      assert.ok(!used.some((entry) => entry.endsWith(`/${kind}`)), kind)
+    }
+  })
+})

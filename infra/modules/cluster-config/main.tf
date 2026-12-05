@@ -1,7 +1,8 @@
 # What production's cluster holds once its add-ons run, from the settings of env.yaml and the other
 # units' outputs (docs/specs/0020-production-deployment.md): the plain settings of OPOS's workloads,
 # in their namespace, which the cluster-addons unit makes, the store External Secrets reads production's secrets from, the issuer of the
-# hosts' certificates, and Argo CD's root application, which follows release/production. Each of
+# hosts' certificates, Argo CD's projects, and its root application, which follows
+# release/production. Each of
 # these kinds comes with an add-on, so this unit plans once the cluster-addons unit is applied.
 
 # The plain settings the workloads read, never a secret: the addresses, the bucket, the relay, the
@@ -67,6 +68,32 @@ resource "kubernetes_manifest" "issuer" {
   }
 }
 
+# Argo CD's projects, one file each: the root application's, a release's, and the default one,
+# which admits nothing. What an application deploys is bounded by its project, so a commit of
+# release/production or of main cannot reach past OPOS's namespace and its kinds
+# (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
+resource "kubernetes_manifest" "project" {
+  for_each = { for file in fileset("${path.module}/projects", "*.yaml") : trimsuffix(file, ".yaml") => file }
+
+  manifest = yamldecode(templatefile("${path.module}/projects/${each.value}", {
+    namespace         = var.namespace
+    argo_cd_namespace = var.argo_cd_namespace
+    repository_url    = var.repository_url
+  }))
+
+  # Argo CD's server makes the default project when it starts and owns the fields it wrote; the
+  # unit takes them over
+  field_manager {
+    force_conflicts = true
+  }
+}
+
+# The default project exists before the unit's first apply, made by Argo CD's server
+import {
+  to = kubernetes_manifest.project["default"]
+  id = "apiVersion=argoproj.io/v1alpha1,kind=AppProject,namespace=${var.argo_cd_namespace},name=default"
+}
+
 # The root application: release/production holds the application of the released commit, which
 # Argo CD then deploys into OPOS's namespace
 # (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)
@@ -79,7 +106,7 @@ resource "kubernetes_manifest" "root" {
       namespace = var.argo_cd_namespace
     }
     spec = {
-      project = "default"
+      project = "release"
       source = {
         repoURL        = var.repository_url
         targetRevision = var.release_branch
@@ -94,4 +121,6 @@ resource "kubernetes_manifest" "root" {
       }
     }
   }
+
+  depends_on = [kubernetes_manifest.project]
 }

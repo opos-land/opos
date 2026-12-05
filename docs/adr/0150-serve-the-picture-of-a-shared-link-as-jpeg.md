@@ -1,4 +1,4 @@
-# 0149. Serve the picture of a shared link as JPEG
+# 0150. Serve the picture of a shared link as JPEG
 
 - Status: Accepted
 - Date: 2026-12-05
@@ -11,7 +11,7 @@ smallest for a page, and every browser the portal supports reads it. The picture
 is read by no browser but by the messaging app or the social network the link is pasted in, and some of them
 read no WebP and show no picture
 ([0091](0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)). The pictures the orgs
-choose for their links ([0148](0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md))
+choose for their links ([0149](0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md))
 and the logo shown in their place are made for those readers alone.
 
 ## Decision

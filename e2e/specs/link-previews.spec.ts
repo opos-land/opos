@@ -63,7 +63,7 @@ test("an org sets what a link to the edition's page shows, and its shop's link s
     notification(
       page,
       'warning',
-      'This image is too small: it must be at least 1200 × 630 pixels. Choose a larger one.',
+      'This image is too small: it must be at least 1200 × 630 px. Choose a larger one.',
     ),
   ).toBeVisible()
   await choose(page, 1200, 630)

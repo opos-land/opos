@@ -5,10 +5,17 @@ import { msg } from '@lingui/core/macro'
 // convention's language (docs/specs/0024-link-previews.md, L2 and L4): the portal's server writes
 // it into the head, and the panel shows it in the preview of a shared link.
 
-/** What OPOS is, said by a page that says nothing of itself. */
-export const portalBlurb = msg`See what is coming, find a convention near you and buy a ticket. One account for every convention.`
+// The messages carry a context of their own, so that no application's catalog holds the same
+// identifier: the head and the panel's preview read the same words from this catalog alone.
 
-const shop = msg`Shop`
+/** What OPOS is, said by a page that says nothing of itself. */
+export const portalBlurb = msg({
+  message:
+    'See what is coming, find a convention near you and buy a ticket. One account for every convention.',
+  context: 'the head of a page',
+})
+
+const shop = msg({ message: 'Shop', context: 'the head of a page' })
 
 /** What a head reads of a convention. */
 export interface LinkPreviewConvention {

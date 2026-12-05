@@ -32,7 +32,7 @@ describe('errorMessage', () => {
     const message = { ...errorMessage('images.too-small'), values: { width: 1200, height: 630 } }
 
     expect(i18n._(message)).toBe(
-      'Ten obraz jest za mały: musi mieć co najmniej 1200 × 630 pikseli. Wybierz większy.',
+      'Ten obraz jest za mały: musi mieć co najmniej 1200 × 630 px. Wybierz większy.',
     )
   })
 

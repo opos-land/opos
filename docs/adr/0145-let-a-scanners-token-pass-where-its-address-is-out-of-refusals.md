@@ -1,6 +1,6 @@
 # 0145. Let a scanner's token pass where its address is out of refusals
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-04
 
 ## Context

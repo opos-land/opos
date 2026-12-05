@@ -3,7 +3,14 @@ import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import {
+  createBrowserRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+} from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSession } from '../../../shared/lib/session'
 import { sendPasswordLink, setPassword, verifyLink } from '../api/auth'
@@ -141,6 +148,63 @@ describe('ConfirmPage with a token', () => {
 
     // React Router navigates in a transition, which can commit after the password form shows.
     await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/auth/confirm'))
+  })
+
+  // In a tab already on the page, a link changes only the hash: the browser loads nothing again,
+  // adds an entry with no state, which the router keys `default` as it did the first page, and
+  // pops it.
+  it('shows the button of a link opened in the tab of a spent one', async () => {
+    const user = userEvent.setup()
+    verifySignsIn()
+    window.history.replaceState(null, '', '/auth/confirm#token_hash=hash-a&type=signup')
+    const router = createBrowserRouter([
+      { path: '/auth/confirm', element: <ConfirmPage /> },
+      { path: '*', element: <Probe /> },
+    ])
+    render(
+      <I18nProvider i18n={i18n}>
+        <RouterProvider router={router} />
+      </I18nProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await screen.findByLabelText(/New password/)
+    await waitFor(() => expect(window.location.hash).toBe(''))
+
+    act(() => {
+      window.history.pushState(null, '', '/auth/confirm#token_hash=hash-b&type=recovery')
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    })
+    await user.click(await screen.findByRole('button', { name: 'Continue' }))
+    router.dispose()
+
+    expect(verifyLink).toHaveBeenLastCalledWith({ tokenHash: 'hash-b', type: 'recovery' })
+  })
+
+  // Both entries hold no state, so the router keys them alike: the hash tells them apart.
+  it('shows the button of a link opened over an unspent one in the same tab', async () => {
+    const user = userEvent.setup()
+    vi.mocked(verifyLink).mockResolvedValue(null)
+    window.history.replaceState(null, '', '/auth/confirm#token_hash=hash-a&type=signup')
+    const router = createBrowserRouter([
+      { path: '/auth/confirm', element: <ConfirmPage /> },
+      { path: '*', element: <Probe /> },
+    ])
+    render(
+      <I18nProvider i18n={i18n}>
+        <RouterProvider router={router} />
+      </I18nProvider>,
+    )
+    expect(screen.getByRole('heading', { name: 'Confirm your email address' })).toBeTruthy()
+
+    act(() => {
+      window.history.pushState(null, '', '/auth/confirm#token_hash=hash-b&type=recovery')
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    })
+    await screen.findByRole('heading', { name: 'Reset your password' })
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(verifyLink).toHaveBeenLastCalledWith({ tokenHash: 'hash-b', type: 'recovery' })
+    router.dispose()
   })
 
   it('after a signup link shows the password form, then opens the page the round trip started on', async () => {

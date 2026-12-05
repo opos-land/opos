@@ -1,9 +1,16 @@
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { ORPCError } from '@orpc/client'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import {
+  createBrowserRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  useLocation,
+} from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSession } from '../../../shared/lib/session'
 import { InvitationPage } from './invitation-page'
@@ -27,18 +34,32 @@ const preview = {
 
 function Probe() {
   const location = useLocation()
-  return <p>at {location.pathname + location.search}</p>
+  return <p>at {location.pathname + location.search + location.hash}</p>
 }
 
-function renderInvitation() {
+/** The address bar of the invitation route, apart from the pages it navigates to. */
+function Address() {
+  const location = useLocation()
+  return <p data-testid="address">{location.pathname + location.search + location.hash}</p>
+}
+
+function renderInvitation(entry = '/invitation#token=t-1') {
   render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <MemoryRouter initialEntries={['/invitation?token=t-1']}>
+        <MemoryRouter initialEntries={[entry]}>
           <Routes>
-            <Route path="/invitation" element={<InvitationPage />} />
+            <Route
+              path="/invitation"
+              element={
+                <>
+                  <InvitationPage />
+                  <Address />
+                </>
+              }
+            />
             <Route path="*" element={<Probe />} />
           </Routes>
         </MemoryRouter>
@@ -60,13 +81,61 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('InvitationPage', () => {
+  // After the hash, the browser never sends the token, so no access log holds it.
+  it('keeps the token from after the hash, then drops it from the address', async () => {
+    useSession.setState({ status: 'ready', account: null })
+
+    renderInvitation()
+
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/invitation'))
+    expect(localStorage.getItem('opos-panel-invitation')).toBe(JSON.stringify({ token: 't-1' }))
+    expect(api.preview).toHaveBeenCalled()
+  })
+
+  // In a tab already on this page, a link changes only the hash: the browser loads nothing again,
+  // adds an entry with no state, which the router keys `default` as it did the first page, and
+  // pops it.
+  it('keeps the token of a link opened in the same tab', async () => {
+    useSession.setState({ status: 'ready', account: null })
+    window.history.replaceState(null, '', '/invitation#token=t-1')
+    const router = createBrowserRouter([{ path: '/invitation', element: <InvitationPage /> }])
+    render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </I18nProvider>,
+    )
+    await waitFor(() => expect(window.location.hash).toBe(''))
+
+    act(() => {
+      window.history.pushState(null, '', '/invitation#token=t-2')
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    })
+
+    await waitFor(() => expect(window.location.hash).toBe(''))
+    expect(localStorage.getItem('opos-panel-invitation')).toBe(JSON.stringify({ token: 't-2' }))
+    router.dispose()
+  })
+
+  it('takes no token from the query, which reaches the server', () => {
+    useSession.setState({ status: 'ready', account: null })
+
+    renderInvitation('/invitation?token=t-1')
+
+    expect(
+      screen.getByText("Open the invitation link from your email to join a convention's team."),
+    ).toBeTruthy()
+    expect(api.preview).not.toHaveBeenCalled()
+  })
+
   it('offers to try again, and no sign-in options, when the account could not be asked for', () => {
     useSession.setState({ status: 'unavailable', account: null })
 
     render(
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={new QueryClient()}>
-          <MemoryRouter initialEntries={['/invitation?token=t-1']}>
+          <MemoryRouter initialEntries={['/invitation#token=t-1']}>
             <InvitationPage />
           </MemoryRouter>
         </QueryClientProvider>
@@ -85,12 +154,12 @@ describe('InvitationPage', () => {
 
     expect(await screen.findByText(/invited to the organizing team/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Finish signing in' }).getAttribute('href')).toBe(
-      '/auth/mfa?redirect=%2Finvitation%3Ftoken%3Dt-1',
+      '/auth/mfa?redirect=%2Finvitation',
     )
     expect(screen.queryByText('I already have an account')).toBeNull()
   })
 
-  it('leads to the code screen, back to this page with its token, when accepting wants the code', async () => {
+  it('leads to the code screen, back to this page, which keeps its token, when accepting wants the code', async () => {
     api.preview.mockResolvedValue(preview)
     api.accept.mockRejectedValue(new ORPCError('session.mfa-required', { status: 401 }))
     useSession.setState({
@@ -109,8 +178,6 @@ describe('InvitationPage', () => {
 
     renderInvitation()
 
-    expect(
-      await screen.findByText('at /auth/mfa?redirect=%2Finvitation%3Ftoken%3Dt-1'),
-    ).toBeTruthy()
+    expect(await screen.findByText('at /auth/mfa?redirect=%2Finvitation')).toBeTruthy()
   })
 })

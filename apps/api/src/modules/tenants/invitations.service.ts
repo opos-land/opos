@@ -115,7 +115,7 @@ export class InvitationsService {
         to: email,
         locale: recipientLocale({ tenant: tenant.defaultLocale }),
         content: invitationEmail(tenant.name),
-        link: `${this.panelUrl}/invitation?token=${encodeURIComponent(token)}`,
+        link: `${this.panelUrl}/invitation#token=${encodeURIComponent(token)}`,
       }),
     )
     return { outcome: 'invited', email, validUntil: validUntil.toISOString() }
@@ -156,7 +156,7 @@ export class InvitationsService {
     }
   }
 
-  /** `GET /invitations/preview`: what the invitation page shows before anyone signs in. */
+  /** `POST /invitations/preview`: what the invitation page shows before anyone signs in. */
   async preview(token: string): Promise<InvitationPreview> {
     await this.rateLimiter.consume('invitationPreview', `ip:${this.context.clientAddress()}`)
     const { claims, jti, validUntil } = await verifyInvitation(token, this.key)

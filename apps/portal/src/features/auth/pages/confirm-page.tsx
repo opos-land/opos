@@ -149,12 +149,24 @@ export function ConfirmPage() {
   usePageTitle(t`Confirmation link`)
   const navigate = useNavigate()
   const location = useLocation()
-  const [link] = useState(() => readLink(location.hash))
+  // Read again whenever a navigation brings a hash: in a tab already on this page, a link changes
+  // only the hash, and the browser loads nothing. Its entry holds no state, so the router keys it
+  // `default` as it did the first page: an entry is told by its key and its hash together.
+  const [seen, setSeen] = useState({ key: location.key, hash: location.hash })
+  const [opened, setOpened] = useState(() => ({ count: 0, link: readLink(location.hash) }))
   const [returnTo] = useState(authReturn)
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   // A session held before the button is no reason to skip it: the link may be for another account.
   const [redeemed, setRedeemed] = useState(false)
+  if (location.key !== seen.key || location.hash !== seen.hash) {
+    setSeen({ key: location.key, hash: location.hash })
+    if (location.hash) {
+      setOpened({ count: opened.count + 1, link: readLink(location.hash) })
+      setRedeemed(false)
+    }
+  }
+  const { link } = opened
 
   // The address no longer carries the spent link, so a reload cannot press it again.
   const redeemedLink = () => {
@@ -170,7 +182,9 @@ export function ConfirmPage() {
   if (status === 'loading') return <LoadingView />
 
   if (link && !redeemed) {
-    return <RedeemLink link={link} returnTo={returnTo} onRedeemed={redeemedLink} />
+    return (
+      <RedeemLink key={opened.count} link={link} returnTo={returnTo} onRedeemed={redeemedLink} />
+    )
   }
   if (account) {
     return (

@@ -59,7 +59,7 @@ describe('MfaGate', () => {
   )
 
   it.each([
-    '/invitation?token=t-1',
+    '/invitation#token=t-1',
     '/invitation',
     '/scanner',
     '/forgot-password',

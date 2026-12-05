@@ -3,7 +3,7 @@ import { formatDateTime } from '@opos/i18n'
 import { type InvitationPreview } from '@opos/contract'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -162,14 +162,29 @@ function FinishSigningIn({ code }: { code: string }) {
 export function InvitationPage() {
   const { t } = useLingui()
   usePageTitle(t`Invitation`)
-  const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
   const codeScreen = mfaPath(mfaReturnFor(location))
-  const urlToken = params.get('token')
-  const [invitation] = useState<StoredInvitation | null>(() =>
+  // The link carries the token after the hash, which the browser never sends: no access log
+  // holds it. A token in the query is none.
+  const urlToken = new URLSearchParams(location.hash.replace(/^#/, '')).get('token')
+  const [invitation, setInvitation] = useState<StoredInvitation | null>(() =>
     urlToken ? rememberInvitation(urlToken) : storedInvitation(),
   )
+  // In a tab already on this page, a link changes only the hash, and the browser loads nothing:
+  // each navigation that brings a token keeps it. Its entry holds no state, so the router keys it
+  // `default` as it did the first page: an entry is told by its key and its hash together.
+  const [seen, setSeen] = useState({ key: location.key, hash: location.hash })
+  if (location.key !== seen.key || location.hash !== seen.hash) {
+    setSeen({ key: location.key, hash: location.hash })
+    if (urlToken) setInvitation(rememberInvitation(urlToken))
+  }
+  // Kept, the token leaves the address, so no history entry or copied link holds it.
+  useEffect(() => {
+    if (urlToken) {
+      void navigate({ pathname: location.pathname, search: location.search }, { replace: true })
+    }
+  }, [urlToken, navigate, location.pathname, location.search])
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   const preview = useQuery({

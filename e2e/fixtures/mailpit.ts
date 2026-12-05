@@ -65,6 +65,6 @@ function linkIn(mail: Pick<Mail, 'Subject' | 'Text'>, pattern: RegExp, kind: str
 export const confirmLinkIn = (mail: Pick<Mail, 'Subject' | 'Text'>) =>
   linkIn(mail, /https?:\/\/\S+\/auth\/confirm#\S+/, 'confirm')
 
-/** The organizer invitation link, `<PANEL_URL>/invitation?token=...`. */
+/** The organizer invitation link, `<PANEL_URL>/invitation#token=...`. */
 export const invitationLinkIn = (mail: Pick<Mail, 'Subject' | 'Text'>) =>
-  linkIn(mail, /https?:\/\/\S+\/invitation\?token=\S+/, 'invitation')
+  linkIn(mail, /https?:\/\/\S+\/invitation#token=\S+/, 'invitation')

@@ -9,7 +9,7 @@ The head of the portal's pages says what the preview of a shared link reads
 ([0091](0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)). For a convention's
 page, an edition's page and its shop OPOS chose it: the convention's logo as the picture, and as
 the description when and where the edition takes place, or what OPOS is on the convention's page.
-A convention announces an edition and opens its shop where its attendees are, in messengers and
+A convention announces an edition and opens its shop where its attendees are, in messaging apps and
 social networks, and the preview of the link is the first thing they see of it: a small logo and a
 date say little, and the organizers had no say in it.
 
@@ -44,7 +44,7 @@ The rules are in [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains) and the spec
 - **The panel reading the portal's own head** for its preview. It shows exactly what is served, but
   an unpublished edition's head is that of a page not there, and the preview is wanted before
   publication.
-- **A preview drawn as each messenger and network draws it.** Closer to each, but each drifts from
+- **A preview drawn as each messaging app and social network draws it.** Closer to each, but each drifts from
   the place it copies, and one card says what matters: the picture, the title and the description.
 
 ## Consequences
@@ -54,5 +54,5 @@ The rules are in [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains) and the spec
 - A picture below 1200 × 630 is refused, so a preview never shows a picture blown up.
 - The panel and the portal's server word the head with one function; a change of what a head says
   changes both.
-- A change shows in the head within a minute, but a messenger or a network that read a link keeps
+- A change shows in the head within a minute, but a messaging app or a social network that read a link keeps
   its preview until it reads the link again, which OPOS does not ask of it.

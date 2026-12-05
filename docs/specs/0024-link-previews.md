@@ -9,7 +9,7 @@
 
 ## Goal
 
-A link to a convention's page, an edition's page or its shop is shared in messengers and social
+A link to a convention's page, an edition's page or its shop is shared in messaging apps and social
 networks long before anyone opens it, and what the preview of that link shows decides whether
 anyone does. Today it shows what OPOS chose: the convention's logo, small, and when and where the
 edition takes place, and a place that reads no WebP shows no picture at all.
@@ -210,12 +210,12 @@ the preview, and the head of the edition's page and of its shop carries them.
 
 ## Out of scope
 
-- A preview drawn as each messenger or network draws its own; the panel shows one card.
+- A preview drawn as each messaging app or social network draws its own; the panel shows one card.
 - A title an org writes; a description or a picture in another language than the convention's.
 - The previews of a programme item and of a profile.
 - A picture OPOS composes from the logo and the name
   ([0106](../adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
-- Asking a messenger or a network to read a link again after a change.
+- Asking a messaging app or a social network to read a link again after a change.
 
 ## Open questions
 

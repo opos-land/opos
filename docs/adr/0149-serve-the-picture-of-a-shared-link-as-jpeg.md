@@ -8,7 +8,7 @@
 Every variant of an image is WebP ([image variants](../specs/0013-image-variants.md), V2;
 [0042](0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md)): it is the
 smallest for a page, and every browser the portal supports reads it. The picture of a shared link
-is read by no browser but by the messenger or the network the link is pasted in, and some of them
+is read by no browser but by the messaging app or the social network the link is pasted in, and some of them
 read no WebP and show no picture
 ([0091](0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)). The pictures the orgs
 choose for their links ([0148](0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md))

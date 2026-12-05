@@ -232,6 +232,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
   (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
+  One read crosses them: a page's link preview shows, read-only, the description and the picture
+  it takes from the edition's page or the convention's page, and the shop's route serves the
+  picture of its own edition's page it shows, since anyone reads them once the edition is
+  published ([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)).
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.

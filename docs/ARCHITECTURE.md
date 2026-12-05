@@ -689,7 +689,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0015](adr/0015-run-a-pnpm-turborepo-monorepo-with-pinned-tools.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
-  allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `check` job and
+  allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
   decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
@@ -731,9 +731,10 @@ tenant and accounts and only reads the seed.
 ## CI
 
 [ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `develop` and `main`, in
-four jobs: `check` (the dependencies' licences, format, typecheck, lint, the tests but the
-frontends', the tests-first, migration, database and catalog checks, the BFF boundary over the built
-bundles), `frontend` (the tests of the panel, the portal and the admin application, on a runner
+five jobs: `static` (what needs neither the stack nor a build: the dependencies' licences, format,
+the tests of the scripts and of `.claude`, the doc links, the tests-first, migration and catalog
+checks), `check` (typecheck, lint, the tests but the frontends', the database checks, the BFF
+boundary over the built bundles), `frontend` (the tests of the panel, the portal and the admin application, on a runner
 without the stack, which leaves its cores to the API tests;
 [0089](adr/0089-test-the-frontends-in-a-ci-job-of-their-own.md)), `e2e`, and `secrets` (gitleaks over the
 whole history of the checked commit, a PR's merge or a push, and over no other branch; `pnpm audit`
@@ -741,6 +742,11 @@ on high advisories). lefthook `pre-commit` runs the same gitleaks over the stage
 secret is stopped before it enters a commit
 ([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)).
 
+- `check`, `frontend`, `e2e` and the build of the images run only once `static` passed, so a
+  cheap failure ends a run in about a minute; `secrets` runs beside `static`. lefthook `pre-push`
+  runs its jobs cheapest first and stops at the first failure: the tests of the scripts and the
+  migration journal before the typecheck and the tests
+  ([0154](adr/0154-run-the-checks-that-need-no-stack-in-a-ci-job-the-others-wait-for.md)).
 - `e2e` runs on a push to `develop` or `main` always, on Dependabot's PR always, and on a PR into
   `main`; any other PR into `develop` or another branch skips it, and its author runs
   `pnpm test:e2e` locally when the change touches a flow. Dependabot's PR runs every turbo task of
@@ -752,7 +758,7 @@ secret is stopped before it enters a commit
   [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
   ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
-  PR from `develop` with the four jobs green, merged with a merge commit, so the next release PR
+  PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),
   [protect-develop.json](../.github/rulesets/protect-develop.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md),

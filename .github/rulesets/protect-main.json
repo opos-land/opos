@@ -30,7 +30,8 @@
           { "context": "check" },
           { "context": "e2e" },
           { "context": "frontend" },
-          { "context": "secrets" }
+          { "context": "secrets" },
+          { "context": "static" }
         ]
       }
     }

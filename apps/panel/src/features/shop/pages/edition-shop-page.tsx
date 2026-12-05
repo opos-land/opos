@@ -25,6 +25,7 @@ import {
   Textarea,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
+import { LinkPreviewEditor } from '../../link-previews'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import {
   closeShopOptions,
@@ -41,7 +42,8 @@ import { CONDITION_LABELS, missingConditions } from '../model/documents'
 /**
  * The shop of an edition (`/editions/:editionSlug/shop`): whether it is open, what opening asks
  * for, each condition as met or missing, its test mode, the message of a shop with nothing on
- * sale, the reminder before the edition and, last, where its payment provider is set. Reading needs
+ * sale, the reminder before the edition, the preview of its link and, last, where its payment
+ * provider is set. Reading needs
  * tickets>=read in the edition, changing tickets=write. Of the convention's provider account and seller's
  * details it shows a yes or a no, and leads to them only who holds the shop permission.
  */
@@ -91,6 +93,16 @@ export function EditionShopPage() {
             editionId={edition.id}
             canWrite={canWrite}
           />
+          <Section title={<Trans>Link preview</Trans>}>
+            <p className="max-w-xl">
+              <Trans>
+                What a link to the shop shows where it is shared, in messengers and social networks,
+                once the edition is published. Without a description or a picture of its own, it
+                shows those of the edition’s page.
+              </Trans>
+            </p>
+            <LinkPreviewEditor page="shop" edition={edition} canWrite={canWrite} />
+          </Section>
           <PaymentProvider shop={shop.data} />
         </>
       )}

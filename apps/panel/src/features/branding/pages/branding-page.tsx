@@ -18,6 +18,7 @@ import {
   PageHeader,
   Section,
 } from '../../../shared/ui'
+import { LinkPreviewEditor } from '../../link-previews'
 import { atLeast, useCurrentTenant } from '../../tenants'
 import { brandingOptions, putLogoOptions, removeLogoOptions } from '../api/branding'
 import { logoBox, logoProblem, logoUrl } from '../model/logo-file'
@@ -27,8 +28,9 @@ const PREVIEW = 160
 
 /**
  * The convention's branding (`/settings/branding`): its logo, which the portal shows beside the
- * convention's name. Reading needs branding>=read, changing it branding=write. A logo that is
- * replaced or removed is gone, so both ask first.
+ * convention's name, and the preview of a link to the convention's page
+ * (docs/specs/0024-link-previews.md, N1). Reading needs branding>=read, changing it branding=write.
+ * A logo that is replaced or removed is gone, so both ask first.
  */
 export function BrandingPage() {
   const { t } = useLingui()
@@ -171,6 +173,15 @@ export function BrandingPage() {
             </div>
           </div>
         )}
+      </Section>
+      <Section title={<Trans>Link preview</Trans>}>
+        <p className="max-w-xl">
+          <Trans>
+            What a link to the convention’s page shows where it is shared, in messengers and social
+            networks. The links to its editions show its picture too, unless they have their own.
+          </Trans>
+        </p>
+        <LinkPreviewEditor page="convention" canWrite={canWrite} />
       </Section>
     </>
   )

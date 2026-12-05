@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TicketTypePage } from './ticket-type-page'
+import { pasteDate, shownDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readTypes = vi.hoisted(() => vi.fn())
@@ -160,14 +161,14 @@ describe('a new ticket type', () => {
     await screen.findByLabelText('Name')
 
     type('Name', ' Supporter ')
-    type('Sale starts', '2027-01-01T10:00')
-    type('Sale ends', '2027-06-01T10:00')
+    pasteDate('Sale starts', '2027-01-01T10:00')
+    pasteDate('Sale ends', '2027-06-01T10:00')
     type('Capacity', '100')
     fireEvent.click(box('Child'))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
     type(/^Price \(/, '400')
-    type('From', '2027-01-01T10:00')
-    type('Until', '2027-06-01T10:00')
+    pasteDate('From', '2027-01-01T10:00')
+    pasteDate('Until', '2027-06-01T10:00')
     fireEvent.click(screen.getByRole('button', { name: 'Add a supporter price' }))
     type(/^Supporter price 1/, '600,50')
     fireEvent.click(screen.getByRole('button', { name: 'Add a perk' }))
@@ -224,18 +225,19 @@ describe('a new ticket type', () => {
     view()
     await screen.findByLabelText('Name')
     type('Name', 'Standard')
-    type('Sale starts', '2027-01-01T10:00')
-    type('Sale ends', '2027-06-01T10:00')
+    pasteDate('Sale starts', '2027-01-01T10:00')
+    pasteDate('Sale ends', '2027-06-01T10:00')
 
     for (const [from, until] of [
       ['2027-01-01T10:00', '2027-03-01T10:00'],
       ['2027-02-01T10:00', '2027-04-01T10:00'],
-    ]) {
+    ] as const) {
       fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
-      const tier = within(screen.getAllByRole('group', { name: /^Price tier \d$/ }).at(-1)!)
+      const scope = screen.getAllByRole('group', { name: /^Price tier \d$/ }).at(-1)!
+      const tier = within(scope)
       fireEvent.change(tier.getByLabelText(/^Price/), { target: { value: '100' } })
-      fireEvent.change(tier.getByLabelText('From'), { target: { value: from } })
-      fireEvent.change(tier.getByLabelText('Until'), { target: { value: until } })
+      pasteDate('From', from, scope)
+      pasteDate('Until', until, scope)
     }
     fireEvent.click(screen.getByRole('button', { name: 'Add the ticket type' }))
 
@@ -249,7 +251,7 @@ describe('a ticket type that exists', () => {
     view('type-1')
 
     await waitFor(() => expect(field('Name').value).toBe('Standard'))
-    expect(field('Sale starts').value).toBe('2027-01-01T08:00')
+    expect(shownDate('Sale starts')).toBe('01/01/2027, 08:00')
     expect(field('Capacity').value).toBe('800')
     expect(['Child', 'Teen', 'Adult'].map(ticked)).toEqual([false, true, true])
     expect(field(/^Price \(/).value).toBe('120.00')
@@ -306,7 +308,9 @@ describe('a ticket type that exists', () => {
     await waitFor(() => expect(field('Name').value).toBe('Standard'))
     expect(field('Name').matches(':disabled')).toBe(true)
     expect(field(/^Price \(/).matches(':disabled')).toBe(true)
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(
+      screen.queryAllByRole('button').filter((button) => !button.matches(':disabled')),
+    ).toEqual([])
   })
 
   it('is not found under an identifier the edition does not hold', async () => {

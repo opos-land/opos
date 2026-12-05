@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewDiscountCodePage } from './new-discount-code-page'
+import { pasteDate, shownDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readCodes = vi.hoisted(() => vi.fn())
@@ -152,12 +153,12 @@ describe('the page of a new discount code', () => {
     await ready()
 
     // The window is filled in: an org changes it only when the code should run shorter.
-    expect(field('Valid until').value).toBe('2099-07-03T18:00')
-    expect(field('Valid from').value).not.toBe('')
+    expect(shownDate('Valid until')).toBe('03/07/2099, 18:00')
+    expect(shownDate('Valid from')).toMatch(/^\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/)
     type('Code', 'Early-10')
     type('Percent off', '10')
     type('Usage limit', '50')
-    type('Valid from', '2099-01-01T10:00')
+    pasteDate('Valid from', '2099-01-01T10:00')
     tick('Standard')
     tick('T-shirt')
     fireEvent.click(screen.getByRole('button', { name: 'Add the code' }))

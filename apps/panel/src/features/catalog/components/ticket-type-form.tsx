@@ -13,6 +13,7 @@ import { type ReactNode, useState } from 'react'
 import {
   Button,
   CheckboxField,
+  DateTimeField,
   FieldSet,
   FormField,
   Input,
@@ -135,22 +136,22 @@ export function TicketTypeForm({
           }
         >
           {(control) => (
-            <Input
+            <DateTimeField
               {...control}
-              type="datetime-local"
+              timeZone={zone}
               value={fields.saleStartsAt}
-              onChange={(event) => set({ saleStartsAt: event.target.value })}
+              onChange={(value) => set({ saleStartsAt: value })}
             />
           )}
         </FormField>
         <FormField label={t`Sale ends`} hint={t`In the convention's time zone, ${zone}.`}>
           {(control) => (
-            <Input
+            <DateTimeField
               {...control}
-              type="datetime-local"
+              timeZone={zone}
               value={fields.saleEndsAt}
               aria-invalid={wrong('saleWindow') ? true : undefined}
-              onChange={(event) => set({ saleEndsAt: event.target.value })}
+              onChange={(value) => set({ saleEndsAt: value })}
             />
           )}
         </FormField>
@@ -237,21 +238,21 @@ export function TicketTypeForm({
               </FormField>
               <FormField label={t`From`} hint={t`In the convention's time zone, ${zone}.`}>
                 {(control) => (
-                  <Input
+                  <DateTimeField
                     {...control}
-                    type="datetime-local"
+                    timeZone={zone}
                     value={tier.startsAt}
-                    onChange={(event) => change({ startsAt: event.target.value })}
+                    onChange={(value) => change({ startsAt: value })}
                   />
                 )}
               </FormField>
               <FormField label={t`Until`} hint={t`In the convention's time zone, ${zone}.`}>
                 {(control) => (
-                  <Input
+                  <DateTimeField
                     {...control}
-                    type="datetime-local"
+                    timeZone={zone}
                     value={tier.endsAt}
-                    onChange={(event) => change({ endsAt: event.target.value })}
+                    onChange={(value) => change({ endsAt: value })}
                   />
                 )}
               </FormField>

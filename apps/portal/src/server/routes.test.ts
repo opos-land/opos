@@ -233,10 +233,12 @@ describe('pageHead', () => {
 
   it("names the shop of an edition, in the convention's language", async () => {
     const { head } = setup()
+    const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
 
     expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
       locale: 'en',
       parts: ['Shop', 'Convention A 2027'],
+      description: `${when} · Fair Hall, Street 1, Poznań`,
       path: '/conventions/con-a/2027/shop',
     })
   })

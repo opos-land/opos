@@ -1457,7 +1457,6 @@ msgid "Secret: <0>{secret}</0>"
 msgstr "Sekret: <0>{secret}</0>"
 
 #: src/features/landing/pages/landing-page.tsx
-#: src/server/routes.ts
 msgid "See what is coming, find a convention near you and buy a ticket. One account for every convention."
 msgstr "Zobacz, co się zbliża, znajdź konwent w pobliżu i kup akredytację. Jedno konto na wszystkie konwenty."
 
@@ -1492,7 +1491,6 @@ msgid "Send the report"
 msgstr "Wyślij zgłoszenie"
 
 #: src/features/shop/pages/shop-page.tsx
-#: src/server/routes.ts
 msgid "Shop"
 msgstr "Sklep"
 

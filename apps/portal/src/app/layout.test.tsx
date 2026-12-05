@@ -178,7 +178,7 @@ describe('Layout', () => {
 
   it('offers nothing to finish on the page of a link that still holds its token', () => {
     useSession.setState({ status: 'mfa-required', account: null })
-    view('/auth/confirm?token_hash=abc123&type=email')
+    view('/auth/confirm#token_hash=abc123&type=email')
 
     expect(screen.queryByRole('link', { name: 'Finish signing in' })).toBeNull()
   })

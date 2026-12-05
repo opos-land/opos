@@ -324,7 +324,7 @@ describe('a payment attempt at Przelewy24', () => {
       email: 'buyer@example.test',
       country: 'PL',
       language: 'en',
-      urlReturn: expect.stringContaining(`/shop/result/${placed.orderId}?token=`) as string,
+      urlReturn: expect.stringContaining(`/shop/result/${placed.orderId}#token=`) as string,
       urlStatus: `${api}/payments/przelewy24/notifications/${attemptId}`,
       // The whole minutes left of the order's hold.
       timeLimit: expect.any(Number) as number,

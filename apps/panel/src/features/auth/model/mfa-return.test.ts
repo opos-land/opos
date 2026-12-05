@@ -16,7 +16,6 @@ describe('mfaReturnFor', () => {
     ['a sign-in', '/login', '?redirect=%2Fconvention-a%2Fteam', '/convention-a/team'],
     ['a sign-in with nothing to return to', '/login', '', '/'],
     ['an address on another origin', '/login', '?redirect=https%3A%2F%2Fevil.test', '/'],
-    ['an invitation, which keeps its token', '/invitation', '?token=abc', '/invitation?token=abc'],
     ['the page of a link, which comes back without a token', '/auth/confirm', '', '/auth/confirm'],
     [
       'the page of a link with its token, which never reaches the path',

@@ -7,9 +7,11 @@ import { MFA_PATH, mfaPath, mfaReturnFor } from '../model/mfa-return'
  * code: the sign-in page, and the page of a link opened with no link in the address. A link in the
  * address is unspent until its button is pressed, so that page stays.
  */
-function holdsSignIn({ pathname, search }: { pathname: string; search: string }) {
+function holdsSignIn({ pathname, hash }: { pathname: string; hash: string }) {
   if (pathname === '/login') return true
-  return pathname === '/auth/confirm' && !new URLSearchParams(search).has('token_hash')
+  return (
+    pathname === '/auth/confirm' && !new URLSearchParams(hash.replace(/^#/, '')).has('token_hash')
+  )
 }
 
 /**

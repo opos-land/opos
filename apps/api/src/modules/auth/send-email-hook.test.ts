@@ -13,6 +13,9 @@ import {
   type SendEmailHookPayload,
 } from './send-email-hook'
 
+/** What a link carries after its hash. */
+const fragmentOf = (link: URL) => new URLSearchParams(link.hash.slice(1))
+
 /** The path Supabase Auth redeems a token hash on: no link of the hook goes through it. */
 const verifyPath = '/auth/v1/verify'
 const urls: HookUrls = {
@@ -41,7 +44,9 @@ describe('confirmLink', () => {
       const link = new URL(confirmLink(urls, 'hash-a', 'signup', redirectTo))
 
       expect(`${link.origin}${link.pathname}`).toBe(redirectTo)
-      expect(Object.fromEntries(link.searchParams)).toEqual({
+      // After the hash, which the browser never sends: no server's log holds the token.
+      expect(link.search).toBe('')
+      expect(Object.fromEntries(fragmentOf(link))).toEqual({
         token_hash: 'hash-a',
         type: 'signup',
       })
@@ -53,7 +58,7 @@ describe('confirmLink', () => {
   it('sends any other address to the confirmation page of the portal', () => {
     for (const redirectTo of ['https://evil.example/auth/confirm', '', undefined]) {
       expect(confirmLink(urls, 'h', 'recovery', redirectTo)).toBe(
-        'https://opos.land/auth/confirm?token_hash=h&type=recovery',
+        'https://opos.land/auth/confirm#token_hash=h&type=recovery',
       )
     }
   })
@@ -66,7 +71,7 @@ describe('confirmLink', () => {
   ])('builds no link through Supabase Auth from the redirect list, as for %s', (redirectTo) => {
     const link = confirmLink(urls, 'h', 'signup', redirectTo)
 
-    expect(link).toBe('https://opos.land/auth/confirm?token_hash=h&type=signup')
+    expect(link).toBe('https://opos.land/auth/confirm#token_hash=h&type=signup')
     expect(link).not.toContain(verifyPath)
   })
 })
@@ -77,7 +82,7 @@ describe('hookEmails', () => {
       {
         to: 'anna@example.test',
         content: signupEmail,
-        link: 'https://opos.land/auth/confirm?token_hash=hash-a&type=signup',
+        link: 'https://opos.land/auth/confirm#token_hash=hash-a&type=signup',
       },
     ])
   })
@@ -89,7 +94,7 @@ describe('hookEmails', () => {
         urls,
       ) ?? []
 
-    expect(email?.link).toBe('https://panel.opos.land/auth/confirm?token_hash=hash-a&type=signup')
+    expect(email?.link).toBe('https://panel.opos.land/auth/confirm#token_hash=hash-a&type=signup')
   })
 
   it('sends the reset link on recovery', () => {
@@ -106,7 +111,7 @@ describe('hookEmails', () => {
       {
         to: 'new@example.test',
         content: emailChangeNewEmail('new@example.test'),
-        link: 'https://opos.land/auth/confirm?token_hash=hash-a&type=email_change',
+        link: 'https://opos.land/auth/confirm#token_hash=hash-a&type=email_change',
       },
     ])
   })
@@ -118,7 +123,7 @@ describe('hookEmails', () => {
     )
 
     expect(
-      emails?.map(({ to, link }) => [to, new URL(link).searchParams.get('token_hash')]),
+      emails?.map(({ to, link }) => [to, fragmentOf(new URL(link)).get('token_hash')]),
     ).toEqual([
       ['anna@example.test', 'hash-b'],
       ['new@example.test', 'hash-a'],

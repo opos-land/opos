@@ -25,7 +25,7 @@ import {
   testEmail,
 } from './auth'
 import { HOOK_PORT_TIMEOUT_MS, listenOnHookPort } from './hook-port'
-import { confirmLinkIn, deleteMail, waitForMail } from './mailpit'
+import { confirmLinkIn, deleteMail, fragmentOf, waitForMail } from './mailpit'
 import { accountByEmail, closeTenantDb } from './tenants'
 
 // Every operation of the `auth` endpoints against the local stack, from real cookies. The
@@ -98,8 +98,8 @@ async function linkFor(address: string, count = 1) {
   const mails = await waitForMail(address, count)
   const link = confirmLinkIn(mails[0]!)
   return {
-    tokenHash: link.searchParams.get('token_hash')!,
-    type: link.searchParams.get('type')!,
+    tokenHash: fragmentOf(link).get('token_hash')!,
+    type: fragmentOf(link).get('type')!,
     origin: link.origin,
   }
 }

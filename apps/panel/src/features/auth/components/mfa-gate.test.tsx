@@ -6,7 +6,7 @@ import { MfaGate } from './mfa-gate'
 
 function Where() {
   const location = useLocation()
-  return <p>at {location.pathname + location.search}</p>
+  return <p>at {location.pathname + location.search + location.hash}</p>
 }
 
 const renderAt = (path: string) =>
@@ -42,6 +42,11 @@ describe('MfaGate', () => {
       '/auth/mfa?redirect=%2Fconvention-a%2Fsettings',
     ],
     ['a link page opened with no link', '/auth/confirm', '/auth/mfa?redirect=%2Fauth%2Fconfirm'],
+    [
+      'a link page whose link is in the query, which is no link',
+      '/auth/confirm?token_hash=hash-a&type=recovery',
+      '/auth/mfa?redirect=%2Fauth%2Fconfirm',
+    ],
   ])(
     'takes the %s page to the code screen, whose sign-out lets another person in',
     (_n, from, to) => {
@@ -54,11 +59,11 @@ describe('MfaGate', () => {
   )
 
   it.each([
-    '/invitation?token=t-1',
+    '/invitation#token=t-1',
     '/invitation',
     '/scanner',
     '/forgot-password',
-    '/auth/confirm?token_hash=hash-a&type=recovery',
+    '/auth/confirm#token_hash=hash-a&type=recovery',
   ])('does not hold %s: it renders as for a visitor with no account', (path) => {
     renderAt(path)
 

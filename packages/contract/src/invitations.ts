@@ -2,9 +2,10 @@ import { z } from 'zod'
 import { accountRoute, publicRoute, timestamp } from './common'
 
 /**
- * The token of an organizer invitation, from the link in its email. The largest
- * invitation inviteMemberSchema accepts signs a token of about 9.8k characters; the limit leaves
- * room for it and keeps `GET /invitations/preview?token=` within Node's 16 KiB header limit.
+ * The token of an organizer invitation, from the link in its email, where it travels after the
+ * hash. It reaches the API in a request's body, never in a path or a query, which an access log
+ * keeps. The largest invitation inviteMemberSchema accepts signs a token of about 9.8k characters;
+ * the limit leaves room for it.
  */
 export const invitationToken = z.string().min(1).max(12288)
 
@@ -29,11 +30,11 @@ export type AcceptedInvitation = z.infer<typeof acceptedInvitationSchema>
 export const invitationsContract = {
   preview: publicRoute
     .route({
-      method: 'GET',
+      method: 'POST',
       path: '/invitations/preview',
       summary: "The convention and the invitee's email of an invitation; no sign-in",
     })
-    .input(z.object({ query: z.object({ token }) }))
+    .input(z.object({ body: z.object({ token }).strict() }))
     .output(invitationPreviewSchema),
   accept: accountRoute
     .route({

@@ -168,7 +168,7 @@ describe('a suspended tenant', () => {
   })
 
   it('refuses the preview and the acceptance of an invitation to it', async () => {
-    const preview = await api().get('/invitations/preview').query({ token: invitation })
+    const preview = await api().post('/invitations/preview').send({ token: invitation })
     expect(preview.status).toBe(403)
     expect(preview.body).toMatchObject({ code: 'tenant.suspended' })
 
@@ -241,7 +241,7 @@ describe('a restored tenant', () => {
   })
 
   it('previews the invitation again', async () => {
-    const preview = await api().get('/invitations/preview').query({ token: invitation })
+    const preview = await api().post('/invitations/preview').send({ token: invitation })
 
     expect(preview.status).toBe(200)
   })

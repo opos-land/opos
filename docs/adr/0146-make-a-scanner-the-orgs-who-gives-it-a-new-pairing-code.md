@@ -1,6 +1,6 @@
 # 0146. Make a scanner the org's who gives it a new pairing code
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-04
 
 ## Context

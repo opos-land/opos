@@ -1,6 +1,6 @@
 # Link previews
 
-- Status: Draft
+- Status: Implemented
 - Domain owner: the team for the convention's page and the edition's page, part of the core; the
   domain owner of tickets for the shop's ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions:
@@ -216,7 +216,3 @@ the preview, and the head of the edition's page and of its shop carries them.
 - A picture OPOS composes from the logo and the name
   ([0106](../adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
 - Asking a messaging app or a social network to read a link again after a change.
-
-## Open questions
-
-- The domain owner of tickets accepts the rules of the shop's preview.

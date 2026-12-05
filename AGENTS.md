@@ -125,6 +125,21 @@ Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` a
 `develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)). Never
 push to `main` directly.
 
+## Issues
+
+Open work goes into a GitHub issue, never into a frozen spec or a brief. Its place depends on what
+it tells ([0153](docs/adr/0153-keep-issues-about-unfixed-weaknesses-in-a-private-repository.md)):
+
+- [opos-land/opos-internal](https://github.com/opos-land/opos-internal/issues), private: a
+  weakness not yet fixed, a way to attack the platform, a security finding, or the details of a
+  credential, an account or an operator's access.
+- [opos-land/opos](https://github.com/opos-land/opos/issues), public: everything else, and the
+  place for triage.
+
+A public issue, commit, PR or document may link an internal issue but never restates it. An issue
+filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
+fix's PR may say what it closed.
+
 ## Working with code
 
 `mise install` installs Node, enables corepack for pnpm and runs `pnpm install`, which installs
@@ -144,8 +159,9 @@ tests green.
 Every user-facing string sits in a Lingui macro and is translated into `pl` in the same commit,
 reusing the glossary renderings ([localization](docs/ARCHITECTURE.md#localization)).
 
-**CI gates** ([CI](docs/ARCHITECTURE.md#ci)): a PR into `main` needs the jobs `check`, `frontend`,
-`e2e` and `secrets` green; `secrets` scans the whole history of what it checks, so a secret in any commit a
+**CI gates** ([CI](docs/ARCHITECTURE.md#ci)): a PR into `main` needs the jobs `static`, `check`,
+`frontend`, `e2e` and `secrets` green, and every job but `secrets` waits for `static`, the
+checks that need no stack; `secrets` scans the whole history of what it checks, so a secret in any commit a
 branch carries fails it, while another branch's commits never fail it. An action is pinned by a full commit hash, and `${{ github.* }}` never appears in a `run` step: it goes through
 `env`.
 

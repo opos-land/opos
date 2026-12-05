@@ -10,7 +10,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { timestamps } from './columns'
+import { linkPreviewDescription, timestamps } from './columns'
 import { editions } from './editions'
 
 /**
@@ -48,6 +48,8 @@ export const editionShops = pgTable(
     openingHours: text(),
     /** When the reminder was queued: it goes out once an edition. */
     reminderSentAt: timestamp({ withTimezone: true }),
+    /** What a shared link to the shop says of it (docs/specs/0024-link-previews.md, D1). */
+    linkPreviewDescription: text(),
     ...timestamps,
   },
   (t) => [
@@ -68,5 +70,9 @@ export const editionShops = pgTable(
     check('edition_shops_pickup_information', sql`char_length(${t.pickupInformation}) <= 1000`),
     check('edition_shops_reminder_days_before', sql`${t.reminderDaysBefore} between 1 and 60`),
     check('edition_shops_opening_hours', sql`char_length(${t.openingHours}) <= 1000`),
+    check(
+      'edition_shops_link_preview_description',
+      linkPreviewDescription(t.linkPreviewDescription),
+    ),
   ],
 )

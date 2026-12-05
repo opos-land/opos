@@ -304,6 +304,8 @@ interface SeedEditionShop {
   discountCodes?: SeedDiscountCode[]
   /** The scanners the edition's head enabled; a phone was paired with each, so none opens. */
   scanners?: { name: string; revoked?: boolean }[]
+  /** What a shared link to the shop says (docs/specs/0024-link-previews.md). */
+  linkPreviewDescription?: string
 }
 
 /** A partner of a demo edition, by its name; medium unless sized, shown unless hidden. */
@@ -370,6 +372,8 @@ interface SeedEdition {
   questions?: SeedQuestion[]
   /** A note on getting to the venue (docs/specs/0021-edition-map.md). */
   venueNote?: string
+  /** What a shared link to its page says (docs/specs/0024-link-previews.md). */
+  linkPreviewDescription?: string
   /** Its travel options and its spots in their order (docs/specs/0021-edition-map.md). */
   travelOptions?: SeedTravelOption[]
   spots?: SeedSpot[]
@@ -397,6 +401,8 @@ interface SeedTenant {
   logo?: SeedPictureSize
   /** Left out, the convention has set nothing of its shop. */
   shop?: SeedShop
+  /** What a shared link to the convention's page says (docs/specs/0024-link-previews.md). */
+  linkPreviewDescription?: string
   editions: SeedEdition[]
   team: SeedMember[]
 }
@@ -816,6 +822,7 @@ const TENANTS: SeedTenant[] = [
     slug: 'convention-a',
     name: 'Konwent A',
     logo: { width: 480, height: 240 },
+    linkPreviewDescription: 'Fantastyka, gry i spotkania z autorami w Poznaniu, co roku w czerwcu.',
     defaultLocale: 'pl',
     timezone: 'Europe/Warsaw',
     headEmail: 'head@convention-a.test',
@@ -879,6 +886,8 @@ const TENANTS: SeedTenant[] = [
         venueLatitude: 52.4064,
         venueLongitude: 16.9252,
         venueNote: 'W sobotę parking przy hali zwykle jest pełny, lepiej przyjechać tramwajem.',
+        linkPreviewDescription:
+          'Trzy dni gier, prelekcji i warsztatów na Terenach Targowych. Zabierz znajomych!',
         travelOptions: [
           {
             kind: 'tram',
@@ -955,6 +964,7 @@ const TENANTS: SeedTenant[] = [
         // Open: every condition of opening holds.
         shop: {
           open: true,
+          linkPreviewDescription: 'Akredytacje i koszulki konwentu już w sprzedaży.',
           documents: [
             demoDocument('shop-terms', 'Regulamin sklepu'),
             demoDocument('privacy-policy', 'Polityka prywatności'),
@@ -1422,7 +1432,12 @@ async function seedTenant(spec: SeedTenant) {
     )
     await tx
       .update(tenants)
-      .set({ name: spec.name, defaultLocale: spec.defaultLocale, timezone: spec.timezone })
+      .set({
+        name: spec.name,
+        defaultLocale: spec.defaultLocale,
+        timezone: spec.timezone,
+        linkPreviewDescription: spec.linkPreviewDescription ?? null,
+      })
       .where(eq(tenants.id, tenantId))
 
     // Inactive editions first: the partial unique index allows one active edition at a time.
@@ -1447,6 +1462,7 @@ async function seedTenant(spec: SeedTenant) {
             venueLatitude: edition.venueLatitude,
             venueLongitude: edition.venueLongitude,
             venueNote: edition.venueNote ?? null,
+            linkPreviewDescription: edition.linkPreviewDescription ?? null,
           },
         })
         .returning({ id: editions.id })
@@ -1942,13 +1958,20 @@ async function seedEditionShop(
   }
 
   // An open shop keeps the moment it was opened at.
+  const linkPreviewDescription = shop.linkPreviewDescription ?? null
   await tx
     .insert(editionShops)
-    .values({ tenantId, editionId, openedAt: shop.open ? new Date() : null })
+    .values({
+      tenantId,
+      editionId,
+      openedAt: shop.open ? new Date() : null,
+      linkPreviewDescription,
+    })
     .onConflictDoUpdate({
       target: editionShops.editionId,
       set: {
         openedAt: shop.open ? sql`coalesce(${editionShops.openedAt}, now())` : null,
+        linkPreviewDescription,
       },
     })
   return objects

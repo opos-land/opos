@@ -185,8 +185,8 @@ tenant: of an order's line, kept within its edition too, the variant a merchandi
 marked a line handed out
 ([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)); and the org a scanner
 answers to ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
-`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`
-and `timezone` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
+`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`,
+`timezone` and `link_preview_description` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
 `auth.mfa_factors` are listed in verify.ts. A `security definer` function pins `search_path = ''`
 and no runtime role may execute it; constraints have explicit names, since errors map to codes by
 them. `pnpm db:verify` checks the policies, grants, roles, functions and triggers, each check with a

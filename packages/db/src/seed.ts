@@ -1957,7 +1957,9 @@ async function seedEditionShop(
     }
   }
 
-  // An open shop keeps the moment it was opened at.
+  // An open shop keeps the moment it was opened at. A shop an org is testing stays in test mode:
+  // opening it would end the testing, which deletes its test orders
+  // (docs/specs/0023-test-a-shop-with-a-test-account.md, S2).
   const linkPreviewDescription = shop.linkPreviewDescription ?? null
   await tx
     .insert(editionShops)
@@ -1970,7 +1972,9 @@ async function seedEditionShop(
     .onConflictDoUpdate({
       target: editionShops.editionId,
       set: {
-        openedAt: shop.open ? sql`coalesce(${editionShops.openedAt}, now())` : null,
+        openedAt: shop.open
+          ? sql`case when ${editionShops.testingSince} is null then coalesce(${editionShops.openedAt}, now()) end`
+          : null,
         linkPreviewDescription,
       },
     })

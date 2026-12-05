@@ -414,7 +414,7 @@ key derived from the secret `tofu-state-passphrase`.
   The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
   five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
   a collection only the environment's operators reach
-  ([0150](../docs/adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
+  ([0148](../docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 - **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
   bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at
   that key. Into a new project, make the secret `tofu-state-passphrase` with the field's value as

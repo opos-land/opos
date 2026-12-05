@@ -10,6 +10,10 @@ const LOGO = '11111111-1111-4111-8111-111111111111'
 const AVATAR = '22222222-2222-4222-8222-222222222222'
 const ITEM = '33333333-3333-4333-8333-333333333333'
 const PROFILE = '44444444-4444-4444-8444-444444444444'
+const CARD = '66666666-6666-4666-8666-666666666666'
+const EDITION_CARD = '77777777-7777-4777-8777-777777777777'
+const SHOP_CARD = '88888888-8888-4888-8888-888888888888'
+const nothing = { description: null, image: null }
 const BLURB =
   'See what is coming, find a convention near you and buy a ticket. One account for every convention.'
 
@@ -18,6 +22,7 @@ const convention = {
   defaultLocale: 'en',
   timezone: 'Europe/Warsaw',
   logo: { fileId: LOGO, width: 800, height: 400 },
+  linkPreview: nothing,
 }
 
 // It starts half an hour after midnight in Warsaw, which is still the day before in UTC.
@@ -31,6 +36,8 @@ const edition = {
   venueName: 'Fair Hall',
   venueAddress: 'Street 1',
   venueCity: 'Poznań',
+  linkPreview: nothing,
+  shopLinkPreview: nothing,
 }
 
 const profile = {
@@ -179,7 +186,11 @@ describe('pageHead', () => {
       parts: ['Convention A'],
       description: BLURB,
       path: '/conventions/con-a',
-      image: { url: `${API}/public/tenants/con-a/logo-files/${LOGO}/large`, alt: 'Convention A' },
+      image: {
+        url: `${API}/public/tenants/con-a/logo-files/${LOGO}/preview`,
+        alt: 'Convention A',
+        type: 'image/jpeg',
+      },
       noIndex: false,
     })
     expect(reads.convention).toHaveBeenCalledWith('con-a')
@@ -215,7 +226,7 @@ describe('pageHead', () => {
     })
     expect(answer.description).toContain('12')
     expect(answer.description).not.toContain('11')
-    expect(answer.image?.url).toContain(`/logo-files/${LOGO}/large`)
+    expect(answer.image?.url).toContain(`/logo-files/${LOGO}/preview`)
     expect(reads.edition).toHaveBeenCalledWith('con-a', '2027')
   })
 
@@ -240,6 +251,73 @@ describe('pageHead', () => {
       parts: ['Shop', 'Convention A 2027'],
       description: `${when} · Fair Hall, Street 1, Poznań`,
       path: '/conventions/con-a/2027/shop',
+    })
+  })
+
+  // docs/specs/0024-link-previews.md, L4 to L6.
+  describe('what a shared link shows', () => {
+    const card = (fileId: string, alt: string) => ({
+      url: `${API}/public/tenants/con-a/link-preview-files/${fileId}/large`,
+      alt,
+      type: 'image/jpeg',
+      width: 1200,
+      height: 630,
+      large: true,
+    })
+    const withPreviews = (
+      conventionPreview: typeof nothing | object,
+      editionPreview: typeof nothing | object = nothing,
+      shopPreview: typeof nothing | object = nothing,
+    ) =>
+      setup({
+        convention: vi.fn().mockResolvedValue({ ...convention, linkPreview: conventionPreview }),
+        edition: vi.fn().mockResolvedValue({
+          ...edition,
+          linkPreview: editionPreview,
+          shopLinkPreview: shopPreview,
+        }),
+      })
+
+    it("shows the convention's own description and picture, large", async () => {
+      const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
+
+      expect(await head('/conventions/con-a')).toMatchObject({
+        description: 'Fantasy in Poznań',
+        image: card(CARD, 'Convention A'),
+      })
+    })
+
+    it("shows on an edition's page the convention's picture, never its description", async () => {
+      const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
+      const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
+
+      expect(await head('/conventions/con-a/2027')).toMatchObject({
+        description: `${when} · Fair Hall, Street 1, Poznań`,
+        image: card(CARD, 'Convention A 2027'),
+      })
+    })
+
+    it("shows on the shop the edition's page's, and its own first", async () => {
+      const editionPreview = { description: 'Three days of games', image: { fileId: EDITION_CARD } }
+      const { head } = withPreviews(nothing, editionPreview)
+
+      expect(await head('/conventions/con-a/2027')).toMatchObject({
+        description: 'Three days of games',
+        image: card(EDITION_CARD, 'Convention A 2027'),
+      })
+      expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
+        description: 'Three days of games',
+        image: card(EDITION_CARD, 'Shop · Convention A 2027'),
+      })
+
+      const own = withPreviews(nothing, editionPreview, {
+        description: 'Tickets are on sale',
+        image: { fileId: SHOP_CARD },
+      })
+      expect(await own.head('/conventions/con-a/2027/shop')).toMatchObject({
+        description: 'Tickets are on sale',
+        image: card(SHOP_CARD, 'Shop · Convention A 2027'),
+      })
     })
   })
 

@@ -21,8 +21,8 @@ describe("a convention's logo", () => {
     expect(MAX_LOGO_SIZE).toBeLessThan(MAX_FILE_SIZE)
   })
 
-  it('is shown small in a row of the list and large on a page', () => {
-    expect([...LOGO_VARIANTS]).toEqual(['small', 'large'])
+  it('is shown small in a row of the list, large on a page, and as JPEG in a link preview', () => {
+    expect([...LOGO_VARIANTS]).toEqual(['small', 'large', 'preview'])
   })
 
   it('arrives as a file and nothing beside it', () => {

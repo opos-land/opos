@@ -1,6 +1,15 @@
 import { pgTable, uuid } from 'drizzle-orm/pg-core'
 import { describe, expect, it } from 'vitest'
-import { defineKinds, FILE_KINDS, type FileKind, MAX_VARIANTS, PARTNER_LOGO_KIND } from './kinds'
+import {
+  CONVENTION_LINK_PREVIEW_KIND,
+  defineKinds,
+  EDITION_LINK_PREVIEW_KIND,
+  FILE_KINDS,
+  type FileKind,
+  LOGO_KIND,
+  MAX_VARIANTS,
+  PARTNER_LOGO_KIND,
+} from './kinds'
 
 const holders = pgTable('holders', { fileId: uuid() })
 
@@ -102,6 +111,41 @@ describe("the variants of a partner's logo", () => {
       small: { width: 280, height: 210, fit: 'inside', withUpload: true },
       medium: { width: 400, height: 300, fit: 'inside' },
       large: { width: 640, height: 480, fit: 'inside' },
+    })
+  })
+})
+
+// docs/specs/0024-link-previews.md, Files: a picture of at least 1200 × 630, cropped to it as a
+// JPEG with the upload, and the logo as a JPEG for a link with no picture of its own.
+describe('the pictures of link previews', () => {
+  it.each([
+    [CONVENTION_LINK_PREVIEW_KIND, 'convention'],
+    [EDITION_LINK_PREVIEW_KIND, 'edition'],
+  ])(
+    '%s is a picture of the %s, at least 1200 × 630, shown as a JPEG of that size',
+    (name, owner) => {
+      const kind = FILE_KINDS.find((entry) => entry.name === name)
+
+      expect(kind).toMatchObject({
+        owner,
+        types: ['image/jpeg', 'image/png', 'image/webp'],
+        maxSize: 5 * 1024 * 1024,
+        minImage: { width: 1200, height: 630 },
+        variants: {
+          large: { width: 1200, height: 630, fit: 'cover', format: 'jpeg', withUpload: true },
+        },
+      })
+    },
+  )
+
+  it('show the logo as a JPEG within 600 × 600, made by its first read', () => {
+    const logo = FILE_KINDS.find((entry) => entry.name === LOGO_KIND)
+
+    expect(logo?.variants?.preview).toEqual({
+      width: 600,
+      height: 600,
+      fit: 'inside',
+      format: 'jpeg',
     })
   })
 })

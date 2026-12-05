@@ -13,6 +13,7 @@ import {
   addDocument,
   addEdition,
   addEditionAccess,
+  addLinkPreviewImages,
   addLogo,
   addMerchandiseItem,
   addOrder,
@@ -159,6 +160,45 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { file: upload(png(40, 20), 'image/png', 'logo.png') },
   }),
   'branding.removeLogo': () => ({ method: 'delete', path: '/branding/logo' }),
+  'linkPreviews.convention.set': () => ({
+    method: 'put',
+    path: '/link-preview',
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.convention.putImage': () => ({
+    method: 'put',
+    path: '/link-preview/image',
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.convention.removeImage': () => ({ method: 'delete', path: '/link-preview/image' }),
+  'linkPreviews.edition.set': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/link-preview`,
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.edition.putImage': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/link-preview/image`,
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.edition.removeImage': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/link-preview/image`,
+  }),
+  'linkPreviews.shop.set': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/shop/link-preview`,
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.shop.putImage': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/shop/link-preview/image`,
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.shop.removeImage': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/shop/link-preview/image`,
+  }),
   'shop.seller.put': () => ({
     method: 'put',
     path: '/shop/seller',
@@ -580,6 +620,7 @@ export function writeRaces(app: NestExpressApplication) {
     const addOn = await addAddOn(t.id, edition)
     await addAddOnPicture(t.id, edition, addOn)
     const partner = await addPartnerWithLogo(t.id, edition)
+    await addLinkPreviewImages(t.id, edition)
     await addQuestions(t.id, edition, 1)
     const [question] = await storedRows('edition_questions', t.id)
     await addTravelOptions(t.id, edition, 1)

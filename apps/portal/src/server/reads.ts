@@ -1,7 +1,7 @@
 import {
   type Contract,
   contract,
-  type PublicEdition,
+  type PublicEditionPage,
   type PublicProfile,
   type PublicTenant,
 } from '@opos/contract'
@@ -16,7 +16,7 @@ import { type CacheTimes, createCache } from './cache'
  */
 export interface PublicReads {
   convention: (slug: string) => Promise<PublicTenant | null>
-  edition: (slug: string, editionSlug: string) => Promise<PublicEdition | null>
+  edition: (slug: string, editionSlug: string) => Promise<PublicEditionPage | null>
   profile: (profileId: string) => Promise<PublicProfile | null>
 }
 

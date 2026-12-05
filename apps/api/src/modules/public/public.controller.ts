@@ -10,7 +10,15 @@ import { LogoRepository } from '../branding/logo.repository'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { FilesService } from '../files/files.service'
-import { ADD_ON_PICTURE_KIND, DOCUMENT_KIND, LOGO_KIND, PARTNER_LOGO_KIND } from '../files/kinds'
+import {
+  ADD_ON_PICTURE_KIND,
+  CONVENTION_LINK_PREVIEW_KIND,
+  DOCUMENT_KIND,
+  EDITION_LINK_PREVIEW_KIND,
+  LOGO_KIND,
+  PARTNER_LOGO_KIND,
+} from '../files/kinds'
+import { LinkPreviewsRepository } from '../link-previews/link-previews.repository'
 import { PartnersRepository } from '../partners/partners.repository'
 import { QuestionsRepository } from '../questions/questions.repository'
 import { EditionMapRepository } from '../edition-map/edition-map.repository'
@@ -35,6 +43,7 @@ export class PublicController {
     private readonly convention: PublicConvention,
     private readonly repository: PublicRepository,
     private readonly logos: LogoRepository,
+    private readonly linkPreviews: LinkPreviewsRepository,
     private readonly files: FilesService,
     private readonly documents: DocumentsRepository,
     private readonly merchandise: MerchandiseRepository,
@@ -56,10 +65,13 @@ export class PublicController {
   tenantInfo() {
     return implement(contract.public.tenant).handler(async ({ input }) => {
       const { id, name, defaultLocale, timezone } = await this.tenant(input.params.slug)
-      const logo = await this.context
-        .withTenant(id, () => this.logos.find(id))
+      const { logo, linkPreview } = await this.context
+        .withTenant(id, async () => ({
+          logo: await this.logos.find(id),
+          linkPreview: await this.linkPreviews.convention(id),
+        }))
         .catch(suspendedAsNotFound('convention'))
-      return { name, defaultLocale, timezone, logo }
+      return { name, defaultLocale, timezone, logo, linkPreview }
     })
   }
 
@@ -136,6 +148,33 @@ export class PublicController {
       if (logo?.fileId !== fileId) throw notFound('file')
       const file = await this.files
         .open(LOGO_KIND, fileId, { variant, tenantId: tenant.id })
+        .catch(suspendedAsNotFound('convention'))
+      return this.files.answer(file, { forEveryone: true })
+    })
+  }
+
+  /**
+   * The picture of the preview of a shared link, for anyone (docs/specs/0024-link-previews.md,
+   * I5): the convention's page's, or that of the page or the shop of a published edition. An
+   * unpublished edition's, a replaced one, another convention's and any file of another kind are
+   * unknown addresses. Checked and read as the logo is.
+   */
+  @Implement(contract.public.linkPreviewFile)
+  linkPreviewFile() {
+    return implement(contract.public.linkPreviewFile).handler(async ({ input }) => {
+      const { slug, fileId, variant } = input.params
+      const tenant = await this.tenant(slug)
+      if (!isUuid(fileId)) throw notFound('file')
+      const picture = await this.context
+        .withTenant(tenant.id, () => this.linkPreviews.publicFile(tenant.id, fileId))
+        .catch(suspendedAsNotFound('convention'))
+      if (!picture) throw notFound('file')
+      const file = await this.files
+        .open(
+          picture.editionId ? EDITION_LINK_PREVIEW_KIND : CONVENTION_LINK_PREVIEW_KIND,
+          picture.fileId,
+          { variant, tenantId: tenant.id, editionId: picture.editionId ?? undefined },
+        )
         .catch(suspendedAsNotFound('convention'))
       return this.files.answer(file, { forEveryone: true })
     })
@@ -299,10 +338,15 @@ export class PublicController {
     )
   }
 
+  /** A published edition, with what a shared link to its page and to its shop shows of its own. */
   @Implement(contract.public.edition)
   edition() {
     return implement(contract.public.edition).handler(({ input }) =>
-      this.inConvention(input.params.slug, () => this.repository.edition(input.params.editionSlug)),
+      this.inConvention(input.params.slug, async () => {
+        const edition = await this.repository.edition(input.params.editionSlug)
+        const previews = await this.linkPreviews.edition(edition.id)
+        return { ...edition, linkPreview: previews.edition, shopLinkPreview: previews.shop }
+      }),
     )
   }
 

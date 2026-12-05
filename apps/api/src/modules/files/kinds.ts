@@ -3,10 +3,14 @@ import {
   DOCUMENT_TYPES,
   FILE_TYPES,
   type FileType,
+  LINK_PREVIEW_IMAGE,
+  LINK_PREVIEW_IMAGE_TYPES,
+  type LinkPreviewVariant,
   LOGO_TYPES,
   type LogoVariant,
   MAX_DOCUMENT_SIZE,
   MAX_FILE_SIZE,
+  MAX_LINK_PREVIEW_IMAGE_SIZE,
   MAX_LOGO_SIZE,
   MAX_MERCHANDISE_IMAGE_SIZE,
   MAX_PROFILE_AVATAR_SIZE,
@@ -21,9 +25,11 @@ import {
   accountAvatars,
   addOnPictures,
   editionDocumentVersions,
+  editionLinkPreviewImages,
   merchandiseItemPictures,
   merchandiseSizeCharts,
   partnerLogos,
+  tenantLinkPreviewImages,
   tenantLogos,
 } from '@opos/db'
 import { type AnyPgColumn } from 'drizzle-orm/pg-core'
@@ -126,13 +132,22 @@ const merchandiseVariants = {
 } satisfies Record<MerchandiseImageVariant, VariantDeclaration>
 
 /**
+ * The size of the picture of a shared link (docs/specs/0024-link-previews.md, I2): cropped to the
+ * box a link's preview shows, as JPEG, which every place a link is shared in reads.
+ */
+const linkPreviewVariants = {
+  large: { ...LINK_PREVIEW_IMAGE, fit: 'cover', format: 'jpeg', withUpload: true },
+} satisfies Record<LinkPreviewVariant, VariantDeclaration>
+
+/**
  * The kinds the features declared. A feature that starts to take files adds its kind here and a
  * column to a table of its own; the storage does not change with it.
  */
 export const FILE_KINDS: readonly FileKind[] = [
   // A convention's logo (docs/specs/0014-edition-list-and-edition-page.md): small in a row of the
   // list of editions, which a page shows first, and large on the convention's and an edition's
-  // page.
+  // page; as JPEG in the preview of a shared link with no picture of its own
+  // (docs/specs/0024-link-previews.md, L5).
   {
     name: 'convention-logo',
     owner: 'convention',
@@ -142,7 +157,29 @@ export const FILE_KINDS: readonly FileKind[] = [
     variants: {
       small: { width: 96, height: 96, fit: 'inside', withUpload: true },
       large: { width: 320, height: 320, fit: 'inside' },
+      preview: { width: 600, height: 600, fit: 'inside', format: 'jpeg' },
     } satisfies Record<LogoVariant, VariantDeclaration>,
+  },
+  // The picture of the preview of a link to the convention's page, and to an edition's page or its
+  // shop (docs/specs/0024-link-previews.md, I1): for everyone, the convention's at once and an
+  // edition's once the edition is published.
+  {
+    name: 'convention-link-preview',
+    owner: 'convention',
+    types: LINK_PREVIEW_IMAGE_TYPES,
+    maxSize: MAX_LINK_PREVIEW_IMAGE_SIZE,
+    pointer: tenantLinkPreviewImages.fileId,
+    minImage: LINK_PREVIEW_IMAGE,
+    variants: linkPreviewVariants,
+  },
+  {
+    name: 'edition-link-preview',
+    owner: 'edition',
+    types: LINK_PREVIEW_IMAGE_TYPES,
+    maxSize: MAX_LINK_PREVIEW_IMAGE_SIZE,
+    pointer: editionLinkPreviewImages.fileId,
+    minImage: LINK_PREVIEW_IMAGE,
+    variants: linkPreviewVariants,
   },
   // A version of an edition's legal document (docs/specs/0002-shop-setup.md): a PDF published
   // once, which anyone downloads by the version's address.
@@ -214,6 +251,10 @@ export const FILE_KINDS: readonly FileKind[] = [
 
 /** The kind of a convention's logo. */
 export const LOGO_KIND = 'convention-logo'
+
+/** The kinds of the picture of a shared link's preview: the convention's page's and an edition's. */
+export const CONVENTION_LINK_PREVIEW_KIND = 'convention-link-preview'
+export const EDITION_LINK_PREVIEW_KIND = 'edition-link-preview'
 
 /** The kind of a version of an edition's legal document. */
 export const DOCUMENT_KIND = 'edition-document'

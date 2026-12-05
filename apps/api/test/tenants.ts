@@ -400,6 +400,29 @@ async function addImage(tenantId: string, editionId: string, kind: string) {
   return file!.id
 }
 
+/**
+ * The pictures of the previews of the convention's page, an edition's page and its shop as their
+ * rows alone (docs/specs/0024-link-previews.md), with nothing in the bucket.
+ */
+export async function addLinkPreviewImages(tenantId: string, editionId: string) {
+  const [convention] = await db.execute<{ id: string }>(sql`
+    insert into uploaded_files (tenant_id, kind, content_type, size, sha256, name, width, height)
+    values (${tenantId}, 'convention-link-preview', 'image/png', 10, repeat('e', 64), 'card.png',
+      1200, 630)
+    returning id
+  `)
+  await db.execute(sql`
+    insert into tenant_link_preview_images (tenant_id, file_id) values (${tenantId}, ${convention!.id})
+  `)
+  for (const page of ['edition', 'shop']) {
+    const fileId = await addImage(tenantId, editionId, 'edition-link-preview')
+    await db.execute(sql`
+      insert into edition_link_preview_images (tenant_id, edition_id, page, file_id)
+      values (${tenantId}, ${editionId}, ${page}, ${fileId})
+    `)
+  }
+}
+
 /** A picture of an add-on as its rows alone: the file's row, and the row that points at it. */
 export async function addAddOnPicture(tenantId: string, editionId: string, addOnId: string) {
   const fileId = await addImage(tenantId, editionId, 'add-on-picture')
@@ -988,6 +1011,8 @@ export async function addCustomField(
 /** What orders the rows of a table that has no moment of its own making. */
 const ROW_ORDER: Record<string, string> = {
   edition_shops: 'edition_id',
+  tenant_link_preview_images: 'tenant_id',
+  edition_link_preview_images: 'edition_id, page',
   fake_provider_attempts: 'created_at, attempt_id',
   uploaded_files: 'created_at, id',
   merchandise_option_axes: 'merchandise_item_id, position',
@@ -1318,17 +1343,28 @@ const withoutUpdatedAt = (row: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'updated_at'))
 
 export async function tenantState(tenantId: string) {
-  const [tenant] = await db.execute(
-    sql`select name, default_locale, timezone from tenants where id = ${tenantId}`,
-  )
+  const [tenant] = await db.execute(sql`
+    select name, default_locale, timezone, link_preview_description
+    from tenants where id = ${tenantId}
+  `)
   const editions = await db.execute(sql`
     select id, slug, name, starts_at, ends_at, is_active, is_published,
-      venue_name, venue_address, venue_city, venue_latitude, venue_longitude, venue_note
+      venue_name, venue_address, venue_city, venue_latitude, venue_longitude, venue_note,
+      link_preview_description
     from editions where tenant_id = ${tenantId} order by id
   `)
   const logos = await db.execute(
     sql`select file_id from tenant_logos where tenant_id = ${tenantId}`,
   )
+  const linkPreviewImages = [
+    ...(await db.execute(
+      sql`select file_id from tenant_link_preview_images where tenant_id = ${tenantId}`,
+    )),
+    ...(await db.execute(sql`
+      select edition_id, page, file_id from edition_link_preview_images
+      where tenant_id = ${tenantId} order by edition_id, page
+    `)),
+  ]
   const sellers = await db.execute(sql`
     select seller_name, seller_address, seller_registration_number, contact_email
     from shop_sellers where tenant_id = ${tenantId}
@@ -1342,7 +1378,8 @@ export async function tenantState(tenantId: string) {
   )
   const shops = await db.execute(sql`
     select edition_id, opened_at, teen_from_age, adult_from_age,
-      guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message
+      guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message,
+      link_preview_description
     from edition_shops
     where tenant_id = ${tenantId} order by edition_id
   `)
@@ -1399,6 +1436,7 @@ export async function tenantState(tenantId: string) {
   return {
     tenant,
     logos: [...logos],
+    linkPreviewImages,
     files: [...files],
     sellers: [...sellers],
     providerAccounts: [...providerAccounts],

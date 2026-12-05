@@ -124,6 +124,31 @@ describe('headTags', () => {
     expect(headTags(head(), ORIGIN)).not.toContain('og:image')
   })
 
+  // docs/specs/0024-link-previews.md, L6: a page's picture across the preview, the logo small.
+  it("shows a page's picture large, with its type and size, and a logo small", () => {
+    const card = {
+      url: 'https://api.opos.example/public/tenants/a/link-preview-files/1/large',
+      alt: 'Convention A 2027',
+      type: 'image/jpeg',
+      width: 1200,
+      height: 630,
+      large: true,
+    }
+    const tags = headTags(head({ image: card }), ORIGIN)
+
+    expect(tags).toContain('<meta property="og:image:type" content="image/jpeg" data-server-head>')
+    expect(tags).toContain('<meta property="og:image:width" content="1200" data-server-head>')
+    expect(tags).toContain('<meta property="og:image:height" content="630" data-server-head>')
+    expect(tags).toContain(
+      '<meta name="twitter:card" content="summary_large_image" data-server-head>',
+    )
+    const logo = { url: 'https://api.opos.example/x/preview', alt: 'A', type: 'image/jpeg' }
+    const small = headTags(head({ image: logo }), ORIGIN)
+    expect(small).toContain('<meta name="twitter:card" content="summary" data-server-head>')
+    expect(small).toContain('<meta property="og:image:type" content="image/jpeg" data-server-head>')
+    expect(small).not.toContain('og:image:width')
+  })
+
   it('asks search engines to leave a page out only where the page says so', () => {
     expect(headTags(head({ noIndex: true }), ORIGIN)).toContain(
       '<meta name="robots" content="noindex" data-server-head>',

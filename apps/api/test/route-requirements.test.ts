@@ -42,6 +42,7 @@ const publicRoutes = [
   'public.tenant',
   'public.editionList',
   'public.logoFile',
+  'public.linkPreviewFile',
   'public.documentVersion',
   'public.merchandiseFile',
   'public.addOnFile',

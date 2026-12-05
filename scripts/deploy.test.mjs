@@ -325,7 +325,8 @@ function fakeTools(state = {}) {
     throw new Error(`unexpected bw ${line}`)
   }
 
-  // The S3 API of the state's bucket, `world.objects` by key, listed `world.pageSize` keys a page
+  // The S3 API of the state's bucket, `world.objects` by key, listed `world.pageSize` keys a page;
+  // `world.lostToken` leaves out the token of the next page
   function curl(args) {
     const url = new URL(args.at(-1))
     if (url.searchParams.get('list-type') === '2') {
@@ -344,7 +345,9 @@ function fakeTools(state = {}) {
             (key) =>
               `<Contents><Key>${key.replaceAll('&', '&amp;')}</Key><Size>1</Size></Contents>`,
           ),
-          ...(more ? [`<NextContinuationToken>${from + size}</NextContinuationToken>`] : []),
+          ...(more && !world.lostToken
+            ? [`<NextContinuationToken>${from + size}</NextContinuationToken>`]
+            : []),
           '</ListBucketResult>',
         ].join(''),
       }
@@ -2066,6 +2069,23 @@ describe('recovery:copy', () => {
     await assert.rejects(
       call(['recovery:copy', 'dev'], { tools: refused, files: files() }),
       /reading the bucket opos-land-dev-tofu-state failed/,
+    )
+  })
+
+  it('stops when the listing goes on but names no next page, rather than copy part of it', async () => {
+    const fake = tools({ pageSize: 1, lostToken: true })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: fake, files: files() }),
+      /the listing of the bucket goes on, but names no next page/,
+    )
+    assert.deepEqual(fake.world.vault, [])
+  })
+
+  it('stops with the command that failed when Bitwarden refuses one', async () => {
+    const fake = tools({ status: { 'bw create attachment': 1 } })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: fake, files: files() }),
+      /bw create attachment .*failed/,
     )
   })
 

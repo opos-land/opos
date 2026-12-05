@@ -1111,8 +1111,8 @@ export async function deploy({
       }
       // The five newest copies stay; their names sort by when they were made
       const KEEP = 5
-      const copies = (bwJson(['get', 'item', itemId]).attachments ?? [])
-        .filter(
+      const copies = bwJson(['get', 'item', itemId])
+        .attachments.filter(
           ({ fileName: name }) =>
             name.startsWith(prefix) && /\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.json$/.test(name),
         )

@@ -72,7 +72,7 @@ the Free plan, which keeps none
 [waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules. Each
 environment's states, their passphrase and its secrets have a copy outside Scaleway, in one item of
 the operators' Bitwarden that an operator writes after an apply
-([0148](adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
+([0150](adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 
 ## Tenant isolation
 

@@ -48,6 +48,10 @@ graph LR
   with the variants of a kind of images, and its own routes take and serve them under its own
   requirement. A file never changes, keeps only the inert types PDF, JPEG, PNG and WebP, each
   checked against its content, and an image is kept as a cleaned master, decoded only by imgproxy.
+  A variant is WebP, but one a kind declares as JPEG for a reader that takes no WebP, the place a
+  shared link is pasted in ([0149](adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)); a kind
+  may name the least size of an image it takes, judged on the upright master before anything is
+  kept.
 - **The admin** works in the admin application, through the admin routes of the API
   ([0029](adr/0029-ship-four-web-applications.md)). Only granting the admin role and taking it
   away are scripts, run on the server as `postgres` (`pnpm db:admin:grant`,
@@ -188,8 +192,8 @@ tenant: of an order's line, kept within its edition too, the variant a merchandi
 marked a line handed out
 ([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)); and the org a scanner
 answers to ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
-`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`
-and `timezone` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
+`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`,
+`timezone` and `link_preview_description` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
 `auth.mfa_factors` are listed in verify.ts. A `security definer` function pins `search_path = ''`
 and no runtime role may execute it; constraints have explicit names, since errors map to codes by
 them. `pnpm db:verify` checks the policies, grants, roles, functions and triggers, each check with a
@@ -231,6 +235,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
   (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
+  One read crosses them: a page's link preview shows, read-only, the description and the picture
+  it takes from the edition's page or the convention's page, and the shop's route serves the
+  picture of its own edition's page it shows, since anyone reads them once the edition is
+  published ([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)).
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.

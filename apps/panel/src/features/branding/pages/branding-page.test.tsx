@@ -13,6 +13,8 @@ const remove = vi.hoisted(() => vi.fn())
 const notifyFailure = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../shared/lib/notify', () => ({ notifyFailure }))
+// The preview of the convention's link has tests of its own.
+vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
 
 vi.mock('../../tenants', () => ({
   atLeast: (held: string, needed: string) =>

@@ -41,6 +41,7 @@ import {
   cameraExif,
   exifTags,
   jpegHeader,
+  onePixel,
   pdf,
   png,
   pngChunks,
@@ -254,6 +255,24 @@ describe('refusals', () => {
     const before = await objectKeys(`tenants/${a.id}/`)
     expect(await code(receive(a, KINDS.terms.name, body))).toBe(expected)
     expect(await objectKeys(`tenants/${a.id}/`)).toEqual(before)
+  })
+
+  // docs/specs/0024-link-previews.md, I1.
+  it('refuses an image below the least size of its kind, naming it, and keeps nothing', async () => {
+    const before = await objectKeys(`tenants/${a.id}/`)
+    for (const [width, height] of [
+      [299, 400],
+      [600, 99],
+    ]) {
+      const refused = (await failure(
+        receive(a, KINDS.banners.name, upload(png(width!, height!), 'image/png')),
+      )) as ApiError
+      expect(refused.code).toBe('images.too-small')
+      expect(refused.params).toEqual({ width: 300, height: 100 })
+    }
+    expect(await objectKeys(`tenants/${a.id}/`)).toEqual(before)
+    const received = await receive(a, KINDS.banners.name, upload(png(300, 100), 'image/png'))
+    expect(received).toMatchObject({ width: 300, height: 100 })
   })
 
   it.each([
@@ -665,7 +684,7 @@ describe('a master', () => {
     for (const tag of [0x8825, 0x8298, 0x013b, 0x0132, 0x010f, 0x0110, -1]) {
       expect(tags, `tag ${tag}`).not.toContain(tag)
     }
-    expect(await objectKeys(key)).toEqual([`${key}master`, `${key}thumb`])
+    expect(await objectKeys(key)).toEqual([`${key}card`, `${key}master`, `${key}thumb`])
   })
 
   it('keeps the transparency of a PNG and a single frame of an animation', async () => {
@@ -735,6 +754,23 @@ describe('variants', () => {
     expect(first.bytes[20]! & 0x10).toBe(0x10)
     const again = await open(a, KINDS.pictures.name, picture.id, 'large', noImages)
     expect(again.bytes).toEqual(first.bytes)
+  })
+
+  // docs/adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md
+  it('makes one in JPEG where its kind says so, what is transparent in it white', async () => {
+    expect(await objectKeys(key)).toContain(`${key}card`)
+    const card = await open(a, KINDS.pictures.name, picture.id, 'card')
+    expect(card.type).toBe('image/jpeg')
+    expect(card.name).toBe('cat.jpg')
+    expect(sniff(card.bytes)).toEqual({ type: 'image/jpeg', width: 120, height: 63 })
+    // As a JPEG master: what the image server writes of the picture alone, nothing of a camera.
+    const tags = exifTags(Buffer.from(card.bytes))
+    for (const tag of [0x8825, 0x8298, 0x013b, 0x0132, 0x010f, 0x0110, -1]) {
+      expect(tags, `tag ${tag}`).not.toContain(tag)
+    }
+    // The left half of the PNG is transparent: its corner is white in the JPEG.
+    const corner = onePixel(await convert(card.bytes, 'c:10:10:nowe/rs:force:1:1', 'png'))
+    for (const channel of corner) expect(channel).toBeGreaterThan(245)
   })
 
   it('finds no master, no undeclared variant and no variant of another tenant or edition, asking imgproxy nothing', async () => {
@@ -899,7 +935,7 @@ describe('the sweep', () => {
     const key = fileKey('edition', a.id, picture.id)
     await putObject(`${key}old-size`, Buffer.from('x'), 'image/webp')
     await sweep.sweep(later(25))
-    expect(await objectKeys(key)).toEqual([`${key}master`, `${key}thumb`])
+    expect(await objectKeys(key)).toEqual([`${key}card`, `${key}master`, `${key}thumb`])
   })
 
   it('runs in one process at a time', async () => {

@@ -49,6 +49,7 @@ export function EditionLayout() {
                   { to: `${base}/partners`, label: <Trans>Partners</Trans> },
                   { to: `${base}/faq`, label: <Trans>FAQ</Trans> },
                   { to: `${base}/map`, label: <Trans>Map</Trans> },
+                  { to: `${base}/link-preview`, label: <Trans>Link preview</Trans> },
                 ]}
               />
             )}

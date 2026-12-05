@@ -12,6 +12,7 @@ import { healthContract } from './health'
 import { invitationsContract } from './invitations'
 import { meContract } from './me'
 import { ordersContract } from './orders'
+import { linkPreviewsContract } from './link-previews'
 import { partnersContract } from './partners'
 import { previewContract } from './preview'
 import { questionsContract } from './questions'
@@ -38,6 +39,7 @@ export const contract = {
   preview: previewContract,
   shop: shopContract,
   catalog: catalogContract,
+  linkPreviews: linkPreviewsContract,
   partners: partnersContract,
   questions: questionsContract,
   venue: venueContract,
@@ -77,6 +79,7 @@ export * from './health'
 export * from './invitations'
 export * from './me'
 export * from './orders'
+export * from './link-previews'
 export * from './partners'
 export * from './preview'
 export * from './questions'

@@ -15,6 +15,8 @@ const close = vi.hoisted(() => vi.fn())
 const startTesting = vi.hoisted(() => vi.fn())
 const endTesting = vi.hoisted(() => vi.fn())
 
+// The preview of the shop's link has tests of its own.
+vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
 vi.mock('../../tenants', () => ({
   atLeast: (held: string, needed: string) =>
     ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),

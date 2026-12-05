@@ -441,7 +441,25 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
+    // The previews of shared links (docs/specs/0024-link-previews.md): a picture is put and taken
+    // away, never changed.
     it.each([
+      ['the file of a convention picture', 'file_id', 'tenant_link_preview_images'],
+      ['the file of an edition picture', 'file_id', 'edition_link_preview_images'],
+      ['the page of an edition picture', 'page', 'edition_link_preview_images'],
+      ['the edition of an edition picture', 'edition_id', 'edition_link_preview_images'],
+    ])('reports opos_app updating %s', async (_, column, table) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`grant update (${column}) on public.${table} to opos_app`),
+      )
+      expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
+    })
+
+    it.each([
+      ['tenants', 'link_preview_description'],
+      ['editions', 'link_preview_description'],
+      ['edition_shops', 'link_preview_description'],
+      ['edition_link_preview_images', 'page'],
       ['partners', 'name'],
       ['partner_logos', 'partner_id'],
       ['edition_travel_options', 'name'],

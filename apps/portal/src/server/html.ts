@@ -6,6 +6,13 @@ import { formatTitle, joinTitle } from '../shared/lib/title'
 export interface HeadImage {
   url: string
   alt: string
+  /** Its type, where its variant fixes it. */
+  type?: string
+  /** Its size, where its variant fixes it. */
+  width?: number
+  height?: number
+  /** Shown across the preview; else small beside the text (docs/specs/0024-link-previews.md, L6). */
+  large?: boolean
 }
 
 /** What the head of a page's document says of the page. */
@@ -61,6 +68,15 @@ const element = (name: 'meta' | 'link', attributes: Record<string, string>) => {
 const named = (name: string, content: string) => element('meta', { name, content })
 const property = (name: string, content: string) => element('meta', { property: name, content })
 
+/** What a preview reads of a picture: its address, what it shows, and its type and size if known. */
+const imageTags = ({ url, alt, type, width, height }: HeadImage) => [
+  property('og:image', url),
+  property('og:image:alt', alt),
+  type ? property('og:image:type', type) : null,
+  width ? property('og:image:width', String(width)) : null,
+  height ? property('og:image:height', String(height)) : null,
+]
+
 /**
  * The elements of a page's head: its title as the page names itself in the tab, its description
  * and address for a search engine, and what a preview of a shared link reads. Every one but the
@@ -79,9 +95,8 @@ export function headTags(head: PageHead, origin: string) {
     property('og:title', joinTitle(head.parts) || head.application),
     property('og:description', head.description),
     url ? property('og:url', url) : null,
-    head.image ? property('og:image', head.image.url) : null,
-    head.image ? property('og:image:alt', head.image.alt) : null,
-    named('twitter:card', 'summary'),
+    ...(head.image ? imageTags(head.image) : []),
+    named('twitter:card', head.image?.large ? 'summary_large_image' : 'summary'),
   ]
     .filter((tag) => tag !== null)
     .join('\n    ')

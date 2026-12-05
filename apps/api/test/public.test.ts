@@ -51,7 +51,7 @@ async function published(tenantId: string, values: Parameters<typeof addEdition>
 }
 
 describe('the convention', () => {
-  it('answers its name, language, time zone and logo to anyone, and nothing else', async () => {
+  it('answers its name, language, time zone, logo and link preview to anyone, and nothing else', async () => {
     const res = await get(`/${a.slug}`).expect(200)
 
     expect(res.body).toEqual({
@@ -59,6 +59,7 @@ describe('the convention', () => {
       defaultLocale: expect.any(String) as string,
       timezone: expect.any(String) as string,
       logo: null,
+      linkPreview: { description: null, image: null },
     })
   })
 
@@ -120,6 +121,8 @@ describe('editions', () => {
       venueLatitude: null,
       venueLongitude: null,
       venueNote: null,
+      linkPreview: { description: null, image: null },
+      shopLinkPreview: { description: null, image: null },
     })
   })
 

@@ -1,5 +1,6 @@
 import { createBrowserRouter, Outlet } from 'react-router'
 import { AccountLocale, AccountPage } from '../features/account'
+import { EditionLinkPreviewPage } from '../features/link-previews'
 import { BrandingPage } from '../features/branding'
 import {
   AddOnPage,
@@ -180,6 +181,7 @@ export const router = createBrowserRouter([
                   { path: 'faq/new', element: <NewQuestionPage /> },
                   { path: 'faq/:questionId', element: <QuestionPage /> },
                   { path: 'map', element: <MapPage /> },
+                  { path: 'link-preview', element: <EditionLinkPreviewPage /> },
                   { path: 'map/travel-options/new', element: <NewTravelOptionPage /> },
                   { path: 'map/travel-options/:travelOptionId', element: <TravelOptionPage /> },
                   { path: 'map/spots/new', element: <NewSpotPage /> },

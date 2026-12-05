@@ -1,10 +1,16 @@
-import { type I18n, type MessageDescriptor } from '@lingui/core'
+import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { type PublicEdition, type PublicTenant } from '@opos/contract'
+import {
+  LINK_PREVIEW_IMAGE,
+  type PublicEditionPage,
+  type PublicTenant,
+  shownLinkPreview,
+} from '@opos/contract'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@opos/i18n'
+import { linkPreviewText, portalBlurb } from '@opos/i18n/link-previews'
 import { publicName } from '@opos/i18n/names'
 import { joinTitle } from '../shared/lib/title'
-import { excerpt, type PageHead } from './html'
+import { excerpt, type HeadImage, type PageHead } from './html'
 import { type Translators } from './i18n'
 import { type PublicReads } from './reads'
 
@@ -52,7 +58,6 @@ const route = <Path extends string>(path: Path, head: Head<ParamsOf<Path>>): Rou
 })
 
 const application = msg`OPOS`
-const blurb = msg`See what is coming, find a convention near you and buy a ticket. One account for every convention.`
 /** What the page for organizers says of itself, as its lead does. */
 const forOrganizers = msg`OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too.`
 
@@ -71,7 +76,7 @@ export function plainHead(
     locale,
     application: i18n._(application),
     parts: [],
-    description: i18n._(blurb),
+    description: i18n._(portalBlurb),
     path,
     image: null,
     noIndex: false,
@@ -113,66 +118,69 @@ const unlisted = (title: MessageDescriptor) => titled(title, true)
 const apiPath = (apiUrl: string, ...parts: string[]) =>
   [apiUrl.replace(/\/+$/, ''), ...parts.map(encodeURIComponent)].join('/')
 
+/** The language of a convention's pages: its own, where the portal has it. */
+const languageOf = (tenant: PublicTenant) =>
+  isLocale(tenant.defaultLocale) ? tenant.defaultLocale : DEFAULT_LOCALE
+
 /**
- * The plain head of a convention's page: in the convention's language, with its logo, in the
- * larger of the sizes it is served in, as the picture a preview shows.
+ * The head of a convention's page, an edition's page or its shop, as the preview of its link reads
+ * it (docs/specs/0024-link-previews.md): in the convention's language, named as the page names
+ * itself, with the description and the picture the page or another has of its own, else what the
+ * page says of itself and the convention's logo, small, as a JPEG.
  */
-function conventionHead(context: HeadContext, path: string, slug: string, tenant: PublicTenant) {
-  const locale = isLocale(tenant.defaultLocale) ? tenant.defaultLocale : DEFAULT_LOCALE
-  const logo = tenant.logo && {
-    url: apiPath(
-      context.apiUrl,
-      'public',
-      'tenants',
-      slug,
-      'logo-files',
-      tenant.logo.fileId,
-      'large',
-    ),
-    alt: tenant.name,
+function linkPreviewHead(
+  context: HeadContext,
+  path: string,
+  slug: string,
+  tenant: PublicTenant,
+  page: 'convention' | 'edition' | 'shop',
+  edition?: PublicEditionPage,
+): PageHead {
+  const head = plainHead(context.translators, path, languageOf(tenant))
+  const i18n = context.translators[head.locale]
+  const text = edition
+    ? linkPreviewText(i18n, {
+        page: page === 'shop' ? 'shop' : 'edition',
+        convention: tenant,
+        edition,
+      })
+    : linkPreviewText(i18n, { page: 'convention', convention: tenant })
+  const shown = shownLinkPreview(page, {
+    convention: tenant.linkPreview,
+    edition: edition?.linkPreview,
+    shop: edition?.shopLinkPreview,
+  })
+  const files = (kind: string, fileId: string, variant: string) =>
+    apiPath(context.apiUrl, 'public', 'tenants', slug, kind, fileId, variant)
+  let image: HeadImage | null = null
+  if (shown.image) {
+    image = {
+      url: files('link-preview-files', shown.image.image.fileId, 'large'),
+      alt: joinTitle(text.parts),
+      type: 'image/jpeg',
+      ...LINK_PREVIEW_IMAGE,
+      large: true,
+    }
+  } else if (tenant.logo) {
+    image = {
+      url: files('logo-files', tenant.logo.fileId, 'preview'),
+      alt: tenant.name,
+      type: 'image/jpeg',
+    }
   }
-  return { ...plainHead(context.translators, path, locale), image: logo }
+  return { ...head, parts: text.parts, description: shown.description ?? text.description, image }
 }
 
-const span = (
-  locale: Locale,
-  timeZone: string,
-  options: Intl.DateTimeFormatOptions,
-  start: string,
-  end: string,
-) =>
-  new Intl.DateTimeFormat(locale, { ...options, timeZone }).formatRange(
-    new Date(start),
-    new Date(end),
-  )
-
-/** When an edition takes place, in the convention's time zone, and where, when it has a venue. */
-function whenAndWhere(locale: Locale, tenant: PublicTenant, edition: PublicEdition) {
-  const venue = [edition.venueName, edition.venueAddress, edition.venueCity].filter(
-    (part) => part !== null,
-  )
-  return joinTitle([
-    span(locale, tenant.timezone, { dateStyle: 'medium' }, edition.startsAt, edition.endsAt),
-    venue.join(', '),
-  ])
-}
-
-/** A page of an edition: named by the edition, after what the page itself is, when it is a part. */
+/** A page of an edition or its shop: named and described as the preview of its link is. */
 const editionPage =
-  (name?: MessageDescriptor): Head<{ tenantSlug: string; editionSlug: string }> =>
+  (page: 'edition' | 'shop'): Head<{ tenantSlug: string; editionSlug: string }> =>
   async ({ tenantSlug, editionSlug }, context, path) => {
     const [tenant, edition] = await Promise.all([
       context.reads.convention(tenantSlug),
       context.reads.edition(tenantSlug, editionSlug),
     ])
     if (!tenant || !edition) return notThere(context.translators)
-    const head = conventionHead(context, path, tenantSlug, tenant)
-    const i18n: I18n = context.translators[head.locale]
-    return {
-      ...head,
-      parts: [...(name ? [i18n._(name)] : []), edition.name],
-      description: whenAndWhere(head.locale, tenant, edition),
-    }
+    return linkPreviewHead(context, path, tenantSlug, tenant, page, edition)
   }
 
 const ROUTES: readonly Route[] = [
@@ -223,12 +231,12 @@ const ROUTES: readonly Route[] = [
   route('/conventions/:tenantSlug', async ({ tenantSlug }, context, path) => {
     const tenant = await context.reads.convention(tenantSlug)
     if (!tenant) return notThere(context.translators)
-    return { ...conventionHead(context, path, tenantSlug, tenant), parts: [tenant.name] }
+    return linkPreviewHead(context, path, tenantSlug, tenant, 'convention')
   }),
-  route('/conventions/:tenantSlug/:editionSlug', editionPage()),
+  route('/conventions/:tenantSlug/:editionSlug', editionPage('edition')),
   // The shop is named with its edition here, which its page's tab is not: a preview that said
   // "Shop" alone would say nothing of whose shop it is
-  route('/conventions/:tenantSlug/:editionSlug/shop', editionPage(msg`Shop`)),
+  route('/conventions/:tenantSlug/:editionSlug/shop', editionPage('shop')),
   route('/conventions/:tenantSlug/:editionSlug/shop/checkout', unlisted(msg`Checkout`)),
   route('/conventions/:tenantSlug/:editionSlug/shop/result/:orderId', unlisted(msg`Your order`)),
   route('/order', unlisted(msg`Your order`)),

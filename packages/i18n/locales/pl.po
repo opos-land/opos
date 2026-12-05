@@ -856,6 +856,11 @@ msgctxt "glossary"
 msgid "scanner"
 msgstr "skaner"
 
+#: src/link-previews.ts
+msgctxt "the head of a page"
+msgid "See what is coming, find a convention near you and buy a ticket. One account for every convention."
+msgstr "Zobacz, co się zbliża, znajdź konwent w pobliżu i kup akredytację. Jedno konto na wszystkie konwenty."
+
 #: src/order-emails.ts
 msgid "See your order"
 msgstr "Zobacz zamówienie"
@@ -873,6 +878,11 @@ msgstr "Ustaw nowe hasło"
 msgctxt "glossary"
 msgid "shop"
 msgstr "sklep"
+
+#: src/link-previews.ts
+msgctxt "the head of a page"
+msgid "Shop"
+msgstr "Sklep"
 
 #: src/order-emails.ts
 msgid "Show this code at the entrance and when you pick up your merchandise."
@@ -1274,6 +1284,10 @@ msgstr "Tego pliku nie można tu przyjąć: ten format nie jest dozwolony albo p
 #: src/errors.ts
 msgid "This file is too large. Choose a smaller one."
 msgstr "Ten plik jest za duży. Wybierz mniejszy."
+
+#: src/errors.ts
+msgid "This image is too small: it must be at least {width} × {height} px. Choose a larger one."
+msgstr "Ten obraz jest za mały: musi mieć co najmniej {width} × {height} px. Wybierz większy."
 
 #: src/errors.ts
 msgid "This invitation has already been accepted."

@@ -193,6 +193,7 @@ describe('EditionLayout', () => {
       ['Partners', '/convention-a/editions/2026/partners'],
       ['FAQ', '/convention-a/editions/2026/faq'],
       ['Map', '/convention-a/editions/2026/map'],
+      ['Link preview', '/convention-a/editions/2026/link-preview'],
     ])
   })
 

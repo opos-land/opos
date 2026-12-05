@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { id, timestamps } from './columns'
+import { id, linkPreviewDescription, timestamps } from './columns'
 import { tenants } from './tenants'
 
 export const editions = pgTable(
@@ -34,6 +34,9 @@ export const editions = pgTable(
     venueLongitude: doublePrecision(),
     // A note on getting to the venue, shown with its travel options; null until an org writes it.
     venueNote: text(),
+    // What a shared link to the edition's page says of it; null until an org writes it
+    // (docs/specs/0024-link-previews.md, D1).
+    linkPreviewDescription: text(),
     ...timestamps,
   },
   (t) => [
@@ -69,5 +72,6 @@ export const editions = pgTable(
       'editions_venue_note',
       sql`${t.venueNote} ~ '\\S' and char_length(${t.venueNote}) <= 300`,
     ),
+    check('editions_link_preview_description', linkPreviewDescription(t.linkPreviewDescription)),
   ],
 )

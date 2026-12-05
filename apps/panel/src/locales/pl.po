@@ -54,6 +54,7 @@ msgstr "{kind}: {name}"
 
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/faq/components/question-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 msgid "{length} of {max} characters"
 msgstr "{length} z {max} znaków"
 
@@ -1195,6 +1196,7 @@ msgstr "Usunięcia gadżetu nie można cofnąć. Jeśli ma zniknąć ze sklepu t
 #: src/features/catalog/components/item-form.tsx
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 #: src/features/partners/components/partner-form.tsx
 msgid "Description"
 msgstr "Opis"
@@ -1311,6 +1313,7 @@ msgid "Edition dates and times are shown in this time zone."
 msgstr "Daty i godziny edycji są pokazywane w tej strefie czasowej."
 
 #: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
 #: src/features/team/components/permission-labels.tsx
 msgid "Edition page"
 msgstr "Strona edycji"
@@ -1900,6 +1903,10 @@ msgstr "Ile zamówień może użyć kodu. Zostaw pole puste, jeśli nie ma limit
 msgid "How merchandise sells"
 msgstr "Jak sprzedają się gadżety"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "How the link looks when shared"
+msgstr "Jak wygląda udostępniony link"
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "I already have an account"
 msgstr "Mam już konto"
@@ -2001,6 +2008,10 @@ msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie otw
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
 msgstr "Jego dane dostępowe zostaną usunięte, a w żadnym sklepie konwentu nie będzie można rozpocząć testu, dopóki konto testowe nie zostanie podłączone ponownie."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Its file is deleted with it, and the link shows another picture in its place, as the preview then does."
+msgstr "Jego plik zostanie usunięty razem z nim, a link pokaże w jego miejscu inny obrazek, ten sam, który pojawi się wtedy w podglądzie."
 
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
@@ -2121,6 +2132,13 @@ msgstr "Linie"
 msgctxt "a partner"
 msgid "Link"
 msgstr "Link"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Link preview"
+msgstr "Podgląd linku"
 
 #: src/features/partners/components/partner-form.tsx
 msgid "Link to its site"
@@ -2253,6 +2271,10 @@ msgstr "ID sprzedawcy"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Message of a closed shop"
 msgstr "Komunikat zamkniętego sklepu"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
+msgstr "Każdy komunikator i serwis społecznościowy wyświetla link po swojemu, ale z tego samego obrazka, tytułu i opisu."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
@@ -2675,6 +2697,10 @@ msgstr "Po dodaniu albo usunięciu osi znikną wszystkie warianty gadżetu razem
 msgid "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
 msgstr "Po dodaniu albo usunięciu osi znikną wszystkie warianty gadżetu razem ze stanami magazynowymi. Usunięta wartość zabiera warianty, które ją miały."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "One line. Left empty, the link says what the preview shows now."
+msgstr "Jedna linijka. Jeśli zostawisz pole puste, link pokaże to, co teraz widać w podglądzie."
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
 msgstr "Jedno zdjęcie, które sklep pokazuje przy dodatku. Jest dostępne dla wszystkich, gdy dodatek jest widoczny w sklepie opublikowanej edycji."
@@ -3000,6 +3026,10 @@ msgstr "Zdjęcie {number}: {name}"
 msgid "Picture of {name}"
 msgstr "Zdjęcie: {name}"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "Picture of the link preview"
+msgstr "Obrazek podglądu linku"
+
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "Pictures"
 msgstr "Zdjęcia"
@@ -3056,6 +3086,10 @@ msgstr "Kliknij mapę tam, gdzie ma być położenie, albo przesuń mapę strza�
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
 msgstr "Kliknij mapę w miejscu, gdzie jest punkt."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Preview picture"
+msgstr "Obrazek podglądu"
 
 #: src/shared/ui/date-time-field.tsx
 msgid "Previous month"
@@ -3309,9 +3343,18 @@ msgstr "Usunąć logo partnera „{name}”?"
 msgid "Remove the picture"
 msgstr "Usuń zdjęcie"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Remove the picture"
+msgstr "Usuń obrazek"
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Remove the picture of {name}?"
 msgstr "Usunąć zdjęcie dodatku {name}?"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Remove the picture of the link preview?"
+msgstr "Usunąć obrazek podglądu linku?"
 
 #: src/features/edition-map/components/map-parts.tsx
 msgid "Remove the point"
@@ -3361,6 +3404,11 @@ msgstr "Zmienić logo konwentu {name}?"
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Replace the picture"
 msgstr "Zmień zdjęcie"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Replace the picture"
+msgstr "Zmień obrazek"
 
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "Replace the size chart"
@@ -3504,6 +3552,10 @@ msgstr "Zapisz zgodę"
 #: src/features/catalog/pages/custom-field-page.tsx
 msgid "Save the custom field"
 msgstr "Zapisz pole dodatkowe"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Save the description"
+msgstr "Zapisz opis"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Save the details"
@@ -3662,6 +3714,11 @@ msgstr "Ustaw logo"
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Set the picture"
 msgstr "Ustaw zdjęcie"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Set the picture"
+msgstr "Ustaw obrazek"
 
 #: src/features/edition-map/components/point-map.tsx
 msgid "Set the point"
@@ -4097,6 +4154,10 @@ msgstr "Pole dodatkowe zostało zapisane."
 msgid "The days as a table"
 msgstr "Dni w tabeli"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The description is saved."
+msgstr "Opis został zapisany."
+
 #: src/features/shop/components/seller-section.tsx
 msgid "The details are complete."
 msgstr "Dane są kompletne."
@@ -4451,6 +4512,14 @@ msgstr "Zamówienia tej edycji nie wysłały jeszcze żadnego e-maila."
 msgid "The organizers"
 msgstr "Organizatorzy"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has a picture of its own. Links show it cropped from its middle to 1200 × 630 pixels."
+msgstr "Strona ma własny obrazek. Linki pokazują z niego prostokąt 1200 × 630 pikseli wycięty ze środka."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has no picture of its own: its link shows the one in the preview. A picture of the page’s own needs at least 1200 × 630 pixels, and links show it cropped from its middle to that size."
+msgstr "Strona nie ma własnego obrazka: jej link pokazuje ten z podglądu. Własny obrazek strony musi mieć co najmniej 1200 × 630 pikseli, a linki pokazują z niego prostokąt tej wielkości wycięty ze środka."
+
 #: src/features/partners/pages/partner-page.tsx
 msgid "The partner “{name}” is deleted."
 msgstr "Partner „{name}” został usunięty."
@@ -4537,9 +4606,19 @@ msgstr "Zdjęcie zostało dodane."
 msgid "The picture is removed."
 msgstr "Zdjęcie zostało usunięte."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "The picture is removed."
+msgstr "Obrazek został usunięty."
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "The picture is saved."
 msgstr "Zdjęcie zostało zapisane."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "The picture is saved."
+msgstr "Obrazek został zapisany."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The pictures are illustrative"
@@ -5355,6 +5434,18 @@ msgstr "To, co kupujący akceptuje przy składaniu zamówienia, w poniższej kol
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "What a buyer types at the Summary, in any case."
 msgstr "To, co kupujący wpisuje w podsumowaniu; wielkość liter nie ma znaczenia."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+msgstr "To, co pokazuje link do strony konwentu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych. Linki do jego edycji też pokazują jego obrazek, chyba że mają własny."
+
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+msgid "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgstr "To, co pokazuje link do strony edycji tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Link do sklepu pokazuje to samo, chyba że w ustawieniach sklepu ma własny opis lub obrazek."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgstr "To, co pokazuje link do sklepu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Bez własnego opisu lub obrazka pokazuje te ze strony edycji."
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"

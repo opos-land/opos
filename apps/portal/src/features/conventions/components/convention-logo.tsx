@@ -3,8 +3,11 @@ import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
 import { logoBox, logoUrl } from '../model/logo'
 
+/** The sizes a page shows a logo in; the third is read by the preview of a shared link alone. */
+type PageVariant = Exclude<LogoVariant, 'preview'>
+
 /** The sides of the boxes a logo is shown in, in pixels: in a row of a list, and on a page. */
-const SIDES = { small: 48, large: 160 } as const satisfies Record<LogoVariant, number>
+const SIDES = { small: 48, large: 160 } as const satisfies Record<PageVariant, number>
 
 /**
  * A convention's logo; a convention with no logo shows none. It always stands beside words that
@@ -19,7 +22,7 @@ export function ConventionLogo({
 }: {
   tenantSlug: string
   logo: Logo | null
-  variant: LogoVariant
+  variant: PageVariant
   className?: string
 }) {
   if (!logo) return null

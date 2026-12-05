@@ -594,6 +594,19 @@ describe('db:seed shop', () => {
         select venue_note from editions where id = ${edition}
       `
       expect(venue!.venue_note).toBeTruthy()
+      // What a shared link to the convention, its edition and its shop says
+      // (docs/specs/0024-link-previews.md): a description each and no picture.
+      const [previews] = await migrator<Record<string, string | null>[]>`
+        select t.link_preview_description as convention, e.link_preview_description as edition,
+          s.link_preview_description as shop
+        from editions e join tenants t on t.id = e.tenant_id
+        join edition_shops s on s.edition_id = e.id
+        where e.id = ${edition}
+      `
+      expect(Object.values(previews!).every(Boolean)).toBe(true)
+      expect(
+        await migrator`select 1 from edition_link_preview_images where edition_id = ${edition}`,
+      ).toHaveLength(0)
       const travelOptions = await migrator<{ kind: string; pointed: boolean }[]>`
         select kind, latitude is not null as pointed from edition_travel_options
         where edition_id = ${edition} order by position

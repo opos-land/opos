@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { logoSchema } from './branding'
+import { ownLinkPreviewSchema } from './link-previews'
 import {
   EDITION_LIST_PAGE,
   editionListPlace,
@@ -8,6 +9,7 @@ import {
   listedEditionSchema,
   listedTicketSalesSchema,
   MAX_EDITION_LIST_PAGE,
+  publicEditionPageSchema,
   publicEditionSchema,
   publicProgramItemSchema,
   publicTenantSchema,
@@ -47,6 +49,7 @@ describe('the public schemas', () => {
   it('name the fields of a convention and an edition', () => {
     expect(Object.keys(publicTenantSchema.shape).sort()).toEqual([
       'defaultLocale',
+      'linkPreview',
       'logo',
       'name',
       'timezone',
@@ -65,6 +68,18 @@ describe('the public schemas', () => {
       'venueName',
       'venueNote',
     ])
+  })
+
+  // docs/specs/0024-link-previews.md: the page of an edition alone says what its links show.
+  it('name what a shared link shows of a page, and nothing of its file', () => {
+    expect(Object.keys(publicEditionPageSchema.shape).sort()).toEqual(
+      [...Object.keys(publicEditionSchema.shape), 'linkPreview', 'shopLinkPreview'].sort(),
+    )
+    expect(Object.keys(ownLinkPreviewSchema.shape).sort()).toEqual(['description', 'image'])
+    expect(
+      ownLinkPreviewSchema.parse({ description: null, image: { fileId: crypto.randomUUID() } })
+        .image,
+    ).toEqual({ fileId: expect.any(String) as string })
   })
 
   it('give a logo as its file and the proportions of the picture, and nothing of the file', () => {

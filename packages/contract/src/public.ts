@@ -12,6 +12,7 @@ import {
   startedAttemptSchema,
 } from './checkout'
 import { publicRoute, timestamp } from './common'
+import { ownLinkPreviewSchema } from './link-previews'
 import { partnerLogoSchema, PARTNER_SIZES } from './partners'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
 import { questionSchema } from './questions'
@@ -24,6 +25,8 @@ export const publicTenantSchema = z.object({
   defaultLocale: z.string(),
   timezone: z.string(),
   logo: logoSchema.nullable(),
+  /** What a shared link to the convention's page shows of its own. */
+  linkPreview: ownLinkPreviewSchema,
 })
 
 export type PublicTenant = z.infer<typeof publicTenantSchema>
@@ -44,6 +47,14 @@ export const publicEditionSchema = z.object({
 })
 
 export type PublicEdition = z.infer<typeof publicEditionSchema>
+
+/** A published edition with what a shared link to its page and to its shop shows of its own. */
+export const publicEditionPageSchema = publicEditionSchema.extend({
+  linkPreview: ownLinkPreviewSchema,
+  shopLinkPreview: ownLinkPreviewSchema,
+})
+
+export type PublicEditionPage = z.infer<typeof publicEditionPageSchema>
 
 /**
  * A section of a published edition's partners, with the partners it shows, the largest first and
@@ -249,6 +260,17 @@ export const publicContract = {
     })
     .input(logoFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
+  linkPreviewFile: publicRoute
+    .meta({ servesFile: true })
+    .route({
+      method: 'GET',
+      path: '/public/tenants/{slug}/link-preview-files/{fileId}/{variant}',
+      outputStructure: 'detailed',
+      summary:
+        "The picture of the preview of a link to the convention's page, or to the page or the shop of a published edition, as a JPEG; no sign-in",
+    })
+    .input(logoFile)
+    .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   documentVersion: publicRoute
     .meta({ servesFile: true })
     .route({
@@ -386,10 +408,11 @@ export const publicContract = {
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}',
-      summary: 'A published edition; no sign-in',
+      summary:
+        'A published edition, with the previews of the links to its page and its shop; no sign-in',
     })
     .input(edition)
-    .output(publicEditionSchema),
+    .output(publicEditionPageSchema),
   programItems: publicRoute
     .route({
       method: 'GET',

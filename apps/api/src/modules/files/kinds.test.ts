@@ -29,6 +29,17 @@ describe('defineKinds', () => {
     expect(kinds.get('picture')).toBe(pictureKind)
   })
 
+  it('holds a kind of images that asks a least size and a variant in JPEG', () => {
+    const banner: FileKind = {
+      ...pictureKind,
+      name: 'banner',
+      minImage: { width: 1200, height: 630 },
+      variants: { large: { width: 1200, height: 630, fit: 'cover', format: 'jpeg' } },
+    }
+
+    expect(defineKinds([banner]).get('banner')).toBe(banner)
+  })
+
   it.each<[string, FileKind[]]>([
     ['two kinds of one name', [pdfKind, { ...pdfKind, types: ['image/png'] }]],
     ['a name that is not lowercase words', [{ ...pdfKind, name: 'Terms of sale' }]],
@@ -67,6 +78,15 @@ describe('defineKinds', () => {
       'a variant with no size',
       [{ ...pictureKind, variants: { none: { width: 0, height: 10, fit: 'cover' } } }],
     ],
+    [
+      'a least size of a kind that takes no image',
+      [{ ...pdfKind, minImage: { width: 10, height: 10 } }],
+    ],
+    [
+      'a least size larger than a master',
+      [{ ...pictureKind, minImage: { width: 4097, height: 10 } }],
+    ],
+    ['a least size of no pixel', [{ ...pictureKind, minImage: { width: 10, height: 0 } }]],
   ])('refuses %s', (_, kinds) => {
     expect(() => defineKinds(kinds)).toThrow()
   })

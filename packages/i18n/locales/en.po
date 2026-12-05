@@ -1284,6 +1284,10 @@ msgid "This file is too large. Choose a smaller one."
 msgstr "This file is too large. Choose a smaller one."
 
 #: src/errors.ts
+msgid "This image is too small: it must be at least {width} × {height} pixels. Choose a larger one."
+msgstr "This image is too small: it must be at least {width} × {height} pixels. Choose a larger one."
+
+#: src/errors.ts
 msgid "This invitation has already been accepted."
 msgstr "This invitation has already been accepted."
 

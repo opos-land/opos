@@ -38,6 +38,11 @@ export interface VariantDeclaration {
   height: number
   /** Fitted inside the box, or cropped from the middle to fill it. */
   fit: 'inside' | 'cover'
+  /**
+   * WebP unless it says JPEG, for a reader that takes no WebP: the place a link is shared in
+   * (docs/adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md).
+   */
+  format?: 'webp' | 'jpeg'
   /** Made with the upload, for a size a page shows first; else made by its first read. */
   withUpload?: boolean
 }
@@ -55,6 +60,8 @@ export interface FileKind {
   pointer: AnyPgColumn
   /** Its variants, by name, when it takes images. */
   variants?: Readonly<Record<string, VariantDeclaration>>
+  /** The least width and height of an image it takes, upright; a smaller one is refused. */
+  minImage?: { width: number; height: number }
 }
 
 export const MAX_VARIANTS = 8
@@ -88,14 +95,19 @@ export function defineKinds(kinds: readonly FileKind[]): ReadonlyMap<string, Fil
     if (!images && variants.length > 0) fail('it takes no image, so it has no variants')
     if (images && variants.length === 0) fail('it takes images, so it declares their variants')
     if (variants.length > MAX_VARIANTS) fail(`it has more than ${MAX_VARIANTS} variants`)
+    const isSide = (side: number) => Number.isInteger(side) && side >= 1 && side <= MAX_IMAGE_SIDE
     for (const [name, variant] of variants) {
       if (!NAME.test(name) || (OBJECT_NAMES as readonly string[]).includes(name)) {
         fail(`its variant ${name} has a name the storage cannot give it`)
       }
-      for (const side of [variant.width, variant.height]) {
-        if (!Number.isInteger(side) || side < 1 || side > MAX_IMAGE_SIDE) {
-          fail(`its variant ${name} is not between 1 and ${MAX_IMAGE_SIDE} pixels a side`)
-        }
+      if (!isSide(variant.width) || !isSide(variant.height)) {
+        fail(`its variant ${name} is not between 1 and ${MAX_IMAGE_SIDE} pixels a side`)
+      }
+    }
+    if (kind.minImage) {
+      if (!images) fail('it takes no image, so it asks no least size')
+      if (!isSide(kind.minImage.width) || !isSide(kind.minImage.height)) {
+        fail(`its least size is not between 1 and ${MAX_IMAGE_SIDE} pixels a side`)
       }
     }
     byName.set(kind.name, kind)

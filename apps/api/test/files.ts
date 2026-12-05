@@ -43,7 +43,16 @@ export const KINDS = {
     variants: {
       thumb: { width: 100, height: 100, fit: 'cover', withUpload: true },
       large: { width: 1000, height: 1000, fit: 'inside' },
+      card: { width: 120, height: 63, fit: 'cover', format: 'jpeg', withUpload: true },
     },
+  },
+  banners: {
+    name: 'test-banners',
+    owner: 'edition',
+    types: ['image/png'],
+    pointer: editionHolders.fileId,
+    minImage: { width: 300, height: 100 },
+    variants: { large: { width: 300, height: 100, fit: 'cover', format: 'jpeg' } },
   },
   avatar: {
     name: 'test-avatar',

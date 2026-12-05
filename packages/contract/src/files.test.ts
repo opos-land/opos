@@ -118,6 +118,8 @@ describe('the refusals of a route that takes a file', () => {
     'file.limit-reached',
     'storage.unavailable',
     'images.unavailable',
+    // docs/specs/0024-link-previews.md, I1.
+    'images.too-small',
   ])('lists %s', (code) => {
     expect(errorCodes).toContain(code)
   })

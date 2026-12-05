@@ -24,6 +24,18 @@ describe('errorMessage', () => {
     expect(i18n._(errorMessage(code))).toBe(rendered)
   })
 
+  // docs/specs/0024-link-previews.md, I1: the refusal names the size the picture needs.
+  it('says how large a picture must be', async () => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    const message = { ...errorMessage('images.too-small'), values: { width: 1200, height: 630 } }
+
+    expect(i18n._(message)).toBe(
+      'Ten obraz jest za mały: musi mieć co najmniej 1200 × 630 pikseli. Wybierz większy.',
+    )
+  })
+
   it('maps a known code', async () => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

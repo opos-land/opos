@@ -55,6 +55,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'file.limit-reached': msg`There is no room for more files. Remove the ones you no longer need.`,
   'storage.unavailable': msg`Files are temporarily unavailable. Try again in a moment.`,
   'images.unavailable': msg`Images are temporarily unavailable. Try again in a moment.`,
+  'images.too-small': msg`This image is too small: it must be at least {width} × {height} pixels. Choose a larger one.`,
   'shop.open': msg`A shop of this convention is open. Close it first.`,
   'shop.not-ready': msg`The shop cannot be opened yet: something it needs is missing.`,
   'shop.test-account-not-ready': msg`The convention's test account is not ready yet. Connect it in the shop settings first.`,

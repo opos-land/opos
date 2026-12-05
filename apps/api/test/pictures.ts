@@ -1,4 +1,4 @@
-import { crc32, deflateSync } from 'node:zlib'
+import { crc32, deflateSync, inflateSync } from 'node:zlib'
 
 // Pictures made by code for the tests of file storage and image variants: no image file enters
 // the repository (docs/PRODUCT.md, 8. Design and public image).
@@ -89,6 +89,19 @@ export function pngChunks(bytes: Buffer) {
     names.push(bytes.subarray(at + 4, at + 8).toString('latin1'))
   }
   return names
+}
+
+/**
+ * The colour of the one pixel of a PNG of 1 × 1 without alpha, as red, green and blue. A filter of
+ * a lone pixel has no neighbour to subtract, so the byte after it is the pixel itself.
+ */
+export function onePixel(bytes: Buffer) {
+  for (let at = 8; at + 8 <= bytes.length; at += 12 + bytes.readUInt32BE(at)) {
+    if (bytes.subarray(at + 4, at + 8).toString('latin1') !== 'IDAT') continue
+    const raw = inflateSync(bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at)))
+    return [...raw.subarray(1, 4)]
+  }
+  throw new Error('The PNG has no pixels')
 }
 
 /** The header of a JPEG of `width` × `height`: enough to read its size, nothing to decode. */

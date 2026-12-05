@@ -50,6 +50,17 @@
         "SUPABASE_LOCAL_SMTP_PORT"
       ]
     },
+    "@opos/db#test": {
+      "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
+      "passThroughEnv": [
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "OPOS_APP_PASSWORD",
+        "OPOS_APP_GLOBAL_PASSWORD",
+        "OPOS_ADMIN_PASSWORD",
+        "SUPABASE_LOCAL_SMTP_PORT"
+      ]
+    },
     "@opos/api#test": {
       "dependsOn": ["transit", "i18n:compile", "^i18n:compile", "@opos/db#test"],
       "passThroughEnv": [

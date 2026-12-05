@@ -83,7 +83,10 @@ export interface StandingScanner {
  * context: the transaction is one opened for the tenant its token named, so the reads that
  * decide what the device may do filter on that tenant themselves.
  */
-/** A scanner with the membership of the org who enabled it. */
+/**
+ * A scanner with the membership of the org it answers to: the one who enabled it, or who gave it
+ * its last pairing code.
+ */
 const enabledBy = and(
   eq(tenantMemberships.id, scannerDevices.enabledByMembershipId),
   eq(tenantMemberships.tenantId, scannerDevices.tenantId),
@@ -92,7 +95,7 @@ const enabledBy = and(
 /**
  * That membership is one whose access has not ended at `now`, and that writes the tickets of the
  * scanner's edition: a head by the role, an org by their access to that edition. A device's
- * access ends no later than that of the org who enabled it (docs/ARCHITECTURE.md, Modules waiting
+ * access ends no later than that of the org it answers to (docs/ARCHITECTURE.md, Modules waiting
  * for their domain owner).
  */
 const orgStands = (now: Date) =>
@@ -197,15 +200,17 @@ export class ScannersRepository {
 
   /**
    * Gives the scanner of the edition a new pairing code, when it stands at `now`: not revoked,
-   * not ended, and enabled by an org who is still in the team with an access that has not ended
-   * and who writes the tickets of its edition, since a code for any other scanner would pair no phone. Its row is locked first; then, in one
-   * statement, the phone that held it loses its token and the scanner waits for the phone that
-   * opens the new code. Answers whether it did.
+   * not ended, and answering to an org who is still in the team with an access that has not ended
+   * and who writes the tickets of its edition; a stopped scanner, or one whose org left, takes no
+   * new code (docs/adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md). Its row is locked first; then, in one
+   * statement, the phone that held it loses its token, the scanner waits for the phone that
+   * opens the new code, and it answers from then on to the org of `membershipId`, who gave the
+   * code. Answers whether it did.
    */
   async renewPairing(
     editionId: string,
     id: string,
-    pairing: { codeHash: string; expiresAt: Date },
+    pairing: { codeHash: string; expiresAt: Date; membershipId: string },
     now: Date,
   ): Promise<boolean> {
     const tx = this.context.tx()
@@ -232,6 +237,7 @@ export class ScannersRepository {
         pairingExpiresAt: pairing.expiresAt,
         pairedAt: null,
         tokenHash: null,
+        enabledByMembershipId: pairing.membershipId,
       })
       .where(eq(scannerDevices.id, stands.id))
     return true

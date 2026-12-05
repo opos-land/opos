@@ -99,7 +99,8 @@ export class ScannerService {
   /**
    * Gives a scanner of the edition a new pairing code (D14) and answers it: the only time that
    * code is told. The phone that held the scanner holds it no more from this moment, whether or
-   * not another opens the new code. A scanner of another edition is not found; one that was
+   * not another opens the new code, and the scanner answers to the org who gave the code, whose
+   * access it then ends with. A scanner of another edition is not found; one that was
    * revoked or has ended, or whose org has left, is refused, and so is an org whose own access
    * ends before the scanner does.
    */
@@ -117,7 +118,7 @@ export class ScannerService {
     const renewed = await this.scanners.renewPairing(
       editionId,
       scannerId,
-      { codeHash: hashOf(pairingCode), expiresAt: pairingExpiresAt },
+      { codeHash: hashOf(pairingCode), expiresAt: pairingExpiresAt, membershipId: membership.id },
       now,
     )
     if (!renewed) throw scannerEnded()

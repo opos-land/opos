@@ -179,11 +179,12 @@ may reach is in `adminReads`, `adminWrites`, `adminInserts` and `adminUpdates` o
 
 **Migrations.** RLS, grants and triggers are hand-written in the PR of their table; a merged
 migration never changes. `opos_app` never updates `id`, `tenant_id` or a column pointing at an
-account or another row, but for two pointers of an order's line that its constraints keep
-within its edition and its tenant: the variant a merchandise line names
+account or another row, but for three pointers that their row's constraints keep within its
+tenant: of an order's line, kept within its edition too, the variant a merchandise line names
 ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)) and the scanner that
 marked a line handed out
-([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
+([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)); and the org a scanner
+answers to ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
 `opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`
 and `timezone` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
 `auth.mfa_factors` are listed in verify.ts. A `security definer` function pins `search_path = ''`
@@ -1044,10 +1045,14 @@ steps of [adding a feature](#adding-a-feature).
   pairing code, which the scanner must still hold: a new pairing code replaces both, and the hash
   that found the scanner across tenants was read a moment before. The guard counts every request
   of a scanner's route: against the scanner its token names, under the limit of the route and
-  whatever the body then holds, or against the client IP address when the token names none, and
-  an IP address out of those refusals is refused before a token is looked up
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An org gives a new pairing
-  code only to a scanner that ends no later than its own access. A scan reads the orders of the scanner's own edition that the code
+  whatever the body then holds, or against the client IP address when the token names none
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An IP address out of
+  those refusals is refused, unless its token names a scanner: its tokens are still looked up, a
+  few at once
+  ([0145](adr/0145-let-a-scanners-token-pass-where-its-address-is-out-of-refusals.md)). An org gives a new pairing
+  code only to a scanner that ends no later than its own access, and the scanner answers to that
+  org from then on
+  ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). A scan reads the orders of the scanner's own edition that the code
   carries, and no email address; a code of another edition is told as such, and nothing of its
   order is read. A hand-out is marked only under the code the scanner read, and names the
   scanner. The list of an edition's scanners tells who enabled each by an email address only to a

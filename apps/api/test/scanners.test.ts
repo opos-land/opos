@@ -603,6 +603,21 @@ describe('a new pairing code', () => {
     await c.as(staying, 'post', `/${gate.id}/pairing-code`).expect(200)
   })
 
+  // The phone a new code pairs is in the hands of the org who gave the code: the scanner answers
+  // to that org from then on, and the list names that org as the one who enabled it.
+  it('makes the scanner the org’s who gives it a new pairing code', async () => {
+    const c = await convention()
+    const gate = await addScanner(c.t.id, c.edition)
+    const org = await member()
+    const orgId = await addOrg(c.t.id, org)
+    await addEditionAccess(c.t.id, orgId, c.edition, { tickets: 'write' })
+
+    const res = await c.as(org, 'post', `/${gate.id}/pairing-code`).expect(200)
+
+    expect((res.body as Scanner).enabledBy).toBe(org.email)
+    expect((await c.stored())[0]).toMatchObject({ enabled_by_membership_id: orgId })
+  })
+
   // A scanner answers to the org who enabled it: once that org's access has ended it opens
   // nothing, so a code for it would pair no phone.
   it('is refused for a scanner whose org has left the team or lost its access', async () => {
@@ -661,10 +676,13 @@ describe('a new pairing code', () => {
     const other = await convention()
     const elsewhere = await addScanner(c.t.id, await addEdition(c.t.id))
     const foreign = await addScanner(other.t.id, other.edition)
+    const before = await c.stored()
 
     for (const id of [elsewhere.id, foreign.id, 'no-identifier']) {
       await c.head('post', `/${id}/pairing-code`).expect(404)
     }
     expect((await other.stored())[0]!.paired_at).not.toBeNull()
+    // A scanner of another edition keeps its phone, its code and the org it answers to.
+    expect(await c.stored()).toEqual(before)
   })
 })

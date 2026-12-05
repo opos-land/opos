@@ -82,6 +82,14 @@ describe('capped', () => {
     }
   })
 
+  it('ends with 128 when another signal stopped the command, capped or not', () => {
+    const result = { status: null, signal: 'SIGINT' }
+    const capped = cap(COMMAND, { result })
+    assert.equal(capped.status, 128)
+    assert.deepEqual(capped.out, [])
+    assert.equal(cap(COMMAND, { result, env: { MEMORY_CAP: 'off' } }).status, 128)
+  })
+
   it('asks for a command', () => {
     const { status, out } = cap([])
     assert.equal(status, 2)
@@ -96,5 +104,12 @@ describe('nodeRun', () => {
       signal: null,
     })
     assert.deepEqual(nodeRun('opos-no-such-tool', []), { status: 127, signal: null })
+  })
+
+  it('hands the command the terminal when asked to', () => {
+    assert.deepEqual(nodeRun(process.execPath, ['-e', 'process.exit(0)'], { inherit: true }), {
+      status: 0,
+      signal: null,
+    })
   })
 })

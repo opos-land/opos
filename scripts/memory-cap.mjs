@@ -30,8 +30,7 @@ export function capped({ args = process.argv.slice(2), env = process.env, run = 
     ? env
     : { ...env, NODE_OPTIONS: [options, HEAP].filter(Boolean).join(' ') }
   if (size === 'off') {
-    const { status, signal } = run(args[0], args.slice(1), { env, inherit: true })
-    return status ?? (signal ? 128 : 1)
+    return run(args[0], args.slice(1), { env, inherit: true }).status ?? 128
   }
 
   const scope = ['--user', '--scope', '--quiet']
@@ -48,7 +47,7 @@ export function capped({ args = process.argv.slice(2), env = process.env, run = 
     log(`the run went past its memory cap of ${size}; MEMORY_CAP=<size> sets another`)
     return 137
   }
-  return status ?? 1
+  return status ?? 128
 }
 
 /* node:coverage ignore next 3 */

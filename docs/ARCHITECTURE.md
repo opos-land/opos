@@ -48,6 +48,10 @@ graph LR
   with the variants of a kind of images, and its own routes take and serve them under its own
   requirement. A file never changes, keeps only the inert types PDF, JPEG, PNG and WebP, each
   checked against its content, and an image is kept as a cleaned master, decoded only by imgproxy.
+  A variant is WebP, but one a kind declares as JPEG for a reader that takes no WebP, the place a
+  shared link is pasted in ([0149](adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)); a kind
+  may name the least size of an image it takes, judged on the upright master before anything is
+  kept.
 - **The admin** works in the admin application, through the admin routes of the API
   ([0029](adr/0029-ship-four-web-applications.md)). Only granting the admin role and taking it
   away are scripts, run on the server as `postgres` (`pnpm db:admin:grant`,

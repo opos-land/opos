@@ -136,12 +136,11 @@ shop's file route serves the edition's page's picture too, which the shop shows 
 
 Public routes, without sign-in:
 
-| Route                                                                                     | Does                                                                                                                               |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /public/tenants/{slug}`                                                              | gains the convention's page's description and picture                                                                              |
-| `GET /public/tenants/{slug}/editions/{editionSlug}`                                       | gains the description and the picture of the edition's page and of its shop                                                        |
-| `GET /public/tenants/{slug}/link-preview-files/{fileId}/{variant}`                        | a variant of the convention's page's picture; any other file, an undeclared variant and a suspended convention answer as not found |
-| `GET /public/tenants/{slug}/editions/{editionSlug}/link-preview-files/{fileId}/{variant}` | a variant of the picture of a published edition's page or shop; any other file answers as not found                                |
+| Route                                                              | Does                                                                                                                                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /public/tenants/{slug}`                                       | gains the convention's page's description and picture                                                                                                                                      |
+| `GET /public/tenants/{slug}/editions/{editionSlug}`                | gains the description and the picture of the edition's page and of its shop                                                                                                                |
+| `GET /public/tenants/{slug}/link-preview-files/{fileId}/{variant}` | a variant of the picture of the convention's page, or of the page or the shop of a published edition; any other file, an undeclared variant and a suspended convention answer as not found |
 
 A picture travels as its file's identifier: its size is that of its variant.
 

@@ -165,10 +165,10 @@ permissions open.
 An org holds permissions **per resource** on two levels, each **none** (the default), **read** or
 **write**: a new org has no access until granted, and need not have it in every edition.
 
-| Level      | Permissions                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo)                                                                                                                                                                                                                                  |
-| edition    | programme, tickets (the edition's shop, sales and scanners), edition page (its partners, its questions and its map: the venue, the travel options and the spots, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md)), website content |
+| Level      | Permissions                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| convention | settings (data and team), shop (payment provider account, seller's details), branding (logo, the preview of a link to the convention's page)                                                                                                                                                                                                                                                                                                                                       |
+| edition    | programme, tickets (the edition's shop, its sales, its scanners and the preview of its link), edition page (its partners, its questions, its map: the venue, the travel options and the spots, and the preview of its link, [0117](adr/0117-show-an-editions-partners-before-the-cms.md), [0130](adr/0130-set-the-venue-and-the-way-to-it-on-the-editions-map-page.md), [0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)), website content |
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account and seller's details only whether they
@@ -241,10 +241,17 @@ engine, the edition and the shop stay as they were, and the panel leads to both
 
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the
 page it leads to is named before anyone opens it: a convention, an edition, its shop or a
-published profile by its name, with when and where an edition takes place and what a profile says
-of itself, and with the convention's logo or the profile's avatar as its picture. A convention's
-pages that anyone may open are named in the convention's language; every other page as it names
-itself in the tab, in the default language. A page that shows a stranger nothing asks search
+published profile by its name, with a description and a picture. A published profile says what it
+says of itself and shows its avatar. The convention's page, an edition's page and its shop each
+take a description of one line and a picture of their own from their orgs, under the permission
+that holds the page; a page with none shows another's, the shop the edition's page's, the
+edition's page the convention's page's picture, and else says when and where the edition takes
+place, or what OPOS is, beside the convention's logo. A picture is at least 1200 × 630 pixels and
+shown cropped to that size, as JPEG, which every place a link is shared in reads
+([0148](adr/0148-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md),
+[0149](adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md)); the panel shows each page's
+preview as a link shows it. A convention's pages that anyone may open are named in the
+convention's language; every other page as it names itself in the tab, in the default language. A page that shows a stranger nothing asks search
 engines to leave it out: an account's own pages, the page a confirmation link opens, the second
 step of signing in, a checkout and an order. A URL nothing is at says so to a search engine
 too ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md)).

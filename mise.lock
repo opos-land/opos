@@ -249,6 +249,50 @@ checksum_source = "mise-versions"
 url = "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-windows-amd64.zip"
 url_api = "https://api.github.com/repos/yannh/kubeconform/releases/assets/438612665"
 
+[[tools."github:bitwarden/clients"]]
+version = "2026.11.1"
+backend = "github:bitwarden/clients"
+specifiers = ["2026.11.1"]
+
+[tools."github:bitwarden/clients".options]
+asset_pattern = "bw-oss-linux-*.zip"
+version_prefix = "cli-v"
+
+[tools."github:bitwarden/clients"."platforms.linux-x64"]
+checksum = "sha256:242d77fa741230cbc2f4972eecfc709c73e431cb46adfbd6dade1f367e5a5262"
+url = "https://github.com/bitwarden/clients/releases/download/cli-v2026.11.1/bw-oss-linux-2026.11.1.zip"
+url_api = "https://api.github.com/repos/bitwarden/clients/releases/assets/788252090"
+
+[[tools."github:bitwarden/clients"]]
+version = "2026.11.1"
+backend = "github:bitwarden/clients"
+specifiers = ["2026.11.1"]
+
+[tools."github:bitwarden/clients".options]
+asset_pattern = "bw-oss-macos-arm64-*.zip"
+version_prefix = "cli-v"
+
+[tools."github:bitwarden/clients"."platforms.macos-arm64"]
+checksum = "sha256:a004279bf2a36dc8dc5fa45407a42dd2743778898907c49a06e29606098f1978"
+checksum_source = "mise-versions"
+url = "https://github.com/bitwarden/clients/releases/download/cli-v2026.11.1/bw-oss-macos-arm64-2026.11.1.zip"
+url_api = "https://api.github.com/repos/bitwarden/clients/releases/assets/788251727"
+
+[[tools."github:bitwarden/clients"]]
+version = "2026.11.1"
+backend = "github:bitwarden/clients"
+specifiers = ["2026.11.1"]
+
+[tools."github:bitwarden/clients".options]
+asset_pattern = "bw-oss-windows-*.zip"
+version_prefix = "cli-v"
+
+[tools."github:bitwarden/clients"."platforms.windows-x64"]
+checksum = "sha256:1d04494a8c87c3b33fa1e41f8efd5a0f1e71dbb588abe1fdaee29beed88f7976"
+checksum_source = "mise-versions"
+url = "https://github.com/bitwarden/clients/releases/download/cli-v2026.11.1/bw-oss-windows-2026.11.1.zip"
+url_api = "https://api.github.com/repos/bitwarden/clients/releases/assets/788251435"
+
 [[tools.node]]
 version = "24.15.0"
 backend = "core:node"

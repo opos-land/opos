@@ -281,7 +281,7 @@ function fakeTools(state = {}) {
     throw new Error(`unexpected ${line}`)
   }
 
-  // Bitwarden's CLI over `world.vault`, its items, and `world.collections`; an attachment keeps
+  // Bitwarden's CLI over `world.vault`, its items, `world.folders` and `world.collections`; an attachment keeps
   // what the file held when it was attached, read from the files of the run
   function bw(args, input) {
     if (args.at(-1) !== '--nointeraction') throw new Error(`bw ${args.join(' ')} may prompt`)
@@ -293,6 +293,15 @@ function fakeTools(state = {}) {
     if (line === 'status') return ok({ status: world.bwStatus ?? 'unlocked' })
     if (line === 'sync') return { status: 0, stdout: 'Syncing complete.' }
     if (line === 'list collections') return ok(world.collections ?? [])
+    world.folders ??= []
+    if (line.startsWith('list folders --search ')) {
+      return ok(world.folders.filter(({ name }) => name.includes(flag('--search'))))
+    }
+    if (line === 'create folder') {
+      const made = { ...decoded(), id: `folder-${world.folders.length + 1}` }
+      world.folders.push(made)
+      return ok(made)
+    }
     if (line.startsWith('list items --search ')) {
       return ok(world.vault.filter(({ name }) => name.includes(flag('--search'))))
     }
@@ -1871,6 +1880,7 @@ describe('recovery:copy', () => {
     'notes/readme.txt': 'not a state',
   }
   const NAME = 'opos-land-dev recovery copy'
+  const FOLDER = 'opos-land recovery'
   const FILE = 'opos-land-dev-tofu-state-2026-11-20T12-00-00Z.json'
   const tools = (state = {}) => fakeTools({ secrets, stored, objects, ...state })
 
@@ -1892,6 +1902,9 @@ describe('recovery:copy', () => {
     assert.equal(item.type, 2)
     assert.deepEqual(item.secureNote, { type: 0 })
     assert.equal(item.organizationId, null)
+    // In the folder of the recovery copies, made for it
+    assert.deepEqual(fake.world.folders, [{ id: 'folder-1', name: FOLDER }])
+    assert.equal(item.folderId, 'folder-1')
     assert.deepEqual(item.fields, [
       { name: 'tofu-state-passphrase', value: 'the-passphrase', type: 1, linkedId: null },
       { name: 'coolify-api-token', value: 'the-token', type: 1, linkedId: null },
@@ -1941,7 +1954,11 @@ describe('recovery:copy', () => {
     assert.ok(
       fake.calls.every(({ args }) => !args.some((arg) => values.some((v) => arg.includes(v)))),
     )
-    assert.deepEqual(traced, [`+ bw create item ${NAME}`, `+ bw create attachment ${FILE}`])
+    assert.deepEqual(traced, [
+      `+ bw create folder ${FOLDER}`,
+      `+ bw create item ${NAME}`,
+      `+ bw create attachment ${FILE}`,
+    ])
     assert.match(out, new RegExp(`${NAME}: 4 secrets and 2 states, ${FILE}`))
   })
 
@@ -1959,10 +1976,79 @@ describe('recovery:copy', () => {
     const [item] = fake.world.vault
     assert.equal(item.organizationId, 'org-id')
     assert.deepEqual(item.collectionIds, ['collection-id'])
+    // A collection no one can reach stops the run before it reads a secret
+    const missing = tools()
     await assert.rejects(
-      call(['recovery:copy', 'dev', '--collection', 'missing'], { tools: tools(), files: files() }),
+      call(['recovery:copy', 'dev', '--collection', 'missing'], { tools: missing, files: files() }),
       /Bitwarden has no collection missing that you can reach/,
     )
+    assert.ok(!lines(missing.calls, 'scw').some((line) => line.startsWith('secret version access')))
+    assert.deepEqual(missing.world.vault, [])
+  })
+
+  it('checks that the item of that name is in the collection given, and moves nothing', async () => {
+    const collections = [
+      { id: 'collection-id', organizationId: 'org-id' },
+      { id: 'other-collection', organizationId: 'org-id' },
+    ]
+    const item = (place) => ({ id: 'item-id', type: 2, name: NAME, attachments: [], ...place })
+    const inside = tools({
+      collections,
+      vault: [
+        item({ organizationId: 'org-id', collectionIds: ['other-collection', 'collection-id'] }),
+      ],
+    })
+    await call(['recovery:copy', 'dev', '--collection', 'collection-id'], {
+      tools: inside,
+      files: files(),
+    })
+    assert.equal(inside.world.vault[0].attachments.length, 1)
+
+    for (const [place, where] of [
+      [{ organizationId: null, collectionIds: [] }, /it lies in your personal vault/],
+      [
+        { organizationId: 'org-id', collectionIds: ['other-collection'] },
+        /it lies in the collections other-collection/,
+      ],
+    ]) {
+      const outside = tools({ collections, vault: [item(place)] })
+      await assert.rejects(
+        call(['recovery:copy', 'dev', '--collection', 'collection-id'], {
+          tools: outside,
+          files: files(),
+        }),
+        new RegExp(`${NAME} is not in the collection collection-id: ${where.source}`),
+      )
+      assert.ok(
+        !lines(outside.calls, 'scw').some((line) => line.startsWith('secret version access')),
+      )
+      assert.deepEqual(outside.world.vault, [item(place)])
+      assert.deepEqual(outside.world.folders ?? [], [])
+    }
+  })
+
+  it('keeps the items in the one folder of that name, and stops for two', async () => {
+    const folders = [
+      { id: 'folder-id', name: FOLDER },
+      { id: 'near-id', name: `${FOLDER} old` },
+    ]
+    const fake = tools({ folders })
+    const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
+    assert.equal(fake.world.vault[0].folderId, 'folder-id')
+    assert.equal(fake.world.folders.length, 2)
+    assert.ok(!traced.some((line) => line.startsWith('+ bw create folder')))
+
+    const twice = tools({
+      folders: [
+        { id: 'a', name: FOLDER },
+        { id: 'b', name: FOLDER },
+      ],
+    })
+    await assert.rejects(
+      call(['recovery:copy', 'dev'], { tools: twice, files: files() }),
+      /Bitwarden holds 2 folders named opos-land recovery: keep one/,
+    )
+    assert.deepEqual(twice.world.vault, [])
   })
 
   it('writes the item of that name again where it is, and keeps the five newest copies of the states', async () => {
@@ -1978,6 +2064,7 @@ describe('recovery:copy', () => {
       organizationId: 'org-id',
       collectionIds: ['collection-id'],
       secureNote: { type: 0 },
+      folderId: 'elsewhere',
       fields: [{ name: 'gone-secret', value: 'old', type: 1, linkedId: null }],
       // Newest last, as Bitwarden does not promise
       attachments: [
@@ -1992,12 +2079,14 @@ describe('recovery:copy', () => {
     }
     const fake = tools({
       vault: [existing, { id: 'other', name: `${NAME} old`, attachments: [] }],
+      folders: [{ id: 'folder-id', name: FOLDER }],
     })
     const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
     const item = fake.world.vault.find(({ id }) => id === 'item-id')
     assert.equal(fake.world.vault.length, 2)
     assert.equal(item.organizationId, 'org-id')
     assert.deepEqual(item.collectionIds, ['collection-id'])
+    assert.equal(item.folderId, 'folder-id')
     assert.deepEqual(
       item.fields.map(({ name }) => name),
       ['tofu-state-passphrase', 'coolify-api-token', 'google-client-secret', 'invite-secret'],

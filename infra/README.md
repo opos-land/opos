@@ -406,8 +406,10 @@ key derived from the secret `tofu-state-passphrase`.
 - **Copy outside Scaleway:** after an apply or a new value of a secret, unlock Bitwarden,
   `export BW_SESSION="$(bw unlock --raw)"`, and run `mise run deploy:recovery:copy <environment>`.
   The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
-  five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
-  a collection only the environment's operators reach
+  five newest copies of the states as attachments, in the folder `opos-land recovery`. Make it the
+  first time with `--collection <id>`, a collection only the environment's operators reach
+  (`bw list collections` names them); given again, the collection is checked before a secret is
+  read, and a run whose item lies elsewhere stops
   ([0150](../docs/adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 - **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
   bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at

@@ -1,4 +1,4 @@
-# 0150. Keep a copy of each environment's state and secrets in Bitwarden
+# 0148. Keep a copy of each environment's state and secrets in Bitwarden
 
 - Status: Accepted
 - Date: 2026-12-04

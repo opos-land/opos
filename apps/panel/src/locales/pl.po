@@ -779,6 +779,14 @@ msgstr "Dziecko"
 msgid "Choose a convention"
 msgstr "Wybierz konwent"
 
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date"
+msgstr "Wybierz datę"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date and time"
+msgstr "Wybierz datę i godzinę"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/catalog/components/image-picker.tsx
 msgid "Choose a JPEG, PNG or WebP image."
@@ -2478,6 +2486,10 @@ msgstr "Nowa wersja"
 msgid "Newest version"
 msgstr "Najnowsza wersja"
 
+#: src/shared/ui/date-time-field.tsx
+msgid "Next month"
+msgstr "Następny miesiąc"
+
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Next page"
@@ -3044,6 +3056,10 @@ msgstr "Kliknij mapę tam, gdzie ma być położenie, albo przesuń mapę strza�
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
 msgstr "Kliknij mapę w miejscu, gdzie jest punkt."
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Previous month"
+msgstr "Poprzedni miesiąc"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -5004,6 +5020,12 @@ msgstr "Akredytacje – {name}"
 #: src/features/sales/components/sales-over-time.tsx
 msgid "Tickets sold so far"
 msgstr "Sprzedane akredytacje narastająco"
+
+#. The time of a day, hour and minute, below the calendar of a date field
+#: src/shared/ui/date-time-field.tsx
+msgctxt "date field"
+msgid "Time"
+msgstr "Godzina"
 
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Time zone"

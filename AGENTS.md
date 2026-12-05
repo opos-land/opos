@@ -320,7 +320,10 @@ design and changes it there and in the components, with no decision record.
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
 `npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
 moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
-changes through the tokens of `src/styles.css` first. The `shadcn`
+changes through the tokens of `src/styles.css` first. The date fields alone are React Aria's,
+`DateField` and `DateTimeField` of the panel's `shared/ui`: a date is never entered in the
+browser's own field, which `src/app/date-fields.test.ts` refuses
+([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
 [.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.

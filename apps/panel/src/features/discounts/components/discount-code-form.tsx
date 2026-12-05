@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react'
 import {
   Button,
   CheckboxField,
+  DateTimeField,
   FieldError,
   FormField,
   Input,
@@ -228,21 +229,21 @@ export function DiscountCodeForm({
         }
       >
         {(control) => (
-          <Input
+          <DateTimeField
             {...control}
-            type="datetime-local"
+            timeZone={zone}
             value={fields.validFrom}
-            onChange={(event) => set({ validFrom: event.target.value })}
+            onChange={(value) => set({ validFrom: value })}
           />
         )}
       </FormField>
       <FormField label={t`Valid until`} hint={t`In the convention's time zone, ${zone}.`}>
         {(control) => (
-          <Input
+          <DateTimeField
             {...control}
-            type="datetime-local"
+            timeZone={zone}
             value={fields.validUntil}
-            onChange={(event) => set({ validUntil: event.target.value })}
+            onChange={(value) => set({ validUntil: value })}
           />
         )}
       </FormField>

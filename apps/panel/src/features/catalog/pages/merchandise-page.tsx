@@ -11,10 +11,10 @@ import {
   Badge,
   Button,
   buttonVariants,
+  DateTimeField,
   ErrorMessage,
   FieldSet,
   FormField,
-  Input,
   LinkRow,
   LoadingView,
   NativeSelect,
@@ -214,11 +214,11 @@ function Selling({
           error={invalid && t`Enter a date and a time, or leave it empty.`}
         >
           {(control) => (
-            <Input
+            <DateTimeField
               {...control}
-              type="datetime-local"
+              timeZone={zone}
               value={deadline}
-              onChange={(event) => setDeadline(event.target.value)}
+              onChange={(value) => setDeadline(value)}
             />
           )}
         </FormField>

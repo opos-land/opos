@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { notification, panelUrl, signInToPanel, switchPanelArea } from '../fixtures/ui'
+import { notification, panelUrl, signInToPanel, switchPanelArea, typeDate } from '../fixtures/ui'
 
 // A head enters the convention into its active edition, creates an edition in the convention
 // settings, then activates and publishes it in the edition's own settings; the edition active
@@ -27,8 +27,8 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
   const create = page.getByRole('region', { name: 'Edition data' })
   await create.getByLabel('Name').fill('Next year')
   await create.getByLabel('Web address', { exact: true }).fill('next-year')
-  await create.getByLabel('Starts').fill('2027-06-04T10:00')
-  await create.getByLabel('Ends').fill('2027-06-06T18:00')
+  await typeDate(create, 'Starts', '2027-06-04T10:00')
+  await typeDate(create, 'Ends', '2027-06-06T18:00')
   await create.getByRole('button', { name: 'Create the edition' }).click()
 
   await expect(page).toHaveURL(panelUrl(`/${tenant.slug}/editions/next-year`))
@@ -62,7 +62,9 @@ test('a head creates, activates and publishes an edition', async ({ page, accoun
   await menu.getByRole('link', { name: 'Edition settings' }).click()
   await expect(page).toHaveURL(panelUrl(`/${tenant.slug}/editions/next-year/settings`))
   // The dates are the wall-clock times of the convention's zone.
-  await expect(page.getByLabel('Starts')).toHaveValue('2027-06-04T10:00')
+  await expect(page.getByRole('group', { name: 'Starts', exact: true })).toHaveText(
+    /^04\/06\/2027, \u2066?10:00\u2069?$/,
+  )
 
   await page.getByRole('button', { name: 'Activate' }).click()
   await expect(page.getByText("This is the convention's active edition.")).toBeVisible()

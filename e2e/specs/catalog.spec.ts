@@ -8,6 +8,7 @@ import {
   panelUrl,
   portalUrl,
   signInToPanel,
+  typeDate,
 } from '../fixtures/ui'
 
 // The catalog of an edition (docs/specs/0003-catalog.md): what it sells and on what terms, set in
@@ -24,8 +25,8 @@ async function addTier(page: Page, number: number, price: string, from: string, 
   await page.getByRole('button', { name: 'Add a price tier' }).click()
   const tier = page.getByRole('group', { name: `Price tier ${number}`, exact: true })
   await tier.getByLabel(/^Price/).fill(price)
-  await tier.getByLabel('From').fill(from)
-  await tier.getByLabel('Until').fill(until)
+  await typeDate(tier, 'From', from)
+  await typeDate(tier, 'Until', until)
 }
 
 const menu = (page: Page, edition: string) => page.getByRole('navigation', { name: edition })
@@ -175,7 +176,7 @@ test('an org builds the catalog of an edition from nothing', async ({
   await expect(row(page, 'Enamel pin')).toContainText('Existing: 1, out of stock: 0')
 
   // How merchandise sells: until a deadline without a stock limit, and on its own too.
-  await page.getByLabel('Pre-order deadline').fill('2099-05-01T22:00')
+  await typeDate(page, 'Pre-order deadline', '2099-05-01T22:00')
   await page.getByLabel('Orders of merchandise alone').selectOption('on')
   await page.getByRole('button', { name: 'Save how merchandise sells' }).click()
   await expect(notification(page, 'success', 'The way merchandise sells is saved.')).toBeVisible()
@@ -209,8 +210,8 @@ test('an org builds the catalog of an edition from nothing', async ({
   await page.getByRole('link', { name: 'New ticket type' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Standard')
   await page.getByLabel('Short description').fill('All three days of the convention.')
-  await page.getByLabel('Sale starts').fill('2020-01-01T10:00')
-  await page.getByLabel('Sale ends').fill('2099-06-01T10:00')
+  await typeDate(page, 'Sale starts', '2020-01-01T10:00')
+  await typeDate(page, 'Sale ends', '2099-06-01T10:00')
   await page.getByLabel('Capacity').fill('800')
   await addTier(page, 1, '120', '2020-01-01T10:00', '2099-01-01T00:00')
   await addTier(page, 2, '150', '2099-01-01T00:00', '2099-06-01T10:00')
@@ -236,8 +237,8 @@ test('an org builds the catalog of an edition from nothing', async ({
   await page.getByRole('link', { name: 'All ticket types' }).click()
   await page.getByRole('link', { name: 'New ticket type' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Supporter')
-  await page.getByLabel('Sale starts').fill('2020-01-01T10:00')
-  await page.getByLabel('Sale ends').fill('2099-06-01T10:00')
+  await typeDate(page, 'Sale starts', '2020-01-01T10:00')
+  await typeDate(page, 'Sale ends', '2099-06-01T10:00')
   await page.getByRole('checkbox', { name: 'Child' }).click()
   await page.getByRole('checkbox', { name: 'Teen' }).click()
   await page.getByRole('checkbox', { name: 'Excluded from discounts' }).click()
@@ -276,8 +277,8 @@ test('tiers that overlap are refused where they are typed, and by the API too', 
   await page.getByRole('link', { name: 'New ticket type' }).click()
 
   await page.getByLabel('Name', { exact: true }).fill('Standard')
-  await page.getByLabel('Sale starts').fill('2099-01-01T10:00')
-  await page.getByLabel('Sale ends').fill('2099-06-01T10:00')
+  await typeDate(page, 'Sale starts', '2099-01-01T10:00')
+  await typeDate(page, 'Sale ends', '2099-06-01T10:00')
   await addTier(page, 1, '120', '2099-01-01T10:00', '2099-03-01T10:00')
   await addTier(page, 2, '150', '2099-02-01T10:00', '2099-06-01T10:00')
   await page.getByRole('button', { name: 'Add the ticket type' }).click()
@@ -286,10 +287,11 @@ test('tiers that overlap are refused where they are typed, and by the API too', 
   await expect(page).toHaveURL(/ticket-types\/new$/)
 
   // Once the second tier starts where the first one ends, the ticket type is added.
-  await page
-    .getByRole('group', { name: 'Price tier 2', exact: true })
-    .getByLabel('From')
-    .fill('2099-03-01T10:00')
+  await typeDate(
+    page.getByRole('group', { name: 'Price tier 2', exact: true }),
+    'From',
+    '2099-03-01T10:00',
+  )
   await page.getByRole('button', { name: 'Add the ticket type' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Standard' })).toBeVisible()
   // No tier covers today: the list says the ticket type has no price in force.
@@ -397,7 +399,12 @@ test('an org with tickets read access sees the catalog and can change nothing', 
 
   await followFolderLink(editionMenu, 'Shop', 'Merchandise')
   await expect(row(page, 'Enamel pin')).toContainText('15.00')
-  await expect(page.getByLabel('Pre-order deadline')).toBeDisabled()
+  await expect(
+    page
+      .getByRole('group', { name: 'Pre-order deadline', exact: true })
+      .getByRole('spinbutton')
+      .first(),
+  ).toBeDisabled()
   await expect(page.getByRole('link', { name: 'New item' })).toHaveCount(0)
   await expect(writes).toHaveCount(0)
   await page.goto(panelUrl(`${base}/merchandise/${catalog.itemId}`))

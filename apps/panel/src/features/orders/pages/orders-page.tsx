@@ -8,6 +8,7 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   buttonVariants,
+  DateField,
   ErrorMessage,
   FormField,
   Input,
@@ -258,21 +259,21 @@ export function OrdersPage() {
           </FormField>
           <FormField label={<Trans>Placed from</Trans>}>
             {(control) => (
-              <Input
+              <DateField
                 {...control}
-                type="date"
+                timeZone={time.timeZone}
                 value={filters.from}
-                onChange={(event) => narrow({ from: event.target.value })}
+                onChange={(value) => narrow({ from: value })}
               />
             )}
           </FormField>
           <FormField label={<Trans>Placed until</Trans>}>
             {(control) => (
-              <Input
+              <DateField
                 {...control}
-                type="date"
+                timeZone={time.timeZone}
                 value={filters.to}
-                onChange={(event) => narrow({ to: event.target.value })}
+                onChange={(value) => narrow({ to: value })}
               />
             )}
           </FormField>

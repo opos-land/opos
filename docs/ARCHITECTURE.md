@@ -434,7 +434,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Screens are built from shadcn/ui components on Base UI, which the CLI of each application adds to
   its `shared/ui` as it writes them, but for formatting, lint fixes, their own texts moved into
   Lingui macros and the classes the design needs where the tokens cannot say it; an application's
-  own compositions of them sit beside them. The look is the team's own design, held in the tokens
+  own compositions of them sit beside them. The date fields alone are React Aria's, styled through
+  the same tokens ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The look is the team's own design, held in the tokens
   of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
   design looks like is the code's to hold and the team's to change. Their fonts are packages
   served from the application's own origin
@@ -494,6 +495,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   control inside the row keeps its own press; `src/app/tables.test.ts` of the panel and of the
   admin application refuses a plain link in a table cell
   ([0067](adr/0067-list-entities-in-a-table-whose-row-opens-the-entitys-page.md)).
+- A date, a time of a day or both are entered in the segments of React Aria's date picker, in the
+  order and on the 24-hour clock of the interface language, or picked from its calendar, which
+  opens on the convention's day and holds the time below it: the `DateField` and `DateTimeField` of `shared/ui`, never the
+  browser's own date and time fields. A date pasted whole fills every segment. They hold the
+  convention's wall time as the browser's fields held it, and follow a disabled fieldset as those
+  fields do; `src/app/date-fields.test.ts` of the panel refuses a browser's own one
+  ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - A tracker, anything the portal does not strictly need (analytics, a pixel, an embed, a script,
   stylesheet or font from another origin, its cookies), is an entry of the consent feature's
   `TRACKERS`, started by that feature alone after the visitor allowed its category. Only it creates
@@ -534,6 +542,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in the tenant's `timezone`, never the browser's; a date with no tenant, such as an invitation's
   expiry, in the browser's. Numbers go through `Intl.NumberFormat`, money in minor units with its
   currency.
+- A date field of the panel writes its segments as React Aria's `pl-PL` and `en-GB` do, whose own
+  translations name the segments and announce the calendar's days; the buttons of the field and of
+  its calendar's months and the label of the time below it are the panel's messages, and the day
+  the calendar marks as today is the convention's ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - Tenant content is single-language data outside Lingui.
 
 ## Environments

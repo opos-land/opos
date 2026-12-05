@@ -155,3 +155,16 @@ export const ageBandChoice = (page: Page, band: keyof typeof AGE_BAND_NAMES) =>
   page
     .getByRole('radiogroup', { name: 'Age band' })
     .getByRole('radio', { name: new RegExp(`^${AGE_BAND_NAMES[band]}\\b`) })
+
+/**
+ * Types a wall time, `YYYY-MM-DDTHH:mm` or a day `YYYY-MM-DD`, into a date field of the panel as a
+ * person does: into its first segment, digit by digit, in the order English writes a date, day
+ * first, each segment passing on to the next once full.
+ */
+export async function typeDate(scope: Page | Locator, name: string, value: string) {
+  const [day = '', time = ''] = value.split('T')
+  const [year, month, date] = day.split('-')
+  const field = scope.getByRole('group', { name, exact: true })
+  await field.getByRole('spinbutton').first().click()
+  await field.page().keyboard.type(`${date}${month}${year}${time.replace(':', '')}`)
+}

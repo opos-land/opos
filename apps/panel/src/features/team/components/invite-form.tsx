@@ -3,10 +3,11 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { type EditionGrant, type InvitationOutcome, level } from '@opos/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import {
   Button,
+  DateTimeField,
   FieldLegend,
   FieldSet,
   FormField,
@@ -164,7 +165,11 @@ export function InviteForm() {
               error={errors.expiresAt && t`Enter a date and time in the future.`}
             >
               {(control) => (
-                <Input {...control} {...form.register('expiresAt')} type="datetime-local" />
+                <Controller
+                  control={form.control}
+                  name="expiresAt"
+                  render={({ field }) => <DateTimeField {...control} timeZone={zone} {...field} />}
+                />
               )}
             </FormField>
           </div>

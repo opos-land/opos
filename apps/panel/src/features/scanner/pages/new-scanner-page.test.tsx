@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewScannerPage } from './new-scanner-page'
+import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readScanners = vi.hoisted(() => vi.fn())
@@ -29,6 +30,7 @@ vi.mock('../../tenants', () => ({
   }),
   useTenantTime: () => ({
     format: (iso: string) => `at ${iso}`,
+    timeZone: 'UTC',
     fromInput: (value: string) => `${value}:00.000Z`,
   }),
 }))
@@ -157,9 +159,7 @@ describe('the page that enables a scanner', () => {
     fireEvent.change(await screen.findByLabelText('Name of the scanner'), {
       target: { value: 'Desk' },
     })
-    fireEvent.change(screen.getByLabelText(/Ends earlier/), {
-      target: { value: '2026-06-06T18:00' },
-    })
+    pasteDate(/Ends earlier/, '2026-06-06T18:00')
     fireEvent.click(screen.getByRole('button', { name: 'Enable the scanner' }))
 
     await waitFor(() =>

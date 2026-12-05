@@ -2,11 +2,12 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewEditionPage } from './new-edition-page'
+import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ settings: 'none' }))
 const create = vi.hoisted(() => vi.fn())
@@ -99,8 +100,8 @@ describe('NewEditionPage', () => {
 
     await user.type(screen.getByLabelText('Name'), 'Next year')
     await user.type(screen.getByLabelText('Web address'), 'next-year')
-    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2027-06-04T10:00' } })
-    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2027-06-06T18:00' } })
+    pasteDate('Starts', '2027-06-04T10:00')
+    pasteDate('Ends', '2027-06-06T18:00')
     await user.click(screen.getByRole('button', { name: 'Create the edition' }))
 
     expect(await screen.findByText('The edition area')).toBeDefined()

@@ -1338,6 +1338,37 @@ describe('db:seed shop', () => {
     }
   })
 
+  // An org may close the demo shop and test it (docs/specs/0023-test-a-shop-with-a-test-account.md,
+  // S1); a run that opened it then would have to end the testing and delete its test orders (S2).
+  it('leaves a shop an org is testing in test mode', { timeout: 120_000 }, async () => {
+    expect(runSeed('local').status).toBe(0)
+    const edition = await editionId(await tenantId('convention-a'), '2026')
+    const [testing] = await migrator<{ testing_since: Date }[]>`
+      update edition_shops
+      set opened_at = null, testing_since = now(), link_preview_description = 'Changed by a demo'
+      where edition_id = ${edition}
+      returning testing_since
+    `
+    try {
+      const run = runSeed('local')
+
+      expect(run.status, run.stderr).toBe(0)
+      const [shop] = await migrator<
+        { opened_at: Date | null; testing_since: Date | null; link_preview_description: string }[]
+      >`
+        select opened_at, testing_since, link_preview_description
+        from edition_shops where edition_id = ${edition}
+      `
+      expect(shop!.opened_at).toBeNull()
+      expect(shop!.testing_since).toEqual(testing!.testing_since)
+      expect(shop!.link_preview_description).not.toBe('Changed by a demo')
+    } finally {
+      await migrator`
+        update edition_shops set testing_since = null, opened_at = now() where edition_id = ${edition}
+      `
+    }
+  })
+
   // The demo data was English before it turned Polish
   // (docs/adr/0080-write-the-seeds-demo-data-in-polish.md): a run over the rows an English run left
   // renames them, so a database seeded before holds one demo and not two.

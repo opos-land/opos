@@ -414,13 +414,16 @@ export async function addLinkPreviewImages(tenantId: string, editionId: string) 
   await db.execute(sql`
     insert into tenant_link_preview_images (tenant_id, file_id) values (${tenantId}, ${convention!.id})
   `)
+  const pages: Record<string, string> = {}
   for (const page of ['edition', 'shop']) {
     const fileId = await addImage(tenantId, editionId, 'edition-link-preview')
     await db.execute(sql`
       insert into edition_link_preview_images (tenant_id, edition_id, page, file_id)
       values (${tenantId}, ${editionId}, ${page}, ${fileId})
     `)
+    pages[page] = fileId
   }
+  return { convention: convention!.id, edition: pages.edition!, shop: pages.shop! }
 }
 
 /** A picture of an add-on as its rows alone: the file's row, and the row that points at it. */

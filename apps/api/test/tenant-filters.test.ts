@@ -9,6 +9,7 @@ import { MyOrdersRepository } from '../src/modules/buyer-orders/my-orders.reposi
 import { OrderLinksRepository } from '../src/modules/buyer-orders/order-links.repository'
 import { OfferRepository } from '../src/modules/checkout/offer.repository'
 import { OrdersRepository } from '../src/modules/checkout/orders.repository'
+import { LinkPreviewsRepository } from '../src/modules/link-previews/link-previews.repository'
 import { PartnersRepository } from '../src/modules/partners/partners.repository'
 import { PaymentsRepository } from '../src/modules/checkout/payments.repository'
 import { RemindersRepository } from '../src/modules/reminders/reminders.repository'
@@ -24,6 +25,7 @@ import {
   addDocument,
   addEdition,
   addEditionAccess,
+  addLinkPreviewImages,
   addLogo,
   addMerchandiseItem,
   addOrder,
@@ -164,6 +166,42 @@ describe('the logo of a partner that is for everyone', () => {
 
     expect(await find(a.id)).toBeUndefined()
     expect(await find(b.id)).toEqual({ fileId, editionId: editionOfB })
+  })
+})
+
+// The pictures of shared links that anyone reads (docs/specs/0024-link-previews.md, I5): the
+// convention's, and those of a published edition's page and shop.
+describe('the picture of a shared link that is for everyone', () => {
+  it("finds no picture of another tenant in this tenant's transaction", async () => {
+    await setPublished(editionOfB, true)
+    const pictures = await addLinkPreviewImages(b.id, editionOfB)
+    const find = (tenantId: string, fileId: string) =>
+      withoutRls(a.id, (tx) =>
+        new LinkPreviewsRepository(contextOf(tx)).publicFile(tenantId, fileId),
+      )
+
+    expect(await find(a.id, pictures.convention)).toBeUndefined()
+    expect(await find(b.id, pictures.convention)).toEqual({
+      fileId: pictures.convention,
+      editionId: null,
+    })
+    for (const fileId of [pictures.edition, pictures.shop]) {
+      expect(await find(a.id, fileId)).toBeUndefined()
+      expect(await find(b.id, fileId)).toEqual({ fileId, editionId: editionOfB })
+    }
+  })
+
+  it("reads no description and no picture of another tenant's page in this tenant's transaction", async () => {
+    const t = await tenantWithHead()
+    const pictures = await addLinkPreviewImages(t.id, await addEdition(t.id))
+    const read = (tenantId: string) =>
+      withoutRls(a.id, (tx) => new LinkPreviewsRepository(contextOf(tx)).convention(tenantId))
+
+    expect(await read(t.id)).toEqual({
+      description: null,
+      image: { fileId: pictures.convention },
+    })
+    expect((await read(a.id)).image?.fileId).not.toBe(pictures.convention)
   })
 })
 

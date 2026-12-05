@@ -46,7 +46,7 @@ export interface VariantDeclaration {
   fit: 'inside' | 'cover'
   /**
    * WebP unless it says JPEG, for a reader that takes no WebP: the place a link is shared in
-   * (docs/adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md).
+   * (docs/adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md).
    */
   format?: 'webp' | 'jpeg'
   /** Made with the upload, for a size a page shows first; else made by its first read. */

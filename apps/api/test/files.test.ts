@@ -756,7 +756,7 @@ describe('variants', () => {
     expect(again.bytes).toEqual(first.bytes)
   })
 
-  // docs/adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md
+  // docs/adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md
   it('makes one in JPEG where its kind says so, what is transparent in it white', async () => {
     expect(await objectKeys(key)).toContain(`${key}card`)
     const card = await open(a, KINDS.pictures.name, picture.id, 'card')

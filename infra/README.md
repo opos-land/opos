@@ -46,7 +46,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
-| `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection                                                                                                                                                                           |
+| `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
@@ -335,9 +335,15 @@ dashboard of Scaleway's that shows no data comes back after a sync:
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given
-  an earlier released commit, rolls back to it without building.
+  an earlier released commit, rolls back to it without building. A commit released before
+  2026-12-05 names Argo CD's `default` project, which admits nothing: Argo CD refuses its sync and
+  production keeps the release it runs.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
   `cluster-config`; the workloads read a changed setting at their next rollout.
+- **A new kind in `k8s`** goes into the project of a release,
+  `modules/cluster-config/projects/opos.yaml`, in the same change; an operator applies
+  `cluster-config` before the release that uses it, or Argo CD refuses that release's sync
+  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
 - **Admins.** The account signs up on the portal with an email address and a password, confirms
   it and turns two-factor authentication on in its settings; then an operator runs
   `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made
@@ -407,7 +413,9 @@ key derived from the secret `tofu-state-passphrase`.
   `export BW_SESSION="$(bw unlock --raw)"`, and run `mise run deploy:recovery:copy <environment>`.
   The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
   five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
-  a collection only the environment's operators reach
+  a collection only the environment's operators reach (`bw list collections` names them); given
+  again, the collection is checked before a secret is read, and a run whose item lies elsewhere
+  stops. `--folder <name or id>` puts the item in a folder of your vault
   ([0148](../docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 - **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
   bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at

@@ -38,7 +38,7 @@ describe('the requests the API makes of imgproxy', () => {
     })
   })
 
-  // docs/adr/0149-serve-the-picture-of-a-shared-link-as-jpeg.md
+  // docs/adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md
   it('asks for a variant as JPEG where it says so, what is transparent in it white', () => {
     expect(variantRequest({ width: 1200, height: 630, fit: 'cover', format: 'jpeg' })).toEqual({
       options: 'rs:fill-down:1200:630:0/g:ce/bg:255:255:255/sm:1/kcr:0/scp:1',

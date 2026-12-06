@@ -240,8 +240,10 @@ settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts
 agent files cite exist and that the area names here equal those of the script.
 
 **Reviewers.** Before a PR, run the `tenant-isolation-reviewer` agent when the change touches
-`packages/db` or `apps/api`, and the `i18n-reviewer` agent when it touches user-facing text, a `.po`
-catalog or `packages/i18n`. Both only report; fix what they find first.
+`packages/db` or `apps/api`, the `i18n-reviewer` agent when it touches user-facing text, a `.po`
+catalog or `packages/i18n`, the `ui-consistency-reviewer` agent when it touches `apps/panel`,
+`apps/portal` or `apps/admin`, and the `test-reviewer` agent when it changes code or tests. They
+only report; fix what they find first.
 
 **The panel, the portal and the admin application never talk to Supabase.** The API is their only
 backend: no `@supabase/*` package, no Supabase URL or key, no `VITE_*` variable naming Supabase.
@@ -366,7 +368,11 @@ browser's own field, which `src/app/date-fields.test.ts` refuses
 ([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
-[.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.
+[.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so. Before a screen writes markup of
+its own, it takes what an application already holds: the `opos-ui` skill
+([.claude/skills/opos-ui/SKILL.md](.claude/skills/opos-ui/SKILL.md)) lists what each
+application's `shared/ui` exports, the files copied between the applications, which change
+together, and the compositions that carry a rule of the screens.
 
 **Adding a feature.** A new feature starts from its accepted spec, and a new table, route or screen
 follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the discount

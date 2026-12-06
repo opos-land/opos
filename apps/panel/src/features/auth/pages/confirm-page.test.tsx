@@ -402,3 +402,24 @@ describe('ConfirmPage without a token', () => {
     expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
   })
 })
+
+describe('ConfirmPage while the session is read', () => {
+  // The title is the one the page shows once the session is known, for each kind of link.
+  it.each([
+    ['', 'Confirmation link'],
+    ['#token_hash=hash-a&type=signup', 'Confirm your email address'],
+    ['#token_hash=hash-a&type=recovery', 'Reset your password'],
+  ])('titles a page opened with %j as %j before and after', (after, title) => {
+    useSession.setState({ status: 'loading', account: null })
+    renderConfirm(after)
+
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('button')).toBeNull()
+
+    act(() => useSession.setState({ status: 'ready', account: null }))
+
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})

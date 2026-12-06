@@ -113,15 +113,7 @@ function RedeemLink({
     )
   }
   return (
-    <AuthLayout
-      title={
-        link.type === 'signup' ? (
-          <Trans>Confirm your email address</Trans>
-        ) : (
-          <Trans>Reset your password</Trans>
-        )
-      }
-    >
+    <AuthLayout title={<ConfirmTitle link={link} />}>
       <p className="text-sm">
         {link.type === 'signup' ? (
           <Trans>

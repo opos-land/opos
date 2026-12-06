@@ -1,12 +1,18 @@
 /**
  * A screen takes its look from the tokens of `src/styles.css` and the numeric scale
  * (docs/ARCHITECTURE.md, Frontends). This rule refuses, in the classes of a screen, what brings a
- * look of its own: an arbitrary value, a breakpoint of its own, a dark variant, a color of
- * Tailwind's palette, and a template literal that joins classes past cn().
+ * look of its own: an arbitrary value, a CSS variable's shorthand `-(…)` among them, a breakpoint
+ * or a container size of its own, a variant that reads the dark theme however it is written, a
+ * color of Tailwind's palette, and a template literal that joins classes past cn().
  *
  * Classes are read where they are written: a class attribute or property, the arguments of cn(),
- * cva() and the like, and a constant one of those names. A variant written as a selector, such as
- * `has-[:checked]:` or `[&>svg]:`, picks an element and stays allowed.
+ * cva() and the like, an array joined into one string, and a constant one of those names. A
+ * variant written as a selector, such as `has-[:checked]:` or `[&>svg]:`, picks an element and
+ * stays allowed.
+ *
+ * What it cannot see: a constant of classes imported from another file, which the file defining
+ * it is checked for only when it is itself a screen; classes written to `element.className`; and
+ * classes passed to `element.classList`.
  */
 
 /** The functions that join classes. */
@@ -53,7 +59,13 @@ const paletteColor = new RegExp(
 )
 
 /** A breakpoint or a container size written as a value of its own. */
-const ownBreakpoint = /^@?(min|max)-\[/
+const ownBreakpoint = /^(@|@?(min|max)-)\[/
+
+/**
+ * A variant that reads the dark theme: `dark:` itself, `not-dark:`, and a selector or a media
+ * query written out, such as `in-[.dark]:`, `[.dark_&]:` or `prefers-color-scheme:dark`.
+ */
+const darkVariant = /^(\w+-)?dark$|\.dark(?![A-Za-z0-9-])|color-scheme:\s*dark/
 
 /** The variants of a class and its utility, split at the colons outside brackets. */
 function partsOf(className) {
@@ -75,8 +87,9 @@ function partsOf(className) {
 function problemOf(className) {
   const { variants, utility } = partsOf(className)
   if (variants.some((variant) => ownBreakpoint.test(variant))) return 'arbitraryBreakpoint'
-  if (variants.includes('dark')) return 'dark'
-  if (utility.includes('[')) return 'arbitraryValue'
+  if (variants.some((variant) => darkVariant.test(variant))) return 'dark'
+  // A value in brackets, or a CSS variable's in parentheses: no utility of the theme holds either.
+  if (/[[(]/.test(utility)) return 'arbitraryValue'
   if (paletteColor.test(utility)) return 'palette'
   return null
 }
@@ -102,8 +115,8 @@ export default {
         '`{{className}}` is an arbitrary value. Take the numeric scale or a fraction (gap-1.25, ' +
         'aspect-4/3), or a token of src/styles.css named by its role.',
       arbitraryBreakpoint:
-        '`{{className}}` is a breakpoint of its own. Take a --breakpoint-* token of src/styles.css ' +
-        '(sm:, or one added beside it).',
+        '`{{className}}` is a breakpoint or a container size of its own. Take a --breakpoint-* or ' +
+        '--container-* token of src/styles.css (sm:, @sm:, or one added beside them).',
       dark:
         '`{{className}}` is a dark variant. Give the color a token set in :root and .dark of ' +
         'src/styles.css, or a utility there.',
@@ -204,11 +217,21 @@ export default {
             }
           }
           return
-        case 'CallExpression':
-          if (node.callee.type === 'Identifier' && joiners.has(node.callee.name)) {
+        case 'CallExpression': {
+          const { callee } = node
+          if (callee.type === 'Identifier' && joiners.has(callee.name)) {
             for (const argument of node.arguments) again(argument, 'classes')
+          } else if (
+            // Classes in an array joined into one string, `[…].join(' ')`.
+            callee.type === 'MemberExpression' &&
+            !callee.computed &&
+            callee.property.type === 'Identifier' &&
+            callee.property.name === 'join'
+          ) {
+            again(callee.object, 'classes')
           }
           return
+        }
         default:
           return
       }

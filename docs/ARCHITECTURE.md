@@ -462,8 +462,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   what one application alone needs stands in a `@theme` block of its own. A screen, in
   `src/features` and `src/app`, takes its sizes, radii, colors and layouts from the tokens and the
   numeric scale, and a value the scale lacks becomes a token named by its role: the `react` ESLint
-  preset refuses in its classes an arbitrary value, a breakpoint of its own, a `dark:` variant, a
-  color of Tailwind's palette and classes joined in a template literal in place of `cn()`. No image
+  preset refuses in its classes an arbitrary value or a CSS variable's shorthand, a breakpoint or a
+  container size of its own, a variant that reads the dark theme, a color of Tailwind's palette and
+  classes joined in a template literal in place of `cn()`. No image
   a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.

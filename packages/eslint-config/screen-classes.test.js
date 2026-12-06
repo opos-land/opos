@@ -29,6 +29,7 @@ describe('screen-classes', () => {
       // A variant that picks an element or a state, written as a selector.
       '<p className="has-[:checked]:bg-muted [&>svg]:size-4 data-[state=open]:opacity-100" />',
       '<p className="group-has-data-[collapsible=icon]/sidebar-wrapper:h-12" />',
+      '<p className="not-first:border-t in-data-[state=open]:flex group-[.is-open]:flex @sm:flex" />',
       "<p className={cn('flex', open && 'bg-accent', size)} />",
       // A key named dark that holds no class: a chart's color in either theme.
       "const CHART = { soFar: { theme: { light: 'var(--chart-3)', dark: 'var(--chart-1)' } } }",
@@ -54,6 +55,16 @@ describe('screen-classes', () => {
         ],
       },
       {
+        // A value read from a CSS variable is as much a value of its own.
+        code: '<p className="bg-(--tint) p-(--x) bg-primary/(--alpha) fill-(color:--mark)" />',
+        errors: [
+          error('arbitraryValue', 'bg-(--tint)'),
+          error('arbitraryValue', 'p-(--x)'),
+          error('arbitraryValue', 'bg-primary/(--alpha)'),
+          error('arbitraryValue', 'fill-(color:--mark)'),
+        ],
+      },
+      {
         code: '<ul className="grid min-[420px]:grid-cols-2 max-[30rem]:hidden @min-[20rem]:flex" />',
         errors: [
           error('arbitraryBreakpoint', 'min-[420px]:grid-cols-2'),
@@ -62,8 +73,34 @@ describe('screen-classes', () => {
         ],
       },
       {
+        code: '<ul className="@[20rem]:grid @max-[40rem]:hidden" />',
+        errors: [
+          error('arbitraryBreakpoint', '@[20rem]:grid'),
+          error('arbitraryBreakpoint', '@max-[40rem]:hidden'),
+        ],
+      },
+      {
         code: '<p className="bg-tint dark:border-transparent hover:dark:bg-card" />',
         errors: [error('dark', 'dark:border-transparent'), error('dark', 'hover:dark:bg-card')],
+      },
+      {
+        // The dark theme read however a variant is written.
+        code: '<p className="not-dark:bg-card in-[.dark]:bg-card [.dark_&]:bg-card [&:is(.dark_*)]:p-2" />',
+        errors: [
+          error('dark', 'not-dark:bg-card'),
+          error('dark', 'in-[.dark]:bg-card'),
+          error('dark', '[.dark_&]:bg-card'),
+          error('dark', '[&:is(.dark_*)]:p-2'),
+        ],
+      },
+      {
+        code: '<p className="[@media(prefers-color-scheme:dark)]:bg-card" />',
+        errors: [error('dark', '[@media(prefers-color-scheme:dark)]:bg-card')],
+      },
+      {
+        // Classes in an array joined into one string.
+        code: "<p className={['flex', open && 'bg-white'].join(' ')} />",
+        errors: [error('palette', 'bg-white')],
       },
       {
         code: '<p className="bg-white text-red-500 border-x-slate-200/50 fill-black ring-mauve-300" />',

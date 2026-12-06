@@ -102,7 +102,11 @@
   --text-2md: 0.9375rem;
   --text-3md: 1.0625rem;
   --text-2\.5xl: 1.625rem;
-  /* A heading on the plate, and the heading of a group in a list. */
+  /*
+   * The heading of a section that stands on a plate of its own on a wide screen, the home page's
+   * map; a page's own heading on its folder keeps its sizes in shared/ui. Then the heading of a
+   * group in a list, the editions of a period.
+   */
   --leading-display: 1.1;
   --tracking-display: -0.02em;
   --leading-heading: 1.15;
@@ -121,9 +125,12 @@
   --grid-template-columns-editions: repeat(auto-fill, minmax(20rem, 1fr));
   /* The list of the home page's map beside the map. */
   --grid-template-columns-editions-map: minmax(18.75rem, 23.75rem) minmax(0, 1fr);
-  /* A key date beside what happens then. */
+  /*
+   * A key date beside what happens then; an item's quantity before its button, or after its
+   * variant. A key date and a quantity share their width by chance, not by role: each changes
+   * without the other.
+   */
   --grid-template-columns-key-dates: 6.5rem minmax(0, 1fr);
-  /* An item's quantity before its button, or after its variant. */
   --grid-template-columns-quantity-first: 6.5rem minmax(0, 1fr);
   --grid-template-columns-quantity-last: minmax(0, 1fr) 6.5rem;
   /* Terms and what they say; the edition's facts, whose words wrap rather than widen the list. */

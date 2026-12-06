@@ -2,12 +2,10 @@ import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
-import { linkClass, PrefetchLink, Section } from '../../../shared/ui'
+import { linkClass, PrefetchLink, rowLink, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
 import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
-
-const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
 
 /**
  * What more there is to read at the end of an edition's page: the documents of the edition and

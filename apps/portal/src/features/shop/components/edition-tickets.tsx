@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { buttonVariants, rowLink } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { useShownOffer } from '../hooks/use-shown-offer'
 import { TicketState } from './ticket-state'
@@ -106,10 +106,7 @@ export function EditionTickets({
             <Trans>Every price is a gross amount.</Trans>
           </span>
           {data.merchOnly && data.items.length > 0 && (
-            <Link
-              to={checkout('none')}
-              className={cn(linkClass, 'inline-flex min-h-11 items-center')}
-            >
+            <Link to={checkout('none')} className={rowLink}>
               <Trans>Order merchandise</Trans>
             </Link>
           )}

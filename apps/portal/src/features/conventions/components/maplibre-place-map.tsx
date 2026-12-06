@@ -1,4 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { cn } from 'cn'
 import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -188,7 +189,7 @@ export default function MaplibrePlaceMap({
 
   return (
     <>
-      <div ref={container} className={`opos-map ${size}`} />
+      <div ref={container} className={cn('opos-map', size)} />
       {marks.map((mark) =>
         mark.shape === 'venue' ? null : createPortal(mark.icon, buttons.get(mark.key)!, mark.key),
       )}

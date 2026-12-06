@@ -129,7 +129,7 @@ function ItemCard({
         )}
         {charts.map((value, at) => (
           <Dialog key={value.id}>
-            <DialogTrigger className={`${linkClass} self-start text-sm`}>
+            <DialogTrigger className={cn(linkClass, 'self-start text-sm')}>
               {charts.length > 1 ? t`Size chart: ${value.label}` : t`Size chart`}
             </DialogTrigger>
             <DialogContent className="sm:max-w-2xl">

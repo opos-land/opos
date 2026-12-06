@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
+import { cn } from 'cn'
 import { Ticket, UserRound } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -107,7 +108,7 @@ export function LandingPage() {
                   <Trans>One account for every convention</Trans>
                 </h2>
                 <AccountPoints />
-                <Link to="/register" className={`${buttonVariants()} mt-1 self-start`}>
+                <Link to="/register" className={cn(buttonVariants(), 'mt-1 self-start')}>
                   <Trans>Create an account</Trans>
                 </Link>
               </section>

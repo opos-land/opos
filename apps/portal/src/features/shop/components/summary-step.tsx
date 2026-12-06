@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Offer, type PricedLine } from '@opos/contract'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { env } from '../../../shared/config/env'
 import {
@@ -285,7 +286,7 @@ export function SummaryStep({
                     <a
                       key={link.url}
                       href={link.url}
-                      className={`${linkClass} mr-2`}
+                      className={cn(linkClass, 'mr-2')}
                       target="_blank"
                       rel="noreferrer"
                     >

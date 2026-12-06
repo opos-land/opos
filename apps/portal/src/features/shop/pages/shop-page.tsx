@@ -10,11 +10,11 @@ import {
   AlertDescription,
   buttonVariants,
   ErrorMessage,
-  linkClass,
   LoadingView,
   NotFoundView,
   Page,
   plateLinkClass,
+  rowLink,
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { questionsOptions } from '../api/shop'
@@ -66,8 +66,6 @@ export function ShopPage() {
   const methods = data.provider?.methods.map(methodName).join(', ') ?? ''
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
   const checkout = (ticketType: string) => `${base}/shop/checkout?ticketType=${ticketType}`
-
-  const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
 
   return (
     <Page

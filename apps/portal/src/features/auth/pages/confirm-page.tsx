@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { verifySchema } from '@opos/contract'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
@@ -8,9 +9,9 @@ import { startSession, useSession } from '../../../shared/lib/session'
 import {
   Button,
   ErrorMessage,
-  linkClass,
   LoadingView,
   Notice,
+  rowLink,
   UnavailableView,
 } from '../../../shared/ui'
 import { sendPasswordLink, verifyLink } from '../api/auth'
@@ -126,10 +127,7 @@ function RedeemLink({
         <Trans>Continue</Trans>
       </Button>
       {error ? (
-        <Link
-          to={loginPath(returnTo)}
-          className={`${linkClass} inline-flex min-h-11 items-center text-sm`}
-        >
+        <Link to={loginPath(returnTo)} className={cn(rowLink, 'text-sm')}>
           <Trans>Go to sign-in</Trans>
         </Link>
       ) : null}
@@ -202,10 +200,7 @@ export function ConfirmPage() {
           password.
         </Trans>
       </p>
-      <Link
-        to={loginPath(returnTo)}
-        className={`${linkClass} inline-flex min-h-11 items-center text-sm`}
-      >
+      <Link to={loginPath(returnTo)} className={cn(rowLink, 'text-sm')}>
         <Trans>Go to sign-in</Trans>
       </Link>
     </AuthCard>

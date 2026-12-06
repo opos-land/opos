@@ -3,7 +3,7 @@ import { type PublicEdition, type PublicGettingThere, type TravelOptionKind } fr
 import { cn } from 'cn'
 import { Clock, Footprints, Navigation } from 'lucide-react'
 import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { buttonVariants, rowLink } from '../../../shared/ui'
 import { SPOT_KIND_VIEW, TRAVEL_OPTION_KIND_VIEW } from './place-kinds'
 import { PlaceMap, type PlaceMarkView } from './place-map'
 
@@ -164,7 +164,7 @@ export function EditionGettingThere({
               </a>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${point.latitude}&mlon=${point.longitude}#map=17/${point.latitude}/${point.longitude}`}
-                className={cn(linkClass, 'inline-flex min-h-11 items-center text-sm')}
+                className={cn(rowLink, 'text-sm')}
                 target="_blank"
                 rel="noreferrer"
               >

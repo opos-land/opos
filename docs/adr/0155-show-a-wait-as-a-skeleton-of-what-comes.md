@@ -21,14 +21,19 @@ comes, a form where a form comes, the frame and its menu where the frame comes. 
 before its data, such as its title, is drawn for real during the wait.
 
 One `Loading` of the application's `shared/ui` makes one wait: a single status a screen reader
-reads once, and the blocks hidden from it. A wait inside another announces nothing of its own, so
-one status stands per wait however the shapes nest. Every `isPending` check stays where it was; only
-what it returns changes, and the way data is read does not.
+reads once, and the blocks hidden from it and from the keyboard. A wait inside another announces
+nothing of its own, so one status stands per wait however the shapes nest. Every `isPending` check
+stays where it was; only what it returns changes, and the way data is read does not. The shapes
+live in `shared/ui`, and a shape of a feature's own content, such as the portal's directory of
+editions, in that feature.
 
 The blocks of a first wait appear after a short delay, by CSS alone, so a quick answer never flashes
 them. A wait that mounts while another shows, or a moment after one ended, shows its blocks at once,
-so a deep link that passes the session, the memberships and the tenant in turn does not blink
-between the steps. The pulse stops under reduced motion.
+and so do the blocks of a slot outside any wait, which decide the same when they mount; a deep link
+that passes the session, the memberships, the tenant and the edition in turn keeps the shape of the
+frame and one picture of the sidebar's menu, and does not blink between the steps. Under reduced motion the delay
+holds, so a quick answer still never flashes, and the blocks appear without the fade and stand
+still.
 
 A slot that nearly always fills, such as the panel's sidebar menu and area switcher or the portal's
 header link and profile summary, shows a skeleton with no status of its own. A slot that usually
@@ -47,13 +52,16 @@ The rule is in [ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends).
 
 ## Consequences
 
-- A new wait returns a shape of `shared/ui` inside `Loading`; the type checker refuses the old
-  `LoadingView`, which is gone.
+- A new wait returns a shape of `shared/ui`, or of its feature for the feature's own content,
+  inside `Loading`; the type checker refuses the old `LoadingView`, which is gone.
 - The blocks of a first wait wait for their delay, so a wait shorter than it shows only the status,
   which the tests keep finding as "Loading…".
-- Under reduced motion the blocks stand still and appear without the fade.
-- The three applications hold their own copies of `loading.tsx` with the same waiting logic, kept
-  identical on purpose so that they can later move into one shared package.
+- Under reduced motion the blocks keep their delay, then appear without the fade and stand still.
+- The blocks are inert as well as hidden, so a box that scrolls inside them, such as a table's,
+  takes no focus from the Tab key.
+- The three applications hold their own copies of `loading.tsx`, its test and `skeleton.tsx`, with
+  the same waiting logic, kept identical on purpose so that they can later move into one shared
+  package; `scripts/frontend-copies.test.mjs` fails on a copy that drifts.
 - The portal's document is still blank until its JavaScript runs; no skeleton is drawn in
   `index.html`.
 - A page whose wait ends on "no permissions" or an error replaces its skeleton as it replaced the

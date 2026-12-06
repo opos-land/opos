@@ -11,6 +11,7 @@ import {
   DateField,
   ErrorMessage,
   FormField,
+  FormSkeleton,
   Input,
   LinkRow,
   Loading,
@@ -112,6 +113,10 @@ export function OrdersPage() {
   if (isPending)
     return (
       <PageSkeleton title={<Trans>Orders</Trans>} description>
+        <Section title={<Trans>Find an order</Trans>}>
+          {/* As tall as the search and one row of its filters on a wide screen. */}
+          <FormSkeleton fields={2} action={false} />
+        </Section>
         <Section title={<Trans>Orders of the edition</Trans>}>
           <TableSkeleton columns={7} />
         </Section>

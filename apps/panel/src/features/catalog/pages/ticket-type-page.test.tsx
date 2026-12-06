@@ -345,4 +345,14 @@ describe('the wait of the page of a ticket type', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Standard' })).toBeDefined()
   })
+
+  it('keeps the way back to the list while it waits, as the loaded page has it', () => {
+    readTypes.mockReturnValue(new Promise(() => {}))
+    view('type-1')
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All ticket types' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/ticket-types',
+    )
+  })
 })

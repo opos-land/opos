@@ -715,4 +715,14 @@ describe('the wait of the page of a merchandise item', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Mug' })).toBeDefined()
   })
+
+  it('keeps the way back to the list while it waits, as the loaded page has it', () => {
+    readItems.mockReturnValue(new Promise(() => {}))
+    view('mug')
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All merchandise' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/merchandise',
+    )
+  })
 })

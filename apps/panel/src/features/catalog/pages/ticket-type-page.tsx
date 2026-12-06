@@ -87,8 +87,17 @@ export function TicketTypePage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={base} className="text-primary underline">
+        <Trans>All ticket types</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={isNew ? <Trans>New ticket type</Trans> : undefined} description>
+      {back}
       <Section title={<Trans>Ticket type data</Trans>}>
         <FormSkeleton fields={7} />
       </Section>
@@ -102,13 +111,6 @@ export function TicketTypePage() {
   if (failed) return <ErrorMessage error={failed} />
   if (!isNew && !type) return <NotFoundView />
 
-  const back = (
-    <p className="text-sm">
-      <Link to={base} className="text-primary underline">
-        <Trans>All ticket types</Trans>
-      </Link>
-    </p>
-  )
   if (!type) {
     return (
       <>

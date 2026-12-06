@@ -149,6 +149,11 @@ describe('the orders page', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByRole('table')).toBeNull()
     expect(readOrders).not.toHaveBeenCalled()
+    // The search above the table stands as the loaded page has it, so the table does not drop.
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Find an order', 'Orders of the edition'])
+    expect(screen.queryByRole('searchbox')).toBeNull()
 
     state.pending = false
     rerender(tree())

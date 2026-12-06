@@ -89,11 +89,20 @@ export function MerchandiseItemPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={base} className="text-primary underline">
+        <Trans>All merchandise</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton
       title={isNew ? <Trans context="a merchandise item">New item</Trans> : undefined}
       description
     >
+      {back}
       <Section title={<Trans context="a merchandise item">Item data</Trans>}>
         <FormSkeleton fields={5} />
       </Section>
@@ -106,13 +115,6 @@ export function MerchandiseItemPage() {
   if (items.isError) return <ErrorMessage error={items.error} />
   if (!isNew && !item) return <NotFoundView />
 
-  const back = (
-    <p className="text-sm">
-      <Link to={base} className="text-primary underline">
-        <Trans>All merchandise</Trans>
-      </Link>
-    </p>
-  )
   if (!item) {
     return (
       <>

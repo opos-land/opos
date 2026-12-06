@@ -58,6 +58,20 @@ describe('AccountPage', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
+  it('pictures the email under its heading in the same wait, until the account comes', async () => {
+    renderPage()
+
+    const header = screen.getByRole('heading', { level: 1, name: 'Account' }).closest('header')!
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The email comes with the data: a hidden block stands for its line, which no role reaches.
+    const line = header.nextElementSibling
+    expect(line?.getAttribute('data-slot')).toBe('skeleton-blocks')
+    expect(line?.querySelectorAll('[data-slot=skeleton]')).toHaveLength(1)
+
+    expect(await screen.findByText('a@x.test')).toBeTruthy()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+  })
+
   it('names the signed-in address', async () => {
     renderPage()
 

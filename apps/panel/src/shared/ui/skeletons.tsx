@@ -106,13 +106,21 @@ export function PageSkeleton({
           {description && <Skeleton className="h-4 w-96 max-w-full" />}
         </Blocks>
       )}
-      {title && description && (
-        <Blocks className="-mt-4 mb-6">
-          <Skeleton className="h-4 w-96 max-w-full" />
-        </Blocks>
-      )}
+      {title && description && <DescriptionSkeleton />}
       {children}
     </Loading>
+  )
+}
+
+/**
+ * The description of a `PageHeader` with a known title, while the description comes with the
+ * data: a block in its line, right under the header.
+ */
+export function DescriptionSkeleton() {
+  return (
+    <Blocks className="-mt-4 mb-6">
+      <Skeleton className="h-4 w-96 max-w-full" />
+    </Blocks>
   )
 }
 

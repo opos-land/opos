@@ -117,7 +117,7 @@ function Editor({
 
   return (
     <div className="flex flex-wrap gap-6">
-      <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-6">
+      <div className="flex min-w-0 grow basis-72 flex-col gap-6">
         <form
           noValidate
           className="flex flex-col gap-3"
@@ -202,7 +202,7 @@ function Editor({
           )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-[999_1_20rem] flex-col gap-2">
+      <div className="flex min-w-0 grow-999 basis-80 flex-col gap-2">
         {text ? (
           <LinkPreviewCard
             host={portalHost()}

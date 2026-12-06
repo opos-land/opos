@@ -95,7 +95,7 @@ export function TravelOptionForm({
         </p>
       )}
       <div className="flex flex-wrap gap-6">
-        <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4">
+        <div className="flex min-w-0 grow basis-72 flex-col gap-4">
           <FormField
             label={t`Name`}
             hint={t`The stop, the station or the car park as signs name it, or where a route starts from.`}
@@ -158,7 +158,7 @@ export function TravelOptionForm({
           </FormField>
         </div>
         {pointed && (
-          <div className="flex min-w-0 flex-[999_1_24rem] flex-col gap-3">
+          <div className="flex min-w-0 grow-999 basis-96 flex-col gap-3">
             <PointMap
               marks={marks}
               start={start}

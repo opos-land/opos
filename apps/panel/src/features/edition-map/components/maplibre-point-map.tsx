@@ -235,7 +235,7 @@ export default function MaplibrePointMap({
 
   if (failed) {
     return (
-      <p className="opos-map text-muted-foreground grid aspect-[4/3] w-full place-items-center rounded-lg border p-6 text-center">
+      <p className="opos-map text-muted-foreground grid aspect-4/3 w-full place-items-center rounded-lg border p-6 text-center">
         {words.unsupported}
       </p>
     )
@@ -245,7 +245,7 @@ export default function MaplibrePointMap({
     <div className="opos-map-frame relative" data-picking={picking || undefined}>
       <div
         ref={container}
-        className="opos-map aspect-[4/3] w-full overflow-hidden rounded-lg border"
+        className="opos-map aspect-4/3 w-full overflow-hidden rounded-lg border"
       />
       {picking && <CrosshairIcon aria-hidden="true" className="opos-map-crosshair" />}
       {marks.map((mark) =>

@@ -84,6 +84,24 @@
   --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
 }
 
+/*
+ * The panel's own tokens, beside the core above, which the three applications share
+ * (src/styles.test.ts keeps it equal). A screen takes its sizes, radii and layouts from these and
+ * from the numeric scale, never from a value of its own.
+ */
+@theme inline {
+  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
+  --color-qr: #fff;
+  /* Wide enough for the recovery codes in two columns. */
+  --breakpoint-xs: 420px;
+  /* The header follows the sidebar as it folds. */
+  --transition-property-size: width, height;
+  /* A term and what it says, the term as wide as the longest. */
+  --grid-template-columns-terms: auto 1fr;
+  /* A line and its amount, the amounts aligned at the end. */
+  --grid-template-columns-amounts: 1fr auto;
+}
+
 :root {
   --background: oklch(0.988 0.005 85);
   --foreground: oklch(0.22 0.02 205);

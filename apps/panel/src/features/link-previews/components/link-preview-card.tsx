@@ -30,7 +30,7 @@ function CardImage({ source, large, alt }: { source: PictureSource; large: boole
       decoding="async"
       className={
         large
-          ? 'aspect-[1200/630] w-full object-cover'
+          ? 'aspect-1200/630 w-full object-cover'
           : 'size-20 shrink-0 rounded-md border object-contain'
       }
     />

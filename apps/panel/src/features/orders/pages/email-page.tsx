@@ -68,7 +68,7 @@ export function EmailPage() {
         </Link>
       </p>
       <Section title={<Trans>Email</Trans>}>
-        <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+        <dl className="grid max-w-2xl grid-cols-terms gap-x-6 gap-y-1 text-sm">
           <Fact label={<Trans>To</Trans>}>{email.recipient ?? <Trans>The organizers</Trans>}</Fact>
           <Fact label={<Trans>Order</Trans>}>
             <Link
@@ -95,7 +95,7 @@ export function EmailPage() {
           </p>
         ) : (
           <>
-            <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+            <dl className="grid max-w-2xl grid-cols-terms gap-x-6 gap-y-1 text-sm">
               <Fact label={<Trans>Subject</Trans>}>{email.subject}</Fact>
             </dl>
             <p className="bg-muted/50 max-w-2xl rounded-lg border p-4 text-sm whitespace-pre-wrap">

@@ -79,7 +79,7 @@ function Switcher({
  */
 function TitleBlock() {
   return (
-    <Blocks>
+    <Blocks inline>
       <span className={cn(SKELETON_CLASSES, 'block h-4 w-24')} />
     </Blocks>
   )

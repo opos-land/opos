@@ -52,12 +52,22 @@ export function Loading({ active = true, children }: { active?: boolean; childre
 
 /**
  * The blocks of a wait, hidden from assistive technology. They fade in after a short delay, so a
- * quick answer never flashes them, unless the wait follows another.
+ * quick answer never flashes them, unless the wait follows another. `inline` makes them a `span`,
+ * for a place inside a line of text.
  */
-export function Blocks({ className, children }: { className?: string; children: ReactNode }) {
+export function Blocks({
+  className,
+  inline = false,
+  children,
+}: {
+  className?: string
+  inline?: boolean
+  children: ReactNode
+}) {
   const delayed = useContext(LoadingContext)?.delayed ?? true
+  const Element = inline ? 'span' : 'div'
   return (
-    <div
+    <Element
       aria-hidden="true"
       data-slot="skeleton-blocks"
       className={cn(
@@ -67,7 +77,7 @@ export function Blocks({ className, children }: { className?: string; children: 
       )}
     >
       {children}
-    </div>
+    </Element>
   )
 }
 

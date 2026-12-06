@@ -146,6 +146,11 @@ describe('AreaSwitcher', () => {
     expect(screen.getByRole('button', { name: 'Convention A' })).toBeTruthy()
     expect(screen.queryByText('Edition 2026')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
+    // The title sits in a line of text, so its blocks are an inline element.
+    const blocks = screen
+      .getByRole('button', { name: 'Convention A' })
+      .querySelector('[data-slot=skeleton-blocks]')
+    expect(blocks?.tagName).toBe('SPAN')
 
     // The edition's name comes in place of the picture.
     expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()

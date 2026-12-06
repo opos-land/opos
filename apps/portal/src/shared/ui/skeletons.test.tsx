@@ -23,6 +23,15 @@ describe('FormSkeleton', () => {
     const bare = render(<FormSkeleton fields={3} action={false} />)
     expect(bare.container.querySelectorAll('[data-slot=skeleton-action]')).toHaveLength(0)
   })
+
+  it('spaces its fields as the forms of the portal do: gap-4, no width cap of its own', () => {
+    const { container } = render(<FormSkeleton />)
+    const classes = container.querySelector('[data-slot=skeleton-form]')?.className ?? ''
+    expect(classes).toContain('flex-col')
+    expect(classes).toContain('gap-4')
+    expect(classes).not.toContain('gap-5')
+    expect(classes).not.toContain('max-w-')
+  })
 })
 
 describe('PageSkeleton', () => {

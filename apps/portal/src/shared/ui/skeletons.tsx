@@ -7,7 +7,7 @@ import { Skeleton } from './skeleton'
 export function FormSkeleton({ fields = 4, action = true }: { fields?: number; action?: boolean }) {
   return (
     <Blocks>
-      <div data-slot="skeleton-form" className="flex flex-col gap-5">
+      <div data-slot="skeleton-form" className="flex flex-col gap-4">
         {Array.from({ length: fields }, (_, field) => (
           <div key={field} data-slot="skeleton-field" className="flex w-full flex-col gap-2">
             <Skeleton className="h-4 w-24" />

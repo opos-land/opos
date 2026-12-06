@@ -1,6 +1,6 @@
 import { RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import screenClasses from './screen-classes.js'
 
 RuleTester.describe = describe
@@ -167,5 +167,22 @@ describe('screen-classes', () => {
         errors: [error('arbitraryValue', 'max-h-[calc(100dvh-2rem)]')],
       },
     ],
+  })
+})
+
+// A message says what to write instead, the exceptions the rules hold included.
+describe('screen-classes messages', () => {
+  const { messages } = screenClasses.meta
+
+  it('names a new token by its role, and a type size by its step on the scale', () => {
+    expect(messages.arbitraryValue).toMatch(/named by its role/)
+    expect(messages.arbitraryValue).toMatch(
+      /type size .*step on the scale.*cn\(\) reads it as a size/,
+    )
+  })
+
+  it('passes classes to cn() as separate arguments rather than in a template literal', () => {
+    expect(messages.templateLiteral).toMatch(/to cn\(\) as separate arguments/)
+    expect(messages.templateLiteral).not.toMatch(/past cn\(\)/)
   })
 })

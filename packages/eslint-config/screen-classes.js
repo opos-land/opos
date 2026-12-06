@@ -3,7 +3,8 @@
  * (docs/ARCHITECTURE.md, Frontends). This rule refuses, in the classes of a screen, what brings a
  * look of its own: an arbitrary value, a CSS variable's shorthand `-(…)` among them, a breakpoint
  * or a container size of its own, a variant that reads the dark theme however it is written, a
- * color of Tailwind's palette, and a template literal that joins classes past cn().
+ * color of Tailwind's palette, and classes joined in a template literal, which go to cn() as
+ * separate arguments.
  *
  * Classes are read where they are written: a class attribute or property, the arguments of cn(),
  * cva() and the like, an array joined into one string, and a constant one of those names. A
@@ -113,7 +114,8 @@ export default {
     messages: {
       arbitraryValue:
         '`{{className}}` is an arbitrary value. Take the numeric scale or a fraction (gap-1.25, ' +
-        'aspect-4/3), or a token of src/styles.css named by its role.',
+        'aspect-4/3), or a token of src/styles.css named by its role; a type size is named by its ' +
+        'step on the scale (text-2md), so that cn() reads it as a size.',
       arbitraryBreakpoint:
         '`{{className}}` is a breakpoint or a container size of its own. Take a --breakpoint-* or ' +
         '--container-* token of src/styles.css (sm:, @sm:, or one added beside them).',
@@ -124,7 +126,7 @@ export default {
         "`{{className}}` is a color of Tailwind's palette. Take a color token of src/styles.css " +
         '(bg-card, text-primary), or add one named by its role.',
       templateLiteral:
-        'A template literal joins classes past cn(), which merges them. Join them with cn().',
+        'Pass the classes to cn() as separate arguments, never joined in a template literal.',
     },
   },
 

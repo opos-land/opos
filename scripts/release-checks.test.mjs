@@ -9,19 +9,21 @@ const HEAD = 'c'.repeat(40)
 
 /**
  * A GitHub API over `commits` (sha → { tree, parents }) and `runs` (`<branch>/<sha>` → { id, jobs },
- * jobs mapping a name to its conclusion), recording the paths it is asked for.
+ * jobs mapping a name to its conclusion), recording the paths it is asked for. It answers a commit
+ * only from the Git Database endpoint, which carries no patches: `commits/<sha>` holds the patch of
+ * every file a commit changes, past a megabyte for a release that brings large migrations.
  */
 function github({ commits = {}, runs = {} } = {}) {
   const asked = []
   const api = async (path) => {
     asked.push(path)
-    const commit = /^repos\/opos-land\/opos\/commits\/(\w+)$/.exec(path)
+    const commit = /^repos\/opos-land\/opos\/git\/commits\/(\w+)$/.exec(path)
     if (commit) {
       const found = commits[commit[1]]
       if (!found) throw new Error(`gh: Not Found (HTTP 404) ${path}`)
       return {
         sha: commit[1],
-        commit: { tree: { sha: found.tree } },
+        tree: { sha: found.tree },
         parents: found.parents.map((sha) => ({ sha })),
       }
     }
@@ -85,11 +87,15 @@ describe('passedRun', () => {
 // docs/adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md
 describe('developRun', () => {
   it("names develop's passed run of the head a release merged, whose tree the merge holds", async () => {
-    const { api } = github({
+    const { api, asked } = github({
       commits: release,
       runs: { [`develop/${HEAD}`]: { id: 9, jobs: passed } },
     })
     assert.equal(await developRun(api, REPOSITORY, MERGE), 9)
+    assert.deepEqual(asked.slice(0, 2), [
+      `repos/${REPOSITORY}/git/commits/${MERGE}`,
+      `repos/${REPOSITORY}/git/commits/${HEAD}`,
+    ])
   })
 
   it('names none when the merge changed the tree of the head it brought', async () => {

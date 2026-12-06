@@ -89,8 +89,9 @@ function stylesheetOf(app: string) {
  * What the given classes build on screen, as one line for each declaration: its at-rules, its
  * selector with the class written `&`, the property and its value. A token's var() takes the
  * token's value and a calc() of numbers its result, so a class of the numeric scale reads as the
- * length it builds. `flex` reads as its three longhands, of which one at its initial value is left
- * out: nothing else on those elements sets it.
+ * length it builds. A media query reads at the default font size, a rem as 16px, as a browser
+ * reads it unless the visitor set another. `flex` reads as its three longhands, of which one at
+ * its initial value is left out: nothing else on those elements sets it.
  */
 async function rendered(groups: string[][]) {
   const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
@@ -154,8 +155,9 @@ async function rendered(groups: string[][]) {
         const at: string[] = []
         let selector: string | null = null
         for (const prelude of under) {
-          if (prelude.startsWith('@')) at.push(prelude)
-          else if (prelude.startsWith('&') && selector !== null) {
+          if (prelude.startsWith('@')) {
+            at.push(prelude.replace(/([\d.]+)rem\b/g, (_, rem) => `${Number(rem) * 16}px`))
+          } else if (prelude.startsWith('&') && selector !== null) {
             selector = prelude.replace('&', selector)
           } else if (own.test(prelude)) selector = prelude.replace(own, '&')
           else {

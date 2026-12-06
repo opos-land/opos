@@ -87,7 +87,7 @@
     0 8px 16px -4px oklch(0.22 0.02 205 / 0.12), 0 24px 48px -12px oklch(0.22 0.02 205 / 0.22);
   --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
   /* Wide enough for the recovery codes in two columns. */
-  --breakpoint-xs: 420px;
+  --breakpoint-xs: 26.25rem;
   /* A term and what it says, the term as wide as the longest. */
   --grid-template-columns-terms: auto 1fr;
 }

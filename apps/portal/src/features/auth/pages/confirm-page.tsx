@@ -11,7 +11,7 @@ import {
   ErrorMessage,
   LoadingView,
   Notice,
-  rowLink,
+  rowLinkClass,
   UnavailableView,
 } from '../../../shared/ui'
 import { sendPasswordLink, verifyLink } from '../api/auth'
@@ -127,7 +127,7 @@ function RedeemLink({
         <Trans>Continue</Trans>
       </Button>
       {error ? (
-        <Link to={loginPath(returnTo)} className={cn(rowLink, 'text-sm')}>
+        <Link to={loginPath(returnTo)} className={cn(rowLinkClass, 'text-sm')}>
           <Trans>Go to sign-in</Trans>
         </Link>
       ) : null}
@@ -200,7 +200,7 @@ export function ConfirmPage() {
           password.
         </Trans>
       </p>
-      <Link to={loginPath(returnTo)} className={cn(rowLink, 'text-sm')}>
+      <Link to={loginPath(returnTo)} className={cn(rowLinkClass, 'text-sm')}>
         <Trans>Go to sign-in</Trans>
       </Link>
     </AuthCard>

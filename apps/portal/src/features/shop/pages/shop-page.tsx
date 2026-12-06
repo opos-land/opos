@@ -14,7 +14,7 @@ import {
   NotFoundView,
   Page,
   plateLinkClass,
-  rowLink,
+  rowLinkClass,
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { questionsOptions } from '../api/shop'
@@ -184,7 +184,7 @@ export function ShopPage() {
                 <ul className="flex flex-col">
                   {data.provider.consent.links.map((link) => (
                     <li key={link.url}>
-                      <a href={link.url} className={rowLink} target="_blank" rel="noreferrer">
+                      <a href={link.url} className={rowLinkClass} target="_blank" rel="noreferrer">
                         {sentence(link.label)}
                       </a>
                     </li>
@@ -203,7 +203,7 @@ export function ShopPage() {
                   <li key={document.versionId}>
                     <a
                       href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
-                      className={rowLink}
+                      className={rowLinkClass}
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -213,7 +213,7 @@ export function ShopPage() {
                 ))}
                 {asked && (
                   <li>
-                    <Link to={`${base}#questions`} className={rowLink}>
+                    <Link to={`${base}#questions`} className={rowLinkClass}>
                       <Trans>Frequently asked questions</Trans>
                     </Link>
                   </li>
@@ -231,7 +231,7 @@ export function ShopPage() {
               <span>{data.seller.registrationNumber}</span>
               <a
                 href={`mailto:${data.seller.contactEmail}`}
-                className={cn(rowLink, 'self-start wrap-anywhere')}
+                className={cn(rowLinkClass, 'self-start wrap-anywhere')}
               >
                 {data.seller.contactEmail}
               </a>

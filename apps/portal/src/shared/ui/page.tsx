@@ -4,7 +4,7 @@ import { type ReactNode, useId } from 'react'
 export const linkClass = 'text-primary underline underline-offset-4'
 
 /** A link alone on its row, as tall as a touch target. */
-export const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
+export const rowLinkClass = cn(linkClass, 'inline-flex min-h-11 items-center')
 
 /** A link on a page's plate, where the color of a link on the paper would not be read. */
 export const plateLinkClass =

@@ -2,7 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
-import { linkClass, PrefetchLink, rowLink, Section } from '../../../shared/ui'
+import { linkClass, PrefetchLink, rowLinkClass, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
 import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
@@ -41,7 +41,7 @@ export function EditionContacts({
               <li key={document.versionId}>
                 <a
                   href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
-                  className={rowLink}
+                  className={rowLinkClass}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -51,7 +51,7 @@ export function EditionContacts({
             ))}
             {consentForm && (
               <li>
-                <a href={consentForm} className={rowLink} target="_blank" rel="noreferrer">
+                <a href={consentForm} className={rowLinkClass} target="_blank" rel="noreferrer">
                   <Trans>Guardian consent form</Trans>
                 </a>
               </li>

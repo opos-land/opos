@@ -28,7 +28,7 @@ export function OrderQrCode({ number, code }: { number: string; code: string }) 
           width={240}
           height={240}
           // A QR code is black on white whatever the theme: a scanner reads nothing else.
-          className="rounded-md bg-white"
+          className="rounded-md bg-qr"
         />
       )}
       <p className="font-mono text-sm break-all">{code}</p>

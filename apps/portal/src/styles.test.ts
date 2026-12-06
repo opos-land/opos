@@ -160,10 +160,14 @@ async function rendered(groups: string[][]) {
 }
 
 /**
- * The arbitrary values the portal's screens held, each with what replaced it: a token of the
- * stylesheet, the numeric scale or a fraction.
+ * The arbitrary values, palette colors and dark variants the portal's screens held, each with what
+ * replaced it: a token or a utility of the stylesheet, the numeric scale or a fraction.
  */
 const replaced: [before: string, after: string][] = [
+  // A QR code on white in both themes, and a chosen card and its tab.
+  ['bg-white', 'bg-qr'],
+  ['bg-highlight text-highlight-foreground dark:border-highlight', 'index-tab-chosen'],
+  ['bg-tint dark:border-transparent', 'index-card-chosen'],
   // The type sizes between Tailwind's own.
   ['text-[0.8125rem]', 'text-2sm'],
   ['text-[0.90625rem]', 'text-md'],
@@ -418,10 +422,10 @@ describe('styles.css', () => {
     expect(unknown).toEqual([])
   })
 
-  // A screen takes its sizes, radii and layouts from the tokens and the numeric scale
-  // (docs/ARCHITECTURE.md, Frontends). What replaced an arbitrary value builds what the value did,
-  // so the change of class changed nothing on screen.
-  it('builds what replaced each arbitrary value of a screen as the value did', async () => {
+  // A screen takes its colors, sizes, radii and layouts from the tokens and the numeric scale
+  // (docs/ARCHITECTURE.md, Frontends). What replaced a class of a screen's own builds what the class
+  // did, so the change changed nothing on screen.
+  it('builds what replaced each class of a screen as the class did', async () => {
     const built = await rendered(
       replaced.flatMap(([before, after]) => [before, after]).map((classes) => classes.split(' ')),
     )
@@ -432,5 +436,17 @@ describe('styles.css', () => {
         : [`${after} builds\n  ${now.join('\n  ')}\nin place of ${before}\n  ${was.join('\n  ')}`]
     })
     expect(differ).toEqual([])
+  })
+
+  // The index card and its tab set their own edge at night, as a dark variant would: the chosen
+  // state, as weighty, wins by coming after them.
+  it('draws a chosen card and its tab over the index card they are', async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    const css = compiler.build(['index-tab', 'index-card', 'index-tab-chosen', 'index-card-chosen'])
+    const at = (name: string) => css.indexOf(`.${name} {`)
+    expect(at('index-tab')).toBeGreaterThan(-1)
+    expect(at('index-card')).toBeGreaterThan(-1)
+    expect(at('index-tab-chosen')).toBeGreaterThan(at('index-tab'))
+    expect(at('index-card-chosen')).toBeGreaterThan(at('index-card'))
   })
 })

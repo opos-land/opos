@@ -68,7 +68,7 @@ function Enrolling({
       <img
         src={qrCode}
         alt={t`QR code for your authenticator app`}
-        className="size-48 max-w-full self-center bg-white"
+        className="size-48 max-w-full self-center bg-qr"
       />
       <p className="text-sm">
         <Trans>

@@ -95,6 +95,8 @@
  * larger: 2sm under sm; md, 2md and 3md from sm up to lg; 2.5xl between 2xl and 3xl.
  */
 @theme inline {
+  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
+  --color-qr: #fff;
   --text-2sm: 0.8125rem;
   --text-md: 0.90625rem;
   --text-2md: 0.9375rem;
@@ -274,6 +276,23 @@
   &:is(.dark *) {
     border-color: var(--border);
     box-shadow: none;
+  }
+}
+/*
+ * A chosen card and its tab. At night the tab keeps a mustard edge, and the card's tint needs no
+ * hairline.
+ */
+@utility index-tab-chosen {
+  background-color: var(--highlight);
+  color: var(--highlight-foreground);
+  &:is(.dark *) {
+    border-color: var(--highlight);
+  }
+}
+@utility index-card-chosen {
+  background-color: var(--tint);
+  &:is(.dark *) {
+    border-color: transparent;
   }
 }
 

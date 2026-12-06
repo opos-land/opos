@@ -217,9 +217,9 @@ describe('EditionDirectory', () => {
     const now = await screen.findByRole('region', { name: 'Under way now' })
     const item = within(now).getByRole('link', { name: 'Edition running' }).closest('li')!
     // An edition under way is drawn as chosen, its tab in the second color.
-    expect(item.querySelector('.index-tab')!.className).toContain('bg-highlight')
+    expect(item.querySelector('.index-tab')!.className).toContain('index-tab-chosen')
     expect((await card('Edition later')).querySelector('.index-tab')!.className).not.toContain(
-      'bg-highlight',
+      'index-tab-chosen',
     )
     expect(within(item).queryByRole('link', { name: 'See the programme' })).toBeNull()
     expect(

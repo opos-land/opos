@@ -63,19 +63,14 @@ export function EditionCard({
 
   return (
     <li className="relative flex h-full flex-col">
-      <span
-        className={cn(
-          'index-tab gap-1.25 lg:text-sm',
-          running && 'bg-highlight text-highlight-foreground dark:border-highlight',
-        )}
-      >
+      <span className={cn('index-tab gap-1.25 lg:text-sm', running && 'index-tab-chosen')}>
         <CalendarDays aria-hidden className="size-3.25 shrink-0" />
         {time.shortDates(startsAt, endsAt)}
       </span>
       <div
         className={cn(
           'index-card flex flex-1 flex-col overflow-hidden',
-          running && 'bg-tint dark:border-transparent',
+          running && 'index-card-chosen',
         )}
       >
         {tenant.logo && (

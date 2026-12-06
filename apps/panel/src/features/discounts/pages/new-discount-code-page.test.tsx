@@ -3,38 +3,26 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { NewDiscountCodePage } from './new-discount-code-page'
 import { pasteDate, shownDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readCodes = vi.hoisted(() => vi.fn())
 const createCode = vi.hoisted(() => vi.fn())
 const updateCode = vi.hoisted(() => vi.fn())
 const removeCode = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: {
+      format: (iso: string) => iso.slice(0, 10),
+      range: (from: string, until: string) => `${from.slice(0, 10)} to ${until.slice(0, 10)}`,
+      fromInput: (value: string) => (value ? `${value}:00.000Z` : null),
     },
-    api: {},
   }),
-  useTenantTime: () => ({
-    timeZone: 'Europe/Warsaw',
-    format: (iso: string) => iso.slice(0, 10),
-    range: (from: string, until: string) => `${from.slice(0, 10)} to ${until.slice(0, 10)}`,
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) => (value ? `${value}:00.000Z` : null),
-  }),
-}))
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,

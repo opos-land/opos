@@ -3,9 +3,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { TicketHoldersPage } from './ticket-holders-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readShop = vi.hoisted(() => vi.fn())
 const updateShop = vi.hoisted(() => vi.fn())
 const readFields = vi.hoisted(() => vi.fn())
@@ -13,22 +14,9 @@ const createField = vi.hoisted(() => vi.fn())
 const updateField = vi.hoisted(() => vi.fn())
 const removeField = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,

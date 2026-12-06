@@ -4,9 +4,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EditionShopPage } from './edition-shop-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none', shop: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none', shop: 'none' }))
 const read = vi.hoisted(() => vi.fn())
 const update = vi.hoisted(() => vi.fn())
 const open = vi.hoisted(() => vi.fn())
@@ -16,24 +17,9 @@ const endTesting = vi.hoisted(() => vi.fn())
 
 // The preview of the shop's link has tests of its own.
 vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      shop: state.shop,
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: (slug: string | undefined) => ({
     isPending: false,

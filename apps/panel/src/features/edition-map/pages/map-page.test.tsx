@@ -4,33 +4,21 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { MapPage } from './map-page'
 
 // docs/specs/0021-edition-map.md, V1-V3, N2-N3.
 
-const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
 const readTravelOptions = vi.hoisted(() => vi.fn())
 const readSpots = vi.hoisted(() => vi.fn())
 const setVenue = vi.hoisted(() => vi.fn())
 const updateTravelOption = vi.hoisted(() => vi.fn())
 const updateSpot = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: state.editionPage,
-        tickets: 'none',
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,

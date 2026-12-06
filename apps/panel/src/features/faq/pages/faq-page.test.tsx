@@ -3,32 +3,20 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { FaqPage } from './faq-page'
 
 // docs/specs/0019-edition-faq.md, N1-N3.
 
-const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
 const readQuestions = vi.hoisted(() => vi.fn())
 const updateQuestion = vi.hoisted(() =>
   vi.fn<(variables: { params: object; body: object }) => Promise<object>>(),
 )
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: state.editionPage,
-        tickets: 'none',
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,

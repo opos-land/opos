@@ -10,10 +10,12 @@ import { InviteForm } from './invite-form'
 const invite = vi.hoisted(() => vi.fn())
 
 vi.mock('../../editions', () => ({ useEditions: vi.fn() }))
-vi.mock('../../tenants', () => ({
-  useCurrentTenant: () => ({ access: { isHead: true }, api: {} }),
-  useTenantTime: () => ({ timeZone: 'Europe/Warsaw', format: String, fromInput: () => null }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: { isHead: true },
+    time: { format: String, fromInput: () => null },
+  }),
+)
 vi.mock('../api/members', () => ({
   inviteMemberOptions: () => ({ mutationFn: invite }),
   membersKey: () => ['members'],

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { NewSpotPage } from './new-spot-page'
 import { NewTravelOptionPage } from './new-travel-option-page'
 import { SpotPage } from './spot-page'
@@ -12,7 +13,7 @@ import { TravelOptionPage } from './travel-option-page'
 
 // docs/specs/0021-edition-map.md, T1-T4, S1-S3, N3-N4.
 
-const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
 const readTravelOptions = vi.hoisted(() => vi.fn())
 const readSpots = vi.hoisted(() => vi.fn())
 const createTravelOption = vi.hoisted(() => vi.fn())
@@ -22,22 +23,9 @@ const createSpot = vi.hoisted(() => vi.fn())
 const updateSpot = vi.hoisted(() => vi.fn())
 const removeSpot = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: state.editionPage,
-        tickets: 'none',
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,

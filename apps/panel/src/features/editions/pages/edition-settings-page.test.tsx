@@ -4,9 +4,10 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EditionSettingsPage } from './edition-settings-page'
 
-const state = vi.hoisted(() => ({ settings: 'none', program: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none', program: 'none' }))
 const update = vi.hoisted(() => vi.fn())
 const remove = vi.hoisted(() => vi.fn())
 
@@ -29,29 +30,12 @@ const edition: Edition = {
 vi.mock('../hooks/use-editions', () => ({
   useEditionBySlug: () => ({ isPending: false, isError: false, error: null, edition }),
 }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      settings: state.settings,
-      edition: () => ({
-        program: state.program,
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: 'none',
-      }),
-    },
-    api: {},
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: { range: () => 'the dates of the edition' },
   }),
-  useTenantTime: () => ({
-    timeZone: 'Europe/Warsaw',
-    range: () => 'the dates of the edition',
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) => `${value}:00.000Z`,
-  }),
-}))
+)
 vi.mock('../api/editions', () => ({
   editionsKey: () => ['editions'],
   updateEditionOptions: () => ({ mutationFn: update }),

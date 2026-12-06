@@ -15,10 +15,11 @@ vi.mock('../hooks/use-editions', () => ({
     edition: state.edition,
   }),
 }))
-vi.mock('../../tenants', () => ({
-  useCurrentTenant: () => ({ tenant: { slug: 'convention-a', name: 'Convention A' } }),
-  useTenantTime: () => ({ range: () => 'the dates of the edition' }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    time: { range: () => 'the dates of the edition' },
+  }),
+)
 vi.mock('../../orders', () => ({
   OrdersInReview: ({ editionId, to }: { editionId: string; to: string }) => (
     <p>

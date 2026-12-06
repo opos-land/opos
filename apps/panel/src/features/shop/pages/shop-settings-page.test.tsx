@@ -2,9 +2,10 @@ import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { ShopSettingsPage } from './shop-settings-page'
 
-const state = vi.hoisted(() => ({ shop: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ shop: 'none' }))
 const readSeller = vi.hoisted(() => vi.fn())
 const putSeller = vi.hoisted(() => vi.fn())
 const readAccount = vi.hoisted(() => vi.fn())
@@ -14,16 +15,9 @@ const readTestAccount = vi.hoisted(() => vi.fn())
 const connectTest = vi.hoisted(() => vi.fn())
 const disconnectTest = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: { shop: state.shop },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../api/shop', () => ({
   sellerOptions: () => ({ queryKey: ['shop', 'seller'], queryFn: readSeller }),
   putSellerOptions: () => ({ mutationFn: putSeller }),

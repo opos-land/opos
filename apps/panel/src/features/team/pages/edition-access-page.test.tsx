@@ -16,17 +16,12 @@ const putEditionMember = vi.hoisted(() => vi.fn())
 vi.mock('../../editions', () => ({ useEditionBySlug: vi.fn() }))
 vi.mock('../../tenants', async () => {
   const { NoPermissionView } = await import('../../../shared/ui')
-  const levels = ['none', 'read', 'write']
+  const { tenantsMock } = await import('../../../../test/tenant')
   return {
-    atLeast: (held: string, needed: string) => levels.indexOf(held) >= levels.indexOf(needed),
+    ...tenantsMock({ access: { settings: 'write' } }),
     RequireAccess: ({ allowed, children }: { allowed: boolean; children: ReactNode }) =>
       allowed ? children : <NoPermissionView />,
     membershipsKey: () => ['memberships'],
-    useCurrentTenant: () => ({
-      tenant: { slug: 'convention-a', name: 'Convention A' },
-      access: { settings: 'write', isHead: false },
-      api: {},
-    }),
   }
 })
 vi.mock('../api/members', () => ({

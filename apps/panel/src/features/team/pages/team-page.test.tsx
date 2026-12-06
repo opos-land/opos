@@ -6,25 +6,20 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { type SessionState, useSession } from '../../../shared/lib/session'
 import { TeamPage } from './team-page'
 
 const list = vi.hoisted(() => vi.fn())
-const access = vi.hoisted(() => ({ settings: 'none', isHead: false }))
+const access = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none', isHead: false }))
 
 vi.mock('../../tenants', async () => {
   const { NoPermissionView } = await import('../../../shared/ui')
-  const levels = ['none', 'read', 'write']
+  const { tenantsMock } = await import('../../../../test/tenant')
   return {
-    atLeast: (held: string, needed: string) => levels.indexOf(held) >= levels.indexOf(needed),
+    ...tenantsMock({ access, time: { format: () => '1 Jan 2026' } }),
     RequireAccess: ({ allowed, children }: { allowed: boolean; children: ReactNode }) =>
       allowed ? children : <NoPermissionView />,
-    useCurrentTenant: () => ({
-      tenant: { slug: 'convention-a', name: 'Convention A' },
-      access,
-      api: {},
-    }),
-    useTenantTime: () => ({ timeZone: 'Europe/Warsaw', format: () => '1 Jan 2026' }),
   }
 })
 vi.mock('../api/members', () => ({

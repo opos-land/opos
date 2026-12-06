@@ -11,10 +11,7 @@ const readTypes = vi.hoisted(() => vi.fn())
 const updateType = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', async () =>
-  (await import('../../../../test/tenant')).tenantsMock({
-    access: state,
-    time: { range: (from: string, to: string) => `${from} to ${to}` },
-  }),
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({

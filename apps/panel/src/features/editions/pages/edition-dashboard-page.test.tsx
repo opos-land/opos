@@ -6,11 +6,11 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionDashboardPage } from './edition-dashboard-page'
 
-const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined }))
+const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined, pending: false }))
 
 vi.mock('../hooks/use-editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
     edition: state.edition,
@@ -61,11 +61,22 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.edition = edition
+  state.pending = false
 })
 
 afterEach(cleanup)
 
 describe('EditionDashboardPage', () => {
+  it("waits in the page's skeleton, with tiles and one status, while the edition loads", () => {
+    state.pending = true
+    state.edition = undefined
+    const { container } = view()
+
+    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(document.title).toBe('Convention A · OPOS panel')
+  })
+
   it('shows the edition, its dates and whether it is active and published', () => {
     view()
 

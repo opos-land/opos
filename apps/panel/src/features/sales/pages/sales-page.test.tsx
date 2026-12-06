@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type * as SaveFile from '../../../shared/lib/save-file'
 import { SalesPage } from './sales-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted(() => ({ tickets: 'none', pending: false }))
 const readSales = vi.hoisted(() => vi.fn())
 const readFile = vi.hoisted(() => vi.fn())
 const saved = vi.hoisted(() => ({ files: [] as { name: string; body: Blob }[] }))
@@ -30,10 +30,10 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: state.pending ? undefined : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -119,6 +119,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'read'
+  state.pending = false
   saved.files = []
   readSales.mockResolvedValue(sales())
   readFile.mockImplementation((list: string) =>
@@ -136,6 +137,27 @@ afterEach(() => {
 
 // docs/specs/0010-sales-reports.md, Screens: the dashboard, and the three exports.
 describe('the sales page', () => {
+  it('waits in tiles, a chart and a table, with one status, while the edition loads', () => {
+    state.pending = true
+    const { container } = view()
+
+    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its heading and the downloads and waits in the same shapes while the sales load', () => {
+    readSales.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
+    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('shows nothing of the sales to a member without tickets access', async () => {
     state.tickets = 'none'
 

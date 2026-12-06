@@ -3,11 +3,13 @@ import { useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   PortalLink,
   Section,
+  TextSkeleton,
+  TilesSkeleton,
 } from '../../../shared/ui'
 import { OrdersInReview } from '../../orders'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
@@ -26,7 +28,16 @@ export function EditionDashboardPage() {
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
   usePageTitle(edition?.name ?? tenant.name)
 
-  if (isPending) return <LoadingView />
+  if (isPending) {
+    return (
+      <PageSkeleton description>
+        <TilesSkeleton count={1} />
+        <Section title={<Trans>Status</Trans>}>
+          <TextSkeleton />
+        </Section>
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition) return <NoPermissionView />
 

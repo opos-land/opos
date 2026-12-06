@@ -104,12 +104,12 @@ function LeadSkeleton() {
 
 /**
  * A link of the header as a silent block, fading in like the others: the header stands outside the
- * page's own wait.
+ * page's own wait. It is a `span`, as anything inside a line must be.
  */
 export function LinkSkeleton() {
   return (
     <Blocks inline>
-      <Skeleton data-slot="skeleton-link" className="inline-block h-6 w-16" />
+      <span data-slot="skeleton-link" className={cn(SKELETON_CLASSES, 'inline-block h-6 w-16')} />
     </Blocks>
   )
 }

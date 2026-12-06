@@ -5,6 +5,7 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TextSkeleton } from './loading'
 import { Page } from './page'
+import { SKELETON_CLASSES } from './skeleton'
 import { FormSkeleton, LinkSkeleton, PageSkeleton } from './skeletons'
 
 beforeAll(() => {
@@ -234,13 +235,20 @@ describe('LinkSkeleton', () => {
     expect(blocks?.tagName).toBe('SPAN')
   })
 
-  it('is a Skeleton: it pulses, stops for reduced motion and is hidden', () => {
+  it('looks as a Skeleton does: it pulses, stops for reduced motion and is hidden', () => {
     const { container } = render(<LinkSkeleton />)
     const link = container.querySelector('[data-slot=skeleton-link]')
     expect(link?.closest('[aria-hidden=true]')).not.toBeNull()
-    expect(link?.className).toContain('animate-pulse')
-    expect(link?.className).toContain('motion-reduce:animate-none')
+    for (const name of SKELETON_CLASSES.split(' ')) expect(link?.classList).toContain(name)
     expect(link?.className).toContain('h-6 w-16')
+  })
+
+  it('stands as a span inside its line, as a block inside a span must', () => {
+    const { container } = render(<LinkSkeleton />)
+    const link = container.querySelector('[data-slot=skeleton-link]')
+    expect(link?.tagName).toBe('SPAN')
+    expect(link?.parentElement?.tagName).toBe('SPAN')
+    expect(link?.className).toContain('inline-block')
   })
 })
 

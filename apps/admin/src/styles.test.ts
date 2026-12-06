@@ -47,6 +47,38 @@ function themedUtilities() {
   return found
 }
 
+/** The text between the braces of the first block that opens with `prelude`, nested ones in it. */
+function blockOf(css: string, prelude: string) {
+  const open = css.indexOf('{', css.indexOf(`${prelude} {`))
+  let depth = 0
+  for (let index = open; open >= 0 && index < css.length; index++) {
+    if (css[index] === '{') depth++
+    else if (css[index] === '}' && --depth === 0) return css.slice(open + 1, index)
+  }
+  return ''
+}
+
+/**
+ * The core of a stylesheet, the tokens the three applications share: the custom properties of its
+ * first `@theme inline` block, of `:root` and of `.dark`, each as `block name: value`. The tokens
+ * one application alone needs stand in a `@theme inline` block of their own, after the core.
+ */
+function coreOf(css: string) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return ['@theme inline', '\n:root', '\n.dark']
+    .flatMap((prelude) =>
+      [...blockOf(code, prelude).matchAll(/(--[\w\\.-]+)\s*:\s*([^;]+);/g)].map(
+        ([, name = '', value = '']) => `${prelude.trim()} ${name}: ${value.replace(/\s+/g, ' ')}`,
+      ),
+    )
+    .sort()
+}
+
+/** The stylesheet of another of the applications. */
+function stylesheetOf(app: string) {
+  return readFileSync(join(src, '..', '..', app, 'src', 'styles.css'), 'utf8')
+}
+
 describe('styles.css', () => {
   it('names its tokens as shadcn/ui components read them', () => {
     const tokens = [
@@ -224,5 +256,13 @@ describe('styles.css', () => {
       if (css === before) unknown.push(`${utility} (${path})`)
     }
     expect(unknown).toEqual([])
+  })
+
+  // The three applications wear one look: a token of the core changes in all three or in none
+  // (docs/ARCHITECTURE.md, Frontends).
+  it('shares the core of its tokens with the other applications', () => {
+    const core = coreOf(stylesheet)
+    expect(core).not.toEqual([])
+    for (const app of ['panel', 'portal']) expect(coreOf(stylesheetOf(app)), app).toEqual(core)
   })
 })

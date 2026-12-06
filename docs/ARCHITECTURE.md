@@ -457,8 +457,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   served from the application's own origin
   ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md));
   `src/styles.test.ts` fails on a class Tailwind cannot build, a font family a token names that the
-  stylesheet does not load with the Polish letters, and a text token under 4.5:1 against its surface
-  in either theme. No image a generative model made enters the product or the repository
+  stylesheet does not load with the Polish letters, a text token under 4.5:1 against its surface
+  in either theme, and a token of the core the three applications share that differs between them;
+  what one application alone needs stands in a `@theme` block of its own. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and

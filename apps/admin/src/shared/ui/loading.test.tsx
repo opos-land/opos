@@ -127,6 +127,22 @@ describe('Blocks', () => {
     expect(blocks(container)?.className).toBe(APPEARANCE)
   })
 
+  it('stands as a span inside a line when asked inline, hidden and appearing as ever', () => {
+    const { container } = render(
+      <Loading>
+        <p>
+          <Blocks inline>
+            <span>Block</span>
+          </Blocks>
+        </p>
+      </Loading>,
+    )
+    const inline = blocks(container)
+    expect(inline?.tagName).toBe('SPAN')
+    expect(inline?.getAttribute('aria-hidden')).toBe('true')
+    expect(inline?.className).toBe(APPEARANCE)
+  })
+
   it('stops the fade for reduced motion', () => {
     const { container } = render(
       <Loading>

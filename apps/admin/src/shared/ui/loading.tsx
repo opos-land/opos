@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro'
 import { cn } from 'cn'
-import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { Skeleton } from './skeleton'
 
 /** A wait that starts within this many milliseconds of another's end shows its blocks at once. */
@@ -52,8 +52,9 @@ export function Loading({ active = true, children }: { active?: boolean; childre
 
 /**
  * The blocks of a wait, hidden from assistive technology. They fade in after a short delay, so a
- * quick answer never flashes them, unless the wait follows another. `inline` makes them a `span`,
- * for a place inside a line of text.
+ * quick answer never flashes them, unless the wait follows another; blocks outside any `Loading`
+ * decide that alone, when they mount. `inline` makes them a `span`, for a place inside a line of
+ * text.
  */
 export function Blocks({
   className,
@@ -64,7 +65,10 @@ export function Blocks({
   inline?: boolean
   children: ReactNode
 }) {
-  const delayed = useContext(LoadingContext)?.delayed ?? true
+  const wait = useContext(LoadingContext)
+  // Decided when the blocks mount, as a wait decides when it starts.
+  const [alone] = useState(() => !followsAnother())
+  const delayed = wait?.delayed ?? alone
   const Element = inline ? 'span' : 'div'
   return (
     <Element

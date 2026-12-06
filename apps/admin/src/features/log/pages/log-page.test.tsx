@@ -61,6 +61,16 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('LogPage', () => {
+  it('waits under its own heading, in the shape of its table', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Log' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(document.title).toBe('Log · OPOS administration')
+  })
+
   it('lists who did what, on which convention, and when', async () => {
     load.mockResolvedValue([entry({})])
     renderPage()

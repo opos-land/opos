@@ -172,6 +172,21 @@ export function PageSkeleton({
   )
 }
 
+/**
+ * The navigation row of the frame: the tabs and the line they stand on, as `AdminNavigation`
+ * draws them. A tab is as tall as the real one: two lines of padding, a line of text and the border.
+ */
+export function NavigationSkeleton() {
+  return (
+    <div data-slot="skeleton-navigation" className="flex pt-3">
+      {LINE_WIDTHS.map((width) => (
+        <Skeleton key={width} className="mr-1 h-8.5 w-24 shrink-0 rounded-b-none" />
+      ))}
+      <span aria-hidden className="grow border-b" />
+    </div>
+  )
+}
+
 /** The frame of a signed-in page as a still picture, for the wait before the frame can be built. */
 export function ShellSkeleton() {
   return (
@@ -179,13 +194,9 @@ export function ShellSkeleton() {
       <Blocks className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b py-4">
           <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-4 w-48" />
+          <Skeleton data-slot="skeleton-account" className="h-8.5 w-48" />
         </div>
-        <div data-slot="skeleton-navigation" className="flex gap-2 pt-3">
-          {LINE_WIDTHS.map((width) => (
-            <Skeleton key={width} className="h-8 w-24 rounded-b-none" />
-          ))}
-        </div>
+        <NavigationSkeleton />
         <div className="flex flex-col gap-4 py-6">
           <Skeleton className="h-8 w-64" />
           <TextSkeleton />

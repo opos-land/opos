@@ -8,9 +8,10 @@ import {
   Badge,
   buttonVariants,
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
   NotFoundView,
   PageHeader,
+  PageSkeleton,
   Section,
 } from '../../../shared/ui'
 import { conventionOptions } from '../api/conventions'
@@ -33,7 +34,15 @@ export function ConventionPage() {
   const convention = useQuery(conventionOptions(conventionId))
   usePageTitle(convention.data?.name ?? t`Convention`)
 
-  if (convention.isPending) return <LoadingView />
+  if (convention.isPending) {
+    return (
+      <main className="py-6">
+        <PageSkeleton description>
+          <FormSkeleton fields={1} />
+        </PageSkeleton>
+      </main>
+    )
+  }
   if (convention.isError) {
     const code = errorCode(convention.error)
     // An identifier that names no convention, or is no identifier at all.

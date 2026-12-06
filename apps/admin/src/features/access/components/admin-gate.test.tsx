@@ -53,6 +53,7 @@ describe('AdminGate', () => {
     renderGate()
 
     expect(screen.getByRole('status')).toBeTruthy()
+    expect(document.querySelectorAll('[data-slot=skeleton-navigation]')).toHaveLength(1)
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })
 
@@ -101,6 +102,7 @@ describe('AdminGate', () => {
 
     await vi.waitFor(() => expect(load).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toBeTruthy()
+    expect(document.querySelectorAll('[data-slot=skeleton-navigation]')).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })

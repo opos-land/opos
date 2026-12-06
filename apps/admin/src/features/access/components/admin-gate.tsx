@@ -4,7 +4,15 @@ import { type ReactNode } from 'react'
 import { errorMessage } from '@opos/i18n/errors'
 import { errorCode } from '../../../shared/lib/errors'
 import { useScreenTitle } from '../../../shared/lib/page-title'
-import { Button, ErrorMessage, LoadingView } from '../../../shared/ui'
+import {
+  Blocks,
+  Button,
+  ErrorMessage,
+  Loading,
+  NavigationSkeleton,
+  Skeleton,
+  TextSkeleton,
+} from '../../../shared/ui'
 import { conventionsOptions } from '../../conventions'
 
 /** The refusals that mean the signed-in account cannot use the admin application as it is. */
@@ -44,6 +52,21 @@ function NoAccessView({ code }: { code: Refusal }) {
   )
 }
 
+/** The wait inside the frame, in the shape of the navigation and a page under it: one status. */
+function GateSkeleton() {
+  return (
+    <Loading>
+      <Blocks>
+        <NavigationSkeleton />
+      </Blocks>
+      <Blocks className="flex flex-col gap-4 py-6">
+        <Skeleton className="h-8 w-64" />
+      </Blocks>
+      <TextSkeleton />
+    </Loading>
+  )
+}
+
 /**
  * Lets an admin through to the screens. The API decides who that is: the first admin route
  * answers the conventions to an admin and a refusal to anyone else, and each refusal gets one
@@ -55,7 +78,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const conventions = useQuery(conventionsOptions())
   const code = errorCode(conventions.error)
 
-  if (conventions.isPending || code === 'session.reauthentication-required') return <LoadingView />
+  if (conventions.isPending || code === 'session.reauthentication-required') return <GateSkeleton />
   if (isRefusal(code)) return <NoAccessView code={code} />
   if (conventions.isError) {
     return (

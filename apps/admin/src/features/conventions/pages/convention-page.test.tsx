@@ -68,6 +68,15 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ConventionPage', () => {
+  it('waits in the shape of its form, with one status', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
+    expect(document.title).toBe('Convention · OPOS administration')
+  })
+
   it('shows the convention, its web address and its head organizers, by name and email address', async () => {
     load.mockResolvedValue(convention())
     renderPage()

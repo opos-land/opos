@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import {
   FormSkeleton,
   Loading,
+  NavigationSkeleton,
   PageSkeleton,
   ShellSkeleton,
   TableSkeleton,
@@ -206,11 +207,27 @@ describe('PageSkeleton', () => {
   })
 })
 
+describe('NavigationSkeleton', () => {
+  it('draws the tabs and the line they stand on, as the real navigation does', () => {
+    const { container } = render(<NavigationSkeleton />)
+    const row = container.querySelector('[data-slot=skeleton-navigation]')
+    expect(row?.children).toHaveLength(6)
+    expect(row?.lastElementChild?.className).toContain('grow')
+    expect(row?.lastElementChild?.className).toContain('border-b')
+  })
+})
+
 describe('ShellSkeleton', () => {
   it('draws the frame with its navigation for the gates', () => {
     const { container } = render(<ShellSkeleton />)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(container.querySelectorAll('[data-slot=skeleton-navigation]')).toHaveLength(1)
+  })
+
+  it('gives the header the height of its sign-out button, so that nothing shifts', () => {
+    const { container } = render(<ShellSkeleton />)
+    const account = container.querySelector('[data-slot=skeleton-account]')
+    expect(account?.className).toContain('h-8.5')
   })
 })
 

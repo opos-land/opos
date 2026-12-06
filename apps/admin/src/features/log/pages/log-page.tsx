@@ -9,8 +9,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   ErrorMessage,
-  LoadingView,
   PageHeader,
+  PageSkeleton,
   Section,
   Table,
   TableBody,
@@ -18,6 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { logOptions } from '../api/log'
 
@@ -68,7 +69,15 @@ export function LogPage() {
   usePageTitle(t`Log`)
   const log = useInfiniteQuery(logOptions())
 
-  if (log.isPending) return <LoadingView />
+  if (log.isPending) {
+    return (
+      <main className="py-6">
+        <PageSkeleton title={<Trans>Log</Trans>}>
+          <TableSkeleton columns={4} />
+        </PageSkeleton>
+      </main>
+    )
+  }
   if (log.isError) {
     return (
       <section className="p-8">

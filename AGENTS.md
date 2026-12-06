@@ -122,8 +122,9 @@ and this list.
 - Every commit leaves the repository green; a refactor does not travel with a feature.
 
 Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` and their PRs target
-`develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)). Never
-push to `main` directly.
+`develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)), which
+the `release` skill ([.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md)) opens and
+writes. Never push to `main` directly.
 
 ## Issues
 
@@ -140,13 +141,30 @@ A public issue, commit, PR or document may link an internal issue but never rest
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
 
+Work on an issue names it. The PR's text says `Closes #N` when the work finishes the issue and
+`Refs #N` when it is a part of it, and the squash carries the line into the commit on `develop`; a
+commit pushed alone carries it in its body. An internal issue is named
+`Closes opos-land/opos-internal#N`, a link that restates nothing. The release PR names, beside
+each PR, the issues it closes ([release](.claude/skills/release/SKILL.md)).
+
+A security risk the team accepts is an internal issue labelled `security` and `wontfix`, closed as
+not planned, with its reason and what would reopen it; one left for later stays open with `later`
+([0155](docs/adr/0155-keep-accepted-security-risks-as-closed-issues-in-opos-internal.md)).
+Before reporting a security finding or checking one again, search the internal issues, open and
+closed as `wontfix`: a finding one of them holds is not reported again, and an accepted one only
+once what would reopen it has happened.
+
 ## Working with code
 
 `mise install` installs Node, enables corepack for pnpm and runs `pnpm install`, which installs
 dependencies and wires up the hooks. `mise tasks` lists the root commands with what each does; every
-one also runs as `pnpm <name>`, the form the documents use. Dependencies younger than 7 days are
-rejected by `minimumReleaseAge` — that is policy, not a failure
-([versions](docs/ARCHITECTURE.md#tooling-and-versions)). A dependency under a licence outside
+one also runs as `pnpm <name>`, the form the documents, CI and the hooks use
+([0024](docs/adr/0024-list-the-root-commands-as-mise-tasks-that-run-the-pnpm-scripts.md)). An
+agent runs a command that has a mise task as `mise run <name>` wherever mise is installed, and
+names it so to the user, in a commit message, a pull request and an issue; `pnpm <name>` only
+where mise is missing. Dependencies younger than 7 days are rejected by `minimumReleaseAge` — that
+is policy, not a failure ([versions](docs/ARCHITECTURE.md#tooling-and-versions)). A dependency
+under a licence outside
 `ALLOWED` in [scripts/deps-licenses.mjs](scripts/deps-licenses.mjs) fails `pnpm deps:licenses`:
 choose another package or ask the user, never widen the list without a decision record
 ([0088](docs/adr/0088-allow-dependencies-only-under-listed-licences.md)). The API tests need

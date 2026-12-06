@@ -92,7 +92,8 @@ async function openPage() {
       </QueryClientProvider>
     </I18nProvider>,
   )
-  await screen.findByRole('heading', { level: 1, name: 'Your profile' })
+  // The title stands from the first frame; what shows the data has come is the wait's end.
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   return userEvent.setup()
 }
 
@@ -107,6 +108,29 @@ const takenDown: MyProfile = {
     reviewRequested: false,
   },
 }
+
+describe('MyProfilePage while the profile is asked for', () => {
+  it('draws its title and its lead for real, with exactly one status and no field yet', async () => {
+    render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={['/account/profile']}>
+            <MyProfilePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nProvider>,
+    )
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
+    expect(
+      screen.getByText('What you show of yourself to everyone, once you publish it.'),
+    ).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByLabelText('Pronouns')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    expect(screen.getByLabelText('Pronouns')).toBeTruthy()
+  })
+})
 
 // docs/specs/0016-public-profile.md, P1-P7.
 describe('MyProfilePage: what the profile holds', () => {

@@ -88,6 +88,32 @@ describe('PageSkeleton', () => {
     expect(skeleton).toEqual(page)
   })
 
+  it('draws a known lead as Page draws it: real text on the plate, outside the status', () => {
+    const lead = (root: HTMLElement) => root.querySelector('[data-slot=folder] p')!
+    const page = lead(
+      render(
+        <Page title="Your orders" lead="Everything you bought.">
+          <p>Content</p>
+        </Page>,
+      ).container,
+    )
+    const pageClass = page.className
+    cleanup()
+    const { container } = render(
+      <PageSkeleton title="Your orders" lead="Everything you bought.">
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+
+    const drawn = screen.getByText('Everything you bought.')
+    expect(drawn).toBe(lead(container))
+    expect(drawn.className).toBe(pageClass)
+    expect(drawn.closest('[role=status],[aria-hidden=true]')).toBeNull()
+    expect(drawn.compareDocumentPosition(screen.getByRole('heading', { level: 1 }))).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    )
+  })
+
   it('leaves the way back out for a page that has none', () => {
     const { container } = render(
       <PageSkeleton title="Your orders" back={false}>

@@ -18,9 +18,17 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 /** An `AuthCard` while its screen waits: the title when it is known, and the fields of its form. */
-export function AuthCardSkeleton({ title, fields }: { title?: ReactNode; fields: number }) {
+export function AuthCardSkeleton({
+  title,
+  lead,
+  fields,
+}: {
+  title?: ReactNode
+  lead?: ReactNode
+  fields: number
+}) {
   return (
-    <PageSkeleton title={title} back={false}>
+    <PageSkeleton title={title} lead={lead} back={false}>
       <Card>
         <FormSkeleton fields={fields} />
       </Card>

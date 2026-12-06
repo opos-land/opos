@@ -209,6 +209,18 @@ describe('MfaPage', () => {
     expect(screen.queryByLabelText('Code')).toBeNull()
   })
 
+  it('draws its heading and its lead for real while the session is asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    renderAt()
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Two-factor authentication' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Enter the code from your authenticator app to finish signing in.'),
+    ).toBeTruthy()
+  })
+
   it('sends a session without an account to sign-in', () => {
     useSession.setState({ status: 'ready', account: null })
     renderAt('?redirect=%2Faccount%2Fprofile')

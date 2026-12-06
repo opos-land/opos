@@ -19,8 +19,15 @@ export function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const returnTo = safeRedirect(params.get('redirect'))
 
-  if (status === 'loading')
-    return <AuthCardSkeleton title={<Trans>Create an account</Trans>} fields={2} />
+  if (status === 'loading') {
+    return (
+      <AuthCardSkeleton
+        title={<Trans>Create an account</Trans>}
+        lead={<Trans>One account for every convention on OPOS.</Trans>}
+        fields={2}
+      />
+    )
+  }
   if (account) return <Navigate to={returnTo} replace />
 
   if (sentTo) {

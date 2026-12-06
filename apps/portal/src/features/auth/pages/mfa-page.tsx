@@ -38,8 +38,15 @@ export function MfaPage() {
     if (status === 'mfa-required') queryClient.removeQueries()
   }, [status, queryClient])
 
-  if (status === 'loading')
-    return <AuthCardSkeleton title={<Trans>Two-factor authentication</Trans>} fields={1} />
+  if (status === 'loading') {
+    return (
+      <AuthCardSkeleton
+        title={<Trans>Two-factor authentication</Trans>}
+        lead={<Trans>Enter the code from your authenticator app to finish signing in.</Trans>}
+        fields={1}
+      />
+    )
+  }
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
   if (account) return <Navigate to={returnTo} replace />
   if (status !== 'mfa-required') return <Navigate to={loginPath(returnTo)} replace />

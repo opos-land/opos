@@ -33,7 +33,11 @@ export function MyProfilePage() {
   if (account.isError) return <ErrorMessage error={account.error} />
   if (profile.isPending || account.isPending) {
     return (
-      <PageSkeleton back={false}>
+      <PageSkeleton
+        title={<Trans>Your profile</Trans>}
+        lead={<Trans>What you show of yourself to everyone, once you publish it.</Trans>}
+        back={false}
+      >
         <FormSkeleton fields={3} />
       </PageSkeleton>
     )

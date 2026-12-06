@@ -21,15 +21,19 @@ export function FormSkeleton({ fields = 4, action = true }: { fields?: number; a
 
 /**
  * A page while its data is asked for, picturing the folder of `Page`. A known title stays a real
- * heading, outside the status and the hidden blocks; one that comes with the data is a block.
+ * heading and a known lead real text, outside the status and the hidden blocks; a title that
+ * comes with the data is a block.
  */
 export function PageSkeleton({
   title,
+  lead,
   back = true,
   width = 'text',
   children,
 }: {
   title?: ReactNode
+  /** A lead the page knows before its data, drawn for real as `Page` draws it. */
+  lead?: ReactNode
   /** Whether the loaded page has a way back, drawn as a block so that the page does not shift. */
   back?: boolean
   width?: 'text' | 'wide'
@@ -38,6 +42,7 @@ export function PageSkeleton({
   return (
     <Loading>
       <PageFrame
+        lead={lead}
         width={width}
         head={
           <>

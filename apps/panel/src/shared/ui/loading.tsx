@@ -1,6 +1,6 @@
 import { Trans } from '@lingui/react/macro'
 import { cn } from 'cn'
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react'
 import { PageHeader } from './page'
 import { Skeleton } from './skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
@@ -21,29 +21,32 @@ const LoadingContext = createContext<{ delayed: boolean } | null>(null)
 
 /**
  * One wait: a status read aloud once, then the blocks that picture the content. Inside another
- * `Loading` it adds nothing of its own.
+ * `Loading` it adds nothing of its own. While not `active` it announces nothing and its children
+ * stand as if no `Loading` were there; the element structure is the same either way, so a section
+ * that stops waiting is never mounted anew.
  */
-export function Loading({ children }: { children: ReactNode }) {
+export function Loading({ active = true, children }: { active?: boolean; children: ReactNode }) {
   const parent = useContext(LoadingContext)
-  // Decided once when the wait mounts: a wait never starts to follow another halfway.
-  const [value] = useState(() => ({ delayed: !followsAnother() }))
-  const nested = parent !== null
+  const waiting = active && parent === null
+  // Decided when the wait starts: a wait never starts to follow another halfway.
+  const value = useMemo(() => ({ delayed: waiting && !followsAnother() }), [waiting])
 
   useEffect(() => {
-    if (nested) return
+    if (!waiting) return
     mounted += 1
     return () => {
       mounted -= 1
       lastUnmount = Date.now()
     }
-  }, [nested])
+  }, [waiting])
 
-  if (nested) return children
   return (
-    <LoadingContext value={value}>
-      <span className="sr-only" role="status" aria-busy="true">
-        <Trans>Loading…</Trans>
-      </span>
+    <LoadingContext value={waiting ? value : parent}>
+      {waiting && (
+        <span className="sr-only" role="status" aria-busy="true">
+          <Trans>Loading…</Trans>
+        </span>
+      )}
       {children}
     </LoadingContext>
   )

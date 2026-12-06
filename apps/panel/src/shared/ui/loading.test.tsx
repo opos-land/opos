@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { cleanup, render as renderPlain, screen } from '@testing-library/react'
-import { type ReactElement } from 'react'
+import { cleanup, fireEvent, render as renderPlain, screen } from '@testing-library/react'
+import { type ReactElement, useEffect } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   FormSkeleton,
@@ -52,6 +52,47 @@ describe('Loading', () => {
     expect(more).toHaveLength(0)
     expect(status?.getAttribute('aria-busy')).toBe('true')
     expect(status?.textContent).toBe('Loading…')
+  })
+
+  it('announces nothing while inactive, and lets an active one inside announce itself', () => {
+    const { rerender } = render(
+      <Loading active={false}>
+        <p>Content</p>
+      </Loading>,
+    )
+    expect(screen.queryByRole('status')).toBeNull()
+
+    rerender(
+      <Loading active={false}>
+        <Loading>
+          <TableSkeleton columns={2} />
+        </Loading>
+      </Loading>,
+    )
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its children mounted when it stops waiting', () => {
+    const mounts = vi.fn<() => void>()
+    function Probe() {
+      useEffect(() => {
+        mounts()
+      }, [])
+      return <input aria-label="Typed" />
+    }
+    const tree = (active: boolean) => (
+      <Loading active={active}>
+        <Probe />
+      </Loading>
+    )
+    const { rerender } = render(tree(true))
+    fireEvent.change(screen.getByLabelText('Typed'), { target: { value: 'kept' } })
+
+    rerender(tree(false))
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(mounts).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText<HTMLInputElement>('Typed').value).toBe('kept')
   })
 
   it('nests without a second status', () => {

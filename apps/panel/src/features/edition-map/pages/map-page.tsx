@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type Edition, MAX_VENUE_NOTE_LENGTH, type Spot, type TravelOption } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
-import { Fragment, type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -88,7 +88,7 @@ export function MapPage() {
   const canWrite = atLeast(level, 'write')
   const base = `/${tenant.slug}/editions/${edition.slug}/map`
   // The waits of the two lists are one: while either shows, the page announces it once.
-  const Wait = travelOptions.isPending || spots.isPending ? Loading : Fragment
+  const waiting = travelOptions.isPending || spots.isPending
   return (
     <>
       <PageHeader title={<Trans>Map</Trans>} description={edition.name} />
@@ -107,7 +107,7 @@ export function MapPage() {
           canWrite={canWrite}
         />
       </Section>
-      <Wait>
+      <Loading active={waiting}>
         <Section title={<Trans>Travel options</Trans>}>
           <Lead
             text={
@@ -178,7 +178,7 @@ export function MapPage() {
             />
           )}
         </Section>
-      </Wait>
+      </Loading>
     </>
   )
 }

@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionShop, type MerchandiseItem } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { changedFrom } from '../../../shared/lib/changes'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -72,9 +72,9 @@ export function MerchandisePage() {
   const canWrite = atLeast(level, 'write')
   const base = `/${tenant.slug}/editions/${edition.slug}/merchandise`
   // The waits of the sections are one: while any shows, the page announces it once.
-  const Wait = shop.isPending || items.isPending ? Loading : Fragment
+  const waiting = shop.isPending || items.isPending
   return (
-    <Wait>
+    <Loading active={waiting}>
       <PageHeader
         title={<Trans>Merchandise</Trans>}
         description={edition.name}
@@ -162,7 +162,7 @@ export function MerchandisePage() {
           </Table>
         )}
       </Section>
-    </Wait>
+    </Loading>
   )
 }
 

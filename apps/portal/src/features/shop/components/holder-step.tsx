@@ -75,7 +75,7 @@ export function HolderStep({
           .join(', ')
       : ''
 
-  const card = 'gap-5 p-4 text-[0.9375rem] lg:gap-6 lg:p-5'
+  const card = 'gap-5 p-4 text-2md lg:gap-6 lg:p-5'
   const aboutType =
     type &&
     (type.longDescription !== '' ||

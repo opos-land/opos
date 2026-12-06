@@ -56,7 +56,7 @@ export function PlaceMap({
 
   return (
     <Suspense
-      fallback={<div className="opos-map aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[21/9]" />}
+      fallback={<div className="opos-map aspect-4/3 w-full sm:aspect-16/9 lg:aspect-21/9" />}
     >
       <MaplibrePlaceMap
         marks={marks}

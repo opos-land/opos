@@ -186,10 +186,10 @@ export function EditionPage() {
         <PreviewNotice unpublished={unpublished} shopClosed={shopClosed} />
         <Part id="about" title={<Trans>About the edition</Trans>}>
           <div className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:gap-x-14">
-            <Placeholder className="self-start lg:flex-[999_1_28rem]">
+            <Placeholder className="self-start lg:grow-999 lg:basis-112">
               <Trans>The organizers’ description of the edition will stand here.</Trans>
             </Placeholder>
-            <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-3.5 lg:flex-[1_1_18rem]">
+            <dl className="grid min-w-0 grid-cols-facts content-start gap-x-6 gap-y-3.5 lg:grow lg:basis-72">
               <dt className="text-muted-foreground">
                 <Trans>When</Trans>
               </dt>

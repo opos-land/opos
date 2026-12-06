@@ -53,6 +53,179 @@ function themedUtilities() {
   return found
 }
 
+/** The text between the braces of the first block that opens with `prelude`, nested ones in it. */
+function blockOf(css: string, prelude: string) {
+  const open = css.indexOf('{', css.indexOf(`${prelude} {`))
+  let depth = 0
+  for (let index = open; open >= 0 && index < css.length; index++) {
+    if (css[index] === '{') depth++
+    else if (css[index] === '}' && --depth === 0) return css.slice(open + 1, index)
+  }
+  return ''
+}
+
+/**
+ * What the given classes build on screen, as one line for each declaration: its at-rules, its
+ * selector with the class written `&`, the property and its value. A token's var() takes the
+ * token's value and a calc() of numbers its result, so a class of the numeric scale reads as the
+ * length it builds. `flex` reads as its three longhands, of which one at its initial value is left
+ * out: nothing else on those elements sets it.
+ */
+async function rendered(groups: string[][]) {
+  const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+  const css = compiler.build(groups.flat())
+
+  const tokens = new Map<string, string>()
+  for (const [, name = '', value = ''] of css.matchAll(/(--[\w-]+):\s*([^;{}]+);/g)) {
+    if (!tokens.has(name)) tokens.set(name, value.trim())
+  }
+  const resolve = (value: string) => {
+    let resolved = value
+    for (let before = ''; before !== resolved;) {
+      before = resolved
+      resolved = resolved.replace(/var\((--[\w-]+)\)/g, (call, name: string) => {
+        return tokens.get(name) ?? call
+      })
+    }
+    return resolved
+      .replace(/calc\(\s*([\d.]+)\s*\/\s*([\d.]+)\s*\*\s*100%\s*\)/g, (_, part, whole) => {
+        return `${(Number(part) / Number(whole)) * 100}%`
+      })
+      .replace(/calc\(\s*(-?[\d.]+)([a-z%]*)\s*\*\s*(-?[\d.]+)([a-z%]*)\s*\)/g, (...match) => {
+        const [, left, leftUnit, right, rightUnit] = match as string[]
+        return `${Number(left) * Number(right)}${leftUnit || rightUnit}`
+      })
+      .replace(/\s*,\s*/g, ',')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  // Each declaration of the utilities layer under the preludes of the blocks it sits in.
+  const declarations: { under: string[]; property: string; value: string }[] = []
+  const stack: string[] = []
+  let text = ''
+  for (const char of blockOf(css, '@layer utilities')) {
+    if (char === '{') {
+      stack.push(text.trim())
+      text = ''
+    } else if (char === ';' || char === '}') {
+      const colon = text.indexOf(':')
+      if (colon > 0) {
+        const property = text.slice(0, colon).trim()
+        declarations.push({ under: [...stack], property, value: resolve(text.slice(colon + 1)) })
+      }
+      text = ''
+      if (char === '}') stack.pop()
+    } else text += char
+  }
+
+  const initial: Record<string, string> = {
+    'flex-grow': '0',
+    'flex-shrink': '1',
+    'flex-basis': 'auto',
+  }
+  return groups.map((classes) => {
+    const lines = new Set<string>()
+    for (const name of classes) {
+      const escaped = name.replace(/[^\w-]/g, (char) => `\\${char}`)
+      const own = new RegExp(`^\\.${escaped.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}(?![\\w\\\\-])`)
+      for (const { under, property, value } of declarations) {
+        const at: string[] = []
+        let selector: string | null = null
+        for (const prelude of under) {
+          if (prelude.startsWith('@')) at.push(prelude)
+          else if (prelude.startsWith('&') && selector !== null) {
+            selector = prelude.replace('&', selector)
+          } else if (own.test(prelude)) selector = prelude.replace(own, '&')
+          else {
+            selector = null
+            break
+          }
+        }
+        if (selector === null) continue
+        const where = [...at, selector].join(' ')
+        const longhands =
+          property === 'flex'
+            ? ['flex-grow', 'flex-shrink', 'flex-basis'].map((longhand, index) => {
+                return [longhand, value.split(' ')[index] ?? ''] as const
+              })
+            : [[property, value] as const]
+        for (const [longhand, part] of longhands) {
+          if (initial[longhand] !== part) lines.add(`${where} { ${longhand}: ${part} }`)
+        }
+      }
+    }
+    return [...lines].sort()
+  })
+}
+
+/**
+ * The arbitrary values the portal's screens held, each with what replaced it: a token of the
+ * stylesheet, the numeric scale or a fraction.
+ */
+const replaced: [before: string, after: string][] = [
+  // The type sizes between Tailwind's own.
+  ['text-[0.8125rem]', 'text-2sm'],
+  ['text-[0.90625rem]', 'text-md'],
+  ['text-[0.9375rem]', 'text-2md'],
+  ['lg:text-[0.9375rem]', 'lg:text-2md'],
+  ['text-[1.0625rem]', 'text-3md'],
+  ['text-[1.625rem]', 'text-2.5xl'],
+  ['lg:leading-[1.1]', 'lg:leading-display'],
+  ['lg:tracking-[-0.02em]', 'lg:tracking-display'],
+  ['lg:leading-[1.15]', 'lg:leading-heading'],
+  ['lg:tracking-[-0.01em]', 'lg:tracking-heading'],
+  // The radii.
+  ['rounded-[0.875rem]', 'rounded-card'],
+  ['rounded-tl-[0.875rem]', 'rounded-tl-card'],
+  ['after:rounded-[0.875rem]', 'after:rounded-card'],
+  ['lg:rounded-[1.125rem]', 'lg:rounded-map'],
+  ['rounded-[7px]', 'rounded-mark'],
+  ['rounded-[0.625rem]', 'rounded-lg'],
+  // Spacing and sizes.
+  ['gap-[0.3125rem]', 'gap-1.25'],
+  ['gap-[0.1875rem]', 'gap-0.75'],
+  ['size-[0.8125rem]', 'size-3.25'],
+  ['pb-[0.8125rem]', 'pb-3.25'],
+  ['lg:min-h-[30rem]', 'lg:min-h-120'],
+  ['lg:max-w-[42.5rem]', 'lg:max-w-170'],
+  ['lg:max-w-[23.75rem]', 'lg:max-w-95'],
+  ['max-h-[64%]', 'max-h-16/25'],
+  ['max-w-[70%]', 'max-w-7/10'],
+  ['px-[clamp(1rem,4vw,2.5rem)]', 'px-gutter'],
+  ['-mx-[clamp(1rem,4vw,2.5rem)]', '-mx-gutter'],
+  ['max-h-[calc(100dvh-2rem)]', 'max-h-dialog'],
+  ['min-[420px]:grid-cols-2', 'xs:grid-cols-2'],
+  ['[overflow-wrap:anywhere]', 'wrap-anywhere'],
+  // Aspect ratios.
+  ['aspect-[4/3]', 'aspect-4/3'],
+  ['aspect-[3/1]', 'aspect-3/1'],
+  ['sm:aspect-[16/9]', 'sm:aspect-16/9'],
+  ['sm:aspect-[16/10]', 'sm:aspect-16/10'],
+  ['lg:aspect-[21/9]', 'lg:aspect-21/9'],
+  // Flex items that wrap below one another when their basis no longer fits.
+  ['lg:flex-[999_1_35rem]', 'lg:grow-999 lg:basis-140'],
+  ['lg:flex-[999_1_32.5rem]', 'lg:grow-999 lg:basis-130'],
+  ['lg:flex-[999_1_28rem]', 'lg:grow-999 lg:basis-112'],
+  ['lg:flex-[999_1_17.5rem]', 'lg:grow-999 lg:basis-70'],
+  ['lg:flex-[1_1_30rem]', 'lg:grow lg:basis-120'],
+  ['lg:flex-[1_1_20rem]', 'lg:grow lg:basis-80'],
+  ['lg:flex-[1_1_18rem]', 'lg:grow lg:basis-72'],
+  ['lg:flex-[1_1_17.5rem]', 'lg:grow lg:basis-70'],
+  ['lg:flex-[0_0_12.5rem]', 'lg:shrink-0 lg:basis-50'],
+  // Grid templates.
+  ['grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))]', 'grid-cols-tickets'],
+  ['grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))]', 'grid-cols-contacts'],
+  ['lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]', 'lg:grid-cols-editions'],
+  ['lg:grid-cols-[minmax(18.75rem,23.75rem)_minmax(0,1fr)]', 'lg:grid-cols-editions-map'],
+  ['grid-cols-[6.5rem_minmax(0,1fr)]', 'grid-cols-key-dates'],
+  ['grid-cols-[6.5rem_minmax(0,1fr)]', 'grid-cols-quantity-first'],
+  ['grid-cols-[minmax(0,1fr)_6.5rem]', 'grid-cols-quantity-last'],
+  ['grid-cols-[auto_1fr]', 'grid-cols-terms'],
+  ['grid-cols-[auto_minmax(0,1fr)]', 'grid-cols-facts'],
+  ['grid-cols-[minmax(0,1fr)_auto]', 'grid-cols-trailing'],
+]
+
 describe('styles.css', () => {
   it('names its tokens as shadcn/ui components read them', () => {
     const tokens = [
@@ -243,5 +416,21 @@ describe('styles.css', () => {
       if (css === before) unknown.push(`${utility} (${path})`)
     }
     expect(unknown).toEqual([])
+  })
+
+  // A screen takes its sizes, radii and layouts from the tokens and the numeric scale
+  // (docs/ARCHITECTURE.md, Frontends). What replaced an arbitrary value builds what the value did,
+  // so the change of class changed nothing on screen.
+  it('builds what replaced each arbitrary value of a screen as the value did', async () => {
+    const built = await rendered(
+      replaced.flatMap(([before, after]) => [before, after]).map((classes) => classes.split(' ')),
+    )
+    const differ = replaced.flatMap(([before, after], index) => {
+      const [was = [], now = []] = built.slice(index * 2, index * 2 + 2)
+      return now.length > 0 && now.join('\n') === was.join('\n')
+        ? []
+        : [`${after} builds\n  ${now.join('\n  ')}\nin place of ${before}\n  ${was.join('\n  ')}`]
+    })
+    expect(differ).toEqual([])
   })
 })

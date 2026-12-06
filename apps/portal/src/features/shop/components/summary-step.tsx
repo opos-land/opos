@@ -89,7 +89,7 @@ export function SummaryStep({
   const tick = (consent: Offer['consents'][number], ticked: boolean) =>
     change({ consents: withConsent(draft, consent, ticked) })
 
-  const card = 'gap-4 p-4 text-[0.9375rem] lg:p-5'
+  const card = 'gap-4 p-4 text-2md lg:p-5'
   const showsCode = discount.applied || offer.discountCodesUsable || draft.discountCode !== ''
 
   return (
@@ -134,7 +134,7 @@ export function SummaryStep({
                   <th scope="row" className="pt-2.5 pr-2 pb-2 font-bold">
                     <Trans>Total due</Trans>
                   </th>
-                  <td className="pt-2.5 pb-2 text-right text-[1.0625rem] font-extrabold whitespace-nowrap tabular-nums">
+                  <td className="pt-2.5 pb-2 text-right text-3md font-extrabold whitespace-nowrap tabular-nums">
                     {money(totalMinor)}
                   </td>
                 </tr>

@@ -617,7 +617,7 @@ function Checkout({
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
-        <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+        <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:grow-999 lg:basis-130">
           {preview && (
             <PreviewNotice
               unpublished={unpublished}
@@ -785,16 +785,16 @@ function Checkout({
         </div>
         <aside
           aria-label={t`Your order`}
-          className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
+          className="sticky bottom-0 z-10 -mx-gutter flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-95 lg:grow lg:basis-80"
         >
           {wide && (
             <h2 className="index-tab">
               <Trans>Your order</Trans>
             </h2>
           )}
-          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
+          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-gutter py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
             {wide && current !== 'summary' && lines.length > 0 && (
-              <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
+              <ul className="flex flex-col gap-2 border-b pb-4 text-2md">
                 {lines.map((line, at) => (
                   // The lines of a cart come in one order, whatever is chosen.
                   <li key={at} className="flex justify-between gap-3">
@@ -808,7 +808,7 @@ function Checkout({
             )}
             <p
               aria-live="polite"
-              className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
+              className="min-w-0 flex-1 text-3md font-extrabold tabular-nums lg:text-xl"
             >
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>

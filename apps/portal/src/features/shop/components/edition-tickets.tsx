@@ -39,7 +39,7 @@ export function EditionTickets({
       <div className="flex flex-col gap-2">
         <h2
           id={headingId}
-          className="text-[1.625rem] leading-tight font-extrabold tracking-tight lg:text-3xl"
+          className="text-2.5xl leading-tight font-extrabold tracking-tight lg:text-3xl"
         >
           <Trans>Tickets</Trans>
         </h2>
@@ -51,26 +51,24 @@ export function EditionTickets({
         </p>
       </div>
       {data.onSale ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-5">
+        <ul className="grid grid-cols-tickets gap-x-6 gap-y-5">
           {data.ticketTypes.map((type) => {
             const onSale = type.state === 'on-sale'
             const perks = type.perks.join(', ')
             return (
               <li key={type.id} className="flex flex-col">
                 {type.priceMinor !== null && (
-                  <p
-                    className={cn('index-tab text-[0.9375rem]', !onSale && 'text-muted-foreground')}
-                  >
+                  <p className={cn('index-tab text-2md', !onSale && 'text-muted-foreground')}>
                     {money(type.priceMinor)}
                   </p>
                 )}
                 <div
                   className={cn(
                     'index-card flex flex-1 flex-col gap-2 px-4.5 pt-4 pb-4.5',
-                    type.priceMinor === null && 'rounded-tl-[0.875rem]',
+                    type.priceMinor === null && 'rounded-tl-card',
                   )}
                 >
-                  <h3 className="text-[1.0625rem] leading-snug font-extrabold">{type.name}</h3>
+                  <h3 className="text-3md leading-snug font-extrabold">{type.name}</h3>
                   {type.shortDescription && <p>{type.shortDescription}</p>}
                   {type.perks.length > 0 && (
                     <p className="text-muted-foreground text-sm">
@@ -98,7 +96,7 @@ export function EditionTickets({
           })}
         </ul>
       ) : (
-        <p className="index-card rounded-tl-[0.875rem] px-4.5 py-4">
+        <p className="index-card rounded-tl-card px-4.5 py-4">
           {data.salesClosedMessage ?? <Trans>Sales are closed for now.</Trans>}
         </p>
       )}

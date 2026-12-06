@@ -231,7 +231,7 @@ function MarkTile({
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-[7px] border-2 transition-colors [&>svg]:size-4',
+        'grid size-8 shrink-0 place-items-center rounded-mark border-2 transition-colors [&>svg]:size-4',
         !placed && 'text-muted-foreground border-foreground/25 border-dashed',
         placed &&
           !chosen &&
@@ -282,7 +282,7 @@ function Entry({
 }
 
 /** The words of an entry beside its tile: its name, what it is, and more below. */
-const ENTRY_TEXT = 'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 pt-1'
+const ENTRY_TEXT = 'grid min-w-0 flex-1 grid-cols-trailing gap-x-3 gap-y-1 pt-1'
 
 function TravelOptionItem({
   option,

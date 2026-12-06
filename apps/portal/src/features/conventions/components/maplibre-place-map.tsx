@@ -176,7 +176,7 @@ export default function MaplibrePlaceMap({
     map.fitBounds(view, { padding: 64, maxZoom: map.getZoom(), duration: still ? 0 : 400 })
   }, [map, chosen, marks, still])
 
-  const size = 'aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[21/9]'
+  const size = 'aspect-4/3 w-full sm:aspect-16/9 lg:aspect-21/9'
 
   if (failed) {
     return (

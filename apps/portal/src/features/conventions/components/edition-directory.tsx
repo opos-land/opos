@@ -24,7 +24,7 @@ function GroupHeading({ group }: { group: EditionGroup }) {
   return (
     <>
       {name}{' '}
-      <span className="lg:text-muted-foreground lg:text-[0.9375rem] lg:font-semibold lg:tracking-normal">
+      <span className="lg:text-muted-foreground lg:text-2md lg:font-semibold lg:tracking-normal">
         {year}
       </span>
     </>
@@ -88,11 +88,11 @@ function Groups({ groups, now, past }: { groups: EditionGroup[]; now: Date; past
         >
           <h2
             id={`editions-${group.key}`}
-            className="text-[1.0625rem] leading-snug font-bold lg:flex lg:flex-[0_0_12.5rem] lg:flex-col lg:text-2xl lg:leading-[1.15] lg:font-extrabold lg:tracking-[-0.01em]"
+            className="text-3md leading-snug font-bold lg:flex lg:shrink-0 lg:basis-50 lg:flex-col lg:text-2xl lg:leading-heading lg:font-extrabold lg:tracking-heading"
           >
             <GroupHeading group={group} />
           </h2>
-          <ul className="flex flex-col gap-2.5 lg:grid lg:flex-[1_1_30rem] lg:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] lg:gap-5">
+          <ul className="flex flex-col gap-2.5 lg:grid lg:grow lg:basis-120 lg:grid-cols-editions lg:gap-5">
             {group.editions.map((edition) => (
               <EditionCard key={edition.id} edition={edition} now={now} past={past} />
             ))}

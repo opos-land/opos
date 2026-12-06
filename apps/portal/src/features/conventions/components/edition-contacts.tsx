@@ -35,7 +35,7 @@ export function EditionContacts({
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] items-stretch gap-x-6 gap-y-5">
+    <div className="grid grid-cols-contacts items-stretch gap-x-6 gap-y-5">
       {(documents.length > 0 || consentForm) && (
         <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2 text-base">
           <ul className="flex flex-col">

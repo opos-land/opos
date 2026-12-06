@@ -110,11 +110,11 @@ function ItemCard({
 
   return (
     <li className="flex flex-col">
-      <p className={cn('index-tab text-[0.9375rem]', soldOut && 'text-muted-foreground')}>
+      <p className={cn('index-tab text-2md', soldOut && 'text-muted-foreground')}>
         {money(item.amountMinor)}
       </p>
       <div className="index-card flex flex-col gap-3 p-4 lg:p-5">
-        <h3 className="text-[1.0625rem] leading-snug font-bold">{item.name}</h3>
+        <h3 className="text-3md leading-snug font-bold">{item.name}</h3>
         {ordered && (
           <p className="text-sm font-medium">
             <Trans>Already ordered. You can order it again.</Trans>
@@ -153,7 +153,7 @@ function ItemCard({
           <div
             className={cn(
               'grid items-end gap-2.5',
-              single ? 'grid-cols-[6.5rem_minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_6.5rem]',
+              single ? 'grid-cols-quantity-first' : 'grid-cols-quantity-last',
             )}
           >
             {!single && (
@@ -245,7 +245,7 @@ function ItemCard({
               return (
                 <li
                   key={line.variantId}
-                  className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-[0.625rem] py-0.5 pr-1 pl-3 font-semibold"
+                  className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg py-0.5 pr-1 pl-3 font-semibold"
                 >
                   <span>
                     {line.quantity} × {name}

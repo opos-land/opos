@@ -21,7 +21,7 @@ export function EditionBlock({
       <div className="flex flex-col gap-2">
         <h2
           id={headingId}
-          className="text-[1.625rem] leading-tight font-extrabold tracking-tight lg:text-3xl"
+          className="text-2.5xl leading-tight font-extrabold tracking-tight lg:text-3xl"
         >
           {title}
         </h2>

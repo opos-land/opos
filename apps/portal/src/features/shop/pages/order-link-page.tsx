@@ -81,7 +81,7 @@ function Opened({ order }: { order: LinkedOrder }) {
         </Link>
       }
     >
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-terms gap-x-4 gap-y-1">
         <dt className="text-muted-foreground">
           <Trans>Status</Trans>
         </dt>

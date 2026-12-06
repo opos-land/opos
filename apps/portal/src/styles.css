@@ -84,6 +84,55 @@
   --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
 }
 
+/*
+ * The portal's own tokens, beside the core above, which the three applications share
+ * (src/styles.test.ts keeps it equal). A screen takes its sizes, radii and layouts from these and
+ * from the numeric scale, never from a value of its own.
+ *
+ * The type steps between Tailwind's own keep the shape of a size's name, a number before xs, sm,
+ * md, lg or xl, since cn() reads any other `text-*` word as a color and drops the size or the color
+ * where the two meet. As in Tailwind's names, a number makes a small size smaller and a larger one
+ * larger: 2sm under sm; md, 2md and 3md from sm up to lg; 2.5xl between 2xl and 3xl.
+ */
+@theme inline {
+  --text-2sm: 0.8125rem;
+  --text-md: 0.90625rem;
+  --text-2md: 0.9375rem;
+  --text-3md: 1.0625rem;
+  --text-2\.5xl: 1.625rem;
+  /* A heading on the plate, and the heading of a group in a list. */
+  --leading-display: 1.1;
+  --tracking-display: -0.02em;
+  --leading-heading: 1.15;
+  --tracking-heading: -0.01em;
+  /* An index card's corner, the map's on a wide screen, a mark of the way to a venue. */
+  --radius-card: 0.875rem;
+  --radius-map: 1.125rem;
+  --radius-mark: 7px;
+  /* The gutter beside a screen's column, which a bar across the window bleeds into. */
+  --spacing-gutter: clamp(1rem, 4vw, 2.5rem);
+  /* A dialog taller than the window stays a rem away from its edges. */
+  --max-height-dialog: calc(100dvh - 2rem);
+  /* Wide enough for the recovery codes in two columns. */
+  --breakpoint-xs: 420px;
+  /* Ticket types, contacts and editions as cards that fill the row. */
+  --grid-template-columns-tickets: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  --grid-template-columns-contacts: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  --grid-template-columns-editions: repeat(auto-fill, minmax(20rem, 1fr));
+  /* The list of the home page's map beside the map. */
+  --grid-template-columns-editions-map: minmax(18.75rem, 23.75rem) minmax(0, 1fr);
+  /* A key date beside what happens then. */
+  --grid-template-columns-key-dates: 6.5rem minmax(0, 1fr);
+  /* An item's quantity before its button, or after its variant. */
+  --grid-template-columns-quantity-first: 6.5rem minmax(0, 1fr);
+  --grid-template-columns-quantity-last: minmax(0, 1fr) 6.5rem;
+  /* Terms and what they say; the edition's facts, whose words wrap rather than widen the list. */
+  --grid-template-columns-terms: auto 1fr;
+  --grid-template-columns-facts: auto minmax(0, 1fr);
+  /* Words that take the row, and a mark or a figure at its end. */
+  --grid-template-columns-trailing: minmax(0, 1fr) auto;
+}
+
 :root {
   color-scheme: light;
   --background: oklch(0.988 0.005 85);
@@ -178,7 +227,7 @@
   width: 100%;
   max-width: 75rem;
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  padding-inline: --theme(--spacing-gutter);
 }
 
 /*
@@ -189,7 +238,7 @@
  */
 @utility index-card {
   border: 1px solid transparent;
-  border-radius: 0 0.875rem 0.875rem 0.875rem;
+  border-radius: 0 --theme(--radius-card) --theme(--radius-card) --theme(--radius-card);
   background: var(--card);
   color: var(--card-foreground);
   box-shadow:
@@ -368,7 +417,7 @@
   padding: 0;
   place-items: center;
   border: 2px solid var(--primary);
-  border-radius: 7px;
+  border-radius: --theme(--radius-mark);
   background: var(--card);
   color: var(--primary-text);
   box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 25%, transparent);

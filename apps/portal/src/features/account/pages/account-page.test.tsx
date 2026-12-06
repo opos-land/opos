@@ -60,7 +60,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-async function openPage() {
+function renderPage() {
   render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider
@@ -72,28 +72,24 @@ async function openPage() {
       </QueryClientProvider>
     </I18nProvider>,
   )
+}
+
+async function openPage() {
+  renderPage()
   await screen.findByText('Signed in as anna@example.test')
   return userEvent.setup()
 }
 
 describe('AccountPage while the account is asked for', () => {
-  it('waits under its own heading, in the shape of a form', async () => {
-    const { container } = render(
-      <I18nProvider i18n={i18n}>
-        <QueryClientProvider
-          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-        >
-          <MemoryRouter initialEntries={['/account']}>
-            <AccountPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </I18nProvider>,
-    )
+  it('waits under its own heading, with one status and no control or data yet', async () => {
+    renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Your account' })).toBeTruthy()
-    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+    expect(screen.queryByText('Signed in as anna@example.test')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
 
     await screen.findByText('Signed in as anna@example.test')
     expect(screen.queryByRole('status')).toBeNull()

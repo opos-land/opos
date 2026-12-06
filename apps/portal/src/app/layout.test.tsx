@@ -188,8 +188,15 @@ describe('Layout', () => {
     view()
 
     const header = screen.getByRole('banner')
-    expect(header.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
     expect(within(header).queryByRole('status')).toBeNull()
+    // Only the way home is read out: no sign-in, no account, no half-drawn link.
+    expect(
+      within(header)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['OPOS'])
+    expect(within(header).queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(within(header).queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
   it('offers nothing to finish on the code screen itself', () => {

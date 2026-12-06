@@ -109,11 +109,11 @@ afterEach(() => {
 describe('ConventionPage', () => {
   it('waits for the convention in the shape of the page, with one status', () => {
     api.convention.mockReturnValue(new Promise(() => {}))
-    const { container } = view()
+    view()
 
-    expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
-    // The loaded page has no way back, so the skeleton draws none.
-    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+    // The name comes with the data, so no heading is drawn yet; the loaded page has no way back.
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 

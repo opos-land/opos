@@ -2,7 +2,13 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type ReactNode, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useSession } from '../../../shared/lib/session'
-import { Button, ErrorMessage } from '../../../shared/ui'
+import {
+  Button,
+  ErrorMessage,
+  FRAME_CLASSES,
+  FRAME_HEADER_CLASSES,
+  FRAME_TABS_CLASSES,
+} from '../../../shared/ui'
 import { cn } from '../../../shared/lib/utils'
 import { signOut } from '../../auth'
 import { LanguageSwitcher } from '../../language'
@@ -26,8 +32,8 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b py-4">
+    <div className={FRAME_CLASSES}>
+      <header className={FRAME_HEADER_CLASSES}>
         <p className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
           <Trans>OPOS administration</Trans>
         </p>
@@ -75,7 +81,7 @@ export function AdminNavigation() {
   ]
 
   return (
-    <nav aria-label={t`Administration`} className="flex overflow-x-auto pt-3">
+    <nav aria-label={t`Administration`} className={FRAME_TABS_CLASSES}>
       {links.map(({ to, label, current }) => (
         <Link
           key={to}

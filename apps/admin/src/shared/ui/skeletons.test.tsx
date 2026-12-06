@@ -4,6 +4,7 @@ import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { TextSkeleton } from './loading'
+import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from './page'
 import {
   FormSkeleton,
   NavigationSkeleton,
@@ -83,6 +84,18 @@ describe('NavigationSkeleton', () => {
 })
 
 describe('ShellSkeleton', () => {
+  it('stands in the frame the real one stands in, its tab row scrolling inside itself', () => {
+    const { container } = render(<ShellSkeleton />)
+    const row = container.querySelector('[data-slot=skeleton-navigation]')
+    expect(row?.className.split(' ')).toEqual(expect.arrayContaining(FRAME_TABS_CLASSES.split(' ')))
+    expect(row?.className).toContain('overflow-x-auto')
+    const frame = row?.parentElement
+    expect(frame?.className.split(' ')).toEqual(expect.arrayContaining(FRAME_CLASSES.split(' ')))
+    expect(frame?.firstElementChild?.className.split(' ')).toEqual(
+      expect.arrayContaining(FRAME_HEADER_CLASSES.split(' ')),
+    )
+  })
+
   it('draws the frame with its navigation for the gates', () => {
     const { container } = render(<ShellSkeleton />)
     expect(screen.getAllByRole('status')).toHaveLength(1)

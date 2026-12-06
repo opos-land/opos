@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { Blocks, Loading, TextSkeleton } from './loading'
-import { PageHeader } from './page'
+import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES, PageHeader } from './page'
 import { Skeleton } from './skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
@@ -94,7 +94,7 @@ export function PageSkeleton({
  */
 export function NavigationSkeleton() {
   return (
-    <div data-slot="skeleton-navigation" className="flex pt-3">
+    <div data-slot="skeleton-navigation" className={FRAME_TABS_CLASSES}>
       {LINE_WIDTHS.map((width) => (
         <Skeleton key={width} className="mr-1 h-8.5 w-24 shrink-0 rounded-b-none" />
       ))}
@@ -107,8 +107,8 @@ export function NavigationSkeleton() {
 export function ShellSkeleton() {
   return (
     <Loading>
-      <Blocks className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b py-4">
+      <Blocks className={FRAME_CLASSES}>
+        <div className={FRAME_HEADER_CLASSES}>
           <Skeleton className="h-4 w-40" />
           <Skeleton data-slot="skeleton-account" className="h-8.5 w-48" />
         </div>

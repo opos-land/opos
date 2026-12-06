@@ -1,5 +1,15 @@
 import { type ReactNode, useId } from 'react'
 
+/** The container of every screen behind sign-in, shared by the frame and its skeleton. */
+export const FRAME_CLASSES = 'mx-auto flex min-h-screen max-w-5xl flex-col px-4'
+
+/** The header of the frame, shared by the frame and its skeleton. */
+export const FRAME_HEADER_CLASSES =
+  'flex flex-wrap items-center justify-between gap-4 border-b py-4'
+
+/** The row of tabs under the header, which scrolls inside itself; shared by the navigation and its skeleton. */
+export const FRAME_TABS_CLASSES = 'flex overflow-x-auto pt-3'
+
 export function PageHeader({
   title,
   description,

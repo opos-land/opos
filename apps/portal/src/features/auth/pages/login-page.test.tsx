@@ -154,12 +154,15 @@ describe('LoginPage ?error=', () => {
 describe('LoginPage while the session is asked for', () => {
   it('waits under its own heading, with one status and no control of its form yet', () => {
     useSession.setState({ status: 'loading', account: null })
-    renderLogin('')
+    const { container } = renderLogin('')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy()
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByLabelText('Email')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
+    // The page has no way back; a block for one would be hidden and have no role: only its slot
+    // finds it.
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
   })
 })

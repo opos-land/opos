@@ -94,6 +94,9 @@ describe('AccountPage while the account is asked for', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
+    // The page has no way back; a block for one would be hidden and have no role: only its slot
+    // finds it.
+    expect(document.querySelector('[data-slot=skeleton-back]')).toBeNull()
 
     await screen.findByText('Signed in as anna@example.test')
     expect(screen.queryByRole('status')).toBeNull()

@@ -189,6 +189,8 @@ describe('Layout', () => {
 
     const header = screen.getByRole('banner')
     expect(within(header).queryByRole('status')).toBeNull()
+    // The link's block is hidden and has no role: only its slot finds it.
+    expect(header.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
     // Only the way home is read out: no sign-in, no account, no half-drawn link.
     expect(
       within(header)

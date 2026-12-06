@@ -1,11 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type AdminTenant } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { DeleteConvention } from './delete-convention'
 
 const remove = vi.fn<(input: unknown) => Promise<unknown>>()
@@ -31,17 +30,12 @@ function Where() {
 }
 
 function renderIt() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/conventions/c-1']}>
-          <Routes>
-            <Route path="/conventions/:id" element={<DeleteConvention convention={convention} />} />
-            <Route path="*" element={<Where />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/conventions/:id" element={<DeleteConvention convention={convention} />} />
+      <Route path="*" element={<Where />} />
+    </Routes>,
+    { url: '/conventions/c-1' },
   )
   return userEvent.setup()
 }

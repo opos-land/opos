@@ -32,6 +32,15 @@ describe('FormSkeleton', () => {
     const bare = render(<FormSkeleton fields={3} action={false} />)
     expect(bare.container.querySelectorAll('[data-slot=skeleton-action]')).toHaveLength(0)
   })
+
+  it('spaces and caps its fields as the forms of the panel do: gap-4, max-w-lg', () => {
+    const { container } = render(<FormSkeleton />)
+    const classes = container.querySelector('[data-slot=skeleton-form]')?.className ?? ''
+    expect(classes).toContain('flex-col')
+    expect(classes).toContain('gap-4')
+    expect(classes).toContain('max-w-lg')
+    expect(classes).not.toContain('gap-6')
+  })
 })
 
 describe('PageSkeleton', () => {

@@ -1,12 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type EditionMember, type Member } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { type SessionState, useSession } from '../../../shared/lib/session'
 import { useEditionBySlug } from '../../editions'
 import { EditionAccessPage } from './edition-access-page'
@@ -70,20 +68,10 @@ const access: EditionMember = {
 }
 
 const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2027/access']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/access"
-              element={<EditionAccessPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<EditionAccessPage />, {
+    url: '/convention-a/editions/2027/access',
+    path: '/:tenantSlug/editions/:editionSlug/access',
+  })
 
 const row = (name: RegExp) => screen.findByRole('row', { name })
 

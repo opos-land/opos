@@ -1,9 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ScannersPage } from './scanners-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -57,19 +55,10 @@ const scanner = (name: string, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/scanners']}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/scanners" element={<ScannersPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<ScannersPage />, {
+    url: '/convention-a/editions/2026/scanners',
+    path: '/:tenantSlug/editions/:editionSlug/scanners',
+  })
 
 beforeAll(() => {
   i18n.load('en', {})

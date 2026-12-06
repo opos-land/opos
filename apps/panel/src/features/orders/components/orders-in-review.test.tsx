@@ -1,9 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { OrdersInReview } from './orders-in-review'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -25,16 +23,8 @@ vi.mock('../api/orders', () => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <OrdersInReview editionId="edition-2026" to="/convention-a/editions/2026/orders" />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <OrdersInReview editionId="edition-2026" to="/convention-a/editions/2026/orders" />,
   )
 
 beforeAll(() => {

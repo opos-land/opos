@@ -1,9 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewScannerPage } from './new-scanner-page'
 import { pasteDate } from '../../../../test/date-field'
 
@@ -63,22 +61,10 @@ const scanner = (name: string, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/scanners/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/scanners/new"
-              element={<NewScannerPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<NewScannerPage />, {
+    url: '/convention-a/editions/2026/scanners/new',
+    path: '/:tenantSlug/editions/:editionSlug/scanners/new',
+  })
 
 beforeAll(() => {
   i18n.load('en', {})

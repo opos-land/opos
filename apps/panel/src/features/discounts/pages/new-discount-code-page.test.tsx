@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewDiscountCodePage } from './new-discount-code-page'
 import { pasteDate, shownDate } from '../../../../test/date-field'
 
@@ -83,25 +82,18 @@ vi.mock('../api/discount-codes', () => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/discount-codes/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/discount-codes/new"
-              element={<NewDiscountCodePage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/discount-codes"
-              element={<p>the list of discount codes</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/discount-codes/new"
+        element={<NewDiscountCodePage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/discount-codes"
+        element={<p>the list of discount codes</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/discount-codes/new' },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)

@@ -1,10 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewQuestionPage } from './new-question-page'
 import { QuestionPage } from './question-page'
 
@@ -51,26 +50,13 @@ vi.mock('../api/questions', () => ({
 const base = '/convention-a/editions/2026/faq'
 
 const view = (path: string) =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/faq" element={<p>the list</p>} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/faq/new"
-              element={<NewQuestionPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/faq/:questionId"
-              element={<QuestionPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/faq" element={<p>the list</p>} />
+      <Route path="/:tenantSlug/editions/:editionSlug/faq/new" element={<NewQuestionPage />} />
+      <Route path="/:tenantSlug/editions/:editionSlug/faq/:questionId" element={<QuestionPage />} />
+    </Routes>,
+    { url: path },
   )
 
 beforeAll(() => {

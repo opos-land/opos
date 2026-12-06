@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { EmailPage } from './email-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -64,22 +62,10 @@ const email = (fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/emails/email-1']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/emails/:emailId"
-              element={<EmailPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<EmailPage />, {
+    url: '/convention-a/editions/2026/emails/email-1',
+    path: '/:tenantSlug/editions/:editionSlug/emails/:emailId',
+  })
 
 /** A section of the page by its heading, once the email is read. */
 const section = async (name: string | RegExp) =>

@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewAddOnPage } from './new-add-on-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -45,25 +44,15 @@ vi.mock('../api/catalog', () => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/add-ons/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/add-ons/new"
-              element={<NewAddOnPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/add-ons"
-              element={<p>the list of add-ons</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/add-ons/new" element={<NewAddOnPage />} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/add-ons"
+        element={<p>the list of add-ons</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/add-ons/new' },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)

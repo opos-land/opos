@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewCustomFieldPage } from './new-custom-field-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -39,27 +38,18 @@ vi.mock('../api/catalog', () => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter
-          initialEntries={['/convention-a/editions/2026/ticket-holders/custom-fields/new']}
-        >
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/ticket-holders/custom-fields/new"
-              element={<NewCustomFieldPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/ticket-holders"
-              element={<p>the ticket holders’ data</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/ticket-holders/custom-fields/new"
+        element={<NewCustomFieldPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/ticket-holders"
+        element={<p>the ticket holders’ data</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/ticket-holders/custom-fields/new' },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)

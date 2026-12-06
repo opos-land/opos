@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ManualOrderPage } from './manual-order-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -94,25 +93,15 @@ vi.mock('../api/orders', () => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/orders/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/orders/new"
-              element={<ManualOrderPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
-              element={<p>The page of the order</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/orders/new" element={<ManualOrderPage />} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
+        element={<p>The page of the order</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/orders/new' },
   )
 
 beforeAll(() => {

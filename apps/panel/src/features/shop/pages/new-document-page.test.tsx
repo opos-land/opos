@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewDocumentPage } from './new-document-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
@@ -96,25 +95,18 @@ const consent = (position: number, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/documents/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents/new"
-              element={<NewDocumentPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents"
-              element={<p>the documents and consents</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents/new"
+        element={<NewDocumentPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents"
+        element={<p>the documents and consents</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/documents/new' },
   )
 
 beforeAll(() => {

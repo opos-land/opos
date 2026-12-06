@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition, type Membership, type Tenant } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { type Api } from '../../../shared/lib/api'
 import { SidebarProvider } from '../../../shared/ui'
 import { setMemberships, tenantAccess } from '../model/permissions'
@@ -66,18 +65,13 @@ const ticketsOrg = membership('convention-a', 'Convention A', {
 const head = membership('convention-a', 'Convention A', { role: 'head' })
 
 const frame = (path: string, node: ReactNode) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[path]}>
-          <SidebarProvider>
-            <Routes>
-              <Route path="*" element={node} />
-            </Routes>
-          </SidebarProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <Routes>
+        <Route path="*" element={node} />
+      </Routes>
+    </SidebarProvider>,
+    { url: path },
   )
 
 /** The switcher of convention A's member, at `path`. */

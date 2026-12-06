@@ -3,15 +3,9 @@ import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  createBrowserRouter,
-  MemoryRouter,
-  Route,
-  RouterProvider,
-  Routes,
-  useLocation,
-} from 'react-router'
+import { createBrowserRouter, Route, RouterProvider, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { sendPasswordLink, setPassword, verifyLink } from '../api/auth'
 import { AUTH_RETURN_STORAGE_KEY, rememberAuthReturn } from '../model/auth-return'
@@ -49,23 +43,20 @@ function Address() {
 }
 
 function renderConfirm(after: string) {
-  return render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/auth/confirm${after}`]}>
-        <Routes>
-          <Route
-            path="/auth/confirm"
-            element={
-              <>
-                <Address />
-                <ConfirmPage />
-              </>
-            }
-          />
-          <Route path="*" element={<Probe />} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route
+        path="/auth/confirm"
+        element={
+          <>
+            <Address />
+            <ConfirmPage />
+          </>
+        }
+      />
+      <Route path="*" element={<Probe />} />
+    </Routes>,
+    { url: `/auth/confirm${after}` },
   )
 }
 

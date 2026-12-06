@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { type ReactNode } from 'react'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { InvitePage } from './invite-page'
 
 const access = vi.hoisted(() => ({ settings: 'none', isHead: false }))
@@ -30,16 +28,7 @@ vi.mock('../api/members', () => ({
   membersKey: () => ['members'],
 }))
 
-const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <InvitePage />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const view = () => renderWithProviders(<InvitePage />)
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

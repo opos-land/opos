@@ -1,11 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Membership } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarProvider, TooltipProvider } from '../../../shared/ui'
 import { setMemberships } from '../model/permissions'
 import { TenantLayout } from './tenant-layout'
@@ -46,22 +46,17 @@ const tenant = {
 }
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/convention-a/settings']}>
-          <TooltipProvider>
-            <SidebarProvider>
-              <Routes>
-                <Route path="/:tenantSlug" element={<TenantLayout />}>
-                  <Route path="settings" element={<p>the settings of the convention</p>} />
-                </Route>
-              </Routes>
-            </SidebarProvider>
-          </TooltipProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <TooltipProvider>
+      <SidebarProvider>
+        <Routes>
+          <Route path="/:tenantSlug" element={<TenantLayout />}>
+            <Route path="settings" element={<p>the settings of the convention</p>} />
+          </Route>
+        </Routes>
+      </SidebarProvider>
+    </TooltipProvider>,
+    { url: '/convention-a/settings', client: new QueryClient() },
   )
 
 beforeAll(() => {

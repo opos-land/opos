@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import type * as SaveFile from '../../../shared/lib/save-file'
 import { ProductionNumbersPage } from './production-numbers-page'
 
@@ -51,22 +49,10 @@ vi.mock('../../../shared/lib/save-file', async (original) => ({
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/production-numbers']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/production-numbers"
-              element={<ProductionNumbersPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<ProductionNumbersPage />, {
+    url: '/convention-a/editions/2026/production-numbers',
+    path: '/:tenantSlug/editions/:editionSlug/production-numbers',
+  })
 
 beforeAll(() => {
   i18n.load('en', {})

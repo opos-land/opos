@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarProvider } from '../../../shared/ui'
 import type * as Tenants from '../../tenants'
 import { EditionLayout } from './edition-layout'
@@ -68,19 +68,16 @@ const edition = (slug: string, name: string): Edition => ({
 })
 
 const view = (path: string) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <SidebarProvider>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionLayout />}>
-              <Route index element={<p>the edition dashboard</p>} />
-              <Route path="*" element={<p>another page of the edition</p>} />
-            </Route>
-          </Routes>
-        </SidebarProvider>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <Routes>
+        <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionLayout />}>
+          <Route index element={<p>the edition dashboard</p>} />
+          <Route path="*" element={<p>another page of the edition</p>} />
+        </Route>
+      </Routes>
+    </SidebarProvider>,
+    { url: path },
   )
 
 /** The links the menu shows, by name, each with its address: a closed folder shows none of its own. */

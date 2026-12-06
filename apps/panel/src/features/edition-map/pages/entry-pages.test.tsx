@@ -1,11 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Point } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { NewSpotPage } from './new-spot-page'
 import { NewTravelOptionPage } from './new-travel-option-page'
 import { SpotPage } from './spot-page'
@@ -119,34 +118,21 @@ const gate = {
 }
 
 const view = (path: string) =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/map" element={<p>the map page</p>} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/map/travel-options/new"
-              element={<NewTravelOptionPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/map/travel-options/:travelOptionId"
-              element={<TravelOptionPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/map/spots/new"
-              element={<NewSpotPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/map/spots/:spotId"
-              element={<SpotPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/map" element={<p>the map page</p>} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/map/travel-options/new"
+        element={<NewTravelOptionPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/map/travel-options/:travelOptionId"
+        element={<TravelOptionPage />}
+      />
+      <Route path="/:tenantSlug/editions/:editionSlug/map/spots/new" element={<NewSpotPage />} />
+      <Route path="/:tenantSlug/editions/:editionSlug/map/spots/:spotId" element={<SpotPage />} />
+    </Routes>,
+    { url: path },
   )
 
 beforeAll(() => {

@@ -31,7 +31,9 @@ Each application has `test/render.tsx` (`apps/panel/test/render.tsx`, `apps/port
 client, Lingui and a memory router, and returns Testing Library's result with the `client`:
 
 ```ts
-renderWithProviders(ui: ReactElement, options?: { url?: string; path?: string; client?: QueryClient })
+interface ProvidersOptions { url?: string; path?: string; client?: QueryClient }
+renderWithProviders(ui: ReactElement, options?: ProvidersOptions): RenderResult & { client: QueryClient }
+createWrapper(options?: ProvidersOptions): { wrapper: ComponentType<{ children: ReactNode }>; client: QueryClient }
 ```
 
 - `url`: the address the router starts at, `/` when unset.
@@ -49,9 +51,28 @@ const view = () =>
   })
 ```
 
+The providers are Testing Library's `wrapper`, so `rerender(<Page />)` draws the page again inside
+the same client and router; a test hands `rerender` the element alone, never the providers again.
+A test of a hook passes the same providers to `renderHook`, a fresh `createWrapper()` for each call
+so that no two share a client:
+
+```tsx
+renderHook(() => usePreviewEditions('convention-a'), { wrapper: createWrapper().wrapper })
+```
+
+Two mistakes would leave the screen empty and let a test that something is not shown pass on it,
+so the helper throws on both: a `path` that does not match the pathname of `url` (react-router's
+`matchPath`), and a render before any Lingui locale is active, before which `I18nProvider` renders
+nothing. A test that reads no message still activates one in `beforeAll`.
+
+Only what must stay outside these providers renders by hand: a page run by a router of its own
+(`RouterProvider`, as `confirm-page.test.tsx`), or a component tested without a query client on
+purpose (the theme toggle and the language switcher before sign-in).
+
 The client is a bare one, not the application's `createQueryClient`: the notification of a write's
-outcome is tested once, in `src/app/query-client.test.ts`, not on each page. A test that needs a
-user creates one after rendering: `const user = userEvent.setup()`.
+outcome is tested once, not on each page, by `src/app/query-client.test.ts`, which fails when the
+query client stops notifying a mutation's outcome. A test that needs a user creates one after
+rendering: `const user = userEvent.setup()`.
 
 ### Mock the feature's API module
 
@@ -105,10 +126,15 @@ beforeEach(() => {
 
 - Find an element as a person does, by its role and accessible name first:
   `getByRole('button', { name: 'End the code' })`, `findByRole` for what arrives later, `within(row)`
-  for a part of the screen. A form field by its label (`getByLabelText`), text by `getByText`. The
-  suite holds no test id; a missing role or name is a finding about the screen.
-- Interact through `user-event` (`userEvent.setup()`), which types and clicks as a person does;
-  `fireEvent` stays for what user-event does not model, such as the paste of a whole date.
+  for a part of the screen. A form field by its label (`getByLabelText`), text by `getByText`. No
+  test id on the screen under test: a missing role or name is a finding about the screen. A
+  stand-in the test renders for a mocked module, such as the map in
+  `apps/portal/src/features/conventions/components/place-map.test.tsx`, or a probe of the router's
+  location may carry one.
+- Interact through `user-event` (`userEvent.setup()`), which types and clicks as a person does, as
+  `apps/panel/src/features/edition-map/pages/entry-pages.test.tsx` does. Older tests still press
+  with `fireEvent`; `fireEvent` stays for what user-event does not model, such as the paste of a
+  whole date.
 - A panel date field is React Aria's segments, never a native input: `apps/panel/test/date-field.ts`
   has `dateField`, `pasteDate`, `clearDate` and `shownDate`, each by the field's label.
 
@@ -124,7 +150,6 @@ application's tests, so a new screen is checked by them with no step of its own.
 | `src/app/date-fields.test.ts`      | panel                | a native date or time input                                                                                                                                                       |
 | `src/app/third-party.test.ts`      | panel, portal, admin | a script or iframe added outside the portal's consent feature, anything `index.html` or a stylesheet loads from another origin                                                    |
 | `src/app/terminology.test.ts`      | panel, portal, admin | the word "address" standing alone for anything but a physical address                                                                                                             |
-| `src/app/query-client.test.ts`     | panel, portal, admin | a write that does not notify its outcome                                                                                                                                          |
 | `src/styles.test.ts`               | panel, portal, admin | a token named otherwise than shadcn/ui reads it, a font without the Polish letters, text under 4.5:1, a utility the sources name and the build lacks                              |
 | `src/server/routes.router.test.ts` | portal               | a route of the router missing from `src/server/routes.ts`, which holds its head, or one there the router lacks                                                                    |
 | `src/server/boundary.test.ts`      | portal               | the browser importing `src/server`, or the server importing a module that needs a browser                                                                                         |
@@ -142,8 +167,9 @@ A failure there is fixed in the screen, never by an exception in the test.
   removes them in `afterAll` (`deleteCreatedTenants`, `deleteCreatedAccounts`, `closeTenantDb`).
   `apps/api/test/discount-codes.test.ts` shows the shape.
 - A new route's need goes into `tenantRequirements` of `apps/api/test/route-needs.ts`, or
-  `publicRoutes` of `apps/api/test/route-requirements.test.ts`, and its module's test tries it
-  with another tenant's and edition's identifiers: the steps are in
+  `publicRoutes` of `apps/api/test/route-requirements.test.ts`; a write route also goes in `writes`
+  of `apps/api/test/write-races.ts`, its table in `tenantState` of `apps/api/test/tenants.ts`. Its
+  module's test tries it with another tenant's and edition's identifiers: the steps are in
   [ARCHITECTURE.md, Adding a feature](../../../docs/ARCHITECTURE.md#adding-a-feature).
 
 ## Running

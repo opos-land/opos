@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type Consent, type EditionDocument } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { env } from '../../../shared/config/env'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -72,8 +72,10 @@ export function EditionDocumentsPage() {
 
   const canWrite = atLeast(level, 'write')
   const base = `/${tenant.slug}/editions/${edition.slug}/documents`
+  // The waits of the sections are one: while any shows, the page announces it once.
+  const Wait = documents.isPending || consents.isPending ? Loading : Fragment
   return (
-    <>
+    <Wait>
       <PageHeader title={<Trans>Documents and consents</Trans>} description={edition.name} />
       <Section title={<Trans>Documents</Trans>}>
         <p className="max-w-2xl text-sm">
@@ -194,7 +196,7 @@ export function EditionDocumentsPage() {
           </AddLink>
         )}
       </Section>
-    </>
+    </Wait>
   )
 }
 

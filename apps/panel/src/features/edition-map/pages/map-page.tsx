@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type Edition, MAX_VENUE_NOTE_LENGTH, type Spot, type TravelOption } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { Fragment, type ReactNode, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -87,6 +87,8 @@ export function MapPage() {
 
   const canWrite = atLeast(level, 'write')
   const base = `/${tenant.slug}/editions/${edition.slug}/map`
+  // The waits of the two lists are one: while either shows, the page announces it once.
+  const Wait = travelOptions.isPending || spots.isPending ? Loading : Fragment
   return (
     <>
       <PageHeader title={<Trans>Map</Trans>} description={edition.name} />
@@ -105,76 +107,78 @@ export function MapPage() {
           canWrite={canWrite}
         />
       </Section>
-      <Section title={<Trans>Travel options</Trans>}>
-        <Lead
-          text={
-            <Trans>
-              Stops, stations, car parks, bike racks and routes from places visitors know, in the
-              order the edition’s page lists them.
-            </Trans>
-          }
-          action={
-            canWrite && (
-              <Link to={`${base}/travel-options/new`} className={buttonVariants()}>
-                <PlusIcon data-icon="inline-start" />
-                <Trans>New travel option</Trans>
-              </Link>
-            )
-          }
-        />
-        {travelOptions.isPending ? (
-          <Loading>
-            <TableSkeleton columns={canWrite ? 5 : 4} />
-          </Loading>
-        ) : travelOptions.isError ? (
-          <ErrorMessage error={travelOptions.error} />
-        ) : travelOptions.data.length === 0 ? (
-          <p className="text-sm">
-            <Trans>The edition has no travel options yet.</Trans>
-          </p>
-        ) : (
-          <TravelOptionsTable
-            editionId={edition.id}
-            travelOptions={travelOptions.data}
-            base={canWrite ? `${base}/travel-options` : undefined}
+      <Wait>
+        <Section title={<Trans>Travel options</Trans>}>
+          <Lead
+            text={
+              <Trans>
+                Stops, stations, car parks, bike racks and routes from places visitors know, in the
+                order the edition’s page lists them.
+              </Trans>
+            }
+            action={
+              canWrite && (
+                <Link to={`${base}/travel-options/new`} className={buttonVariants()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <Trans>New travel option</Trans>
+                </Link>
+              )
+            }
           />
-        )}
-      </Section>
-      <Section title={<Trans>Spots</Trans>}>
-        <Lead
-          text={
-            <Trans>
-              Entrances, the ticket desk, other buildings and the sleeping room, each on its point
-              and with its opening hours.
-            </Trans>
-          }
-          action={
-            canWrite && (
-              <Link to={`${base}/spots/new`} className={buttonVariants()}>
-                <PlusIcon data-icon="inline-start" />
-                <Trans>New spot</Trans>
-              </Link>
-            )
-          }
-        />
-        {spots.isPending ? (
-          <Loading>
-            <TableSkeleton columns={canWrite ? 4 : 3} />
-          </Loading>
-        ) : spots.isError ? (
-          <ErrorMessage error={spots.error} />
-        ) : spots.data.length === 0 ? (
-          <p className="text-sm">
-            <Trans>The edition has no spots yet.</Trans>
-          </p>
-        ) : (
-          <SpotsTable
-            editionId={edition.id}
-            spots={spots.data}
-            base={canWrite ? `${base}/spots` : undefined}
+          {travelOptions.isPending ? (
+            <Loading>
+              <TableSkeleton columns={canWrite ? 5 : 4} />
+            </Loading>
+          ) : travelOptions.isError ? (
+            <ErrorMessage error={travelOptions.error} />
+          ) : travelOptions.data.length === 0 ? (
+            <p className="text-sm">
+              <Trans>The edition has no travel options yet.</Trans>
+            </p>
+          ) : (
+            <TravelOptionsTable
+              editionId={edition.id}
+              travelOptions={travelOptions.data}
+              base={canWrite ? `${base}/travel-options` : undefined}
+            />
+          )}
+        </Section>
+        <Section title={<Trans>Spots</Trans>}>
+          <Lead
+            text={
+              <Trans>
+                Entrances, the ticket desk, other buildings and the sleeping room, each on its point
+                and with its opening hours.
+              </Trans>
+            }
+            action={
+              canWrite && (
+                <Link to={`${base}/spots/new`} className={buttonVariants()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <Trans>New spot</Trans>
+                </Link>
+              )
+            }
           />
-        )}
-      </Section>
+          {spots.isPending ? (
+            <Loading>
+              <TableSkeleton columns={canWrite ? 4 : 3} />
+            </Loading>
+          ) : spots.isError ? (
+            <ErrorMessage error={spots.error} />
+          ) : spots.data.length === 0 ? (
+            <p className="text-sm">
+              <Trans>The edition has no spots yet.</Trans>
+            </p>
+          ) : (
+            <SpotsTable
+              editionId={edition.id}
+              spots={spots.data}
+              base={canWrite ? `${base}/spots` : undefined}
+            />
+          )}
+        </Section>
+      </Wait>
     </>
   )
 }

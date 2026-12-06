@@ -111,6 +111,16 @@ afterEach(() => {
 })
 
 describe("the ticket holders' data page", () => {
+  it('announces one wait while both of its lists load', () => {
+    state.tickets = 'write'
+    readShop.mockReturnValue(new Promise(() => {}))
+    readFields.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('shows nothing to a member without tickets access', async () => {
     state.tickets = 'none'
 

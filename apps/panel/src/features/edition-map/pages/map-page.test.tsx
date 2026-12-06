@@ -149,6 +149,17 @@ afterEach(() => {
 })
 
 describe('the map page', () => {
+  it('announces one wait while both of its lists load', () => {
+    readTravelOptions.mockReturnValue(new Promise(() => {}))
+    readSpots.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    // The map keeps a status of its own, which is no wait of the page.
+    const waits = screen.getAllByRole('status').filter((status) => status.hasAttribute('aria-busy'))
+    expect(waits).toHaveLength(1)
+  })
+
   it('is closed to a member who cannot read the edition’s page', () => {
     state.editionPage = 'none'
     view()

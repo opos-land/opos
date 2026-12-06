@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type CustomField, type EditionShop, updateEditionShopSchema } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { changedFrom } from '../../../shared/lib/changes'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -68,8 +68,10 @@ export function TicketHoldersPage() {
   if (!edition || !canRead) return <NoPermissionView />
 
   const canWrite = atLeast(level, 'write')
+  // The waits of the sections are one: while any shows, the page announces it once.
+  const Wait = shop.isPending || fields.isPending ? Loading : Fragment
   return (
-    <>
+    <Wait>
       <PageHeader title={<Trans>Custom fields</Trans>} description={edition.name} />
       <Section title={<Trans>Age bands</Trans>}>
         {shop.isPending ? (
@@ -110,7 +112,7 @@ export function TicketHoldersPage() {
           />
         )}
       </Section>
-    </>
+    </Wait>
   )
 }
 

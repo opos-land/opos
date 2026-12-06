@@ -1,10 +1,12 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Membership } from '@opos/contract'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { Building2Icon, CalendarDaysIcon, ChevronsUpDownIcon, Settings2Icon } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Link, useMatch } from 'react-router'
 import {
+  Blocks,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -16,6 +18,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SKELETON_CLASSES,
   useSidebar,
 } from '../../../shared/ui'
 import { editionListOptions } from '../api/tenants'
@@ -70,14 +73,15 @@ function Switcher({
   )
 }
 
-/** A block of the switcher's text while it waits: a `span`, as a `div` is not allowed in its button. */
-function TextBlock({ className }: { className: string }) {
+/**
+ * The title's block while the editions are read: a `span`, as the title sits in one. It is hidden
+ * and shown after a short delay, as every wait's blocks are.
+ */
+function TitleBlock() {
   return (
-    <span
-      data-slot="skeleton"
-      aria-hidden="true"
-      className={`bg-muted block animate-pulse rounded-md motion-reduce:animate-none ${className}`}
-    />
+    <Blocks>
+      <span className={cn(SKELETON_CLASSES, 'block h-4 w-24')} />
+    </Blocks>
   )
 }
 
@@ -137,8 +141,8 @@ export function AreaSwitcher() {
   const shown =
     editionSlug && editions.isPending
       ? {
-          title: <TextBlock className="h-4 w-24" />,
-          subtitle: <TextBlock className="mt-1 h-3 w-16" />,
+          title: <TitleBlock />,
+          subtitle: tenant.name,
         }
       : edition
         ? { title: edition.name, subtitle: tenant.name }

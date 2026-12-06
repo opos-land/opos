@@ -48,7 +48,7 @@ Then, for the same range:
 
 | Fact                                     | Command                                                                                                                       |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| each PR's intent, operator steps, issues | `gh pr view <N> --json title,body,labels`; its "Before merging", "After merging" and "Operators" parts carry into the release |
+| each PR's intent, operator steps, issues | `gh pr view <N> --json title,body,closingIssuesReferences`; its issues and its steps before and after the merge carry into it |
 | migrations                               | `git diff --name-only --diff-filter=A origin/main origin/develop -- 'packages/db/drizzle/*.sql'`                              |
 | infrastructure an operator applies       | `git diff --stat origin/main origin/develop -- infra/units infra/modules infra/live/production`; each changed unit is a step  |
 | what Argo CD applies with the release    | `git diff --stat origin/main origin/develop -- infra/k8s`; a new kind needs `cluster-config` first                            |
@@ -85,7 +85,7 @@ already exists, so this one gets `<tag>.2`.>
 
 ### Product
 
-- **<What changes, as a convention sees it>** (#N, [spec NNNN "Title"](…)). <One or two
+- **<What changes, as a convention sees it>** (#N, closes #M, [spec NNNN "Title"](…)). <One or two
   sentences; sub-bullets for parts.> Decision record [ADR NNNN "Title"](…).
   - **Breaking:** <what stops working, for whom>.
 - **Smaller fixes**: <one line each> (#N).
@@ -135,6 +135,10 @@ already exists, so this one gets `<tag>.2`.>
 
 - **Every item names its PRs** as `#N`, which GitHub links. Every PR of the range appears once at
   least; the small ones gather into one line of their group.
+- **Every item names the issues its PRs close**, beside the PR: `(#231, closes #198)`, and
+  `refs #N` for an issue the PR is a part of. An internal issue is written
+  `opos-land/opos-internal#N`: a link, never its title or its content. A PR whose text names no
+  issue is asked about only when its work plainly came from one.
 - **"What it holds" groups by who notices**: Product (a convention, an attendee, an org), Security,
   Infrastructure (production, Dev, operators' tools), Repository and CI. A group with nothing in
   it is left out of this part alone.

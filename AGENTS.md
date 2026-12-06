@@ -141,6 +141,12 @@ A public issue, commit, PR or document may link an internal issue but never rest
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
 
+Work on an issue names it. The PR's text says `Closes #N` when the work finishes the issue and
+`Refs #N` when it is a part of it, and the squash carries the line into the commit on `develop`; a
+commit pushed alone carries it in its body. An internal issue is named
+`Closes opos-land/opos-internal#N`, a link that restates nothing. The release PR names, beside
+each PR, the issues it closes ([release](.claude/skills/release/SKILL.md)).
+
 A security risk the team accepts is an internal issue labelled `security` and `wontfix`, closed as
 not planned, with its reason and what would reopen it; one left for later stays open with `later`
 ([0155](docs/adr/0155-keep-accepted-security-risks-as-closed-issues-in-opos-internal.md)).

@@ -112,6 +112,8 @@ describe('ConventionPage', () => {
     const { container } = view()
 
     expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
+    // The loaded page has no way back, so the skeleton draws none.
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 

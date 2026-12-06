@@ -59,7 +59,7 @@ export function ConventionPage() {
 
   if (convention.isPending) {
     return (
-      <PageSkeleton>
+      <PageSkeleton back={false}>
         <TextSkeleton />
       </PageSkeleton>
     )

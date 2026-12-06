@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '../features/language'
 import { AccountTheme, ThemeToggle } from '../features/theme'
 import { ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
 import { useSession } from '../shared/lib/session'
-import { buttonVariants } from '../shared/ui'
+import { buttonVariants, Logo } from '../shared/ui'
 
 /** A link of the header: the weight of a name of a place to go, underlined as every link. */
 const navLink = 'text-primary font-semibold underline decoration-1 underline-offset-4'
@@ -17,7 +17,7 @@ const footerLink = 'underline decoration-1 underline-offset-4'
 const holdsToken = (hash: string) => new URLSearchParams(hash.replace(/^#/, '')).has('token_hash')
 
 /**
- * The frame of every portal screen, laid out for a 360 px phone first: the platform's name, the
+ * The frame of every portal screen, laid out for a 360 px phone first: the platform's logo, the
  * way to the account or to sign-in and the theme toggle; the page; in the footer the way to what
  * OPOS gives a convention, the privacy settings, the terms, the privacy policy and a visitor's
  * choice of a language; and the consent banner while it asks. The header and the footer hold what
@@ -37,11 +37,11 @@ export function Layout() {
       <MfaGate />
       <header className="bg-background sticky top-0 z-30 border-b">
         <nav className="page-column flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 lg:py-3.5">
-          <Link
-            to="/"
-            className="text-lg font-bold tracking-wide lg:text-[1.375rem] lg:font-extrabold"
-          >
-            <Trans>OPOS</Trans>
+          <Link to="/">
+            <Logo className="h-9 w-auto lg:h-11" />
+            <span className="sr-only">
+              <Trans>OPOS</Trans>
+            </span>
           </Link>
           <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4 lg:gap-5">
             {status !== 'loading' &&

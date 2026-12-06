@@ -64,6 +64,20 @@ describe('Layout', () => {
     expect(header.className).toMatch(/\bbg-background\b/)
   })
 
+  it('shows the logo in the header as the way home, named for the screen reader alone', () => {
+    view('/conventions/convention-a')
+
+    const home = within(screen.getByRole('banner')).getByRole('link', { name: 'OPOS' })
+    expect(home.getAttribute('href')).toBe('/')
+    const logo = home.querySelector('svg')
+    expect(logo?.getAttribute('aria-hidden')).toBe('true')
+    // It takes the colour of the text, so it follows the theme.
+    expect(logo?.getAttribute('fill')).toBe('currentColor')
+    // Its letters touch the edges of its box, which a fraction of a pixel would cut.
+    expect(logo?.getAttribute('overflow')).toBe('visible')
+    expect(within(home).getByText('OPOS').className).toMatch(/\bsr-only\b/)
+  })
+
   it('offers the theme toggle in the header, signed in or not, and no choice of a language there', () => {
     for (const state of [
       { status: 'ready' as const, account: null },

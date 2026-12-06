@@ -319,3 +319,30 @@ describe('a ticket type that exists', () => {
     expect(await screen.findByRole('heading', { name: /not found/i })).toBeDefined()
   })
 })
+
+describe('the wait of the page of a ticket type', () => {
+  it('stands under its fixed title when the page is for a new one', async () => {
+    let answer: (list: object[]) => void = () => {}
+    readTypes.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    view('new')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'New ticket type' })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    answer([standard])
+
+    expect(await screen.findByLabelText(/^Name/)).toBeDefined()
+    expect(screen.getByRole('heading', { level: 1, name: 'New ticket type' })).toBeDefined()
+  })
+
+  it('stands under a block when the page is for an existing one, as its name comes with the data', async () => {
+    let answer: (list: object[]) => void = () => {}
+    readTypes.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    view('type-1')
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    answer([standard])
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Standard' })).toBeDefined()
+  })
+})

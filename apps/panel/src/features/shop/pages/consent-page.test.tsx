@@ -161,6 +161,7 @@ describe('the page of a consent', () => {
     expect(
       (await screen.findByRole('link', { name: 'Documents and consents' })).getAttribute('href'),
     ).toBe('/convention-a/editions/2026/documents')
+    expect(screen.getByRole('heading', { name: 'Consent', level: 1 })).toBeDefined()
   })
 
   it('says so when the edition holds no such consent', async () => {

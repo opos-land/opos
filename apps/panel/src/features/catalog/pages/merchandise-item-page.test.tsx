@@ -689,3 +689,30 @@ describe('the size charts of an item', () => {
     expect(await screen.findByText('An item without option axes has no size chart.')).toBeDefined()
   })
 })
+
+describe('the wait of the page of a merchandise item', () => {
+  it('stands under its fixed title when the page is for a new one', async () => {
+    let answer: (list: object[]) => void = () => {}
+    readItems.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    view('new')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'New item' })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    answer([mug, shirt])
+
+    expect(await screen.findByLabelText(/^Name/)).toBeDefined()
+    expect(screen.getByRole('heading', { level: 1, name: 'New item' })).toBeDefined()
+  })
+
+  it('stands under a block when the page is for an existing one, as its name comes with the data', async () => {
+    let answer: (list: object[]) => void = () => {}
+    readItems.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    view('mug')
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    answer([mug, shirt])
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mug' })).toBeDefined()
+  })
+})

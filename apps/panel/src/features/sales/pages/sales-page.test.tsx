@@ -152,6 +152,9 @@ describe('the sales page', () => {
     const { container } = view()
 
     expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
+    for (const label of ['Ticket holders', 'Merchandise pick list', 'Payments']) {
+      expect(screen.getByRole('button', { name: label })).toBeDefined()
+    }
     expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
     expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
     expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)

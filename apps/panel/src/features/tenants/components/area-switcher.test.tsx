@@ -100,6 +100,21 @@ async function open(name: string | RegExp) {
   await screen.findByRole('menu')
 }
 
+/**
+ * The switcher's button shows the logo's opossum, in the colour of its text, and no icon of the
+ * set but the chevrons.
+ */
+function expectOpossum(button: HTMLElement) {
+  const mark = button.querySelector('[data-slot="logo-mark"]')
+  expect(mark?.getAttribute('aria-hidden')).toBe('true')
+  expect(mark?.getAttribute('fill')).toBe('currentColor')
+  // It touches the edges of its box, which a fraction of a pixel would cut.
+  expect(mark?.getAttribute('overflow')).toBe('visible')
+  // The button sizes every drawing in it as an icon of the set; the opossum overrides that.
+  expect(mark?.getAttribute('class')).toMatch(/(^|\s)size-8!(\s|$)/)
+  expect(button.querySelectorAll('svg.lucide')).toHaveLength(1)
+}
+
 /** The items of a group of the open switcher, each with its address. */
 const items = (group: string) =>
   within(screen.getByRole('group', { name: group }))
@@ -130,6 +145,19 @@ describe('AreaSwitcher', () => {
     expect(
       await screen.findByRole('button', { name: /^Convention settings ?Convention A$/ }),
     ).toBeTruthy()
+  })
+
+  it('heads the switcher with the logo’s opossum in every area, in place of an icon of the area', async () => {
+    setMemberships([head])
+    for (const [path, name] of [
+      ['/convention-a/editions/2026', /^Edition 2026 ?Convention A$/],
+      ['/convention-a/settings/team', /^Convention settings ?Convention A$/],
+      ['/convention-a', /^Convention A$/],
+    ] as const) {
+      inTenant(path, head)
+      expectOpossum(await screen.findByRole('button', { name }))
+      cleanup()
+    }
   })
 
   it('offers the editions the member sees, each on its dashboard, and no convention settings to an org without them', async () => {
@@ -189,6 +217,13 @@ describe('a suspended convention in the switcher', () => {
 })
 
 describe('ConventionSwitcher', () => {
+  it('heads the switcher with the logo’s opossum', async () => {
+    setMemberships([head])
+    frame('/account', <ConventionSwitcher />)
+
+    expectOpossum(await screen.findByRole('button', { name: /^OPOS panel ?Choose a convention$/ }))
+  })
+
   it('outside any convention, offers each of the member’s conventions', async () => {
     setMemberships([head, membership('convention-b', 'Convention B')])
     frame('/account', <ConventionSwitcher />)

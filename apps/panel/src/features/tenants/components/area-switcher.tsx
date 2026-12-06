@@ -12,6 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  LogoMark,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -21,14 +22,15 @@ import { editionListOptions } from '../api/tenants'
 import { usePermissionStore } from '../model/permissions'
 import { useCurrentTenant } from './tenant-context'
 
-/** The switcher at the head of the sidebar: what is open and what it belongs to, then the choices. */
+/**
+ * The switcher at the head of the sidebar: the logo's opossum, what is open and what it belongs to,
+ * then the choices. The opossum alone stays in a sidebar collapsed to its icons.
+ */
 function Switcher({
-  icon,
   title,
   subtitle,
   children,
 }: {
-  icon: ReactNode
   title: ReactNode
   subtitle?: ReactNode
   children: ReactNode
@@ -46,9 +48,8 @@ function Switcher({
               />
             }
           >
-            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-highlight text-highlight-foreground">
-              {icon}
-            </div>
+            {/* The button sizes every drawing in it as an icon of the set: the opossum is twice that. */}
+            <LogoMark className="size-8!" />
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{title}</span>
               {subtitle && <span className="truncate text-xs">{subtitle}</span>}
@@ -123,10 +124,10 @@ export function AreaSwitcher() {
   const others = memberships.filter((m) => m.tenant.slug !== tenant.slug)
 
   const shown = edition
-    ? { icon: <CalendarDaysIcon />, title: edition.name, subtitle: tenant.name }
+    ? { title: edition.name, subtitle: tenant.name }
     : inSettings
-      ? { icon: <Settings2Icon />, title: t`Convention settings`, subtitle: tenant.name }
-      : { icon: <Building2Icon />, title: tenant.name }
+      ? { title: t`Convention settings`, subtitle: tenant.name }
+      : { title: tenant.name }
 
   return (
     <Switcher {...shown}>
@@ -173,11 +174,7 @@ export function AreaSwitcher() {
 export function ConventionSwitcher() {
   const memberships = usePermissionStore((state) => state.memberships) ?? []
   return (
-    <Switcher
-      icon={<Building2Icon />}
-      title={<Trans>OPOS panel</Trans>}
-      subtitle={<Trans>Choose a convention</Trans>}
-    >
+    <Switcher title={<Trans>OPOS panel</Trans>} subtitle={<Trans>Choose a convention</Trans>}>
       <Conventions memberships={memberships} />
     </Switcher>
   )

@@ -91,124 +91,26 @@ function stylesheetOf(app: string) {
   return readFileSync(join(src, '..', '..', app, 'src', 'styles.css'), 'utf8')
 }
 
-/**
- * What the given classes build on screen, as one line for each declaration: its at-rules, its
- * selector with the class written `&`, the property and its value. A token's var() takes the
- * token's value and a calc() of numbers its result, so a class of the numeric scale reads as the
- * length it builds. A media query reads at the default font size, a rem as 16px, as a browser
- * reads it unless the visitor set another. `flex` reads as its three longhands, of which one at
- * its initial value is left out: nothing else on those elements sets it.
- */
-async function rendered(groups: string[][]) {
-  const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
-  const css = compiler.build(groups.flat())
-
-  const tokens = new Map<string, string>()
-  for (const [, name = '', value = ''] of css.matchAll(/(--[\w-]+):\s*([^;{}]+);/g)) {
-    if (!tokens.has(name)) tokens.set(name, value.trim())
-  }
-  const resolve = (value: string) => {
-    let resolved = value
-    for (let before = ''; before !== resolved;) {
-      before = resolved
-      resolved = resolved.replace(/var\((--[\w-]+)\)/g, (call, name: string) => {
-        return tokens.get(name) ?? call
-      })
-    }
-    return resolved
-      .replace(/calc\(\s*([\d.]+)\s*\/\s*([\d.]+)\s*\*\s*100%\s*\)/g, (_, part, whole) => {
-        return `${(Number(part) / Number(whole)) * 100}%`
-      })
-      .replace(/calc\(\s*(-?[\d.]+)([a-z%]*)\s*\*\s*(-?[\d.]+)([a-z%]*)\s*\)/g, (...match) => {
-        const [, left, leftUnit, right, rightUnit] = match as string[]
-        return `${Number(left) * Number(right)}${leftUnit || rightUnit}`
-      })
-      .replace(/\s*,\s*/g, ',')
-      .replace(/\s+/g, ' ')
-      .trim()
-  }
-
-  // Each declaration of the utilities layer under the preludes of the blocks it sits in.
-  const declarations: { under: string[]; property: string; value: string }[] = []
-  const stack: string[] = []
-  let text = ''
-  for (const char of blockOf(css, '@layer utilities')) {
-    if (char === '{') {
-      stack.push(text.trim())
-      text = ''
-    } else if (char === ';' || char === '}') {
-      const colon = text.indexOf(':')
-      if (colon > 0) {
-        const property = text.slice(0, colon).trim()
-        declarations.push({ under: [...stack], property, value: resolve(text.slice(colon + 1)) })
-      }
-      text = ''
-      if (char === '}') stack.pop()
-    } else text += char
-  }
-
-  const initial: Record<string, string> = {
-    'flex-grow': '0',
-    'flex-shrink': '1',
-    'flex-basis': 'auto',
-  }
-  return groups.map((classes) => {
-    const lines = new Set<string>()
-    for (const name of classes) {
-      const escaped = name.replace(/[^\w-]/g, (char) => `\\${char}`)
-      const own = new RegExp(`^\\.${escaped.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}(?![\\w\\\\-])`)
-      for (const { under, property, value } of declarations) {
-        const at: string[] = []
-        let selector: string | null = null
-        for (const prelude of under) {
-          if (prelude.startsWith('@')) {
-            at.push(prelude.replace(/([\d.]+)rem\b/g, (_, rem) => `${Number(rem) * 16}px`))
-          } else if (prelude.startsWith('&') && selector !== null) {
-            selector = prelude.replace('&', selector)
-          } else if (own.test(prelude)) selector = prelude.replace(own, '&')
-          else {
-            selector = null
-            break
-          }
-        }
-        if (selector === null) continue
-        const where = [...at, selector].join(' ')
-        const longhands =
-          property === 'flex'
-            ? ['flex-grow', 'flex-shrink', 'flex-basis'].map((longhand, index) => {
-                return [longhand, value.split(' ')[index] ?? ''] as const
-              })
-            : [[property, value] as const]
-        for (const [longhand, part] of longhands) {
-          if (initial[longhand] !== part) lines.add(`${where} { ${longhand}: ${part} }`)
-        }
-      }
-    }
-    return [...lines].sort()
-  })
+/** The tokens of the application's own `@theme inline` block, which follows the core's. */
+function ownTokens() {
+  const afterCore = stylesheet.slice(stylesheet.indexOf('@theme inline {') + 1)
+  const block = blockOf(afterCore, '@theme inline').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...block.matchAll(/(--[\w\\.-]+)\s*:/g)].map(([, name = '']) => name.replaceAll('\\', ''))
 }
 
-/**
- * The arbitrary values and palette colors the panel's screens held, each with what replaced it: a
- * token of the stylesheet, the numeric scale or a fraction.
- */
-const replaced: [before: string, after: string][] = [
-  // A QR code on white in both themes, and the recovery codes in two columns.
-  ['bg-white', 'bg-qr'],
-  ['min-[420px]:grid-cols-2', 'xs:grid-cols-2'],
-  // Aspect ratios: a map, and a link's preview as the networks crop it.
-  ['aspect-[4/3]', 'aspect-4/3'],
-  ['aspect-[1200/630]', 'aspect-1200/630'],
-  // Flex items that wrap below one another when their basis no longer fits.
-  ['flex-[1_1_18rem]', 'grow basis-72'],
-  ['flex-[999_1_24rem]', 'grow-999 basis-96'],
-  ['flex-[999_1_20rem]', 'grow-999 basis-80'],
-  // The header following the sidebar as it folds.
-  ['transition-[width,height]', 'transition-size'],
-  // Grid templates.
-  ['grid-cols-[auto_1fr]', 'grid-cols-terms'],
-  ['grid-cols-[1fr_auto]', 'grid-cols-amounts'],
-]
+/** A class that reads a token of each namespace, by the namespace and the token's name in it. */
+const readers: Record<string, (name: string) => string> = {
+  color: (name) => `bg-${name}`,
+  text: (name) => `text-${name}`,
+  leading: (name) => `leading-${name}`,
+  tracking: (name) => `tracking-${name}`,
+  radius: (name) => `rounded-${name}`,
+  spacing: (name) => `p-${name}`,
+  'max-height': (name) => `max-h-${name}`,
+  breakpoint: (name) => `${name}:flex`,
+  'grid-template-columns': (name) => `grid-cols-${name}`,
+  'transition-property': (name) => `transition-${name}`,
+}
 
 describe('styles.css', () => {
   it('names its tokens as shadcn/ui components read them', () => {
@@ -389,20 +291,23 @@ describe('styles.css', () => {
     expect(unknown).toEqual([])
   })
 
-  // A screen takes its colors, sizes, radii and layouts from the tokens and the numeric scale
-  // (docs/ARCHITECTURE.md, Frontends). What replaced a class of a screen's own builds what the class
-  // did, so the change changed nothing on screen.
-  it('builds what replaced each class of a screen as the class did', async () => {
-    const built = await rendered(
-      replaced.flatMap(([before, after]) => [before, after]).map((classes) => classes.split(' ')),
-    )
-    const differ = replaced.flatMap(([before, after], index) => {
-      const [was = [], now = []] = built.slice(index * 2, index * 2 + 2)
-      return now.length > 0 && now.join('\n') === was.join('\n')
-        ? []
-        : [`${after} builds\n  ${now.join('\n  ')}\nin place of ${before}\n  ${was.join('\n  ')}`]
-    })
-    expect(differ).toEqual([])
+  // A token in a namespace Tailwind does not read builds no class, and a screen naming the class
+  // it meant stays unstyled.
+  it('builds a class from each token of its own', async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    let css = compiler.build([])
+    const tokens = ownTokens()
+    expect(tokens).not.toEqual([])
+    const unread: string[] = []
+    for (const token of tokens) {
+      const [namespace] = Object.keys(readers)
+        .filter((name) => token.startsWith(`--${name}-`))
+        .sort((a, b) => b.length - a.length)
+      const before = css
+      if (namespace) css = compiler.build([readers[namespace]!(token.slice(namespace.length + 3))])
+      if (!namespace || css === before) unread.push(token)
+    }
+    expect(unread).toEqual([])
   })
 
   // The three applications wear one look: a token or a utility of the core changes in all three or

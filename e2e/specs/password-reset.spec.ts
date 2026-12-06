@@ -45,7 +45,7 @@ test(
 
     // The caller stays signed in; every other session of the account has ended.
     await expect(page).toHaveURL(portalUrl('/account'))
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+    await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
     const refused = await refreshGrant(other.refresh_token!)
     expect(refused.code).toBe('refresh_token_not_found')
     expect((await passwordGrant(account.email, account.password)).status).toBe(400)

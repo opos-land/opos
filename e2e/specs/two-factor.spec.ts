@@ -84,7 +84,7 @@ test.describe('two-factor authentication', () => {
       await enterCode(page, codeFor(secret))
       await expect(page).toHaveURL(portalUrl('/account/profile'))
       await page.goto(portalUrl('/account'))
-      await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+      await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
     },
   )
 
@@ -148,7 +148,7 @@ test.describe('two-factor authentication', () => {
       await page.getByLabel('Repeat the password').fill('e2e-new-password-456')
       await page.getByRole('button', { name: 'Save the password' }).click()
       await expect(page).toHaveURL(portalUrl('/account'))
-      await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+      await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
     },
   )
 
@@ -267,6 +267,6 @@ test.describe('two-factor authentication', () => {
 
     await expect(page).toHaveURL(panelUrl('/'))
     await page.goto(portalUrl('/account'))
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+    await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
   })
 })

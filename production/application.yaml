@@ -1,4 +1,4 @@
-# The release of production: the commit c8949bd114eda46a33064d9412e4b2d94fba4496 of main, written by CI's release job.
+# The release of production: the commit b00415e242cc58b647f2b591f162398528f3a42f of main, written by CI's release job.
 # A rollback writes an earlier released commit here, through the release-production workflow.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -6,22 +6,22 @@ metadata:
   name: opos
   namespace: argocd
 spec:
-  project: default
+  project: opos
   source:
     repoURL: https://github.com/opos-land/opos
-    targetRevision: c8949bd114eda46a33064d9412e4b2d94fba4496
+    targetRevision: b00415e242cc58b647f2b591f162398528f3a42f
     path: infra/k8s/overlays/production
     kustomize:
       images:
-        - opos-api=rg.fr-par.scw.cloud/opos-production/opos-api:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-tools=rg.fr-par.scw.cloud/opos-production/opos-tools:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-backup=rg.fr-par.scw.cloud/opos-production/opos-backup:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-portal=rg.fr-par.scw.cloud/opos-production/opos-portal:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-panel=rg.fr-par.scw.cloud/opos-production/opos-panel:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-admin=rg.fr-par.scw.cloud/opos-production/opos-admin:c8949bd114eda46a33064d9412e4b2d94fba4496
-        - opos-portal-head=rg.fr-par.scw.cloud/opos-production/opos-portal-head:c8949bd114eda46a33064d9412e4b2d94fba4496
+        - opos-api=rg.fr-par.scw.cloud/opos-production/opos-api:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-tools=rg.fr-par.scw.cloud/opos-production/opos-tools:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-backup=rg.fr-par.scw.cloud/opos-production/opos-backup:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-portal=rg.fr-par.scw.cloud/opos-production/opos-portal:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-panel=rg.fr-par.scw.cloud/opos-production/opos-panel:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-admin=rg.fr-par.scw.cloud/opos-production/opos-admin:b00415e242cc58b647f2b591f162398528f3a42f
+        - opos-portal-head=rg.fr-par.scw.cloud/opos-production/opos-portal-head:b00415e242cc58b647f2b591f162398528f3a42f
       commonAnnotations:
-        opos.land/commit: 'c8949bd114eda46a33064d9412e4b2d94fba4496'
+        opos.land/commit: 'b00415e242cc58b647f2b591f162398528f3a42f'
   destination:
     server: https://kubernetes.default.svc
     namespace: opos

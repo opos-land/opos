@@ -177,6 +177,15 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('CheckoutPage', () => {
+  it('names itself while it waits, with one status and none of the steps', () => {
+    api.edition.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getByRole('heading', { name: 'Checkout', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('navigation', { name: 'Steps of the order' })).toBeNull()
+  })
+
   it('shows the steps with the current one marked, the ticket type and the running total', async () => {
     view()
 
@@ -1883,6 +1892,26 @@ describe('CheckoutPage, adding to a paid order', () => {
       'msgctxt "page title"\nmsgid "Buy more"\nmsgstr "Dokupowanie do zamówienia"',
     )
     expect(catalog).toMatch(/\.tsx\nmsgid "Buy more"\nmsgstr "Dokup"/)
+  })
+
+  // The page's title is not known until the order it adds to is read, so the wait draws none.
+  it('waits with no title until the order it adds to is read, with one status', async () => {
+    let answer!: (orders: object[]) => void
+    api.mine.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    more()
+
+    // While the edition is read and, after that, while the account's orders are.
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    await waitFor(() => expect(api.mine).toHaveBeenCalled())
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Steps of the order' })).toBeNull()
+
+    act(() => answer([paid()]))
+
+    expect(await screen.findByRole('heading', { name: 'Buy more', level: 1 })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   // B6: a visitor has no "Buy more".

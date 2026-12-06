@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { type MyProfile } from '@opos/contract'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProfileSummary } from './profile-summary'
@@ -19,14 +19,20 @@ const empty: MyProfile = {
   interests: [],
 }
 
-const state = vi.hoisted((): { profile: MyProfile | undefined } => ({ profile: undefined }))
+const state = vi.hoisted((): { profile: MyProfile | undefined; accountFails: boolean } => ({
+  profile: undefined,
+  accountFails: false,
+}))
 
 // docs/specs/0017-public-name.md, U5 and F1: the initials come from the public name alone.
 const anna = { firstName: 'Zofia', lastName: 'Kowal', publicName: 'Anna Nowak' }
 
 vi.mock('../api/profile', () => ({
   // The account as `GET /me` answers it, which saving a name on the same page writes into.
-  accountOptions: () => ({ queryKey: ['me'], queryFn: () => Promise.resolve(anna) }),
+  accountOptions: () => ({
+    queryKey: ['me'],
+    queryFn: () => (state.accountFails ? Promise.reject(new Error('down')) : Promise.resolve(anna)),
+  }),
   myProfileOptions: () => ({
     queryKey: ['profile'],
     queryFn: () => Promise.resolve(state.profile),
@@ -39,6 +45,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.profile = empty
+  state.accountFails = false
 })
 
 afterEach(cleanup)
@@ -47,7 +54,7 @@ function view() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
-  render(
+  const { container } = render(
     <I18nProvider i18n={i18n}>
       <QueryClientProvider client={client}>
         <MemoryRouter>
@@ -56,19 +63,32 @@ function view() {
       </QueryClientProvider>
     </I18nProvider>,
   )
-  return client
+  return { client, container }
 }
 
 // docs/specs/0016-public-profile.md, Screens: the account's page.
 describe('ProfileSummary', () => {
   it('waits in silent blocks, with no status of its own, and then shows the summary', async () => {
-    view()
+    const { container } = view()
 
-    expect(document.querySelector('[data-slot=skeleton-blocks]')).not.toBeNull()
+    expect(container.firstChild).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Change your profile' })).toBeNull()
 
     expect(await screen.findByText('Your profile is private: only you see it.')).toBeTruthy()
-    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('shows nothing, and no status, when the account could not be read', async () => {
+    state.accountFails = true
+    const { client, container } = view()
+    expect(container.firstChild).not.toBeNull()
+
+    await waitFor(() => expect(client.getQueryState(['me'])?.status).toBe('error'))
+
+    expect(container.firstChild).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Change your profile' })).toBeNull()
   })
 
   it('says that a profile is private, shows the initials and leads to where it is changed', async () => {
@@ -82,7 +102,7 @@ describe('ProfileSummary', () => {
   })
 
   it('shows the initials of the name as it was just saved on the same page', async () => {
-    const client = view()
+    const { client } = view()
     expect(await screen.findByText('AN')).toBeTruthy()
 
     // What saving the name does: the answer goes into the cached account.

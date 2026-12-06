@@ -14,11 +14,13 @@ import {
   ErrorMessage,
   FieldSet,
   FormField,
+  FormSkeleton,
   Input,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -27,6 +29,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { editionShopOptions, updateEditionShopOptions } from '../../shop'
@@ -53,7 +56,14 @@ export function TicketHoldersPage() {
   const shop = useQuery({ ...editionShopOptions(api, edition?.id ?? ''), enabled: canRead })
   const fields = useQuery({ ...customFieldsOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Custom fields</Trans>} description>
+        <Section title={<Trans>Custom fields</Trans>}>
+          <TableSkeleton columns={2} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -63,7 +73,9 @@ export function TicketHoldersPage() {
       <PageHeader title={<Trans>Custom fields</Trans>} description={edition.name} />
       <Section title={<Trans>Age bands</Trans>}>
         {shop.isPending ? (
-          <LoadingView />
+          <Loading>
+            <FormSkeleton fields={3} action={canWrite} />
+          </Loading>
         ) : shop.isError ? (
           <ErrorMessage error={shop.error} />
         ) : (
@@ -85,7 +97,9 @@ export function TicketHoldersPage() {
         </p>
         <SensitiveDataNotice />
         {fields.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 3 : 2} />
+          </Loading>
         ) : fields.isError ? (
           <ErrorMessage error={fields.error} />
         ) : (

@@ -130,6 +130,29 @@ describe('the orders page', () => {
     expect(readOrders).not.toHaveBeenCalled()
   })
 
+  it("shows its heading and a table's skeleton while the orders load", () => {
+    readOrders.mockReturnValue(new Promise(() => {}))
+
+    const { container } = view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-table] thead th')).toHaveLength(7)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its heading when the orders arrive after the skeleton', async () => {
+    let arrive: (orders: object) => void = () => {}
+    readOrders.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+
+    view()
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    arrive({ orders: [order('PAID111111')], total: 1, needsReview: 0 })
+
+    await screen.findByText('PAID111111')
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+  })
+
   it('lists the orders as the API orders them, each a link to its page', async () => {
     readOrders.mockResolvedValue({
       orders: [

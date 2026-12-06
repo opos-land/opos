@@ -4,7 +4,14 @@ import { UserPlusIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { buttonVariants, ErrorMessage, LoadingView, PageHeader, Section } from '../../../shared/ui'
+import {
+  buttonVariants,
+  ErrorMessage,
+  Loading,
+  PageHeader,
+  Section,
+  TableSkeleton,
+} from '../../../shared/ui'
 import { atLeast, RequireAccess, useCurrentTenant } from '../../tenants'
 import { membersOptions } from '../api/members'
 import { MembersTable } from '../components/members-table'
@@ -36,7 +43,9 @@ export function TeamPage() {
       />
       <Section title={<Trans>Members</Trans>}>
         {members.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={7} />
+          </Loading>
         ) : members.isError ? (
           <ErrorMessage error={members.error} />
         ) : (

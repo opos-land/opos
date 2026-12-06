@@ -13,9 +13,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -24,6 +25,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
@@ -54,7 +56,17 @@ export function EditionDocumentsPage() {
   const documents = useQuery({ ...documentsOptions(api, edition?.id ?? ''), enabled: canRead })
   const consents = useQuery({ ...consentsOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Documents and consents</Trans>} description>
+        <Section title={<Trans>Documents</Trans>}>
+          <TableSkeleton columns={3} />
+        </Section>
+        <Section title={<Trans>Consents</Trans>}>
+          <TableSkeleton columns={3} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -72,7 +84,9 @@ export function EditionDocumentsPage() {
           </Trans>
         </p>
         {documents.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 4 : 3} />
+          </Loading>
         ) : documents.isError ? (
           <ErrorMessage error={documents.error} />
         ) : documents.data.length === 0 ? (
@@ -128,7 +142,9 @@ export function EditionDocumentsPage() {
           </Trans>
         </p>
         {consents.isPending || documents.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 4 : 3} />
+          </Loading>
         ) : consents.isError ? (
           <ErrorMessage error={consents.error} />
         ) : consents.data.length === 0 ? (

@@ -11,10 +11,10 @@ import {
   ErrorMessage,
   IrreversibleAction,
   LinkRow,
-  LoadingView,
   NoPermissionView,
   NotFoundView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -23,6 +23,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
@@ -34,6 +35,15 @@ import {
 } from '../api/scanners'
 import { PairingCode } from '../components/pairing-code'
 import { stands, useScannerState } from '../components/scanner-state'
+
+/** The wait for a scanner: its name is the data, so the heading is a block. */
+function ScannerSkeleton() {
+  return (
+    <PageSkeleton description>
+      <TextSkeleton lines={4} />
+    </PageSkeleton>
+  )
+}
 
 /** A short table of a name and one value beside it. */
 function Facts({
@@ -80,10 +90,10 @@ export function EditionScannerPage() {
   })
   usePageTitle(found.data?.name ?? t`Scanners`, edition?.name ?? tenant.name)
 
-  if (isPending) return <LoadingView />
+  if (isPending) return <ScannerSkeleton />
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (found.isPending) return <LoadingView />
+  if (found.isPending) return <ScannerSkeleton />
   if (found.isError) {
     return isNotFound(found.error) ? <NotFoundView /> : <ErrorMessage error={found.error} />
   }

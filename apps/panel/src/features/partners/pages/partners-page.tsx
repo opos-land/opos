@@ -12,9 +12,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -23,6 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { CatalogImage } from '../../catalog'
 import { useEditionBySlug } from '../../editions'
@@ -57,7 +59,12 @@ export function PartnersPage() {
     enabled: canRead,
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Partners</Trans>} description>
+        <TableSkeleton columns={4} />
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -96,7 +103,9 @@ export function PartnersPage() {
         </p>
       </Section>
       {sections.isPending ? (
-        <LoadingView />
+        <Loading>
+          <TableSkeleton columns={canWrite ? 5 : 4} />
+        </Loading>
       ) : sections.isError ? (
         <ErrorMessage error={sections.error} />
       ) : held.length === 0 ? (

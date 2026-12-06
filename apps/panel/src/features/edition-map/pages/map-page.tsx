@@ -10,13 +10,15 @@ import {
   Badge,
   Button,
   buttonVariants,
+  ChartSkeleton,
   ErrorMessage,
   FormField,
   Input,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -25,6 +27,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
   Textarea,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
@@ -65,7 +68,20 @@ export function MapPage() {
   })
   const spots = useQuery({ ...spotsOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Map</Trans>} description>
+        <Section title={<Trans>Venue</Trans>}>
+          <ChartSkeleton />
+        </Section>
+        <Section title={<Trans>Travel options</Trans>}>
+          <TableSkeleton columns={4} />
+        </Section>
+        <Section title={<Trans>Spots</Trans>}>
+          <TableSkeleton columns={3} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -107,7 +123,9 @@ export function MapPage() {
           }
         />
         {travelOptions.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 5 : 4} />
+          </Loading>
         ) : travelOptions.isError ? (
           <ErrorMessage error={travelOptions.error} />
         ) : travelOptions.data.length === 0 ? (
@@ -140,7 +158,9 @@ export function MapPage() {
           }
         />
         {spots.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 4 : 3} />
+          </Loading>
         ) : spots.isError ? (
           <ErrorMessage error={spots.error} />
         ) : spots.data.length === 0 ? (

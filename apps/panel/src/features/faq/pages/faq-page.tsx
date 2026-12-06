@@ -12,9 +12,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -23,6 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant } from '../../tenants'
@@ -48,7 +50,14 @@ export function FaqPage() {
     enabled: canRead,
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>FAQ</Trans>} description>
+        <Section title={<Trans>Questions</Trans>}>
+          <TableSkeleton columns={2} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -79,7 +88,11 @@ export function FaqPage() {
         </p>
       </Section>
       {questions.isPending ? (
-        <LoadingView />
+        <Section title={<Trans>Questions</Trans>}>
+          <Loading>
+            <TableSkeleton columns={canWrite ? 3 : 2} />
+          </Loading>
+        </Section>
       ) : questions.isError ? (
         <ErrorMessage error={questions.error} />
       ) : held.length === 0 ? (

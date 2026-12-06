@@ -148,6 +148,29 @@ describe('the discount codes page', () => {
     expect(readCodes).not.toHaveBeenCalled()
   })
 
+  it("shows its heading and a table's skeleton while the codes load", () => {
+    readCodes.mockReturnValue(new Promise(() => {}))
+
+    const { container } = view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-table] thead th')).toHaveLength(7)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its heading when the codes arrive after the skeleton', async () => {
+    let arrive: (codes: object[]) => void = () => {}
+    readCodes.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+
+    view()
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    arrive([code('early10')])
+
+    await screen.findByRole('table', { name: 'Discount codes by their text' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+  })
+
   it('lists the codes, each with its value, its uses against its limit and what it applies to', async () => {
     readCodes.mockResolvedValue([
       code('early10', { uses: 3, usageLimit: 10 }),

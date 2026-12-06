@@ -7,9 +7,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -18,6 +19,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
@@ -42,7 +44,14 @@ export function ScannersPage() {
   const canRead = atLeast(level, 'read')
   const scanners = useQuery({ ...scannersOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Scanners</Trans>} description>
+        <Section title={<Trans>Scanners of the edition</Trans>}>
+          <TableSkeleton columns={5} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -69,7 +78,9 @@ export function ScannersPage() {
           </Trans>
         </p>
         {scanners.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={5} />
+          </Loading>
         ) : scanners.isError ? (
           <ErrorMessage error={scanners.error} />
         ) : scanners.data.length === 0 ? (

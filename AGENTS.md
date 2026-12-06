@@ -140,6 +140,13 @@ A public issue, commit, PR or document may link an internal issue but never rest
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
 
+A security risk the team accepts is an internal issue labelled `security` and `wontfix`, closed as
+not planned, with its reason and what would reopen it; one left for later stays open with `later`
+([0155](docs/adr/0155-keep-accepted-security-risks-as-closed-issues-in-opos-internal.md)).
+Before reporting a security finding or checking one again, search the internal issues, open and
+closed as `wontfix`: a finding one of them holds is not reported again, and an accepted one only
+once what would reopen it has happened.
+
 ## Working with code
 
 `mise install` installs Node, enables corepack for pnpm and runs `pnpm install`, which installs

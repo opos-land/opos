@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { signOut } from '../../auth'
 import { AccountPage } from './account-page'
 
@@ -61,17 +59,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function openPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={['/account']}>
-          <AccountPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<AccountPage />, { url: '/account' })
   await screen.findByText('Signed in as anna@example.test')
   return userEvent.setup()
 }

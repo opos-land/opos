@@ -2,10 +2,11 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { EditionPage } from './edition-page'
 
 const api = vi.hoisted(() => ({
@@ -167,19 +168,10 @@ const offer = (values: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/conventions/convention-a/2027']}>
-          <Routes>
-            <Route path="/conventions/:tenantSlug/:editionSlug" element={<EditionPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<EditionPage />, {
+    url: '/conventions/convention-a/2027',
+    path: '/conventions/:tenantSlug/:editionSlug',
+  })
 
 const opened = () => screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
 

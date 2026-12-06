@@ -1,10 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { signUp } from '../api/auth'
 import { RegisterForm } from './register-form'
 
@@ -21,13 +20,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function register(onRegistered = vi.fn()) {
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter>
-        <RegisterForm returnTo="/account/profile" onRegistered={onRegistered} />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+  renderWithProviders(<RegisterForm returnTo="/account/profile" onRegistered={onRegistered} />)
   const user = userEvent.setup()
   await user.type(screen.getByLabelText('Email'), 'ada@example.test')
   await user.type(screen.getByLabelText('Public name (optional)'), 'Ada')
@@ -38,13 +31,7 @@ async function register(onRegistered = vi.fn()) {
 describe('RegisterForm', () => {
   // docs/specs/0016-public-profile.md, M4: no box is ticked.
   it('says that creating an account accepts the terms, and links them beside the privacy policy', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />
-        </MemoryRouter>
-      </I18nProvider>,
-    )
+    renderWithProviders(<RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />)
 
     expect(screen.getByText(/By creating an account you accept the/).textContent).toBe(
       'By creating an account you accept the terms and confirm that you have read the privacy policy.',
@@ -76,13 +63,7 @@ describe('RegisterForm', () => {
   })
 
   it('refuses a public name above 50 characters and sends nothing', async () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />
-        </MemoryRouter>
-      </I18nProvider>,
-    )
+    renderWithProviders(<RegisterForm returnTo="/account/profile" onRegistered={vi.fn()} />)
     const user = userEvent.setup()
     await user.type(screen.getByLabelText('Email'), 'ada@example.test')
     await user.type(screen.getByLabelText('Public name (optional)'), 'x'.repeat(51))

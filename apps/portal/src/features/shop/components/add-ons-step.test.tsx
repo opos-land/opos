@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Offer } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { env } from '../../../shared/config/env'
 import { emptyDraft } from '../model/checkout'
 import { ids, offer } from '../pages/offer.fixture'
@@ -19,19 +18,15 @@ const view = (
     change = () => undefined,
   }: { chosen?: string[]; change?: (changes: object) => void } = {},
 ) =>
-  render(
+  renderWithProviders(
     // A picture of an unpublished edition is read with the session, through the query client.
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <AddOnsStep
-          tenantSlug="convention-a"
-          offer={offer({ addOns: offer().addOns.map(addOns) })}
-          draft={{ ...emptyDraft(ids.standard), addOnIds: chosen }}
-          ranOut={null}
-          change={change}
-        />
-      </I18nProvider>
-    </QueryClientProvider>,
+    <AddOnsStep
+      tenantSlug="convention-a"
+      offer={offer({ addOns: offer().addOns.map(addOns) })}
+      draft={{ ...emptyDraft(ids.standard), addOnIds: chosen }}
+      ranOut={null}
+      change={change}
+    />,
   )
 
 beforeAll(() => {

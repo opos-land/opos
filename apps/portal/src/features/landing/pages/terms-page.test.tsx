@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { CONTACT_EMAIL } from '@opos/contract'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { TermsPage } from './terms-page'
 
 beforeAll(() => {
@@ -15,13 +14,7 @@ afterEach(cleanup)
 // docs/specs/0016-public-profile.md, M1-M5: what the platform's terms say.
 describe('TermsPage', () => {
   const text = () => {
-    const { container } = render(
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <TermsPage />
-        </MemoryRouter>
-      </I18nProvider>,
-    )
+    const { container } = renderWithProviders(<TermsPage />)
     return container.textContent ?? ''
   }
 

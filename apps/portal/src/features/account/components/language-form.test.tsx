@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { LanguageForm } from './language-form'
 
 const update = vi.hoisted(() => vi.fn((_input: unknown) => Promise.resolve({ locale: 'en' })))
@@ -31,13 +30,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const renderForm = (locale: 'en' | 'pl' | null = null) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <LanguageForm account={{ ...account, locale }} />
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<LanguageForm account={{ ...account, locale }} />)
 
 const select = () => screen.getByLabelText<HTMLSelectElement>('Interface language')
 

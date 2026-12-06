@@ -112,6 +112,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ShopSettingsPage', () => {
+  it('announces one wait while the seller and both accounts are read', () => {
+    state.shop = 'read'
+    for (const read of [readSeller, readAccount, readTestAccount]) {
+      read.mockReturnValue(new Promise(() => {}))
+    }
+
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('is closed to a member without the shop, and asks the API nothing', () => {
     view()
 

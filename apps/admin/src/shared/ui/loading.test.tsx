@@ -117,6 +117,23 @@ describe('Blocks', () => {
     expect(blocks(container)?.getAttribute('aria-hidden')).toBe('true')
   })
 
+  // A box that scrolls, such as a table's, would otherwise be a Tab stop that reads nothing.
+  it('takes no focus: its blocks are inert, inline ones too', () => {
+    const { container } = render(
+      <Loading>
+        <TextSkeleton />
+        <p>
+          <Blocks inline>
+            <span>Block</span>
+          </Blocks>
+        </p>
+      </Loading>,
+    )
+    const all = container.querySelectorAll('[data-slot=skeleton-blocks]')
+    expect(all).toHaveLength(2)
+    for (const element of all) expect(element.hasAttribute('inert')).toBe(true)
+  })
+
   it('fades the blocks of a first wait in after a delay, and holds them back until then', () => {
     const { container } = render(
       <Loading>

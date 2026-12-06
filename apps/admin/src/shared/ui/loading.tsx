@@ -51,10 +51,10 @@ export function Loading({ active = true, children }: { active?: boolean; childre
 }
 
 /**
- * The blocks of a wait, hidden from assistive technology. They fade in after a short delay, so a
- * quick answer never flashes them, unless the wait follows another; blocks outside any `Loading`
- * decide that alone, when they mount. `inline` makes them a `span`, for a place inside a line of
- * text.
+ * The blocks of a wait, hidden from assistive technology and inert, so that a box that scrolls
+ * inside them takes no focus. They fade in after a short delay, so a quick answer never flashes
+ * them, unless the wait follows another; blocks outside any `Loading` decide that alone, when they
+ * mount. `inline` makes them a `span`, for a place inside a line of text.
  */
 export function Blocks({
   className,
@@ -73,6 +73,7 @@ export function Blocks({
   return (
     <Element
       aria-hidden="true"
+      inert
       data-slot="skeleton-blocks"
       className={cn(
         // Reduced motion keeps the delay, so a quick answer still never flashes, and drops the fade.

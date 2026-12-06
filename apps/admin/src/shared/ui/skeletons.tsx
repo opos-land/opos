@@ -103,6 +103,23 @@ export function NavigationSkeleton() {
   )
 }
 
+/**
+ * What the frame holds under its header while a page waits: the navigation, and the heading and
+ * text of a page in one padded block. The session's wait and the gate's draw this same half, so
+ * the hand-over moves nothing. It sits inside a `Blocks`.
+ */
+export function FrameBodySkeleton() {
+  return (
+    <>
+      <NavigationSkeleton />
+      <div className="flex flex-col gap-4 py-6">
+        <Skeleton className="h-8 w-64" />
+        <TextSkeleton />
+      </div>
+    </>
+  )
+}
+
 /** The frame of a signed-in page as a still picture, for the wait before the frame can be built. */
 export function ShellSkeleton() {
   return (
@@ -112,11 +129,7 @@ export function ShellSkeleton() {
           <Skeleton className="h-4 w-40" />
           <Skeleton data-slot="skeleton-account" className="h-8.5 w-48" />
         </div>
-        <NavigationSkeleton />
-        <div className="flex flex-col gap-4 py-6">
-          <Skeleton className="h-8 w-64" />
-          <TextSkeleton />
-        </div>
+        <FrameBodySkeleton />
       </Blocks>
     </Loading>
   )

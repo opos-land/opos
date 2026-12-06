@@ -3,10 +3,11 @@ import { I18nProvider } from '@lingui/react'
 import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { TextSkeleton } from './loading'
+import { Blocks, TextSkeleton } from './loading'
 import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from './page'
 import {
   FormSkeleton,
+  FrameBodySkeleton,
   NavigationSkeleton,
   PageSkeleton,
   ShellSkeleton,
@@ -83,7 +84,43 @@ describe('NavigationSkeleton', () => {
   })
 })
 
+// Whether a wait fades its blocks in depends on the waits before it, not on the shape.
+const withoutFade = (html: string) =>
+  html.replace(
+    / ?(animate-in|fade-in|fill-mode-backwards|delay-200|duration-300|motion-reduce:animate-none)/g,
+    '',
+  )
+
+describe('FrameBodySkeleton', () => {
+  it('holds the heading and the text in one padded block under the navigation', () => {
+    const { container } = render(<FrameBodySkeleton />)
+    const text = container.querySelector('[data-slot=skeleton-text]')
+    const block = text?.closest('div.py-6')
+    expect(block).not.toBeNull()
+    expect(block?.previousElementSibling).toBe(
+      container.querySelector('[data-slot=skeleton-navigation]'),
+    )
+    expect(block?.querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(1)
+  })
+})
+
 describe('ShellSkeleton', () => {
+  it('draws under its header the very lower half the gate draws, so a hand-over moves nothing', () => {
+    const shell = render(<ShellSkeleton />)
+    const header = shell.container.querySelector('[data-slot=skeleton-account]')?.parentElement
+    const lowerHalf = [...(header?.parentElement?.children ?? [])]
+      .filter((child) => child !== header)
+      .map((child) => withoutFade(child.outerHTML))
+      .join('')
+    shell.unmount()
+    const body = render(
+      <Blocks>
+        <FrameBodySkeleton />
+      </Blocks>,
+    )
+    expect(withoutFade(body.container.firstElementChild?.innerHTML ?? '')).toBe(lowerHalf)
+  })
+
   it('stands in the frame the real one stands in, its tab row scrolling inside itself', () => {
     const { container } = render(<ShellSkeleton />)
     const row = container.querySelector('[data-slot=skeleton-navigation]')

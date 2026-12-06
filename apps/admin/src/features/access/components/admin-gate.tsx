@@ -4,15 +4,7 @@ import { type ReactNode } from 'react'
 import { errorMessage } from '@opos/i18n/errors'
 import { errorCode } from '../../../shared/lib/errors'
 import { useScreenTitle } from '../../../shared/lib/page-title'
-import {
-  Blocks,
-  Button,
-  ErrorMessage,
-  Loading,
-  NavigationSkeleton,
-  Skeleton,
-  TextSkeleton,
-} from '../../../shared/ui'
+import { Blocks, Button, ErrorMessage, FrameBodySkeleton, Loading } from '../../../shared/ui'
 import { conventionsOptions } from '../../conventions'
 
 /** The refusals that mean the signed-in account cannot use the admin application as it is. */
@@ -57,12 +49,8 @@ function GateSkeleton() {
   return (
     <Loading>
       <Blocks>
-        <NavigationSkeleton />
+        <FrameBodySkeleton />
       </Blocks>
-      <Blocks className="flex flex-col gap-4 py-6">
-        <Skeleton className="h-8 w-64" />
-      </Blocks>
-      <TextSkeleton />
     </Loading>
   )
 }

@@ -200,6 +200,57 @@ describe('Blocks', () => {
     )
     expect(blocks(later.container)?.className).toBe(APPEARANCE)
   })
+
+  it('delays the blocks outside any wait when nothing else waits', () => {
+    const { container } = render(
+      <Blocks>
+        <p>Block</p>
+      </Blocks>,
+    )
+    expect(blocks(container)?.className).toBe(APPEARANCE)
+  })
+
+  it('shows the blocks outside any wait at once while a wait shows, or a moment after one ended', () => {
+    const wait = render(
+      <Loading>
+        <TextSkeleton />
+      </Loading>,
+    )
+    const beside = render(
+      <Blocks>
+        <p>Block</p>
+      </Blocks>,
+    )
+    expect(blocks(beside.container)?.className).toBe('')
+    beside.unmount()
+    wait.unmount()
+    vi.setSystemTime(Date.now() + 299)
+    const after = render(
+      <Blocks>
+        <p>Block</p>
+      </Blocks>,
+    )
+    expect(blocks(after.container)?.className).toBe('')
+  })
+
+  it('keeps the decision the blocks outside any wait took when they mounted', () => {
+    const lone = render(
+      <Blocks>
+        <p>Block</p>
+      </Blocks>,
+    )
+    render(
+      <Loading>
+        <TextSkeleton />
+      </Loading>,
+    )
+    lone.rerender(
+      <Blocks>
+        <p>Block</p>
+      </Blocks>,
+    )
+    expect(blocks(lone.container)?.className).toBe(APPEARANCE)
+  })
 })
 
 describe('TextSkeleton', () => {

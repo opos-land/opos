@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TextSkeleton } from './loading'
 import { Page } from './page'
 import { FormSkeleton, LinkSkeleton, PageSkeleton } from './skeletons'
@@ -147,6 +147,13 @@ describe('PageSkeleton', () => {
 })
 
 describe('LinkSkeleton', () => {
+  // The link waits as a first wait only well after the waits of the tests before have ended.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 10_000)
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('stands silent in the header, with no status of its own', () => {
     const { container } = render(<LinkSkeleton />)
     expect(screen.queryByRole('status')).toBeNull()

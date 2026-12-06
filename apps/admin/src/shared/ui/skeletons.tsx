@@ -42,13 +42,9 @@ export function TableSkeleton({ columns, rows = 5 }: { columns: number; rows?: n
 export function FormSkeleton({ fields = 4, action = true }: { fields?: number; action?: boolean }) {
   return (
     <Blocks>
-      <div data-slot="skeleton-form" className="flex flex-col gap-6">
+      <div data-slot="skeleton-form" className="flex max-w-lg flex-col gap-4">
         {Array.from({ length: fields }, (_, field) => (
-          <div
-            key={field}
-            data-slot="skeleton-field"
-            className="flex w-full max-w-md flex-col gap-2"
-          >
+          <div key={field} data-slot="skeleton-field" className="flex w-full flex-col gap-2">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-8.5 w-full" />
           </div>

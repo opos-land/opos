@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { OrdersPage } from './orders-page'
 import { pasteDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted(() => ({ tickets: 'none', pending: false }))
 const readOrders = vi.hoisted(() => vi.fn())
 const asked = vi.hoisted(() => ({ queries: [] as object[] }))
 
@@ -34,10 +34,10 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: state.pending ? undefined : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -83,24 +83,23 @@ const order = (number: string, fields: object = {}) => ({
   ...fields,
 })
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/orders']}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
-              element={<p>the page of the order</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const tree = () => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={['/convention-a/editions/2026/orders']}>
+        <Routes>
+          <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
+          <Route
+            path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
+            element={<p>the page of the order</p>}
+          />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>
+  </QueryClientProvider>
+)
+
+const view = () => render(tree())
 
 const lastQuery = () => asked.queries.at(-1)
 
@@ -111,6 +110,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'write'
+  state.pending = false
   asked.queries = []
   readOrders.mockResolvedValue({ orders: [], total: 0, needsReview: 0 })
 })
@@ -141,16 +141,21 @@ describe('the orders page', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
-  it('keeps its heading when the orders arrive after the skeleton', async () => {
-    let arrive: (orders: object) => void = () => {}
-    readOrders.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+  it('keeps its real heading and waits under it while the edition loads, then lists the orders', async () => {
+    state.pending = true
+    const { rerender } = view()
 
-    view()
     expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
-    arrive({ orders: [order('PAID111111')], total: 1, needsReview: 0 })
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(readOrders).not.toHaveBeenCalled()
 
-    await screen.findByText('PAID111111')
+    state.pending = false
+    rerender(tree())
+
+    await screen.findByText('No order matches.')
     expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('lists the orders as the API orders them, each a link to its page', async () => {

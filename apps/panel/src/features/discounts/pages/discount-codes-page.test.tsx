@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DiscountCodesPage } from './discount-codes-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted(() => ({ tickets: 'none', pending: false }))
 const readCodes = vi.hoisted(() => vi.fn())
 const createCode = vi.hoisted(() => vi.fn())
 const updateCode = vi.hoisted(() => vi.fn())
@@ -37,16 +37,18 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
-    edition: {
-      id: 'edition-2026',
-      slug: '2026',
-      name: 'Edition 2026',
-      startsAt: '2099-07-01T08:00:00.000Z',
-      endsAt: '2099-07-03T18:00:00.000Z',
-    },
+    edition: state.pending
+      ? undefined
+      : {
+          id: 'edition-2026',
+          slug: '2026',
+          name: 'Edition 2026',
+          startsAt: '2099-07-01T08:00:00.000Z',
+          endsAt: '2099-07-03T18:00:00.000Z',
+        },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -98,23 +100,22 @@ const code = (text: string, fields: object = {}) => ({
   ...fields,
 })
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/discount-codes']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/discount-codes"
-              element={<DiscountCodesPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const tree = () => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={['/convention-a/editions/2026/discount-codes']}>
+        <Routes>
+          <Route
+            path="/:tenantSlug/editions/:editionSlug/discount-codes"
+            element={<DiscountCodesPage />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>
+  </QueryClientProvider>
+)
+
+const view = () => render(tree())
 
 /** The row of the table that holds the code of that text. */
 const row = (name: string) => screen.getByText(name).closest('tr')!
@@ -127,6 +128,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'write'
+  state.pending = false
   readCodes.mockResolvedValue([])
   for (const mock of [createCode, updateCode, removeCode]) mock.mockResolvedValue({})
 })
@@ -159,16 +161,21 @@ describe('the discount codes page', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
-  it('keeps its heading when the codes arrive after the skeleton', async () => {
-    let arrive: (codes: object[]) => void = () => {}
-    readCodes.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+  it('keeps its real heading and waits under it while the edition loads, then lists the codes', async () => {
+    state.pending = true
+    const { rerender } = view()
 
-    view()
     expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
-    arrive([code('early10')])
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: 'New discount code' })).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
 
-    await screen.findByRole('table', { name: 'Discount codes by their text' })
+    state.pending = false
+    rerender(tree())
+
+    await empty()
     expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('lists the codes, each with its value, its uses against its limit and what it applies to', async () => {

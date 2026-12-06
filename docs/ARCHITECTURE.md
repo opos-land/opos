@@ -505,6 +505,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   panel refuses a mutation that creates an entity outside a page routed at `new` and an entity's
   form outside such a page and the entity's own, and that of the admin application the first
   ([0066](adr/0066-add-and-change-an-entity-on-a-page-of-its-own.md)).
+- A wait shows the skeleton of what comes, in its place, through the `Loading` and the shapes of
+  `shared/ui`; what the page knows before its data, such as its title, is drawn for real. One status
+  stands per wait, however the shapes nest. The blocks of a first wait appear after a short delay,
+  at once when the wait follows another, and stand still under reduced motion. A slot that nearly
+  always fills shows a skeleton with no status of its own, and one that usually ends empty shows
+  nothing ([0155](adr/0155-show-a-wait-as-a-skeleton-of-what-comes.md)).
 - A list of entities is a table, a row an entity, and a row whose entity has a page of its own
   opens that page from anywhere in it: the row is the `LinkRow` of `shared/ui` and the entity's
   name in it a `RowLink`, which stays the way a keyboard and a screen reader reach the page. A

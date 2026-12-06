@@ -226,10 +226,14 @@ instead of working around it. A moved area path or a new directory of code chang
 and in the script together.
 
 **Gates.** [.claude/hooks/migration-reminder.mjs](.claude/hooks/migration-reminder.mjs) hands the
-rules of a migration as context after it is edited. The permissions in
+rules of a migration as context after it is edited.
+[.claude/hooks/lint-changed.mjs](.claude/hooks/lint-changed.mjs) lints the sources of the panel,
+the portal and the admin application the working tree changed before the agent stops, and hands
+what ESLint refuses back to it. The permissions in
 [.claude/settings.json](.claude/settings.json) deny reading the real `.env` files and the Supabase
-signing keys (the `.env.example` templates stay readable) and running `deploy:secret:get` and
-`tool:argo`, which print a secret, and ask the user before an edit of the
+signing keys (the `.env.example` templates stay readable), running `deploy:secret:get` and
+`tool:argo`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
+and production; they ask the user before an edit of the
 settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts/check-migrations.mjs`,
 `scripts/bff-boundary.mjs`, `lefthook.yml`, `.github/workflows` or `.github/rulesets`.
 [.claude/agent-docs.test.mjs](.claude/agent-docs.test.mjs) checks that the paths this file and the
@@ -341,7 +345,9 @@ icons from a licensed icon set ([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-publ
 The design work is free of the rule: a mock-up a generative model made to explore or compare a
 look is working material. Working material is never shipped: an image a generative model made
 enters neither the product nor the repository. A test fixture a tool draws from code, such as a
-small image with a place written into it, is no graphic and may be added.
+small image with a place written into it, is no graphic and may be added. The `ui-ux-pro-max`
+plugin, which draws logos and brand imagery, is off in
+[.claude/settings.json](.claude/settings.json).
 
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end

@@ -220,7 +220,7 @@ describe('LinkSkeleton', () => {
 
 describe('the portal skeletons on a phone', () => {
   // A fixed width above w-72 (18rem) would run past a 360 px window, unless it gives way.
-  const tooWide = /\bw-(7[6-9]|[89]\d|\d{3,})\b|\bw-\[/
+  const tooWide = /^w-(7[6-9]|[89]\d|\d{3,})$|^w-\[/
 
   it('draw no block wider than a phone', () => {
     const shapes = [
@@ -239,12 +239,13 @@ describe('the portal skeletons on a phone', () => {
     ]
     for (const shape of shapes) {
       const { container, unmount } = render(shape)
-      // The real heading is the page's own, and its max-w-[18em] is a ceiling, not a width.
-      const elements = [...container.querySelectorAll('*:not(h1)')]
+      const elements = [...container.querySelectorAll('*')]
       expect(elements.length).toBeGreaterThan(0)
       for (const element of elements) {
-        const classes = element.getAttribute('class') ?? ''
-        if (tooWide.test(classes)) expect(classes).toContain('max-w-full')
+        const classes = (element.getAttribute('class') ?? '').split(/\s+/)
+        // A token's variant prefix (md:w-96) is dropped; max-w- and min-w- are not widths.
+        const widths = classes.map((token) => token.slice(token.lastIndexOf(':') + 1))
+        if (widths.some((token) => tooWide.test(token))) expect(classes).toContain('max-w-full')
       }
       unmount()
     }

@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { cn } from 'cn'
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react'
+import { pageBodyClass, pageFolderRowClass, pageHeadingClass, pageHeadingColumnClass } from './page'
 import { Skeleton } from './skeleton'
 
 /** A wait that starts within this many milliseconds of another's end shows its blocks at once. */
@@ -117,8 +118,8 @@ export function PageSkeleton({
       <section data-slot="page" className="flex flex-col">
         <header className="flex flex-col">
           <div data-slot="folder" className="bg-plate text-plate-foreground">
-            <div className="page-column flex flex-wrap items-end gap-x-16 gap-y-10 pt-8.5 pb-8.5 lg:pt-14 lg:pb-14">
-              <div className="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4">
+            <div className={pageFolderRowClass}>
+              <div className={pageHeadingColumnClass}>
                 <Blocks>
                   <div
                     data-slot="skeleton-back"
@@ -126,9 +127,7 @@ export function PageSkeleton({
                   />
                 </Blocks>
                 {title ? (
-                  <h1 className="max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]">
-                    {title}
-                  </h1>
+                  <h1 className={pageHeadingClass}>{title}</h1>
                 ) : (
                   <Blocks>
                     <div
@@ -141,7 +140,7 @@ export function PageSkeleton({
             </div>
           </div>
         </header>
-        <div className="page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18">
+        <div className={pageBodyClass}>
           <div
             data-width={width}
             className={cn('flex flex-col gap-6', width === 'text' && 'max-w-2xl')}

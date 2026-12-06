@@ -30,6 +30,16 @@ function readLink(hash: string) {
   return parsed.success ? parsed.data : null
 }
 
+/** The title of the page for the link it was opened with, as it shows once the session is read. */
+function ConfirmTitle({ link }: { link: EmailLink | null }) {
+  if (!link) return <Trans>Confirmation link</Trans>
+  return link.type === 'signup' ? (
+    <Trans>Confirm your email address</Trans>
+  ) : (
+    <Trans>Reset your password</Trans>
+  )
+}
+
 /**
  * The new link is a password link whichever link expired: one works for an address still waiting
  * for confirmation as well as a confirmed one, which no confirmation mail reaches, and leads to the
@@ -96,15 +106,7 @@ function RedeemLink({
     )
   }
   return (
-    <AuthCard
-      title={
-        link.type === 'signup' ? (
-          <Trans>Confirm your email address</Trans>
-        ) : (
-          <Trans>Reset your password</Trans>
-        )
-      }
-    >
+    <AuthCard title={<ConfirmTitle link={link} />}>
       <p className="text-sm">
         {link.type === 'signup' ? (
           <Trans>
@@ -172,7 +174,8 @@ export function ConfirmPage() {
     void navigate(returnTo, { replace: true })
   }
 
-  if (status === 'loading') return <AuthCardSkeleton fields={1} />
+  if (status === 'loading')
+    return <AuthCardSkeleton title={<ConfirmTitle link={link} />} fields={0} />
 
   if (link && !redeemed) {
     return (

@@ -1,0 +1,66 @@
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
+import { cleanup, render as renderPlain, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { TextSkeleton } from './loading'
+import { FormSkeleton, PageSkeleton, ShellSkeleton, TableSkeleton } from './skeletons'
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+afterEach(cleanup)
+
+const render = (ui: ReactElement) => renderPlain(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+
+describe('TableSkeleton', () => {
+  it('draws a table of the asked columns and rows', () => {
+    const { container } = render(<TableSkeleton columns={4} rows={2} />)
+    expect(container.querySelectorAll('thead th')).toHaveLength(4)
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(4)
+  })
+})
+
+describe('FormSkeleton', () => {
+  it('draws a form of the asked fields, with its button unless left out', () => {
+    const { container, unmount } = render(<FormSkeleton fields={3} />)
+    expect(container.querySelectorAll('[data-slot=skeleton-field]')).toHaveLength(3)
+    expect(container.querySelectorAll('[data-slot=skeleton-action]')).toHaveLength(1)
+    unmount()
+    const bare = render(<FormSkeleton fields={3} action={false} />)
+    expect(bare.container.querySelectorAll('[data-slot=skeleton-action]')).toHaveLength(0)
+  })
+})
+
+describe('PageSkeleton', () => {
+  it('keeps a known page title a real heading outside the status and the hidden blocks', () => {
+    render(
+      <PageSkeleton title="Discount codes">
+        <TableSkeleton columns={2} />
+      </PageSkeleton>,
+    )
+    const heading = screen.getByRole('heading', { level: 1, name: 'Discount codes' })
+    expect(heading.closest('[role=status],[aria-hidden=true]')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('draws a heading block when the page title comes with the data', () => {
+    const { container } = render(
+      <PageSkeleton>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(container.querySelectorAll('[data-slot=skeleton-heading]')).toHaveLength(1)
+  })
+})
+
+describe('ShellSkeleton', () => {
+  it('draws the frame with its sidebar for the gates', () => {
+    const { container } = render(<ShellSkeleton />)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot=skeleton-sidebar]')).toHaveLength(1)
+  })
+})

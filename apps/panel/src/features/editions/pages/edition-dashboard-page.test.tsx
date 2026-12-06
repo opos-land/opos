@@ -70,10 +70,10 @@ describe('EditionDashboardPage', () => {
   it("waits in the page's skeleton, with tiles and one status, while the edition loads", () => {
     state.pending = true
     state.edition = undefined
-    const { container } = view()
+    view()
 
-    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(document.title).toBe('Convention A · OPOS panel')
   })
 

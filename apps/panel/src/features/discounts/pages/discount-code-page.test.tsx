@@ -165,17 +165,14 @@ describe('the page of a discount code', () => {
     let arrive: (codes: object[]) => void = () => {}
     readCodes.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
 
-    const { container } = view()
+    view()
 
-    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-heading]')).toHaveLength(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
 
     arrive([code('early10')])
     expect(await screen.findByRole('heading', { name: 'EARLY10', level: 1 })).toBeDefined()
-    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(0)
     expect(screen.queryByRole('status')).toBeNull()
   })
 

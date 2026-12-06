@@ -264,9 +264,13 @@ describe('EditionLayout', () => {
   it('pictures the menu silently while the edition is read', () => {
     state.pending = true
     state.editions = []
-    const { container } = view('/convention-a/editions/2026')
+    view('/convention-a/editions/2026')
 
-    expect(container.querySelectorAll('[data-sidebar=menu-skeleton]')).toHaveLength(5)
+    // Five items of the menu stand hidden beside the switcher's own.
+    const hidden = screen
+      .getAllByRole('listitem', { hidden: true })
+      .filter((item) => item.closest('[aria-hidden=true]'))
+    expect(hidden).toHaveLength(5)
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
   })

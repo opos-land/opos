@@ -81,11 +81,11 @@ describe('TenantLayout', () => {
   it('waits in the frame, with a skeleton for the page, while the tenant is read', () => {
     setMemberships([membership(false)])
     load.mockReturnValue(new Promise(() => {}))
-    const { container } = view()
+    view()
 
-    expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
-    expect(container.querySelector('[data-slot=sidebar]')).not.toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toBeDefined()
   })
 
   it('opens the pages of a convention the member is in', async () => {

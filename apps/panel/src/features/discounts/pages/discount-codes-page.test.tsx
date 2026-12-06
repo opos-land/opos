@@ -153,11 +153,11 @@ describe('the discount codes page', () => {
   it("shows its heading and a table's skeleton while the codes load", () => {
     readCodes.mockReturnValue(new Promise(() => {}))
 
-    const { container } = view()
+    view()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
-    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-table] thead th')).toHaveLength(7)
+    expect(screen.getAllByRole('columnheader', { hidden: true })).toHaveLength(7)
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 

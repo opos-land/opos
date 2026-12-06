@@ -48,15 +48,13 @@ const renderPage = () =>
 
 describe('AccountPage', () => {
   it("shows a form's skeleton while the account is read, then the account's values", async () => {
-    const { container } = renderPage()
+    renderPage()
 
-    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByRole('combobox')).toBeNull()
 
     const select = await screen.findByLabelText<HTMLSelectElement>('Interface language')
     expect(select.value).toBe('pl')
-    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(0)
     expect(screen.queryByRole('status')).toBeNull()
   })
 

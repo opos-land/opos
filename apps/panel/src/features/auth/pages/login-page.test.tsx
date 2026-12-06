@@ -35,11 +35,12 @@ afterEach(cleanup)
 describe('LoginPage', () => {
   it('waits in the shape of its card', () => {
     useSession.setState({ status: 'loading', account: null })
-    const { container } = renderLogin('')
+    renderLogin('')
 
     expect(screen.getByRole('heading', { name: 'Sign in to the organizer panel' })).toBeTruthy()
-    expect(container.querySelectorAll('[data-slot=skeleton-field]')).toHaveLength(2)
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })
 

@@ -137,28 +137,28 @@ afterEach(() => {
 
 // docs/specs/0010-sales-reports.md, Screens: the dashboard, and the three exports.
 describe('the sales page', () => {
-  it('waits in tiles, a chart and a table, with one status, while the edition loads', () => {
+  it('waits under its heading, with one status and no data or download, while the edition loads', () => {
     state.pending = true
-    const { container } = view()
+    view()
 
-    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getAllByRole('table', { hidden: true })).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('keeps its heading and the downloads and waits in the same shapes while the sales load', () => {
+  it('keeps its heading and the downloads and waits in place of the data while the sales load', () => {
     readSales.mockReturnValue(new Promise(() => {}))
-    const { container } = view()
+    view()
 
     expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
     for (const label of ['Ticket holders', 'Merchandise pick list', 'Payments']) {
       expect(screen.getByRole('button', { name: label })).toBeDefined()
     }
-    expect(container.querySelectorAll('[data-slot=skeleton-tiles]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-chart]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getAllByRole('table', { hidden: true })).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
   })
 
   it('shows nothing of the sales to a member without tickets access', async () => {

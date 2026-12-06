@@ -43,13 +43,12 @@ afterEach(() => {
 describe('MembershipsGate', () => {
   it("shows the frame's skeleton while the memberships are read, then the children", async () => {
     load.mockResolvedValue([])
-    const { container } = view()
+    view()
 
-    expect(container.querySelector('[data-slot=skeleton-sidebar]')).not.toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByText('the pages')).toBeNull()
 
     expect(await screen.findByText('the pages')).toBeDefined()
-    expect(container.querySelector('[data-slot=skeleton-sidebar]')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

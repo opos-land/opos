@@ -76,6 +76,30 @@ async function openPage() {
   return userEvent.setup()
 }
 
+describe('AccountPage while the account is asked for', () => {
+  it('waits under its own heading, in the shape of a form', async () => {
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <MemoryRouter initialEntries={['/account']}>
+            <AccountPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nProvider>,
+    )
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your account' })).toBeTruthy()
+    expect(container.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+
+    await screen.findByText('Signed in as anna@example.test')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
 describe('AccountPage sign-out', () => {
   it('shows a failed sign-out, since the session cookies are still set', async () => {
     vi.mocked(signOut).mockResolvedValue(new ORPCError('server.unavailable', { status: 503 }))

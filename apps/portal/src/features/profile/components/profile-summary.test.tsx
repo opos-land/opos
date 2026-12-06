@@ -61,6 +61,16 @@ function view() {
 
 // docs/specs/0016-public-profile.md, Screens: the account's page.
 describe('ProfileSummary', () => {
+  it('waits in silent blocks, with no status of its own, and then shows the summary', async () => {
+    view()
+
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+
+    expect(await screen.findByText('Your profile is private: only you see it.')).toBeTruthy()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+  })
+
   it('says that a profile is private, shows the initials and leads to where it is changed', async () => {
     view()
 

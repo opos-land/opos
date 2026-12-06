@@ -2,7 +2,14 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, linkClass, LoadingView, Page, Section } from '../../../shared/ui'
+import {
+  ErrorMessage,
+  linkClass,
+  FormSkeleton,
+  PageSkeleton,
+  Page,
+  Section,
+} from '../../../shared/ui'
 import { accountOptions, myProfileOptions } from '../api/profile'
 import { AvatarForm } from '../components/avatar-form'
 import { ProfileForm } from '../components/profile-form'
@@ -24,7 +31,13 @@ export function MyProfilePage() {
 
   if (profile.isError) return <ErrorMessage error={profile.error} />
   if (account.isError) return <ErrorMessage error={account.error} />
-  if (profile.isPending || account.isPending) return <LoadingView />
+  if (profile.isPending || account.isPending) {
+    return (
+      <PageSkeleton back={false}>
+        <FormSkeleton fields={3} />
+      </PageSkeleton>
+    )
+  }
 
   return (
     <Page

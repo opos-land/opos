@@ -10,7 +10,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   ErrorMessage,
-  LoadingView,
+  PageSkeleton,
+  TextSkeleton,
   Notice,
   Page,
   plateLinkClass,
@@ -58,7 +59,13 @@ export function OrderLinkPage() {
     )
   }
   if (opened.isError) return <ErrorMessage error={opened.error} />
-  if (opened.isPending) return <LoadingView />
+  if (opened.isPending) {
+    return (
+      <PageSkeleton back={false}>
+        <TextSkeleton />
+      </PageSkeleton>
+    )
+  }
   if (opened.data.state === 'expired') return <Expired token={token} />
   return <Opened order={opened.data.order} />
 }

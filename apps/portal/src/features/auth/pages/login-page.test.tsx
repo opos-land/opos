@@ -150,3 +150,16 @@ describe('LoginPage ?error=', () => {
     })
   })
 })
+
+describe('LoginPage while the session is asked for', () => {
+  it('waits in the frame of the page, with its heading and the two fields of its form', () => {
+    useSession.setState({ status: 'loading', account: null })
+    const { container } = renderLogin('')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy()
+    expect(container.querySelectorAll('[data-slot=skeleton-field]')).toHaveLength(2)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull()
+  })
+})

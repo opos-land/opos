@@ -33,7 +33,8 @@ import {
   buttonVariants,
   ErrorMessage,
   linkClass,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NotFoundView,
   Notice,
   plateLinkClass,
@@ -81,6 +82,15 @@ import {
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
 import { keepResultToken } from '../model/result-token'
+
+/** The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. */
+function CheckoutSkeleton({ extending }: { extending: boolean }) {
+  return (
+    <PageSkeleton title={extending ? undefined : <Trans>Checkout</Trans>} width="wide">
+      <FormSkeleton fields={3} />
+    </PageSkeleton>
+  )
+}
 
 /** The cart of a checkout that holds nothing: never priced, it only shapes a query that is off. */
 const NO_CART: Cart = { ticket: null, addOnIds: [], items: [] }
@@ -143,7 +153,7 @@ export function CheckoutPage() {
     !sessionReady ||
     (unpublished && !seen.settled)
   ) {
-    return <LoadingView />
+    return <CheckoutSkeleton extending={extendsId !== null} />
   }
   const editionId = edition.data?.id ?? seen.edition?.id
   if (!editionId) return <NotFoundView />
@@ -159,7 +169,7 @@ export function CheckoutPage() {
       return <Navigate to={loginPath(`${location.pathname}${location.search}`)} replace />
     }
     if (mine.isError) return <ErrorMessage error={mine.error} />
-    if (mine.isPending) return <LoadingView />
+    if (mine.isPending) return <CheckoutSkeleton extending />
     extending = mine.data.find(
       (order) => order.id === extendsId && order.edition.id === editionId && order.bought !== null,
     )

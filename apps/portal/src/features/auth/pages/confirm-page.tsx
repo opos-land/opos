@@ -5,16 +5,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
-import {
-  Button,
-  ErrorMessage,
-  linkClass,
-  LoadingView,
-  Notice,
-  UnavailableView,
-} from '../../../shared/ui'
+import { Button, ErrorMessage, linkClass, Notice, UnavailableView } from '../../../shared/ui'
 import { sendPasswordLink, verifyLink } from '../api/auth'
-import { AuthCard } from '../components/auth-card'
+import { AuthCard, AuthCardSkeleton } from '../components/auth-card'
 import { ChoosePasswordForm } from '../components/choose-password-form'
 import { EmailOnlyForm } from '../components/email-only-form'
 import { authReturn, forgetAuthReturn } from '../model/auth-return'
@@ -179,7 +172,7 @@ export function ConfirmPage() {
     void navigate(returnTo, { replace: true })
   }
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') return <AuthCardSkeleton fields={1} />
 
   if (link && !redeemed) {
     return (

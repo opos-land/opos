@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { linkClass, LoadingView } from '../../../shared/ui'
-import { AuthCard } from '../components/auth-card'
+import { linkClass } from '../../../shared/ui'
+import { AuthCard, AuthCardSkeleton } from '../components/auth-card'
 import { GoogleButton } from '../components/google-button'
 import { RegisterForm } from '../components/register-form'
 import { ResendConfirmation } from '../components/resend-confirmation'
@@ -19,7 +19,8 @@ export function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const returnTo = safeRedirect(params.get('redirect'))
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading')
+    return <AuthCardSkeleton title={<Trans>Create an account</Trans>} fields={2} />
   if (account) return <Navigate to={returnTo} replace />
 
   if (sentTo) {

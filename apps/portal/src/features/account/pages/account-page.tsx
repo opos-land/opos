@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { Button, ErrorMessage, LoadingView, Page, Section } from '../../../shared/ui'
+import { Button, ErrorMessage, FormSkeleton, PageSkeleton, Page, Section } from '../../../shared/ui'
 import { signOut } from '../../auth'
 import { ProfileSummary } from '../../profile'
 import { accountOptions } from '../api/account'
@@ -24,7 +24,13 @@ export function AccountPage() {
   // A failed sign-out leaves the cookies set, so it is shown rather than dropped.
   const [signOutError, setSignOutError] = useState<unknown>(null)
 
-  if (account.isPending) return <LoadingView />
+  if (account.isPending) {
+    return (
+      <PageSkeleton title={<Trans>Your account</Trans>} back={false}>
+        <FormSkeleton fields={3} />
+      </PageSkeleton>
+    )
+  }
   if (account.isError) return <ErrorMessage error={account.error} />
 
   const { id, email, signInMethods: methods } = account.data

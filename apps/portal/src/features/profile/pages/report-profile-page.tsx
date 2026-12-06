@@ -16,7 +16,9 @@ import {
   FormField,
   Input,
   linkClass,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
+  TextSkeleton,
   NativeSelect,
   NativeSelectOption,
   NotFoundView,
@@ -48,7 +50,14 @@ export function ReportProfilePage() {
   if (profile.isError) {
     return isNotFound(profile.error) ? <NotFoundView /> : <ErrorMessage error={profile.error} />
   }
-  if (profile.isPending || !name) return <LoadingView />
+  if (profile.isPending || !name) {
+    return (
+      <PageSkeleton back={false}>
+        <TextSkeleton lines={1} />
+        <FormSkeleton fields={3} />
+      </PageSkeleton>
+    )
+  }
 
   const back = (
     <p>

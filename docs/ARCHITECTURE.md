@@ -459,7 +459,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   `src/styles.test.ts` fails on a class Tailwind cannot build, a font family a token names that the
   stylesheet does not load with the Polish letters, a text token under 4.5:1 against its surface
   in either theme, and a token of the core the three applications share that differs between them;
-  what one application alone needs stands in a `@theme` block of its own. No image a generative model made enters the product or the repository
+  what one application alone needs stands in a `@theme` block of its own. A screen, in
+  `src/features` and `src/app`, takes its sizes, radii, colors and layouts from the tokens and the
+  numeric scale, and a value the scale lacks becomes a token named by its role: the `react` ESLint
+  preset refuses in its classes an arbitrary value, a breakpoint of its own, a `dark:` variant, a
+  color of Tailwind's palette and classes joined in a template literal in place of `cn()`. No image
+  a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and

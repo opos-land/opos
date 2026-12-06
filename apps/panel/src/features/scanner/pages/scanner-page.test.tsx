@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ScannerPage } from './scanner-page'
 
 const device = vi.hoisted(() => ({
@@ -60,11 +60,7 @@ const shown = (fields: object = {}) => ({
 
 const view = (hash = '') => {
   window.history.replaceState(null, '', `/scanner${hash}`)
-  return render(
-    <I18nProvider i18n={i18n}>
-      <ScannerPage />
-    </I18nProvider>,
-  )
+  return renderWithProviders(<ScannerPage />)
 }
 
 /** Types a code as a person reads it out, and reads it. */

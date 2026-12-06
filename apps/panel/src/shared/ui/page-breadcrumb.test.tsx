@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { usePageTitle } from '../lib/page-title'
 import { PageBreadcrumb } from './page-breadcrumb'
 
@@ -18,11 +18,11 @@ afterEach(cleanup)
 
 describe('PageBreadcrumb', () => {
   it('leads from what the page belongs to down to the page itself', () => {
-    render(
-      <I18nProvider i18n={i18n}>
+    renderWithProviders(
+      <>
         <Programme />
         <PageBreadcrumb />
-      </I18nProvider>,
+      </>,
     )
 
     const trail = screen.getByRole('navigation', { name: 'breadcrumb' })
@@ -35,11 +35,7 @@ describe('PageBreadcrumb', () => {
   })
 
   it('shows nothing while no page names itself', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <PageBreadcrumb />
-      </I18nProvider>,
-    )
+    renderWithProviders(<PageBreadcrumb />)
 
     expect(screen.queryByRole('navigation')).toBeNull()
   })

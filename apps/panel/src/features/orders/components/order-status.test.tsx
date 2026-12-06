@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type OrderStatus } from '@opos/contract'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { OrderStatusBadge } from './order-status'
 
 beforeAll(() => {
@@ -12,11 +12,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const mark = (status: OrderStatus, name: string) => {
-  render(
-    <I18nProvider i18n={i18n}>
-      <OrderStatusBadge status={status} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<OrderStatusBadge status={status} />)
   return screen.getByText(name)
 }
 

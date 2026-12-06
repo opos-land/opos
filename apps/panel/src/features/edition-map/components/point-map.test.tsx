@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Point } from '@opos/contract'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { PointMap } from './point-map'
 
 // MapLibre draws with WebGL on a real screen: here the map is a button that is pressed at one
@@ -28,11 +28,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const view = (props: Partial<Parameters<typeof PointMap>[0]> = {}) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <PointMap marks={[]} start={null} {...props} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<PointMap marks={[]} start={null} {...props} />)
 
 // docs/specs/0021-edition-map.md, V3: a press on the map changes nothing until the org asks to.
 describe('PointMap', () => {

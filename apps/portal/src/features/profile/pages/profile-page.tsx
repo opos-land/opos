@@ -37,7 +37,7 @@ export function ProfilePage() {
   }
   if (profile.isPending || !name) {
     return (
-      <PageSkeleton back={false}>
+      <PageSkeleton lead back={false}>
         <ProfileSkeleton />
       </PageSkeleton>
     )

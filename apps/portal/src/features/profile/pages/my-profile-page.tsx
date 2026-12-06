@@ -29,6 +29,15 @@ export function MyProfilePage() {
   const account = useQuery(accountOptions())
   const profile = useQuery(myProfileOptions())
 
+  // The way to the account needs no data: the wait draws it as the page does.
+  const toAccount = (
+    <p>
+      <Link to="/account" className={linkClass}>
+        <Trans>Your account</Trans>
+      </Link>
+    </p>
+  )
+
   if (profile.isError) return <ErrorMessage error={profile.error} />
   if (account.isError) return <ErrorMessage error={account.error} />
   if (profile.isPending || account.isPending) {
@@ -38,7 +47,10 @@ export function MyProfilePage() {
         lead={<Trans>What you show of yourself to everyone, once you publish it.</Trans>}
         back={false}
       >
-        <FormSkeleton fields={3} />
+        {toAccount}
+        <Section title={<Trans>Avatar</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
       </PageSkeleton>
     )
   }
@@ -48,11 +60,7 @@ export function MyProfilePage() {
       title={<Trans>Your profile</Trans>}
       lead={<Trans>What you show of yourself to everyone, once you publish it.</Trans>}
     >
-      <p>
-        <Link to="/account" className={linkClass}>
-          <Trans>Your account</Trans>
-        </Link>
-      </p>
+      {toAccount}
       {profile.data.takedown && <TakedownNotice takedown={profile.data.takedown} />}
       <Section title={<Trans>Avatar</Trans>}>
         <AvatarForm profile={profile.data} name={account.data} />

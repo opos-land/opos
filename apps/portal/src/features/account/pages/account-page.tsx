@@ -26,8 +26,10 @@ export function AccountPage() {
 
   if (account.isPending) {
     return (
-      <PageSkeleton title={<Trans>Your account</Trans>} back={false}>
-        <FormSkeleton fields={3} />
+      <PageSkeleton title={<Trans>Your account</Trans>} lead back={false}>
+        <Section title={<Trans>Your name</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
       </PageSkeleton>
     )
   }

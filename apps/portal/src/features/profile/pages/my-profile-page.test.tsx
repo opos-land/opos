@@ -127,6 +127,9 @@ describe('MyProfilePage while the profile is asked for', () => {
     ).toBeTruthy()
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByLabelText('Pronouns')).toBeNull()
+    // The way to the account needs no data, and the form waits in the page's first card.
+    expect(screen.getByRole('link', { name: 'Your account' }).getAttribute('href')).toBe('/account')
+    expect(screen.getByRole('heading', { level: 2, name: 'Avatar' })).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
     expect(screen.getByLabelText('Pronouns')).toBeTruthy()
   })

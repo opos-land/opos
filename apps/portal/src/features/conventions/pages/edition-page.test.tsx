@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { partTabsClass } from '../components/edition-page-skeleton'
 import { EditionPage } from './edition-page'
 
 const api = vi.hoisted(() => ({
@@ -245,6 +246,16 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The folder's card of key dates stands from the first frame, under its fixed title.
+    expect(screen.getByRole('heading', { level: 2, name: 'Key dates' })).toBeTruthy()
+  })
+
+  it('lists the parts of the page in the row its skeleton pictures', async () => {
+    view()
+
+    await opened()
+    const tabs = screen.getByRole('navigation', { name: 'On this page' })
+    expect(tabs.querySelector('ul')?.className).toBe(partTabsClass)
   })
 
   it('names the edition, and the convention with a link to its page', async () => {

@@ -56,6 +56,19 @@ const view = () =>
 
 const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content')
 
+describe('ProfilePage while the profile is read', () => {
+  it('waits in one status, with blocks for the name and for the pronouns in the lead', () => {
+    api.profile.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    // The pronouns in the lead come with the data: a hidden block in the lead's line, which no
+    // role reaches.
+    expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+  })
+})
+
 // docs/specs/0016-public-profile.md, P8-P12.
 describe('ProfilePage', () => {
   it('shows the public name, the avatar and what the profile holds', async () => {

@@ -114,6 +114,68 @@ describe('PageSkeleton', () => {
     )
   })
 
+  it('draws a lead that comes with the data as a block in the line Page draws the lead in', () => {
+    const lead = (root: HTMLElement) => root.querySelector('[data-slot=folder] p')
+    const pageClass = lead(
+      render(
+        <Page title="Order 1" lead="Convention A 2027">
+          <p>Content</p>
+        </Page>,
+      ).container,
+    )?.className
+    cleanup()
+    const { container } = render(
+      <PageSkeleton title="Order 1" lead>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+
+    const line = lead(container)
+    expect(line?.className).toBe(pageClass)
+    // The lead's block is hidden inside its line: no role reaches it.
+    const block = line?.querySelector('[data-slot=skeleton-blocks]')
+    expect(block?.tagName).toBe('SPAN')
+    expect(block?.querySelector('[data-slot=skeleton-lead]')?.tagName).toBe('SPAN')
+    expect(line?.textContent).toBe('')
+  })
+
+  it('stands the actions, the aside and the tabs where Page stands them', () => {
+    const parts = (root: HTMLElement) => {
+      const column = root.querySelector('[data-slot=folder] > div > div')!
+      const aside = root.querySelector('[data-slot=folder] > div')!.lastElementChild!
+      const tabs = root.querySelector('header')!.lastElementChild!
+      return [column.lastElementChild!.className, aside.className, tabs.className]
+    }
+    const page = parts(
+      render(
+        <Page
+          title="Convention A 2027"
+          actions={<span>Act</span>}
+          aside={<p>Aside</p>}
+          asideOnPhones
+          tabs={<p>Tabs</p>}
+        >
+          <p>Content</p>
+        </Page>,
+      ).container,
+    )
+    cleanup()
+    const { container } = render(
+      <PageSkeleton
+        actions={<span>Act</span>}
+        aside={<p>Aside</p>}
+        asideOnPhones
+        tabs={<p>Tabs</p>}
+      >
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    expect(parts(container)).toEqual(page)
+    expect(screen.getByText('Aside')).toBeTruthy()
+    expect(screen.getByText('Tabs')).toBeTruthy()
+    expect(screen.getByText('Act')).toBeTruthy()
+  })
+
   it('leaves the way back out for a page that has none', () => {
     const { container } = render(
       <PageSkeleton title="Your orders" back={false}>
@@ -200,6 +262,14 @@ describe('the portal skeletons on a phone', () => {
       </PageSkeleton>,
       <PageSkeleton key="c" width="wide" />,
       <PageSkeleton key="d" title="Your orders" />,
+      <PageSkeleton
+        key="e"
+        lead
+        width="wide"
+        aside={<TextSkeleton />}
+        asideOnPhones
+        tabs={<TextSkeleton lines={1} />}
+      />,
     ]
     for (const shape of shapes) {
       const { container, unmount } = render(shape)

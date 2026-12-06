@@ -61,7 +61,7 @@ export function OrderLinkPage() {
   if (opened.isError) return <ErrorMessage error={opened.error} />
   if (opened.isPending) {
     return (
-      <PageSkeleton back={false}>
+      <PageSkeleton lead back={false}>
         <TextSkeleton />
       </PageSkeleton>
     )

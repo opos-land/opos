@@ -144,9 +144,13 @@ fix's PR may say what it closed.
 
 `mise install` installs Node, enables corepack for pnpm and runs `pnpm install`, which installs
 dependencies and wires up the hooks. `mise tasks` lists the root commands with what each does; every
-one also runs as `pnpm <name>`, the form the documents use. Dependencies younger than 7 days are
-rejected by `minimumReleaseAge` — that is policy, not a failure
-([versions](docs/ARCHITECTURE.md#tooling-and-versions)). A dependency under a licence outside
+one also runs as `pnpm <name>`, the form the documents, CI and the hooks use
+([0024](docs/adr/0024-list-the-root-commands-as-mise-tasks-that-run-the-pnpm-scripts.md)). An
+agent runs a command that has a mise task as `mise run <name>` wherever mise is installed, and
+names it so to the user, in a commit message, a pull request and an issue; `pnpm <name>` only
+where mise is missing. Dependencies younger than 7 days are rejected by `minimumReleaseAge` — that
+is policy, not a failure ([versions](docs/ARCHITECTURE.md#tooling-and-versions)). A dependency
+under a licence outside
 `ALLOWED` in [scripts/deps-licenses.mjs](scripts/deps-licenses.mjs) fails `pnpm deps:licenses`:
 choose another package or ask the user, never widen the list without a decision record
 ([0088](docs/adr/0088-allow-dependencies-only-under-listed-licences.md)). The API tests need

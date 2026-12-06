@@ -39,13 +39,15 @@ export async function passedRun(api, repository, branch, commit) {
 
 /**
  * The id of develop's passed run of the head that the merge `commit` brought into main, when the
- * merge holds exactly that head's tree; undefined otherwise.
+ * merge holds exactly that head's tree; undefined otherwise. The commits are read from the Git
+ * Database endpoint, which carries no patches: `commits/<sha>` holds the patch of every file a
+ * release changes, past the megabyte `gh`'s output may fill.
  */
 export async function developRun(api, repository, commit) {
-  const merge = await api(`repos/${repository}/commits/${commit}`)
+  const merge = await api(`repos/${repository}/git/commits/${commit}`)
   if (merge.parents.length !== 2) return undefined
-  const head = await api(`repos/${repository}/commits/${merge.parents[1].sha}`)
-  if (head.commit.tree.sha !== merge.commit.tree.sha) return undefined
+  const head = await api(`repos/${repository}/git/commits/${merge.parents[1].sha}`)
+  if (head.tree.sha !== merge.tree.sha) return undefined
   return passedRun(api, repository, 'develop', head.sha)
 }
 

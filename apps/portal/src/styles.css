@@ -65,6 +65,8 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
+  --color-qr: #fff;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -72,6 +74,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* The mark of a spot or a travel option on a map: a square softened, never a circle. */
+  --radius-mark: 7px;
   --shadow-2xs: 0 1px 0 0 oklch(0.22 0.02 205 / 0.06);
   --shadow-xs: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08);
   --shadow-sm: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08), 0 1px 3px -1px oklch(0.22 0.02 205 / 0.1);
@@ -82,6 +86,10 @@
   --shadow-xl:
     0 8px 16px -4px oklch(0.22 0.02 205 / 0.12), 0 24px 48px -12px oklch(0.22 0.02 205 / 0.22);
   --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
+  /* Wide enough for the recovery codes in two columns. */
+  --breakpoint-xs: 420px;
+  /* A term and what it says, the term as wide as the longest. */
+  --grid-template-columns-terms: auto 1fr;
 }
 
 /*
@@ -95,8 +103,6 @@
  * larger: 2sm under sm; md, 2md and 3md from sm up to lg; 2.5xl between 2xl and 3xl.
  */
 @theme inline {
-  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
-  --color-qr: #fff;
   --text-2sm: 0.8125rem;
   --text-md: 0.90625rem;
   --text-2md: 0.9375rem;
@@ -111,14 +117,10 @@
   --tracking-display: -0.02em;
   --leading-heading: 1.15;
   --tracking-heading: -0.01em;
-  /* A mark of the way to a venue: a square softened, never a circle. */
-  --radius-mark: 7px;
   /* The gutter beside a screen's column, which a bar across the window bleeds into. */
   --spacing-gutter: clamp(1rem, 4vw, 2.5rem);
   /* A dialog taller than the window stays a rem away from its edges. */
   --max-height-dialog: calc(100dvh - 2rem);
-  /* Wide enough for the recovery codes in two columns. */
-  --breakpoint-xs: 420px;
   /* Ticket types, contacts and editions as cards that fill the row. */
   --grid-template-columns-tickets: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
   --grid-template-columns-contacts: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
@@ -133,8 +135,7 @@
   --grid-template-columns-key-dates: 6.5rem minmax(0, 1fr);
   --grid-template-columns-quantity-first: 6.5rem minmax(0, 1fr);
   --grid-template-columns-quantity-last: minmax(0, 1fr) 6.5rem;
-  /* Terms and what they say; the edition's facts, whose words wrap rather than widen the list. */
-  --grid-template-columns-terms: auto 1fr;
+  /* The edition's facts, whose words wrap rather than widen the list. */
   --grid-template-columns-facts: auto minmax(0, 1fr);
   /* Words that take the row, and a mark or a figure at its end. */
   --grid-template-columns-trailing: minmax(0, 1fr) auto;

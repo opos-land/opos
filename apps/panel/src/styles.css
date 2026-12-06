@@ -65,6 +65,8 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
+  --color-qr: #fff;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -72,6 +74,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* The mark of a spot or a travel option on a map: a square softened, never a circle. */
+  --radius-mark: 7px;
   --shadow-2xs: 0 1px 0 0 oklch(0.22 0.02 205 / 0.06);
   --shadow-xs: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08);
   --shadow-sm: 0 1px 2px 0 oklch(0.22 0.02 205 / 0.08), 0 1px 3px -1px oklch(0.22 0.02 205 / 0.1);
@@ -82,6 +86,10 @@
   --shadow-xl:
     0 8px 16px -4px oklch(0.22 0.02 205 / 0.12), 0 24px 48px -12px oklch(0.22 0.02 205 / 0.22);
   --shadow-2xl: 0 32px 64px -16px oklch(0.22 0.02 205 / 0.3);
+  /* Wide enough for the recovery codes in two columns. */
+  --breakpoint-xs: 420px;
+  /* A term and what it says, the term as wide as the longest. */
+  --grid-template-columns-terms: auto 1fr;
 }
 
 /*
@@ -90,14 +98,8 @@
  * from the numeric scale, never from a value of its own.
  */
 @theme inline {
-  /* A QR code is black on white whatever the theme: a scanner reads nothing else. */
-  --color-qr: #fff;
-  /* Wide enough for the recovery codes in two columns. */
-  --breakpoint-xs: 420px;
   /* The header follows the sidebar as it folds. */
   --transition-property-size: width, height;
-  /* A term and what it says, the term as wide as the longest. */
-  --grid-template-columns-terms: auto 1fr;
   /* A line and its amount, the amounts aligned at the end. */
   --grid-template-columns-amounts: 1fr auto;
 }
@@ -193,7 +195,7 @@
  */
 @utility index-card {
   border: 1px solid transparent;
-  border-radius: 0 0.875rem 0.875rem 0.875rem;
+  border-radius: 0 --theme(--radius-xl) --theme(--radius-xl) --theme(--radius-xl);
   background: var(--card);
   color: var(--card-foreground);
   box-shadow:
@@ -310,7 +312,7 @@
   height: 28px;
   place-items: center;
   border: 2px solid var(--primary);
-  border-radius: 7px;
+  border-radius: --theme(--radius-mark);
   background: var(--card);
   color: var(--primary-text);
   box-shadow: 0 1px 3px color-mix(in oklab, var(--foreground) 25%, transparent);

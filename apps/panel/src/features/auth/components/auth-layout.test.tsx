@@ -29,4 +29,22 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('button', { name: 'Dark theme' })).toBeDefined()
     expect(screen.getByRole('combobox', { name: 'Language' })).toBeDefined()
   })
+
+  it('shows the logo in place of the panel’s name, which stays for the screen reader alone', () => {
+    const { container } = render(
+      <I18nProvider i18n={i18n}>
+        <AuthLayout title="Sign in">
+          <p>the form</p>
+        </AuthLayout>
+      </I18nProvider>,
+    )
+
+    const logo = container.querySelector('svg')
+    expect(logo?.getAttribute('aria-hidden')).toBe('true')
+    // It takes the colour of the text, so it follows the theme.
+    expect(logo?.getAttribute('fill')).toBe('currentColor')
+    // Its letters touch the edges of its box, which a fraction of a pixel would cut.
+    expect(logo?.getAttribute('overflow')).toBe('visible')
+    expect(screen.getByText('OPOS panel').className).toMatch(/\bsr-only\b/)
+  })
 })

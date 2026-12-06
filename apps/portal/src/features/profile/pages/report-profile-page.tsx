@@ -18,7 +18,6 @@ import {
   linkClass,
   FormSkeleton,
   PageSkeleton,
-  TextSkeleton,
   NativeSelect,
   NativeSelectOption,
   NotFoundView,
@@ -47,18 +46,12 @@ export function ReportProfilePage() {
   const send = useMutation({ ...reportProfileOptions(), meta: { success: false, failure: false } })
   const { errors } = form.formState
 
-  if (profile.isError) {
-    return isNotFound(profile.error) ? <NotFoundView /> : <ErrorMessage error={profile.error} />
-  }
-  if (profile.isPending || !name) {
-    return (
-      <PageSkeleton back={false}>
-        <TextSkeleton lines={1} />
-        <FormSkeleton fields={3} />
-      </PageSkeleton>
-    )
-  }
-
+  // The lead and the way back need no data: the wait draws them as the page does.
+  const lead = (
+    <Trans>
+      Tell the administrators of OPOS that this profile should not be here. They read every report.
+    </Trans>
+  )
   const back = (
     <p>
       <Link to={profilePath(profileId)} className={linkClass}>
@@ -66,6 +59,19 @@ export function ReportProfilePage() {
       </Link>
     </p>
   )
+
+  if (profile.isError) {
+    return isNotFound(profile.error) ? <NotFoundView /> : <ErrorMessage error={profile.error} />
+  }
+  if (profile.isPending || !name) {
+    return (
+      <PageSkeleton lead={lead} back={false}>
+        {back}
+        <FormSkeleton fields={3} />
+      </PageSkeleton>
+    )
+  }
+
   const title = <Trans>Report the profile of {name}</Trans>
 
   if (send.isSuccess) {
@@ -87,15 +93,7 @@ export function ReportProfilePage() {
   )
 
   return (
-    <Page
-      title={title}
-      lead={
-        <Trans>
-          Tell the administrators of OPOS that this profile should not be here. They read every
-          report.
-        </Trans>
-      }
-    >
+    <Page title={title} lead={lead}>
       {back}
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
         <FormField label={t`Why are you reporting it?`}>

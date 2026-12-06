@@ -12,7 +12,12 @@ export interface CredentialField {
    * typed; or a choice, an answer of the org that is a yes once ticked and a no until then.
    */
   kind?: 'secret' | 'text' | 'choice'
+  /** What a test account always gives: the field is then not asked of it. */
+  inTest?: string
 }
+
+/** The convention's real account, which takes money, or its test account, which takes none. */
+export type AccountMode = 'live' | 'test'
 
 /**
  * The providers as the panel shows them: a name and the fields of their credentials. Which of
@@ -72,6 +77,8 @@ export const PROVIDERS: Record<
         kind: 'choice',
         label: msg`This is a sandbox account`,
         hint: msg`A sandbox account takes no real money, and connects only where none is taken.`,
+        // A test account takes no money (docs/specs/0023-test-a-shop-with-a-test-account.md, T1).
+        inTest: 'true',
       },
       {
         name: 'abandonedPaymentEmailOff',
@@ -88,13 +95,27 @@ export const emptyCredentials = (provider: PaymentProvider): Record<string, stri
     PROVIDERS[provider].fields.map((field) => [field.name, field.kind === 'choice' ? 'false' : '']),
   )
 
+/** The fields an account of the mode is asked for. */
+export const askedFields = (provider: PaymentProvider, mode: AccountMode): CredentialField[] =>
+  PROVIDERS[provider].fields.filter((field) => mode === 'live' || field.inTest === undefined)
+
 /** The body that connects an account, or null while a field of the provider is empty. */
-export function credentialsBody(provider: PaymentProvider, values: Record<string, string>) {
+export function credentialsBody(
+  provider: PaymentProvider,
+  values: Record<string, string>,
+  mode: AccountMode = 'live',
+) {
   const credentials: Record<string, string> = {}
-  for (const { name, kind } of PROVIDERS[provider].fields) {
+  for (const { name, kind, inTest } of PROVIDERS[provider].fields) {
     // An answer of the org is a yes once ticked and a no until then: never an empty field.
     const value =
-      kind === 'choice' ? (values[name] === 'true' ? 'true' : 'false') : values[name]?.trim()
+      mode === 'test' && inTest !== undefined
+        ? inTest
+        : kind === 'choice'
+          ? values[name] === 'true'
+            ? 'true'
+            : 'false'
+          : values[name]?.trim()
     if (!value) return null
     credentials[name] = value
   }

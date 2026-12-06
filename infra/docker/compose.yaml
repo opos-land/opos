@@ -106,6 +106,8 @@ services:
       IMGPROXY_MAX_SRC_RESOLUTION: '50'
       IMGPROXY_MAX_ANIMATION_FRAMES: '1'
       IMGPROXY_MAX_RESULT_DIMENSION: '4096'
+      IMGPROXY_WORKERS: '2'
+      IMGPROXY_REQUESTS_QUEUE_SIZE: '8'
     healthcheck:
       test: ['CMD', 'imgproxy', 'health']
       interval: 30s
@@ -123,6 +125,8 @@ services:
       args:
         APP: panel
         VITE_API_URL: ${API_URL:?}
+        # The panel links an edition's page and its shop in the portal
+        VITE_PORTAL_URL: ${PORTAL_URL:?}
     restart: unless-stopped
     expose:
       - '8080'

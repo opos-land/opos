@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { BrandingModule } from '../branding/branding.module'
 import { CatalogModule } from '../catalog/catalog.module'
+import { LinkPreviewsModule } from '../link-previews/link-previews.module'
 import { PartnersModule } from '../partners/partners.module'
 import { QuestionsModule } from '../questions/questions.module'
 import { EditionMapModule } from '../edition-map/edition-map.module'
@@ -12,6 +13,7 @@ import { PublicRepository } from './public.repository'
 @Module({
   imports: [
     BrandingModule,
+    LinkPreviewsModule,
     ShopModule,
     CatalogModule,
     PartnersModule,

@@ -194,8 +194,8 @@ export function DeleteAccount({
             <AlertDialogDescription>
               <Trans>
                 Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and
-                memberships in convention teams go with it. Orders placed with your address stay
-                with the conventions as their sales records.
+                memberships in convention teams go with it. Orders placed with your email address
+                stay with the conventions as their sales records.
               </Trans>
             </AlertDialogDescription>
           </AlertDialogHeader>

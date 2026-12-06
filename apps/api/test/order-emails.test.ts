@@ -112,10 +112,10 @@ async function shop(locale?: string) {
     return (res.body as StartedAttempt).redirectUrl.split('/').pop()!
   }
   /** The buyer pays the attempt at the fake provider, which tells the API. */
-  const paid = (attemptId: string, amountMinor?: number) =>
+  const paid = async (attemptId: string, amountMinor?: number) =>
     request(app.getHttpServer())
       .post(`/payments/fake/notifications/${attemptId}`)
-      .send(fake().pay(attemptId, { amountMinor }))
+      .send(await fake().pay(attemptId, { amountMinor }))
       .expect(200)
   const pay = async (placed: PlacedOrder, amountMinor?: number) => {
     await paid(await started(placed), amountMinor)
@@ -193,6 +193,22 @@ describe('the confirmation of a paid order', () => {
     expect((await s.emails())[0]!.sent_at).not.toBeNull()
     expect(await send(s)).toMatchObject({ sent: 0 })
     expect(await mailTo(to)).toHaveLength(1)
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3.
+  it('says of a test order that it is one, in its subject and first', async () => {
+    const s = await shop()
+    const to = buyer()
+    await connectFake(s.t.id, 'demo', 'test')
+    const placed = await s.place(to)
+    await setColumn('orders', placed.orderId, 'test', true)
+    await s.pay(placed)
+
+    expect(await send(s)).toMatchObject({ sent: 1 })
+
+    const [mail] = await mailTo(to)
+    expect(mail!.Subject).toMatch(/^\[Zamówienie testowe\] Twoje zamówienie /)
+    expect(mail!.Text).toMatch(/^To zamówienie testowe/)
   })
 
   it('tells where merchandise is picked up when the edition says so', async () => {

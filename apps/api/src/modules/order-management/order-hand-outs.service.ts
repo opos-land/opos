@@ -3,7 +3,7 @@ import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { ManagedOrdersRepository } from './managed-orders.repository'
-import { alreadyHandedOut, notPaid } from './order-management.errors'
+import { alreadyHandedOut, notPaid, testOrder } from './order-management.errors'
 
 /**
  * Resending an order's confirmation, and the hand-out marks an org makes and takes back on an
@@ -38,6 +38,7 @@ export class OrderHandOuts {
   /** Marks lines of a paid order as handed out; none is marked when one of them was already. */
   async handOut(editionId: string, orderId: string, lineIds: readonly string[], at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
+    if (order.test) throw testOrder()
     if (order.status !== 'paid' && order.status !== 'paid-manual') throw notPaid()
     const lines = new Map((await this.managed.lines(order.id)).map((line) => [line.id, line]))
     for (const lineId of lineIds) {

@@ -582,3 +582,46 @@ describe('the list of editions', () => {
     expect(visitor).toHaveLength(1)
   })
 })
+
+// One page of coming editions may read many rows on the pool every tenant's public pages share:
+// a process reads a few at once, and two of one client address.
+describe('the coming editions read at once', () => {
+  it('are two of one client address, while another address reads beside them', async () => {
+    let running = 0
+    let most = 0
+    const ends: (() => void)[] = []
+    const global = app.get(GlobalDbService)
+    const read = global.listedTicketSales.bind(global)
+    const spy = vi.spyOn(global, 'listedTicketSales').mockImplementation(async (ids) => {
+      running++
+      most = Math.max(most, running)
+      await new Promise<void>((resolve) => ends.push(resolve))
+      running--
+      return read(ids)
+    })
+    const from = (ip: string) =>
+      request(app.getHttpServer())
+        .get('/public/editions')
+        .set('X-Forwarded-For', ip)
+        .query({ period: 'coming', limit: 1 })
+    try {
+      const answers = [1, 2, 3].map(() => from('198.51.100.7').then((res) => res.status))
+      await vi.waitFor(() => expect(running).toBe(2))
+      const other = from('198.51.100.8').then((res) => res.status)
+      await vi.waitFor(() => expect(running).toBe(3))
+      while (ends.length > 0 || running > 0) {
+        ends.shift()?.()
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+
+      expect(await Promise.all([...answers, other])).toEqual([200, 200, 200, 200])
+      expect(most).toBe(3)
+    } finally {
+      // A failed expectation leaves no read waiting, or the app would never close.
+      const release = setInterval(() => ends.shift()?.(), 5)
+      await vi.waitFor(() => expect(running).toBe(0))
+      clearInterval(release)
+      spy.mockRestore()
+    }
+  })
+})

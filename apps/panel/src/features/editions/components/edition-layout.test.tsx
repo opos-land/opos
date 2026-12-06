@@ -75,7 +75,6 @@ const view = (path: string) =>
           <Routes>
             <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionLayout />}>
               <Route index element={<p>the edition dashboard</p>} />
-              <Route path="program" element={<p>the programme</p>} />
               <Route path="*" element={<p>another page of the edition</p>} />
             </Route>
           </Routes>
@@ -120,14 +119,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('EditionLayout', () => {
-  it('opens every section of the edition to a member with settings and programme', () => {
+  it('opens every section of the edition to a member with settings, and no programme', () => {
     state.settings = 'write'
     state.program = 'write'
     view('/convention-a/editions/2026')
 
     expect(links('Edition 2026')).toEqual([
       ['Dashboard', '/convention-a/editions/2026'],
-      ['Programme', '/convention-a/editions/2026/program'],
       ['Access', '/convention-a/editions/2026/access'],
       ['Edition settings', '/convention-a/editions/2026/settings'],
     ])
@@ -165,7 +163,7 @@ describe('EditionLayout', () => {
     ])
   })
 
-  it('keeps the folder of the shop between the programme and what belongs to the edition itself', () => {
+  it('keeps the folder of the shop between the edition page and what belongs to the edition itself', () => {
     state.settings = 'write'
     state.program = 'write'
     state.editionPage = 'write'
@@ -177,7 +175,7 @@ describe('EditionLayout', () => {
       within(menu)
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Dashboard', 'Programme', 'Edition page', 'Shop', 'Access', 'Edition settings'])
+    ).toEqual(['Dashboard', 'Edition page', 'Shop', 'Access', 'Edition settings'])
   })
 
   // docs/specs/0018-edition-partners.md, N1, docs/specs/0019-edition-faq.md, N1, and
@@ -195,6 +193,7 @@ describe('EditionLayout', () => {
       ['Partners', '/convention-a/editions/2026/partners'],
       ['FAQ', '/convention-a/editions/2026/faq'],
       ['Map', '/convention-a/editions/2026/map'],
+      ['Link preview', '/convention-a/editions/2026/link-preview'],
     ])
   })
 
@@ -221,12 +220,11 @@ describe('EditionLayout', () => {
     expect(folders('Edition 2026')).toEqual([])
   })
 
-  it('shows an org with the programme alone only the dashboard and the programme', () => {
+  it('shows an org with the programme alone only the dashboard', () => {
     state.program = 'write'
-    view('/convention-a/editions/2026/program')
+    view('/convention-a/editions/2026')
 
-    expect(links('Edition 2026').map(([name]) => name)).toEqual(['Dashboard', 'Programme'])
-    expect(screen.getByText('the programme')).toBeDefined()
+    expect(links('Edition 2026').map(([name]) => name)).toEqual(['Dashboard'])
   })
 
   it('shows the access and the settings to an org who reads the settings', () => {
@@ -249,11 +247,11 @@ describe('EditionLayout', () => {
   })
 
   it('marks the section of the page in the menu', () => {
-    state.program = 'write'
-    view('/convention-a/editions/2026/program')
+    state.settings = 'read'
+    view('/convention-a/editions/2026/access')
 
     const menu = screen.getByRole('navigation', { name: 'Edition 2026' })
-    expect(within(menu).getByRole('link', { name: 'Programme' }).getAttribute('aria-current')).toBe(
+    expect(within(menu).getByRole('link', { name: 'Access' }).getAttribute('aria-current')).toBe(
       'page',
     )
     expect(

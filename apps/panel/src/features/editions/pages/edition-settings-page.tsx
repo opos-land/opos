@@ -125,7 +125,9 @@ export function EditionSettingsPage() {
               {edition.isPublished ? (
                 <Trans>The edition is published: the portal shows it to everyone.</Trans>
               ) : (
-                <Trans>The edition is not published: the portal does not show it.</Trans>
+                <Trans>
+                  The edition is not published: the portal shows it to its organizers alone.
+                </Trans>
               )}
             </p>
             <div>

@@ -19,6 +19,13 @@ export const notInReview = () =>
 export const notPaid = () => new ApiError(409, 'order.not-paid', 'The order is not paid')
 
 /**
+ * A test order admits nobody: nothing of it is handed out
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, O5).
+ */
+export const testOrder = () =>
+  new ApiError(409, 'order.test', 'The order is a test order, which admits nobody')
+
+/**
  * The line was handed out already: when, and by which scanner, or by none for a mark an org made
  * on the order's page.
  */

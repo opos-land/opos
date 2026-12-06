@@ -46,3 +46,10 @@ patches:
       - op: replace
         path: /spec/schedule
         value: '15 */6 * * *'
+  - target:
+      kind: CronJob
+      name: backup-files
+    patch: |-
+      - op: replace
+        path: /spec/schedule
+        value: '45 2 * * *'

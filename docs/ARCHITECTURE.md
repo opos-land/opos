@@ -18,27 +18,27 @@ graph LR
     auth --> pg
     api -->|bucket key| s3[("S3 bucket")]
     api -->|signed| imgproxy["imgproxy"]
-    imgproxy -->|signed address| s3
+    imgproxy -->|signed URL| s3
 ```
 
 | Part                | Role                                                                                                                                                                                                                                                                                                                                                |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase address or key                                                                                                                                      |
+| `apps/api`          | NestJS, Drizzle ([0005](adr/0005-build-the-api-with-nestjs-and-drizzle.md)), oRPC ([0006](adr/0006-define-the-api-in-an-orpc-contract.md)): the only backend, and the only holder of a Supabase URL or key                                                                                                                                          |
 | `apps/panel`        | the organizers' SPA, desktop-first; later also the scanner under `/scanner`                                                                                                                                                                                                                                                                         |
-| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages, likes, schedule; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                            |
+| `apps/portal`       | the attendees' SPA, mobile-first: home page with the list of editions, account, convention and edition pages; a server beside it answers the document of each page with that page's head ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md))                                                                             |
 | `apps/admin`        | the admins' SPA: the conventions with their suspension and deletion, the reset of an account's two-factor authentication, the log ([0029](adr/0029-ship-four-web-applications.md))                                                                                                                                                                  |
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
-| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at an address the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                     |
+| imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
 
 - The packages have no build step; only the translation catalogs compile.
 - **The BFF boundary**
   ([0004](adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)). The panel, the
   portal and the admin application talk to the API alone: no `@supabase/*` package, Supabase
-  address or key, or `VITE_*` variable naming Supabase in their sources or bundles. The `react`
+  URL or key, or `VITE_*` variable naming Supabase in their sources or bundles. The `react`
   ESLint preset refuses the import, [bff-boundary.mjs](../scripts/bff-boundary.mjs) the rest (a
   hook, `pre-commit`, and CI over the built bundles), and every e2e scenario a request that leaves
   the API and the page's own origin.
@@ -48,6 +48,10 @@ graph LR
   with the variants of a kind of images, and its own routes take and serve them under its own
   requirement. A file never changes, keeps only the inert types PDF, JPEG, PNG and WebP, each
   checked against its content, and an image is kept as a cleaned master, decoded only by imgproxy.
+  A variant is WebP, but one a kind declares as JPEG for a reader that takes no WebP, the place a
+  shared link is pasted in ([0150](adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md)); a kind
+  may name the least size of an image it takes, judged on the upright master before anything is
+  kept.
 - **The admin** works in the admin application, through the admin routes of the API
   ([0029](adr/0029-ship-four-web-applications.md)). Only granting the admin role and taking it
   away are scripts, run on the server as `postgres` (`pnpm db:admin:grant`,
@@ -57,12 +61,18 @@ Dev's deployment is described in [infra](../infra/README.md)
 ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)); a
 deployed environment reaches its database through Supavisor's session mode, over IPv4, with TLS
 verified against Supabase's CA ([0115](adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). Production's
-backups, every six hours and before every release into a bucket of their own, with a copy Dev's
-server pulls ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
+backups, every six hours and before every release into a bucket of their own, the uploaded files
+once a day beside them, with a copy Dev's server pulls
+([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
+[0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
+[0144](adr/0144-stream-the-archive-of-the-uploaded-files-into-an-upload-in-parts.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
-[waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules.
+[waiting for their domain owner](#modules-waiting-for-their-domain-owner) have only their rules. Each
+environment's states, their passphrase and its secrets have a copy outside Scaleway, in one item of
+the operators' Bitwarden that an operator writes after an apply
+([0148](adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 
 ## Tenant isolation
 
@@ -103,7 +113,7 @@ and after every restore.
   email behind a write permission and a rate limit of the tenant, or by the confirmed email of
   an order as it is paid and of the recipient of an order's email as it is written, which
   answer nothing to anyone: the recipient's account is read for its language and for whether
-  the order is on it, and these shape the email to that address alone; by its own publication,
+  the order is on it, and these shape the email to that email address alone; by its own publication,
   as the profile it published and the avatar it uploaded, which answer its public name and never
   its identifier or its email address
   ([0071](adr/0071-let-anyone-read-the-profile-an-account-published.md)); or behind
@@ -125,13 +135,13 @@ and after every restore.
 
 | Query                                   | Bound                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown address                                                                                                                                                                                                                                                                                                         |
+| a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown URL                                                                                                                                                                                                                                                                                                             |
 | `GET /me/memberships`                   | the session's account; expired memberships left out, and the editions of a suspended tenant                                                                                                                                                                                                                                                                                                                           |
 | `GET /me/schedule`                      | the session's own likes; published editions only, of tenants not suspended                                                                                                                                                                                                                                                                                                                                            |
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the address of a provider's notification; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                                                      |
+| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -160,7 +170,8 @@ stand, of which the route answers the summary alone
 that route, never a pattern: no other feature reads a tenant's catalog or orders across tenants,
 and a slow tenant read is made faster inside its tenant's transaction. The read, its filters and
 its columns in `globalReads` change only on the user's explicit request, with a decision record
-that supersedes 0112.
+that supersedes 0112. A process runs four of these reads at once, two of one client IP address,
+since one page may read many rows on the pool every tenant's public pages share.
 
 **The admin routes** read and write across tenants on `opos_admin`, only in
 [AdminDbService](../apps/api/src/modules/admin/admin-db.service.ts) and in
@@ -175,13 +186,14 @@ may reach is in `adminReads`, `adminWrites`, `adminInserts` and `adminUpdates` o
 
 **Migrations.** RLS, grants and triggers are hand-written in the PR of their table; a merged
 migration never changes. `opos_app` never updates `id`, `tenant_id` or a column pointing at an
-account or another row, but for two pointers of an order's line that its constraints keep
-within its edition and its tenant: the variant a merchandise line names
+account or another row, but for three pointers that their row's constraints keep within its
+tenant: of an order's line, kept within its edition too, the variant a merchandise line names
 ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)) and the scanner that
 marked a line handed out
-([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
-`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`
-and `timezone` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
+([0065](adr/0065-let-the-api-name-the-scanner-that-marked-a-hand-out.md)); and the org a scanner
+answers to ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). `tenants` rows are inserted, deleted, suspended and given a new slug only by
+`opos_admin`, behind the admin routes, and by the seed; `opos_app` updates `name`, `default_locale`,
+`timezone` and `link_preview_description` alone. Nothing is written into `auth`; OPOS's triggers on `auth.users` and
 `auth.mfa_factors` are listed in verify.ts. A `security definer` function pins `search_path = ''`
 and no runtime role may execute it; constraints have explicit names, since errors map to codes by
 them. `pnpm db:verify` checks the policies, grants, roles, functions and triggers, each check with a
@@ -223,6 +235,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   expiry measured when the read runs (`statement_timestamp()`), not when the transaction began.
 - Tenant-level permissions (`settings`, `branding`, `shop`) never grant edition-level ones
   (`program`, `editionPage`, `websiteContent`, `tickets`), and no edition-level one grants another.
+  One read crosses them: a page's link preview shows, read-only, the description and the picture
+  it takes from the edition's page or the convention's page, and the shop's route serves the
+  picture of its own edition's page it shows, since anyone reads them once the edition is
+  published ([0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)).
+- An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
+  `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
+  of an edition apply the same rule, each from its own side.
 - A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
   of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
   row of another parent that a body names.
@@ -248,7 +267,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   host, `Secure` beyond local `http`, a pair per application chosen by the request's `Origin`. No
   response carries a token
   ([0004](adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)).
-- Only the API calls Supabase Auth, with the secret key and the visitor's address in
+- Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
@@ -263,11 +282,14 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   two-factor authentication and the account's own name, language and theme; anything else answers
   `403` `request.origin-denied`, so a flaw in it cannot change an admin's credentials
   ([0030](adr/0030-guard-admin-access-with-its-own-role-application-and-second-factor.md)). An API
-  process without the admin application's address and the connection of `opos_admin` serves none.
+  process without the admin application's URL and the connection of `opos_admin` serves none.
 - **The password comes after the confirmation**: a sign-up takes none, and the button of a link
-  that confirms the address, never its opening, replaces any password set before. **An email address
+  that confirms the email address, never its opening, replaces any password set before. **An email address
   leads to an account only once confirmed**, in every lookup by email; sign-up, resending and
-  password reset answer alike for any address.
+  password reset answer alike for any email address, and no sooner than a second, so their time
+  tells nothing either; together they mail one address five times an hour, whoever asks, and
+  Supabase Auth's mail used up is logged as an error, since nobody gets a link meanwhile. The send-email hook answers before its email is sent and logs a failed
+  send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
   it is the proof. A new password and a factor the account removes itself end the account's other
@@ -275,17 +297,23 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   admin API ends a session only with that session's own token. Every admin route needs a sign-in
   younger than 30 minutes, and deleting a tenant and resetting an account's two-factor
   authentication one younger than 5.
+- A route that acts through Supabase Auth with the session itself, two-factor authentication's
+  and the change of a password, acts only when the refresh cookie is of the same account and
+  session as the access cookie the guard verified, after a refresh of a session near its end; a
+  pair of two sessions answers `401` and clears the cookies
+  ([0141](adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
 - **Two-factor authentication.** With a verified factor, a session below `aal2` reaches only the
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
 - Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
   path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads
-  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md));
-  local `http` keeps the plain names, which a browser takes without `Secure`. The API serves the
-  files a tenant or an account uploaded from its own origin, but only inert types, under their
-  stored type with `nosniff`, a content security policy that allows nothing and sandboxes them, a
-  resource policy of the same site, and a PDF as a download.
+  ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)), and
+  it reads a cookie's name as the browser keeps it, stripped of spaces and tabs alone, and no
+  cookie of a name sent twice; local `http` keeps the plain names, which a browser takes without
+  `Secure`. The API serves the files a tenant or an account uploaded from its own origin, but only
+  inert types, under their stored type with `nosniff`, a content security policy that allows
+  nothing and sandboxes them, a resource policy of the same site, and a PDF as a download.
 
 ## API conventions
 
@@ -307,15 +335,27 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
   failure.
 - **A route that takes a file** (`takesFile` in the contract, `@TakesFile` in the API) is a write:
-  its requirement is judged, then the file in its JSON body, up to 21 MB, is received outside every
-  transaction, then its one transaction keeps it; every other route keeps the default body limit.
+  its requirement is judged, then the file in its JSON body, up to what its largest file needs as
+  base64 and 21 MB at most, is received outside every transaction, then its one transaction keeps
+  it; every other route keeps the default body limit. Nothing of it is stored before the rest of
+  its input passed the route's schema and its owner has room for it, which keeping it judges
+  again.
+  Its body is read only once its headers show a session whose account has uploads left this hour,
+  of which it spends one, and while its process holds a slot for it, four at once and two of an
+  account; anything else is answered before a byte of the body is read
+  ([0140](adr/0140-admit-an-upload-before-its-body-is-read.md)).
   **A route that serves a file** (`servesFile`, `@ServesFile`) is judged in a short transaction and
-  reads the bucket outside every transaction. A public route serves only a file that is for
-  everyone, after its own check in a short transaction of the tenant its address names, or, for an
+  reads the bucket outside every transaction. A process serves 24 files at once, six to one client
+  IP address, each holding its slot until its answer ends, since the file is held in memory until
+  its client has read it. A public route serves only a file that is for
+  everyone, after its own check in a short transaction of the tenant its URL names, or, for an
   avatar, after the cross-tenant lookup of whose avatar the file is, and never takes one. A route
   of the account takes a file the same way, with the session in place of the requirement and the
-  account's own transaction. The routes that take a file share one rate limit per
-  account. The bucket or imgproxy out of reach stops nothing else of the API.
+  account's own transaction. The routes that take a file share one rate limit per account, and
+  those that take an account's own files a second one a day, since a replaced file stays
+  recoverable in the bucket. A process asks imgproxy for two images at once, and imgproxy decodes
+  two and queues a few more, refusing the rest, so that decodes of large sources fit its memory.
+  The bucket or imgproxy out of reach stops nothing else of the API.
 - **A route that asks outside before it writes** (`@Prepares`), as connecting a payment provider
   account does, is a write: its requirement is judged, then the call out runs outside every
   transaction, then its one transaction judges the actor again and acts on the answer. An answer
@@ -335,20 +375,28 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   the profile reports closed twelve months before, daily, which two processes do once. A job finds its
   rows across tenants by identifiers alone, passes a suspended tenant's by, and acts on each in
   its own tenant's transaction.
-- Every route has a default rate limit per account, or per address without a session; a route open
+- Every route has a default rate limit per account, or per IP address without a session; a route open
   to abuse adds its own in code
   ([route-rate-limit.ts](../apps/api/src/common/rate-limit/route-rate-limit.ts)). A limit counts
   against what the request proves, an account by its session, a scanner or an order link by its
-  token, and against the client address only where the request proves nothing or guesses; a
+  token, and against the client IP address only where the request proves nothing or guesses; a
   guess is counted once it is known to be one
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). The routes a scanner
-  calls under its token skip the default limit, which the scanners and the visitors behind one
-  address would share. So do the routes that take a payment provider's notifications, which a
-  provider sends for every convention from a few addresses: they count against the client
-  address under a limit of their own. The counters live in the memory of each API process.
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). A wrong password counts
+  besides against the email address it was tried for, from any client IP address, and an address
+  that used its tries up is refused before Supabase Auth is asked
+  ([0143](adr/0143-count-wrong-passwords-against-the-email-address-they-were-tried-for.md)). The
+  routes a scanner calls under its token skip the default limit, which the scanners and the
+  visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
+  provider sends for every convention from a few IP addresses: they count against the
+  client IP address under a limit of their own. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
+- A token that opens anything travels after the `#` of a link, in a header or in the body of a
+  request, never in a path or a query, which production's ingress keeps in its access log. A page
+  reads its token from after the `#` alone, and drops it from the address once it no longer needs
+  it there. The `code` of a Google sign-in is the one exception, useless without the PKCE verifier
+  ([0152](adr/0152-carry-a-token-after-the-hash-never-in-a-path-or-a-query.md)).
 - A transaction Postgres ends for another to go on, the victim of a deadlock or one it could not
   serialise, is no unexpected error on any route: all of it is rolled back, the answer is `503`
   `request.busy` with `Retry-After`, as for a write that waited too long for its tenant, and the
@@ -363,7 +411,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `409`  | an invariant or unique constraint, by constraint name; an owner's files over its limit                                                      | always specific                                              |
 | `410`  | an invitation expired or revoked                                                                                                            | `invitation.expired`, `invitation.revoked`                   |
 | `413`  | a file over its kind's limit, or an image over 50 megapixels                                                                                | `file.too-large`                                             |
-| `415`  | a body that is not JSON                                                                                                                     | `request.invalid`                                            |
+| `415`  | a body that is not JSON, or a compressed body                                                                                               | `request.invalid`                                            |
 | `422`  | a file whose content is not what its type says, or not of its kind's types; credentials a payment provider refuses                          | `file.type-refused`, `provider.credentials-refused`          |
 | `429`  | rate limit, with `Retry-After`                                                                                                              | `request.rate-limited`                                       |
 | `500`  | unexpected; no details in the body                                                                                                          | `server.error`                                               |
@@ -379,15 +427,20 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   convention, as the tab title and the panel's breadcrumb show them; `src/app/pages.test.ts`
   enforces it.
 - **The portal's document comes with the head of the page asked for**: the title the page gives
-  itself, a description, the page's own address and what the preview of a shared link reads, in the
-  convention's language on a convention's pages and in the default one elsewhere; an address
+  itself, a description, the page's own URL and what the preview of a shared link reads, in the
+  convention's language on a convention's pages and in the default one elsewhere; a URL
   nothing is at answers 404. A page that shows a stranger nothing asks search engines to leave it
   out there, and is named in the default language with no read of the API, under a convention's
-  address too. `src/server` of the portal makes the head, in a process beside the portal
-  that its web server asks for every address that is no built file. That process reads the API's
-  public routes alone, with no session and no secret, so the head of an address is the same for
+  URL too. `src/server` of the portal makes the head, in a process beside the portal
+  that its web server asks for every URL that is no built file. That process reads the API's
+  public routes alone, with no session and no secret, so the head of a URL is the same for
   every visitor, and it fails open: a page whose head cannot be made gets the plain one, and the
-  web server answers the plain document when the process does not. A route added to the router is
+  web server answers the plain document when the process does not. An edition or a shop its orgs
+  see before it is public keeps the head of a page not there; the browser then reads the API's
+  preview routes with the org's session and shows the page under a notice
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The panel is
+  built with the portal's URL beside the API's, to link an edition's page and its shop there.
+  A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
   uses; `src/server/routes.router.test.ts` fails until it is. No module the browser runs imports
   `src/server`, which takes from the portal only modules that run without a browser;
@@ -397,7 +450,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Screens are built from shadcn/ui components on Base UI, which the CLI of each application adds to
   its `shared/ui` as it writes them, but for formatting, lint fixes, their own texts moved into
   Lingui macros and the classes the design needs where the tokens cannot say it; an application's
-  own compositions of them sit beside them. The look is the team's own design, held in the tokens
+  own compositions of them sit beside them. The date fields alone are React Aria's, styled through
+  the same tokens ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The look is the team's own design, held in the tokens
   of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
   design looks like is the code's to hold and the team's to change. Their fonts are packages
   served from the application's own origin
@@ -407,7 +461,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in either theme. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
-- A picture someone uploaded comes from the API's own address, in a variant its kind declares, and
+- A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and
   takes its width and height from the API, so that the page keeps its place before it loads. A
   deployed application's content security policy allows pictures from the API alone beside its own.
 - The browser holds no session state: no token, no cookie read, the account from `GET /me`. A `401`
@@ -427,7 +481,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   refuses its origin. A call that finds the admin's sign-in too old, 30 minutes, or 5 for the two
   actions that cannot be undone, leads back to sign-in, and the screen opens again afterwards. The
   deletion of a convention is the one modal that asks for more than a press: the convention's
-  address typed in ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
+  slug typed in ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
 - A write tells its outcome in a notification: a success, a warning for a refusal the member can act
   on, an error for a failure of the service or the network, the last two kept until closed. The
   query client of each application notifies every mutation; beside a form stays only the
@@ -443,7 +497,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   it cannot be undone; only the modal's own button acts. A change the same screen reverses asks
   nothing ([0023](adr/0023-ask-in-a-modal-before-an-action-that-cannot-be-undone.md)).
 - An entity, anything a list holds with an identity of its own, is added and changed on pages of
-  its own: a new one at `new` under the address of its list, an existing one at its id there. The
+  its own: a new one at `new` under the URL of its list, an existing one at its id there. The
   list holds the links to those pages and never a form; a page links back, and after adding or
   deleting leads to the entity's own page or to the list. What the list reverses by itself stays in
   the row: moving it, hiding it, ending a discount code. A part saved with its entity, such as a
@@ -457,6 +511,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   control inside the row keeps its own press; `src/app/tables.test.ts` of the panel and of the
   admin application refuses a plain link in a table cell
   ([0067](adr/0067-list-entities-in-a-table-whose-row-opens-the-entitys-page.md)).
+- A date, a time of a day or both are entered in the segments of React Aria's date picker, in the
+  order and on the 24-hour clock of the interface language, or picked from its calendar, which
+  opens on the convention's day and holds the time below it: the `DateField` and `DateTimeField` of `shared/ui`, never the
+  browser's own date and time fields. A date pasted whole fills every segment. They hold the
+  convention's wall time as the browser's fields held it, and follow a disabled fieldset as those
+  fields do; `src/app/date-fields.test.ts` of the panel refuses a browser's own one
+  ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - A tracker, anything the portal does not strictly need (analytics, a pixel, an embed, a script,
   stylesheet or font from another origin, its cookies), is an entry of the consent feature's
   `TRACKERS`, started by that feature alone after the visitor allowed its category. Only it creates
@@ -497,6 +558,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in the tenant's `timezone`, never the browser's; a date with no tenant, such as an invitation's
   expiry, in the browser's. Numbers go through `Intl.NumberFormat`, money in minor units with its
   currency.
+- A date field of the panel writes its segments as React Aria's `pl-PL` and `en-GB` do, whose own
+  translations name the segments and announce the calendar's days; the buttons of the field and of
+  its calendar's months and the label of the time below it are the panel's messages, and the day
+  the calendar marks as today is the convention's ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)).
 - Tenant content is single-language data outside Lingui.
 
 ## Environments
@@ -505,12 +570,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | ----------- | ----------------------- | ----------------------------------------- | ------------------------------------------------------------- |
 | `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                                                  |
 | Supabase    | the CLI's local stack   | a Free project of its own                 | a Free project of its own, `eu-central-1`, until it needs Pro |
-| Addresses   | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
+| Domains     | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
 | Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
 | Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
 
-- `OPOS_ENV` is the one switch between environments; a fake payment provider serves `local` and
-  `dev`. Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
+- `OPOS_ENV` is the one switch between environments; a fake payment provider is loaded on each,
+  on production for the test account alone ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
   that holds it alone, so that the API's key opens it and nothing else, and its deployment runs
   imgproxy beside the API
   ([0069](adr/0069-keep-an-environments-uploaded-files-in-a-scaleway-project-of-their-own.md));
@@ -526,7 +591,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   balancer and two replicas of every service, one on each node, so a node lost leaves every host
   answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
-- Dev's addresses sit in a zone delegated from `opos.land`: no credential that changes Dev's
+- Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
   ([0122](adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)).
@@ -548,6 +613,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
   database steps and is deleted once it ends; the cluster's add-ons are the units'
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
+  Each application Argo CD applies names a project of the cluster-config unit that bounds it: the
+  root application writes applications into Argo CD's namespace alone, and a release applies into
+  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. The
+  `default` project admits nothing, and a kind a manifest adds is added to the release's project
+  in the same change
+  ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
 - A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
   they passed, through a push to Coolify's webhook signed with a secret that can deploy and change
   nothing; CI never reaches Coolify's API
@@ -618,7 +689,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0015](adr/0015-run-a-pnpm-turborepo-monorepo-with-pinned-tools.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
-  allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `check` job and
+  allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
   decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
@@ -660,9 +731,10 @@ tenant and accounts and only reads the seed.
 ## CI
 
 [ci.yml](../.github/workflows/ci.yml) runs on every PR and every push to `develop` and `main`, in
-four jobs: `check` (the dependencies' licences, format, typecheck, lint, the tests but the
-frontends', the tests-first, migration, database and catalog checks, the BFF boundary over the built
-bundles), `frontend` (the tests of the panel, the portal and the admin application, on a runner
+five jobs: `static` (what needs neither the stack nor a build: the dependencies' licences, format,
+the tests of the scripts and of `.claude`, the doc links, the tests-first, migration and catalog
+checks), `check` (typecheck, lint, the tests but the frontends', the database checks, the BFF
+boundary over the built bundles), `frontend` (the tests of the panel, the portal and the admin application, on a runner
 without the stack, which leaves its cores to the API tests;
 [0089](adr/0089-test-the-frontends-in-a-ci-job-of-their-own.md)), `e2e`, and `secrets` (gitleaks over the
 whole history of the checked commit, a PR's merge or a push, and over no other branch; `pnpm audit`
@@ -670,13 +742,23 @@ on high advisories). lefthook `pre-commit` runs the same gitleaks over the stage
 secret is stopped before it enters a commit
 ([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)).
 
-- On a PR, `e2e` runs only when the change touches a path it reads; one confined to the documents,
-  the deployment, the agents' configuration, the other workflows or the tooling scripts skips it,
-  which passes its required check. What it does not read is listed in
-  [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it; a push
-  runs it always ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
+- `check`, `frontend`, `e2e` and the build of the images run only once `static` passed, so a
+  cheap failure ends a run in about a minute; `secrets` runs beside `static`. lefthook `pre-push`
+  runs its jobs cheapest first and stops at the first failure: the tests of the scripts and the
+  migration journal before the typecheck and the tests
+  ([0154](adr/0154-run-the-checks-that-need-no-stack-in-a-ci-job-the-others-wait-for.md)).
+- `e2e` runs on a push to `develop` or `main` always, on Dependabot's PR always, and on a PR into
+  `main`; any other PR into `develop` or another branch skips it, and its author runs
+  `pnpm test:e2e` locally when the change touches a flow. Dependabot's PR runs every turbo task of
+  `check` and `frontend` too, uncached and not only what it affects
+  ([0134](adr/0134-run-e2e-only-on-a-push-a-pull-request-into-main-and-dependabots.md)).
+  On a PR into `main` it runs only when the change touches a path it reads; one confined to the
+  documents, the deployment, the agents' configuration, the other workflows or the tooling scripts
+  skips it, which passes its required check. What it does not read is listed in
+  [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
+  ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
-  PR from `develop` with the four jobs green, merged with a merge commit, so the next release PR
+  PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),
   [protect-develop.json](../.github/rulesets/protect-develop.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md),
@@ -696,19 +778,22 @@ secret is stopped before it enters a commit
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
   machine through `pnpm deploy:cache:run`, which the pre-push hook runs and which falls back to the
   local cache when the operator is signed out; any other run of the repository reads it, and a run
-  without its secrets, such as a fork's, works without it. A push and a pull request into `main`
-  take no result from a cache, so what a machine wrote stands in on a pull request into `develop`
-  alone. GitHub admits only those two branches to the environment that holds the writing token, the
+  without its secrets, such as a fork's, works without it. A push, a pull request into `main` and
+  Dependabot's take no result from a cache, so what a machine wrote stands in on another pull
+  request into `develop` alone. GitHub admits only those two branches to the environment that holds the writing token, the
   artifacts are signed with a key the cache server never holds, and no failure of the cache fails
   a job
   ([0111](adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).
 
 ## Modules waiting for their domain owner
 
-Reviews and attendee registrations get no code until their domain owner sets their rules in the
-module's [spec](specs/README.md)
+The programme, reviews and attendee registrations get no new code until their domain owner sets
+their rules in the module's [spec](specs/README.md)
 ([PRODUCT.md](PRODUCT.md#7-modules), [0019](adr/0019-documents-hold-rules-the-code-holds-the-rest.md));
-the lasting ones land here. The tickets module has its owner's rules and is built one spec at a
+the lasting ones land here. The programme built before its owner keeps its routes, its tables and
+the `program` level in the API and the database, while the portal and the panel show none of it:
+the panel neither shows nor grants `program`, and that level alone opens no edition there
+([0133](adr/0133-hide-the-programme-in-the-portal-and-the-panel-until-it-is-rebuilt.md)). The tickets module has its owner's rules and is built one spec at a
 time, the [shop's setup](specs/0002-shop-setup.md), the [catalog](specs/0003-catalog.md),
 [checkout and orders](specs/0004-checkout-and-orders.md),
 [order management](specs/0006-order-management.md) and the [scanner](specs/0007-scanner.md) so
@@ -719,6 +804,7 @@ steps of [adding a feature](#adding-a-feature).
 
 | Module                 | Rules any shape keeps                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| programme              | invariant 8; organizer routes need `program`                                                    |
 | reviews                | invariant 8; deleted with the item or the author's account; organizer routes need `program`     |
 | tickets                | invariants 9, 10, 15 and 16; organizer routes need `tickets`, the provider configuration `shop` |
 | scanner                | invariants 10 and 11                                                                            |
@@ -728,12 +814,12 @@ steps of [adding a feature](#adding-a-feature).
   ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
   keeps what the provider's module gives for the orgs, the amount, the time and the provider's
   number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant and provider, never returned,
+  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
   logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
   transaction. A notification names its attempt alone and counts once its signature holds: one
-  whose signature does not hold answers as an unknown address. A confirmation is taken in three
+  whose signature does not hold answers as an unknown URL. A confirmation is taken in three
   steps, a transaction that locks the order and decides, the module's call, a transaction that
   writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
@@ -743,18 +829,33 @@ steps of [adding a feature](#adding-a-feature).
   finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
   the log but the call and the answer's HTTP status, or the code of the error of a call that
   could not be made, which say why credentials were refused or the provider was out of reach.
-  Only `local` and `dev` load a fake provider, and only there does a sandbox account connect.
+  Whether an account takes money decides the mode it connects as: the test account takes only
+  one that takes none, the fake provider's or a sandbox's, and on production the real account
+  only one that does. An order says whether it is a test order, and every step of its payment
+  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
+  it started in a tenant table, so that any process of the API answers its pay page. That page
+  finds its attempt as a notification does, by the identifier its URL holds, which only the
+  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
+  production a test order's alone
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
-  until an edition's shop is open and shows its buyers the seller and names the provider. The
+  until an edition's shop is open and shows its buyers the seller and names the provider, or is
+  in test mode, where its orgs with tickets read access are named the test account's provider. The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
-  file for everyone, served by the version's own identifier and bound to the tenant its address
+  file for everyone, served by the version's own identifier and bound to the tenant its URL
   names; it is not bound by its edition's publication, since a buyer reads what they accepted.
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
-  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)).
+  ([0094](adr/0094-attest-in-an-order-each-consent-exactly-as-its-buyer-saw-it.md)). A shop is
+  closed, testing or open, never testing and open at once. Ending its test, by itself or by
+  opening the shop, deletes the edition's test orders in the same transaction: `opos_app` deletes
+  an order only while it is a test order, and a QR code only while it carries test orders alone,
+  each by a restrictive policy `pnpm db:verify` keeps, and deleting an edition deletes its test
+  orders first, by a trigger
+  ([0138](adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md)).
 - **The catalog.** What an edition sells lies in edition tables behind `tickets`. A list a row
   carries, such as a ticket type's price tiers or an item's option axes, travels with its row as
   a whole. A ticket type has one price at a moment or none: an exclusion constraint keeps its
@@ -770,8 +871,10 @@ steps of [adding a feature](#adding-a-feature).
   identifier, as an order locks those of its cart, and a deletion of a merchandise item first
   locks its variants (invariant 9). A picture or a size chart of a merchandise item, and the
   picture of an add-on, is a file for everyone once what it shows is not hidden and its edition
-  is published, served under the convention's address by the identifier its row holds; before
-  that the edition's orgs read it through a route of their own.
+  is published, served under the convention's URL by the identifier its row holds; before
+  that the edition's orgs read it through a route of their own, the panel and the portal's
+  preview alike, with the session, and the page shows its own copy of the file, which the
+  frontends' Content-Security-Policy admits beside the API's files.
 - **Partners.** A partner stands in a section of its own edition and keeps its place within that
   section; a section goes with its partners and their logos. A partner's logo is a file for
   everyone on the same terms as an add-on's picture: once the partner is not hidden and its
@@ -785,9 +888,20 @@ steps of [adding a feature](#adding-a-feature).
   otherwise. The venue is the edition's, written by a route of its own behind the permission of
   the edition's page, which the edition's settings no longer write.
 - **Checkout and orders.** A buyer needs no membership: a visitor's routes open the tenant from
-  its address and answer an unpublished edition and a suspended tenant as an unknown address; an
+  its URL and answer an unpublished edition and a suspended tenant as an unknown URL; an
   account's are tenant routes behind `@InTenant`, which answer an unpublished edition the same
-  way and a suspended tenant as every tenant route does. The reads that decide which order a
+  way and a suspended tenant as every tenant route does. The orgs' preview of an edition and its
+  shop is read through tenant routes of its own, each part behind the edition permission that
+  holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
+  names the seller and the provider only while it is open, and offers no discount code. No route
+  of the checkout, an org's cart included, places an order or prices a cart outside a published
+  edition with an open shop, and the public routes read no session
+  ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
+  shop in test mode: the account's routes then place and price a test order for an org with
+  tickets read access, decided in the handler, the edition published or not, and its result,
+  payment, own orders and order link open whether its edition is published or not, for its
+  buyer as any order's do, whatever becomes of that org's membership until the test ends
+  ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). The reads that decide which order a
   buyer opens filter on the tenant themselves. A cart is priced by one function of the
   contract, which the portal runs for the running total and the API for the order
   ([0050](adr/0050-price-a-cart-with-one-function-of-the-contract.md)); an order is placed at
@@ -842,7 +956,7 @@ steps of [adding a feature](#adding-a-feature).
   keeps its hash, unique in the edition and made with the account that places, so an account's
   key finds that account's order alone. A try whose key placed an order under the same email
   address places nothing and takes nothing again: it is answered with that order and a new
-  result token in place of the one before. A key whose order is under another address, was
+  result token in place of the one before. A key whose order is under another email address, was
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
@@ -860,24 +974,24 @@ steps of [adding a feature](#adding-a-feature).
   ([0056](adr/0056-cancel-and-decline-an-order-without-returning-money.md)). A changed email
   gives the order a new QR code: the old one is marked replaced once no order carries it, and
   the links sent before are ended. A QR code is searched by its hash, which the panel makes, and
-  never travels in an address
+  never travels in a URL
   ([0057](adr/0057-search-an-orders-qr-code-by-a-hash-the-panel-makes.md)). An email of an order
   is queued without a text: the outbox writes it from the order as it stands when it is sent,
   under the lock of the order's row, so each thing an org changes is a kind of email of its own,
-  and an email to the buyer queued for an address the order has left since is withdrawn, never
-  sent, whatever it says: that address gets the notice of the change alone, and an email to the
-  orgs is not judged by the order's address
+  and an email to the buyer queued for an email address the order has left since is withdrawn, never
+  sent, whatever it says: that email address gets the notice of the change alone, and an email to the
+  orgs is not judged by the order's email address
   ([0101](adr/0101-send-nothing-of-an-order-to-the-address-it-left-or-at-its-old-accounts-asking.md)).
   An email that says the order is paid, with its QR code, is withdrawn too once the order no
   longer is. What a sent email said is kept on its row, a subject and a text written
-  apart from the email that goes out, as for an address with no account: in the convention's
+  apart from the email that goes out, as for an email address with no account: in the convention's
   language and with no way to sign in. It holds neither the QR code nor the token of the order
   link: each is noted for leaving out where the outbox makes it, never by the kind of the email,
   and no read across tenants reaches the text
   ([0068](adr/0068-keep-what-a-sent-email-of-an-order-said-without-what-hands-the-order-over.md)).
   An order's page, the list of an edition's emails and what is kept of an email tell an org
-  neither whether an email address has an account nor the addresses of the orgs an alert went
-  to, and no search finds an alert by an address.
+  neither whether an email address has an account nor the email addresses of the orgs an alert went
+  to, and no search finds an alert by an email address.
 - **Discount codes.** A code's terms never leave the API. The offer names no code: the portal
   asks the quote for the price of the cart with the code a buyer entered, and the API prices it
   with the contract's one function. Every code that cannot be used answers the quote alike
@@ -887,10 +1001,10 @@ steps of [adding a feature](#adding-a-feature).
   does, locks nothing, and spends the tries of a code as the quote for anyone does
   ([0098](adr/0098-price-a-buy-more-cart-with-its-discount-code-in-the-accounts-own-quote.md)).
   A quote or an order whose code cannot be used counts against a rate limit of its own for the
-  client's address, and an address that limit blocks prices no cart and places no order with a
-  code. No more of an address's quotes and orders with a code run at once than it has tries
+  client's IP address, and an IP address that limit blocks prices no cart and places no order with a
+  code. No more of an IP address's quotes and orders with a code run at once than it has tries
   left, so sending them, one by one or together, is no other way to try codes. A quote or an
-  order that uses its code counts against nothing: the buyers behind one address use a code as
+  order that uses its code counts against nothing: the buyers behind one IP address use a code as
   often as they buy
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)).
   A code is looked up within the edition the request names. An order names its code, and what
@@ -917,7 +1031,7 @@ steps of [adding a feature](#adding-a-feature).
   carries and notes that the reminder went out in one transaction of the edition's tenant, so it
   is queued whole or not at all, once an edition. The email is written when it is sent, from the
   order as it then stands: it carries the QR code, so it is withdrawn like a confirmation when
-  the order has left its address, and an order canceled since gets none. The reminder of its
+  the order has left its email address, and an order canceled since gets none. The reminder of its
   code then goes to the earliest order on the code still paid, if one was paid before the
   reminder went out. A "Buy more" order has no age band: the guardian rules a reminder tells are
   those of the order on its code that holds the ticket.
@@ -925,18 +1039,18 @@ steps of [adding a feature](#adding-a-feature).
   device's `Authorization: Bearer` token, carry at least 128 random bits, stored as a hash; their
   lookup returns only the ids that open the tenant context. A device's access ends no later than
   that of the org who enabled it.
-- **Buyer self-service.** An order link's token travels after the `#` of the portal's address
+- **Buyer self-service.** An order link's token travels after the `#` of the portal's URL
   and in the body of a request, never in a path or a query; its routes name no tenant, so every
   read behind them filters on the tenant the link's hash answered
   ([0063](adr/0063-open-an-order-link-by-a-token-after-the-hash-found-across-tenants.md)).
   What a link opens carries no email address and nothing of the ticket holder. An opening counts
   against the link, by the hash of its token, once the token finds its order, and against the
-  client address when it finds nothing; an address out of those is refused before a token is
-  looked up, so the buyers behind one address each open their own
+  client IP address when it finds nothing; an IP address out of those is refused before a token is
+  looked up, so the buyers behind one IP address each open their own
   ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). Asking for a
   fresh link answers alike for any token, and queues one at most once an hour for an order; the
   email that carries it hands the order over, and is withdrawn like a confirmation when the order
-  has left its address. The routes of an account's own orders are tenant routes that ask for no
+  has left its email address. The routes of an account's own orders are tenant routes that ask for no
   membership: their reads filter on the tenant and on the session's account, and another
   account's order is not there. An order an org moved to another email stays on the account it
   was on, whose list says that its confirmation is sent again no longer: "Resend QR code" is
@@ -947,8 +1061,8 @@ steps of [adding a feature](#adding-a-feature).
   payment or an org makes it paid; it is priced by the contract's one function against what that
   order's ticket type offers and what was bought on its QR code, and
   once paid joins the QR code that order then carries, while the two are under one email: an
-  order an org moved to another address is added to no longer, and shares its code with nothing
-  its old address bought
+  order an org moved to another email address is added to no longer, and shares its code with nothing
+  its old email address bought
   ([0064](adr/0064-add-to-a-paid-order-with-an-order-of-its-own-on-the-same-qr-code.md)).
 - **The scanner.** A phone becomes a scanner by spending a pairing code, which travels in a
   request's body and after the `#` of a link, never in a path or a query; it is then known by its
@@ -971,14 +1085,18 @@ steps of [adding a feature](#adding-a-feature).
   pairing code, which the scanner must still hold: a new pairing code replaces both, and the hash
   that found the scanner across tenants was read a moment before. The guard counts every request
   of a scanner's route: against the scanner its token names, under the limit of the route and
-  whatever the body then holds, or against the client address when the token names none, and an
-  address out of those refusals is refused before a token is looked up
-  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An org gives a new pairing
-  code only to a scanner that ends no later than its own access. A scan reads the orders of the scanner's own edition that the code
+  whatever the body then holds, or against the client IP address when the token names none
+  ([0095](adr/0095-count-a-rate-limit-against-what-a-request-proves.md)). An IP address out of
+  those refusals is refused, unless its token names a scanner: its tokens are still looked up, a
+  few at once
+  ([0145](adr/0145-let-a-scanners-token-pass-where-its-address-is-out-of-refusals.md)). An org gives a new pairing
+  code only to a scanner that ends no later than its own access, and the scanner answers to that
+  org from then on
+  ([0146](adr/0146-make-a-scanner-the-orgs-who-gives-it-a-new-pairing-code.md)). A scan reads the orders of the scanner's own edition that the code
   carries, and no email address; a code of another edition is told as such, and nothing of its
   order is read. A hand-out is marked only under the code the scanner read, and names the
-  scanner. The list of an edition's scanners tells who enabled each by an address only to a
-  member who may read the team; another org is told its own address alone, and of any scanner
+  scanner. The list of an edition's scanners tells who enabled each by an email address only to a
+  member who may read the team; another org is told its own email address alone, and of any scanner
   whether the org who enabled it writes the tickets, is stopped or has left. QR codes are drawn and read in the browser, and a camera frame never leaves the phone
   ([0060](adr/0060-read-and-draw-qr-codes-in-the-panels-browser.md)).
 
@@ -986,9 +1104,9 @@ steps of [adding a feature](#adding-a-feature).
 
 A feature starts from its accepted [spec](specs/README.md), and a decision it makes gets a
 [record](adr/README.md). Then the order of work for a tenant table, a route and a screen; skip what
-a feature does not need. The `program` slice is the reference, from its
-[privileges migration](../packages/db/drizzle/0017_program_items_privileges.sql) to its
-[panel feature](../apps/panel/src/features/program). **Test first** is the test to change before
+a feature does not need. The discount codes slice is the reference, from its
+[privileges migration](../packages/db/drizzle/0051_discount_codes_privileges.sql) to its
+[panel feature](../apps/panel/src/features/discounts). **Test first** is the test to change before
 the code ([AGENTS.md](../AGENTS.md#tests-first)); **Enforced by** is what refuses a skipped step,
 "nothing" meaning the author and the reviewer alone.
 
@@ -1002,7 +1120,7 @@ the code ([AGENTS.md](../AGENTS.md#tests-first)); **Enforced by** is what refuse
 | 6     | The route's need in `tenantRequirements` of `apps/api/test/route-needs.ts` or `publicRoutes` of `route-requirements.test.ts`; a write route in `writes` of `apps/api/test/write-races.ts`, its table in `tenantState` of `apps/api/test/tenants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                        | the lists are the test                                                                                               | `route-requirements.test.ts` until listed, then every actor; `write-race-demotion.test.ts` for `writes`; `tenantState`: nothing                                                                                        |
 | 7     | Module in `apps/api/src/modules/<name>`, registered in `apps/api/src/app.module.ts`: an `@Implement` method per route with `@RequireTenant`, `@RequireEdition` or `@InTenant`, which bring `JwtAuthGuard` (`401` `session.invalid`, `session.mfa-required`) and at `write` the queue and lock; an account route `@UseGuards(JwtAuthGuard)`; a repository on `TenantContextService.tx()`, rows found inside the path's parent; a kind of file in `FILE_KINDS` of `apps/api/src/modules/files/kinds.ts`, with its variants for images, its pointing column in `globalReads` and granted to `opos_app_global` in the feature's migration, and its routes marked `@TakesFile` or `@ServesFile` | `apps/api/test/<module>.test.ts`, with another tenant's and edition's identifiers                                    | `tenant-routes.test.ts`, `route-requirements.test.ts`, `apps/api/test/mfa-guard.test.ts`; `apps/api/test/tenant-filters.test.ts` for a repository that decides access; a forgotten parent: `tenant-isolation-reviewer` |
 | 8     | Rows in `packages/db/src/seed.ts`, then `pnpm db:seed` twice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | any test of `packages/db`                                                                                            | `packages/db/test/seed.test.ts`; a missing seed: nothing                                                                                                                                                               |
-| 9     | Feature in `apps/panel/src/features` or `apps/portal/src/features` with `api/`, `pages/`, `index.ts`, routed in `apps/panel/src/app/router.tsx` or `apps/portal/src/app/router.tsx`; a panel page uses `useCurrentTenant()` and `NoPermissionView`; every page `usePageTitle`; a page needing a session inside `RequireSession`, which answers `mfa-required` and `unavailable`; a new top-level panel path joins `RESERVED_TENANT_SLUGS` of `packages/db/src/schema/tenants.ts`, a migration                                                                                                                                                                                              | `apps/panel/src/features/program/pages/program-page.test.tsx` shows the shape                                        | ESLint; `src/app/pages.test.ts`; `scripts/bff-boundary.mjs`; `RequireSession` and reserved paths: nothing                                                                                                              |
+| 9     | Feature in `apps/panel/src/features` or `apps/portal/src/features` with `api/`, `pages/`, `index.ts`, routed in `apps/panel/src/app/router.tsx` or `apps/portal/src/app/router.tsx`; a panel page uses `useCurrentTenant()` and `NoPermissionView`; every page `usePageTitle`; a page needing a session inside `RequireSession`, which answers `mfa-required` and `unavailable`; a new top-level panel path joins `RESERVED_TENANT_SLUGS` of `packages/db/src/schema/tenants.ts`, a migration                                                                                                                                                                                              | `apps/panel/src/features/discounts/pages/discount-codes-page.test.tsx` shows the shape                               | ESLint; `src/app/pages.test.ts`; `scripts/bff-boundary.mjs`; `RequireSession` and reserved paths: nothing                                                                                                              |
 | 10    | Strings in Lingui macros, `pnpm i18n:extract`, `pl` in the application's `src/locales/pl.po` (`apps/panel`, `apps/portal`, `apps/admin`); a new term first in `packages/i18n/src/glossary.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | a `packages/i18n` test for the glossary; none for a catalog                                                          | `pnpm i18n:check`; a bare literal: `i18n-reviewer`                                                                                                                                                                     |
 | 11    | A scenario in `e2e/specs` for a new flow, on its own rows through `e2e/fixtures/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | the scenario                                                                                                         | the `e2e` job; none written: nothing                                                                                                                                                                                   |
 | 12    | The documents, through `docs-sync`, where a rule changed; a record in `docs/adr` for each decision the feature made; the spec marked `Implemented`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | none                                                                                                                 | `.claude/skills/docs-sync/scripts/check-doc-links.mjs`; `.claude/agent-docs.test.mjs` for the shape of records and specs; the truth of the text: nothing                                                               |

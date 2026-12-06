@@ -1,12 +1,16 @@
+import { type AnyContractRouter, isContractProcedure } from '@orpc/contract'
 import { describe, expect, it } from 'vitest'
+import { type ContractMeta } from './common'
 import { errorCodes } from './errors'
 import {
   FILE_TYPES,
   MAX_FILE_SIZE,
   MAX_UPLOAD_BODY,
   storedFileSchema,
+  uploadBodyLimit,
   uploadedFileSchema,
 } from './files'
+import { contract } from './index'
 
 const valid = {
   name: 'terms.pdf',
@@ -61,6 +65,35 @@ describe('MAX_UPLOAD_BODY', () => {
   })
 })
 
+describe('uploadBodyLimit', () => {
+  it('holds a file of the size written as text and the rest of its form, and no more', () => {
+    const size = 2 * 1024 * 1024
+    expect(uploadBodyLimit(size)).toBeGreaterThan(Math.ceil(size / 3) * 4)
+    expect(uploadBodyLimit(size)).toBeLessThan(4 * 1024 * 1024)
+    expect(uploadBodyLimit(MAX_FILE_SIZE)).toBe(MAX_UPLOAD_BODY)
+  })
+})
+
+describe('a route that takes a file', () => {
+  const routes = (router: AnyContractRouter): [string, ContractMeta][] =>
+    Object.entries(router).flatMap(([name, value]: [string, AnyContractRouter]) =>
+      isContractProcedure(value)
+        ? [[name, value['~orpc'].meta as ContractMeta] as [string, ContractMeta]]
+        : routes(value),
+    )
+
+  // Its body limit follows the largest file it takes, so that no body is read past what that
+  // file needs.
+  it('names the largest file it takes, within what the storage keeps', () => {
+    const taking = routes(contract).filter(([, meta]) => meta.takesFile)
+    expect(taking.length).toBeGreaterThan(0)
+    for (const [name, meta] of taking) {
+      expect(meta.takesFile?.maxSize, name).toBeGreaterThan(0)
+      expect(meta.takesFile?.maxSize, name).toBeLessThanOrEqual(MAX_FILE_SIZE)
+    }
+  })
+})
+
 describe('storedFileSchema', () => {
   it('gives what a page needs to show a file: its name, type, size and an image dimensions', () => {
     const file = {
@@ -85,6 +118,8 @@ describe('the refusals of a route that takes a file', () => {
     'file.limit-reached',
     'storage.unavailable',
     'images.unavailable',
+    // docs/specs/0024-link-previews.md, I1.
+    'images.too-small',
   ])('lists %s', (code) => {
     expect(errorCodes).toContain(code)
   })

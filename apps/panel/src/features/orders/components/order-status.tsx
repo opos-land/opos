@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { type OrderStatus } from '@opos/contract'
 import { Badge } from '../../../shared/ui'
 import { STATUS_LABELS } from '../model/labels'
@@ -19,6 +19,18 @@ const MARKS: Record<
   'needs-review': { variant: 'default', className: 'bg-highlight text-highlight-foreground' },
   declined: { variant: 'destructive' },
   canceled: { variant: 'destructive' },
+}
+
+/**
+ * The mark of a test order, placed while its shop was in test mode: dashed, as an order that
+ * sells nothing (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
+ */
+export function TestOrderBadge() {
+  return (
+    <Badge variant="outline" className="border-dashed">
+      <Trans>Test order</Trans>
+    </Badge>
+  )
 }
 
 /** The status of an order, named. */

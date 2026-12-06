@@ -51,7 +51,7 @@ test.describe('team management in the panel', () => {
     await expect(own.getByText('(you)')).toBeVisible()
     await expect(own.getByRole('link')).toHaveCount(0)
 
-    // docs/specs/0017-public-name.md, F4: how the member stands in the programme.
+    // docs/specs/0017-public-name.md, F4: how the member stands for everyone.
     const row = memberRow(page, colleague.email)
     await expect(row.getByRole('cell')).toHaveText([
       'Cela',

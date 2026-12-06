@@ -645,6 +645,41 @@
       "when": 1796152768384,
       "tag": "0091_edition_map_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796356040082,
+      "tag": "0092_shop_test_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796356041074,
+      "tag": "0093_shop_test_mode_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796404633221,
+      "tag": "0094_scanner_handed_over_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796445824978,
+      "tag": "0095_link_previews",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796445832640,
+      "tag": "0096_link_previews_privileges",
+      "breakpoints": true
     }
   ]
 }

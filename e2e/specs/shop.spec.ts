@@ -116,6 +116,7 @@ test(
     await expectAccessible(page)
     // The address the buyer returned to no longer carries the token.
     expect(new URL(page.url()).search).toBe('')
+    expect(new URL(page.url()).hash).toBe('')
     expect(await tenants.orders(tenant.id)).toMatchObject([{ status: 'paid', email }])
 
     // The confirmation comes by email, with the QR code, also had the buyer never returned.

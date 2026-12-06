@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { verifySchema } from '@opos/contract'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
@@ -16,8 +16,13 @@ import { loginPath } from '../model/redirect'
 
 type EmailLink = NonNullable<ReturnType<typeof readLink>>
 
-/** The `token_hash` and `type` an email link carries, or null for a page opened without them. */
-function readLink(params: URLSearchParams) {
+/**
+ * The `token_hash` and `type` an email link carries after its hash, or null for a page opened
+ * without them. The hash never reaches a server, so no access log holds the token; a link in the
+ * query is no link.
+ */
+function readLink(hash: string) {
+  const params = new URLSearchParams(hash.replace(/^#/, ''))
   const parsed = verifySchema.safeParse({
     tokenHash: params.get('token_hash'),
     type: params.get('type'),
@@ -94,7 +99,7 @@ function RedeemLink({
     <AuthLayout
       title={
         link.type === 'signup' ? (
-          <Trans>Confirm your address</Trans>
+          <Trans>Confirm your email address</Trans>
         ) : (
           <Trans>Reset your password</Trans>
         )
@@ -102,7 +107,9 @@ function RedeemLink({
     >
       <p className="text-sm">
         {link.type === 'signup' ? (
-          <Trans>Press the button to confirm your address. Then you choose your password.</Trans>
+          <Trans>
+            Press the button to confirm your email address. Then you choose your password.
+          </Trans>
         ) : (
           <Trans>Press the button to choose a new password.</Trans>
         )}
@@ -132,13 +139,24 @@ export function ConfirmPage() {
   usePageTitle(t`Confirmation link`)
   const navigate = useNavigate()
   const location = useLocation()
-  const [params] = useSearchParams()
-  const [link] = useState(() => readLink(params))
+  // Read again whenever a navigation brings a hash: in a tab already on this page, a link changes
+  // only the hash, and the browser loads nothing. Its entry holds no state, so the router keys it
+  // `default` as it did the first page: an entry is told by its key and its hash together.
+  const [seen, setSeen] = useState({ key: location.key, hash: location.hash })
+  const [opened, setOpened] = useState(() => ({ count: 0, link: readLink(location.hash) }))
   const [returnTo] = useState(authReturn)
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   // A session held before the button is no reason to skip it: the link may be for another account.
   const [redeemed, setRedeemed] = useState(false)
+  if (location.key !== seen.key || location.hash !== seen.hash) {
+    setSeen({ key: location.key, hash: location.hash })
+    if (location.hash) {
+      setOpened({ count: opened.count + 1, link: readLink(location.hash) })
+      setRedeemed(false)
+    }
+  }
+  const { link } = opened
 
   // The address no longer carries the spent link, so a reload cannot press it again.
   const redeemedLink = () => {
@@ -154,7 +172,9 @@ export function ConfirmPage() {
   if (status === 'loading') return <LoadingView />
 
   if (link && !redeemed) {
-    return <RedeemLink link={link} returnTo={returnTo} onRedeemed={redeemedLink} />
+    return (
+      <RedeemLink key={opened.count} link={link} returnTo={returnTo} onRedeemed={redeemedLink} />
+    )
   }
   if (account) {
     return (
@@ -167,7 +187,10 @@ export function ConfirmPage() {
   return (
     <AuthLayout title={<Trans>Confirmation link</Trans>}>
       <p className="text-sm">
-        <Trans>Open the link from your email to confirm your address or reset your password.</Trans>
+        <Trans>
+          Open the link in the email we sent you to confirm your email address or reset your
+          password.
+        </Trans>
       </p>
       <Link to={loginPath(returnTo)} className="text-primary text-sm underline">
         <Trans>Go to sign-in</Trans>

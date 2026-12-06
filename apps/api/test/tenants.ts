@@ -139,6 +139,21 @@ export const closeShop = (editionId: string) =>
   db.execute(sql`update edition_shops set opened_at = null where edition_id = ${editionId}`)
 
 /**
+ * Puts the shop of an edition in test mode, closed to buyers, as its page does
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, S1).
+ */
+export const startTesting = (tenantId: string, editionId: string) =>
+  db.execute(sql`
+    insert into edition_shops (tenant_id, edition_id, testing_since)
+    values (${tenantId}, ${editionId}, now())
+    on conflict (edition_id) do update set opened_at = null, testing_since = now()
+  `)
+
+/** Ends the test mode of an edition's shop, leaving its test orders to the test's own end. */
+export const endTesting = (editionId: string) =>
+  db.execute(sql`update edition_shops set testing_since = null where edition_id = ${editionId}`)
+
+/**
  * A provider account of the tenant as its row alone, with credentials nothing opens: for a test
  * of what a refused request leaves, or of a disconnection.
  */
@@ -153,24 +168,30 @@ export const addProviderAccount = (tenantId: string) =>
  * through the shop's settings stores them; it takes the place of the tenant's account. The
  * `account` chooses how the fake provider answers (FAKE_ACCOUNT).
  */
-export const connectFake = (tenantId: string, account = 'demo') =>
-  connectAccount(tenantId, 'fake', { account })
+export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | 'test' = 'live') =>
+  connectAccount(tenantId, 'fake', { account }, mode)
 
-/** A provider account of the tenant with these credentials, sealed as the API seals them. */
+/**
+ * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
+ * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md).
+ */
 export async function connectAccount(
   tenantId: string,
   provider: 'fake' | 'przelewy24',
   credentials: Record<string, string>,
+  mode: 'live' | 'test' = 'live',
 ) {
   const sealed = seal(
     sealingKey(loadEnv().PAYMENT_CREDENTIALS_KEY),
     JSON.stringify(credentials),
-    providerAccountOf(tenantId, provider),
+    providerAccountOf(tenantId, provider, mode),
   )
-  await db.execute(sql`delete from payment_provider_accounts where tenant_id = ${tenantId}`)
+  await db.execute(
+    sql`delete from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}`,
+  )
   await db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-    values (${tenantId}, ${provider}, ${sealed}, now())
+    insert into payment_provider_accounts (tenant_id, mode, provider, credentials, ready_at)
+    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now())
   `)
 }
 
@@ -377,6 +398,32 @@ async function addImage(tenantId: string, editionId: string, kind: string) {
     returning id
   `)
   return file!.id
+}
+
+/**
+ * The pictures of the previews of the convention's page, an edition's page and its shop as their
+ * rows alone (docs/specs/0024-link-previews.md), with nothing in the bucket.
+ */
+export async function addLinkPreviewImages(tenantId: string, editionId: string) {
+  const [convention] = await db.execute<{ id: string }>(sql`
+    insert into uploaded_files (tenant_id, kind, content_type, size, sha256, name, width, height)
+    values (${tenantId}, 'convention-link-preview', 'image/png', 10, repeat('e', 64), 'card.png',
+      1200, 630)
+    returning id
+  `)
+  await db.execute(sql`
+    insert into tenant_link_preview_images (tenant_id, file_id) values (${tenantId}, ${convention!.id})
+  `)
+  const pages: Record<string, string> = {}
+  for (const page of ['edition', 'shop']) {
+    const fileId = await addImage(tenantId, editionId, 'edition-link-preview')
+    await db.execute(sql`
+      insert into edition_link_preview_images (tenant_id, edition_id, page, file_id)
+      values (${tenantId}, ${editionId}, ${page}, ${fileId})
+    `)
+    pages[page] = fileId
+  }
+  return { convention: convention!.id, edition: pages.edition!, shop: pages.shop! }
 }
 
 /** A picture of an add-on as its rows alone: the file's row, and the row that points at it. */
@@ -615,6 +662,8 @@ export async function addOrder(
     addOnIds?: string[]
     variants?: { itemId: string; variantId: string; quantity: number }[]
     holdEndsAt?: string
+    /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md). */
+    test?: boolean
   } = {},
 ) {
   const number = Array.from(
@@ -623,14 +672,15 @@ export async function addOrder(
   ).join('')
   const [order] = await db.execute<{ id: string }>(sql`
     insert into orders (tenant_id, edition_id, number, status, email, holder_name, age_band,
-      total_minor, holds, hold_ends_at, result_token_hash, placed_at, manual_reason, review_cause)
+      total_minor, holds, hold_ends_at, result_token_hash, placed_at, manual_reason, review_cause,
+      test)
     values (${tenantId}, ${editionId}, ${number}, ${values.status ?? 'awaiting-payment'},
       ${values.email === undefined ? 'buyer@example.test' : values.email},
       ${values.holderName ?? 'Ada'}, ${values.ageBand === undefined ? 'adult' : values.ageBand},
       ${values.totalMinor ?? 10000},
       ${values.holds ?? true}, ${values.holdEndsAt ?? '2099-01-01T00:00:00Z'}, repeat('0', 64),
       ${values.placedAt ?? sql`now()`}, ${values.manualReason ?? null},
-      ${values.reviewCause ?? null})
+      ${values.reviewCause ?? null}, ${values.test ?? false})
     returning id
   `)
   const at = sql`${tenantId}, ${editionId}, ${order!.id}`
@@ -964,6 +1014,9 @@ export async function addCustomField(
 /** What orders the rows of a table that has no moment of its own making. */
 const ROW_ORDER: Record<string, string> = {
   edition_shops: 'edition_id',
+  tenant_link_preview_images: 'tenant_id',
+  edition_link_preview_images: 'edition_id, page',
+  fake_provider_attempts: 'created_at, attempt_id',
   uploaded_files: 'created_at, id',
   merchandise_option_axes: 'merchandise_item_id, position',
   merchandise_option_values: 'axis_id, position',
@@ -1045,11 +1098,11 @@ export const moveProviderAccount = (from: string, to: string) =>
   db.execute(sql`update payment_provider_accounts set tenant_id = ${to} where tenant_id = ${from}`)
 
 /** The provider account of the tenant, as stored. */
-export const storedProviderAccount = async (tenantId: string) =>
+export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'test' = 'live') =>
   (
     await db.execute<{ provider: string; credentials: string; readyAt: string | null }>(sql`
       select provider, credentials, ready_at as "readyAt"
-      from payment_provider_accounts where tenant_id = ${tenantId}
+      from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]
 
@@ -1293,17 +1346,28 @@ const withoutUpdatedAt = (row: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'updated_at'))
 
 export async function tenantState(tenantId: string) {
-  const [tenant] = await db.execute(
-    sql`select name, default_locale, timezone from tenants where id = ${tenantId}`,
-  )
+  const [tenant] = await db.execute(sql`
+    select name, default_locale, timezone, link_preview_description
+    from tenants where id = ${tenantId}
+  `)
   const editions = await db.execute(sql`
     select id, slug, name, starts_at, ends_at, is_active, is_published,
-      venue_name, venue_address, venue_city, venue_latitude, venue_longitude, venue_note
+      venue_name, venue_address, venue_city, venue_latitude, venue_longitude, venue_note,
+      link_preview_description
     from editions where tenant_id = ${tenantId} order by id
   `)
   const logos = await db.execute(
     sql`select file_id from tenant_logos where tenant_id = ${tenantId}`,
   )
+  const linkPreviewImages = [
+    ...(await db.execute(
+      sql`select file_id from tenant_link_preview_images where tenant_id = ${tenantId}`,
+    )),
+    ...(await db.execute(sql`
+      select edition_id, page, file_id from edition_link_preview_images
+      where tenant_id = ${tenantId} order by edition_id, page
+    `)),
+  ]
   const sellers = await db.execute(sql`
     select seller_name, seller_address, seller_registration_number, contact_email
     from shop_sellers where tenant_id = ${tenantId}
@@ -1317,7 +1381,8 @@ export async function tenantState(tenantId: string) {
   )
   const shops = await db.execute(sql`
     select edition_id, opened_at, teen_from_age, adult_from_age,
-      guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message
+      guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message,
+      link_preview_description
     from edition_shops
     where tenant_id = ${tenantId} order by edition_id
   `)
@@ -1374,6 +1439,7 @@ export async function tenantState(tenantId: string) {
   return {
     tenant,
     logos: [...logos],
+    linkPreviewImages,
     files: [...files],
     sellers: [...sellers],
     providerAccounts: [...providerAccounts],

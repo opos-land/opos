@@ -147,7 +147,7 @@ describe('the expiry of orders', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
     await s.endHold(placed)
 
     await expire(s)
@@ -163,7 +163,7 @@ describe('the expiry of orders', () => {
     const attemptId = await s.started(placed)
     await request(app.getHttpServer())
       .post(`/payments/fake/notifications/${attemptId}/additional`)
-      .send(fake().fail(attemptId, 'canceled'))
+      .send(await fake().fail(attemptId, 'canceled'))
       .expect(200)
     await s.endHold(placed)
 
@@ -271,7 +271,7 @@ describe('asking again about the attempts of an expired order', () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s)
     // Paid at the provider, whose notification left no trace.
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
 
     expect(await recheck(s)).toEqual({ taken: 1, unpaid: 0, waiting: 0 })
 
@@ -292,7 +292,7 @@ describe('asking again about the attempts of an expired order', () => {
     const s = await shop('demo', 1)
     const { placed, attemptId } = await expired(s)
     await s.place('next@example.test')
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
 
     expect(await recheck(s)).toEqual({ taken: 1, unpaid: 0, waiting: 0 })
 
@@ -315,7 +315,7 @@ describe('asking again about the attempts of an expired order', () => {
     expect(stored.rechecked_at).not.toBeNull()
 
     // What the provider would say now is not asked for.
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
     expect(await recheck(s)).toEqual({ taken: 0, unpaid: 0, waiting: 0 })
     expect(await s.stored(placed)).toMatchObject({ status: 'expired' })
   })
@@ -323,7 +323,7 @@ describe('asking again about the attempts of an expired order', () => {
   it('asks about no attempt within the first hour after the hold ended', async () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s, { minutes: HOUR - 5 })
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
 
     expect(await recheck(s)).toEqual({ taken: 0, unpaid: 0, waiting: 0 })
 
@@ -334,7 +334,7 @@ describe('asking again about the attempts of an expired order', () => {
   it('leaves an attempt whose provider is out of reach for the next run, for 24 hours at most', async () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s)
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
     await connectFake(s.t.id, FAKE_ACCOUNT.stateUnavailable)
 
     expect(await recheck(s)).toEqual({ taken: 0, unpaid: 0, waiting: 1 })
@@ -360,7 +360,7 @@ describe('asking again about the attempts of an expired order', () => {
     const first = await expired(s, { minutes: 3 * HOUR })
     const second = await expired(s, { minutes: 2 * HOUR, email: 'second@example.test' })
     const third = await expired(s, { email: 'other@example.test' })
-    fake().pay(third.attemptId)
+    await fake().pay(third.attemptId)
     await connectFake(s.t.id, FAKE_ACCOUNT.stateUnavailable)
     const state = vi.spyOn(fake(), 'state')
 
@@ -383,7 +383,7 @@ describe('asking again about the attempts of an expired order', () => {
     const s = await shop()
     const unreadable = await expired(s, { minutes: 3 * HOUR })
     const next = await expired(s, { email: 'other@example.test' })
-    fake().pay(next.attemptId)
+    await fake().pay(next.attemptId)
     const state = vi.spyOn(fake(), 'state')
     state.mockImplementationOnce(() =>
       Promise.resolve({ state: 'unavailable', reason: 'an answer that cannot be read' }),
@@ -432,7 +432,7 @@ describe('asking again about the attempts of an expired order', () => {
   it('leaves an attempt whose payment could not be settled for the next run', async () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s)
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
     await connectFake(s.t.id, FAKE_ACCOUNT.settleUnavailable)
 
     expect(await recheck(s)).toEqual({ taken: 0, unpaid: 0, waiting: 1 })
@@ -449,7 +449,7 @@ describe('asking again about the attempts of an expired order', () => {
     const s = await shop()
     const waiting = await expired(s, { minutes: 3 * HOUR })
     const behind = await expired(s, { email: 'other@example.test' })
-    fake().pay(waiting.attemptId)
+    await fake().pay(waiting.attemptId)
     await connectFake(s.t.id, FAKE_ACCOUNT.settleUnavailable)
 
     expect(await recheck(s, 1)).toEqual({ taken: 0, unpaid: 1, waiting: 1 })
@@ -463,7 +463,7 @@ describe('asking again about the attempts of an expired order', () => {
   it('asks nobody about an attempt whose provider the convention no longer holds', async () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s)
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
     await connectAccount(s.t.id, 'przelewy24', {
       merchantId: '1',
       posId: '1',
@@ -483,7 +483,7 @@ describe('asking again about the attempts of an expired order', () => {
     const late = await expired(s)
     await request(app.getHttpServer())
       .post(`/payments/fake/notifications/${late.attemptId}`)
-      .send(fake().pay(late.attemptId))
+      .send(await fake().pay(late.attemptId))
       .expect(200)
     // An order the expiry has not reached past its hold is the expiry's own to ask about.
     const waiting = await s.place('waiting@example.test')
@@ -512,7 +512,7 @@ describe('asking again about the attempts of an expired order', () => {
   it('takes a payment once when it runs twice at the same moment', async () => {
     const s = await shop()
     const { placed, attemptId } = await expired(s)
-    fake().pay(attemptId)
+    await fake().pay(attemptId)
 
     await Promise.all([recheck(s), recheck(s), recheck(s)])
 

@@ -22,9 +22,11 @@
 	header {
 		# Scripts only from the application itself, calls only to it and to the API it was built for,
 		# and from the portal and the panel to the tiles of their maps, which web.sh names in MAP_ORIGIN.
-		# Pictures also from that API, which serves every uploaded file, a convention's logo for one.
+		# Pictures also from that API, which serves every uploaded file, a convention's logo for one,
+		# and from the page's own copies of the files it read from the API with the session, which
+		# only the edition's orgs may read: a picture of a hidden item or of an unpublished edition.
 		# Styles may be inline: the notifications inject theirs.
-		Content-Security-Policy "default-src 'self'; connect-src 'self' {$API_ORIGIN}{$MAP_ORIGIN}; img-src 'self' data: {$API_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; connect-src 'self' {$API_ORIGIN}{$MAP_ORIGIN}; img-src 'self' data: blob: {$API_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		# The headers production's ingress controller writes over these for every host
 		# (infra/k8s/base/security-headers.yaml), sent here for Dev, where nothing stands before them.
 		# Every host under the zone serves https alone; the panel's scanner reads tickets through the camera.

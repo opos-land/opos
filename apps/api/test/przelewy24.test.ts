@@ -267,15 +267,15 @@ describe('connecting a Przelewy24 account', () => {
     expect(await storedRows('payment_provider_accounts', t.id)).toEqual([])
   })
 
-  // A sandbox account takes no real money: it connects on no production convention.
-  it('connects a sandbox account outside production alone', async () => {
+  // A sandbox account takes no real money: the module says so, and connects it as any account;
+  // which mode takes it is the port's to say (docs/specs/0023-test-a-shop-with-a-test-account.md,
+  // T3), off production as the real account too.
+  it('says a sandbox account takes no money, and connects it', async () => {
     const { credentials } = merchant({ sandbox: 'true' })
-    const here = new Przelewy24Provider({ sandboxAllowed: false })
+    const module = new Przelewy24Provider()
 
-    expect(await here.connect(credentials)).toEqual({
-      outcome: 'refused',
-      reason: 'a sandbox account cannot be connected here',
-    })
+    expect(module.takesMoney(credentials)).toBe(false)
+    expect(module.takesMoney(merchant({ sandbox: 'false' }).credentials)).toBe(true)
     const t = await tenantWithHead()
     await connect(t, credentials).expect(200)
   })
@@ -324,7 +324,7 @@ describe('a payment attempt at Przelewy24', () => {
       email: 'buyer@example.test',
       country: 'PL',
       language: 'en',
-      urlReturn: expect.stringContaining(`/shop/result/${placed.orderId}?token=`) as string,
+      urlReturn: expect.stringContaining(`/shop/result/${placed.orderId}#token=`) as string,
       urlStatus: `${api}/payments/przelewy24/notifications/${attemptId}`,
       // The whole minutes left of the order's hold.
       timeLimit: expect.any(Number) as number,

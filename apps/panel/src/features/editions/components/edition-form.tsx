@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useLingui } from '@lingui/react/macro'
 import { type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
-import { Button, FieldSet, FormField, Input } from '../../../shared/ui'
+import { Controller, useForm } from 'react-hook-form'
+import { Button, DateTimeField, FieldSet, FormField, Input } from '../../../shared/ui'
 import { useTenantTime } from '../../tenants'
 import {
   type EditionBody,
@@ -48,8 +48,8 @@ export function EditionForm({
           {(control) => <Input {...control} {...form.register('name')} />}
         </FormField>
         <FormField
-          label={t`Address`}
-          hint={t`Part of the edition's address in the portal: lowercase letters, digits and hyphens.`}
+          label={t`Web address`}
+          hint={t`Part of the edition's web address in the portal: lowercase letters, digits and hyphens.`}
           error={errors.slug && t`Use 1 to 40 lowercase letters, digits and hyphens.`}
         >
           {(control) => <Input {...control} {...form.register('slug')} />}
@@ -59,7 +59,13 @@ export function EditionForm({
           hint={t`In the convention's time zone, ${zone}.`}
           error={errors.startsAt && t`Enter the start date and time.`}
         >
-          {(control) => <Input {...control} {...form.register('startsAt')} type="datetime-local" />}
+          {(control) => (
+            <Controller
+              control={form.control}
+              name="startsAt"
+              render={({ field }) => <DateTimeField {...control} timeZone={zone} {...field} />}
+            />
+          )}
         </FormField>
         <FormField
           label={t`Ends`}
@@ -70,7 +76,13 @@ export function EditionForm({
               : errors.endsAt && t`Enter the end date and time.`
           }
         >
-          {(control) => <Input {...control} {...form.register('endsAt')} type="datetime-local" />}
+          {(control) => (
+            <Controller
+              control={form.control}
+              name="endsAt"
+              render={({ field }) => <DateTimeField {...control} timeZone={zone} {...field} />}
+            />
+          )}
         </FormField>
       </FieldSet>
 

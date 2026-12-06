@@ -48,11 +48,21 @@ describe('the shop of an edition', () => {
       'reminderDueAt',
       'reminderSentAt',
       'salesClosedMessage',
+      // docs/specs/0023-test-a-shop-with-a-test-account.md: whether the test account is ready is
+      // a yes or a no too.
+      'testAccountReady',
+      'testOrders',
+      'testing',
+      'testingSince',
     ])
     refused(
       editionShopSchema.safeParse({
         open: false,
         openedAt: null,
+        testing: false,
+        testingSince: null,
+        testAccountReady: true,
+        testOrders: 0,
         ageBands: null,
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,

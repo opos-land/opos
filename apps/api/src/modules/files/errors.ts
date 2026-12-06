@@ -7,6 +7,13 @@ export const fileTypeRefused = () =>
 /** Over the kind's limit, or an image of more than 50 megapixels. */
 export const fileTooLarge = () => new ApiError(413, 'file.too-large', 'The file is too large')
 
+/** An image narrower or lower than its kind takes, which names the least width and height. */
+export const imageTooSmall = (least: { width: number; height: number }) =>
+  new ApiError(422, 'images.too-small', 'The image is smaller than its kind takes', {
+    width: least.width,
+    height: least.height,
+  })
+
 /** The owner holds as many bytes as it may. */
 export const fileLimitReached = () =>
   new ApiError(409, 'file.limit-reached', 'The owner of the file holds as much as it may')

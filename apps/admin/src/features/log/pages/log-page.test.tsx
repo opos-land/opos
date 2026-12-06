@@ -106,7 +106,7 @@ describe('LogPage', () => {
     expect(row!.textContent).toContain('convention-a · Hanna (head@example.test)')
   })
 
-  it('says of an account deleted since only that, for an entry holds no address', async () => {
+  it('says of an account deleted since only that, for an entry holds no email address', async () => {
     load.mockResolvedValue([
       entry({
         action: 'account.reset-2fa',
@@ -152,7 +152,7 @@ describe('LogPage', () => {
       )
       expect(told).toEqual([
         'Utworzono konwent',
-        'Zmieniono adres konwentu',
+        'Zmieniono adres internetowy konwentu',
         'Zawieszono konwent',
         'Przywrócono konwent',
         'Usunięto konwent',

@@ -10,14 +10,19 @@ const LOGO = '11111111-1111-4111-8111-111111111111'
 const AVATAR = '22222222-2222-4222-8222-222222222222'
 const ITEM = '33333333-3333-4333-8333-333333333333'
 const PROFILE = '44444444-4444-4444-8444-444444444444'
+const CARD = '66666666-6666-4666-8666-666666666666'
+const EDITION_CARD = '77777777-7777-4777-8777-777777777777'
+const SHOP_CARD = '88888888-8888-4888-8888-888888888888'
+const nothing = { description: null, image: null }
 const BLURB =
-  'See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention.'
+  'See what is coming, find a convention near you and buy a ticket. One account for every convention.'
 
 const convention = {
   name: 'Convention A',
   defaultLocale: 'en',
   timezone: 'Europe/Warsaw',
   logo: { fileId: LOGO, width: 800, height: 400 },
+  linkPreview: nothing,
 }
 
 // It starts half an hour after midnight in Warsaw, which is still the day before in UTC.
@@ -31,16 +36,8 @@ const edition = {
   venueName: 'Fair Hall',
   venueAddress: 'Street 1',
   venueCity: 'Poznań',
-}
-
-const item = {
-  id: ITEM,
-  title: 'Opening',
-  description: 'First line\nsecond line',
-  startsAt: '2027-03-12T09:00:00.000Z',
-  endsAt: '2027-03-12T10:00:00.000Z',
-  speakers: [],
-  likeCount: 3,
+  linkPreview: nothing,
+  shopLinkPreview: nothing,
 }
 
 const profile = {
@@ -65,7 +62,6 @@ function setup(changes: Partial<PublicReads> = {}) {
   const reads: PublicReads = {
     convention: vi.fn().mockResolvedValue(convention),
     edition: vi.fn().mockResolvedValue(edition),
-    programItem: vi.fn().mockResolvedValue(item),
     profile: vi.fn().mockResolvedValue(profile),
     ...changes,
   }
@@ -87,8 +83,8 @@ const missing = { status: 404, parts: ['Page not found'], path: null, image: nul
 
 describe('matchRoute', () => {
   it('finds the route of an address, with what the address holds', () => {
-    expect(matchRoute('/conventions/con-a/2027/program')).toEqual({
-      path: '/conventions/:tenantSlug/:editionSlug/program',
+    expect(matchRoute('/conventions/con-a/2027/shop')).toEqual({
+      path: '/conventions/:tenantSlug/:editionSlug/shop',
       params: { tenantSlug: 'con-a', editionSlug: '2027' },
     })
   })
@@ -138,7 +134,7 @@ describe('pageHead', () => {
     const organizers = await head('/for-organizers')
     expect(organizers.parts).toEqual(['Running a convention?'])
     expect(organizers.description).toBe(
-      'OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
+      'OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
     )
     expect(organizers.noIndex).toBe(false)
   })
@@ -161,7 +157,6 @@ describe('pageHead', () => {
     ['/auth/mfa', 'Two-factor authentication'],
     ['/account', 'Your account'],
     ['/account/profile', 'Your profile'],
-    ['/schedule', 'My schedule'],
     ['/conventions/con-a/2027/shop/checkout', 'Checkout'],
     [`/conventions/con-a/2027/shop/result/${ITEM}`, 'Your order'],
     ['/order', 'Your order'],
@@ -191,7 +186,11 @@ describe('pageHead', () => {
       parts: ['Convention A'],
       description: BLURB,
       path: '/conventions/con-a',
-      image: { url: `${API}/public/tenants/con-a/logo-files/${LOGO}/large`, alt: 'Convention A' },
+      image: {
+        url: `${API}/public/tenants/con-a/logo-files/${LOGO}/preview`,
+        alt: 'Convention A',
+        type: 'image/jpeg',
+      },
       noIndex: false,
     })
     expect(reads.convention).toHaveBeenCalledWith('con-a')
@@ -227,7 +226,7 @@ describe('pageHead', () => {
     })
     expect(answer.description).toContain('12')
     expect(answer.description).not.toContain('11')
-    expect(answer.image?.url).toContain(`/logo-files/${LOGO}/large`)
+    expect(answer.image?.url).toContain(`/logo-files/${LOGO}/preview`)
     expect(reads.edition).toHaveBeenCalledWith('con-a', '2027')
   })
 
@@ -243,74 +242,99 @@ describe('pageHead', () => {
     )
   })
 
-  it("names the programme and the shop of an edition, in the convention's language", async () => {
+  it("names the shop of an edition, in the convention's language", async () => {
+    const { head } = setup()
+    const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
+
+    expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
+      locale: 'en',
+      parts: ['Shop', 'Convention A 2027'],
+      description: `${when} · Fair Hall, Street 1, Poznań`,
+      path: '/conventions/con-a/2027/shop',
+    })
+  })
+
+  // docs/specs/0024-link-previews.md, L4 to L6.
+  describe('what a shared link shows', () => {
+    const card = (fileId: string, alt: string) => ({
+      url: `${API}/public/tenants/con-a/link-preview-files/${fileId}/large`,
+      alt,
+      type: 'image/jpeg',
+      width: 1200,
+      height: 630,
+      large: true,
+    })
+    const withPreviews = (
+      conventionPreview: typeof nothing | object,
+      editionPreview: typeof nothing | object = nothing,
+      shopPreview: typeof nothing | object = nothing,
+    ) =>
+      setup({
+        convention: vi.fn().mockResolvedValue({ ...convention, linkPreview: conventionPreview }),
+        edition: vi.fn().mockResolvedValue({
+          ...edition,
+          linkPreview: editionPreview,
+          shopLinkPreview: shopPreview,
+        }),
+      })
+
+    it("shows the convention's own description and picture, large", async () => {
+      const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
+
+      expect(await head('/conventions/con-a')).toMatchObject({
+        description: 'Fantasy in Poznań',
+        image: card(CARD, 'Convention A'),
+      })
+    })
+
+    it("shows on an edition's page the convention's picture, never its description", async () => {
+      const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
+      const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
+
+      expect(await head('/conventions/con-a/2027')).toMatchObject({
+        description: `${when} · Fair Hall, Street 1, Poznań`,
+        image: card(CARD, 'Convention A 2027'),
+      })
+    })
+
+    it("shows on the shop the edition's page's, and its own first", async () => {
+      const editionPreview = { description: 'Three days of games', image: { fileId: EDITION_CARD } }
+      const { head } = withPreviews(nothing, editionPreview)
+
+      expect(await head('/conventions/con-a/2027')).toMatchObject({
+        description: 'Three days of games',
+        image: card(EDITION_CARD, 'Convention A 2027'),
+      })
+      expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
+        description: 'Three days of games',
+        image: card(EDITION_CARD, 'Shop · Convention A 2027'),
+      })
+
+      const own = withPreviews(nothing, editionPreview, {
+        description: 'Tickets are on sale',
+        image: { fileId: SHOP_CARD },
+      })
+      expect(await own.head('/conventions/con-a/2027/shop')).toMatchObject({
+        description: 'Tickets are on sale',
+        image: card(SHOP_CARD, 'Shop · Convention A 2027'),
+      })
+    })
+  })
+
+  it('knows neither the programme of an edition nor a programme item', async () => {
     const { head } = setup()
 
-    expect(await head('/conventions/con-a/2027/program')).toMatchObject({
-      locale: 'en',
-      parts: ['Programme', 'Convention A 2027'],
-      path: '/conventions/con-a/2027/program',
-    })
-    expect((await head('/conventions/con-a/2027/shop')).parts).toEqual([
-      'Shop',
-      'Convention A 2027',
-    ])
-  })
-
-  it('names a programme item, and says when it is and what it is about', async () => {
-    const { head, reads } = setup()
-    const when = dates('en', { dateStyle: 'full', timeStyle: 'short' }, item.startsAt, item.endsAt)
-
-    expect(await head(`/conventions/con-a/2027/program/${ITEM}`)).toMatchObject({
-      status: 200,
-      parts: ['Opening', 'Convention A 2027'],
-      description: `${when} · First line second line`,
-    })
-    expect(reads.programItem).toHaveBeenCalledWith('con-a', '2027', ITEM)
-  })
-
-  it('starts what it says of a programme item with a capital letter, as the page does', async () => {
-    const { head } = setup({
-      convention: vi.fn().mockResolvedValue({ ...convention, defaultLocale: 'pl' }),
-    })
-    const when = dates('pl', { dateStyle: 'full', timeStyle: 'short' }, item.startsAt, item.endsAt)
-
-    const answer = await head(`/conventions/con-a/2027/program/${ITEM}`)
-
-    // Polish writes the day of the week small, and a sentence does not start so
-    expect(when).toMatch(/^\p{Ll}/u)
-    expect(answer.description).toBe(
-      `${when[0]!.toLocaleUpperCase('pl')}${when.slice(1)} · First line second line`,
-    )
-  })
-
-  it('says only when for a programme item with no description', async () => {
-    const { head } = setup({
-      programItem: vi.fn().mockResolvedValue({ ...item, description: null }),
-    })
-
-    expect((await head(`/conventions/con-a/2027/program/${ITEM}`)).description).toBe(
-      dates('en', { dateStyle: 'full', timeStyle: 'short' }, item.startsAt, item.endsAt),
-    )
+    expect(await head('/conventions/con-a/2027/program')).toMatchObject(missing)
+    expect(await head(`/conventions/con-a/2027/program/${ITEM}`)).toMatchObject(missing)
   })
 
   it.each([
     ['a convention', '/conventions/nobody', { convention: vi.fn().mockResolvedValue(null) }],
     ['an edition', '/conventions/con-a/1999', { edition: vi.fn().mockResolvedValue(null) }],
     [
-      "an edition's programme",
-      '/conventions/con-a/1999/program',
-      { edition: vi.fn().mockResolvedValue(null) },
-    ],
-    [
       "an edition's shop",
       '/conventions/con-a/1999/shop',
       { edition: vi.fn().mockResolvedValue(null) },
-    ],
-    [
-      'a programme item',
-      `/conventions/con-a/2027/program/${ITEM}`,
-      { programItem: vi.fn().mockResolvedValue(null) },
     ],
     ['a profile', `/profiles/${PROFILE}`, { profile: vi.fn().mockResolvedValue(null) }],
   ])('answers that %s the API does not find is not there', async (_what, pathname, changes) => {

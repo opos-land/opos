@@ -4,10 +4,11 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as preview from '../../preview'
 import { useSession } from '../../../shared/lib/session'
 import { type Draft, emptyDraft, loadDraft, saveDraft } from '../model/checkout'
 import { CheckoutPage } from './checkout-page'
@@ -21,6 +22,10 @@ const api = vi.hoisted(() => ({
   start: vi.fn(),
   leave: vi.fn(),
   notify: vi.fn(),
+  edition: vi.fn(),
+  previewOffer: vi.fn(),
+  /** The edition as its orgs see it before it is public, once it is known. */
+  seen: { settled: true, edition: undefined as object | undefined },
 }))
 
 vi.mock('../api/shop', () => ({
@@ -28,10 +33,7 @@ vi.mock('../api/shop', () => ({
     queryKey: ['convention'],
     queryFn: () => ({ name: 'Convention A', timezone: 'Europe/Warsaw', logo: null }),
   }),
-  editionOptions: () => ({
-    queryKey: ['edition'],
-    queryFn: () => ({ id: 'edition-1', slug: '2027', name: 'Convention A 2027' }),
-  }),
+  editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
   offerOptions: () => ({ queryKey: ['offer'], queryFn: api.offer }),
   offerKey: () => ['offer'],
   placeOrder: api.place,
@@ -44,15 +46,25 @@ vi.mock('../api/shop', () => ({
     cart: object,
     discountCode: string,
     extendsOrderId?: string,
+    test = false,
   ) => ({
-    queryKey: ['quote', cart, discountCode, extendsOrderId ?? null],
-    // The order a "Buy more" checkout adds to is named only by such a checkout.
+    queryKey: ['quote', cart, discountCode, extendsOrderId ?? null, test],
+    // The order a "Buy more" checkout adds to is named only by such a checkout, and a test
+    // order is priced as one only by a test's.
     queryFn: () =>
-      (extendsOrderId === undefined
-        ? api.quote(cart, discountCode)
-        : api.quote(cart, discountCode, extendsOrderId)) as unknown,
+      (test
+        ? api.quote(cart, discountCode, 'test')
+        : extendsOrderId === undefined
+          ? api.quote(cart, discountCode)
+          : api.quote(cart, discountCode, extendsOrderId)) as unknown,
   }),
   startPaymentAttempt: api.start,
+}))
+// Who sees what before the edition is public has tests of its own; the notice is shown as it is.
+vi.mock('../../preview', async (original) => ({
+  ...(await original<typeof preview>()),
+  usePreviewEdition: () => api.seen,
+  previewOfferOptions: () => ({ queryKey: ['preview-offer'], queryFn: api.previewOffer }),
 }))
 vi.mock('../model/leave', () => ({ leaveTo: api.leave }))
 vi.mock('../../../shared/lib/notify', () => ({ notifyFailure: api.notify }))
@@ -155,6 +167,11 @@ beforeEach(() => {
   api.start.mockReset().mockResolvedValue({ redirectUrl: 'https://provider.test/pay/1' })
   api.leave.mockReset()
   api.notify.mockReset()
+  api.edition
+    .mockReset()
+    .mockResolvedValue({ id: 'edition-1', slug: '2027', name: 'Convention A 2027' })
+  api.previewOffer.mockReset()
+  api.seen = { settled: true, edition: undefined }
 })
 
 afterEach(cleanup)
@@ -1436,6 +1453,195 @@ describe('CheckoutPage', () => {
     api.offer.mockResolvedValue(offer({ open: false, onSale: false }))
     view()
     expect(await screen.findByText('The shop')).toBeDefined()
+  })
+})
+
+// docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S3-S4: the orgs of an edition walk
+// the checkout of a shop not open yet, or of an edition not published yet, and order nothing.
+describe('CheckoutPage before the shop is public', () => {
+  const org = (isPublished = true) => ({
+    id: 'edition-1',
+    slug: '2027',
+    name: 'Convention A 2027',
+    isPublished,
+    reads: { page: true, shop: true },
+  })
+
+  beforeEach(() => {
+    useSession.setState({ status: 'ready', account: account as never })
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(offer({ open: false }))
+    api.seen = { settled: true, edition: org() }
+  })
+
+  it('walks the steps to the Summary with the total, saying so, and places nothing', async () => {
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+
+    await stepHeading('Summary')
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe(
+      'The shop is not open yet. Only the organizers see its offer, and nothing can be ordered.',
+    )
+    expect(screen.getByText(/^Total: /).textContent).toMatch(/120[.,]00/)
+    expect(screen.queryByRole('button', { name: 'Order and pay' })).toBeNull()
+    expect(
+      screen.getByText(
+        'Buyers place their order here once the shop is open to them. Nothing can be ordered now.',
+      ),
+    ).toBeDefined()
+    fireEvent.submit(
+      screen
+        .getByRole('heading', { name: 'Summary', level: 2 })
+        .closest('div')!
+        .querySelector('form')!,
+    )
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
+  it('offers no discount code, and asks the shop for no price', async () => {
+    api.previewOffer.mockResolvedValue(offer({ open: false, discountCodesUsable: false }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary' }))
+    view()
+
+    await stepHeading('Summary')
+    expect(screen.queryByLabelText(/discount code/i)).toBeNull()
+    expect(api.quote).not.toHaveBeenCalled()
+  })
+
+  it("keeps its checkout apart from a buyer's", async () => {
+    saveDraft('convention-a', '2027', kept({ step: 'merch', holderName: 'Buyer' }))
+    view()
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByLabelText<HTMLInputElement>(/name or nickname/).value).toBe('Jan Kowal')
+    type('City you travel from', 'Poznań')
+    press('Next')
+    await stepHeading('Add-ons')
+    expect(loadDraft('convention-a', '2027:preview', undefined, 'account-1')).toMatchObject({
+      step: 'add-ons',
+      holderName: 'Jan Kowal',
+    })
+    expect(loadDraft('convention-a', '2027')).toMatchObject({ holderName: 'Buyer' })
+  })
+
+  it("begins anew as a buyer's once the shop opens, keeping the preview apart", async () => {
+    view()
+    await stepHeading('Ticket holder')
+    type('City you travel from', 'Gdańsk')
+    press('Next')
+    await stepHeading('Add-ons')
+
+    api.offer.mockResolvedValue(offer())
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByLabelText<HTMLInputElement>('City you travel from').value).toBe('')
+    expect(loadDraft('convention-a', '2027', undefined, 'account-1')).toMatchObject({
+      step: 'holder',
+    })
+    expect(loadDraft('convention-a', '2027:preview', undefined, 'account-1')).toMatchObject({
+      answers: { [ids.city]: 'Gdańsk' },
+    })
+  })
+
+  it('walks the checkout of an edition not published yet, saying so', async () => {
+    api.edition.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.offer.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.previewOffer.mockResolvedValue(offer())
+    api.seen = { settled: true, edition: org(false) }
+    view()
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByRole('status').textContent).toBe(
+      'This edition is not published. Only its organizers see this page.',
+    )
+  })
+
+  it('goes back to the shop for "Buy more", which adds to an order the shop sold', async () => {
+    view(`?extends=order-1`)
+
+    expect(await screen.findByText('The shop')).toBeDefined()
+  })
+
+  it('is no checkout for an account that sees no edition', async () => {
+    api.seen = { settled: true, edition: undefined }
+    view()
+
+    expect(await screen.findByText('The shop')).toBeDefined()
+    expect(api.previewOffer).not.toHaveBeenCalled()
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1: while the shop tests, its orgs order in
+// it as buyers will, and each order is a test order, paid through the convention's test account.
+describe('CheckoutPage of a shop in test mode', () => {
+  const org = (isPublished = true) => ({
+    id: 'edition-1',
+    slug: '2027',
+    name: 'Convention A 2027',
+    isPublished,
+    reads: { page: true, shop: true },
+  })
+  const notice =
+    'The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends.'
+
+  beforeEach(() => {
+    useSession.setState({ status: 'ready', account: account as never })
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(offer({ testing: true }))
+    api.seen = { settled: true, edition: org() }
+  })
+
+  it('places a test order as the account and sends it to the test account, saying so', async () => {
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getAllByRole('status')[0]!.textContent).toBe(notice)
+    press('Select all required')
+    fireEvent.click(screen.getByRole('checkbox', { name: /terms of the provider/ }))
+    press('Order and pay')
+
+    await waitFor(() => expect(api.leave).toHaveBeenCalledWith('https://provider.test/pay/1'))
+    const [at, , signedIn] = api.place.mock.calls[0] as [object, object, boolean]
+    expect(at).toEqual({ slug: 'convention-a', editionSlug: '2027', editionId: 'edition-1' })
+    expect(signedIn).toBe(true)
+    expect(api.start).toHaveBeenCalledWith(at, 'order-1', 'token-1', true)
+    // The test's checkout is over, and the tab forgets it.
+    expect(loadDraft('convention-a', '2027:preview', undefined, 'account-1')).toBeNull()
+  })
+
+  it('prices a discount code as a test order', async () => {
+    api.quote.mockRejectedValue(new ORPCError('discount.not-applicable', { status: 409 }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+    await stepHeading('Summary')
+
+    type('Discount code', 'EARLY10')
+    press('Apply the code')
+
+    await waitFor(() =>
+      expect(api.quote).toHaveBeenCalledWith(
+        { ticket: { ticketTypeId: ids.standard }, addOnIds: [], items: [] },
+        'EARLY10',
+        'test',
+      ),
+    )
+  })
+
+  it('orders in an edition not published yet, saying both', async () => {
+    api.edition.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.offer.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
+    api.seen = { settled: true, edition: org(false) }
+    view()
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByRole('status').textContent).toBe(
+      `This edition is not published. Only its organizers see this page.${notice}`,
+    )
   })
 })
 

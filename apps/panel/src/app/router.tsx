@@ -1,5 +1,6 @@
 import { createBrowserRouter, Outlet } from 'react-router'
 import { AccountLocale, AccountPage } from '../features/account'
+import { EditionLinkPreviewPage } from '../features/link-previews'
 import { BrandingPage } from '../features/branding'
 import {
   AddOnPage,
@@ -56,7 +57,6 @@ import {
   PartnersPage,
   SectionPage,
 } from '../features/partners'
-import { NewProgramItemPage, ProgramItemPage, ProgramPage } from '../features/program'
 import {
   ConsentPage,
   DocumentPage,
@@ -172,9 +172,6 @@ export const router = createBrowserRouter([
                 element: <EditionLayout />,
                 children: [
                   { index: true, element: <EditionDashboardPage /> },
-                  { path: 'program', element: <ProgramPage /> },
-                  { path: 'program/new', element: <NewProgramItemPage /> },
-                  { path: 'program/:programItemId', element: <ProgramItemPage /> },
                   { path: 'partners', element: <PartnersPage /> },
                   { path: 'partners/new', element: <NewPartnerPage /> },
                   { path: 'partners/sections/new', element: <NewSectionPage /> },
@@ -184,6 +181,7 @@ export const router = createBrowserRouter([
                   { path: 'faq/new', element: <NewQuestionPage /> },
                   { path: 'faq/:questionId', element: <QuestionPage /> },
                   { path: 'map', element: <MapPage /> },
+                  { path: 'link-preview', element: <EditionLinkPreviewPage /> },
                   { path: 'map/travel-options/new', element: <NewTravelOptionPage /> },
                   { path: 'map/travel-options/:travelOptionId', element: <TravelOptionPage /> },
                   { path: 'map/spots/new', element: <NewSpotPage /> },

@@ -152,7 +152,7 @@ describe('a scanner', () => {
   // A device's access ends no later than that of the org who enabled it: their tickets write
   // access to the scanner's edition, not their place in the team alone. The org is still in the
   // team, so the refusal is one that passes, told apart from that of a revoked scanner.
-  it('is stopped while its org has no tickets write access to its edition, whoever paired it since', async () => {
+  it('is stopped while its org has no tickets write access to its edition, until another org pairs it', async () => {
     const g = await gate()
     const order = await g.paid()
     const org = await member()
@@ -182,7 +182,8 @@ describe('a scanner', () => {
     await setColumn('edition_memberships', String(access!.id), 'tickets_access', 'write')
     await scan(ofOrg.token, order.code).expect(200)
 
-    // The head pairs the phone again: the scanner stays the org's, and stops with their access.
+    // The head pairs the phone again: the scanner answers to the head from then on, who holds
+    // every edition's access by the role itself, and no longer stops with the org's access.
     const renewed = await request(app.getHttpServer())
       .post(`/editions/${g.edition}/scanners/${ofOrg.id}/pairing-code`)
       .use(session(g.t.head.token))
@@ -195,9 +196,33 @@ describe('a scanner', () => {
     const removing = await openTransaction()
     await removing.sql`delete from edition_memberships where id = ${String(access!.id)}`
     await removing.commit()
+    await scan(paired.token, order.code).expect(200)
+  })
+
+  // The phone a new pairing code pairs is in the hands of the org who gave it the code: the
+  // scanner answers to that org from then on, and stops with their access.
+  it('answers to the org who gave it its last pairing code', async () => {
+    const g = await gate()
+    const order = await g.paid()
+    const org = await member()
+    const orgId = await addOrg(g.t.id, org)
+    await addEditionAccess(g.t.id, orgId, g.edition, { tickets: 'write' })
+    const [access] = (await storedRows('edition_memberships', g.t.id)).filter(
+      (row) => row.tenant_membership_id === orgId,
+    )
+
+    // The head's scanner, given a new pairing code by the org.
+    const renewed = await request(app.getHttpServer())
+      .post(`/editions/${g.edition}/scanners/${g.scanner.id}/pairing-code`)
+      .use(session(org.token))
+      .set('X-Tenant-Slug', g.t.slug)
+      .expect(200)
+    const paired = (await pair((renewed.body as { pairingCode: string }).pairingCode).expect(200))
+      .body as PairedScanner
+    await scan(paired.token, order.code).expect(200)
+
+    await setColumn('edition_memberships', String(access!.id), 'tickets_access', 'read')
     expect((await scan(paired.token, order.code).expect(403)).body).toMatchObject(stopped)
-    // A head's scanner holds every edition's access by the role itself.
-    await scan(g.token, order.code).expect(200)
   })
 
   it('reads nothing once it is revoked or has ended, is stopped while its org’s access has ended, and is no scanner once its org left', async () => {
@@ -413,6 +438,15 @@ describe('a scan', () => {
     expect((await scan(g.token, first.code).expect(409)).body).toMatchObject(notValid('canceled'))
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O5: a test ticket admits nobody.
+  it('is "Not valid" for a test order, as a test ticket, and hands nothing out', async () => {
+    const g = await gate()
+    const test = await g.paid()
+    await setColumn('orders', test.id, 'test', true)
+
+    expect((await scan(g.token, test.code).expect(409)).body).toMatchObject(notValid('test'))
+  })
+
   it('is "Not valid", with the reason, for a canceled order, a replaced code and one nobody knows', async () => {
     const g = await gate()
     const canceled = await g.paid()
@@ -598,7 +632,7 @@ describe('the rate limits of a scanner’s routes', () => {
       .expect(200)
   })
 
-  it('count a request with no scanner’s token against its address, refused then before a token is looked up', async () => {
+  it('count a request with no scanner’s token against its address, refused then unless its token names a scanner', async () => {
     const g = await gate()
     const order = await g.paid()
     const ip = '203.0.113.61'
@@ -612,8 +646,8 @@ describe('the rate limits of a scanner’s routes', () => {
 
     limitedResponse(await scanFrom(ip, 'y'.repeat(43), { code: order.code }))
     limitedResponse(await scanFrom(ip, null, { code: order.code }))
-    // Refused before its token is looked up: a scanner behind that address waits with it.
-    limitedResponse(await scanFrom(ip, g.token, { code: order.code }))
+    // A token that names a scanner proves more than the address: the gates behind it go on.
+    await scanFrom(ip, g.token, { code: order.code }).expect(200)
     await scanFrom('203.0.113.62', g.token, { code: order.code }).expect(200)
   })
 

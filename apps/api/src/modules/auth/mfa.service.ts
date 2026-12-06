@@ -14,6 +14,7 @@ import { MailService } from '../mail/mail.service'
 import { AuthAdminClient } from './auth-admin.client'
 import { toApiError } from './auth-refusal'
 import { unwrap, type AuthRequest } from './auth.service'
+import { bindSession } from './bound-session'
 import { hashRecoveryCode, newRecoveryCodes } from './recovery-code'
 import { RecoveryCodesRepository, RecoveryCodeStoreError } from './recovery-codes.repository'
 import { clearSessionCookies, readSessionCookies, setSessionCookies } from './session-cookies'
@@ -70,7 +71,8 @@ export class MfaService {
   }
 
   /**
-   * Runs `work` on a Supabase Auth client that holds the session of the request. Whatever happens,
+   * Runs `work` on a Supabase Auth client that holds the session of the request, and that session
+   * alone (bindSession). Whatever happens,
    * the session the client ends with replaces the browser's cookies when its access token is not
    * the request's: a refresh inside the client spends the refresh token the browser holds, and a
    * wrong code must not leave the browser with a spent one. A session Supabase Auth no longer
@@ -86,7 +88,7 @@ export class MfaService {
     if (!access || !refresh) throw unauthenticated('No session cookies')
     const client = this.auth.forRequest()
     try {
-      unwrap(await client.setSession({ access_token: access, refresh_token: refresh }))
+      await bindSession(client, access, refresh)
       const result = await work(client, access)
       await this.keepSession(client, req, app, access)
       return result

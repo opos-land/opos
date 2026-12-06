@@ -23,6 +23,7 @@ const MINUTE = 60_000
 const result = (changes: Partial<OrderResult> = {}): OrderResult => ({
   number: 'ABCDEFGHJK',
   status: 'awaiting-payment',
+  test: false,
   holdEndsAt: new Date(Date.now() + 20 * MINUTE).toISOString(),
   payable: true,
   failureReason: null,
@@ -76,6 +77,21 @@ describe('ResultPage', () => {
     expect(screen.getByText(/QR code.*email/i)).toBeDefined()
     expect(api.result).toHaveBeenCalledWith('convention-a', 'order-1', 'token-1')
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('says of a test order that it is one', async () => {
+    api.result.mockResolvedValue(
+      result({ status: 'paid', holdEndsAt: null, payable: false, test: true }),
+    )
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Paid', level: 1 })).toBeDefined()
+    expect(
+      screen.getByText(
+        'This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends.',
+      ),
+    ).toBeDefined()
   })
 
   // The buyer's return is never proof of payment: until the provider confirms, it is not paid.

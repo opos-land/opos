@@ -11,6 +11,21 @@ msgstr ""
 msgid "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 msgstr "„Sprzedane” liczy to, co zawierają opłacone zamówienia, w tym ręczne. „Oczekujące” liczy zamówienia oczekujące na płatność i te do wyjaśnienia, które mogą jeszcze odpaść. Zamówienie wygasłe, odrzucone lub anulowane nie jest liczone nigdzie."
 
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+msgstr "{0, plural, =0 {Nie ma w nim jeszcze żadnego zamówienia testowego.} one {Jest w nim # zamówienie testowe.} few {Są w nim # zamówienia testowe.} many {Jest w nim # zamówień testowych.} other {Jest w nim # zamówienia testowego.}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+msgstr "{0, plural, one {Zakończyć test i usunąć # zamówienie testowe?} few {Zakończyć test i usunąć # zamówienia testowe?} many {Zakończyć test i usunąć # zamówień testowych?} other {Zakończyć test i usunąć # zamówienia testowego?}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+msgstr "{0, plural, one {Otworzyć sklep i usunąć # zamówienie testowe?} few {Otworzyć sklep i usunąć # zamówienia testowe?} many {Otworzyć sklep i usunąć # zamówień testowych?} other {Otworzyć sklep i usunąć # zamówienia testowego?}}"
+
 #. placeholder {0}: item.name
 #: src/features/orders/pages/orders-page.tsx
 msgid "{0}: any variant"
@@ -39,12 +54,9 @@ msgstr "{kind}: {name}"
 
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/faq/components/question-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 msgid "{length} of {max} characters"
 msgstr "{length} z {max} znaków"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
-msgstr "{limit, plural, one {Punkt programu może mieć do # prelegenta.} few {Punkt programu może mieć do # prelegentów.} many {Punkt programu może mieć do # prelegentów.} other {Punkt programu może mieć do # prelegentów.}}"
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "{minutes} min"
@@ -306,10 +318,6 @@ msgctxt "a discount code"
 msgid "Active"
 msgstr "Aktywny"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Add"
-msgstr "Dodaj"
-
 #: src/features/partners/pages/partners-page.tsx
 msgid "Add a partner"
 msgstr "Dodaj partnera"
@@ -353,10 +361,6 @@ msgstr "Dodaj pole dodatkowe"
 #: src/features/shop/pages/new-document-page.tsx
 msgid "Add the document"
 msgstr "Dodaj dokument"
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "Add the item"
-msgstr "Dodaj punkt programu"
 
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgctxt "a merchandise item"
@@ -427,14 +431,8 @@ msgid "Added to the team: {name}. They have been told by email."
 msgstr "Dodano do zespołu: {name}. Ta osoba dostała o tym wiadomość e-mail."
 
 #: src/features/edition-map/pages/map-page.tsx
-#: src/features/editions/components/edition-form.tsx
-#: src/features/tenants/pages/settings-page.tsx
 msgid "Address"
 msgstr "Adres"
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Address of the guardian consent form"
-msgstr "Adres formularza zgody opiekuna"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Address of the seller"
@@ -496,11 +494,6 @@ msgstr "Wszystkie gadżety"
 msgid "All partners"
 msgstr "Wszyscy partnerzy"
 
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "All programme items"
-msgstr "Wszystkie punkty programu"
-
 #: src/features/faq/pages/new-question-page.tsx
 #: src/features/faq/pages/question-page.tsx
 msgid "All questions"
@@ -557,7 +550,7 @@ msgstr "Treść e-maila powstaje w chwili wysyłki, a ten jeszcze nie został wy
 
 #: src/features/team/model/invitation.ts
 msgid "An invitation has gone to {email}. Its link works once, until {validUntil}."
-msgstr "Zaproszenie zostało wysłane na adres {email}. Link w nim działa jeden raz, do {validUntil}."
+msgstr "Zaproszenie zostało wysłane na {email}. Link w nim działa jeden raz, do {validUntil}."
 
 #: src/features/catalog/components/variants-editor.tsx
 msgid "An item holds at most 100 variants. Untick some of the combinations."
@@ -678,6 +671,10 @@ msgstr "Wróć do zaproszenia"
 msgid "Back to the team"
 msgstr "Wróć do zespołu"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Before the shop opens, only the organizers see its offer in the portal."
+msgstr "Dopóki sklep nie zostanie otwarty, jego ofertę widzą w portalu tylko organizatorzy."
+
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a travel option"
 msgid "Bike racks"
@@ -716,8 +713,8 @@ msgid "Buyers pay straight into the convention’s own account with a payment pr
 msgstr "Kupujący płacą bezpośrednio na własne konto konwentu u dostawcy płatności. OPOS nie przechowuje żadnych pieniędzy."
 
 #: src/features/shop/components/seller-section.tsx
-msgid "Buyers write to this address. The shop and its emails show it."
-msgstr "Na ten adres piszą kupujący. Pokazują go sklep i jego e-maile."
+msgid "Buyers write to this email address. The shop and its emails show it."
+msgstr "Na ten adres e-mail piszą kupujący. Pokazują go sklep i jego e-maile."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
@@ -782,6 +779,14 @@ msgstr "Dziecko"
 #: src/features/tenants/components/area-switcher.tsx
 msgid "Choose a convention"
 msgstr "Wybierz konwent"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date"
+msgstr "Wybierz datę"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date and time"
+msgstr "Wybierz datę i godzinę"
 
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/catalog/components/image-picker.tsx
@@ -872,8 +877,8 @@ msgid "Confirm with Google"
 msgstr "Potwierdź przez Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Potwierdź swój adres"
+msgid "Confirm your email address"
+msgstr "Potwierdź swój adres e-mail"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Confirmation link"
@@ -886,6 +891,10 @@ msgstr "Potwierdzenie z kodem QR"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
 msgstr "Podłącz konto"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Connect the test account"
+msgstr "Podłącz konto testowe"
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connected"
@@ -1023,7 +1032,6 @@ msgid "Declined"
 msgstr "Odrzucone"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 msgid "Delete"
 msgstr "Usuń"
 
@@ -1087,14 +1095,6 @@ msgstr "Usuń partnera"
 #: src/features/partners/pages/partner-page.tsx
 msgid "Delete the partner “{name}”?"
 msgstr "Usunąć partnera „{name}”?"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item"
-msgstr "Usuń punkt programu"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item {title}?"
-msgstr "Usunąć punkt programu „{title}”?"
 
 #: src/features/faq/pages/question-page.tsx
 msgid "Delete the question"
@@ -1160,10 +1160,6 @@ msgstr "Usunięcia dokumentu nie można cofnąć. Jeśli ma zniknąć ze sklepu 
 msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 msgstr "Usunięcia partnera nie można cofnąć. Aby na jakiś czas zdjąć go ze strony edycji, ukryj go na liście partnerów."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "Deleting a programme item cannot be undone."
-msgstr "Usunięcia punktu programu nie można cofnąć."
-
 #: src/features/faq/pages/question-page.tsx
 msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
 msgstr "Usunięcia pytania nie można cofnąć. Aby zdjąć je ze strony na jakiś czas, ukryj je."
@@ -1200,8 +1196,8 @@ msgstr "Usunięcia gadżetu nie można cofnąć. Jeśli ma zniknąć ze sklepu t
 #: src/features/catalog/components/item-form.tsx
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 #: src/features/partners/components/partner-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Description"
 msgstr "Opis"
 
@@ -1216,6 +1212,14 @@ msgstr "Odłącz konto"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Disconnect the payment provider account of {name}?"
 msgstr "Odłączyć konto konwentu {name} u dostawcy płatności?"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account"
+msgstr "Odłącz konto testowe"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account of {name}?"
+msgstr "Odłączyć konto testowe konwentu {name}?"
 
 #: src/features/orders/components/order-lines.tsx
 msgid "Discount"
@@ -1304,7 +1308,12 @@ msgstr "Edycja"
 msgid "Edition data"
 msgstr "Dane edycji"
 
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Edition dates and times are shown in this time zone."
+msgstr "Daty i godziny edycji są pokazywane w tej strefie czasowej."
+
 #: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
 #: src/features/team/components/permission-labels.tsx
 msgid "Edition page"
 msgstr "Strona edycji"
@@ -1387,6 +1396,10 @@ msgstr "Włączony przez"
 msgid "End the code"
 msgstr "Zakończ kod"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "End the test"
+msgstr "Zakończ test"
+
 #: src/features/scanner/components/scanner-state.ts
 msgid "Ended"
 msgstr "Dostęp wygasł"
@@ -1402,7 +1415,6 @@ msgid "Ended unpaid"
 msgstr "Zakończona bez płatności"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Ends"
 msgstr "Koniec"
 
@@ -1469,10 +1481,6 @@ msgstr "Podaj numer o długości do 50 znaków."
 msgid "Enter a question of up to 200 characters, on one line."
 msgstr "Wpisz pytanie o długości do 200 znaków, w jednym wierszu."
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Enter a title of 3 to 200 characters."
-msgstr "Podaj tytuł o długości od 3 do 200 znaków."
-
 #: src/features/team/components/member-form.tsx
 msgid "Enter a valid date and time."
 msgstr "Podaj prawidłową datę i godzinę."
@@ -1480,14 +1488,14 @@ msgstr "Podaj prawidłową datę i godzinę."
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Enter a valid email address."
 msgstr "Podaj prawidłowy adres e-mail."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/partners/components/partner-form.tsx
-msgid "Enter a web address starting with https:// or http://."
-msgstr "Podaj adres strony zaczynający się od https:// lub http://."
+msgid "Enter a web address that starts with https:// or http://."
+msgstr "Podaj adres internetowy zaczynający się od https:// lub http://."
 
 #: src/features/catalog/components/item-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1518,10 +1526,6 @@ msgstr "Podaj adres o długości do 300 znaków."
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an address of up to 500 characters."
 msgstr "Podaj adres o długości do 500 znaków."
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Enter an address that starts with https:// or http://."
-msgstr "Podaj adres zaczynający się od https:// lub http://."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "Enter an amount above zero, such as 40 or 40.50."
@@ -1573,7 +1577,6 @@ msgid "Enter the code from your authenticator app to finish signing in."
 msgstr "Wpisz kod z aplikacji uwierzytelniającej, aby dokończyć logowanie."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Podaj datę i godzinę zakończenia."
 
@@ -1583,7 +1586,6 @@ msgid "Enter the six digits from your authenticator app."
 msgstr "Wpisz sześć cyfr z aplikacji uwierzytelniającej."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the start date and time."
 msgstr "Podaj datę i godzinę rozpoczęcia."
 
@@ -1901,6 +1903,10 @@ msgstr "Ile zamówień może użyć kodu. Zostaw pole puste, jeśli nie ma limit
 msgid "How merchandise sells"
 msgstr "Jak sprzedają się gadżety"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "How the link looks when shared"
+msgstr "Jak wygląda udostępniony link"
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "I already have an account"
 msgstr "Mam już konto"
@@ -1915,24 +1921,35 @@ msgstr "Kody są zapisane"
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
-msgstr "Jeśli adres {sentTo} należy do konta, wysłaliśmy na niego link do ustawienia nowego hasła. Link działa jeden raz, przez godzinę."
+msgstr "Jeśli adres e-mail {sentTo} należy do konta, wysłaliśmy na niego link do ustawienia nowego hasła. Link działa jeden raz, przez godzinę."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
-msgstr "Jeśli wiadomość nie dotrze w ciągu kilku minut, ten adres może już mieć konto: zaloguj się albo poproś o link do ustawienia hasła."
+msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
+msgstr "Jeśli wiadomość nie dotrze w ciągu kilku minut, ten adres e-mail może już mieć konto: zaloguj się albo poproś o link do ustawienia hasła."
+
+#: src/shared/ui/portal-link.tsx
+msgid "If the portal asks you to sign in, use the same account."
+msgstr "Jeśli portal poprosi o zalogowanie się, użyj tego samego konta."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
-msgstr "Jeśli adres został potwierdzony w innej przeglądarce albo ktoś inny zarejestrował go przed tobą, poproś o link, który pozwoli ustawić nowe hasło."
+msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgstr "Jeśli adres e-mail został potwierdzony w innej przeglądarce albo ktoś inny zarejestrował go przed tobą, poproś o link, który pozwoli ustawić nowe hasło."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "In minutes. Optional."
 msgstr "W minutach. Opcjonalnie."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers order in the portal, each order a test order."
+msgstr "W trybie testowym organizatorzy zamawiają w portalu, a każde ich zamówienie jest zamówieniem testowym."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
+msgstr "W trybie testowym organizatorzy z wglądem w akredytacje zamawiają w sklepie w portalu tak, jak zrobią to kupujący, i płacą przez konto testowe konwentu, które nie pobiera pieniędzy. Każde takie zamówienie jest zamówieniem testowym: nikogo nie wpuszcza i zniknie po zakończeniu testu. Kupujący widzą sklep jako zamknięty."
+
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "In the convention's time zone, {zone}."
 msgstr "W strefie czasowej konwentu, {zone}."
 
@@ -1988,6 +2005,14 @@ msgstr "Gadżety edycji"
 msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 msgstr "Jego dane dostępowe zostaną usunięte, a żaden sklep konwentu nie otworzy się, dopóki konto nie zostanie podłączone ponownie."
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
+msgstr "Jego dane dostępowe zostaną usunięte, a w żadnym sklepie konwentu nie będzie można rozpocząć testu, dopóki konto testowe nie zostanie podłączone ponownie."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Its file is deleted with it, and the link shows another picture in its place, as the preview then does."
+msgstr "Jego plik zostanie usunięty razem z nim, a link pokaże w jego miejscu inny obrazek, ten sam, który pojawi się wtedy w podglądzie."
+
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
 msgid "Its file is deleted with it."
@@ -2007,10 +2032,6 @@ msgstr "Jego plik zostanie usunięty razem z nim."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Jej plik zostanie usunięty razem z nią."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Its likes and its list of speakers go with it."
-msgstr "Razem z nim znikną jego polubienia i lista prelegentów."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2111,6 +2132,13 @@ msgstr "Linie"
 msgctxt "a partner"
 msgid "Link"
 msgstr "Link"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Link preview"
+msgstr "Podgląd linku"
 
 #: src/features/partners/components/partner-form.tsx
 msgid "Link to its site"
@@ -2244,6 +2272,10 @@ msgstr "ID sprzedawcy"
 msgid "Message of a closed shop"
 msgstr "Komunikat zamkniętego sklepu"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
+msgstr "Każdy komunikator i serwis społecznościowy wyświetla link po swojemu, ale z tego samego obrazka, tytułu i opisu."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
 msgstr "Spełniono"
@@ -2283,7 +2315,7 @@ msgstr "Przesuń zdjęcie {number} w górę"
 
 #: src/features/orders/components/order-changes.tsx
 msgid "Move the order {number} to {next}?"
-msgstr "Przenieść zamówienie {number} na adres {next}?"
+msgstr "Przenieść zamówienie {number} na {next}?"
 
 #: src/features/partners/pages/partners-page.tsx
 msgid "Move the section down"
@@ -2433,14 +2465,9 @@ msgstr "Nowe hasło"
 msgid "New picture"
 msgstr "Nowe zdjęcie"
 
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "New programme item"
-msgstr "Nowy punkt programu"
-
 #: src/features/orders/model/labels.ts
 msgid "New QR code for the new email"
-msgstr "Nowy kod QR na nowy adres"
+msgstr "Nowy kod QR na nowy adres e-mail"
 
 #: src/features/faq/pages/faq-page.tsx
 #: src/features/faq/pages/new-question-page.tsx
@@ -2480,6 +2507,10 @@ msgstr "Nowa wersja"
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Newest version"
 msgstr "Najnowsza wersja"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Next month"
+msgstr "Następny miesiąc"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -2556,6 +2587,10 @@ msgstr "Dopóki nie ustawisz liczby dni, przypomnienie nie jest wysyłane."
 msgid "No size chart."
 msgstr "Brak tabeli rozmiarów."
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No test account is connected."
+msgstr "Nie podłączono konta testowego."
+
 #: src/features/orders/pages/manual-order-page.tsx
 msgid "No ticket: merchandise alone"
 msgstr "Bez akredytacji: same gadżety"
@@ -2597,8 +2632,8 @@ msgid "Not sent yet: it is tried again"
 msgstr "Jeszcze nie wysłano: próba zostanie ponowiona"
 
 #: src/features/orders/components/email-sent.tsx
-msgid "Not sent: the order moved to another address before it went out"
-msgstr "Nie wysłano: zamówienie przeniesiono na inny adres, zanim wiadomość wyszła"
+msgid "Not sent: the order moved to another email address before it went out"
+msgstr "Nie wysłano: zamówienie przeniesiono na inny adres e-mail, zanim wiadomość wyszła"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "Not valid"
@@ -2624,7 +2659,7 @@ msgstr "Wskazówka do dojazdu"
 
 #: src/features/orders/model/labels.ts
 msgid "Notice to the old email"
-msgstr "Powiadomienie na stary adres"
+msgstr "Powiadomienie na stary adres e-mail"
 
 #: src/shared/ui/toast.tsx
 msgid "Notifications"
@@ -2662,6 +2697,10 @@ msgstr "Po dodaniu albo usunięciu osi znikną wszystkie warianty gadżetu razem
 msgid "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
 msgstr "Po dodaniu albo usunięciu osi znikną wszystkie warianty gadżetu razem ze stanami magazynowymi. Usunięta wartość zabiera warianty, które ją miały."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "One line. Left empty, the link says what the preview shows now."
+msgstr "Jedna linijka. Jeśli zostawisz pole puste, link pokaże to, co teraz widać w podglądzie."
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
 msgstr "Jedno zdjęcie, które sklep pokazuje przy dodatku. Jest dostępne dla wszystkich, gdy dodatek jest widoczny w sklepie opublikowanej edycji."
@@ -2675,8 +2714,8 @@ msgid "Open the invitation link from your email to join a convention's team."
 msgstr "Otwórz link z zaproszenia w wiadomości e-mail, aby dołączyć do zespołu konwentu."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Otwórz link z wiadomości e-mail, aby potwierdzić adres lub ustawić nowe hasło."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Otwórz link z wiadomości, którą ci wysłaliśmy, aby potwierdzić adres e-mail lub ustawić nowe hasło."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Open the shop"
@@ -2893,8 +2932,8 @@ msgid "Paired with a phone"
 msgstr "Sparowany z telefonem"
 
 #: src/features/editions/components/edition-form.tsx
-msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
-msgstr "Część adresu edycji w portalu: małe litery, cyfry i myślniki."
+msgid "Part of the edition's web address in the portal: lowercase letters, digits and hyphens."
+msgstr "Część adresu internetowego edycji w portalu: małe litery, cyfry i myślniki."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Parted by commas or spaces, for example 3, 9, 24. Up to 12 lines."
@@ -2987,6 +3026,10 @@ msgstr "Zdjęcie {number}: {name}"
 msgid "Picture of {name}"
 msgstr "Zdjęcie: {name}"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "Picture of the link preview"
+msgstr "Obrazek podglądu linku"
+
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "Pictures"
 msgstr "Zdjęcia"
@@ -3010,7 +3053,7 @@ msgstr "Złożone do"
 
 #: src/features/faq/components/question-form.tsx
 msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
-msgstr "Zwykły tekst. Pusty wiersz zaczyna nowy akapit, a adres zaczynający się od https:// lub http:// staje się linkiem otwieranym w nowej karcie."
+msgstr "Zwykły tekst. Pusty wiersz zaczyna nowy akapit, a adres internetowy zaczynający się od https:// lub http:// staje się linkiem otwieranym w nowej karcie."
 
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
@@ -3033,8 +3076,8 @@ msgid "Press the button to choose a new password."
 msgstr "Naciśnij przycisk, aby wybrać nowe hasło."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Naciśnij przycisk, aby potwierdzić adres. Potem wybierzesz hasło."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Naciśnij przycisk, aby potwierdzić adres e-mail. Potem wybierzesz hasło."
 
 #: src/features/edition-map/components/point-map.tsx
 msgid "Press the map where the point stands, or move the map with the arrow keys and press Enter to set its centre. Escape cancels."
@@ -3043,6 +3086,14 @@ msgstr "Kliknij mapę tam, gdzie ma być położenie, albo przesuń mapę strza�
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
 msgstr "Kliknij mapę w miejscu, gdzie jest punkt."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Preview picture"
+msgstr "Obrazek podglądu"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Previous month"
+msgstr "Poprzedni miesiąc"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -3081,34 +3132,6 @@ msgstr "Polityka prywatności"
 msgid "Production numbers"
 msgstr "Liczby do produkcji"
 
-#: src/features/editions/components/edition-layout.tsx
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-#: src/features/team/components/permission-labels.tsx
-msgid "Programme"
-msgstr "Program"
-
-#: src/features/team/components/invite-form.tsx
-msgid "Programme in {edition}"
-msgstr "Program w edycji {edition}"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "Programme item data"
-msgstr "Dane punktu programu"
-
-#: src/features/program/pages/program-page.tsx
-msgid "Programme items"
-msgstr "Punkty programu"
-
-#: src/features/team/components/edition-access-row.tsx
-msgid "Programme of {name}"
-msgstr "Program – {name}"
-
-#: src/features/tenants/pages/settings-page.tsx
-msgid "Programme times and edition dates are shown in this time zone."
-msgstr "Godziny programu i daty edycji są pokazywane w tej strefie czasowej."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Provider"
 msgstr "Dostawca"
@@ -3130,7 +3153,6 @@ msgstr "W panelu Przelewy24 nazywa się kluczem do raportów."
 msgid "Public name"
 msgstr "Nazwa publiczna"
 
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Public name: {shownAs}"
 msgstr "Nazwa publiczna: {shownAs}"
@@ -3265,14 +3287,6 @@ msgstr "Numer rejestrowy lub podatkowy"
 msgid "Reminder before the edition"
 msgstr "Przypomnienie przed edycją"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove"
-msgstr "Usuń"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove {email}"
-msgstr "Usuń {email}"
-
 #: src/features/team/components/remove-member.tsx
 msgid "Remove {name} from the team?"
 msgstr "Usunąć z zespołu: {name}?"
@@ -3329,9 +3343,18 @@ msgstr "Usunąć logo partnera „{name}”?"
 msgid "Remove the picture"
 msgstr "Usuń zdjęcie"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Remove the picture"
+msgstr "Usuń obrazek"
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Remove the picture of {name}?"
 msgstr "Usunąć zdjęcie dodatku {name}?"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Remove the picture of the link preview?"
+msgstr "Usunąć obrazek podglądu linku?"
 
 #: src/features/edition-map/components/map-parts.tsx
 msgid "Remove the point"
@@ -3365,6 +3388,10 @@ msgstr "Zmień dane dostępowe"
 msgid "Replace the credentials of the payment provider account?"
 msgstr "Zmienić dane dostępowe konta u dostawcy płatności?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials of the test account?"
+msgstr "Zmienić dane dostępowe konta testowego?"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/partners/components/partner-logo.tsx
 msgid "Replace the logo"
@@ -3377,6 +3404,11 @@ msgstr "Zmienić logo konwentu {name}?"
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Replace the picture"
 msgstr "Zmień zdjęcie"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Replace the picture"
+msgstr "Zmień obrazek"
 
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "Replace the size chart"
@@ -3475,7 +3507,6 @@ msgid "Sales over time"
 msgstr "Sprzedaż w czasie"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/tenants/pages/settings-page.tsx
@@ -3521,6 +3552,10 @@ msgstr "Zapisz zgodę"
 #: src/features/catalog/pages/custom-field-page.tsx
 msgid "Save the custom field"
 msgstr "Zapisz pole dodatkowe"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Save the description"
+msgstr "Zapisz opis"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Save the details"
@@ -3679,6 +3714,11 @@ msgstr "Ustaw logo"
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Set the picture"
 msgstr "Ustaw zdjęcie"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Set the picture"
+msgstr "Ustaw obrazek"
 
 #: src/features/edition-map/components/point-map.tsx
 msgid "Set the point"
@@ -3840,15 +3880,6 @@ msgstr "Sprzedane"
 msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 msgstr "Osoba z potwierdzonym kontem dołącza od razu; pozostali dostają link ważny 7 dni. Nie możesz nadać nikomu więcej uprawnień, niż posiadasz."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Speaker email"
-msgstr "Adres e-mail prelegenta"
-
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "Speakers"
-msgstr "Prelegenci"
-
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/edition-map/pages/new-spot-page.tsx
 #: src/features/edition-map/pages/spot-page.tsx
@@ -3863,6 +3894,10 @@ msgstr "Punkty"
 msgid "Spots of the edition"
 msgstr "Punkty edycji"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Start a test"
+msgstr "Rozpocznij test"
+
 #: src/features/orders/pages/order-page.tsx
 msgid "Started"
 msgstr "Rozpoczęto"
@@ -3873,7 +3908,6 @@ msgid "Started"
 msgstr "Rozpoczęta"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Starts"
 msgstr "Początek"
 
@@ -3964,6 +3998,18 @@ msgstr "Zespół"
 msgid "Teen"
 msgstr "Nastolatek"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Test account"
+msgstr "Konto testowe"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Test mode"
+msgstr "Tryb testowy"
+
+#: src/features/orders/components/order-status.tsx
+msgid "Test order"
+msgstr "Zamówienie testowe"
+
 #: src/features/sales/components/sales-over-time.tsx
 msgctxt "sales, on a day"
 msgid "That day"
@@ -3985,10 +4031,6 @@ msgstr "Dodatek został dodany."
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "The add-on is saved."
 msgstr "Dodatek został zapisany."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "The address of the speaker's confirmed account."
-msgstr "Adres e-mail potwierdzonego konta prelegenta."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "The age bands are saved."
@@ -4067,10 +4109,6 @@ msgstr "Konwent nie ma jeszcze podłączonego konta u dostawcy płatności."
 msgid "The convention sells in one currency."
 msgstr "Konwent sprzedaje w jednej walucie."
 
-#: src/features/tenants/pages/settings-page.tsx
-msgid "The convention's address is set by the platform administrator."
-msgstr "Adres konwentu ustala administrator platformy."
-
 #: src/features/shop/model/documents.ts
 msgid "The convention’s payment provider account is connected and ready to sell."
 msgstr "Konto konwentu u dostawcy płatności jest podłączone i gotowe do sprzedaży."
@@ -4078,6 +4116,14 @@ msgstr "Konto konwentu u dostawcy płatności jest podłączone i gotowe do sprz
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The convention’s payment provider account is connected."
 msgstr "Konto konwentu u dostawcy płatności jest podłączone."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s test account is not ready to sell yet: a test starts once it is."
+msgstr "Konto testowe konwentu nie jest jeszcze gotowe do sprzedaży: test można rozpocząć, gdy będzie gotowe."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The convention's web address is set by the platform administrator."
+msgstr "Adres internetowy konwentu ustala administrator platformy."
 
 #: src/features/shop/model/providers.ts
 msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
@@ -4107,6 +4153,10 @@ msgstr "Pole dodatkowe zostało zapisane."
 #: src/features/sales/components/sales-over-time.tsx
 msgid "The days as a table"
 msgstr "Dni w tabeli"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The description is saved."
+msgstr "Opis został zapisany."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "The details are complete."
@@ -4221,8 +4271,8 @@ msgstr "Edycja nie ma jeszcze dojazdów."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
-msgid "The edition is not published: the portal does not show it."
-msgstr "Edycja nie jest opublikowana: portal jej nie pokazuje."
+msgid "The edition is not published: the portal shows it to its organizers alone."
+msgstr "Edycja nie jest opublikowana: portal pokazuje ją tylko jej organizatorom."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -4255,8 +4305,8 @@ msgid "The edition’s page stops showing it, and its logo is deleted with it."
 msgstr "Strona edycji przestanie go pokazywać, a jego logo zostanie usunięte razem z nim."
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The email is changed, and both addresses are told."
-msgstr "E-mail został zmieniony, a na oba adresy zostanie wysłana wiadomość."
+msgid "The email is changed, and both email addresses are told."
+msgstr "E-mail został zmieniony, a na oba adresy e-mail zostanie wysłana wiadomość."
 
 #: src/features/shop/model/providers.ts
 msgid "The fake provider reports this account as not ready."
@@ -4298,7 +4348,7 @@ msgstr "Motyw interfejsu został zapisany."
 
 #: src/features/auth/pages/invitation-page.tsx
 msgid "The invitation is for {email} and is valid until {validUntil}."
-msgstr "Zaproszenie jest dla adresu {email} i jest ważne do {validUntil}."
+msgstr "Zaproszenie jest dla {email} i jest ważne do {validUntil}."
 
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "The item “{added}” is added. Set its variants and its pictures."
@@ -4413,8 +4463,8 @@ msgid "The order expired"
 msgstr "Zamówienie wygasło"
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
-msgstr "Zamówienie dostaje nowy kod QR i nowy link do zamówienia, wysłane na nowy adres. Kod QR i link do zamówienia wysłane do tej pory przestają działać, a stary adres dostaje o tym wiadomość."
+msgid "The order gets a new QR code and a new order link, sent to the new email address. The QR code and the order link sent so far stop working, and the old email address is told so."
+msgstr "Zamówienie dostaje nowy kod QR i nowy link do zamówienia, wysłane na nowy adres e-mail. Kod QR i link do zamówienia wysłane do tej pory przestają działać, a stary adres e-mail dostaje o tym wiadomość."
 
 #: src/features/orders/pages/order-page.tsx
 msgid "The order has no payment attempt."
@@ -4461,6 +4511,14 @@ msgstr "Zamówienia tej edycji nie wysłały jeszcze żadnego e-maila."
 #: src/features/orders/pages/order-page.tsx
 msgid "The organizers"
 msgstr "Organizatorzy"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has a picture of its own. Links show it cropped from its middle to 1200 × 630 pixels."
+msgstr "Strona ma własny obrazek. Linki pokazują z niego prostokąt 1200 × 630 pikseli wycięty ze środka."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has no picture of its own: its link shows the one in the preview. A picture of the page’s own needs at least 1200 × 630 pixels, and links show it cropped from its middle to that size."
+msgstr "Strona nie ma własnego obrazka: jej link pokazuje ten z podglądu. Własny obrazek strony musi mieć co najmniej 1200 × 630 pikseli, a linki pokazują z niego prostokąt tej wielkości wycięty ze środka."
 
 #: src/features/partners/pages/partner-page.tsx
 msgid "The partner “{name}” is deleted."
@@ -4548,9 +4606,19 @@ msgstr "Zdjęcie zostało dodane."
 msgid "The picture is removed."
 msgstr "Zdjęcie zostało usunięte."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "The picture is removed."
+msgstr "Obrazek został usunięty."
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "The picture is saved."
 msgstr "Zdjęcie zostało zapisane."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "The picture is saved."
+msgstr "Obrazek został zapisany."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The pictures are illustrative"
@@ -4580,22 +4648,6 @@ msgstr "Termin przedsprzedaży minął {0}."
 #: src/features/shop/model/documents.ts
 msgid "The privacy policy has a published version."
 msgstr "Polityka prywatności ma opublikowaną wersję."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item {itemTitle} is deleted."
-msgstr "Punkt programu „{itemTitle}” został usunięty."
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "The programme item {title} is added."
-msgstr "Punkt programu „{title}” został dodany."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item is saved."
-msgstr "Punkt programu został zapisany."
-
-#: src/features/program/components/program-item-form.tsx
-msgid "The programme item must end after it starts."
-msgstr "Punkt programu musi kończyć się po swoim początku."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "The provider reports a condition this panel cannot describe yet (code: {code})."
@@ -4695,6 +4747,10 @@ msgid "The settings are saved."
 msgstr "Ustawienia zostały zapisane."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop has been in test mode since {since}."
+msgstr "Sklep jest w trybie testowym od {since}."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 msgstr "Sklep jest otwarty od {openedAt}. Kupujący mają do niego dostęp, dopóki edycja jest opublikowana."
 
@@ -4707,8 +4763,20 @@ msgid "The shop is closed."
 msgstr "Sklep jest zamknięty."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is in test mode: only the organizers order in it."
+msgstr "Sklep jest w trybie testowym: zamawiają w nim tylko organizatorzy."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is not in test mode."
+msgstr "Sklep nie jest w trybie testowym."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is open."
 msgstr "Sklep jest otwarty."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is open. Close the shop to test it."
+msgstr "Sklep jest otwarty. Zamknij sklep, aby go przetestować."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The shop says beside the pictures that the item may look different."
@@ -4746,10 +4814,6 @@ msgstr "Tabela rozmiarów została usunięta."
 msgid "The size chart is saved."
 msgstr "Tabela rozmiarów została zapisana."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "The speakers are saved."
-msgstr "Lista prelegentów została zapisana."
-
 #: src/features/edition-map/pages/spot-page.tsx
 msgid "The spot “{name}” is deleted."
 msgstr "Punkt „{name}” został usunięty."
@@ -4782,6 +4846,26 @@ msgstr "Motyw systemu"
 #: src/features/team/pages/edition-access-page.tsx
 msgid "The team has no organizers besides its head organizers."
 msgstr "Zespół nie ma organizatorów poza głównymi organizatorami."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is connected."
+msgstr "Konto testowe zostało podłączone."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is disconnected."
+msgstr "Konto testowe zostało odłączone."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+msgstr "Test zostanie zakończony, a jego zamówienia testowe zostaną usunięte wraz z tym, co zawierają: akredytacjami, płatnościami i e-mailami. Miejsca, stany magazynowe i użycia kodów rabatowych, które zajmują, zostaną zwolnione."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has ended."
+msgstr "Test został zakończony."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has started."
+msgstr "Test został rozpoczęty."
 
 #: src/features/orders/pages/email-page.tsx
 msgid "The text is shown in the convention’s language, whichever language the email went out in."
@@ -4852,10 +4936,6 @@ msgstr "Cała mapa"
 msgid "There are no editions yet."
 msgstr "Nie ma jeszcze żadnej edycji."
 
-#: src/features/program/pages/program-page.tsx
-msgid "There are no programme items yet."
-msgstr "Nie ma jeszcze punktów programu."
-
 #: src/features/orders/model/labels.ts
 msgid "There was not enough money to pay."
 msgstr "Zabrakło środków na płatność."
@@ -4868,6 +4948,10 @@ msgstr "Tej operacji nie można cofnąć."
 #: src/features/edition-map/components/point-map.tsx
 msgid "This browser cannot draw the map, so a point cannot be set in it."
 msgstr "Ta przeglądarka nie potrafi narysować mapy, więc nie da się w niej zaznaczyć położenia."
+
+#: src/features/scanner/model/labels.ts
+msgid "This code is of a test order: it admits nobody."
+msgstr "To kod zamówienia testowego: nikogo nie wpuszcza."
 
 #: src/features/scanner/model/labels.ts
 msgid "This code is of an order of another edition."
@@ -4893,14 +4977,14 @@ msgstr "To środowisko nie ma dostępu do dostawcy tego konta."
 msgid "This is a sandbox account"
 msgstr "To konto sandbox"
 
+#: src/features/orders/pages/order-page.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
+msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nikogo nie wpuszcza, nic z niego nie jest wydawane, a po zakończeniu testu zniknie."
+
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "This is the convention's active edition."
 msgstr "To jest aktywna edycja konwentu."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "This item has no speakers yet."
-msgstr "Ten punkt programu nie ma jeszcze prelegentów."
 
 #: src/features/orders/pages/orders-page.tsx
 msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
@@ -4919,12 +5003,12 @@ msgid "This phone stays the scanner: it does not have to be paired again."
 msgstr "Ten telefon pozostaje skanerem: nie trzeba go parować ponownie."
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
-msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, zapytaj administratorów OPOS o adres, który trzeba tam wpisać."
+msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the IP address to enter there before you connect the account."
+msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, zapytaj administratorów OPOS o adres IP, który trzeba tam wpisać."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
-msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, wpisz tam ten adres: <0>{callsFrom}</0>"
+msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, wpisz tam ten adres IP: <0>{callsFrom}</0>"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
@@ -5016,16 +5100,16 @@ msgstr "Akredytacje – {name}"
 msgid "Tickets sold so far"
 msgstr "Sprzedane akredytacje narastająco"
 
-#: src/features/program/pages/program-page.tsx
+#. The time of a day, hour and minute, below the calendar of a date field
+#: src/shared/ui/date-time-field.tsx
+msgctxt "date field"
 msgid "Time"
-msgstr "Termin"
+msgstr "Godzina"
 
 #: src/features/tenants/pages/settings-page.tsx
 msgid "Time zone"
 msgstr "Strefa czasowa"
 
-#: src/features/program/components/program-item-form.tsx
-#: src/features/program/pages/program-page.tsx
 #: src/features/shop/pages/document-page.tsx
 msgid "Title"
 msgstr "Tytuł"
@@ -5210,10 +5294,6 @@ msgstr "Użyj przycisku na mapie, a potem kliknij mapę przy wejściu; współrz
 msgid "Use the code of the app"
 msgstr "Użyj kodu z aplikacji"
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Use up to 5000 characters."
-msgstr "Użyj najwyżej 5000 znaków."
-
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Used up"
@@ -5286,6 +5366,14 @@ msgstr "Wersje"
 msgid "Versions of the document"
 msgstr "Wersje dokumentu"
 
+#: src/features/editions/pages/edition-dashboard-page.tsx
+msgid "View in the portal"
+msgstr "Zobacz w portalu"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "View the shop in the portal"
+msgstr "Zobacz sklep w portalu"
+
 #: src/features/scanner/components/scanner-state.ts
 msgid "Waiting for a phone"
 msgstr "Czeka na telefon"
@@ -5312,23 +5400,32 @@ msgstr "Nie udało się zalogować"
 
 #: src/features/auth/pages/invitation-page.tsx
 msgid "We sent a link to {sentTo}. Open it in this browser to choose your password and join the team."
-msgstr "Wysłaliśmy link na adres {sentTo}. Otwórz go w tej przeglądarce, aby wybrać hasło i dołączyć do zespołu."
+msgstr "Wysłaliśmy link na {sentTo}. Otwórz go w tej przeglądarce, aby wybrać hasło i dołączyć do zespołu."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "We sent a new link to {email}. Open it to choose your password."
-msgstr "Wysłaliśmy nowy link na adres {email}. Otwórz go, aby wybrać hasło."
+msgstr "Wysłaliśmy nowy link na {email}. Otwórz go, aby wybrać hasło."
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "We sent a new link to {sentTo}."
-msgstr "Wysłaliśmy nowy link na adres {sentTo}."
+msgstr "Wysłaliśmy nowy link na {sentTo}."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
-msgstr "Wyślemy link potwierdzający na twój adres. Gdy go otworzysz, wybierzesz tutaj hasło i dołączysz do zespołu. Możesz też kontynuować przez Google powyżej."
+msgid "We will send a confirmation link to your email address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgstr "Wyślemy link potwierdzający na twój adres e-mail. Gdy go otworzysz, wybierzesz tutaj hasło i dołączysz do zespołu. Możesz też kontynuować przez Google powyżej."
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "Wyślemy ci link do ustawienia nowego hasła."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Web address"
+msgstr "Adres internetowy"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Web address of the guardian consent form"
+msgstr "Adres internetowy formularza zgody opiekuna"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
@@ -5337,6 +5434,18 @@ msgstr "To, co kupujący akceptuje przy składaniu zamówienia, w poniższej kol
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "What a buyer types at the Summary, in any case."
 msgstr "To, co kupujący wpisuje w podsumowaniu; wielkość liter nie ma znaczenia."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+msgstr "To, co pokazuje link do strony konwentu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych. Linki do jego edycji też pokazują jego obrazek, chyba że mają własny."
+
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+msgid "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgstr "To, co pokazuje link do strony edycji tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Link do sklepu pokazuje to samo, chyba że w ustawieniach sklepu ma własny opis lub obrazek."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgstr "To, co pokazuje link do sklepu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Bez własnego opisu lub obrazka pokazuje te ze strony edycji."
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"
@@ -5422,6 +5531,10 @@ msgstr "Gdzie i kiedy wydawane są gadżety. Kupujący czyta ją na stronie swoj
 msgid "Where the money is"
 msgstr "Gdzie są pieniądze"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgstr "Gdy sklep którejś z edycji konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"
 msgstr "Gdy nic nie jest w sprzedaży"
@@ -5472,13 +5585,13 @@ msgstr "Nie masz uprawnień do tej strony. Jeśli potrzebujesz dostępu, poproś
 msgid "You have no access to any edition of this convention yet. A head organizer can give it to you."
 msgstr "Nie masz jeszcze dostępu do żadnej edycji tego konwentu. Główny organizator może ci go nadać."
 
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Twój adres {email} jest potwierdzony. Wybierz hasło, którym będziesz się logować."
-
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Your conventions"
 msgstr "Twoje konwenty"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Twój adres e-mail {email} jest potwierdzony. Wybierz hasło, którym będziesz się logować."
 
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Your password"

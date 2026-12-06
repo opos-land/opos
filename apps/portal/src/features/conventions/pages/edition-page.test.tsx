@@ -2,7 +2,8 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { type ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditionPage } from './edition-page'
@@ -11,49 +12,61 @@ const api = vi.hoisted(() => ({
   convention: vi.fn(),
   edition: vi.fn(),
   editions: vi.fn(),
-  items: vi.fn(),
   partners: vi.fn(),
   questions: vi.fn(),
   gettingThere: vi.fn(),
   shopOpen: true,
   offer: undefined as object | undefined,
+  /** Whether the offer is what only the edition's orgs see. */
+  shopPreview: false,
+  /** The edition as its orgs see it before it is published, once it is known. */
+  seen: { settled: true, edition: undefined as object | undefined },
+  /** The parts of the page an org reads of an unpublished edition. */
+  previewParts: {},
   prefetchEdition: vi.fn(),
-  prefetchProgram: vi.fn(),
-  prefetchProgramItem: vi.fn(),
 }))
 
 vi.mock('../api/prefetch', () => ({
   prefetchEdition: api.prefetchEdition,
-  prefetchProgram: api.prefetchProgram,
-  prefetchProgramItem: api.prefetchProgramItem,
 }))
 
 vi.mock('../api/conventions', () => ({
   conventionOptions: () => ({ queryKey: ['convention'], queryFn: api.convention }),
   editionOptions: () => ({ queryKey: ['edition'], queryFn: api.edition }),
   editionsOptions: () => ({ queryKey: ['editions'], queryFn: api.editions }),
-  programItemsOptions: () => ({ queryKey: ['items'], queryFn: api.items }),
   partnersOptions: () => ({ queryKey: ['partners'], queryFn: api.partners }),
   questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
   gettingThereOptions: () => ({ queryKey: ['gettingThere'], queryFn: api.gettingThere }),
-  likeOptions: () => ({ mutationFn: vi.fn() }),
-  unlikeOptions: () => ({ mutationFn: vi.fn() }),
-  publicKey: () => ['public'],
-}))
-// A visitor, signed out: the programme offers the way to sign in and asks for no schedule.
-vi.mock('../../../shared/lib/session', () => ({
-  useSession: (select: (state: { status: string; account: null }) => unknown) =>
-    select({ status: 'ready', account: null }),
-}))
-vi.mock('../../schedule', () => ({
-  scheduleOptions: () => ({ queryKey: ['schedule'], queryFn: vi.fn() }),
 }))
 // The shop's offer is the shop's to read, and its tickets its to show, with tests of their own.
 vi.mock('../../shop', () => ({
-  useShopOpen: () => api.shopOpen,
-  useOffer: () => api.offer,
+  useShownOffer: () =>
+    api.offer === undefined
+      ? { status: 'not-found' }
+      : {
+          status: 'ready',
+          offer: { ...api.offer, open: api.shopOpen },
+          preview: api.shopPreview,
+        },
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
+}))
+// What its orgs see before the edition is public has tests of its own: here it is what they say.
+vi.mock('../../preview', () => ({
+  usePreviewEdition: () => api.seen,
+  usePreviewParts: (_slug: string, _edition: unknown, enabled: boolean) =>
+    enabled ? api.previewParts : {},
+  PreviewNotice: ({ unpublished, shopClosed }: { unpublished: boolean; shopClosed: boolean }) =>
+    unpublished || shopClosed ? (
+      <p role="status">
+        {[unpublished && 'Not published.', shopClosed && 'Shop not open.']
+          .filter(Boolean)
+          .join(' ')}
+      </p>
+    ) : null,
+  PictureSource: ({ children }: { children: ReactNode }) => children,
+  usePictureUrls: (_kind: string, files: unknown[], publicUrl: (file: unknown) => string) =>
+    files.map(publicUrl),
 }))
 // MapLibre draws with WebGL on a real screen: here the map names its marks, each one a button
 // that chooses it, and the one chosen.
@@ -138,16 +151,6 @@ const gate = {
   point: { latitude: 52.4065, longitude: 16.9251 },
 }
 
-const item = (id: string, startsAt: string, likeCount = 0) => ({
-  id,
-  title: `Item ${id}`,
-  description: null,
-  startsAt,
-  endsAt: new Date(new Date(startsAt).getTime() + 3_600_000).toISOString(),
-  speakers: [],
-  likeCount,
-})
-
 const offer = (values: object = {}) => ({
   open: true,
   ageBands: { teenFromAge: 13, adultFromAge: 18 },
@@ -206,14 +209,6 @@ beforeEach(() => {
       endsAt: '2026-06-04T18:00:00.000Z',
     }),
   ])
-  api.items
-    .mockReset()
-    .mockResolvedValue([
-      item('opening', '2027-06-01T08:00:00.000Z', 2),
-      item('maps', '2027-06-01T10:00:00.000Z', 9),
-      item('quiet', '2027-06-02T09:00:00.000Z'),
-      item('props', '2027-06-02T12:00:00.000Z', 5),
-    ])
   api.partners.mockReset().mockResolvedValue([])
   api.questions.mockReset().mockResolvedValue([
     {
@@ -232,6 +227,9 @@ beforeEach(() => {
     .mockResolvedValue({ travelOptions: [tram, route, carPark], spots: [gate] })
   api.shopOpen = true
   api.offer = offer()
+  api.shopPreview = false
+  api.seen = { settled: true, edition: undefined }
+  api.previewParts = {}
 })
 
 afterEach(() => {
@@ -286,22 +284,11 @@ describe('EditionPage', () => {
     const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
     expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '#about',
-      '#guests',
-      '#programme',
       '#tickets',
-      '#get-involved',
       '#getting-there',
       '#questions',
     ])
-    for (const id of [
-      'about',
-      'guests',
-      'programme',
-      'tickets',
-      'get-involved',
-      'getting-there',
-      'questions',
-    ]) {
+    for (const id of ['about', 'tickets', 'getting-there', 'questions']) {
       expect(document.getElementById(id), id).not.toBeNull()
     }
   })
@@ -348,51 +335,14 @@ describe('EditionPage', () => {
     expect(heading.closest('header')!.textContent).not.toContain('·')
   })
 
-  it('shows the most liked items of the programme with their days, each day, and the way to the whole', async () => {
+  it('shows no programme, and leads nowhere to one', async () => {
     view()
 
     await opened()
-    const programme = within(section('Programme'))
-    expect(
-      await programme.findByText('4 programme items. Like one and it goes into your schedule.'),
-    ).toBeDefined()
-    const liked = programme.getByRole('heading', { name: 'Most added to schedules', level: 3 })
-    expect(
-      within(liked.closest('div')!)
-        .getAllByRole('link', { name: /^Item / })
-        .map((link) => link.textContent),
-    ).toEqual(['Item maps', 'Item props', 'Item opening'])
-    expect(programme.getByText(/^Tue, Jun 1, 12:00\s–\s0?1:00\sPM$/)).toBeDefined()
-    const days = within(
-      programme.getByRole('heading', { name: 'Day by day', level: 3 }).closest('div')!,
-    )
-    expect(days.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/conventions/convention-a/2027/program?day=2027-06-01',
-      '/conventions/convention-a/2027/program?day=2027-06-02',
-    ])
-    expect(days.getAllByRole('link')[0]!.textContent).toMatch(
-      /^Tue, Jun 1\s*10:00\sAM\s–\s1:00\sPM\s*2 items$/,
-    )
-    expect(
-      programme.getByRole('link', { name: 'See the whole programme' }).getAttribute('href'),
-    ).toBe('/conventions/convention-a/2027/program')
-  })
-
-  it('says so of a programme that is not out yet', async () => {
-    api.items.mockResolvedValue([])
-    view()
-
-    await opened()
-    const programme = within(section('Programme'))
-    expect(await programme.findByText('The programme is not out yet.')).toBeDefined()
-    expect(programme.queryByRole('link')).toBeNull()
-  })
-
-  it("links the edition's programme, on a page of its own", async () => {
-    view()
-
-    const link = await screen.findByRole('link', { name: 'See the programme' })
-    expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/program')
+    expect(screen.queryByRole('heading', { name: 'Programme', level: 2 })).toBeNull()
+    expect(document.getElementById('programme')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'See the programme' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Programme' })).toBeNull()
   })
 
   it('leads to the shop and offers the tickets while it is open, and neither of a shop its organizers have not opened', async () => {
@@ -405,7 +355,7 @@ describe('EditionPage', () => {
     cleanup()
     api.shopOpen = false
     view()
-    await screen.findByRole('link', { name: 'See the programme' })
+    await opened()
     expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Tickets' })).toBeNull()
   })
@@ -644,7 +594,7 @@ describe('EditionPage', () => {
     api.questions.mockResolvedValue([])
     view()
 
-    await screen.findByRole('heading', { name: 'Programme', level: 2 })
+    await screen.findByRole('heading', { name: 'About the edition', level: 2 })
     expect(screen.queryByRole('region', { name: 'Frequently asked questions' })).toBeNull()
     expect(document.getElementById('questions')).toBeNull()
     const nav = within(screen.getByRole('navigation', { name: 'On this page' }))
@@ -656,13 +606,22 @@ describe('EditionPage', () => {
     view()
 
     await opened()
-    for (const name of ['Guests', 'Get involved']) {
-      expect(section(name).querySelector('[data-placeholder]'), name).not.toBeNull()
-    }
     expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
-    for (const name of ['Programme', 'Map']) {
-      expect(section(name).querySelector('[data-placeholder]'), name).toBeNull()
+    expect(section('Map').querySelector('[data-placeholder]')).toBeNull()
+  })
+
+  // The guests and the calls to take part come with the programme, which is rebuilt: until then
+  // the page holds no place for them.
+  it('holds no place for the guests or the calls to take part', async () => {
+    view()
+
+    await opened()
+    for (const name of ['Guests', 'Get involved']) {
+      expect(screen.queryByRole('heading', { name, level: 2 }), name).toBeNull()
+      expect(screen.queryByRole('link', { name }), name).toBeNull()
     }
+    expect(document.getElementById('guests')).toBeNull()
+    expect(document.getElementById('get-involved')).toBeNull()
   })
 
   // docs/specs/0018-edition-partners.md, D1-D5.
@@ -770,6 +729,84 @@ describe('EditionPage', () => {
     api.edition.mockRejectedValue(notFound())
     view()
 
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, W1-W3 and P2.
+  it('shows an unpublished edition to the orgs who see it, saying so, with the parts they read', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.questions.mockRejectedValue(notFound())
+    api.gettingThere.mockRejectedValue(notFound())
+    api.seen = {
+      settled: true,
+      edition: { ...edition(), isPublished: false, reads: { page: true, shop: true } },
+    }
+    api.previewParts = {
+      questions: [{ id: 'q-1', question: 'Is there a cloakroom?', answer: 'Yes.' }],
+      gettingThere: { travelOptions: [tram], spots: [] },
+      partners: [],
+    }
+    api.shopOpen = false
+    api.shopPreview = true
+    view()
+
+    expect(await opened()).toBeDefined()
+    expect(document.title).toBe('Convention A 2027 · OPOS')
+    expect(screen.getByRole('status').textContent).toBe('Not published. Shop not open.')
+    const faq = within(screen.getByRole('region', { name: 'Frequently asked questions' }))
+    expect(faq.getByText('Is there a cloakroom?')).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Buy a ticket' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/2027/shop',
+    )
+    expect(screen.getByRole('region', { name: 'Tickets of the shop' })).toBeDefined()
+  })
+
+  it('leaves out of an unpublished edition the parts the org does not read', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.questions.mockRejectedValue(notFound())
+    api.gettingThere.mockRejectedValue(notFound())
+    api.partners.mockRejectedValue(notFound())
+    api.seen = {
+      settled: true,
+      edition: { ...edition(), isPublished: false, reads: { page: false, shop: false } },
+    }
+    api.offer = undefined
+    view()
+
+    await opened()
+    expect(screen.getByRole('status').textContent).toBe('Not published.')
+    expect(screen.queryByRole('heading', { name: 'Frequently asked questions' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+    expect(document.getElementById('tickets')).toBeNull()
+  })
+
+  it('says nothing of a published edition and an open shop', async () => {
+    view()
+
+    await opened()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('says an edition is not there only once it is known what the account sees', async () => {
+    api.edition.mockRejectedValue(notFound())
+    api.seen = { settled: false, edition: undefined }
+    const { rerender } = view()
+
+    await waitFor(() => expect(api.edition).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull()
+
+    api.seen = { settled: true, edition: undefined }
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider i18n={i18n}>
+          <MemoryRouter initialEntries={['/conventions/convention-a/2027']}>
+            <Routes>
+              <Route path="/conventions/:tenantSlug/:editionSlug" element={<EditionPage />} />
+            </Routes>
+          </MemoryRouter>
+        </I18nProvider>
+      </QueryClientProvider>,
+    )
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
   })
 

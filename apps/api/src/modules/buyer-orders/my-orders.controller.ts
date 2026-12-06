@@ -45,6 +45,7 @@ export class MyOrdersController {
           id: order.id,
           number: order.number,
           status: order.status,
+          test: order.test,
           placedAt: order.placedAt.toISOString(),
           holdEndsAt: order.holdEndsAt?.toISOString() ?? null,
           // What "Pay now" would answer, so the list offers it only while an attempt starts.
@@ -55,7 +56,8 @@ export class MyOrdersController {
           lines: await this.read.lines(tenantId, order.id),
           totalMinor: order.totalMinor,
           currency: order.currency,
-          bought: held ? await this.orders.boughtWith(tenantId, order.id) : null,
+          // A test has no "Buy more" (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
+          bought: held && !order.test ? await this.orders.boughtWith(tenantId, order.id) : null,
         })
       }
       return shown
@@ -74,8 +76,12 @@ export class MyOrdersController {
       const tenantId = this.context.tenant().id
       const account = this.context.account()
       const order = await this.orders.own(tenantId, account.id, input.params.orderId)
-      // An edition taken back answers as an unknown address, as the list of orders does.
-      if (!order || !(await this.orders.publishedEdition(tenantId, order.editionId))) {
+      // An edition taken back answers as an unknown address, as the list of orders does, but for
+      // a test order (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+      if (
+        !order ||
+        (!order.test && !(await this.orders.publishedEdition(tenantId, order.editionId)))
+      ) {
         throw notFound('order')
       }
       if (order.status !== 'paid' || order.email === null) throw notPaid()

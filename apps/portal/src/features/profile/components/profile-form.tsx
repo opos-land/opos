@@ -50,7 +50,7 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
   const linkProblem = (error: Parameters<typeof fieldProblem>[0]) => {
     const kind = fieldProblem(error)
     if (kind === 'too-long') return t`Enter up to ${200} characters.`
-    return kind && t`Enter an address that starts with https://.`
+    return kind && t`Enter a web address that starts with https://.`
   }
 
   return (
@@ -78,7 +78,7 @@ export function ProfileForm({ profile }: { profile: MyProfile }) {
             label={t`Link ${number}`}
             hint={
               index === 0
-                ? t`An address that starts with https://. It is shown as it is, and opens in a new tab.`
+                ? t`A web address that starts with https://. It is shown as it is, and opens in a new tab.`
                 : undefined
             }
             error={linkProblem(errors.links?.[index])}

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrdersPage } from './orders-page'
+import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readOrders = vi.hoisted(() => vi.fn())
@@ -27,6 +28,7 @@ vi.mock('../../tenants', () => ({
   }),
   useTenantTime: () => ({
     format: (iso: string) => `at ${iso}`,
+    timeZone: 'UTC',
     fromInput: (value: string) => `${value}:00.000Z`,
   }),
 }))
@@ -77,6 +79,7 @@ const order = (number: string, fields: object = {}) => ({
   placedAt: '2026-05-01T10:00:00.000Z',
   manualReason: null,
   ticketType: 'Standard',
+  test: false,
   ...fields,
 })
 
@@ -158,6 +161,21 @@ describe('the orders page', () => {
     // How many of the edition's orders wait for an org, whatever is searched.
     expect(screen.getByText(/1 order needs review/i)).toBeDefined()
     expect(lastQuery()).toEqual({ offset: 0, limit: 50 })
+  })
+
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('marks a test order in its row', async () => {
+    readOrders.mockResolvedValue({
+      orders: [order('TEST222222', { test: true }), order('REAL222222')],
+      total: 2,
+      needsReview: 0,
+    })
+
+    view()
+
+    const rows = await screen.findAllByRole('row')
+    expect(within(rows[1]!).getByText('Test order')).toBeDefined()
+    expect(within(rows[2]!).queryByText('Test order')).toBeNull()
   })
 
   // A number is a code in the interface's own face, its digits in columns: the monospace face
@@ -245,8 +263,8 @@ describe('the orders page', () => {
     )
 
     fireEvent.change(screen.getByLabelText('Holds'), { target: { value: 'ticket:standard' } })
-    fireEvent.change(screen.getByLabelText('Placed from'), { target: { value: '2026-05-01' } })
-    fireEvent.change(screen.getByLabelText('Placed until'), { target: { value: '2026-05-31' } })
+    pasteDate('Placed from', '2026-05-01')
+    pasteDate('Placed until', '2026-05-31')
     await waitFor(() =>
       expect(lastQuery()).toEqual({
         status: 'canceled',

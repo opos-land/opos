@@ -23,13 +23,14 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 ## Commands
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
-[scripts/infra-graph.mjs](../scripts/infra-graph.mjs) and `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs); each also runs as `pnpm <name>` where mise's
-tools are on the path, and mise installs every tool they drive
+[scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
+[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
+where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
-command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set
-or destroy, nor secret:get or tool:argo, which print a secret.
+command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
+recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,10 +46,12 @@ or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a variable Coolify made from the compose file's default before the unit wrote it, which the apply then fails to create with a 409                                                                                                                                                        |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C                                                                                                                                                                                                                                                              |
+| `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it                                                                                                                                                                                         |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
@@ -306,8 +309,9 @@ never by an agent:
 
 Argo CD's view of a sync, through the operator's own key: `mise run tool:argo production` prints
 the admin's password and opens `http://localhost:8080` through a port-forward, which Ctrl-C closes.
-It leaves the cluster's kubeconfig in `infra/live/production/.kubeconfig.yaml`, for `kubectl` by
-hand.
+For `kubectl` by hand, `mise run tool:kubeconfig production` writes the cluster's kubeconfig to
+`infra/live/production/.kubeconfig.yaml` and prints the `export KUBECONFIG=` that points at it;
+`tool:argo` writes the same file.
 
 The pods' logs are in Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in
 with the operator's Scaleway account), in the dashboard OPOS pods' logs of the folder OPOS; Argo
@@ -317,22 +321,29 @@ variable, and syncs Grafana's data sources after it replaces the source or the a
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
 
-| Check, after the first release                  | Expect                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------- |
-| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application           |
-| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address               |
-| `kubectl drain` of one node                     | every host keeps answering                                    |
-| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing           |
-| an uploaded image and a variant of it           | both answer                                                   |
-| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server |
-| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address   |
+| Check, after the first release                  | Expect                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------ |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                     |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                    |
+| `kubectl drain` of one node                     | every host keeps answering                                         |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                |
+| an uploaded image and a variant of it           | both answer                                                        |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server      |
+| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server |
+| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address        |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given
-  an earlier released commit, rolls back to it without building.
+  an earlier released commit, rolls back to it without building. A commit released before
+  2026-12-05 names Argo CD's `default` project, which admits nothing: Argo CD refuses its sync and
+  production keeps the release it runs.
 - **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
   `cluster-config`; the workloads read a changed setting at their next rollout.
+- **A new kind in `k8s`** goes into the project of a release,
+  `modules/cluster-config/projects/opos.yaml`, in the same change; an operator applies
+  `cluster-config` before the release that uses it, or Argo CD refuses that release's sync
+  ([0151](../docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
 - **Admins.** The account signs up on the portal with an email address and a password, confirms
   it and turns two-factor authentication on in its settings; then an operator runs
   `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made
@@ -376,6 +387,12 @@ secrets. The SMTP key and the bucket's key are made by the shared unit: raise
 apply the rest. The API's Supabase key is made by the
 `supabase` unit ([SUPABASE.md](SUPABASE.md#changes)).
 
+Every API key the shared unit makes expires a year after it is made: the organisation's security
+settings cap a key's life at 365 days, and Scaleway gives each key that expiry unasked. OpenTofu
+leaves the expiry alone, so a key is replaced only when its version rises. Rotate each key before
+its year ends by raising its `key_version` in `env.yaml`, as above; `scw iam api-key list` names
+each key's expiry.
+
 ## Images
 
 [docker/Dockerfile](docker/Dockerfile) builds every image from the repository root, and
@@ -392,6 +409,19 @@ key derived from the secret `tofu-state-passphrase`.
 - **Damaged state:** the bucket keeps every earlier version; restore the last good one.
 - **Passphrase:** never delete it; losing it loses every state. Only an administrator of the
   organisation changes it.
+- **Copy outside Scaleway:** after an apply or a new value of a secret, unlock Bitwarden,
+  `export BW_SESSION="$(bw unlock --raw)"`, and run `mise run deploy:recovery:copy <environment>`.
+  The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
+  five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
+  a collection only the environment's operators reach (`bw list collections` names them); given
+  again, the collection is checked before a secret is read, and a run whose item lies elsewhere
+  stops. `--folder <name or id>` puts the item in a folder of your vault
+  ([0148](../docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
+- **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
+  bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at
+  that key. Into a new project, make the secret `tofu-state-passphrase` with the field's value as
+  its first version before `deploy:bootstrap`, which keeps a passphrase that has one; the entered
+  secrets go back with `deploy:secret:set`, and the generated ones come back with their states.
 - **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
   keep the old one as its `fallback`; apply every unit, then drop the old one
   ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).

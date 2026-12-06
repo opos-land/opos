@@ -16,7 +16,7 @@
     "build": {
       "dependsOn": ["^build", "i18n:compile"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["VITE_API_URL", "SUPABASE_SECRET_KEY"],
+      "env": ["VITE_API_URL", "VITE_PORTAL_URL", "SUPABASE_SECRET_KEY"],
       "outputs": ["dist/**", "build/**"]
     },
     "local:start": {
@@ -42,6 +42,17 @@
       "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
       "passThroughEnv": [
         "VITEST_MAX_WORKERS",
+        "DATABASE_MIGRATION_URL",
+        "OPOS_ENV",
+        "OPOS_APP_PASSWORD",
+        "OPOS_APP_GLOBAL_PASSWORD",
+        "OPOS_ADMIN_PASSWORD",
+        "SUPABASE_LOCAL_SMTP_PORT"
+      ]
+    },
+    "@opos/db#test": {
+      "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
+      "passThroughEnv": [
         "DATABASE_MIGRATION_URL",
         "OPOS_ENV",
         "OPOS_APP_PASSWORD",

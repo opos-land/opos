@@ -178,7 +178,7 @@ describe('Layout', () => {
 
   it('offers nothing to finish on the page of a link that still holds its token', () => {
     useSession.setState({ status: 'mfa-required', account: null })
-    view('/auth/confirm?token_hash=abc123&type=email')
+    view('/auth/confirm#token_hash=abc123&type=email')
 
     expect(screen.queryByRole('link', { name: 'Finish signing in' })).toBeNull()
   })
@@ -198,12 +198,12 @@ describe('Layout', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
-  it('offers the account and the schedule to a signed-in account', () => {
+  it('offers the account, and no schedule, to a signed-in account', () => {
     useSession.setState({ status: 'ready', account })
     view()
 
     expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account')
-    expect(screen.getByRole('link', { name: 'My schedule' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'My schedule' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
   })
 })

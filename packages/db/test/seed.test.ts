@@ -489,11 +489,11 @@ describe('db:seed shop', () => {
         select id from editions where tenant_id = ${tenant} and slug = ${slug}
       `
     )[0]!.id
-  const account = async (tenant: string) =>
+  const account = async (tenant: string, mode = 'live') =>
     (
       await migrator<{ provider: string; credentials: string; ready_at: Date | null }[]>`
         select provider, credentials, ready_at from payment_provider_accounts
-        where tenant_id = ${tenant}
+        where tenant_id = ${tenant} and mode = ${mode}
       `
     )[0]
   const documents = (edition: string) =>
@@ -540,9 +540,25 @@ describe('db:seed shop', () => {
         ),
       ).toEqual({ account: 'demo' })
 
-      // A rerun keeps the account it finds: its row is replaced, never changed, by the API alone.
+      // Its test account is the fake provider's too, sealed apart from the real one's
+      // (docs/specs/0023-test-a-shop-with-a-test-account.md, T1).
+      const test = (await account(a, 'test'))!
+      expect(test.provider).toBe('fake')
+      expect(test.ready_at).toBeInstanceOf(Date)
+      expect(
+        JSON.parse(
+          open(
+            sealingKey(env('PAYMENT_CREDENTIALS_KEY')),
+            test.credentials,
+            providerAccountOf(a, 'fake', 'test'),
+          ),
+        ),
+      ).toEqual({ account: 'demo-test' })
+
+      // A rerun keeps the accounts it finds: a row is replaced, never changed, by the API alone.
       expect(runSeed('local').status).toBe(0)
       expect(await account(a)).toEqual(stored)
+      expect(await account(a, 'test')).toEqual(test)
     },
   )
 
@@ -578,6 +594,19 @@ describe('db:seed shop', () => {
         select venue_note from editions where id = ${edition}
       `
       expect(venue!.venue_note).toBeTruthy()
+      // What a shared link to the convention, its edition and its shop says
+      // (docs/specs/0024-link-previews.md): a description each and no picture.
+      const [previews] = await migrator<Record<string, string | null>[]>`
+        select t.link_preview_description as convention, e.link_preview_description as edition,
+          s.link_preview_description as shop
+        from editions e join tenants t on t.id = e.tenant_id
+        join edition_shops s on s.edition_id = e.id
+        where e.id = ${edition}
+      `
+      expect(Object.values(previews!).every(Boolean)).toBe(true)
+      expect(
+        await migrator`select 1 from edition_link_preview_images where edition_id = ${edition}`,
+      ).toHaveLength(0)
       const travelOptions = await migrator<{ kind: string; pointed: boolean }[]>`
         select kind, latitude is not null as pointed from edition_travel_options
         where edition_id = ${edition} order by position
@@ -1306,6 +1335,37 @@ describe('db:seed shop', () => {
       ])
     } finally {
       await migrator`update orders set holder_name = 'Demo Odrzucony' where id = ${order!.id}`
+    }
+  })
+
+  // An org may close the demo shop and test it (docs/specs/0023-test-a-shop-with-a-test-account.md,
+  // S1); a run that opened it then would have to end the testing and delete its test orders (S2).
+  it('leaves a shop an org is testing in test mode', { timeout: 120_000 }, async () => {
+    expect(runSeed('local').status).toBe(0)
+    const edition = await editionId(await tenantId('convention-a'), '2026')
+    const [testing] = await migrator<{ testing_since: Date }[]>`
+      update edition_shops
+      set opened_at = null, testing_since = now(), link_preview_description = 'Changed by a demo'
+      where edition_id = ${edition}
+      returning testing_since
+    `
+    try {
+      const run = runSeed('local')
+
+      expect(run.status, run.stderr).toBe(0)
+      const [shop] = await migrator<
+        { opened_at: Date | null; testing_since: Date | null; link_preview_description: string }[]
+      >`
+        select opened_at, testing_since, link_preview_description
+        from edition_shops where edition_id = ${edition}
+      `
+      expect(shop!.opened_at).toBeNull()
+      expect(shop!.testing_since).toEqual(testing!.testing_since)
+      expect(shop!.link_preview_description).not.toBe('Changed by a demo')
+    } finally {
+      await migrator`
+        update edition_shops set testing_since = null, opened_at = now() where edition_id = ${edition}
+      `
     }
   })
 

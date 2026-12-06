@@ -78,7 +78,7 @@ export function DeleteConvention({ convention }: { convention: AdminTenant }) {
           <AlertDialogDescription>
             <Trans>
               Everything the convention owns goes with it: its team, editions, programme and likes.
-              The accounts of its organizers and attendees stay. Its address is never given to
+              The accounts of its organizers and attendees stay. Its web address is never given to
               another convention.
             </Trans>{' '}
             <Trans comment="Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.">
@@ -87,7 +87,7 @@ export function DeleteConvention({ convention }: { convention: AdminTenant }) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <form id={form} onSubmit={(event) => void confirm(event)}>
-          <FormField label={t`Type the address of the convention to confirm: ${address}`}>
+          <FormField label={t`Type the web address of the convention to confirm: ${address}`}>
             {(control) => (
               <Input
                 {...control}

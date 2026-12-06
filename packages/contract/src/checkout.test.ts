@@ -33,6 +33,7 @@ const [STANDARD, SUPPORTER, ROOM, WORKSHOP, SHIRT, PIN, WOMENS_S, WOMENS_M, PIN_
 
 const offer = (changes: Partial<Offer> = {}): Offer => ({
   open: true,
+  testing: false,
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',
@@ -720,6 +721,7 @@ describe('the result of an order', () => {
     failureReason: null,
     moneyWith: null,
     editionSlug: '2026',
+    test: false,
   }
 
   // The result page shows no personal data: the order's status and number alone, with what the
@@ -734,6 +736,8 @@ describe('the result of an order', () => {
       'number',
       'payable',
       'status',
+      // docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the page marks a test order.
+      'test',
     ])
     // Whether another try can start is the shop's to say, by its own clock.
     expect(orderResultSchema.safeParse({ ...result, payable: undefined }).success).toBe(false)

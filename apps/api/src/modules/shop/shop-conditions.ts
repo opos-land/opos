@@ -25,6 +25,19 @@ export class ShopConditions {
     private readonly providers: PaymentProviders,
   ) {}
 
+  /**
+   * Whether the convention's test account is ready to sell, with its provider loaded here: what
+   * a test of a shop starts with (docs/specs/0023-test-a-shop-with-a-test-account.md, S1).
+   */
+  async testAccountReady(): Promise<boolean> {
+    const account = await this.accounts.readiness('test')
+    return (
+      account !== undefined &&
+      account.readyAt !== null &&
+      this.providers.loaded(account.provider, 'test')
+    )
+  }
+
   async of(editionId: string): Promise<EditionShop['conditions']> {
     const account = await this.accounts.readiness()
     const seller = await this.sellers.get()

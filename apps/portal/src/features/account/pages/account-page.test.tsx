@@ -118,9 +118,7 @@ describe('AccountPage name', () => {
     expect(field('Last name').value).toBe('Nowak')
     expect(field('Public name').getAttribute('aria-describedby')).toBeTruthy()
     expect(
-      screen.getByText(
-        'How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme.',
-      ),
+      screen.getByText('How do you want everyone to see you? This name stands on your profile.'),
     ).toBeTruthy()
     expect(
       screen.getByText(

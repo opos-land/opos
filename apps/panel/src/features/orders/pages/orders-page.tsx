@@ -8,6 +8,7 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   buttonVariants,
+  DateField,
   ErrorMessage,
   FormField,
   Input,
@@ -32,7 +33,7 @@ import { addOnsOptions, merchandiseOptions, ticketTypesOptions, useMoney } from 
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import { ordersOptions } from '../api/orders'
-import { OrderStatusBadge } from '../components/order-status'
+import { OrderStatusBadge, TestOrderBadge } from '../components/order-status'
 import { MANUAL_REASON_LABELS, STATUS_HEADING, STATUS_LABELS } from '../model/labels'
 import { type OrderSearch, ORDERS_PAGE, pageOf, searchOf } from '../model/search'
 
@@ -258,21 +259,21 @@ export function OrdersPage() {
           </FormField>
           <FormField label={<Trans>Placed from</Trans>}>
             {(control) => (
-              <Input
+              <DateField
                 {...control}
-                type="date"
+                timeZone={time.timeZone}
                 value={filters.from}
-                onChange={(event) => narrow({ from: event.target.value })}
+                onChange={(value) => narrow({ from: value })}
               />
             )}
           </FormField>
           <FormField label={<Trans>Placed until</Trans>}>
             {(control) => (
-              <Input
+              <DateField
                 {...control}
-                type="date"
+                timeZone={time.timeZone}
                 value={filters.to}
-                onChange={(event) => narrow({ to: event.target.value })}
+                onChange={(value) => narrow({ to: value })}
               />
             )}
           </FormField>
@@ -319,7 +320,10 @@ export function OrdersPage() {
                     <RowLink to={`${base}/orders/${order.id}`}>{order.number}</RowLink>
                   </TableCell>
                   <TableCell>
-                    <OrderStatusBadge status={order.status} />
+                    <div className="flex flex-wrap gap-1">
+                      <OrderStatusBadge status={order.status} />
+                      {order.test && <TestOrderBadge />}
+                    </div>
                   </TableCell>
                   <TableCell>{order.holderName || '—'}</TableCell>
                   <TableCell>

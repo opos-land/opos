@@ -27,8 +27,8 @@ export function RegisterPage() {
       <AuthCard title={<Trans>Check your inbox</Trans>}>
         <p>
           <Trans>
-            We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your
-            password. The link works for one hour.
+            We sent a confirmation link to {sentTo}. Open it to confirm your email address and
+            choose your password. The link works for one hour.
           </Trans>
         </p>
         <ResendConfirmation email={sentTo} returnTo={returnTo} />

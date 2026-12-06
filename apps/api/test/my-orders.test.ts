@@ -151,6 +151,34 @@ describe("an account's orders in a convention", () => {
     expect(await mine(elsewhere, buyer)).toHaveLength(1)
   })
 
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
+  it('mark a test order', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const real = await placed(d, buyer)
+    const test = await placed(d, buyer)
+    await setColumn('orders', test.orderId, 'test', true)
+
+    const orders = await mine(d, buyer)
+
+    expect(Object.fromEntries(orders.map((order) => [order.id, order.test]))).toEqual({
+      [real.orderId]: false,
+      [test.orderId]: true,
+    })
+  })
+
+  // O1: a test has no "Buy more"; its paid order is sent its QR code again as any.
+  it('offer no "Buy more" of a paid test order', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    await setColumn('orders', paid.orderId, 'test', true)
+
+    const [order] = await mine(d, buyer)
+
+    expect(order).toMatchObject({ id: paid.orderId, test: true, resendable: true, bought: null })
+  })
+
   it('are read with a session alone, and are none for an account that bought nothing', async () => {
     const d = await orderDesk(app)
     await d.paid()
@@ -173,6 +201,20 @@ describe("an account's orders in a convention", () => {
 })
 
 describe('"Resend QR code"', () => {
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3: a test order has its QR code as any
+  // order, its edition published or not.
+  it('sends the confirmation of a paid test order again, its edition not published', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    await setColumn('orders', paid.orderId, 'test', true)
+    await setPublished(d.edition, false)
+
+    await as(d, buyer, 'post', `/orders/mine/${paid.orderId}/resend-confirmation`).expect(204)
+
+    expect(await d.emails(paid.orderId)).toHaveLength(2)
+  })
+
   it('sends the confirmation of the account’s own paid order again, and of no other', async () => {
     const d = await orderDesk(app)
     const [buyer, other] = [await member(), await member()]
@@ -257,7 +299,7 @@ describe('"Pay now"', () => {
 
     const attemptId = (res.body as StartedAttempt).redirectUrl.split('/').pop()!
     // No result token travels with "Pay now": the buyer returns to where their orders are.
-    const back = new URL(fake().started(attemptId)!.returnUrl)
+    const back = new URL((await fake().started(attemptId))!.returnUrl)
     expect(back.origin).toBe(new URL(env.PORTAL_URL).origin)
     expect(back.pathname).toBe(`/conventions/${d.t.slug}`)
     expect(back.search).toBe('')

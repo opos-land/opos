@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
-import { main, opener, runTool } from './tool-argo.mjs'
+import { main, opener } from './tool-argo.mjs'
 
 const CLUSTER_ID = '7c299572-981c-46b6-92d4-84ff185e8ebf'
 const KUBECONFIG = 'apiVersion: v1\nkind: Config\n'
@@ -283,20 +283,5 @@ describe('main', () => {
       assert.match(out.join('\n'), /never by an agent/)
       assert.deepEqual(calls, [])
     }
-  })
-})
-
-describe('runTool', () => {
-  it('returns what a tool printed and its status', () => {
-    const result = runTool('node', ['-e', 'process.stdout.write("out"); process.exit(4)'], {
-      env: process.env,
-    })
-    assert.equal(result.status, 4)
-    assert.equal(result.stdout, 'out')
-  })
-
-  it('returns the error of a tool that did not start', () => {
-    const result = runTool('opos-no-such-tool', [], { env: process.env })
-    assert.equal(result.error.code, 'ENOENT')
   })
 })

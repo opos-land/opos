@@ -87,8 +87,8 @@ export function NewConventionPage() {
             {(control) => <Input {...control} {...form.register('name')} />}
           </FormField>
           <FormField
-            label={t`Address`}
-            hint={t`The convention's page opens at this address. Changing it later breaks every old link.`}
+            label={t`Web address`}
+            hint={t`The convention's page opens at this web address. Changing it later breaks every old link.`}
             error={errors.slug && t`Use 3 to 40 lowercase letters, digits and hyphens.`}
           >
             {(control) => (

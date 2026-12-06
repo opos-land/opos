@@ -13,7 +13,7 @@ export function EmailSent({
 }) {
   const time = useTenantTime()
   if (email.withdrawnAt) {
-    return <Trans>Not sent: the order moved to another address before it went out</Trans>
+    return <Trans>Not sent: the order moved to another email address before it went out</Trans>
   }
   if (email.sentAt) return <>{time.format(email.sentAt)}</>
   return email.failedAttempts > 0 ? (

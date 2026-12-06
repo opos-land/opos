@@ -12,6 +12,10 @@ const api = vi.hoisted(() => ({
   active: vi.fn(),
   editions: vi.fn(),
   shopOpen: true,
+  /** Whether the offer is what only the edition's orgs see. */
+  shopPreview: false,
+  /** The editions the account sees before they are public, once it is known. */
+  seen: { settled: true, editions: [] as object[] },
 }))
 
 vi.mock('../api/conventions', () => ({
@@ -27,8 +31,15 @@ vi.mock('../../shop', () => ({
       {tenantSlug} in {timeZone}
     </section>
   ),
-  useShopOpen: () => api.shopOpen,
+  useShownOffer: () => ({
+    status: 'ready',
+    offer: { open: api.shopOpen },
+    preview: api.shopPreview,
+  }),
 }))
+
+// What its orgs see before an edition is public has tests of its own.
+vi.mock('../../preview', () => ({ usePreviewEditions: () => api.seen }))
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
 
@@ -44,6 +55,13 @@ const edition = (year: number, isActive = false) => ({
   venueName: 'Congress Hall',
   venueAddress: null,
   venueCity: 'Poznań',
+})
+
+/** An edition as its orgs see it, published or not. */
+const seenEdition = (year: number, isPublished: boolean, isActive = false) => ({
+  ...edition(year, isActive),
+  isPublished,
+  reads: { page: true, shop: true },
 })
 
 const view = () =>
@@ -79,6 +97,8 @@ beforeEach(() => {
     .mockResolvedValue([edition(2028), edition(2027, true), edition(2026), edition(2025)])
 
   api.shopOpen = true
+  api.shopPreview = false
+  api.seen = { settled: true, editions: [] }
 })
 
 afterEach(() => {
@@ -118,9 +138,7 @@ describe('ConventionPage', () => {
     expect(within(active).getByText('Jun 1 – 3, 2027')).toBeDefined()
     expect(within(active).getByText('Congress Hall')).toBeDefined()
     expect(within(active).getByText('Poznań')).toBeDefined()
-    expect(
-      within(active).getByRole('link', { name: 'See the programme' }).getAttribute('href'),
-    ).toBe('/conventions/convention-a/2027/program')
+    expect(within(active).queryByRole('link', { name: 'See the programme' })).toBeNull()
   })
 
   it("leads to the active edition's shop only while that shop is open", async () => {
@@ -134,8 +152,20 @@ describe('ConventionPage', () => {
     api.shopOpen = false
     view()
     const closed = await screen.findByRole('region', { name: 'Edition 2027' })
-    expect(within(closed).getByRole('link', { name: 'See the programme' })).toBeDefined()
+    expect(within(closed).getByText('Jun 1 – 3, 2027')).toBeDefined()
     expect(within(closed).queryByRole('link', { name: 'Go to the shop' })).toBeNull()
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1: as the edition's page does.
+  it('leads its orgs to the shop they see before it opens', async () => {
+    api.shopOpen = false
+    api.shopPreview = true
+    view()
+
+    const active = await screen.findByRole('region', { name: 'Edition 2027' })
+    expect(within(active).getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/2027/shop',
+    )
   })
 
   it('links its other editions, the coming ones first, and not the active one', async () => {
@@ -160,6 +190,52 @@ describe('ConventionPage', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     const others = await screen.findByRole('region', { name: 'Other editions' })
     expect(await within(others).findByRole('link', { name: 'Edition 2025' })).toBeDefined()
+  })
+
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P3.
+  it('lists for its organizers the editions they prepare, marked as not published', async () => {
+    api.seen = {
+      settled: true,
+      editions: [seenEdition(2029, false), seenEdition(2028, true), seenEdition(2027, true, true)],
+    }
+    view()
+
+    const others = await screen.findByRole('region', { name: 'Other editions' })
+    const items = within(others).getAllByRole('listitem')
+    expect(items.map((item) => within(item).getByRole('link').textContent)).toEqual([
+      'Edition 2028',
+      'Edition 2029',
+      'Edition 2026',
+      'Edition 2025',
+    ])
+    expect(items.map((item) => within(item).queryByText('Not published') !== null)).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ])
+  })
+
+  it('shows its organizers the active edition while it is not published', async () => {
+    api.active.mockRejectedValue(notFound())
+    api.editions.mockResolvedValue([edition(2025)])
+    api.seen = { settled: true, editions: [seenEdition(2029, false, true)] }
+    view()
+
+    const active = await screen.findByRole('region', { name: 'Edition 2029 Not published' })
+    expect(within(active).getByRole('link', { name: 'Edition 2029' }).getAttribute('href')).toBe(
+      '/conventions/convention-a/2029',
+    )
+    expect(screen.queryByText('No edition of this convention is active.')).toBeNull()
+  })
+
+  it('says no edition is active only once it is known what the account sees', async () => {
+    api.active.mockRejectedValue(notFound())
+    api.seen = { settled: false, editions: [] }
+    view()
+
+    await screen.findByRole('region', { name: 'Other editions' })
+    expect(screen.queryByText('No edition of this convention is active.')).toBeNull()
   })
 
   it('shows no list of other editions when the active one is the only one', async () => {

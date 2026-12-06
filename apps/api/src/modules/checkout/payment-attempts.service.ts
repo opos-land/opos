@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { type OrderResult, RESULT_TOKEN_HOURS, type StartedAttempt } from '@opos/contract'
 import { parseAcceptLanguage } from '@opos/i18n'
+import { type ProviderAccountMode } from '@opos/db'
 import { TenantContextService, type TenantInContext } from '../../common/als/tenant-context.service'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
@@ -13,7 +14,7 @@ import { alreadyPaid, holdEnded } from './checkout.errors'
 import { hashOf } from './codes'
 import { withinHold } from './hold'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
-import { type PayableOrder, PaymentsRepository } from './payments.repository'
+import { modeOf, type PayableOrder, PaymentsRepository } from './payments.repository'
 
 const HOUR = 3_600_000
 
@@ -65,7 +66,7 @@ export class PaymentAttempts {
       // Counted for the order once its opener may open it, so nobody else spends its starts, and
       // before the provider is asked: each start asks about every attempt before it.
       await this.limiter.consume('paymentAttemptsOfOrder', `order:${order.id}`)
-      const account = await this.account(tenant.id)
+      const account = await this.account(tenant.id, modeOf(order))
       const earlier = (await this.payments.attempts(order.id)).filter(
         (attempt) => attempt.status === 'started' || attempt.status === 'failed',
       )
@@ -103,10 +104,11 @@ export class PaymentAttempts {
       description: `${tenant.name} ${order.number}`,
       email: order.email ?? '',
       locale: parseAcceptLanguage(language)[0] ?? tenant.defaultLocale,
-      // The result page opens with the result token. An account that pays from the list of its
-      // orders holds none: it returns to the convention's page, where those orders are.
+      // The result page opens with the result token, after the hash, which the browser never
+      // sends: no access log holds it. An account that pays from the list of its orders holds
+      // none: it returns to the convention's page, where those orders are.
       returnUrl: token
-        ? `${this.portalUrl}/conventions/${tenant.slug}/${order.editionSlug}/shop/result/${order.id}?token=${encodeURIComponent(token)}`
+        ? `${this.portalUrl}/conventions/${tenant.slug}/${order.editionSlug}/shop/result/${order.id}#token=${encodeURIComponent(token)}`
         : `${this.portalUrl}/conventions/${tenant.slug}`,
       // Judged payable a moment ago, so its hold has an end.
       payableUntil: order.holdEndsAt ?? new Date(),
@@ -143,6 +145,7 @@ export class PaymentAttempts {
       return {
         number: order.number,
         status: order.status,
+        test: order.test,
         holdEndsAt:
           order.status === 'awaiting-payment' ? (order.holdEndsAt?.toISOString() ?? null) : null,
         // What starting an attempt would answer, so the page offers a try only while one starts.
@@ -162,9 +165,10 @@ export class PaymentAttempts {
   }
 
   /**
-   * The order of the tenant its opener may open, or `404`: a published edition's, by its result
-   * token for 24 hours from its placing, or the account's own of the edition named. `lock` holds
-   * its row until the transaction ends.
+   * The order of the tenant its opener may open, or `404`: a published edition's, or a test
+   * order of an edition published or not (docs/specs/0023-test-a-shop-with-a-test-account.md,
+   * O1), by its result token for 24 hours from its placing, or the account's own of the edition
+   * named. `lock` holds its row until the transaction ends.
    */
   private async opened(
     tenantId: string,
@@ -174,7 +178,7 @@ export class PaymentAttempts {
     lock = false,
   ): Promise<PayableOrder> {
     const order = await this.payments.order(tenantId, orderId, lock)
-    if (!order?.editionPublished) throw notFound('order')
+    if (!order || (!order.editionPublished && !order.test)) throw notFound('order')
     if ('accountId' in opener) {
       const own =
         order.editionId === opener.editionId &&
@@ -199,14 +203,17 @@ export class PaymentAttempts {
   }
 
   /** The account the order is paid into, with its credentials opened. */
-  private async account(tenantId: string) {
-    const account = await this.payments.providerAccount(tenantId)
-    if (!account || !this.providers.loaded(account.provider)) {
+  private async account(tenantId: string, mode: ProviderAccountMode) {
+    const account = await this.payments.providerAccount(tenantId, mode)
+    if (!account || !this.providers.loaded(account.provider, mode)) {
       throw providerUnavailable('the convention has no account of a provider loaded here')
     }
     let credentials: Credentials
     try {
-      credentials = this.vault.open({ tenantId, provider: account.provider }, account.credentials)
+      credentials = this.vault.open(
+        { tenantId, provider: account.provider, mode },
+        account.credentials,
+      )
     } catch {
       // Credentials this API can no longer open, as after its key was replaced.
       throw providerUnavailable('the credentials of the account cannot be opened')

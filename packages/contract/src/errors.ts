@@ -65,8 +65,14 @@ export const errorCodes = [
   'file.limit-reached',
   'storage.unavailable',
   'images.unavailable',
+  // docs/specs/0024-link-previews.md, I1.
+  'images.too-small',
   'shop.open',
   'shop.not-ready',
+  // docs/specs/0023-test-a-shop-with-a-test-account.md, S1 and T5.
+  'shop.test-account-not-ready',
+  'shop.testing',
+  'order.test',
   'provider.credentials-refused',
   'provider.unavailable',
   'document.in-use',

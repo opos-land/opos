@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { errorCodes } from './errors'
 import { type ContractMeta } from './common'
 import {
   createScannerSchema,
   MAX_SCANNERS,
   PAIRING_MINUTES,
+  SCAN_REFUSALS,
   scanHandOutSchema,
   scannerContract,
   scannersContract,
@@ -81,5 +83,13 @@ describe('the routes of a scanner', () => {
       expect(method).toBe('POST')
       expect(path).not.toMatch(/\{/)
     }
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O5: a test ticket admits nobody.
+describe('a test order at the scanner', () => {
+  it('is "Not valid" for a reason of its own, and handed out nothing in the panel', () => {
+    expect(SCAN_REFUSALS).toContain('test')
+    expect(errorCodes).toContain('order.test')
   })
 })

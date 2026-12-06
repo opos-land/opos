@@ -2,8 +2,14 @@ import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Member } from '@opos/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm, useWatch } from 'react-hook-form'
-import { Button, FormField, Input, NativeSelect, NativeSelectOption } from '../../../shared/ui'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import {
+  Button,
+  DateTimeField,
+  FormField,
+  NativeSelect,
+  NativeSelectOption,
+} from '../../../shared/ui'
 import { membershipsKey, useCurrentTenant, useTenantTime } from '../../tenants'
 import { membersKey, updateMemberOptions } from '../api/members'
 import { memberChange, type MemberFormValues, memberName } from '../model/member'
@@ -82,11 +88,12 @@ export function MemberForm({ member, onSaved }: { member: Member; onSaved: () =>
           error={form.formState.errors.expiresAt && t`Enter a valid date and time.`}
         >
           {(control) => (
-            <Input
-              {...control}
-              {...form.register('expiresAt')}
-              type="datetime-local"
-              disabled={promoting}
+            <Controller
+              control={form.control}
+              name="expiresAt"
+              render={({ field }) => (
+                <DateTimeField {...control} timeZone={zone} {...field} disabled={promoting} />
+              )}
             />
           )}
         </FormField>

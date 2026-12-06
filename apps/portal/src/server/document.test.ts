@@ -23,7 +23,6 @@ function site(reads: Partial<PublicReads>, report = vi.fn()): Site {
       reads: {
         convention: vi.fn().mockResolvedValue(null),
         edition: vi.fn().mockResolvedValue(null),
-        programItem: vi.fn().mockResolvedValue(null),
         profile: vi.fn().mockResolvedValue(null),
         ...reads,
       },

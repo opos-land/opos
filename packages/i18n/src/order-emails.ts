@@ -23,8 +23,29 @@ export type EmailPart =
 
 export interface OrderEmailContent {
   subject: MessageDescriptor
+  /** The subject as a test order's email says it, holding the subject itself as `{subject}`. */
+  mark?: MessageDescriptor
   parts: readonly EmailPart[]
 }
+
+/**
+ * An email of a test order: marked before its subject, and saying first that it is one
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+ */
+export const asTestOrder = (content: OrderEmailContent): OrderEmailContent => ({
+  ...content,
+  mark: msg({
+    message: '[Test order] {subject}',
+    comment: 'The subject of an email of a test order; {subject} is the subject of the email',
+  }),
+  parts: [
+    {
+      kind: 'paragraph',
+      text: msg`This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends.`,
+    },
+    ...content.parts,
+  ],
+})
 
 /** The order an email is about. */
 export interface OrderOf {
@@ -48,7 +69,7 @@ export interface ConfirmationData extends OrderOf {
   qrCode: string
   qrCodeCid: string
   orderLink: string
-  /** For the address of the account the order is on: where its owner signs in to see it. */
+  /** For the email address of the account the order is on: where its owner signs in to see it. */
   signInLink: string | null
   /** The seller's details; null while the convention's are not complete. */
   seller: {
@@ -377,7 +398,7 @@ export const orderVariantChangedEmail = ({
   ],
 })
 
-/** An org changed the order's email: to the new address, with the new QR code and order link. */
+/** An org changed the order's email: to the new email address, with the new QR code and order link. */
 export const orderEmailChangedEmail = ({
   conventionName,
   number,
@@ -414,7 +435,7 @@ export const orderEmailChangedEmail = ({
   ],
 })
 
-/** The same change, to the old address: what was sent there no longer works. */
+/** The same change, to the old email address: what was sent there no longer works. */
 export const orderEmailReplacedEmail = ({
   conventionName,
   number,
@@ -424,7 +445,7 @@ export const orderEmailReplacedEmail = ({
   parts: [
     {
       kind: 'paragraph',
-      text: msg`An organizer of ${conventionName} moved the order ${number} to another email address. The QR code and the order link sent to this address no longer work.`,
+      text: msg`An organizer of ${conventionName} moved the order ${number} to another email address. The QR code and the order link sent to this email address no longer work.`,
     },
     ...notAsked({ contactEmail }),
   ],

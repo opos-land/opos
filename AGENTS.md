@@ -19,7 +19,7 @@ Everything in this repository is written in English.
 
 | File                                         | Holds                                                                                                                                                                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/PRODUCT.md](docs/PRODUCT.md)           | what we build and for whom: glossary, tenant and edition, roles and permissions, addresses, modules, design, languages, personal data, MVP scope                                                                                    |
+| [docs/PRODUCT.md](docs/PRODUCT.md)           | what we build and for whom: glossary, tenant and edition, roles and permissions, URLs, modules, design, languages, personal data, MVP scope                                                                                         |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the rules of the code that no single file shows: boundaries, tenant isolation, invariants, permissions, sessions, conventions, environments, the rules the modules waiting for their owner keep, the checklist for adding a feature |
 | [docs/adr](docs/adr/README.md)               | decision records: one decision each, with its context, the alternatives turned down and its consequences                                                                                                                            |
 | [docs/specs](docs/specs/README.md)           | feature specs: a feature's business rules, shape and tests, accepted before its code, frozen once it is built                                                                                                                       |
@@ -89,7 +89,7 @@ covers is asked of its owner, not invented.
 - Anchors updated together with headings.
 - Terminology strictly from the glossary: tenant, edition, programme item, speaker, like, review,
   ticket type, order, ticket, scanner, attendee, admin, org, head, user, core, module, booth,
-  partner, partner section, question, travel option, spot.
+  partner, partner section, question, travel option, spot, test mode, test account, test order.
 
 ## Commits
 
@@ -125,6 +125,21 @@ Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` a
 `develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)). Never
 push to `main` directly.
 
+## Issues
+
+Open work goes into a GitHub issue, never into a frozen spec or a brief. Its place depends on what
+it tells ([0153](docs/adr/0153-keep-issues-about-unfixed-weaknesses-in-a-private-repository.md)):
+
+- [opos-land/opos-internal](https://github.com/opos-land/opos-internal/issues), private: a
+  weakness not yet fixed, a way to attack the platform, a security finding, or the details of a
+  credential, an account or an operator's access.
+- [opos-land/opos](https://github.com/opos-land/opos/issues), public: everything else, and the
+  place for triage.
+
+A public issue, commit, PR or document may link an internal issue but never restates it. An issue
+filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
+fix's PR may say what it closed.
+
 ## Working with code
 
 `mise install` installs Node, enables corepack for pnpm and runs `pnpm install`, which installs
@@ -144,8 +159,9 @@ tests green.
 Every user-facing string sits in a Lingui macro and is translated into `pl` in the same commit,
 reusing the glossary renderings ([localization](docs/ARCHITECTURE.md#localization)).
 
-**CI gates** ([CI](docs/ARCHITECTURE.md#ci)): a PR into `main` needs the jobs `check`, `frontend`,
-`e2e` and `secrets` green; `secrets` scans the whole history of what it checks, so a secret in any commit a
+**CI gates** ([CI](docs/ARCHITECTURE.md#ci)): a PR into `main` needs the jobs `static`, `check`,
+`frontend`, `e2e` and `secrets` green, and every job but `secrets` waits for `static`, the
+checks that need no stack; `secrets` scans the whole history of what it checks, so a secret in any commit a
 branch carries fails it, while another branch's commits never fail it. An action is pinned by a full commit hash, and `${{ github.* }}` never appears in a `run` step: it goes through
 `env`.
 
@@ -206,7 +222,7 @@ agent files cite exist and that the area names here equal those of the script.
 catalog or `packages/i18n`. Both only report; fix what they find first.
 
 **The panel, the portal and the admin application never talk to Supabase.** The API is their only
-backend: no `@supabase/*` package, no Supabase address or key, no `VITE_*` variable naming Supabase.
+backend: no `@supabase/*` package, no Supabase URL or key, no `VITE_*` variable naming Supabase.
 The `react` ESLint preset and [scripts/bff-boundary.mjs](scripts/bff-boundary.mjs) refuse a breach
 in a hook, in lefthook `pre-commit` and in CI
 ([boundary](docs/ARCHITECTURE.md#applications-and-packages)). A breach is fixed in the application,
@@ -320,13 +336,16 @@ design and changes it there and in the components, with no decision record.
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
 `npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
 moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
-changes through the tokens of `src/styles.css` first. The `shadcn`
+changes through the tokens of `src/styles.css` first. The date fields alone are React Aria's,
+`DateField` and `DateTimeField` of the panel's `shared/ui`: a date is never entered in the
+browser's own field, which `src/app/date-fields.test.ts` refuses
+([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
 [.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.
 
 **Adding a feature.** A new feature starts from its accepted spec, and a new table, route or screen
-follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the `program`
-slice as its reference. Between parts of the product the order follows the dependencies between
+follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the discount
+codes slice as its reference. Between parts of the product the order follows the dependencies between
 packages, the scope is [the MVP](docs/PRODUCT.md#11-mvp-scope-vs-beyond-mvp), and the readiness
 criteria are the [tests](docs/ARCHITECTURE.md#tests).

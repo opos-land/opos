@@ -20,6 +20,7 @@ import {
   invalidOrder,
   notExtendable,
   orderUnavailable,
+  shopClosed,
   tooManyUnpaid,
   totalChanged,
 } from './checkout.errors'
@@ -54,14 +55,27 @@ export class OrderPlacement {
     private readonly discounts: Discounts,
   ) {}
 
+  /**
+   * `test` places a test order of a shop in test mode, which its caller found the buyer may
+   * place (docs/specs/0023-test-a-shop-with-a-test-account.md, O1-O2): priced on the test's
+   * offer, paid through the test account, counted in no limit of unpaid orders, and adding to no
+   * order.
+   */
   async place(
     tenantId: string,
     editionId: string,
     input: PlaceOrder,
     buyer: Buyer,
     at = new Date(),
+    test = false,
   ): Promise<PlacedOrder> {
     const email = buyer.email.trim().toLowerCase()
+    if (test) {
+      // A test has no "Buy more": there is no paid order of the shop to add to.
+      if (input.extendsOrderId !== undefined) throw notExtendable()
+      // Under the shared lock of the shop's row: a test ended meanwhile places nothing.
+      if (!(await this.orders.testing(tenantId, editionId, true))) throw shopClosed()
+    }
     // A checkout sent again places nothing: it is answered with the order its key placed. The
     // key is looked up first, before any lock of a row and any limit, so what the order itself
     // took, of a capacity, a discount code or the buyer's unpaid orders, refuses nothing here.
@@ -80,7 +94,9 @@ export class OrderPlacement {
     const extending = more?.extending
     // The limits next: what the offer then counts of them, no other order changes meanwhile.
     await this.orders.lockLimits(editionId, input.cart)
-    const offer = await this.offers.of(tenantId, editionId, at)
+    const offer = test
+      ? await this.offers.test(tenantId, editionId, at)
+      : await this.offers.of(tenantId, editionId, at)
     // Also for an order with nothing to pay: one address serves every order of a buyer.
     if (offer.provider && email.length > offer.provider.maxEmailLength) throw emailRefused()
 
@@ -111,7 +127,7 @@ export class OrderPlacement {
     // An account holds its own orders awaiting payment, a visitor those of the email on no
     // account: what anyone places under an email never stands in the way of its account.
     const counted = buyer.accountId ? { accountId: buyer.accountId } : { email }
-    if ((await this.orders.unpaid(editionId, counted)) >= MAX_UNPAID_ORDERS) {
+    if (!test && (await this.orders.unpaid(editionId, counted)) >= MAX_UNPAID_ORDERS) {
       throw tooManyUnpaid(MAX_UNPAID_ORDERS)
     }
 
@@ -138,6 +154,7 @@ export class OrderPlacement {
         placementKeyHash: keyHash,
         discountCodeId: discount?.id ?? null,
         extendsOrderId: first?.id ?? null,
+        test,
       },
       lines,
     )

@@ -13,6 +13,7 @@ import {
   addDocument,
   addEdition,
   addEditionAccess,
+  addLinkPreviewImages,
   addLogo,
   addMerchandiseItem,
   addOrder,
@@ -25,6 +26,7 @@ import {
   addScanner,
   addTicketType,
   addVariant,
+  connectFake,
   makeShopReady,
   type Member,
   member,
@@ -158,6 +160,45 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { file: upload(png(40, 20), 'image/png', 'logo.png') },
   }),
   'branding.removeLogo': () => ({ method: 'delete', path: '/branding/logo' }),
+  'linkPreviews.convention.set': () => ({
+    method: 'put',
+    path: '/link-preview',
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.convention.putImage': () => ({
+    method: 'put',
+    path: '/link-preview/image',
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.convention.removeImage': () => ({ method: 'delete', path: '/link-preview/image' }),
+  'linkPreviews.edition.set': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/link-preview`,
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.edition.putImage': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/link-preview/image`,
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.edition.removeImage': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/link-preview/image`,
+  }),
+  'linkPreviews.shop.set': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/shop/link-preview`,
+    body: { description: 'Late' },
+  }),
+  'linkPreviews.shop.putImage': (s) => ({
+    method: 'put',
+    path: `/editions/${s.edition}/shop/link-preview/image`,
+    body: { file: upload(png(1200, 630), 'image/png', 'late.png') },
+  }),
+  'linkPreviews.shop.removeImage': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/shop/link-preview/image`,
+  }),
   'shop.seller.put': () => ({
     method: 'put',
     path: '/shop/seller',
@@ -174,6 +215,15 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { provider: 'fake', credentials: { account: 'late' } },
   }),
   'shop.providerAccount.remove': () => ({ method: 'delete', path: '/shop/provider-account' }),
+  'shop.testProviderAccount.put': () => ({
+    method: 'put',
+    path: '/shop/test-provider-account',
+    body: { provider: 'fake', credentials: { account: 'late-test' } },
+  }),
+  'shop.testProviderAccount.remove': () => ({
+    method: 'delete',
+    path: '/shop/test-provider-account',
+  }),
   'shop.edition.update': (s) => ({
     method: 'patch',
     path: `/editions/${s.edition}/shop`,
@@ -183,6 +233,17 @@ export const writes: Record<string, (s: Setup) => Request> = {
   // On a closed shop, which it leaves as it is: an open one would refuse the writes above that
   // take away what it needs.
   'shop.edition.close': (s) => ({ method: 'post', path: `/editions/${s.edition}/shop/close` }),
+  // The test account of setup() is ready, and its shop is not open.
+  'shop.edition.startTesting': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/start-testing`,
+  }),
+  // On a shop that is not testing, which it leaves as it is: a testing one would refuse the
+  // disconnecting of the test account above.
+  'shop.edition.endTesting': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/end-testing`,
+  }),
   'shop.documents.create': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/documents`,
@@ -553,11 +614,13 @@ export function writeRaces(app: NestExpressApplication) {
     const item = await addProgramItem(t.id, edition)
     await addLogo(t.id)
     await makeShopReady(t.id, edition)
+    await connectFake(t.id, 'demo-test', 'test')
     const { id: document } = await addDocument(t.id, edition)
     const consent = await addConsent(t.id, edition)
     const addOn = await addAddOn(t.id, edition)
     await addAddOnPicture(t.id, edition, addOn)
     const partner = await addPartnerWithLogo(t.id, edition)
+    await addLinkPreviewImages(t.id, edition)
     await addQuestions(t.id, edition, 1)
     const [question] = await storedRows('edition_questions', t.id)
     await addTravelOptions(t.id, edition, 1)

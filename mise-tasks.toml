@@ -248,6 +248,12 @@ run = "pnpm deploy:secret:get"
 raw_args = true
 raw = true
 
+["deploy:recovery:copy"]
+description = "Copy secrets and state into Bitwarden: <environment> [--collection <id>] [--folder <name or id>]"
+run = "pnpm deploy:recovery:copy"
+raw_args = true
+raw = true
+
 ["deploy:cache:run"]
 description = "Run turbo tasks writing to an environment's remote cache: <environment> <task>..."
 run = "pnpm deploy:cache:run"
@@ -275,3 +281,9 @@ run = "pnpm tool:argo"
 raw_args = true
 raw = true
 hide = true
+
+["tool:kubeconfig"]
+description = "Write the kubeconfig of an environment's cluster, for kubectl by hand: <environment>"
+run = "pnpm tool:kubeconfig"
+raw_args = true
+raw = true

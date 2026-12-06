@@ -26,14 +26,29 @@ export const masterRequest = (type: Exclude<FileType, 'application/pdf'>): Imgpr
   extension: EXTENSION[type],
 })
 
-/** A variant, as WebP: fitted inside its box, or cropped from the middle; never enlarged. */
-export const variantRequest = ({ width, height, fit }: VariantDeclaration): ImgproxyRequest => ({
-  options:
-    fit === 'inside'
-      ? `rs:fit:${width}:${height}:0/${CLEANED}`
-      : `rs:fill-down:${width}:${height}:0/g:ce/${CLEANED}`,
-  extension: 'webp',
-})
+/** What is transparent in a picture made white, for a format that holds no transparency. */
+const WHITE = 'bg:255:255:255'
+
+/** The type a variant is kept and served in: WebP unless it declares JPEG. */
+export const variantType = ({ format }: VariantDeclaration) =>
+  format === 'jpeg' ? ('image/jpeg' as const) : ('image/webp' as const)
+
+/**
+ * A variant, as WebP or, where it says so, as JPEG with what is transparent made white: fitted
+ * inside its box, or cropped from the middle; never enlarged.
+ */
+export const variantRequest = (variant: VariantDeclaration): ImgproxyRequest => {
+  const { width, height, fit } = variant
+  const jpeg = variantType(variant) === 'image/jpeg'
+  return {
+    options: [
+      fit === 'inside' ? `rs:fit:${width}:${height}:0` : `rs:fill-down:${width}:${height}:0/g:ce`,
+      ...(jpeg ? [WHITE] : []),
+      CLEANED,
+    ].join('/'),
+    extension: jpeg ? 'jpg' : 'webp',
+  }
+}
 
 /** The path imgproxy reads: the options, then the source in URL-safe base64, then the format. */
 export const imgproxyPath = (request: ImgproxyRequest, source: string) =>

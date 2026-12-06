@@ -202,14 +202,15 @@ export function HolderStep({
           <>
             <p>
               <Trans>
-                The QR code will be sent to your account’s address: <strong>{accountEmail}</strong>
+                The QR code will be sent to your account’s email address:{' '}
+                <strong>{accountEmail}</strong>
               </Trans>
             </p>
             {offer.provider && accountEmail.length > offer.provider.maxEmailLength && (
               <p className="text-destructive" role="alert">
                 <Trans>
                   The payment provider cannot take an email address as long as your account’s, so
-                  this account cannot pay here. Sign out and order with a shorter address.
+                  this account cannot pay here. Sign out and order with a shorter email address.
                 </Trans>
               </p>
             )}
@@ -218,7 +219,7 @@ export function HolderStep({
           <>
             <FormField
               label={<Trans>Email address</Trans>}
-              hint={<Trans>The QR code of your order will be sent to this address.</Trans>}
+              hint={<Trans>The QR code of your order will be sent to this email address.</Trans>}
               error={issueText(issues.email, 'email')}
             >
               {(control) => (

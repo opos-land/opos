@@ -122,12 +122,12 @@ describe('EditionSettingsPage', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('stays on the settings when the edition gets a new address', async () => {
+  it('stays on the settings when the edition gets a new web address', async () => {
     state.settings = 'write'
     update.mockResolvedValue({ ...edition, slug: 'next-year' })
     view()
 
-    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'next-year' } })
+    fireEvent.change(screen.getByLabelText('Web address'), { target: { value: 'next-year' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(

@@ -17,7 +17,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // Each directory holds a .env.example and gets a .env.
 const ENV_DIRS = ['supabase', 'apps/api', 'packages/db', 'apps/panel', 'apps/portal', 'apps/admin']
 
-const ADDRESS_KEYS = ['API_URL', 'PANEL_URL', 'PORTAL_URL', 'ADMIN_URL', 'VITE_API_URL']
+const ADDRESS_KEYS = [
+  'API_URL',
+  'PANEL_URL',
+  'PORTAL_URL',
+  'ADMIN_URL',
+  'VITE_API_URL',
+  'VITE_PORTAL_URL',
+]
 
 // The database URLs of each .env; a value already set is never overwritten, so an old one stays.
 const DATABASE_KEYS = {

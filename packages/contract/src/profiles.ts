@@ -166,7 +166,7 @@ export const profileContract = {
     .input(z.object({ body: profileContentSchema }))
     .output(myProfileSchema),
   putAvatar: accountRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_PROFILE_AVATAR_SIZE } })
     .route({
       method: 'PUT',
       path: '/me/profile/avatar',

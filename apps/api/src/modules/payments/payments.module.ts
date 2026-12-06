@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common'
 import { ENV, type Env } from '../../config/env'
+import { FakeAttempts } from './fake-attempts.repository'
 import { FakePayController } from './fake-pay.controller'
 import {
   CredentialsVault,
@@ -14,13 +15,18 @@ import {
  */
 @Global()
 @Module({
-  // The pay page of the fake provider answers only where its module is loaded.
+  // The pay page of the fake provider, which every environment loads for a test account.
   controllers: [FakePayController],
   providers: [
-    { provide: PROVIDER_MODULES, inject: [ENV], useFactory: (env: Env) => providerModules(env) },
+    FakeAttempts,
+    {
+      provide: PROVIDER_MODULES,
+      inject: [ENV, FakeAttempts],
+      useFactory: (env: Env, attempts: FakeAttempts) => providerModules(env, attempts),
+    },
     PaymentProviders,
     CredentialsVault,
   ],
-  exports: [PaymentProviders, CredentialsVault, PROVIDER_MODULES],
+  exports: [PaymentProviders, CredentialsVault, PROVIDER_MODULES, FakeAttempts],
 })
 export class PaymentsModule {}

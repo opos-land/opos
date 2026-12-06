@@ -11,11 +11,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { loadEnv } from '../src/config/env'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
-import {
-  FAKE_ACCOUNT,
-  fakeNotification,
-  type FakeProvider,
-} from '../src/modules/payments/fake-provider'
+import { FAKE_ACCOUNT, fakeNotification, FakeProvider } from '../src/modules/payments/fake-provider'
+import { FakeAttempts } from '../src/modules/payments/fake-attempts.repository'
 import { PROVIDER_MODULES } from '../src/modules/payments/payment-providers'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, session } from './auth'
@@ -134,8 +131,69 @@ const notifyMore = (attemptId: string, body: object) =>
     .send(body)
 
 /** The buyer pays at the fake provider, and the provider tells the API. */
-const pay = (attemptId: string, payment: Parameters<FakeProvider['pay']>[1] = {}) =>
-  notify(attemptId, fake().pay(attemptId, payment))
+const pay = (attemptId: string, payment: Parameters<FakeProvider['pay']>[1] = {}) => ({
+  expect: async (status: number) =>
+    notify(attemptId, await fake().pay(attemptId, payment)).expect(status),
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1 and T6: a test order is paid through the
+// test account, and a real order through the real one; a notification signed by the other is
+// none of theirs.
+describe('the account an order is paid through', () => {
+  const paid = (attemptId: string, account: string) =>
+    notify(
+      attemptId,
+      fakeNotification(
+        { account },
+        {
+          attemptId,
+          event: 'paid',
+          amountMinor: 10000,
+          paidAt: new Date().toISOString(),
+          transaction: `T-${attemptId}`,
+        },
+      ),
+    )
+
+  it('is the test account for a test order, and the real one for any other', async () => {
+    const s = await shop()
+    await connectFake(s.t.id, 'demo-test', 'test')
+    const [real, test] = [await s.place(), await s.place('tester@example.test')]
+    await setColumn('orders', test.orderId, 'test', true)
+    const [realAttempt, testAttempt] = [await s.started(real), await s.started(test)]
+
+    expect(await fake().started(testAttempt)).toBeDefined()
+    await paid(testAttempt, 'demo').expect(404)
+    await paid(realAttempt, 'demo-test').expect(404)
+    await paid(testAttempt, 'demo-test').expect(200)
+    await paid(realAttempt, 'demo').expect(200)
+
+    expect(await s.order(test.orderId)).toMatchObject({ status: 'paid' })
+    expect(await s.order(real.orderId)).toMatchObject({ status: 'paid' })
+  })
+
+  it('finds no test account to pay a test order into while the convention has none', async () => {
+    const s = await shop()
+    const test = await s.place()
+    await setColumn('orders', test.orderId, 'test', true)
+
+    const res = await s.start(test).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the result page marks a test order.
+describe('the result of a test order', () => {
+  it('says it is a test order, and of any other that it is none', async () => {
+    const s = await shop()
+    const [real, test] = [await s.place(), await s.place('tester@example.test')]
+    await setColumn('orders', test.orderId, 'test', true)
+
+    expect((await s.result(real).expect(200)).body).toMatchObject({ test: false })
+    expect((await s.result(test).expect(200)).body).toMatchObject({ test: true })
+  })
+})
 
 describe('a payment attempt', () => {
   it('starts at the provider with the order’s total and number, and nothing of the buyer', async () => {
@@ -157,7 +215,7 @@ describe('a payment attempt', () => {
       paid_amount_minor: null,
       confirmed_at: null,
     })
-    const sent = fake().started(attemptId)!
+    const sent = (await fake().started(attemptId))!
     expect(sent).toMatchObject({
       amountMinor: 10000,
       currency: 'PLN',
@@ -172,11 +230,13 @@ describe('a payment attempt', () => {
     // What the buyer reads at the provider carries no personal data.
     expect(sent.description).toContain(placed.number)
     expect(sent.description).not.toMatch(/Ada|buyer@/)
-    // The buyer returns to the portal's result page, which opens with the result token.
+    // The buyer returns to the portal's result page, which opens with the result token. It travels
+    // after the hash, which the browser never sends: no access log holds it.
     const back = new URL(sent.returnUrl)
     expect(back.origin).toBe(new URL(env.PORTAL_URL).origin)
     expect(back.pathname).toBe(`/conventions/${s.t.slug}/${s.slug}/shop/result/${placed.orderId}`)
-    expect(back.searchParams.get('token')).toBe(placed.resultToken)
+    expect(back.search).toBe('')
+    expect(new URLSearchParams(back.hash.slice(1)).get('token')).toBe(placed.resultToken)
     // Starting an attempt pays nothing.
     expect(await s.order(placed.orderId)).toMatchObject({ status: 'awaiting-payment' })
   })
@@ -190,12 +250,12 @@ describe('a payment attempt', () => {
     const inDefault = await s.start(placed).expect(201)
     const unknown = await s.start(placed).set('Accept-Language', 'de-DE, fr;q=0.5').expect(201)
 
-    const locale = (res: { body: unknown }) =>
-      fake().started((res.body as StartedAttempt).redirectUrl.split('/').pop()!)!.locale
-    expect(locale(inEnglish)).toBe('en')
+    const locale = async (res: { body: unknown }) =>
+      (await fake().started((res.body as StartedAttempt).redirectUrl.split('/').pop()!))!.locale
+    expect(await locale(inEnglish)).toBe('en')
     // The convention's own, Polish unless it chose otherwise.
-    expect(locale(inDefault)).toBe('pl')
-    expect(locale(unknown)).toBe('pl')
+    expect(await locale(inDefault)).toBe('pl')
+    expect(await locale(unknown)).toBe('pl')
   })
 
   it('opens with the result token of its order alone', async () => {
@@ -303,7 +363,7 @@ describe('a payment attempt', () => {
     const placed = await s.place()
     const first = await s.started(placed)
     // Paid at the provider, and the notification never came.
-    fake().pay(first)
+    await fake().pay(first)
 
     const res = await s.start(placed).expect(409)
 
@@ -410,15 +470,13 @@ describe('a payment attempt of an account', () => {
     const [attempt] = await s.attempts()
     expect((res.body as StartedAttempt).redirectUrl).toContain(String(attempt!.id))
     // The tab holds the token; the address the buyer returns to carries it when the tab sent it.
-    expect(new URL(fake().started(String(attempt!.id))!.returnUrl).searchParams.has('token')).toBe(
-      false,
-    )
+    expect(new URL((await fake().started(String(attempt!.id)))!.returnUrl).hash).toBe('')
     const again = await startAs(s, buyer, placed.orderId)
       .set(RESULT_TOKEN_HEADER, placed.resultToken)
       .expect(201)
     const second = (again.body as StartedAttempt).redirectUrl.split('/').pop()!
-    expect(new URL(fake().started(second)!.returnUrl).searchParams.get('token')).toBe(
-      placed.resultToken,
+    expect(new URL((await fake().started(second))!.returnUrl).hash).toBe(
+      `#token=${placed.resultToken}`,
     )
   })
 
@@ -480,7 +538,7 @@ describe('a payment the provider confirms', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const body = fake().pay(attemptId)
+    const body = await fake().pay(attemptId)
 
     await notify(attemptId, body).expect(200)
     const before = [await s.order(placed.orderId), await s.attempts()]
@@ -498,14 +556,14 @@ describe('a payment the provider confirms', () => {
     const placed = await s.place()
     const attemptId = await s.started(placed)
     const theirs = await other.started(await other.place())
-    const body = fake().pay(attemptId)
+    const body = await fake().pay(attemptId)
 
     for (const forged of [
       { ...body, amountMinor: 1 },
       { ...body, signature: 'zz' },
       // Signed by another account, and the notification of another convention's attempt.
       fakeNotification({ account: 'other' }, body),
-      fake().pay(theirs),
+      await fake().pay(theirs),
       {},
     ]) {
       await notify(attemptId, forged).expect(404)
@@ -527,7 +585,7 @@ describe('a payment the provider confirms', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const body = fake().pay(attemptId)
+    const body = await fake().pay(attemptId)
 
     await suspend(s.t.id)
     await notify(attemptId, body).expect(404)
@@ -557,7 +615,7 @@ describe('a payment the provider confirms', () => {
     const s = await shop(FAKE_ACCOUNT.settleUnavailable)
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const body = fake().pay(attemptId)
+    const body = await fake().pay(attemptId)
 
     const res = await notify(attemptId, body).expect(503)
 
@@ -713,7 +771,7 @@ describe('a failure the provider reports', () => {
     const placed = await s.place()
     const attemptId = await s.started(placed)
 
-    await notifyMore(attemptId, fake().fail(attemptId, 'no-funds')).expect(200)
+    await notifyMore(attemptId, await fake().fail(attemptId, 'no-funds')).expect(200)
 
     expect(await s.attempts()).toMatchObject([
       {
@@ -738,7 +796,7 @@ describe('a failure the provider reports', () => {
     const placed = await s.place()
     const attemptId = await s.started(placed)
 
-    await notifyMore(attemptId, fake().fail(attemptId, 'E-4012')).expect(200)
+    await notifyMore(attemptId, await fake().fail(attemptId, 'E-4012')).expect(200)
 
     expect(await s.attempts()).toMatchObject([{ failure_reason: 'failed', failure_code: 'E-4012' }])
     expect((await s.result(placed).expect(200)).body).toMatchObject({ failureReason: 'failed' })
@@ -748,7 +806,7 @@ describe('a failure the provider reports', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const body = fake().fail(attemptId, 'canceled')
+    const body = await fake().fail(attemptId, 'canceled')
 
     await notifyMore(attemptId, { ...body, code: 'no-funds' }).expect(404)
     await notify(attemptId, body).expect(404)
@@ -761,14 +819,14 @@ describe('a failure the provider reports', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    await notifyMore(attemptId, fake().fail(attemptId, 'timed-out')).expect(200)
+    await notifyMore(attemptId, await fake().fail(attemptId, 'timed-out')).expect(200)
 
     await pay(attemptId).expect(200)
 
     expect(await s.order(placed.orderId)).toMatchObject({ status: 'paid' })
     expect(await s.attempts()).toMatchObject([{ status: 'paid', money_with: 'convention' }])
     // And a failure reported after the payment changes nothing.
-    await notifyMore(attemptId, fake().fail(attemptId, 'canceled')).expect(200)
+    await notifyMore(attemptId, await fake().fail(attemptId, 'canceled')).expect(200)
     expect(await s.attempts()).toMatchObject([{ status: 'paid' }])
   })
 })
@@ -791,6 +849,7 @@ describe('the result of an order', () => {
       failureReason: null,
       moneyWith: null,
       editionSlug: s.slug,
+      test: false,
     })
     const holdEnds = new Date(awaiting.holdEndsAt!).getTime()
     expect(holdEnds).toBeGreaterThan(Date.now() + (HOLD_MINUTES - 1) * MINUTE)
@@ -904,7 +963,51 @@ describe('the pay page of the fake provider', () => {
 
     const res = await page(`${attemptId}/canceled`).expect(303)
 
-    expect(res.headers.location).toBe(fake().started(attemptId)!.returnUrl)
+    expect(res.headers.location).toBe((await fake().started(attemptId))!.returnUrl)
+  })
+
+  // docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md: production runs two
+  // processes, and either answers what the other started and what was paid there.
+  it('keeps what it started and what was paid where another process of the API reads it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const other = new FakeProvider('https://api.test', app.get(FakeAttempts))
+
+    expect(await other.started(attemptId)).toMatchObject({ reference: placed.number })
+    await page(`${attemptId}/paid`).expect(303)
+
+    const attempt = { id: attemptId, amountMinor: 0, currency: 'PLN', reference: placed.number }
+    const { amountMinor } = (await fake().started(attemptId))!
+    expect(await other.state(demo, attempt)).toMatchObject({
+      state: 'paid',
+      payment: { paidAmountMinor: amountMinor },
+    })
+    expect(await other.started('0198c1a0-0000-7000-8000-000000000001')).toBeUndefined()
+    // A refusal there is the answer here too, and is kept as one.
+    await other.refuse(demo, attempt, {
+      paidAmountMinor: amountMinor,
+      paidAt: new Date(),
+      providerReference: null,
+    })
+    expect(await fake().state(demo, attempt)).toEqual({ state: 'not-paid' })
+    const [kept] = await storedRows('fake_provider_attempts', s.t.id)
+    expect(kept!.refused_at).not.toBeNull()
+    // What it was asked is sealed: neither the result token nor the buyer's email is in clear.
+    expect(String(kept!.request)).not.toContain(placed.resultToken)
+    expect(String(kept!.request)).not.toMatch(/@/)
+  })
+
+  // docs/ARCHITECTURE.md, Tenant isolation: a public URL of a suspended convention is unknown.
+  it('is an unknown address of a suspended convention', async () => {
+    const s = await shop()
+    const attemptId = await s.started(await s.place())
+    await suspend(s.t.id)
+
+    await page(attemptId).expect(404)
+    await page(`${attemptId}/paid`).expect(404)
+    await restore(s.t.id)
+    await page(attemptId).expect(200)
   })
 
   it('is an unknown address for an attempt the provider did not start', async () => {
@@ -914,6 +1017,9 @@ describe('the pay page of the fake provider', () => {
     await page('0198c1a0-0000-7000-8000-000000000001').expect(404)
     await page('0198c1a0-0000-7000-8000-000000000001/paid').expect(404)
     await page(`${attemptId}/free`).expect(404)
+    // A name every object has is no button of its.
+    await page(`${attemptId}/constructor`).expect(404)
+    await page(`${attemptId}/toString`).expect(404)
   })
 })
 
@@ -937,7 +1043,7 @@ describe('the notifications of a provider', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const body = fake().pay(attemptId)
+    const body = await fake().pay(attemptId)
     const ip = '203.0.113.70'
     const tell = (path: string, told: object, from = ip) =>
       request(limited.getHttpServer())

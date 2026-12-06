@@ -24,12 +24,24 @@ describe('errorMessage', () => {
     expect(i18n._(errorMessage(code))).toBe(rendered)
   })
 
+  // docs/specs/0024-link-previews.md, I1: the refusal names the size the picture needs.
+  it('says how large a picture must be', async () => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    const message = { ...errorMessage('images.too-small'), values: { width: 1200, height: 630 } }
+
+    expect(i18n._(message)).toBe(
+      'Ten obraz jest za mały: musi mieć co najmniej 1200 × 630 px. Wybierz większy.',
+    )
+  })
+
   it('maps a known code', async () => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')
 
     expect(i18n._(errorMessage('tenant.slug-taken'))).toBe(
-      'Ten adres jest już zajęty przez inny konwent.',
+      'Ten adres internetowy jest już zajęty przez inny konwent.',
     )
   })
 
@@ -45,6 +57,16 @@ describe('errorMessage', () => {
     ['provider.unavailable', 'Dostawca płatności nie odpowiada. Spróbuj ponownie za chwilę.'],
     ['document.in-use', 'Do tego dokumentu odsyła zgoda. Najpierw zmień lub usuń tę zgodę.'],
     ['shop.closed', 'Ten sklep w tej chwili nie prowadzi sprzedaży.'],
+    // docs/specs/0023-test-a-shop-with-a-test-account.md.
+    [
+      'shop.test-account-not-ready',
+      'Konto testowe konwentu nie jest jeszcze gotowe. Najpierw podłącz je w ustawieniach sklepu.',
+    ],
+    [
+      'shop.testing',
+      'Sklep jednej z edycji tego konwentu jest w trybie testowym. Najpierw zakończ test.',
+    ],
+    ['order.test', 'To zamówienie testowe: nikogo nie wpuszcza i nic z niego nie jest wydawane.'],
     [
       'catalog.in-use',
       'Ta zmiana usunęłaby coś, co jest już w zamówieniu. Zamiast usuwać, ukryj tę pozycję: zniknie z oferty, a w zamówieniach pozostanie.',
@@ -79,10 +101,7 @@ describe('errorMessage', () => {
       'order.consent-changed',
       'Dokument jednej ze zgód zmienił się, odkąd ta strona została otwarta. Przeczytaj go i zaakceptuj zgodę ponownie, żeby złożyć zamówienie.',
     ],
-    [
-      'order.email-refused',
-      'Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego adresu.',
-    ],
+    ['order.email-refused', 'Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego.'],
     [
       'order.too-many-unpaid',
       'Ten adres e-mail ma już zamówienia oczekujące na płatność. Opłać jedno z nich albo poczekaj, aż wygaśnie.',
@@ -224,7 +243,7 @@ describe('errorMessage', () => {
   it.each([
     [
       'tenant.slug-retired',
-      'Ten adres należał do usuniętego konwentu i nie można go użyć ponownie.',
+      'Ten adres internetowy należał do usuniętego konwentu i nie można go użyć ponownie.',
     ],
     ['tenant.not-suspended', 'Usunąć można tylko zawieszony konwent. Najpierw go zawieś.'],
     [
@@ -290,7 +309,7 @@ describe('errorMessage', () => {
 
     const descriptor = errorMessage('speaker.account-not-found')
     expect(i18n._({ ...descriptor, values: { email: 'kasia@example.com' } })).toBe(
-      'Żadne potwierdzone konto nie używa adresu e-mail kasia@example.com. Poproś prelegenta o założenie konta, jeśli jeszcze go nie ma, i potwierdzenie tego adresu.',
+      'Żadne potwierdzone konto nie używa adresu e-mail kasia@example.com. Poproś prelegenta o założenie konta, jeśli jeszcze go nie ma, i potwierdzenie tego adresu e-mail.',
     )
   })
 
@@ -328,7 +347,7 @@ describe('errorMessage', () => {
     await activateLocale(i18n, 'pl')
 
     expect(i18n._(errorMessage('request.origin-denied'))).toBe(
-      'Tego żądania nie można wykonać z tego adresu. Odśwież stronę i spróbuj ponownie.',
+      'Tego żądania nie można wykonać z tej strony. Odśwież ją i spróbuj ponownie.',
     )
     expect(i18n._(errorMessage('auth.google-failed'))).toBe(
       'Logowanie przez Google nie powiodło się. Spróbuj ponownie.',

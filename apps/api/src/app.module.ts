@@ -32,12 +32,14 @@ import { MeModule } from './modules/accounts/me.module'
 import { AdminModule } from './modules/admin/admin.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { BrandingModule } from './modules/branding/branding.module'
+import { LinkPreviewsModule } from './modules/link-previews/link-previews.module'
 import { CatalogModule } from './modules/catalog/catalog.module'
 import { BuyerOrdersModule } from './modules/buyer-orders/buyer-orders.module'
 import { CheckoutModule } from './modules/checkout/checkout.module'
 import { DiscountCodesModule } from './modules/discount-codes/discount-codes.module'
 import { OrderManagementModule } from './modules/order-management/order-management.module'
 import { PartnersModule } from './modules/partners/partners.module'
+import { PreviewModule } from './modules/preview/preview.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
 import { SalesModule } from './modules/sales/sales.module'
 import { ScannerModule } from './modules/scanner/scanner.module'
@@ -89,6 +91,7 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         AuthModule,
         TenantsModule,
         BrandingModule,
+        LinkPreviewsModule,
         EditionsModule,
         ProgramModule,
         PublicModule,
@@ -99,6 +102,7 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         QuestionsModule,
         EditionMapModule,
         CheckoutModule,
+        PreviewModule,
         OrderManagementModule,
         DiscountCodesModule,
         BuyerOrdersModule,

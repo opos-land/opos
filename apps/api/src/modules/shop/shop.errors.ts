@@ -10,6 +10,17 @@ import { ApiError } from '../../common/errors/api-error'
 export const shopOpen = () => new ApiError(409, 'shop.open', 'A shop of the convention is open')
 
 /**
+ * A shop of the convention is in test mode: its test account stays connected and ready
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md, T5).
+ */
+export const shopTesting = () =>
+  new ApiError(409, 'shop.testing', 'A shop of the convention is in test mode')
+
+/** A test starts only once the convention's test account is ready to sell (S1). */
+export const testAccountNotReady = () =>
+  new ApiError(409, 'shop.test-account-not-ready', 'The test account is not ready to sell')
+
+/**
  * A payment of the convention is under way: an order awaits payment, or expired a short while
  * ago with a payment attempt nobody confirmed. It is confirmed with the account it started with,
  * which is not disconnected until then, and gives way to new credentials only where the payment

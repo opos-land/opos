@@ -14,7 +14,7 @@ import { buttonVariants } from '../shared/ui'
 const navLink = 'text-primary font-semibold underline decoration-1 underline-offset-4'
 const footerLink = 'underline decoration-1 underline-offset-4'
 
-const holdsToken = (search: string) => new URLSearchParams(search).has('token_hash')
+const holdsToken = (hash: string) => new URLSearchParams(hash.replace(/^#/, '')).has('token_hash')
 
 /**
  * The frame of every portal screen, laid out for a 360 px phone first: the platform's name, the
@@ -46,19 +46,14 @@ export function Layout() {
           <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4 lg:gap-5">
             {status !== 'loading' &&
               (account ? (
-                <>
-                  <Link to="/schedule" className={navLink}>
-                    <Trans>My schedule</Trans>
-                  </Link>
-                  <Link to="/account" className={navLink}>
-                    <Trans>Account</Trans>
-                  </Link>
-                </>
+                <Link to="/account" className={navLink}>
+                  <Trans>Account</Trans>
+                </Link>
               ) : status === 'mfa-required' ? (
                 // A session that waits for its code is not signed in; the way on is the code screen.
                 // On a link's page the token is unspent and its own button leads there.
                 location.pathname !== MFA_PATH &&
-                !(location.pathname === '/auth/confirm' && holdsToken(location.search)) && (
+                !(location.pathname === '/auth/confirm' && holdsToken(location.hash)) && (
                   <Link to={mfaPath(mfaReturnFor(location))} className={navLink}>
                     <Trans>Finish signing in</Trans>
                   </Link>

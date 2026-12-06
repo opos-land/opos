@@ -56,6 +56,7 @@ const covered = [
   ['order_qr_codes', 'tenant_id'],
   ['order_qr_code_orders', 'tenant_id'],
   ['payment_attempts', 'tenant_id'],
+  ['fake_provider_attempts', 'tenant_id'],
   ['order_emails', 'tenant_id'],
   ['order_links', 'tenant_id'],
   ['scanner_devices', 'tenant_id'],
@@ -69,6 +70,8 @@ const covered = [
   ['edition_questions', 'tenant_id'],
   ['edition_travel_options', 'tenant_id'],
   ['edition_spots', 'tenant_id'],
+  ['tenant_link_preview_images', 'tenant_id'],
+  ['edition_link_preview_images', 'tenant_id'],
 ] as const
 
 class Rollback extends Error {}
@@ -84,7 +87,8 @@ let b: Awaited<ReturnType<typeof createTenant>>
  * an add-on and an item it offers, the item's axis, value, variant, picture and size chart, and a
  * custom field, and an order: with a line, an answer, a consent, an account, a QR code, a payment
  * attempt, an email and a link, a partner section with a partner and its logo, a question, a
- * travel option and a spot.
+ * travel option and a spot, and the pictures of the previews of the convention's and the edition's
+ * links.
  */
 async function populated() {
   const tenant = await createTenant()
@@ -153,7 +157,30 @@ async function populated() {
     insert into edition_spots (tenant_id, edition_id, kind, name, latitude, longitude, position)
     values (${tenant.id}, ${edition}, 'entrance', 'Gate', 50, 19, 1)
   `
+  await linkPreviews(tenant.id, edition)
   return tenant
+}
+
+/** The pictures of a link's preview (docs/specs/0024-link-previews.md): the convention's and the edition's. */
+async function linkPreviews(tenantId: string, edition: string) {
+  const picture = async (editionId: string | null, kind: string) => {
+    const [row] = await migrator<{ id: string }[]>`
+      insert into uploaded_files
+        (tenant_id, edition_id, kind, content_type, size, sha256, name, width, height)
+      values (${tenantId}, ${editionId}, ${kind}, 'image/png', 1, ${'0'.repeat(64)},
+        'p.png', 1200, 630)
+      returning id
+    `
+    return row!.id
+  }
+  await migrator`
+    insert into tenant_link_preview_images (tenant_id, file_id)
+    values (${tenantId}, ${await picture(null, 'convention-link-preview')})
+  `
+  await migrator`
+    insert into edition_link_preview_images (tenant_id, edition_id, page, file_id)
+    values (${tenantId}, ${edition}, 'edition', ${await picture(edition, 'edition-link-preview')})
+  `
 }
 
 /** A row in every table of an edition's partners (docs/specs/0018-edition-partners.md). */
@@ -353,12 +380,18 @@ async function order(
   await add('order_accounts', { ...ofOrder, account_id: head!.account_id }, 'order_id')
   const code = await add('order_qr_codes', { code_hash: `${id}-hash`, code: 'sealed' })
   await add('order_qr_code_orders', { ...ofOrder, qr_code_id: code }, 'order_id')
-  await add('payment_attempts', {
+  const attempt = await add('payment_attempts', {
     ...ofOrder,
     provider: 'fake',
     status: 'started',
     amount_minor: 10000,
   })
+  await add(
+    'fake_provider_attempts',
+    // What it was asked is sealed for its attempt, as text.
+    { attempt_id: attempt, account: 'demo', request: 'sealed' },
+    'attempt_id',
+  )
   await add('order_emails', {
     ...ofOrder,
     kind: 'order-confirmation',
@@ -776,6 +809,10 @@ describe('tenant isolation', () => {
        values ('${a.id}', '${edition!.id}', 'route', 'Foreign', 9)`,
       `insert into edition_spots (tenant_id, edition_id, kind, name, latitude, longitude, position)
        values ('${a.id}', '${edition!.id}', 'other', 'Foreign', 0, 0, 9)`,
+      // Each would also break a key of its own; RLS refuses it before it is checked.
+      `insert into tenant_link_preview_images (tenant_id, file_id) values ('${a.id}', '${file!.id}')`,
+      `insert into edition_link_preview_images (tenant_id, edition_id, page, file_id)
+       values ('${a.id}', '${edition!.id}', 'shop', '${file!.id}')`,
     ]) {
       await expect(inTenant(b.id, (sql) => sql.unsafe(statement))).rejects.toThrow(
         /row-level security/,

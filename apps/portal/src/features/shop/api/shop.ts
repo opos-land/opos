@@ -46,17 +46,19 @@ export interface PlacedIn {
 /**
  * The price of a cart with a discount code: only the API knows a code's terms, so the Summary
  * asks it. A code that cannot be used is refused with one answer, whatever is wrong with it. A
- * "Buy more" cart is priced as an addition to the account's own order it names, which the quote
- * for anyone cannot do: it is asked of the account's quote, in the tenant.
+ * "Buy more" cart is priced as an addition to the account's own order it names, and a test
+ * order as one of a shop in test mode (docs/specs/0023-test-a-shop-with-a-test-account.md, O1),
+ * which the quote for anyone cannot do: both are asked of the account's quote, in the tenant.
  */
 export const discountQuoteOptions = (
   at: PlacedIn,
   cart: Cart,
   discountCode: string,
   extendsOrderId?: string,
+  test = false,
 ) =>
   queryOptions<Quote>(
-    extendsOrderId === undefined
+    extendsOrderId === undefined && !test
       ? accountApi.public.shopQuote.queryOptions({
           input: {
             params: { slug: at.slug, editionSlug: at.editionSlug },

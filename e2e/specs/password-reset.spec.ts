@@ -92,7 +92,7 @@ for (const { app, origin, start, home } of [
     // The person presses the button and leaves the password form, so nobody knows the password.
     await page.goto(used)
     await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByText(`Your address ${email} is confirmed.`)).toBeVisible()
+    await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
     await page.context().clearCookies()
 
     await page.goto(used)
@@ -103,7 +103,7 @@ for (const { app, origin, start, home } of [
     await expect(page.getByRole('status')).toHaveText(`We sent a new link to ${email}.`)
 
     const fresh = confirmLinkIn(await waitForMail(email, 2))
-    expect(new URL(fresh).searchParams.get('type')).toBe('recovery')
+    expect(new URLSearchParams(new URL(fresh).hash.slice(1)).get('type')).toBe('recovery')
     await choosePassword(page, fresh)
 
     await expect(page).toHaveURL(start(home))

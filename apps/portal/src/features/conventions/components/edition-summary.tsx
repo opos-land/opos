@@ -1,14 +1,16 @@
 import { Trans } from '@lingui/react/macro'
 import { type PublicEdition } from '@opos/contract'
+import { cn } from 'cn'
 import { Link } from 'react-router'
 import { buttonVariants } from '../../../shared/ui'
-import { useShopOpen } from '../../shop'
+import { useShownOffer } from '../../shop'
 import { useConventionTime } from '../hooks/use-convention-time'
 
 /**
  * What a visitor needs first of an edition: when it takes place, in the convention's time zone,
- * where, and the way on to its programme and, while it is open, to its shop. An edition with no
- * venue set says nothing of a place.
+ * where, and, while it is open, the way on to its shop, which its orgs also see before it opens
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1). An edition with no venue
+ * set says nothing of a place.
  */
 export function EditionSummary({
   edition,
@@ -22,7 +24,8 @@ export function EditionSummary({
   editionPath: string
 }) {
   const time = useConventionTime(timeZone)
-  const shopOpen = useShopOpen(tenantSlug, edition.slug)
+  const shop = useShownOffer(tenantSlug, edition.slug)
+  const shopShown = shop.status === 'ready' && (shop.offer.open || shop.preview)
   const venue = [edition.venueName, edition.venueAddress, edition.venueCity].filter(
     (part) => part !== null,
   )
@@ -51,16 +54,11 @@ export function EditionSummary({
           </div>
         )}
       </dl>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link to={`${editionPath}/program`} className={buttonVariants()}>
-          <Trans>See the programme</Trans>
+      {shopShown && (
+        <Link to={`${editionPath}/shop`} className={cn(buttonVariants(), 'self-start')}>
+          <Trans>Go to the shop</Trans>
         </Link>
-        {shopOpen && (
-          <Link to={`${editionPath}/shop`} className={buttonVariants({ variant: 'outline' })}>
-            <Trans>Go to the shop</Trans>
-          </Link>
-        )}
-      </div>
+      )}
     </div>
   )
 }

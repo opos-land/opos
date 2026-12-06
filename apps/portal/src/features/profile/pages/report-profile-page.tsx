@@ -112,7 +112,7 @@ export function ReportProfilePage() {
         </FormField>
         <FormField
           label={t`Your email address (optional)`}
-          hint={t`If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you.`}
+          hint={t`If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you.`}
           error={errors.email && t`Enter an email address, or leave the field empty.`}
         >
           {(control) => (

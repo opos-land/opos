@@ -18,9 +18,16 @@ export function sealingKey(secret: string): Buffer {
   return Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), 'opos sealed value v1', 32))
 }
 
-/** What the credentials of a tenant's account with a provider are sealed for. */
-export const providerAccountOf = (tenantId: string, provider: string) =>
-  `payment-provider-account:${tenantId}:${provider}`
+/**
+ * What the credentials of a tenant's account with a provider are sealed for: the real account's
+ * as before there were modes, the test account's apart from it, so that a value moved between the
+ * two opens nothing (docs/specs/0023-test-a-shop-with-a-test-account.md).
+ */
+export const providerAccountOf = (
+  tenantId: string,
+  provider: string,
+  mode: 'live' | 'test' = 'live',
+) => `payment-provider-account:${tenantId}:${provider}${mode === 'test' ? ':test' : ''}`
 
 /** What the QR code of an order is sealed for: its own row of its own tenant. */
 export const orderQrCodeOf = (tenantId: string, qrCodeId: string) =>

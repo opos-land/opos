@@ -25,7 +25,13 @@ import {
   addEdition,
   addMerchandiseItem,
   addOrder,
+  addOrderLinkWithToken,
+  addEditionAccess,
+  addOrg,
   addTicketType,
+  closeShop,
+  connectFake,
+  endTesting,
   closeTenantDb,
   deleteCreatedTenants,
   makeShopReady,
@@ -36,6 +42,7 @@ import {
   setCatalogSettings,
   setColumn,
   setPublished,
+  startTesting,
   storedRows,
   suspend,
   tenantWithHead,
@@ -944,6 +951,29 @@ describe('an order placed by an account', () => {
     expect(await storedRows('order_accounts', s.t.id)).toEqual([])
   })
 
+  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, U1: the orgs see a closed shop
+  // and an unpublished edition, and order in neither, the head included.
+  it('places nothing and prices nothing for the head in a closed shop or an unpublished edition', async () => {
+    const s = await shop()
+    const quote = () =>
+      request(app.getHttpServer())
+        .post(`/editions/${s.edition}/shop/quote`)
+        .use(session(s.t.head.token))
+        .set('X-Tenant-Slug', s.t.slug)
+        .send(s.order().cart)
+
+    await closeShop(s.edition)
+    const closed = await asAccount(s, s.t.head, body(s)).expect(409)
+    expect(closed.body).toMatchObject({ code: 'shop.closed' })
+    expect((await quote().expect(409)).body).toMatchObject({ code: 'shop.closed' })
+
+    await openShop(s.t.id, s.edition)
+    await setPublished(s.edition, false)
+    await asAccount(s, s.t.head, body(s)).expect(404)
+    await quote().expect(404)
+    expect(await s.orders()).toEqual([])
+  })
+
   it('finds no edition of another convention, and none that is not published', async () => {
     const [s, other] = [await shop(), await shop()]
     const buyer = await member()
@@ -1079,5 +1109,162 @@ describe('an order placed by an account', () => {
 
     expect(answers.map((res) => res.status).sort()).toEqual([201, 201, 201, 409, 409, 409])
     expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS)
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O1-O2: while a shop tests, the edition's
+// orgs with the tickets order in it as buyers do, and every such order is a test order.
+describe('a test order', () => {
+  /** A shop in test mode, the convention's test account ready, its edition published or not. */
+  async function testing(published = true, ticketType: Parameters<typeof shop>[0] = {}) {
+    const s = await shop(ticketType)
+    if (!published) await setPublished(s.edition, false)
+    await connectFake(s.t.id, 'demo-test', 'test')
+    await startTesting(s.t.id, s.edition)
+    return s
+  }
+  /** An org of the convention holding the tickets of the edition at `tickets` alone. */
+  async function org(s: Shop, access: { tickets?: 'read' | 'write'; editionPage?: 'read' }) {
+    const who = await member()
+    const id = await addOrg(s.t.id, who)
+    await addEditionAccess(s.t.id, id, s.edition, access)
+    return who
+  }
+  const body = (s: Shop, changes: Row = {}) =>
+    Object.fromEntries(Object.entries(s.order(changes)).filter(([key]) => !key.startsWith('email')))
+  const orderAs = (s: Shop, who: Member, sent: Row) =>
+    request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/orders`)
+      .use(session(who.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send(sent)
+  const quoteAs = (s: Shop, who: Member) =>
+    request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/quote`)
+      .use(session(who.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send(s.order().cart)
+
+  it('is placed and priced by an org with tickets read access, the edition published or not', async () => {
+    for (const published of [true, false]) {
+      const s = await testing(published)
+      const reader = await org(s, { tickets: 'read' })
+
+      expect((await quoteAs(s, reader).expect(200)).body).toMatchObject({ totalMinor: 10000 })
+      const res = await orderAs(s, reader, body(s)).expect(201)
+
+      expect(await s.orders()).toMatchObject([
+        { id: placed(res).orderId, test: true, email: reader.email.toLowerCase() },
+      ])
+    }
+  })
+
+  it('is placed by nobody else: a visitor, an account outside the team, an org without the tickets', async () => {
+    const s = await testing()
+    const outsider = await member()
+    const pageOnly = await org(s, { editionPage: 'read' })
+
+    for (const res of [
+      await s.place(),
+      await orderAs(s, outsider, body(s)),
+      await orderAs(s, pageOnly, body(s)),
+      await quoteAs(s, outsider),
+    ]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'shop.closed' })
+    }
+    await setPublished(s.edition, false)
+    await orderAs(s, outsider, body(s)).expect(404)
+    expect(await s.orders()).toEqual([])
+  })
+
+  // docs/ARCHITECTURE.md, Tenant isolation: the tickets of an edition of one convention place no
+  // test order in another's, and an expired membership places none.
+  it('is placed by no org of another convention, and none whose membership expired', async () => {
+    const [s, other] = [await testing(), await testing()]
+    const theirs = await org(other, { tickets: 'write' })
+    const expired = await member()
+    const membership = await addOrg(s.t.id, expired, { expired: true })
+    await addEditionAccess(s.t.id, membership, s.edition, { tickets: 'write' })
+
+    // Under its own convention, the other's edition is none of it.
+    await request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/orders`)
+      .use(session(theirs.token))
+      .set('X-Tenant-Slug', other.t.slug)
+      .send(body(s))
+      .expect(404)
+    for (const res of [await orderAs(s, theirs, body(s)), await orderAs(s, expired, body(s))]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'shop.closed' })
+    }
+    expect(await s.orders()).toEqual([])
+    expect(await other.orders()).toEqual([])
+  })
+
+  it('counts in no limit of orders awaiting payment, and takes what any order takes', async () => {
+    const s = await testing(true, { capacity: MAX_UNPAID_ORDERS + 1 })
+    const reader = await org(s, { tickets: 'read' })
+
+    for (let n = 0; n <= MAX_UNPAID_ORDERS; n++) await orderAs(s, reader, body(s)).expect(201)
+    const full = await orderAs(s, reader, body(s)).expect(409)
+
+    expect(full.body).toMatchObject({ code: 'order.unavailable' })
+    expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS + 1)
+  })
+
+  it('adds to no order: a test has no "Buy more"', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+
+    const res = await orderAs(
+      s,
+      reader,
+      body(s, { extendsOrderId: randomUUID(), cart: { ticket: null, addOnIds: [], items: [] } }),
+    ).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'order.not-extendable' })
+    expect(await s.orders()).toEqual([])
+  })
+
+  // O1, O3 and O4: the edition published or not, a test order is paid, shown and opened as any.
+  it('is paid, shown, listed and opened by its link in an edition that is not published', async () => {
+    const s = await testing(false)
+    const reader = await org(s, { tickets: 'read' })
+    const order = placed(await orderAs(s, reader, body(s)).expect(201))
+    const inTenant = (sent: request.Test) =>
+      sent.use(session(reader.token)).set('X-Tenant-Slug', s.t.slug)
+
+    const started = await inTenant(
+      request(app.getHttpServer()).post(
+        `/editions/${s.edition}/orders/${order.orderId}/payment-attempts`,
+      ),
+    )
+      .set(RESULT_TOKEN_HEADER, order.resultToken)
+      .expect(201)
+    expect(started.body).toMatchObject({ redirectUrl: expect.any(String) as string })
+    const result = await request(app.getHttpServer())
+      .get(`/public/tenants/${s.t.slug}/orders/${order.orderId}/result`)
+      .set(RESULT_TOKEN_HEADER, order.resultToken)
+      .expect(200)
+    expect(result.body).toMatchObject({ number: order.number, test: true })
+    const mine = await inTenant(request(app.getHttpServer()).get('/orders/mine')).expect(200)
+    expect(mine.body).toMatchObject([{ id: order.orderId, test: true }])
+    const token = await addOrderLinkWithToken(s.t.id, s.edition, order.orderId)
+    const link = await request(app.getHttpServer())
+      .post('/public/order-links/open')
+      .send({ token })
+      .expect(200)
+    expect(link.body).toMatchObject({ order: { number: order.number, test: true } })
+  })
+
+  it('is placed only while the shop tests', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+    await endTesting(s.edition)
+
+    const res = await orderAs(s, reader, body(s)).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'shop.closed' })
   })
 })

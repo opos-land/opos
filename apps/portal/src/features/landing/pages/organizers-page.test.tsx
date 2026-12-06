@@ -29,7 +29,7 @@ describe('OrganizersPage', () => {
     const heading = screen.getByRole('heading', { name: 'Running a convention?', level: 1 })
     expect(
       within(heading.closest('header')!).getByText(
-        'OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
+        'OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too.',
       ),
     ).toBeDefined()
     for (const name of [
@@ -40,6 +40,7 @@ describe('OrganizersPage', () => {
     ]) {
       expect(part(name)).toBeDefined()
     }
+    expect(screen.queryByText(/programme|schedule/)).toBeNull()
   })
 
   // docs/PRODUCT.md, Business model: OPOS does not touch the conventions' money.

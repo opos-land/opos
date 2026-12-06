@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MerchandisePage } from './merchandise-page'
+import { clearDate, dateField, pasteDate, shownDate } from '../../../../test/date-field'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
 const readShop = vi.hoisted(() => vi.fn())
@@ -141,15 +142,15 @@ describe('the merchandise page', () => {
 
     view()
 
-    await waitFor(() => expect(field(DEADLINE).value).toBe('2027-05-01T21:59'))
+    await waitFor(() => expect(shownDate(DEADLINE)).toBe('01/05/2027, 21:59'))
     expect(field(MERCH_ONLY).value).toBe('on')
   })
 
   it('saves the deadline as a moment together with merch-only orders, and clears it when emptied', async () => {
     view()
-    await screen.findByLabelText(DEADLINE)
+    await screen.findByRole('group', { name: DEADLINE })
 
-    fireEvent.change(field(DEADLINE), { target: { value: '2027-05-01T22:00' } })
+    pasteDate(DEADLINE, '2027-05-01T22:00')
     fireEvent.change(field(MERCH_ONLY), { target: { value: 'on' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save how merchandise sells' }))
     await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
@@ -159,7 +160,7 @@ describe('the merchandise page', () => {
       body: { merchPreorderDeadline: '2027-05-01T22:00:00.000Z', merchOnlyEnabled: true },
     })
 
-    fireEvent.change(field(DEADLINE), { target: { value: '' } })
+    await clearDate(DEADLINE)
     fireEvent.click(screen.getByRole('button', { name: 'Save how merchandise sells' }))
     await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(2))
     expect(updateShop.mock.calls[1]![0]).toMatchObject({ body: { merchPreorderDeadline: null } })
@@ -192,7 +193,7 @@ describe('the merchandise page', () => {
   it('fills the form with what the edition holds by now, and saves only what was changed in it', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     view(client)
-    await screen.findByLabelText(DEADLINE)
+    await screen.findByRole('group', { name: DEADLINE })
 
     // Someone else set the deadline since the form was filled.
     act(() => {
@@ -201,7 +202,7 @@ describe('the merchandise page', () => {
         shop({ merchPreorderDeadline: '2027-05-01T22:00:00.000Z' }),
       )
     })
-    await waitFor(() => expect(field(DEADLINE).value).toBe('2027-05-01T22:00'))
+    await waitFor(() => expect(shownDate(DEADLINE)).toBe('01/05/2027, 22:00'))
 
     fireEvent.change(field('Pick-up information'), { target: { value: 'At the desk.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save how merchandise sells' }))
@@ -283,7 +284,13 @@ describe('the merchandise page', () => {
     view()
     await waitFor(() => rowOf('Item 1'))
     expect(screen.queryByRole('link', { name: 'New item' })).toBeNull()
-    expect(screen.queryByRole('button')).toBeNull()
-    expect(field(DEADLINE).matches(':disabled')).toBe(true)
+    expect(
+      screen.queryAllByRole('button').filter((button) => !button.matches(':disabled')),
+    ).toEqual([])
+    await waitFor(() =>
+      expect(
+        within(dateField(DEADLINE)).getAllByRole('spinbutton')[0]!.getAttribute('aria-disabled'),
+      ).toBe('true'),
+    )
   })
 })

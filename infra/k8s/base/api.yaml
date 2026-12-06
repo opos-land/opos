@@ -45,6 +45,10 @@ spec:
           env:
             - name: NODE_ENV
               value: production
+            # Below the memory limit, with room for the buffers that live off the heap: past it the
+            # process fails alone, never killed with every request it holds.
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=512
             - name: PORT
               value: '3001'
             - name: SOURCE_COMMIT

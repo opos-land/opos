@@ -168,6 +168,47 @@ describe('a new pairing code', () => {
     `
     expect(row).toEqual({ pairing_code_hash: code, paired_at: null, token_hash: null, open: true })
   })
+
+  // The org who gives a scanner a new code holds the phone it pairs, and the scanner answers to
+  // that org from then on: the application role points it at a membership of its own tenant
+  // alone, and only with the new code, so that no phone keeps the scanner through the change.
+  it('hands the scanner to the org who gave the code, of its own tenant alone, with the code', async () => {
+    const [at, stranger] = await Promise.all([place(), place()])
+    // Before the org joins, so that the scanner is the head's: membership() takes any of them.
+    const id = await device(at, { paired_at: '2027-01-01T10:00:00Z', token_hash: hash() })
+    const org = await one(migrator`
+      insert into tenant_memberships (account_id, tenant_id, role)
+      select account_id, ${at.tenant}, 'org' from tenant_memberships
+      where tenant_id = ${stranger.tenant}
+      returning id
+    `)
+    const handOver = async (scanner: string, membershipId: string, code: string | null) =>
+      inTenant(at.tenant, (sql) =>
+        code === null
+          ? sql`update scanner_devices set enabled_by_membership_id = ${membershipId} where id = ${scanner}`
+          : sql`
+              update scanner_devices
+              set enabled_by_membership_id = ${membershipId}, pairing_code_hash = ${code},
+                pairing_expires_at = now() + interval '15 minutes', paired_at = null,
+                token_hash = null
+              where id = ${scanner}
+            `,
+      )
+    const refused = { constraint_name: 'scanner_devices_handed_over_with_a_new_code' }
+
+    await expect(handOver(id, await membership(stranger), hash())).rejects.toThrow(
+      /scanner_devices_enabled_by_fk/,
+    )
+    // The phone that holds the scanner would keep it.
+    await expect(handOver(id, org, null)).rejects.toMatchObject(refused)
+    await handOver(id, org, hash())
+    expect(
+      await migrator`select enabled_by_membership_id from scanner_devices where id = ${id}`,
+    ).toEqual([{ enabled_by_membership_id: org }])
+    // A scanner whose org left the team stays stopped for good: no code hands it to another.
+    const orphan = await device(at, { enabled_by_membership_id: null })
+    await expect(handOver(orphan, org, hash())).rejects.toMatchObject(refused)
+  })
 })
 
 describe('a hand-out', () => {
@@ -257,7 +298,7 @@ describe('a hand-out', () => {
 })
 
 describe('what the application role changes of a scanner', () => {
-  it('pairs it, records its use and revokes it, and changes nothing it was enabled with', async () => {
+  it('pairs it, records its use and revokes it, and changes nothing it was enabled with but its org', async () => {
     const at = await place()
     const id = await device(at)
 
@@ -269,7 +310,7 @@ describe('what the application role changes of a scanner', () => {
     for (const statement of [
       `update scanner_devices set name = 'Other'`,
       `update scanner_devices set edition_id = '${at.edition}'`,
-      `update scanner_devices set enabled_by_membership_id = null`,
+      `update scanner_devices set tenant_id = '${at.tenant}'`,
       `update scanner_devices set expires_at = now() + interval '10 years'`,
       `delete from scanner_devices`,
     ]) {

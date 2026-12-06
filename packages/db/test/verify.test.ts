@@ -441,7 +441,25 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
+    // The previews of shared links (docs/specs/0024-link-previews.md): a picture is put and taken
+    // away, never changed.
     it.each([
+      ['the file of a convention picture', 'file_id', 'tenant_link_preview_images'],
+      ['the file of an edition picture', 'file_id', 'edition_link_preview_images'],
+      ['the page of an edition picture', 'page', 'edition_link_preview_images'],
+      ['the edition of an edition picture', 'edition_id', 'edition_link_preview_images'],
+    ])('reports opos_app updating %s', async (_, column, table) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`grant update (${column}) on public.${table} to opos_app`),
+      )
+      expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
+    })
+
+    it.each([
+      ['tenants', 'link_preview_description'],
+      ['editions', 'link_preview_description'],
+      ['edition_shops', 'link_preview_description'],
+      ['edition_link_preview_images', 'page'],
       ['partners', 'name'],
       ['partner_logos', 'partner_id'],
       ['edition_travel_options', 'name'],
@@ -501,10 +519,10 @@ describe('verifyDatabase', () => {
       ['the order an order extends', 'extends_order_id', 'orders'],
       // The key a checkout placed its order with is written once, with the order.
       ['the placement key of an order', 'placement_key_hash', 'orders'],
-      // A scanner's name, its end and the org behind it are set once, when it is enabled.
+      // A scanner's name and its end are set once, when it is enabled; the org behind it changes
+      // with a new pairing code alone.
       ['the name of a scanner', 'name', 'scanner_devices'],
       ['when a scanner ends', 'expires_at', 'scanner_devices'],
-      ['the org behind a scanner', 'enabled_by_membership_id', 'scanner_devices'],
       ['the edition of an order', 'edition_id', 'orders'],
       ['the price of a line', 'amount_minor', 'order_lines'],
       ['what a line sells', 'ticket_type_id', 'order_lines'],
@@ -521,7 +539,36 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(new RegExp(`opos_app UPDATE \\(${column}\\) on ${table}`))
     })
 
-    it.each(['orders', 'order_lines', 'payment_attempts', 'order_consents', 'order_emails'])(
+    // docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md: a test order goes, and
+    // its QR code with it, under a policy that keeps every real order and its code.
+    it.each([
+      ['orders', 'test_orders_alone'],
+      ['order_qr_codes', 'codes_of_test_orders_alone'],
+    ])('reports a delete from %s that %s no longer binds', async (table, policy) => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`drop policy ${policy} on public.${table}`),
+      )
+      expect(problems.join('\n')).toContain(
+        `${table} has no restrictive policy ${policy} for DELETE`,
+      )
+    })
+
+    it.each([
+      ['orders', 'test_orders_alone'],
+      ['order_qr_codes', 'codes_of_test_orders_alone'],
+    ])('reports %s.%s widened to every row, or bound to another role', async (table, policy) => {
+      for (const change of [
+        `alter policy ${policy} on public.${table} using (true)`,
+        `alter policy ${policy} on public.${table} to opos_app, opos_admin`,
+      ]) {
+        const problems = await problemsAfter((sql) => sql.unsafe(change))
+        expect(problems.join('\n'), change).toContain(
+          `${table} has no restrictive policy ${policy} for DELETE`,
+        )
+      }
+    })
+
+    it.each(['order_lines', 'payment_attempts', 'order_consents', 'order_emails'])(
       'reports opos_app deleting from %s, whose rows stay for as long as their order does',
       async (table) => {
         const problems = await problemsAfter((sql) =>

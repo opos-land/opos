@@ -39,7 +39,7 @@ describe('ConnectProviderPreparation', () => {
     const fake = new FakeProvider()
     const asked = vi.spyOn(fake, 'connect')
     const checked = await preparation(
-      new PaymentProviders(new Map([['fake', fake]])),
+      new PaymentProviders(new Map([['fake', fake]]), { OPOS_ENV: 'local' }),
       stored,
     ).prepare({ provider: 'fake', credentials: { account: 'another' } })
     return { checked, asked: asked.mock.calls.map(([credentials]) => credentials.account) }
@@ -111,7 +111,7 @@ describe('ConnectProviderPreparation', () => {
   // Production loads no fake provider: no credentials there connect an account that takes no
   // money, and nothing is asked of anyone, nor counted against the convention's checks.
   it('refuses a provider this environment has no module of, before anything is asked', async () => {
-    const noFake = preparation(new PaymentProviders(new Map()))
+    const noFake = preparation(new PaymentProviders(new Map(), { OPOS_ENV: 'local' }))
 
     await expect(
       noFake.prepare({ provider: 'fake', credentials: { account: 'demo' } }),
@@ -124,7 +124,9 @@ describe('ConnectProviderPreparation', () => {
   })
 
   it('refuses a body that is no provider account, naming its first field that is not', async () => {
-    const withFake = preparation(new PaymentProviders(new Map([['fake', new FakeProvider()]])))
+    const withFake = preparation(
+      new PaymentProviders(new Map([['fake', new FakeProvider()]]), { OPOS_ENV: 'local' }),
+    )
 
     await expect(withFake.prepare({ provider: 'cash', credentials: {} })).rejects.toMatchObject({
       status: 400,

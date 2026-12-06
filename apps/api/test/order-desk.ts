@@ -87,7 +87,7 @@ export async function orderDesk(app: NestExpressApplication) {
   const confirm = async (attemptId: string, payment: { amountMinor?: number } = {}) => {
     await request(app.getHttpServer())
       .post(`/payments/fake/notifications/${attemptId}`)
-      .send(fake().pay(attemptId, payment))
+      .send(await fake().pay(attemptId, payment))
       .expect(200)
   }
 

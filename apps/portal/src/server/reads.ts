@@ -1,9 +1,8 @@
 import {
   type Contract,
   contract,
-  type PublicEdition,
+  type PublicEditionPage,
   type PublicProfile,
-  type PublicProgramItem,
   type PublicTenant,
 } from '@opos/contract'
 import { createORPCClient, ORPCError } from '@orpc/client'
@@ -17,12 +16,7 @@ import { type CacheTimes, createCache } from './cache'
  */
 export interface PublicReads {
   convention: (slug: string) => Promise<PublicTenant | null>
-  edition: (slug: string, editionSlug: string) => Promise<PublicEdition | null>
-  programItem: (
-    slug: string,
-    editionSlug: string,
-    programItemId: string,
-  ) => Promise<PublicProgramItem | null>
+  edition: (slug: string, editionSlug: string) => Promise<PublicEditionPage | null>
   profile: (profileId: string) => Promise<PublicProfile | null>
 }
 
@@ -83,10 +77,6 @@ export function publicReads({
     edition: (slug, editionSlug) =>
       read(content, ['edition', slug, editionSlug], () =>
         api.edition({ params: { slug, editionSlug } }),
-      ),
-    programItem: (slug, editionSlug, programItemId) =>
-      read(content, ['programItem', slug, editionSlug, programItemId], () =>
-        api.programItem({ params: { slug, editionSlug, programItemId } }),
       ),
     profile: (profileId) =>
       read(profiles, ['profile', profileId], () => api.profile({ params: { profileId } })),

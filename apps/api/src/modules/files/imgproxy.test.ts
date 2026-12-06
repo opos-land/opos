@@ -38,6 +38,18 @@ describe('the requests the API makes of imgproxy', () => {
     })
   })
 
+  // docs/adr/0150-serve-the-picture-of-a-shared-link-as-jpeg.md
+  it('asks for a variant as JPEG where it says so, what is transparent in it white', () => {
+    expect(variantRequest({ width: 1200, height: 630, fit: 'cover', format: 'jpeg' })).toEqual({
+      options: 'rs:fill-down:1200:630:0/g:ce/bg:255:255:255/sm:1/kcr:0/scp:1',
+      extension: 'jpg',
+    })
+    expect(variantRequest({ width: 600, height: 600, fit: 'inside', format: 'webp' })).toEqual({
+      options: 'rs:fit:600:600:0/sm:1/kcr:0/scp:1',
+      extension: 'webp',
+    })
+  })
+
   it('puts the source in the path as URL-safe base64, never as plain text', () => {
     const source = 'http://s3:7070/opos/tenants/a/b/upload?X-Amz-Signature=secret'
     const path = imgproxyPath({ options: 'rs:fit:10:10:0', extension: 'webp' }, source)

@@ -14,6 +14,7 @@ import {
   orderConfirmationEmail,
   orderDeclinedEmail,
   orderEmailChangedEmail,
+  asTestOrder,
   type OrderEmailContent,
   orderEmailReplacedEmail,
   orderExpiredEmail,
@@ -251,13 +252,17 @@ export class OrderEmailsOutbox implements OnApplicationBootstrap, OnApplicationS
     // Whether an address has an account is told to nobody. What is kept of the email is so
     // written as for an address with none: in the convention's language, with no way to sign in.
     const keptLocale = recipientLocale({ tenant: order.conventionLocale })
+    // Every email of a test order says it is one
+    // (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
+    const write = (reader: Reader) =>
+      order.test ? asTestOrder(written.write(reader)) : written.write(reader)
     return {
       to: email.recipient,
       locale,
-      content: written.write({ locale, signInLink }),
+      content: write({ locale, signInLink }),
       kept: {
         locale: keptLocale,
-        content: written.write({ locale: keptLocale, signInLink: null }),
+        content: write({ locale: keptLocale, signInLink: null }),
       },
       pictures: written.pictures,
     }

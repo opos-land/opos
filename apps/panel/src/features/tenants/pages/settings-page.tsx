@@ -77,8 +77,8 @@ export function SettingsPage() {
               {(control) => <Input {...control} {...form.register('name')} />}
             </FormField>
             <FormField
-              label={t`Address`}
-              hint={t`The convention's address is set by the platform administrator.`}
+              label={t`Web address`}
+              hint={t`The convention's web address is set by the platform administrator.`}
             >
               {(control) => <Input {...control} value={tenant.slug} readOnly disabled />}
             </FormField>
@@ -98,7 +98,7 @@ export function SettingsPage() {
             </FormField>
             <FormField
               label={t`Time zone`}
-              hint={t`Programme times and edition dates are shown in this time zone.`}
+              hint={t`Edition dates and times are shown in this time zone.`}
               error={errors.timezone && t`Choose a time zone from the list.`}
             >
               {(control) => (

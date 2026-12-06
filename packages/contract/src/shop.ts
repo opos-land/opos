@@ -131,6 +131,35 @@ export const shopContract = {
         'Disconnect the payment provider account and remove its credentials, while no shop of the convention is open; needs shop=write',
     }),
   },
+  /**
+   * The test account beside it, which takes no money: the fake provider's or a Przelewy24
+   * sandbox's (docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T5).
+   */
+  testProviderAccount: {
+    get: tenantRoute
+      .route({
+        method: 'GET',
+        path: '/shop/test-provider-account',
+        summary: "The convention's test account, without its credentials; needs shop>=read",
+      })
+      .output(providerAccountStateSchema),
+    put: tenantRoute
+      .route({
+        method: 'PUT',
+        path: '/shop/test-provider-account',
+        summary:
+          "Connect the convention's test account, which takes no money, in place of the one it had: the credentials are checked with the provider first, and an account that takes money is refused; needs shop=write",
+      })
+      .input(z.object({ body: putProviderAccountSchema }))
+      .output(providerAccountStateSchema),
+    remove: tenantRoute.route({
+      method: 'DELETE',
+      path: '/shop/test-provider-account',
+      successStatus: 204,
+      summary:
+        'Disconnect the test account and remove its credentials, while no shop of the convention is in test mode; needs shop=write',
+    }),
+  },
   edition: editionShopRoutes,
   documents: documentRoutes,
   consents: consentRoutes,

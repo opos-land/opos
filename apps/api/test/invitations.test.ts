@@ -12,7 +12,7 @@ import {
 } from '../src/modules/tenants/invitation-token'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, mintToken, session, signIn, testEmail } from './auth'
-import { deleteMail, invitationLinkIn, waitForMail } from './mailpit'
+import { deleteMail, fragmentOf, invitationLinkIn, waitForMail } from './mailpit'
 import {
   addEdition,
   addEditionAccess,
@@ -85,9 +85,9 @@ const invite = (who: Member, body: object, slug = a.slug) =>
 // Every preview sends its own address unless a test counts against one.
 const preview = (token: string, ip = `198.51.100.${Math.floor(Math.random() * 250) + 1}`) =>
   request(app.getHttpServer())
-    .get('/invitations/preview')
-    .query({ token })
+    .post('/invitations/preview')
     .set('X-Forwarded-For', ip)
+    .send({ token })
 
 const accept = (token: string, accessToken?: string) => {
   const req = request(app.getHttpServer()).post('/invitations/accept').send({ token })
@@ -97,7 +97,7 @@ const accept = (token: string, accessToken?: string) => {
 /** The token from the invitation email to `address`. */
 async function tokenSentTo(address: string) {
   const [mail] = await waitForMail(address)
-  return invitationLinkIn(mail!).searchParams.get('token')!
+  return fragmentOf(invitationLinkIn(mail!)).get('token')!
 }
 
 /** A confirmed account on `email`, signed in. */
@@ -135,7 +135,9 @@ describe('inviting an address without an account', () => {
     expect(mail!.Text).toContain('Link jest ważny przez 7 dni i działa tylko raz.')
     const link = invitationLinkIn(mail!)
     expect(`${link.origin}${link.pathname}`).toBe(`${env.PANEL_URL}/invitation`)
-    const token = link.searchParams.get('token')!
+    // After the hash, which the browser never sends: no server's log holds the token.
+    expect(link.search).toBe('')
+    const token = fragmentOf(link).get('token')!
 
     const shown = await preview(token).expect(200)
     expect(shown.body).toEqual({
@@ -338,6 +340,12 @@ describe('accepting an invitation', () => {
       expect((await preview(token).expect(400)).body).toMatchObject({ code: 'invitation.invalid' })
     }
     expect(await storedMembership(a.id, invitee.id)).toBeUndefined()
+  })
+
+  it('previews no token sent in the query, which an access log would keep', async () => {
+    const { token } = await signInvitation(claimsFor(a.id, newAddress()), key)
+
+    await request(app.getHttpServer()).get('/invitations/preview').query({ token }).expect(404)
   })
 
   it('answers 410 once the membership expiry the invitation grants has passed', async () => {

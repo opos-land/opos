@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
+  DateTimeField,
   ErrorMessage,
   FormField,
   Input,
@@ -105,11 +106,11 @@ export function NewScannerPage() {
               }
             >
               {(control) => (
-                <Input
+                <DateTimeField
                   {...control}
-                  type="datetime-local"
+                  timeZone={time.timeZone}
                   value={ends}
-                  onChange={(event) => setEnds(event.target.value)}
+                  onChange={(value) => setEnds(value)}
                 />
               )}
             </FormField>

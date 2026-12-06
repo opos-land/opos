@@ -56,7 +56,7 @@ export function ConventionsPage() {
                   <Trans>Name</Trans>
                 </TableHead>
                 <TableHead>
-                  <Trans>Address</Trans>
+                  <Trans>Web address</Trans>
                 </TableHead>
                 <TableHead>
                   <Trans>Status</Trans>

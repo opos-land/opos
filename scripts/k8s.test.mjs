@@ -85,6 +85,7 @@ const SECRET_NAMES = new Set([
   env.supabase.secret_key_secret,
   env.registry.pull_secret,
   env.backups.write_secret,
+  env.backups.files_read_secret,
 ])
 
 /** The Secret Manager names an ExternalSecret reads, by the Kubernetes secret it makes. */
@@ -117,6 +118,19 @@ describe('the manifests of production', () => {
     }
   })
 
+  // Node sizes its heap from the memory it sees, and a process past the container's limit is
+  // killed with every request it holds; past its heap it fails alone and the pod restarts it.
+  it("size the API's heap below its memory limit, with room for what lives off the heap", () => {
+    const api = containerOf(named('Deployment', 'api'))
+    const heap = /--max-old-space-size=(\d+)/.exec(
+      variables(named('Deployment', 'api')).get('NODE_OPTIONS')?.value ?? '',
+    )
+    const limit = /^(\d+)Mi$/.exec(api.resources.limits.memory)
+    assert.ok(heap, 'the API names no heap size')
+    assert.ok(limit, 'the API names no memory limit in Mi')
+    assert.ok(Number(heap[1]) <= (Number(limit[1]) * 2) / 3, `${heap[1]} MiB of ${limit[1]} Mi`)
+  })
+
   it('name the released commit in each answer of the API and the frontends', () => {
     for (const service of ['api', 'portal', 'panel', 'admin']) {
       const commit = variables(named(...WORKLOADS[service])).get('SOURCE_COMMIT')
@@ -126,6 +140,16 @@ describe('the manifests of production', () => {
         service,
       )
     }
+  })
+
+  // A decode of a large source takes a few hundred MB: imgproxy's workers must fit its memory, and
+  // what waits beyond a short queue is refused rather than held.
+  it("bound imgproxy's work at once to what its memory holds", () => {
+    const given = variables(named('Deployment', 'imgproxy'))
+    const workers = Number(given.get('IMGPROXY_WORKERS')?.value)
+    const queue = Number(given.get('IMGPROXY_REQUESTS_QUEUE_SIZE')?.value)
+    assert.ok(workers >= 1 && workers <= 2, `${workers} workers`)
+    assert.ok(queue >= 1, `a queue of ${queue}`)
   })
 
   it('run imgproxy at the image and with the settings of the compose file', () => {
@@ -191,7 +215,12 @@ describe('the manifests of production', () => {
         .sort()
     assert.deepEqual(holding(env.files.key_secret), ['api'])
     assert.deepEqual(holding('imgproxy-key'), ['api', 'imgproxy'])
-    assert.deepEqual(holding(env.backups.write_secret), ['backup', 'backup-before-release'])
+    assert.deepEqual(holding(env.backups.write_secret), [
+      'backup',
+      'backup-before-release',
+      'backup-files',
+    ])
+    assert.deepEqual(holding(env.backups.files_read_secret), ['backup-files'])
   })
 
   it('read every plain setting from the settings the cluster-config unit writes', () => {
@@ -260,6 +289,23 @@ describe('the manifests of production', () => {
     const overlay = read(`${OVERLAY}/kustomization.yaml`)
     assert.ok(overlay.includes(`value: '${env.backups.schedule}'`))
     assert.deepEqual(containerOf(named('CronJob', 'backup')).args, ['backup'])
+    assert.ok(overlay.includes(`value: '${env.backups.files_schedule}'`))
+    assert.deepEqual(containerOf(named('CronJob', 'backup-files')).args, ['backup', 'files'])
+  })
+
+  // docs/specs/0020-production-deployment.md, B5: the files are copied into scratch space of a
+  // bounded size, never the node's disk without a limit
+  it('archive the uploaded files in scratch space of its own, of a bounded size', () => {
+    const cronJob = named('CronJob', 'backup-files')
+    const pod = podOf(cronJob).spec
+    const [mount] = containerOf(cronJob).volumeMounts
+    assert.equal(mount.mountPath, '/tmp')
+    const volume = pod.volumes.find((entry) => entry.name === mount.name)
+    assert.match(volume.emptyDir.sizeLimit, /^\d+Gi$/)
+    assert.equal(
+      containerOf(cronJob).resources.limits['ephemeral-storage'],
+      volume.emptyDir.sizeLimit,
+    )
   })
 
   it('route the hosts of env.yaml, each with its certificate', () => {
@@ -489,5 +535,87 @@ describe("production's logs", () => {
     assert.match(addons, /"resource\.links" += yamlencode\(local\.logs_links\.resource\)/)
     assert.match(addons, /"application\.links" += yamlencode\(local\.logs_links\.application\)/)
     assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
+  })
+})
+
+// Each application Argo CD applies is confined by a project of its own, and its default project
+// admits nothing (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
+describe("Argo CD's projects", () => {
+  const CONFIG = 'infra/modules/cluster-config'
+  const config = read(`${CONFIG}/main.tf`)
+  const SETTINGS = {
+    namespace: 'opos',
+    argo_cd_namespace: 'argocd',
+    repository_url: 'https://github.com/opos-land/opos',
+  }
+  /** A project's file as the unit's templatefile renders it, with the settings above. */
+  const project = (name) => {
+    const text = read(`${CONFIG}/projects/${name}.yaml`).replace(/\$\{(\w+)\}/g, (_, key) => {
+      assert.ok(key in SETTINGS, key)
+      return SETTINGS[key]
+    })
+    const parsed = parse(text)
+    assert.equal(parsed.kind, 'AppProject', name)
+    assert.deepEqual(parsed.metadata, { name, namespace: 'argocd' }, name)
+    return parsed.spec
+  }
+  /** The group of an apiVersion, '' for the core group. */
+  const groupOf = (apiVersion) => (apiVersion.includes('/') ? apiVersion.split('/')[0] : '')
+  const kinds = (list) => list.map(({ group, kind }) => `${group}/${kind}`).sort()
+
+  it('make the projects of the files beside the unit, and no other', () => {
+    assert.deepEqual(readdirSync(join(ROOT, CONFIG, 'projects')).sort(), [
+      'default.yaml',
+      'opos.yaml',
+      'release.yaml',
+    ])
+    assert.match(
+      config,
+      /for_each = \{ for file in fileset\("\$\{path\.module\}\/projects", "\*\.yaml"\) : trimsuffix\(file, "\.yaml"\) => file \}/,
+    )
+    assert.match(config, /templatefile\("\$\{path\.module\}\/projects\/\$\{each\.value\}"/)
+  })
+
+  it('admit nothing through the default project, which Argo CD makes and the unit takes over', () => {
+    const spec = project('default')
+    assert.deepEqual(spec.sourceRepos, [])
+    assert.deepEqual(spec.sourceNamespaces, [])
+    assert.deepEqual(spec.destinations, [])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    assert.deepEqual(spec.namespaceResourceBlacklist, [{ group: '*', kind: '*' }])
+    assert.match(
+      config,
+      /import \{\s+to += kubernetes_manifest\.project\["default"\]\s+id += "apiVersion=argoproj\.io\/v1alpha1,kind=AppProject,namespace=\$\{var\.argo_cd_namespace\},name=default"\s+\}/,
+    )
+    // Argo CD's server owns the fields it wrote when it made the project
+    assert.match(config, /field_manager \{\s+force_conflicts = true\s+\}/)
+  })
+
+  it("let the root application write applications into Argo CD's namespace, and nothing else", () => {
+    const spec = project('release')
+    assert.deepEqual(spec.sourceRepos, [SETTINGS.repository_url])
+    assert.deepEqual(spec.destinations, [
+      { server: 'https://kubernetes.default.svc', namespace: 'argocd' },
+    ])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    assert.deepEqual(kinds(spec.namespaceResourceWhitelist), ['argoproj.io/Application'])
+    const root = config.match(/resource "kubernetes_manifest" "root" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(root)
+    assert.match(root, /project += "release"/)
+  })
+
+  it("let a release apply into OPOS's namespace the kinds its manifests hold, and nothing else", () => {
+    const spec = project('opos')
+    assert.deepEqual(spec.sourceRepos, [SETTINGS.repository_url])
+    assert.deepEqual(spec.destinations, [
+      { server: 'https://kubernetes.default.svc', namespace: 'opos' },
+    ])
+    assert.deepEqual(spec.clusterResourceWhitelist, [])
+    const used = [...new Set(resources.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`))].sort()
+    assert.deepEqual(kinds(spec.namespaceResourceWhitelist), used)
+    // Nothing a release applies grants rights or runs as another identity
+    for (const kind of ['Role', 'RoleBinding', 'ServiceAccount', 'Secret']) {
+      assert.ok(!used.some((entry) => entry.endsWith(`/${kind}`)), kind)
+    }
   })
 })

@@ -64,10 +64,10 @@ describe('LoginPage ?error=', () => {
   })
 
   it('carries the page to return to into the way to registration', () => {
-    renderLogin('?redirect=%2Fschedule')
+    renderLogin('?redirect=%2Faccount%2Fprofile')
 
     expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe(
-      '/register?redirect=%2Fschedule',
+      '/register?redirect=%2Faccount%2Fprofile',
     )
   })
 
@@ -85,7 +85,7 @@ describe('LoginPage ?error=', () => {
         mfaEnabled: false,
       },
     })
-    renderLogin('?redirect=%2Fschedule')
+    renderLogin('?redirect=%2Faccount%2Fprofile')
 
     expect(screen.getByText('signed in')).toBeTruthy()
   })
@@ -108,12 +108,14 @@ describe('LoginPage ?error=', () => {
     })
 
     it('shows a failed Google confirmation and a way back instead of leaving', () => {
-      renderLogin('?error=auth.google-failed&redirect=%2Fschedule')
+      renderLogin('?error=auth.google-failed&redirect=%2Faccount%2Fprofile')
 
       expect(screen.getByRole('alert').textContent).toBe(
         'Signing in with Google failed. Try again.',
       )
-      expect(screen.getByRole('link', { name: 'Continue' }).getAttribute('href')).toBe('/schedule')
+      expect(screen.getByRole('link', { name: 'Continue' }).getAttribute('href')).toBe(
+        '/account/profile',
+      )
       expect(screen.queryByText('signed in')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull()
     })

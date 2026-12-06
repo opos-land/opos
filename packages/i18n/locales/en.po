@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. The subject of an email of a test order; {subject} is the subject of the email
+#: src/order-emails.ts
+msgid "[Test order] {subject}"
+msgstr "[Test order] {subject}"
+
 #: src/order-emails.ts
 msgid "{editionName} starts soon: your QR code"
 msgstr "{editionName} starts soon: your QR code"
@@ -56,6 +61,10 @@ msgid "A scanner cannot work longer than your access to the convention. Set an e
 msgstr "A scanner cannot work longer than your access to the convention. Set an earlier end, or ask an organizer whose access lasts longer."
 
 #: src/errors.ts
+msgid "A shop of this convention is in test mode. End the test first."
+msgstr "A shop of this convention is in test mode. End the test first."
+
+#: src/errors.ts
 msgid "A shop of this convention is open. Close it first."
 msgstr "A shop of this convention is open. Close it first."
 
@@ -77,6 +86,12 @@ msgstr "add-on"
 msgctxt "export column"
 msgid "Add-ons"
 msgstr "Add-ons"
+
+#. Glossary term: address (a physical address, of a venue or a seller; never a web, an email or an IP address)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "address"
+msgstr "address"
 
 #. Glossary term: admin
 #: src/glossary.ts
@@ -154,8 +169,8 @@ msgid "An organizer of {conventionName} looked at your payment for the order {nu
 msgstr "An organizer of {conventionName} looked at your payment for the order {number} and declined it. The order is not paid and gets no QR code."
 
 #: src/order-emails.ts
-msgid "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this address no longer work."
-msgstr "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this address no longer work."
+msgid "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this email address no longer work."
+msgstr "An organizer of {conventionName} moved the order {number} to another email address. The QR code and the order link sent to this email address no longer work."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} moved the order {number} to this email address."
@@ -281,8 +296,8 @@ msgid "Confirm the change of your email address"
 msgstr "Confirm the change of your email address"
 
 #: src/emails.ts
-msgid "Confirm the new address"
-msgstr "Confirm the new address"
+msgid "Confirm the new email address"
+msgstr "Confirm the new email address"
 
 #: src/emails.ts
 msgid "Confirm your email address"
@@ -371,6 +386,12 @@ msgctxt "export column"
 msgid "Email"
 msgstr "Email"
 
+#. Glossary term: email address
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "email address"
+msgstr "email address"
+
 #: src/exports.ts
 msgctxt "export value: a payment attempt"
 msgid "Ended"
@@ -430,8 +451,8 @@ msgid "hold"
 msgstr "hold"
 
 #: src/emails.ts
-msgid "If the button does not work, copy this address into your browser:"
-msgstr "If the button does not work, copy this address into your browser:"
+msgid "If the button does not work, copy this link into your browser:"
+msgstr "If the button does not work, copy this link into your browser:"
 
 #: src/emails.ts
 msgid "If you did not ask for it, ignore this message. Your password stays the same."
@@ -496,6 +517,12 @@ msgstr "Images are temporarily unavailable. Try again in a moment."
 #: src/emails.ts
 msgid "Invitation to the organizing team of {tenantName}"
 msgstr "Invitation to the organizing team of {tenantName}"
+
+#. Glossary term: IP address
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "IP address"
+msgstr "IP address"
 
 #: src/profiles.ts
 msgid "It was cleared because the terms of OPOS do not allow an account to carry the name or the identity of someone else."
@@ -605,8 +632,8 @@ msgid "No account uses this email address."
 msgstr "No account uses this email address."
 
 #: src/errors.ts
-msgid "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this address."
-msgstr "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this address."
+msgid "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this email address."
+msgstr "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this email address."
 
 #: src/errors.ts
 msgid "Nothing can be added to this order: you buy more only for your own paid order."
@@ -829,6 +856,11 @@ msgctxt "glossary"
 msgid "scanner"
 msgstr "scanner"
 
+#: src/link-previews.ts
+msgctxt "the head of a page"
+msgid "See what is coming, find a convention near you and buy a ticket. One account for every convention."
+msgstr "See what is coming, find a convention near you and buy a ticket. One account for every convention."
+
 #: src/order-emails.ts
 msgid "See your order"
 msgstr "See your order"
@@ -846,6 +878,11 @@ msgstr "Set a new password"
 msgctxt "glossary"
 msgid "shop"
 msgstr "shop"
+
+#: src/link-previews.ts
+msgctxt "the head of a page"
+msgid "Shop"
+msgstr "Shop"
 
 #: src/order-emails.ts
 msgid "Show this code at the entrance and when you pick up your merchandise."
@@ -946,6 +983,24 @@ msgctxt "glossary"
 msgid "terms"
 msgstr "terms"
 
+#. Glossary term: test account (a convention's payment provider account that takes no money)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test account"
+msgstr "test account"
+
+#. Glossary term: test mode (a shop's state in which the edition's orgs order through the test account and buyers do not)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test mode"
+msgstr "test mode"
+
+#. Glossary term: test order (an order placed while its shop is in test mode: it admits nobody)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "test order"
+msgstr "test order"
+
 #: src/order-emails.ts
 msgid "Thank you. Your order {number} for {conventionName} is paid."
 msgstr "Thank you. Your order {number} for {conventionName} is paid."
@@ -953,10 +1008,6 @@ msgstr "Thank you. Your order {number} for {conventionName} is paid."
 #: src/errors.ts
 msgid "The account with this email address has not been confirmed yet."
 msgstr "The account with this email address has not been confirmed yet."
-
-#: src/errors.ts
-msgid "The address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
-msgstr "The address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
 
 #: src/emails.ts
 msgid "The administrator wrote:"
@@ -977,6 +1028,10 @@ msgstr "The amount paid, {paid}, differs from the total of the order, {total}."
 #: src/errors.ts
 msgid "The code is wrong, has expired or was already used. Check it and try again."
 msgstr "The code is wrong, has expired or was already used. Check it and try again."
+
+#: src/errors.ts
+msgid "The convention's test account is not ready yet. Connect it in the shop settings first."
+msgstr "The convention's test account is not ready yet. Connect it in the shop settings first."
 
 #: src/profiles.ts
 msgid "The decision followed a report someone sent about your profile."
@@ -1119,6 +1174,10 @@ msgid "The variants of this merchandise item have changed since this page read t
 msgstr "The variants of this merchandise item have changed since this page read them. The form shows them as they are now: make your changes again and save."
 
 #: src/errors.ts
+msgid "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
+msgstr "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
+
+#: src/errors.ts
 msgid "There is no room for more files. Remove the ones you no longer need."
 msgstr "There is no room for more files. Remove the ones you no longer need."
 
@@ -1133,18 +1192,6 @@ msgstr "This account does not need a code right now."
 #: src/errors.ts
 msgid "This account uses two-factor authentication. Enter the code from your authenticator app to continue."
 msgstr "This account uses two-factor authentication. Enter the code from your authenticator app to continue."
-
-#: src/errors.ts
-msgid "This address belonged to a deleted convention and cannot be used again."
-msgstr "This address belonged to a deleted convention and cannot be used again."
-
-#: src/errors.ts
-msgid "This address is already taken by another convention."
-msgstr "This address is already taken by another convention."
-
-#: src/errors.ts
-msgid "This address is reserved for the platform. Choose another one."
-msgstr "This address is reserved for the platform. Choose another one."
 
 #: src/errors.ts
 msgid "This can be done only with a paid order."
@@ -1163,8 +1210,8 @@ msgid "This code cannot be used for this order."
 msgstr "This code cannot be used for this order."
 
 #: src/errors.ts
-msgid "This convention already has an edition with this address."
-msgstr "This convention already has an edition with this address."
+msgid "This convention already has an edition with this web address."
+msgstr "This convention already has an edition with this web address."
 
 #: src/errors.ts
 msgid "This convention has orders, which are kept for at least five years. It cannot be deleted."
@@ -1239,6 +1286,10 @@ msgid "This file is too large. Choose a smaller one."
 msgstr "This file is too large. Choose a smaller one."
 
 #: src/errors.ts
+msgid "This image is too small: it must be at least {width} × {height} px. Choose a larger one."
+msgstr "This image is too small: it must be at least {width} × {height} px. Choose a larger one."
+
+#: src/errors.ts
 msgid "This invitation has already been accepted."
 msgstr "This invitation has already been accepted."
 
@@ -1255,8 +1306,16 @@ msgid "This invitation link is not valid. Check that you opened the whole link f
 msgstr "This invitation link is not valid. Check that you opened the whole link from the email."
 
 #: src/errors.ts
-msgid "This invitation was sent to another email address. Sign in with the account that uses that address."
-msgstr "This invitation was sent to another email address. Sign in with the account that uses that address."
+msgid "This invitation was sent to another email address. Sign in with the account that uses that email address."
+msgstr "This invitation was sent to another email address. Sign in with the account that uses that email address."
+
+#: src/order-emails.ts
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+
+#: src/errors.ts
+msgid "This is a test order: it admits nobody and nothing of it is handed out."
+msgstr "This is a test order: it admits nobody and nothing of it is handed out."
 
 #: src/order-emails.ts
 msgid "This is the new QR code of the order. The one sent before no longer works."
@@ -1307,8 +1366,8 @@ msgid "This QR code is not valid."
 msgstr "This QR code is not valid."
 
 #: src/errors.ts
-msgid "This request cannot be made from this address. Reload the page and try again."
-msgstr "This request cannot be made from this address. Reload the page and try again."
+msgid "This request cannot be made from this page. Reload the page and try again."
+msgstr "This request cannot be made from this page. Reload the page and try again."
 
 #: src/errors.ts
 msgid "This scanner is stopped for now: the organizer who enabled it cannot manage tickets at the moment. Ask an organizer to restore that access, then try again."
@@ -1329,6 +1388,18 @@ msgstr "This shop is not selling right now."
 #: src/errors.ts
 msgid "This was already handed out."
 msgstr "This was already handed out."
+
+#: src/errors.ts
+msgid "This web address belonged to a deleted convention and cannot be used again."
+msgstr "This web address belonged to a deleted convention and cannot be used again."
+
+#: src/errors.ts
+msgid "This web address is already taken by another convention."
+msgstr "This web address is already taken by another convention."
+
+#: src/errors.ts
+msgid "This web address is reserved for the platform. Choose another one."
+msgstr "This web address is reserved for the platform. Choose another one."
 
 #. Glossary term: ticket
 #: src/glossary.ts
@@ -1475,8 +1546,14 @@ msgid "We received your report of a profile"
 msgstr "We received your report of a profile"
 
 #: src/emails.ts
-msgid "We will write to this address once more, to say what was decided. If you sent no report, ignore this message."
-msgstr "We will write to this address once more, to say what was decided. If you sent no report, ignore this message."
+msgid "We will write to this email address once more, to say what was decided. If you sent no report, ignore this message."
+msgstr "We will write to this email address once more, to say what was decided. If you sent no report, ignore this message."
+
+#. Glossary term: web address (where a page opens, or a part of it such as a slug)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "web address"
+msgstr "web address"
 
 #: src/order-emails.ts
 msgid "With questions, write to {contactEmail}."

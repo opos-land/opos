@@ -8,11 +8,17 @@ import { APP_DB } from '../../common/database/tokens'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { answerFile, type OpenedFile } from './answer'
-import { fileLimitReached, fileTooLarge, fileTypeRefused, storageUnavailable } from './errors'
+import {
+  fileLimitReached,
+  fileTooLarge,
+  fileTypeRefused,
+  imageTooSmall,
+  storageUnavailable,
+} from './errors'
 import { FileStorage } from './file-storage'
 import { ImageServer } from './image-server'
-import { masterRequest, variantRequest } from './imgproxy'
-import { type FileKind, isImageType } from './kinds'
+import { masterRequest, variantRequest, variantType } from './imgproxy'
+import { type FileKind, type FileOwner, isImageType } from './kinds'
 import { fileKey, fileLimitLockKey, OWNERS } from './owners'
 import { sniff } from './sniff'
 
@@ -110,7 +116,10 @@ export class FilesService {
     this.outsideTransactions('receive')
     const kind = this.kind(kindName)
     const account = this.context.account()
-    await this.limiter.consume('uploads', `account:${account.id}`)
+    // The hourly limit of uploads is spent when the body is admitted (upload-admission.ts).
+    if (!OWNERS[kind.owner].inTenant) {
+      await this.limiter.consume('accountUploads', `account:${account.id}`)
+    }
     const ownerId = OWNERS[kind.owner].inTenant ? this.context.tenant().id : account.id
 
     if (!kind.types.includes(upload.type)) throw fileTypeRefused()
@@ -118,6 +127,11 @@ export class FilesService {
     if (bytes.length > (kind.maxSize ?? MAX_FILE_SIZE)) throw fileTooLarge()
     const sniffed = sniff(bytes)
     if (sniffed?.type !== upload.type) throw fileTypeRefused()
+    // Judged again when the file is kept, which decides; here so that a refused upload stores
+    // nothing, which no limit would count until the sweep.
+    if ((await this.usedBy(kind.owner, ownerId)) + bytes.length > OWNERS[kind.owner].limit) {
+      throw fileLimitReached()
+    }
 
     const id = randomUUID()
     const key = fileKey(kind.owner, ownerId, id)
@@ -136,6 +150,28 @@ export class FilesService {
     return { ...received, ...(await this.storeImage(kind, key, bytes, upload.type)) }
   }
 
+  /** The bytes an owner's kept files hold, read in a short transaction of their own. */
+  private async usedBy(owner: FileOwner, ownerId: string): Promise<number> {
+    if (!OWNERS[owner].inTenant) {
+      return this.context.accountTransaction(async () => {
+        const [used] = await this.context
+          .accountTx()
+          .select({ bytes: sum(accountFiles.size).mapWith(Number) })
+          .from(accountFiles)
+          .where(eq(accountFiles.accountId, ownerId))
+        return used?.bytes ?? 0
+      })
+    }
+    // RLS counts the files of the tenant in context alone, its editions' included.
+    return this.context.withTenant(ownerId, async () => {
+      const [used] = await this.context
+        .tx()
+        .select({ bytes: sum(uploadedFiles.size).mapWith(Number) })
+        .from(uploadedFiles)
+      return used?.bytes ?? 0
+    })
+  }
+
   /** The upload goes to imgproxy, which answers the master; the upload itself is not kept. */
   private async storeImage(kind: FileKind, key: string, bytes: Uint8Array, type: ImageType) {
     await this.storage.put(`${key}upload`, bytes, type)
@@ -145,6 +181,11 @@ export class FilesService {
         masterRequest(type),
       )
       if (master.bytes.length > MAX_FILE_SIZE) throw fileTooLarge()
+      // Judged on the master, which stands upright as every page shows it.
+      const least = kind.minImage
+      if (least && (master.width < least.width || master.height < least.height)) {
+        throw imageTooSmall(least)
+      }
       await this.storage.put(`${key}master`, master.bytes, type)
       for (const [name, variant] of Object.entries(kind.variants ?? {})) {
         if (!variant.withUpload) continue
@@ -152,7 +193,7 @@ export class FilesService {
           await this.storage.readUrl(`${key}master`),
           variantRequest(variant),
         )
-        await this.storage.put(`${key}${name}`, made.bytes, 'image/webp')
+        await this.storage.put(`${key}${name}`, made.bytes, variantType(variant))
       }
       return {
         size: master.bytes.length,
@@ -377,18 +418,17 @@ export class FilesService {
     const declared =
       variant !== undefined && Object.hasOwn(variants, variant) ? variants[variant] : undefined
     if (!declared) throw notFound('variant')
-    const name = row.name.replace(/\.[^.]*$/, '') + '.webp'
+    const request = variantRequest(declared)
+    const variantOf = variantType(declared)
+    const name = `${row.name.replace(/\.[^.]*$/, '')}.${request.extension}`
     let bytes = (await this.storage.get(`${key}${variant}`))?.bytes
     if (!bytes) {
-      const made = await this.images.make(
-        await this.storage.readUrl(`${key}master`),
-        variantRequest(declared),
-      )
+      const made = await this.images.make(await this.storage.readUrl(`${key}master`), request)
       // Two first reads at once make it twice, with the same bytes.
-      await this.storage.put(`${key}${variant}`, made.bytes, 'image/webp')
+      await this.storage.put(`${key}${variant}`, made.bytes, variantOf)
       bytes = made.bytes
     }
-    return { type: 'image/webp', name, size: bytes.length, sha256: sha256(bytes), bytes }
+    return { type: variantOf, name, size: bytes.length, sha256: sha256(bytes), bytes }
   }
 
   /** A convention's file of the kind, or an edition's of the kind in the edition the path names. */

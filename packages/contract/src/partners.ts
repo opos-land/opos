@@ -178,7 +178,7 @@ export const partnersContract = {
       })
       .input(partner),
     putLogo: tenantRoute
-      .meta({ takesFile: true })
+      .meta({ takesFile: { maxSize: MAX_PARTNER_LOGO_SIZE } })
       .route({
         method: 'PUT',
         path: '/editions/{editionId}/partners/{partnerId}/logo',

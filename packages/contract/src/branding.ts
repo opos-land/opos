@@ -12,8 +12,11 @@ export const LOGO_TYPES = [
 /** The largest logo, in bytes. */
 export const MAX_LOGO_SIZE = 2 * 1024 * 1024
 
-/** The sizes a logo is served in: for a row of the list of editions, and for a page. */
-export const LOGO_VARIANTS = ['small', 'large'] as const
+/**
+ * The sizes a logo is served in: for a row of the list of editions, for a page, and as JPEG for
+ * the preview of a shared link with no picture of its own (docs/specs/0024-link-previews.md, I2).
+ */
+export const LOGO_VARIANTS = ['small', 'large', 'preview'] as const
 
 export type LogoVariant = (typeof LOGO_VARIANTS)[number]
 
@@ -45,7 +48,7 @@ export const brandingContract = {
     })
     .output(brandingSchema),
   putLogo: tenantRoute
-    .meta({ takesFile: true })
+    .meta({ takesFile: { maxSize: MAX_LOGO_SIZE } })
     .route({
       method: 'PUT',
       path: '/branding/logo',

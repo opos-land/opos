@@ -16,6 +16,7 @@ import {
   orders,
   paymentAttempts,
   paymentProviderAccounts,
+  type ProviderAccountMode,
   tenantMemberships,
   ticketTypes,
 } from '@opos/db'
@@ -44,7 +45,16 @@ export interface PayableOrder {
   discountCodeId: string | null
   editionSlug: string
   editionPublished: boolean
+  /** Placed while its shop tested: paid through the test account. */
+  test: boolean
 }
+
+/**
+ * The account an order is paid into: the test account for a test order, the real one for any
+ * other (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
+ */
+export const modeOf = (order: { test: boolean }): ProviderAccountMode =>
+  order.test ? 'test' : 'live'
 
 export type StoredAttempt = typeof paymentAttempts.$inferSelect
 
@@ -116,6 +126,7 @@ export class PaymentsRepository {
         discountCodeId: orders.discountCodeId,
         editionSlug: editions.slug,
         editionPublished: editions.isPublished,
+        test: orders.test,
       })
       .from(orders)
       .innerJoin(editions, eq(editions.id, orders.editionId))
@@ -210,9 +221,10 @@ export class PaymentsRepository {
       )
   }
 
-  /** The provider account of the tenant, its credentials sealed. */
+  /** The provider account of the tenant in `mode`, its credentials sealed. */
   async providerAccount(
     tenantId: string,
+    mode: ProviderAccountMode,
   ): Promise<{ provider: PaymentProvider; credentials: string } | undefined> {
     const [row] = await this.context
       .tx()
@@ -221,7 +233,9 @@ export class PaymentsRepository {
         credentials: paymentProviderAccounts.credentials,
       })
       .from(paymentProviderAccounts)
-      .where(eq(paymentProviderAccounts.tenantId, tenantId))
+      .where(
+        and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+      )
     return row
   }
 

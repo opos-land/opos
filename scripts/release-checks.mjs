@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 /** The jobs of ci a release waits for, the same as the needs of its release jobs. */
-export const REQUIRED = ['check', 'frontend', 'e2e', 'images', 'secrets']
+export const REQUIRED = ['static', 'check', 'frontend', 'e2e', 'images', 'secrets']
 
 const COMMIT = /^[0-9a-f]{40}$/
 

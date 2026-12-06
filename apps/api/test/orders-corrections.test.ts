@@ -1,6 +1,7 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type OrderDetail } from '@opos/contract'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { createApp } from './app'
 import { deleteCreatedAccounts } from './auth'
 import { orderDesk, whilePlacing } from './order-desk'
@@ -420,5 +421,61 @@ describe('an order of another edition of the same convention', () => {
     await d
       .head('put', `/orders/${own.id}/lines/${String(ownLine!.id)}/variant`, { variantId: other })
       .expect(404)
+  })
+})
+
+// Each correction of an order with an email is an email to its buyer, or two when the email
+// changes, from the outbox every tenant shares: a few an hour of one order, and some hundreds of
+// one tenant.
+describe('the emails corrections send', () => {
+  it('are limited for one order, its name, email and variants together', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.paid()
+    const limiter = app.get(RouteRateLimiter)
+    for (let i = 1; i < ROUTE_RATE_LIMITS.orderCorrections.limit; i++) {
+      await limiter.consume('orderCorrections', `order:${placed.orderId}`)
+    }
+
+    await d
+      .head('put', `/orders/${placed.orderId}/email`, { email: 'moved@example.test' })
+      .expect(200)
+    const res = await d
+      .head('patch', `/orders/${placed.orderId}/holder`, { holderName: 'Grace Hopper' })
+      .expect(429)
+
+    expect(res.body).toMatchObject({ code: 'request.rate-limited' })
+    expect((await d.order(placed.orderId)).holder_name).toBe('Ada Lovelace')
+    // Telling the buyer nothing, a correction that changes nothing spends nothing.
+    await d
+      .head('put', `/orders/${placed.orderId}/email`, { email: 'moved@example.test' })
+      .expect(200)
+  })
+
+  it('are limited for one tenant across its orders', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.paid()
+    const limiter = app.get(RouteRateLimiter)
+    for (let i = 0; i < ROUTE_RATE_LIMITS.tenantCorrections.limit; i++) {
+      await limiter.consume('tenantCorrections', `tenant:${d.t.id}`).catch(() => undefined)
+    }
+
+    await d
+      .head('patch', `/orders/${placed.orderId}/holder`, { holderName: 'Grace Hopper' })
+      .expect(429)
+  })
+
+  it('leave a manual order, which emails nobody, outside every limit', async () => {
+    const d = await orderDesk(app)
+    const manual = await addOrder(d.t.id, d.edition, {
+      status: 'paid-manual',
+      email: null,
+      manualReason: 'desk',
+    })
+    const limiter = app.get(RouteRateLimiter)
+    for (let i = 0; i < ROUTE_RATE_LIMITS.orderCorrections.limit; i++) {
+      await limiter.consume('orderCorrections', `order:${manual.id}`).catch(() => undefined)
+    }
+
+    await d.head('patch', `/orders/${manual.id}/holder`, { holderName: 'Grace Hopper' }).expect(200)
   })
 })

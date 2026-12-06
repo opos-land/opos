@@ -11,6 +11,21 @@ msgstr ""
 msgid "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 msgstr "“Sold” counts what paid orders hold, manual ones among them. “Pending” counts the orders awaiting payment and those needing review, which may still fall away. An expired, declined or canceled order counts nowhere."
 
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+msgstr "{0, plural, =0 {It holds no test order yet.} one {It holds # test order.} other {It holds # test orders.}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+msgstr "{0, plural, one {End the test and delete # test order?} other {End the test and delete # test orders?}}"
+
+#. placeholder {0}: shop.testOrders
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+msgstr "{0, plural, one {Open the shop and delete # test order?} other {Open the shop and delete # test orders?}}"
+
 #. placeholder {0}: item.name
 #: src/features/orders/pages/orders-page.tsx
 msgid "{0}: any variant"
@@ -39,12 +54,9 @@ msgstr "{kind}: {name}"
 
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/faq/components/question-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 msgid "{length} of {max} characters"
 msgstr "{length} of {max} characters"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
-msgstr "{limit, plural, one {An item can have up to # speaker.} other {An item can have up to # speakers.}}"
 
 #: src/features/edition-map/pages/map-page.tsx
 msgid "{minutes} min"
@@ -306,10 +318,6 @@ msgctxt "a discount code"
 msgid "Active"
 msgstr "Active"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Add"
-msgstr "Add"
-
 #: src/features/partners/pages/partners-page.tsx
 msgid "Add a partner"
 msgstr "Add a partner"
@@ -353,10 +361,6 @@ msgstr "Add the custom field"
 #: src/features/shop/pages/new-document-page.tsx
 msgid "Add the document"
 msgstr "Add the document"
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "Add the item"
-msgstr "Add the item"
 
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgctxt "a merchandise item"
@@ -427,14 +431,8 @@ msgid "Added to the team: {name}. They have been told by email."
 msgstr "Added to the team: {name}. They have been told by email."
 
 #: src/features/edition-map/pages/map-page.tsx
-#: src/features/editions/components/edition-form.tsx
-#: src/features/tenants/pages/settings-page.tsx
 msgid "Address"
 msgstr "Address"
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Address of the guardian consent form"
-msgstr "Address of the guardian consent form"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Address of the seller"
@@ -495,11 +493,6 @@ msgstr "All merchandise"
 #: src/features/partners/pages/section-page.tsx
 msgid "All partners"
 msgstr "All partners"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "All programme items"
-msgstr "All programme items"
 
 #: src/features/faq/pages/new-question-page.tsx
 #: src/features/faq/pages/question-page.tsx
@@ -678,6 +671,10 @@ msgstr "Back to the invitation"
 msgid "Back to the team"
 msgstr "Back to the team"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Before the shop opens, only the organizers see its offer in the portal."
+msgstr "Before the shop opens, only the organizers see its offer in the portal."
+
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a travel option"
 msgid "Bike racks"
@@ -716,8 +713,8 @@ msgid "Buyers pay straight into the convention’s own account with a payment pr
 msgstr "Buyers pay straight into the convention’s own account with a payment provider. OPOS holds no money."
 
 #: src/features/shop/components/seller-section.tsx
-msgid "Buyers write to this address. The shop and its emails show it."
-msgstr "Buyers write to this address. The shop and its emails show it."
+msgid "Buyers write to this email address. The shop and its emails show it."
+msgstr "Buyers write to this email address. The shop and its emails show it."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
@@ -782,6 +779,14 @@ msgstr "Child"
 #: src/features/tenants/components/area-switcher.tsx
 msgid "Choose a convention"
 msgstr "Choose a convention"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date"
+msgstr "Choose a date"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Choose a date and time"
+msgstr "Choose a date and time"
 
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/catalog/components/image-picker.tsx
@@ -872,8 +877,8 @@ msgid "Confirm with Google"
 msgstr "Confirm with Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Confirm your address"
+msgid "Confirm your email address"
+msgstr "Confirm your email address"
 
 #: src/features/auth/pages/confirm-page.tsx
 msgid "Confirmation link"
@@ -886,6 +891,10 @@ msgstr "Confirmation with the QR code"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
 msgstr "Connect the account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Connect the test account"
+msgstr "Connect the test account"
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connected"
@@ -1023,7 +1032,6 @@ msgid "Declined"
 msgstr "Declined"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -1087,14 +1095,6 @@ msgstr "Delete the partner"
 #: src/features/partners/pages/partner-page.tsx
 msgid "Delete the partner “{name}”?"
 msgstr "Delete the partner “{name}”?"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item"
-msgstr "Delete the programme item"
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Delete the programme item {title}?"
-msgstr "Delete the programme item {title}?"
 
 #: src/features/faq/pages/question-page.tsx
 msgid "Delete the question"
@@ -1160,10 +1160,6 @@ msgstr "Deleting a document cannot be undone. To take it out of the shop for a w
 msgid "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 msgstr "Deleting a partner cannot be undone. To take it off the edition’s page for a while, hide it in the list of partners instead."
 
-#: src/features/program/pages/program-item-page.tsx
-msgid "Deleting a programme item cannot be undone."
-msgstr "Deleting a programme item cannot be undone."
-
 #: src/features/faq/pages/question-page.tsx
 msgid "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
 msgstr "Deleting a question cannot be undone. To take it off the page for a while, hide it instead."
@@ -1200,8 +1196,8 @@ msgstr "Deleting an item cannot be undone. To take it out of the shop for a whil
 #: src/features/catalog/components/item-form.tsx
 #: src/features/edition-map/components/spot-form.tsx
 #: src/features/edition-map/components/travel-option-form.tsx
+#: src/features/link-previews/components/link-preview-editor.tsx
 #: src/features/partners/components/partner-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Description"
 msgstr "Description"
 
@@ -1216,6 +1212,14 @@ msgstr "Disconnect the account"
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Disconnect the payment provider account of {name}?"
 msgstr "Disconnect the payment provider account of {name}?"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account"
+msgstr "Disconnect the test account"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Disconnect the test account of {name}?"
+msgstr "Disconnect the test account of {name}?"
 
 #: src/features/orders/components/order-lines.tsx
 msgid "Discount"
@@ -1304,7 +1308,12 @@ msgstr "Edition"
 msgid "Edition data"
 msgstr "Edition data"
 
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Edition dates and times are shown in this time zone."
+msgstr "Edition dates and times are shown in this time zone."
+
 #: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
 #: src/features/team/components/permission-labels.tsx
 msgid "Edition page"
 msgstr "Edition page"
@@ -1387,6 +1396,10 @@ msgstr "Enabled by"
 msgid "End the code"
 msgstr "End the code"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "End the test"
+msgstr "End the test"
+
 #: src/features/scanner/components/scanner-state.ts
 msgid "Ended"
 msgstr "Ended"
@@ -1402,7 +1415,6 @@ msgid "Ended unpaid"
 msgstr "Ended unpaid"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Ends"
 msgstr "Ends"
 
@@ -1469,10 +1481,6 @@ msgstr "Enter a number of up to 50 characters."
 msgid "Enter a question of up to 200 characters, on one line."
 msgstr "Enter a question of up to 200 characters, on one line."
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Enter a title of 3 to 200 characters."
-msgstr "Enter a title of 3 to 200 characters."
-
 #: src/features/team/components/member-form.tsx
 msgid "Enter a valid date and time."
 msgstr "Enter a valid date and time."
@@ -1480,14 +1488,14 @@ msgstr "Enter a valid date and time."
 #: src/features/auth/components/email-only-form.tsx
 #: src/features/auth/components/sign-in-form.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
 #: src/features/partners/components/partner-form.tsx
-msgid "Enter a web address starting with https:// or http://."
-msgstr "Enter a web address starting with https:// or http://."
+msgid "Enter a web address that starts with https:// or http://."
+msgstr "Enter a web address that starts with https:// or http://."
 
 #: src/features/catalog/components/item-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
@@ -1518,10 +1526,6 @@ msgstr "Enter an address of up to 300 characters."
 #: src/features/shop/components/seller-section.tsx
 msgid "Enter an address of up to 500 characters."
 msgstr "Enter an address of up to 500 characters."
-
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Enter an address that starts with https:// or http://."
-msgstr "Enter an address that starts with https:// or http://."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "Enter an amount above zero, such as 40 or 40.50."
@@ -1573,7 +1577,6 @@ msgid "Enter the code from your authenticator app to finish signing in."
 msgstr "Enter the code from your authenticator app to finish signing in."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the end date and time."
 msgstr "Enter the end date and time."
 
@@ -1583,7 +1586,6 @@ msgid "Enter the six digits from your authenticator app."
 msgstr "Enter the six digits from your authenticator app."
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Enter the start date and time."
 msgstr "Enter the start date and time."
 
@@ -1901,6 +1903,10 @@ msgstr "How many orders may use the code. Leave it empty for no limit."
 msgid "How merchandise sells"
 msgstr "How merchandise sells"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "How the link looks when shared"
+msgstr "How the link looks when shared"
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "I already have an account"
 msgstr "I already have an account"
@@ -1918,21 +1924,32 @@ msgid "If an account uses {sentTo}, we sent it a link to set a new password. The
 msgstr "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
-msgstr "If no message arrives within a few minutes, the address may already have an account: sign in, or ask for a password link."
+msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
+msgstr "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
+
+#: src/shared/ui/portal-link.tsx
+msgid "If the portal asks you to sign in, use the same account."
+msgstr "If the portal asks you to sign in, use the same account."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
-msgstr "If you confirmed your address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
+msgstr "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "In minutes. Optional."
 msgstr "In minutes. Optional."
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers order in the portal, each order a test order."
+msgstr "In test mode, the organizers order in the portal, each order a test order."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
+msgstr "In test mode, the organizers who read the tickets order in the shop in the portal as buyers will, and pay through the convention’s test account, which takes no money. Each such order is a test order: it admits nobody, and it goes when the test ends. Buyers see the shop closed."
+
 #: src/features/catalog/components/ticket-type-form.tsx
 #: src/features/discounts/components/discount-code-form.tsx
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "In the convention's time zone, {zone}."
 msgstr "In the convention's time zone, {zone}."
 
@@ -1988,6 +2005,14 @@ msgstr "Items of the edition"
 msgid "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 msgstr "Its credentials are removed, and no shop of the convention can open until an account is connected again."
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
+msgstr "Its credentials are removed, and no shop of the convention can start a test until a test account is connected again."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Its file is deleted with it, and the link shows another picture in its place, as the preview then does."
+msgstr "Its file is deleted with it, and the link shows another picture in its place, as the preview then does."
+
 #: src/features/partners/components/partner-logo.tsx
 msgctxt "a logo of a partner"
 msgid "Its file is deleted with it."
@@ -2007,10 +2032,6 @@ msgstr "Its file is deleted with it."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Its file is deleted with it."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "Its likes and its list of speakers go with it."
-msgstr "Its likes and its list of speakers go with it."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2111,6 +2132,13 @@ msgstr "Lines"
 msgctxt "a partner"
 msgid "Link"
 msgstr "Link"
+
+#: src/features/branding/pages/branding-page.tsx
+#: src/features/editions/components/edition-layout.tsx
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Link preview"
+msgstr "Link preview"
 
 #: src/features/partners/components/partner-form.tsx
 msgid "Link to its site"
@@ -2243,6 +2271,10 @@ msgstr "Merchant ID"
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Message of a closed shop"
 msgstr "Message of a closed shop"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
+msgstr "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
@@ -2433,11 +2465,6 @@ msgstr "New password"
 msgid "New picture"
 msgstr "New picture"
 
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "New programme item"
-msgstr "New programme item"
-
 #: src/features/orders/model/labels.ts
 msgid "New QR code for the new email"
 msgstr "New QR code for the new email"
@@ -2480,6 +2507,10 @@ msgstr "New version"
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "Newest version"
 msgstr "Newest version"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Next month"
+msgstr "Next month"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -2556,6 +2587,10 @@ msgstr "No reminder is sent while no number of days is set."
 msgid "No size chart."
 msgstr "No size chart."
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "No test account is connected."
+msgstr "No test account is connected."
+
 #: src/features/orders/pages/manual-order-page.tsx
 msgid "No ticket: merchandise alone"
 msgstr "No ticket: merchandise alone"
@@ -2597,8 +2632,8 @@ msgid "Not sent yet: it is tried again"
 msgstr "Not sent yet: it is tried again"
 
 #: src/features/orders/components/email-sent.tsx
-msgid "Not sent: the order moved to another address before it went out"
-msgstr "Not sent: the order moved to another address before it went out"
+msgid "Not sent: the order moved to another email address before it went out"
+msgstr "Not sent: the order moved to another email address before it went out"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "Not valid"
@@ -2662,6 +2697,10 @@ msgstr "Once an axis is added or removed, every variant of the item goes with it
 msgid "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
 msgstr "Once an axis is added or removed, every variant of the item goes with its stock. A removed value takes the variants that held it."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "One line. Left empty, the link says what the preview shows now."
+msgstr "One line. Left empty, the link says what the preview shows now."
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
 msgstr "One picture, which the shop shows with the add-on. It is for everyone once the add-on is shown in the shop of a published edition."
@@ -2675,8 +2714,8 @@ msgid "Open the invitation link from your email to join a convention's team."
 msgstr "Open the invitation link from your email to join a convention's team."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Open the link from your email to confirm your address or reset your password."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Open the link in the email we sent you to confirm your email address or reset your password."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Open the shop"
@@ -2893,8 +2932,8 @@ msgid "Paired with a phone"
 msgstr "Paired with a phone"
 
 #: src/features/editions/components/edition-form.tsx
-msgid "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
-msgstr "Part of the edition's address in the portal: lowercase letters, digits and hyphens."
+msgid "Part of the edition's web address in the portal: lowercase letters, digits and hyphens."
+msgstr "Part of the edition's web address in the portal: lowercase letters, digits and hyphens."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Parted by commas or spaces, for example 3, 9, 24. Up to 12 lines."
@@ -2987,6 +3026,10 @@ msgstr "Picture {number} of {name}"
 msgid "Picture of {name}"
 msgstr "Picture of {name}"
 
+#: src/features/link-previews/components/link-preview-card.tsx
+msgid "Picture of the link preview"
+msgstr "Picture of the link preview"
+
 #: src/features/catalog/pages/merchandise-item-page.tsx
 msgid "Pictures"
 msgstr "Pictures"
@@ -3033,8 +3076,8 @@ msgid "Press the button to choose a new password."
 msgstr "Press the button to choose a new password."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Press the button to confirm your address. Then you choose your password."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Press the button to confirm your email address. Then you choose your password."
 
 #: src/features/edition-map/components/point-map.tsx
 msgid "Press the map where the point stands, or move the map with the arrow keys and press Enter to set its centre. Escape cancels."
@@ -3043,6 +3086,14 @@ msgstr "Press the map where the point stands, or move the map with the arrow key
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Press the map where the spot stands."
 msgstr "Press the map where the spot stands."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Preview picture"
+msgstr "Preview picture"
+
+#: src/shared/ui/date-time-field.tsx
+msgid "Previous month"
+msgstr "Previous month"
 
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
@@ -3081,34 +3132,6 @@ msgstr "Privacy policy"
 msgid "Production numbers"
 msgstr "Production numbers"
 
-#: src/features/editions/components/edition-layout.tsx
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-#: src/features/team/components/permission-labels.tsx
-msgid "Programme"
-msgstr "Programme"
-
-#: src/features/team/components/invite-form.tsx
-msgid "Programme in {edition}"
-msgstr "Programme in {edition}"
-
-#: src/features/program/pages/new-program-item-page.tsx
-#: src/features/program/pages/program-item-page.tsx
-msgid "Programme item data"
-msgstr "Programme item data"
-
-#: src/features/program/pages/program-page.tsx
-msgid "Programme items"
-msgstr "Programme items"
-
-#: src/features/team/components/edition-access-row.tsx
-msgid "Programme of {name}"
-msgstr "Programme of {name}"
-
-#: src/features/tenants/pages/settings-page.tsx
-msgid "Programme times and edition dates are shown in this time zone."
-msgstr "Programme times and edition dates are shown in this time zone."
-
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Provider"
 msgstr "Provider"
@@ -3130,7 +3153,6 @@ msgstr "Przelewy24’s panel calls it the reports key."
 msgid "Public name"
 msgstr "Public name"
 
-#: src/features/program/components/speakers-editor.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Public name: {shownAs}"
 msgstr "Public name: {shownAs}"
@@ -3265,14 +3287,6 @@ msgstr "Register or tax number"
 msgid "Reminder before the edition"
 msgstr "Reminder before the edition"
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove"
-msgstr "Remove"
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "Remove {email}"
-msgstr "Remove {email}"
-
 #: src/features/team/components/remove-member.tsx
 msgid "Remove {name} from the team?"
 msgstr "Remove {name} from the team?"
@@ -3329,9 +3343,18 @@ msgstr "Remove the logo of {name}?"
 msgid "Remove the picture"
 msgstr "Remove the picture"
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "Remove the picture"
+msgstr "Remove the picture"
+
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "Remove the picture of {name}?"
 msgstr "Remove the picture of {name}?"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Remove the picture of the link preview?"
+msgstr "Remove the picture of the link preview?"
 
 #: src/features/edition-map/components/map-parts.tsx
 msgid "Remove the point"
@@ -3365,6 +3388,10 @@ msgstr "Replace the credentials"
 msgid "Replace the credentials of the payment provider account?"
 msgstr "Replace the credentials of the payment provider account?"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Replace the credentials of the test account?"
+msgstr "Replace the credentials of the test account?"
+
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/partners/components/partner-logo.tsx
 msgid "Replace the logo"
@@ -3375,6 +3402,11 @@ msgid "Replace the logo of {name}?"
 msgstr "Replace the logo of {name}?"
 
 #: src/features/catalog/components/add-on-picture.tsx
+msgid "Replace the picture"
+msgstr "Replace the picture"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
 msgid "Replace the picture"
 msgstr "Replace the picture"
 
@@ -3475,7 +3507,6 @@ msgid "Sales over time"
 msgstr "Sales over time"
 
 #: src/features/editions/pages/edition-settings-page.tsx
-#: src/features/program/pages/program-item-page.tsx
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/tenants/pages/settings-page.tsx
@@ -3521,6 +3552,10 @@ msgstr "Save the consent"
 #: src/features/catalog/pages/custom-field-page.tsx
 msgid "Save the custom field"
 msgstr "Save the custom field"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "Save the description"
+msgstr "Save the description"
 
 #: src/features/shop/components/seller-section.tsx
 msgid "Save the details"
@@ -3677,6 +3712,11 @@ msgid "Set the logo"
 msgstr "Set the logo"
 
 #: src/features/catalog/components/add-on-picture.tsx
+msgid "Set the picture"
+msgstr "Set the picture"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
 msgid "Set the picture"
 msgstr "Set the picture"
 
@@ -3840,15 +3880,6 @@ msgstr "Sold"
 msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 msgstr "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "Speaker email"
-msgstr "Speaker email"
-
-#: src/features/program/pages/program-item-page.tsx
-#: src/features/program/pages/program-page.tsx
-msgid "Speakers"
-msgstr "Speakers"
-
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/edition-map/pages/new-spot-page.tsx
 #: src/features/edition-map/pages/spot-page.tsx
@@ -3863,6 +3894,10 @@ msgstr "Spots"
 msgid "Spots of the edition"
 msgstr "Spots of the edition"
 
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Start a test"
+msgstr "Start a test"
+
 #: src/features/orders/pages/order-page.tsx
 msgid "Started"
 msgstr "Started"
@@ -3873,7 +3908,6 @@ msgid "Started"
 msgstr "Started"
 
 #: src/features/editions/components/edition-form.tsx
-#: src/features/program/components/program-item-form.tsx
 msgid "Starts"
 msgstr "Starts"
 
@@ -3964,6 +3998,18 @@ msgstr "Team"
 msgid "Teen"
 msgstr "Teen"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Test account"
+msgstr "Test account"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "Test mode"
+msgstr "Test mode"
+
+#: src/features/orders/components/order-status.tsx
+msgid "Test order"
+msgstr "Test order"
+
 #: src/features/sales/components/sales-over-time.tsx
 msgctxt "sales, on a day"
 msgid "That day"
@@ -3985,10 +4031,6 @@ msgstr "The add-on is added."
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "The add-on is saved."
 msgstr "The add-on is saved."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "The address of the speaker's confirmed account."
-msgstr "The address of the speaker's confirmed account."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "The age bands are saved."
@@ -4067,10 +4109,6 @@ msgstr "The convention has no payment provider account connected yet."
 msgid "The convention sells in one currency."
 msgstr "The convention sells in one currency."
 
-#: src/features/tenants/pages/settings-page.tsx
-msgid "The convention's address is set by the platform administrator."
-msgstr "The convention's address is set by the platform administrator."
-
 #: src/features/shop/model/documents.ts
 msgid "The convention’s payment provider account is connected and ready to sell."
 msgstr "The convention’s payment provider account is connected and ready to sell."
@@ -4078,6 +4116,14 @@ msgstr "The convention’s payment provider account is connected and ready to se
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The convention’s payment provider account is connected."
 msgstr "The convention’s payment provider account is connected."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The convention’s test account is not ready to sell yet: a test starts once it is."
+msgstr "The convention’s test account is not ready to sell yet: a test starts once it is."
+
+#: src/features/tenants/pages/settings-page.tsx
+msgid "The convention's web address is set by the platform administrator."
+msgstr "The convention's web address is set by the platform administrator."
 
 #: src/features/shop/model/providers.ts
 msgid "The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way."
@@ -4107,6 +4153,10 @@ msgstr "The custom field is saved."
 #: src/features/sales/components/sales-over-time.tsx
 msgid "The days as a table"
 msgstr "The days as a table"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The description is saved."
+msgstr "The description is saved."
 
 #: src/features/shop/components/seller-section.tsx
 msgid "The details are complete."
@@ -4221,8 +4271,8 @@ msgstr "The edition has no travel options yet."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
-msgid "The edition is not published: the portal does not show it."
-msgstr "The edition is not published: the portal does not show it."
+msgid "The edition is not published: the portal shows it to its organizers alone."
+msgstr "The edition is not published: the portal shows it to its organizers alone."
 
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
@@ -4255,8 +4305,8 @@ msgid "The edition’s page stops showing it, and its logo is deleted with it."
 msgstr "The edition’s page stops showing it, and its logo is deleted with it."
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The email is changed, and both addresses are told."
-msgstr "The email is changed, and both addresses are told."
+msgid "The email is changed, and both email addresses are told."
+msgstr "The email is changed, and both email addresses are told."
 
 #: src/features/shop/model/providers.ts
 msgid "The fake provider reports this account as not ready."
@@ -4413,8 +4463,8 @@ msgid "The order expired"
 msgstr "The order expired"
 
 #: src/features/orders/components/order-changes.tsx
-msgid "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
-msgstr "The order gets a new QR code and a new order link, sent to the new address. The QR code and the order link sent so far stop working, and the old address is told so."
+msgid "The order gets a new QR code and a new order link, sent to the new email address. The QR code and the order link sent so far stop working, and the old email address is told so."
+msgstr "The order gets a new QR code and a new order link, sent to the new email address. The QR code and the order link sent so far stop working, and the old email address is told so."
 
 #: src/features/orders/pages/order-page.tsx
 msgid "The order has no payment attempt."
@@ -4461,6 +4511,14 @@ msgstr "The orders of this edition sent no email yet."
 #: src/features/orders/pages/order-page.tsx
 msgid "The organizers"
 msgstr "The organizers"
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has a picture of its own. Links show it cropped from its middle to 1200 × 630 pixels."
+msgstr "The page has a picture of its own. Links show it cropped from its middle to 1200 × 630 pixels."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgid "The page has no picture of its own: its link shows the one in the preview. A picture of the page’s own needs at least 1200 × 630 pixels, and links show it cropped from its middle to that size."
+msgstr "The page has no picture of its own: its link shows the one in the preview. A picture of the page’s own needs at least 1200 × 630 pixels, and links show it cropped from its middle to that size."
 
 #: src/features/partners/pages/partner-page.tsx
 msgid "The partner “{name}” is deleted."
@@ -4548,7 +4606,17 @@ msgstr "The picture is added."
 msgid "The picture is removed."
 msgstr "The picture is removed."
 
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
+msgid "The picture is removed."
+msgstr "The picture is removed."
+
 #: src/features/catalog/components/add-on-picture.tsx
+msgid "The picture is saved."
+msgstr "The picture is saved."
+
+#: src/features/link-previews/components/link-preview-editor.tsx
+msgctxt "the picture of a link preview"
 msgid "The picture is saved."
 msgstr "The picture is saved."
 
@@ -4580,22 +4648,6 @@ msgstr "The pre-order deadline passed on {0}."
 #: src/features/shop/model/documents.ts
 msgid "The privacy policy has a published version."
 msgstr "The privacy policy has a published version."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item {itemTitle} is deleted."
-msgstr "The programme item {itemTitle} is deleted."
-
-#: src/features/program/pages/new-program-item-page.tsx
-msgid "The programme item {title} is added."
-msgstr "The programme item {title} is added."
-
-#: src/features/program/pages/program-item-page.tsx
-msgid "The programme item is saved."
-msgstr "The programme item is saved."
-
-#: src/features/program/components/program-item-form.tsx
-msgid "The programme item must end after it starts."
-msgstr "The programme item must end after it starts."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "The provider reports a condition this panel cannot describe yet (code: {code})."
@@ -4695,6 +4747,10 @@ msgid "The settings are saved."
 msgstr "The settings are saved."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop has been in test mode since {since}."
+msgstr "The shop has been in test mode since {since}."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 msgstr "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 
@@ -4707,8 +4763,20 @@ msgid "The shop is closed."
 msgstr "The shop is closed."
 
 #: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is in test mode: only the organizers order in it."
+msgstr "The shop is in test mode: only the organizers order in it."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is not in test mode."
+msgstr "The shop is not in test mode."
+
+#: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is open."
 msgstr "The shop is open."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The shop is open. Close the shop to test it."
+msgstr "The shop is open. Close the shop to test it."
 
 #: src/features/catalog/components/item-form.tsx
 msgid "The shop says beside the pictures that the item may look different."
@@ -4746,10 +4814,6 @@ msgstr "The size chart is removed."
 msgid "The size chart is saved."
 msgstr "The size chart is saved."
 
-#: src/features/program/components/speakers-editor.tsx
-msgid "The speakers are saved."
-msgstr "The speakers are saved."
-
 #: src/features/edition-map/pages/spot-page.tsx
 msgid "The spot “{name}” is deleted."
 msgstr "The spot “{name}” is deleted."
@@ -4782,6 +4846,26 @@ msgstr "The system's theme"
 #: src/features/team/pages/edition-access-page.tsx
 msgid "The team has no organizers besides its head organizers."
 msgstr "The team has no organizers besides its head organizers."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is connected."
+msgstr "The test account is connected."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The test account is disconnected."
+msgstr "The test account is disconnected."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+msgstr "The test ends, and its test orders go with what they hold: their tickets, their payments and their emails. The places, the stock and the uses of discount codes they hold are freed."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has ended."
+msgstr "The test has ended."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "The test has started."
+msgstr "The test has started."
 
 #: src/features/orders/pages/email-page.tsx
 msgid "The text is shown in the convention’s language, whichever language the email went out in."
@@ -4852,10 +4936,6 @@ msgstr "The whole map"
 msgid "There are no editions yet."
 msgstr "There are no editions yet."
 
-#: src/features/program/pages/program-page.tsx
-msgid "There are no programme items yet."
-msgstr "There are no programme items yet."
-
 #: src/features/orders/model/labels.ts
 msgid "There was not enough money to pay."
 msgstr "There was not enough money to pay."
@@ -4868,6 +4948,10 @@ msgstr "This action cannot be undone."
 #: src/features/edition-map/components/point-map.tsx
 msgid "This browser cannot draw the map, so a point cannot be set in it."
 msgstr "This browser cannot draw the map, so a point cannot be set in it."
+
+#: src/features/scanner/model/labels.ts
+msgid "This code is of a test order: it admits nobody."
+msgstr "This code is of a test order: it admits nobody."
 
 #: src/features/scanner/model/labels.ts
 msgid "This code is of an order of another edition."
@@ -4893,14 +4977,14 @@ msgstr "This environment cannot reach the provider of this account."
 msgid "This is a sandbox account"
 msgstr "This is a sandbox account"
 
+#: src/features/orders/pages/order-page.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, nothing is handed out of it, and it goes when the test ends."
+
 #: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/editions/pages/edition-settings-page.tsx
 msgid "This is the convention's active edition."
 msgstr "This is the convention's active edition."
-
-#: src/features/program/components/speakers-editor.tsx
-msgid "This item has no speakers yet."
-msgstr "This item has no speakers yet."
 
 #: src/features/orders/pages/orders-page.tsx
 msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
@@ -4919,8 +5003,8 @@ msgid "This phone stays the scanner: it does not have to be paired again."
 msgstr "This phone stays the scanner: it does not have to be paired again."
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
-msgstr "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the address to enter there before you connect the account."
+msgid "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the IP address to enter there before you connect the account."
+msgstr "This provider answers only calls from the IP addresses entered in its panel. Ask the OPOS administrators for the IP address to enter there before you connect the account."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
@@ -5016,7 +5100,9 @@ msgstr "Tickets of {name}"
 msgid "Tickets sold so far"
 msgstr "Tickets sold so far"
 
-#: src/features/program/pages/program-page.tsx
+#. The time of a day, hour and minute, below the calendar of a date field
+#: src/shared/ui/date-time-field.tsx
+msgctxt "date field"
 msgid "Time"
 msgstr "Time"
 
@@ -5024,8 +5110,6 @@ msgstr "Time"
 msgid "Time zone"
 msgstr "Time zone"
 
-#: src/features/program/components/program-item-form.tsx
-#: src/features/program/pages/program-page.tsx
 #: src/features/shop/pages/document-page.tsx
 msgid "Title"
 msgstr "Title"
@@ -5210,10 +5294,6 @@ msgstr "Use the button on the map, then press the map where the entrance is, and
 msgid "Use the code of the app"
 msgstr "Use the code of the app"
 
-#: src/features/program/components/program-item-form.tsx
-msgid "Use up to 5000 characters."
-msgstr "Use up to 5000 characters."
-
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Used up"
@@ -5286,6 +5366,14 @@ msgstr "Versions"
 msgid "Versions of the document"
 msgstr "Versions of the document"
 
+#: src/features/editions/pages/edition-dashboard-page.tsx
+msgid "View in the portal"
+msgstr "View in the portal"
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "View the shop in the portal"
+msgstr "View the shop in the portal"
+
 #: src/features/scanner/components/scanner-state.ts
 msgid "Waiting for a phone"
 msgstr "Waiting for a phone"
@@ -5323,12 +5411,21 @@ msgid "We sent a new link to {sentTo}."
 msgstr "We sent a new link to {sentTo}."
 
 #: src/features/auth/pages/invitation-page.tsx
-msgid "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
-msgstr "We will send a confirmation link to your address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgid "We will send a confirmation link to your email address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
+msgstr "We will send a confirmation link to your email address. Once you open it, you choose your password here and join the team. You can also continue with Google above."
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "We will send you a link to set a new password."
+
+#: src/features/editions/components/edition-form.tsx
+#: src/features/tenants/pages/settings-page.tsx
+msgid "Web address"
+msgstr "Web address"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Web address of the guardian consent form"
+msgstr "Web address of the guardian consent form"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
@@ -5337,6 +5434,18 @@ msgstr "What a buyer accepts at the checkout, in the order below. The wording is
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "What a buyer types at the Summary, in any case."
 msgstr "What a buyer types at the Summary, in any case."
+
+#: src/features/branding/pages/branding-page.tsx
+msgid "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+msgstr "What a link to the convention’s page shows where it is shared, in messaging apps and social networks. The links to its editions show its picture too, unless they have their own."
+
+#: src/features/link-previews/pages/edition-link-preview-page.tsx
+msgid "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+msgstr "What a link to the edition’s page shows where it is shared, in messaging apps and social networks, once the edition is published. The shop’s link shows the same unless the shop has its own, set in its settings."
+
+#: src/features/shop/pages/edition-shop-page.tsx
+msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
+msgstr "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"
@@ -5422,6 +5531,10 @@ msgstr "Where and when merchandise is handed over. A buyer reads it on the page 
 msgid "Where the money is"
 msgstr "Where the money is"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"
 msgstr "While nothing is on sale"
@@ -5472,13 +5585,13 @@ msgstr "You do not have permission to see this page. If you need access, ask a h
 msgid "You have no access to any edition of this convention yet. A head organizer can give it to you."
 msgstr "You have no access to any edition of this convention yet. A head organizer can give it to you."
 
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Your address {email} is confirmed. Choose the password you will sign in with."
-
 #: src/features/tenants/pages/tenant-picker-page.tsx
 msgid "Your conventions"
 msgstr "Your conventions"
+
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Your email address {email} is confirmed. Choose the password you will sign in with."
 
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Your password"

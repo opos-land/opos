@@ -6,6 +6,8 @@ import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { authUrl, loadEnv } from '../src/config/env'
+import { ROUTE_RATE_LIMITS } from '../src/common/rate-limit/route-rate-limit'
+import { MAIL_ROUTE_MS } from '../src/modules/auth/auth.service'
 import { createApp } from './app'
 import {
   bindApi,
@@ -16,13 +18,14 @@ import {
   foreignKey,
   mintToken,
   originOf,
+  refreshTokenOf,
   signedInAgent,
   signIn,
   TEST_PASSWORD,
   testEmail,
 } from './auth'
 import { HOOK_PORT_TIMEOUT_MS, listenOnHookPort } from './hook-port'
-import { confirmLinkIn, deleteMail, waitForMail } from './mailpit'
+import { confirmLinkIn, deleteMail, fragmentOf, waitForMail } from './mailpit'
 import { accountByEmail, closeTenantDb } from './tenants'
 
 // Every operation of the `auth` endpoints against the local stack, from real cookies. The
@@ -95,8 +98,8 @@ async function linkFor(address: string, count = 1) {
   const mails = await waitForMail(address, count)
   const link = confirmLinkIn(mails[0]!)
   return {
-    tokenHash: link.searchParams.get('token_hash')!,
-    type: link.searchParams.get('type')!,
+    tokenHash: fragmentOf(link).get('token_hash')!,
+    type: fragmentOf(link).get('type')!,
     origin: link.origin,
   }
 }
@@ -372,14 +375,52 @@ describe('the mail routes and the mail rate limit', () => {
     },
   )
 
+  // Each call may mail the address it names, which need not be the caller's own.
+  it('mails one address five times an hour across the three routes, whoever asks', async () => {
+    const address = newAddress()
+    const from = (route: string, ip: string) =>
+      request(server)
+        .post(route)
+        .set({ Origin: portal, 'X-Forwarded-For': ip })
+        .send({ email: address })
+
+    const statuses = []
+    for (let call = 0; call < ROUTE_RATE_LIMITS.authMails.limit; call++) {
+      statuses.push((await from(routes[call % 3]!, `198.51.100.${call + 40}`)).status)
+    }
+    const over = await from('/auth/password/forgot', '203.0.113.40')
+
+    expect(statuses.every((status) => status === 202)).toBe(true)
+    expect(over.status).toBe(429)
+    expect(over.body).toMatchObject({ code: 'request.rate-limited' })
+    const account = await accountByEmail(address)
+    if (account) deleteLater(account.id)
+  })
+
+  // Supabase Auth mails a known address and not an unknown one, and its answer takes the longer
+  // the more it does: an answer no sooner than a fixed time tells nothing by its time.
+  it.each(routes)('answers %s no sooner than a second, whatever the address', async (route) => {
+    const known = await confirmedAccount()
+    const unknown = newAddress()
+
+    for (const email of [known.email, unknown]) {
+      const started = performance.now()
+      await post(route, { email }).expect(202)
+      expect(performance.now() - started).toBeGreaterThanOrEqual(MAIL_ROUTE_MS)
+    }
+    const unknownAccount = await accountByEmail(unknown)
+    if (unknownAccount) deleteLater(unknownAccount.id)
+  })
+
   it.each(routes)(
-    'answers 202 on %s when Supabase Auth has no mail left, and logs a warning naming nobody',
+    // Nobody gets a link while the mail of Supabase Auth is used up, and the answer cannot say so:
+    // an error is what an alert of the log watches for.
+    'answers 202 on %s when Supabase Auth has no mail left, and logs an error naming nobody',
     async (route) => {
       const stub = await stubbedSupabaseAuth(429, {
         error_code: 'over_email_send_rate_limit',
         msg: 'email rate limit exceeded',
       })
-      const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
       const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
       try {
         const res = await request(stub.app.getHttpServer())
@@ -389,9 +430,9 @@ describe('the mail routes and the mail rate limit', () => {
 
         expect(res.status).toBe(202)
         expect(res.text).toBe('')
-        expect(warned).toHaveBeenCalledTimes(1)
-        expect(JSON.stringify(warned.mock.calls)).not.toMatch(/anna|secret|example/)
-        expect(logged).not.toHaveBeenCalled()
+        expect(logged).toHaveBeenCalledTimes(1)
+        expect(JSON.stringify(logged.mock.calls)).toContain('over_email_send_rate_limit')
+        expect(JSON.stringify(logged.mock.calls)).not.toMatch(/anna|secret|example/)
       } finally {
         await stub.close()
       }
@@ -670,6 +711,35 @@ describe('sign-in', () => {
     )
     expect(cookiesOf(wrong)).toEqual([])
   })
+
+  // Counted per client address alone, the guesses at one account's password grow with the
+  // addresses a guesser holds; a wrong password counts against the address it was tried for.
+  it('refuses an email address its wrong passwords used up, from any client address', async () => {
+    const { email } = await confirmedAccount()
+    const limit = ROUTE_RATE_LIMITS.signInFailures.limit
+    const from = (ip: string, password: string) =>
+      request(server)
+        .post('/auth/sign-in')
+        .set({ Origin: portal, 'X-Forwarded-For': ip })
+        .send({ email: ` ${email.toUpperCase()} `, password })
+
+    for (let i = 0; i < limit; i++) {
+      expect((await from(`198.51.100.${i + 10}`, 'wrong-pass-1')).status).toBe(400)
+    }
+    const right = await from('203.0.113.9', TEST_PASSWORD)
+
+    expect(right.status).toBe(429)
+    expect(right.body).toMatchObject({ code: 'request.rate-limited' })
+    expect(cookiesOf(right)).toEqual([])
+  })
+
+  it('counts no sign-in that succeeds against its address', async () => {
+    const { email } = await confirmedAccount()
+
+    for (let i = 0; i <= ROUTE_RATE_LIMITS.signInFailures.limit; i++) {
+      await post('/auth/sign-in', { email, password: TEST_PASSWORD }).expect(200)
+    }
+  })
 })
 
 describe('Origin', () => {
@@ -936,6 +1006,30 @@ describe('password', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.reauthentication-required' })
+  })
+
+  // The access and refresh cookies travel apart: a refresh near the end of the access token, which
+  // the client of Supabase Auth makes by itself, must not carry the change to another session.
+  it('refuses a refresh cookie of another session, and changes no password', async () => {
+    const caller = await confirmedAccount()
+    const victim = await confirmedAccount()
+    const now = Math.floor(Date.now() / 1000)
+    const access = await mintToken({
+      sub: caller.id,
+      expiresIn: '60s',
+      amr: [{ method: 'password', timestamp: now }],
+    })
+    const refresh = await refreshTokenOf(victim.email)
+
+    const res = await request(server)
+      .put('/auth/password')
+      .set('Origin', portal)
+      .set('Cookie', `opos_portal_access=${access}; opos_portal_refresh=${refresh}`)
+      .send({ password: 'another-pass-2' })
+
+    expect(res.status).toBe(401)
+    expect(res.body).toMatchObject({ code: 'session.invalid' })
+    await post('/auth/sign-in', { email: victim.email, password: TEST_PASSWORD }).expect(200)
   })
 
   it('refuses a request without a session', async () => {
@@ -1244,8 +1338,11 @@ describe('the shared limit of the auth routes', () => {
         for (let spent = 0; spent < count; spent += 25) {
           const batch = Array.from({ length: Math.min(25, count - spent) }, (_, i) =>
             (spent + i) % 2 === 0
-              ? send('/auth/sign-in', ip, { ...nobody, password: 'x' })
-              : send('/auth/password/forgot', ip, nobody),
+              ? send('/auth/sign-in', ip, {
+                  email: `nobody-${spent + i}@example.test`,
+                  password: 'x',
+                })
+              : send('/auth/password/forgot', ip, { email: `nobody-${spent + i}@example.test` }),
           )
           const results = await Promise.all(batch)
           for (const res of results) expect(res.status).not.toBe(429)

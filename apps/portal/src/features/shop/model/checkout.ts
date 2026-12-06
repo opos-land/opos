@@ -514,6 +514,13 @@ export function orderBody(
   }
 }
 
+/**
+ * Where the tab keeps the checkout an edition's orgs walk before the shop is public
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S4): apart from a buyer's, in
+ * place of the edition's slug, which never holds a colon.
+ */
+export const previewDrafts = (editionSlug: string) => `${editionSlug}:preview`
+
 const PREFIX = 'opos-checkout:'
 /** A "Buy more" checkout is kept apart, under the order it adds to. */
 const keyOf = (tenantSlug: string, editionSlug: string, extendsOrderId?: string | null) =>

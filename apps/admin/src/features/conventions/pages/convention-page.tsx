@@ -83,7 +83,7 @@ export function ConventionPage() {
           ))}
         </ul>
       </Section>
-      <Section title={<Trans>Address</Trans>}>
+      <Section title={<Trans>Web address</Trans>}>
         <ConventionAddress convention={data} />
       </Section>
       <Section title={<Trans>Suspension</Trans>}>

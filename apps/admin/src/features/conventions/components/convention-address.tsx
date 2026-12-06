@@ -21,7 +21,7 @@ export function ConventionAddress({ convention }: { convention: AdminTenant }) {
   })
   const rename = useMutation({
     ...renameConventionOptions(),
-    meta: { success: msg`The address is changed.` },
+    meta: { success: msg`The web address is changed.` },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKey() }),
   })
   const { errors, isDirty } = form.formState
@@ -37,8 +37,8 @@ export function ConventionAddress({ convention }: { convention: AdminTenant }) {
       className="flex max-w-lg flex-col gap-4"
     >
       <FormField
-        label={t`Address`}
-        hint={t`Changing the address breaks every old link to the convention. The address it leaves is free for another convention at once.`}
+        label={t`Web address`}
+        hint={t`Changing the web address breaks every old link to the convention. The web address it leaves is free for another convention at once.`}
         error={errors.slug && t`Use 3 to 40 lowercase letters, digits and hyphens.`}
       >
         {(control) => (
@@ -46,7 +46,7 @@ export function ConventionAddress({ convention }: { convention: AdminTenant }) {
         )}
       </FormField>
       <Button type="submit" disabled={!isDirty || rename.isPending} className="self-start">
-        <Trans>Change the address</Trans>
+        <Trans>Change the web address</Trans>
       </Button>
     </form>
   )

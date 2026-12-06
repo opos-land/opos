@@ -1,7 +1,9 @@
 // The backup of production (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-// docs/specs/0020-production-deployment.md, B1 and X4): an encrypted dump of public, auth and
-// drizzle into the backups bucket, run every six hours and before every release. The script runs
-// with pg_dump, age, curl and date replaced by fakes that log their call.
+// docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md,
+// docs/specs/0020-production-deployment.md, B1, B5 and X4): an encrypted dump of public, auth and
+// drizzle into the backups bucket, run every six hours and before every release, and once a day an
+// encrypted archive of the bucket of uploaded files. The script runs with pg_dump, rclone, tar, age,
+// curl and date replaced by fakes that log their call.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,6 +16,7 @@ const BACKUP = fileURLToPath(new URL('../infra/docker/backup.sh', import.meta.ur
 
 const PASSWORD = 'db-password-never-an-argument'
 const SECRET = 's3-secret-never-an-argument'
+const FILES_SECRET = 'files-secret-never-an-argument'
 const RECIPIENT = 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p'
 
 const ENV = {
@@ -32,20 +35,48 @@ const ENV = {
   BACKUP_SECRET_ACCESS_KEY: SECRET,
 }
 
+const BACKUP_ENV = Object.fromEntries(
+  Object.entries(ENV).filter(([name]) => name.startsWith('BACKUP_')),
+)
+
+/** The archive of the files needs the bucket of uploaded files and the backups bucket, no database. */
+const FILES_ENV = {
+  FILES_ENDPOINT: 'https://s3.fr-par.scw.cloud',
+  FILES_REGION: 'fr-par',
+  FILES_BUCKET: 'production-opos-land-files',
+  FILES_ACCESS_KEY_ID: 'SCWFILESKEY',
+  FILES_SECRET_ACCESS_KEY: FILES_SECRET,
+  ...BACKUP_ENV,
+}
+
 /**
- * Runs the backup with fakes on the path: pg_dump prints a dump, age copies its input to its
- * output with a mark, curl keeps the file it uploads and the configuration it reads from stdin.
- * The command named `fail` fails. Returns the exit status, the calls in order, what curl read and
- * what it uploaded.
+ * Runs the backup with fakes on the path: pg_dump prints a dump, rclone copies one file into the
+ * directory it is given and keeps the settings it read from its environment, tar prints an
+ * archive, age copies its input to its output with a mark, curl keeps the file it uploads and the
+ * configuration it reads from stdin, rclone rcat keeps what it read once its input ended.
+ * `fakes` adds or replaces fakes. The command named `fail` fails, and `rcat` fails rclone's upload
+ * alone. Returns the exit status, the calls in order, what curl read, what was uploaded and what
+ * rclone read from its environment.
  */
-function runBackup({ env = ENV, args = [], fail = '' } = {}) {
+function runBackup({ env = ENV, args = [], fail = '', fakes: extra = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'backup-'))
   const log = join(dir, 'log')
   const fakes = {
     pg_dump: 'printf "DUMP"',
-    age: 'out=""; while [ $# -gt 0 ]; do [ "$1" = --output ] && out=$2; shift; done; { printf "AGE:"; cat; } > "$out"',
+    rclone: [
+      'if [ "$1" = rcat ]; then',
+      '  env | grep "^RCLONE_CONFIG_BACKUPS_" | sort > "$DIR/rcat-env"',
+      '  [ "$FAIL" = rcat ] && exit 4',
+      '  cat > "$DIR/part" && mv "$DIR/part" "$DIR/uploaded"',
+      'else',
+      '  env | grep "^RCLONE_CONFIG_FILES_" | sort > "$DIR/rclone-env"; for last; do :; done; mkdir -p "$last" && printf PICTURE > "$last/picture.jpg"',
+      'fi',
+    ].join('\n'),
+    tar: 'printf "TAR"',
+    age: 'out=""; while [ $# -gt 0 ]; do [ "$1" = --output ] && out=$2; shift; done; if [ -n "$out" ]; then { printf "AGE:"; cat; } > "$out"; else printf "AGE:"; cat; fi',
     curl: 'cat > "$DIR/config"; file=""; while [ $# -gt 0 ]; do [ "$1" = --upload-file ] && file=$2; shift; done; cp "$file" "$DIR/uploaded"',
     date: 'echo 2026-11-30T061500Z',
+    ...extra,
   }
   for (const [name, body] of Object.entries(fakes)) {
     const fake = join(dir, name)
@@ -61,7 +92,15 @@ function runBackup({ env = ENV, args = [], fail = '' } = {}) {
   })
   const read = (name) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : '')
   const calls = read('log').trim().split('\n').filter(Boolean)
-  const result = { status, stderr, calls, config: read('config'), uploaded: read('uploaded') }
+  const result = {
+    status,
+    stderr,
+    calls,
+    config: read('config'),
+    uploaded: read('uploaded'),
+    rcloneEnv: read('rclone-env'),
+    rcatEnv: read('rcat-env'),
+  }
   rmSync(dir, { recursive: true })
   return result
 }
@@ -98,7 +137,7 @@ describe('the backup of production', () => {
     assert.match(calls.at(-1), new RegExp(`${OBJECT}/2026-11-30T061500Z-release\\.dump\\.age$`))
   })
 
-  it('refuses an argument other than scheduled or release', () => {
+  it('refuses an argument other than scheduled, release or files', () => {
     const { status, calls } = runBackup({ args: ['nightly'] })
 
     assert.notEqual(status, 0)
@@ -159,6 +198,116 @@ describe('the backup of production', () => {
   })
 })
 
+describe('the archive of the uploaded files', () => {
+  const runFiles = (options = {}) => runBackup({ env: FILES_ENV, args: ['files'], ...options })
+
+  it('copies the bucket of uploaded files, archives it, encrypts it to the recipient and uploads it', () => {
+    const { status, calls, uploaded } = runFiles()
+
+    assert.equal(status, 0)
+    const names = calls.map((call) => call.split(' ')[0])
+    assert.ok(names.indexOf('rclone') < names.indexOf('tar'))
+    assert.deepEqual([...names].sort(), ['age', 'date', 'rclone', 'rclone', 'tar'])
+    const call = (start) => calls.find((line) => line.startsWith(start))
+    assert.match(
+      call('rclone copy'),
+      /^rclone copy --exclude \/\*\/\*\/\*\/upload files:production-opos-land-files \S+$/,
+    )
+    assert.match(call('tar'), /^tar -C \S+ -cf - \.$/)
+    assert.equal(call('age'), `age --encrypt --recipient ${RECIPIENT}`)
+    assert.equal(
+      call('rclone rcat'),
+      'rclone rcat backups:production-opos-land-backups/2026-11-30T061500Z-files.tar.age',
+    )
+    assert.ok(!names.includes('curl'))
+    assert.equal(uploaded, 'AGE:TAR')
+  })
+
+  // The archive streams into a multipart upload: neither Scaleway's 5 GB for one upload nor
+  // scratch space for a second copy bounds it.
+  it('streams the archive into its upload, holding no copy of it and no size limit', () => {
+    const { status, calls } = runFiles({ fakes: { wc: 'echo 5000000001' } })
+
+    assert.equal(status, 0)
+    assert.ok(!calls.some((call) => call.startsWith('wc')))
+    assert.ok(!calls.some((call) => / --output /.test(call)))
+  })
+
+  it('reads the bucket of uploaded files with its own key, through the environment', () => {
+    const { rcloneEnv } = runFiles()
+
+    assert.equal(
+      rcloneEnv,
+      [
+        'RCLONE_CONFIG_FILES_ACCESS_KEY_ID=SCWFILESKEY',
+        'RCLONE_CONFIG_FILES_ENDPOINT=https://s3.fr-par.scw.cloud',
+        'RCLONE_CONFIG_FILES_PROVIDER=Scaleway',
+        'RCLONE_CONFIG_FILES_REGION=fr-par',
+        `RCLONE_CONFIG_FILES_SECRET_ACCESS_KEY=${FILES_SECRET}`,
+        'RCLONE_CONFIG_FILES_TYPE=s3',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('uploads with the key of the backups bucket, through the environment, and reads nothing back', () => {
+    const { rcatEnv } = runFiles()
+
+    assert.equal(
+      rcatEnv,
+      [
+        'RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID=SCWBACKUPKEY',
+        'RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M',
+        'RCLONE_CONFIG_BACKUPS_ENDPOINT=https://s3.fr-par.scw.cloud',
+        'RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true',
+        'RCLONE_CONFIG_BACKUPS_NO_HEAD=true',
+        'RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway',
+        'RCLONE_CONFIG_BACKUPS_REGION=fr-par',
+        `RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY=${SECRET}`,
+        'RCLONE_CONFIG_BACKUPS_TYPE=s3',
+        'RCLONE_CONFIG_BACKUPS_UPLOAD_CONCURRENCY=2',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('never passes a key as an argument', () => {
+    for (const call of runFiles().calls) {
+      assert.ok(!call.includes(SECRET), call)
+      assert.ok(!call.includes(FILES_SECRET), call)
+    }
+  })
+
+  it('needs no database, and refuses to start without each of its settings', () => {
+    assert.equal(runFiles().status, 0)
+    for (const name of Object.keys(FILES_ENV)) {
+      const env = { ...FILES_ENV }
+      delete env[name]
+      const { status, calls } = runFiles({ env })
+      assert.notEqual(status, 0, name)
+      assert.deepEqual(calls, [], name)
+    }
+  })
+
+  // The upload ends only once the archive is whole: a failure stops it before its last part, so no
+  // part of an archive is ever an object.
+  it('uploads nothing when the copy, the archive or its encryption fails', () => {
+    for (const fail of ['rclone', 'tar', 'age']) {
+      const { status, stderr, uploaded } = runFiles({ fail })
+      assert.notEqual(status, 0, fail)
+      assert.match(stderr, /nothing uploaded/, fail)
+      assert.equal(uploaded, '', fail)
+    }
+  })
+
+  it('fails when the upload fails', () => {
+    const { status, stderr } = runFiles({ fail: 'rcat' })
+
+    assert.notEqual(status, 0)
+    assert.match(stderr, /upload/)
+  })
+})
+
 // docs/adr/0114: Dev's server pulls each new dump with a key that only reads, keeps its copies three
 // months, and deletes none because the bucket did
 describe("Dev's copy of the backups", () => {
@@ -173,11 +322,8 @@ describe("Dev's copy of the backups", () => {
     assert.match(compose, /--immutable/)
   })
 
-  it('removes a copy only once it is older than the retention', () => {
-    assert.match(
-      compose,
-      /find \/backups -name '\*\.dump\.age' -mtime \+\$\{retention_days\} -delete/,
-    )
+  it('removes a copy, a dump or an archive of the files, only once it is older than the retention', () => {
+    assert.match(compose, /find \/backups -name '\*\.age' -mtime \+\$\{retention_days\} -delete/)
   })
 
   it('reads the bucket with the read key, which the compose file never holds', () => {
@@ -191,5 +337,23 @@ describe("Dev's copy of the backups", () => {
     )
     assert.match(dev, /^ {2}image: rclone\/rclone:[\d.]+@sha256:[0-9a-f]{64}$/m)
     assert.match(dev, /^ {4}- backups-read-key$/m)
+  })
+
+  // The public repository holds no access key: both halves of the read key are Dev's secrets
+  it("reads both halves of the read key from Dev's secrets, never from the repository", () => {
+    const dev = readFileSync(
+      fileURLToPath(new URL('../infra/live/dev/env.yaml', import.meta.url)),
+      'utf8',
+    )
+    assert.match(dev, /^ {4}- backups-read-access-key$/m)
+    assert.doesNotMatch(dev, /SCW[A-Z0-9]{17}/)
+    const main = readFileSync(
+      fileURLToPath(new URL('../infra/modules/backups-pull/main.tf', import.meta.url)),
+      'utf8',
+    )
+    assert.match(
+      main,
+      /BACKUPS_ACCESS_KEY_ID += base64decode\(data\.scaleway_secret_version\.read_access_key\[0\]\.data\)/,
+    )
   })
 })

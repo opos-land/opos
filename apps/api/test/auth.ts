@@ -128,6 +128,17 @@ export async function signIn(email: string, password = TEST_PASSWORD) {
   return ((await response.json()) as { access_token: string }).access_token
 }
 
+/** The refresh token of a new password session of `email`. */
+export async function refreshTokenOf(email: string, password = TEST_PASSWORD) {
+  const response = await fetch(`${auth}/token?grant_type=password`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (!response.ok) throw new Error(`sign-in: ${response.status} ${await response.text()}`)
+  return ((await response.json()) as { refresh_token: string }).refresh_token
+}
+
 let apiServer: Parameters<typeof request>[0] | undefined
 
 /** The API under test, which signedInAgent signs in to; a file calls it once in beforeAll. */

@@ -7,20 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. placeholder {0}: day.count
-#: src/features/conventions/components/edition-program.tsx
-msgid "{0, plural, one {# item} other {# items}}"
-msgstr "{0, plural, one {# item} other {# items}}"
-
 #. placeholder {0}: addOn.placesLeft
 #: src/features/shop/components/add-ons-step.tsx
 msgid "{0, plural, one {# place left.} other {# places left.}}"
 msgstr "{0, plural, one {# place left.} other {# places left.}}"
-
-#. placeholder {0}: items.length
-#: src/features/conventions/components/edition-program.tsx
-msgid "{0, plural, one {# programme item.} other {# programme items.}}"
-msgstr "{0, plural, one {# programme item.} other {# programme items.}}"
 
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
@@ -42,11 +32,6 @@ msgstr "{adultFromAge} and over"
 msgid "{count, plural, one {# edition} other {# editions}}"
 msgstr "{count, plural, one {# edition} other {# editions}}"
 
-#: src/features/conventions/components/program-list.tsx
-#: src/features/conventions/pages/program-item-page.tsx
-msgid "{count, plural, one {Speaker:} other {Speakers:}}"
-msgstr "{count, plural, one {Speaker:} other {Speakers:}}"
-
 #: src/features/shop/components/my-orders.tsx
 msgid "{editionName}, placed {placed}"
 msgstr "{editionName}, placed {placed}"
@@ -64,11 +49,6 @@ msgstr "{kind}: {name}"
 msgid "{label} (unavailable)"
 msgstr "{label} (unavailable)"
 
-#: src/features/conventions/components/program-list.tsx
-#: src/features/conventions/pages/program-item-page.tsx
-msgid "{likes, plural, one {# like} other {# likes}}"
-msgstr "{likes, plural, one {# like} other {# likes}}"
-
 #: src/features/conventions/components/edition-getting-there.tsx
 msgctxt "a walk"
 msgid "{minutes} min"
@@ -82,14 +62,6 @@ msgstr "{minutes} min walk"
 msgid "{n} of {count}"
 msgstr "{n} of {count}"
 
-#: src/features/landing/pages/landing-page.tsx
-msgid "{name} is under way until {lastDay}."
-msgstr "{name} is under way until {lastDay}."
-
-#: src/features/landing/pages/landing-page.tsx
-msgid "{name} starts {inDays}."
-msgstr "{name} starts {inDays}."
-
 #. placeholder {0}: which(at + 1)
 #: src/shared/ui/picture-gallery.tsx
 msgid "{name}, {0}"
@@ -99,18 +71,10 @@ msgstr "{name}, {0}"
 msgid "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
 msgstr "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
 
-#: src/features/conventions/components/edition-card.tsx
-msgid "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
-msgstr "{planned, plural, one {# item in your schedule} other {# items in your schedule}}"
-
 #: src/features/shop/components/holder-step.tsx
 msgctxt "age band"
 msgid "{teenFromAge} to {teenUntil}"
 msgstr "{teenFromAge} to {teenUntil}"
-
-#: src/features/schedule/pages/schedule-page.tsx
-msgid "{tenantName}, {editionName}"
-msgstr "{tenantName}, {editionName}"
 
 #. A category of optional tools, then the providers of its tools joined into a list
 #: src/features/consent/components/consent-banner.tsx
@@ -134,16 +98,16 @@ msgid "A link to an order works for a limited time. We can send a new one to the
 msgstr "A link to an order works for a limited time. We can send a new one to the email address of the order."
 
 #: src/features/landing/pages/organizers-page.tsx
-msgid "A page for the convention and for each edition: when and where it takes place, its programme and its shop."
-msgstr "A page for the convention and for each edition: when and where it takes place, its programme and its shop."
-
-#: src/features/landing/pages/organizers-page.tsx
-msgid "A personal schedule, built by liking programme items."
-msgstr "A personal schedule, built by liking programme items."
+msgid "A page for the convention and for each edition: when and where it takes place, the way there and its shop."
+msgstr "A page for the convention and for each edition: when and where it takes place, the way there and its shop."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "A profile and a public name are your own. They hold no picture, name or identity of someone else."
 msgstr "A profile and a public name are your own. They hold no picture, name or identity of someone else."
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "A profile of your own"
+msgstr "A profile of your own"
 
 #: src/features/profile/components/publication.tsx
 msgid "A profile taken down cannot be published until an administrator restores it."
@@ -170,8 +134,8 @@ msgid "A supporter price is a higher price you choose to support the convention.
 msgstr "A supporter price is a higher price you choose to support the convention."
 
 #: src/features/landing/pages/organizers-page.tsx
-msgid "A team in which each organizer gets only the access they need: the whole convention, or one edition’s programme or ticket sales, for as long as you set."
-msgstr "A team in which each organizer gets only the access they need: the whole convention, or one edition’s programme or ticket sales, for as long as you set."
+msgid "A team in which each organizer gets only the access they need: the whole convention, or one edition’s page or ticket sales, for as long as you set."
+msgstr "A team in which each organizer gets only the access they need: the whole convention, or one edition’s page or ticket sales, for as long as you set."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "A teen brings the guardian’s consent on paper to the convention."
@@ -180,6 +144,10 @@ msgstr "A teen brings the guardian’s consent on paper to the convention."
 #: src/features/shop/components/edition-tickets.tsx
 msgid "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
 msgstr "A ticket is your admission. Once it is paid, an email brings the QR code you show at the entrance."
+
+#: src/features/profile/components/profile-form.tsx
+msgid "A web address that starts with https://. It is shown as it is, and opens in a new tab."
+msgstr "A web address that starts with https://. It is shown as it is, and opens in a new tab."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "About"
@@ -246,10 +214,6 @@ msgstr "Already ordered. You can order it again."
 msgid "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
 msgstr "An account is for a person who is 16 or older. A younger attendee needs no account: a ticket names its holder, whoever ordered it."
 
-#: src/features/profile/components/profile-form.tsx
-msgid "An address that starts with https://. It is shown as it is, and opens in a new tab."
-msgstr "An address that starts with https://. It is shown as it is, and opens in a new tab."
-
 #: src/features/profile/components/takedown-notice.tsx
 msgid "An administrator took your profile down"
 msgstr "An administrator took your profile down"
@@ -267,8 +231,8 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "An avatar is public from the moment you upload it, whether or not your profile is published."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
-msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited address travels only in the link sent to it."
+msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
+msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
@@ -319,10 +283,6 @@ msgstr "Awaiting payment"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Back"
 msgstr "Back"
-
-#: src/features/conventions/pages/edition-program-page.tsx
-msgid "Back to {editionName}"
-msgstr "Back to {editionName}"
 
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "Back to sign-in"
@@ -376,6 +336,10 @@ msgstr "Buy more"
 msgid "Buyer"
 msgstr "Buyer"
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+msgstr "Buyers place their order here once the shop is open to them. Nothing can be ordered now."
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "By car and bike"
 msgstr "By car and bike"
@@ -387,14 +351,6 @@ msgstr "By creating an account you accept the <0>terms</0> and confirm that you 
 #: src/features/shop/components/holder-step.tsx
 msgid "By the ticket holder’s age on the first day of the edition."
 msgstr "By the ticket holder’s age on the first day of the edition."
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Call for entries"
-msgstr "Call for entries"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Calls for programme items, booths and volunteers will stand here, each with its deadline."
-msgstr "Calls for programme items, booths and volunteers will stand here, each with its deadline."
 
 #: src/features/account/components/reauthenticate-form.tsx
 #: src/features/account/components/two-factor-card.tsx
@@ -521,8 +477,8 @@ msgid "Confirm with Google"
 msgstr "Confirm with Google"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Confirm your address"
-msgstr "Confirm your address"
+msgid "Confirm your email address"
+msgstr "Confirm your email address"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/server/routes.ts
@@ -585,18 +541,6 @@ msgstr "Dark theme"
 msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 msgstr "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
 
-#: src/features/conventions/components/edition-program.tsx
-msgid "Day by day"
-msgstr "Day by day"
-
-#: src/features/conventions/components/program-day-tabs.tsx
-msgid "Days of the edition"
-msgstr "Days of the edition"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Deadline"
-msgstr "Deadline"
-
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
 msgstr "Declined"
@@ -618,8 +562,8 @@ msgid "Deleting your account"
 msgstr "Deleting your account"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
-msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your address stay with the conventions as their sales records."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -703,8 +647,8 @@ msgid "Enter a valid email address."
 msgstr "Enter a valid email address."
 
 #: src/features/profile/components/profile-form.tsx
-msgid "Enter an address that starts with https://."
-msgstr "Enter an address that starts with https://."
+msgid "Enter a web address that starts with https://."
+msgstr "Enter a web address that starts with https://."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Enter an email address, or leave the field empty."
@@ -760,8 +704,8 @@ msgid "Every price is a gross amount."
 msgstr "Every price is a gross amount."
 
 #: src/features/account/components/name-form.tsx
-msgid "Everyone sees you as <0>{shown}</0>: on your profile and, when you are a speaker, in the programme."
-msgstr "Everyone sees you as <0>{shown}</0>: on your profile and, when you are a speaker, in the programme."
+msgid "Everyone sees you as <0>{shown}</0> on your profile."
+msgstr "Everyone sees you as <0>{shown}</0> on your profile."
 
 #: src/features/profile/components/avatar-form.tsx
 msgid "Everyone stops seeing it at once. To have it back, upload its file again."
@@ -785,11 +729,6 @@ msgstr "Fill in this field."
 msgid "Finish signing in"
 msgstr "Finish signing in"
 
-#: src/features/conventions/components/like-button.tsx
-#: src/features/conventions/components/like-heart.tsx
-msgid "Finish signing in to like this item"
-msgstr "Finish signing in to like this item"
-
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "First aid"
@@ -802,10 +741,6 @@ msgstr "First and last name"
 #: src/features/account/components/name-form.tsx
 msgid "First name"
 msgstr "First name"
-
-#: src/features/conventions/components/edition-program.tsx
-msgid "First on the programme"
-msgstr "First on the programme"
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -833,11 +768,6 @@ msgstr "Frequently asked questions"
 msgid "From {price}"
 msgstr "From {price}"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-#: src/features/conventions/pages/edition-page.tsx
-msgid "Get involved"
-msgstr "Get involved"
-
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Getting there"
 msgstr "Getting there"
@@ -863,27 +793,10 @@ msgstr "Google signed you in to a different account, {email}, so nothing was del
 msgid "Guardian consent form"
 msgstr "Guardian consent form"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest"
-msgstr "Guest"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest’s name"
-msgstr "Guest’s name"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Guest’s photo"
-msgstr "Guest’s photo"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-#: src/features/conventions/pages/edition-page.tsx
-msgid "Guests"
-msgstr "Guests"
-
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx
-msgid "How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme."
-msgstr "How do you want everyone to see you? This name stands on your profile and, when you are a speaker, in the programme."
+msgid "How do you want everyone to see you? This name stands on your profile."
+msgstr "How do you want everyone to see you? This name stands on your profile."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "How long we keep it"
@@ -922,8 +835,8 @@ msgid "If you do not agree with a decision"
 msgstr "If you do not agree with a decision"
 
 #: src/features/profile/pages/report-profile-page.tsx
-msgid "If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
-msgstr "If you give an address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
+msgid "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
+msgstr "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "If you report a profile: the reason, your note and the email address, if you give one. Only the administrators of OPOS read them."
@@ -1010,19 +923,6 @@ msgstr "Last name"
 msgid "Light"
 msgstr "Light"
 
-#: src/features/conventions/components/like-button.tsx
-#: src/features/conventions/components/like-heart.tsx
-msgid "Like"
-msgstr "Like"
-
-#: src/features/conventions/components/edition-program.tsx
-msgid "Like one and it goes into your schedule."
-msgstr "Like one and it goes into your schedule."
-
-#: src/features/landing/pages/landing-page.tsx
-msgid "Like programme items and they line up into a schedule with their hours."
-msgstr "Like programme items and they line up into a schedule with their hours."
-
 #: src/features/profile/components/profile-form.tsx
 msgid "Link {number}"
 msgstr "Link {number}"
@@ -1089,16 +989,6 @@ msgstr "Metro"
 msgid "More for the order {firstNumber}"
 msgstr "More for the order {firstNumber}"
 
-#: src/features/conventions/components/edition-program.tsx
-msgid "Most added to schedules"
-msgstr "Most added to schedules"
-
-#: src/app/layout.tsx
-#: src/features/schedule/pages/schedule-page.tsx
-#: src/server/routes.ts
-msgid "My schedule"
-msgstr "My schedule"
-
 #: src/features/auth/components/choose-password-form.tsx
 msgid "New password"
 msgstr "New password"
@@ -1147,13 +1037,13 @@ msgstr "None of them runs until you allow it. You can change your choice at any 
 msgid "Not paid yet"
 msgstr "Not paid yet"
 
+#: src/features/conventions/pages/convention-page.tsx
+msgid "Not published"
+msgstr "Not published"
+
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
 msgstr "Not yet on sale"
-
-#: src/features/landing/pages/landing-page.tsx
-msgid "Nothing ahead in your schedule"
-msgstr "Nothing ahead in your schedule"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "Nothing offensive, hateful or unlawful."
@@ -1162,10 +1052,6 @@ msgstr "Nothing offensive, hateful or unlawful."
 #: src/shared/ui/toast.tsx
 msgid "Notifications"
 msgstr "Notifications"
-
-#: src/features/schedule/components/next-in-schedule.tsx
-msgid "now, until {until}"
-msgstr "now, until {until}"
 
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "On site"
@@ -1192,17 +1078,13 @@ msgstr "One account for every convention on OPOS."
 msgid "Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name."
 msgstr "Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name."
 
-#: src/features/landing/pages/landing-page.tsx
-msgid "Open a convention’s programme and like the items you want to go to. The next ones will show here."
-msgstr "Open a convention’s programme and like the items you want to go to. The next ones will show here."
-
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "Open in OpenStreetMap"
 msgstr "Open in OpenStreetMap"
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Open the link from your email to confirm your address or reset your password."
-msgstr "Open the link from your email to confirm your address or reset your password."
+msgid "Open the link in the email we sent you to confirm your email address or reset your password."
+msgstr "Open the link in the email we sent you to confirm your email address or reset your password."
 
 #: src/app/layout.tsx
 #: src/server/routes.ts
@@ -1212,8 +1094,8 @@ msgstr "OPOS"
 
 #: src/features/landing/pages/organizers-page.tsx
 #: src/server/routes.ts
-msgid "OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
-msgstr "OPOS is free for conventions: your team runs its editions, programme and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
+msgid "OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
+msgstr "OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
 
 #: src/app/layout.tsx
 msgid "OPOS is free for conventions."
@@ -1268,8 +1150,8 @@ msgid "Order number: <0>{number}</0>"
 msgstr "Order number: <0>{number}</0>"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
-msgstr "Orders are the conventions’ sales records: they stay after the account with the same address is deleted."
+msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
+msgstr "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -1370,8 +1252,8 @@ msgid "Press the button to choose a new password."
 msgstr "Press the button to choose a new password."
 
 #: src/features/auth/pages/confirm-page.tsx
-msgid "Press the button to confirm your address. Then you choose your password."
-msgstr "Press the button to confirm your address. Then you choose your password."
+msgid "Press the button to confirm your email address. Then you choose your password."
+msgstr "Press the button to confirm your email address. Then you choose your password."
 
 #: src/shared/ui/picture-gallery.tsx
 msgid "Previous picture"
@@ -1393,13 +1275,6 @@ msgstr "Privacy policy"
 msgid "Privacy settings"
 msgstr "Privacy settings"
 
-#: src/features/conventions/components/edition-program.tsx
-#: src/features/conventions/pages/edition-page.tsx
-#: src/features/conventions/pages/edition-program-page.tsx
-#: src/server/routes.ts
-msgid "Programme"
-msgstr "Programme"
-
 #: src/features/profile/components/profile-form.tsx
 msgid "Pronouns"
 msgstr "Pronouns"
@@ -1415,6 +1290,10 @@ msgstr "Public name (optional)"
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "Public transport"
 msgstr "Public transport"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Publish a public name, an avatar and what you are into, when you want other fans to find you."
+msgstr "Publish a public name, an avatar and what you are into, when you want other fans to find you."
 
 #: src/features/profile/components/publication.tsx
 msgid "Publish the profile"
@@ -1477,11 +1356,6 @@ msgstr "Remove the avatar"
 #: src/features/shop/components/summary-step.tsx
 msgid "Remove the code"
 msgstr "Remove the code"
-
-#: src/features/conventions/components/like-button.tsx
-#: src/features/conventions/components/like-heart.tsx
-msgid "Remove the like"
-msgstr "Remove the like"
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Remove the merchandise"
@@ -1582,24 +1456,9 @@ msgstr "Scan the QR code with an authenticator app, or type the secret into it. 
 msgid "Secret: <0>{secret}</0>"
 msgstr "Secret: <0>{secret}</0>"
 
-#: src/features/conventions/components/edition-card.tsx
-#: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
-msgid "See the programme"
-msgstr "See the programme"
-
-#: src/features/conventions/components/edition-program.tsx
-msgid "See the whole programme"
-msgstr "See the whole programme"
-
 #: src/features/landing/pages/landing-page.tsx
-msgid "See the whole schedule"
-msgstr "See the whole schedule"
-
-#: src/features/landing/pages/landing-page.tsx
-#: src/server/routes.ts
-msgid "See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention."
-msgstr "See what is coming, build your own schedule from the programme and buy a ticket. One account for every convention."
+msgid "See what is coming, find a convention near you and buy a ticket. One account for every convention."
+msgstr "See what is coming, find a convention near you and buy a ticket. One account for every convention."
 
 #: src/features/profile/components/publication.tsx
 msgid "See your profile as everyone does"
@@ -1632,7 +1491,6 @@ msgid "Send the report"
 msgstr "Send the report"
 
 #: src/features/shop/pages/shop-page.tsx
-#: src/server/routes.ts
 msgid "Shop"
 msgstr "Shop"
 
@@ -1652,11 +1510,6 @@ msgstr "Show this code at the entrance and when you pick up your merchandise. Wh
 #: src/server/routes.ts
 msgid "Sign in"
 msgstr "Sign in"
-
-#: src/features/conventions/components/like-button.tsx
-#: src/features/conventions/components/like-heart.tsx
-msgid "Sign in to like this item"
-msgstr "Sign in to like this item"
 
 #: src/features/account/pages/account-page.tsx
 #: src/features/auth/pages/mfa-page.tsx
@@ -1744,6 +1597,10 @@ msgstr "Tell the administrators of OPOS that this profile should not be here. Th
 msgid "Terms"
 msgstr "Terms"
 
+#: src/features/shop/components/my-orders.tsx
+msgid "Test order"
+msgstr "Test order"
+
 #: src/features/profile/components/takedown-notice.tsx
 msgid "The administrator wrote:"
 msgstr "The administrator wrote:"
@@ -1764,10 +1621,6 @@ msgstr "The code was wrong."
 msgid "The document has changed. Read it and accept this again."
 msgstr "The document has changed. Read it and accept this again."
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "The guests of the edition will stand here, each with the programme items they lead."
-msgstr "The guests of the edition will stand here, each with the programme items they lead."
-
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The hash of a recovery code you have used: as a record, until you delete the account."
 msgstr "The hash of a recovery code you have used: as a record, until you delete the account."
@@ -1784,11 +1637,6 @@ msgstr "The interface theme is saved."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
 msgstr "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
-
-#: src/features/landing/pages/landing-page.tsx
-#: src/features/schedule/components/next-in-schedule.tsx
-msgid "The next in your schedule"
-msgstr "The next in your schedule"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
@@ -1811,8 +1659,8 @@ msgid "The payment failed."
 msgstr "The payment failed."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter address."
-msgstr "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter address."
+msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
+msgstr "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "The payment provider cannot take an email address this long. Use a shorter one."
@@ -1838,25 +1686,17 @@ msgstr "The people who run OPOS add your convention and its head organizer, who 
 msgid "The pictures are illustrative: the item may differ in details."
 msgstr "The pictures are illustrative: the item may differ in details."
 
-#: src/features/conventions/components/edition-program.tsx
-msgid "The programme is not out yet."
-msgstr "The programme is not out yet."
-
-#: src/features/landing/pages/organizers-page.tsx
-msgid "The programme, with its speakers named by their accounts."
-msgstr "The programme, with its speakers named by their accounts."
-
 #: src/features/shop/components/summary-step.tsx
 msgid "The QR code of your order will be sent to <0>{email}</0>."
 msgstr "The QR code of your order will be sent to <0>{email}</0>."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code of your order will be sent to this address."
-msgstr "The QR code of your order will be sent to this address."
+msgid "The QR code of your order will be sent to this email address."
+msgstr "The QR code of your order will be sent to this email address."
 
 #: src/features/shop/components/holder-step.tsx
-msgid "The QR code will be sent to your account’s address: <0>{accountEmail}</0>"
-msgstr "The QR code will be sent to your account’s address: <0>{accountEmail}</0>"
+msgid "The QR code will be sent to your account’s email address: <0>{accountEmail}</0>"
+msgstr "The QR code will be sent to your account’s email address: <0>{accountEmail}</0>"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "The rules of using OPOS. By creating an account you accept them."
@@ -1865,6 +1705,14 @@ msgstr "The rules of using OPOS. By creating an account you accept them."
 #: src/features/landing/pages/organizers-page.tsx
 msgid "The sales report of each edition."
 msgstr "The sales report of each edition."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
+msgstr "The shop is in test mode. Only the organizers order in it, and each order is a test order: it is paid through the convention’s test account, which takes no money, it admits nobody, and it goes when the test ends."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
+msgstr "The shop is not open yet. Only the organizers see its offer, and nothing can be ordered."
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "The shop no longer offers something you had chosen, so it was removed from your order. Check the order before you place it."
@@ -1897,17 +1745,9 @@ msgstr "The total of your order changed to {0}. Check it and place the order aga
 msgid "The venue"
 msgstr "The venue"
 
-#: src/features/conventions/pages/program-item-page.tsx
-msgid "The whole programme"
-msgstr "The whole programme"
-
 #: src/features/account/pages/account-page.tsx
 msgid "Theme"
 msgstr "Theme"
-
-#: src/features/conventions/components/program-list.tsx
-msgid "There is no programme yet."
-msgstr "There is no programme yet."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "There was not enough money to pay."
@@ -1942,12 +1782,20 @@ msgstr "This browser cannot draw the map. The address and the way there are besi
 msgid "This code cannot be used for this order."
 msgstr "This code cannot be used for this order."
 
+#: src/features/preview/components/preview-notice.tsx
+msgid "This edition is not published. Only its organizers see this page."
+msgstr "This edition is not published. Only its organizers see this page."
+
 #: src/features/account/components/name-form.tsx
 #: src/features/auth/components/register-form.tsx
 #: src/features/profile/components/profile-form.tsx
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "This field holds a character that cannot be seen. Type it again."
 msgstr "This field holds a character that cannot be seen. Type it again."
+
+#: src/features/shop/components/test-order-notice.tsx
+msgid "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
+msgstr "This is a test order, placed while the shop was in test mode. It admits nobody, and it goes when the test ends."
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "This link does not open an order. Use the link from the newest email about your order: an earlier one stops working when the email address of the order changes."
@@ -2037,16 +1885,8 @@ msgid "Tickets sold out"
 msgstr "Tickets sold out"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
-msgstr "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
-
-#: src/features/conventions/components/program-day-tabs.tsx
-msgid "today"
-msgstr "today"
-
-#: src/features/schedule/components/next-in-schedule.tsx
-msgid "today, {hours}"
-msgstr "today, {hours}"
+msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
+msgstr "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -2197,8 +2037,8 @@ msgid "We have no confirmation of your payment yet. This page updates by itself 
 msgstr "We have no confirmation of your payment yet. This page updates by itself once the payment is confirmed."
 
 #: src/features/auth/pages/register-page.tsx
-msgid "We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your password. The link works for one hour."
-msgstr "We sent a confirmation link to {sentTo}. Open it to confirm your address and choose your password. The link works for one hour."
+msgid "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
+msgstr "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
 
 #: src/features/auth/components/resend-confirmation.tsx
 msgid "We sent a new confirmation link to {email}."
@@ -2236,10 +2076,6 @@ msgstr "What the administrators may do"
 #: src/features/shop/pages/order-link-page.tsx
 msgid "What the order holds"
 msgstr "What the order holds"
-
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "What the organizers ask for, and until when."
-msgstr "What the organizers ask for, and until when."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "What we store"
@@ -2296,10 +2132,6 @@ msgstr "Who sees it"
 msgid "Who sees your profile"
 msgstr "Who sees your profile"
 
-#: src/features/conventions/components/edition-placeholders.tsx
-msgid "Who the guest is"
-msgstr "Who the guest is"
-
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Why are you reporting it?"
 msgstr "Why are you reporting it?"
@@ -2348,10 +2180,6 @@ msgstr "You confirmed it is you again. Delete the account within 5 minutes."
 msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 msgstr "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 
-#: src/features/schedule/pages/schedule-page.tsx
-msgid "You have not liked any programme items yet."
-msgstr "You have not liked any programme items yet."
-
 #: src/features/shop/pages/checkout-page.tsx
 msgid "You picked another ticket type. Merchandise it does not offer is removed either way."
 msgstr "You picked another ticket type. Merchandise it does not offer is removed either way."
@@ -2375,10 +2203,6 @@ msgstr "Your account has been deleted."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
 msgstr "Your account: your first and last name, your public name, your email address and the interface language you choose. Only the organizers of the conventions you buy from or work with, and the administrators of OPOS, see your first and last name; your public name is read by anyone."
-
-#: src/features/auth/components/choose-password-form.tsx
-msgid "Your address {email} is confirmed. Choose the password you will sign in with."
-msgstr "Your address {email} is confirmed. Choose the password you will sign in with."
 
 #: src/features/profile/components/avatar-form.tsx
 #: src/features/profile/components/profile-summary.tsx
@@ -2405,6 +2229,10 @@ msgstr "Your details"
 msgid "Your email address (optional)"
 msgstr "Your email address (optional)"
 
+#: src/features/auth/components/choose-password-form.tsx
+msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
+msgstr "Your email address {email} is confirmed. Choose the password you will sign in with."
+
 #: src/features/account/pages/account-page.tsx
 msgid "Your name"
 msgstr "Your name"
@@ -2428,10 +2256,6 @@ msgstr "Your order"
 #: src/features/shop/components/my-orders.tsx
 msgid "Your orders"
 msgstr "Your orders"
-
-#: src/features/landing/pages/landing-page.tsx
-msgid "Your own schedule"
-msgstr "Your own schedule"
 
 #: src/features/account/components/delete-account.tsx
 #: src/features/account/components/reauthenticate-form.tsx
@@ -2500,10 +2324,6 @@ msgstr "Your report has reached the administrators. They will look at the profil
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your rights"
 msgstr "Your rights"
-
-#: src/features/landing/pages/landing-page.tsx
-msgid "Your schedule is still empty"
-msgstr "Your schedule is still empty"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your unused recovery codes: until you turn off two-factor authentication."

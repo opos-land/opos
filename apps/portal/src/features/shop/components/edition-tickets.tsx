@@ -1,18 +1,18 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { buttonVariants, linkClass } from '../../../shared/ui'
-import { offerOptions } from '../api/shop'
 import { useMoney } from '../hooks/use-money'
+import { useShownOffer } from '../hooks/use-shown-offer'
 import { TicketState } from './ticket-state'
 
 /**
  * The tickets of an edition, as its own page offers them: each ticket type its shop sells on an
  * index card with its price on the tab, what it is and includes, and the way to its checkout, or
  * why it cannot be chosen now; or the organizers' message while nothing is on sale. A shop its
- * organizers have not opened shows nothing, nor one whose offer cannot be read.
+ * organizers have not opened shows nothing, nor one whose offer cannot be read, but to its orgs
+ * who see it before it opens (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1).
  */
 export function EditionTickets({
   tenantSlug,
@@ -25,11 +25,12 @@ export function EditionTickets({
   id?: string
 }) {
   const { t } = useLingui()
-  const offer = useQuery(offerOptions(tenantSlug, editionSlug))
-  const money = useMoney(offer.data?.currency ?? 'PLN')
+  const shown = useShownOffer(tenantSlug, editionSlug)
+  const offer = shown.status === 'ready' ? shown.offer : undefined
+  const money = useMoney(offer?.currency ?? 'PLN')
   const headingId = useId()
-  if (!offer.data?.open) return null
-  const data = offer.data
+  if (shown.status !== 'ready' || !(shown.offer.open || shown.preview)) return null
+  const data = shown.offer
   const checkout = (ticketType: string) =>
     `/conventions/${tenantSlug}/${editionSlug}/shop/checkout?ticketType=${ticketType}`
 

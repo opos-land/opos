@@ -1,8 +1,8 @@
 # Production's Kapsule cluster (docs/adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md,
 # docs/specs/0020-production-deployment.md, P2): the Mutualized control plane, which costs
 # nothing, and one pool of nodes in a Private Network. A node keeps a public IPv4 for its outbound
-# traffic alone; Kapsule's security group drops every inbound connection to it. What runs on the
-# cluster is the add-ons' unit's and Argo CD's.
+# traffic alone; Kapsule's security group drops every inbound connection to it, which a check
+# reads on every plan. What runs on the cluster is the add-ons' unit's and Argo CD's.
 
 resource "scaleway_vpc_private_network" "this" {
   name       = var.name
@@ -71,4 +71,24 @@ resource "scaleway_k8s_pool" "this" {
   }
 
   tags = ["environment:${var.environment}"]
+}
+
+# The nodes take no inbound connection on their public addresses only while the security group
+# Kapsule gives the pool drops it: a NodePort and the kubelet listen on every interface, and that
+# group, shared and editable outside this code, is in no state. Every plan and apply reads it and
+# warns once it lets anything in.
+check "nodes_take_no_inbound_connection" {
+  data "scaleway_instance_security_group" "nodes" {
+    security_group_id = scaleway_k8s_pool.this.security_group_id
+    zone              = var.zone
+  }
+
+  assert {
+    condition = (
+      data.scaleway_instance_security_group.nodes.inbound_default_policy == "drop" &&
+      data.scaleway_instance_security_group.nodes.stateful &&
+      length(data.scaleway_instance_security_group.nodes.inbound_rule) == 0
+    )
+    error_message = "The nodes' security group, ${data.scaleway_instance_security_group.nodes.name}, lets inbound connections in, so the nodes' public addresses reach the cluster past the load balancer. It must be stateful, drop inbound traffic by default and hold no inbound rule."
+  }
 }

@@ -29,7 +29,8 @@ build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
 for app in panel portal admin; do
-  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" -t "opos-$app:check"
+  build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid -t "opos-$app:check"
 done
 build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" -t opos-portal-head:check
 
@@ -59,8 +60,8 @@ fi
 # without its connection
 echo "Running the backup without its environment"
 log=$(docker run --rm opos-backup:check sh -c \
-  'pg_dump --version && age --version && curl --version && backup' 2>&1 || true)
-for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' 'backup needs PGHOST'; do
+  'pg_dump --version && age --version && curl --version && rclone version && backup' 2>&1 || true)
+for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' '^rclone v1\.' 'backup needs PGHOST'; do
   if ! grep -q "$expected" <<<"$log"; then
     echo "$log" >&2
     echo "The backup image did not show $expected" >&2
@@ -85,7 +86,7 @@ for port in 39080 39081; do
 done
 
 # A route of the application, not a file: the fallback to index.html and the headers at once
-headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39080/conventions/any/programme)
+headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39080/conventions/any/edition)
 expect() {
   if ! grep -qi "$1" <<<"$headers"; then
     echo "$headers" >&2
@@ -96,6 +97,8 @@ expect() {
 expect "content-type: text/html"
 # The portal may call the tiles of its map, as the panel may and the admin application may not
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
+# A file read with the session is shown from the page's own copy of it
+expect "content-security-policy: .*img-src 'self' data: blob: $api_url;"
 expect "strict-transport-security: max-age=63072000; includeSubDomains"
 expect "x-frame-options: DENY"
 expect "x-content-type-options: nosniff"

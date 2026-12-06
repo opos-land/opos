@@ -13,7 +13,7 @@ export class InvitationsController {
   @Implement(contract.invitations.preview)
   preview() {
     return implement(contract.invitations.preview).handler(({ input }) =>
-      this.invitations.preview(input.query.token),
+      this.invitations.preview(input.body.token),
     )
   }
 

@@ -14,29 +14,23 @@ import {
   pillClosedClass,
   plateButtonClass,
   plateLinkClass,
-  plateOutlineButtonClass,
   Section,
 } from '../../../shared/ui'
-import { EditionTickets, useOffer, useShopOpen } from '../../shop'
+import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
+import { EditionTickets, useShownOffer } from '../../shop'
 import {
   conventionOptions,
   editionOptions,
   editionsOptions,
   partnersOptions,
-  programItemsOptions,
   questionsOptions,
   gettingThereOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
-import {
-  CallsPlaceholder,
-  GuestsPlaceholder,
-  Placeholder,
-} from '../components/edition-placeholders'
+import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
-import { EditionProgram } from '../components/edition-program'
 import { EditionBlock } from '../components/edition-block'
 import { EditionGettingThere } from '../components/edition-getting-there'
 import { EditionQuestions } from '../components/edition-questions'
@@ -58,16 +52,15 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
 }
 
 /**
- * One published edition, past or coming. Its folder names it, says in short when and where it
- * takes place, in the convention's time zone, leads to its shop while it is open and to its
- * programme, and keeps its key dates on a card; pills under it lead to each part of the page.
- * The parts: the edition in short, its guests, its programme, its tickets while the shop is
- * open, the calls to take part, the way to its venue, the organizers' answers to the questions
- * visitors ask while the edition shows one, its documents and the convention's other editions,
- * and its partners. The convention's logo stands beside
- * its name in the folder. What the API holds nothing for yet stands as a placeholder. An edition
- * with no venue set says nothing of a place, and one with no venue, no travel option and no spot
- * has no way there.
+ * One published edition, past or coming, or for its orgs one not published yet, with a notice
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md). Its folder names it, says in short when and where it
+ * takes place, in the convention's time zone, leads to its shop while it is open, and keeps its
+ * key dates on a card; pills under it lead to each part of the page. The parts: the edition in
+ * short, its tickets while the shop is open, the way to its venue, the organizers' answers to the
+ * questions visitors ask while the edition shows one, its documents and the convention's other
+ * editions, and its partners. The convention's logo stands beside its name in the folder. What
+ * the API holds nothing for yet stands as a placeholder. An edition with no venue set says nothing
+ * of a place, and one with no venue, no travel option and no spot has no way there.
  */
 export function EditionPage() {
   const { t } = useLingui()
@@ -75,26 +68,40 @@ export function EditionPage() {
   const convention = useQuery(conventionOptions(tenantSlug))
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
   const editions = useQuery(editionsOptions(tenantSlug))
-  const items = useQuery(programItemsOptions(tenantSlug, editionSlug))
   const partners = useQuery(partnersOptions(tenantSlug, editionSlug))
   const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
   const gettingThere = useQuery(gettingThereOptions(tenantSlug, editionSlug))
-  usePageTitle(edition.data?.name ?? convention.data?.name)
+  // An edition anyone reads as not there may be one its orgs see before it is published.
+  const seen = usePreviewEdition(tenantSlug, editionSlug)
+  const unpublished = edition.isError && isNotFound(edition.error) && seen.edition !== undefined
+  const preview = usePreviewParts(tenantSlug, seen.edition, unpublished)
+  const shown = edition.data ?? (unpublished ? seen.edition : undefined)
+  usePageTitle(shown?.name ?? convention.data?.name)
   const timeZone = convention.data?.timezone ?? 'UTC'
   const time = useConventionTime(timeZone)
-  const shopOpen = useShopOpen(tenantSlug, editionSlug)
-  const offer = useOffer(tenantSlug, editionSlug)
+  const shownOffer = useShownOffer(tenantSlug, editionSlug)
+  const offer = shownOffer.status === 'ready' ? shownOffer.offer : undefined
+  // The shop leads on while it is open, and for its orgs while they see it before it opens.
+  const shopShown = shownOffer.status === 'ready' && (shownOffer.offer.open || shownOffer.preview)
+  const shopClosed = shownOffer.status === 'ready' && shownOffer.preview && !shownOffer.offer.open
   const base = `/conventions/${tenantSlug}`
   // A link to a part, such as the shop's to the questions, lands on it once it is drawn.
   useScrollToPart()
 
-  if (convention.isError || edition.isError) {
-    const failed = convention.error ?? edition.error
-    return isNotFound(failed) ? <NotFoundView /> : <ErrorMessage error={failed} />
+  if (convention.isError) {
+    return isNotFound(convention.error) ? (
+      <NotFoundView />
+    ) : (
+      <ErrorMessage error={convention.error} />
+    )
   }
-  if (convention.isPending || edition.isPending) return <LoadingView />
+  if (edition.isError && !isNotFound(edition.error)) return <ErrorMessage error={edition.error} />
+  if (convention.isPending || edition.isPending || (edition.isError && !seen.settled)) {
+    return <LoadingView />
+  }
+  if (!shown) return <NotFoundView />
 
-  const { id: editionId, name, startsAt, endsAt, venueName, venueAddress, venueCity } = edition.data
+  const { id: editionId, name, startsAt, endsAt, venueName, venueAddress, venueCity } = shown
   const venue = [venueName, venueAddress, venueCity].filter((part) => part !== null)
   const place = [venueName, venueCity].filter((part) => part !== null).join(', ')
   const editionPath = `${base}/${editionSlug}`
@@ -103,18 +110,19 @@ export function EditionPage() {
   const teensTo = ageBands && ageBands.adultFromAge - 1
   // An edition that shows no question has no FAQ, and no link to it
   // (docs/specs/0019-edition-faq.md, D2).
-  const asked = questions.data ?? []
+  const asked = (unpublished ? preview.questions : questions.data) ?? []
   // An edition with no venue, no travel option and no spot has no way there to show
   // (docs/specs/0021-edition-map.md, D5).
-  const way = gettingThere.data ?? { travelOptions: [], spots: [] }
+  const way = (unpublished ? preview.gettingThere : gettingThere.data) ?? {
+    travelOptions: [],
+    spots: [],
+  }
+  const shownPartners = unpublished ? preview.partners : partners.data
   const hasWay = venue.length > 0 || way.travelOptions.length > 0 || way.spots.length > 0
 
   const parts = [
     { id: 'about', label: t`About` },
-    { id: 'guests', label: t`Guests` },
-    { id: 'programme', label: t`Programme` },
-    ...(shopOpen ? [{ id: 'tickets', label: t`Tickets` }] : []),
-    { id: 'get-involved', label: t`Get involved` },
+    ...(shopShown ? [{ id: 'tickets', label: t`Tickets` }] : []),
     ...(hasWay ? [{ id: 'getting-there', label: t`Map` }] : []),
     ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
   ]
@@ -145,18 +153,9 @@ export function EditionPage() {
         </>
       }
       actions={
-        shopOpen ? (
-          <>
-            <Link to={`${editionPath}/shop`} className={plateButtonClass}>
-              <Trans>Buy a ticket</Trans>
-            </Link>
-            <Link to={`${editionPath}/program`} className={plateOutlineButtonClass}>
-              <Trans>See the programme</Trans>
-            </Link>
-          </>
-        ) : (
-          <Link to={`${editionPath}/program`} className={plateButtonClass}>
-            <Trans>See the programme</Trans>
+        shopShown && (
+          <Link to={`${editionPath}/shop`} className={plateButtonClass}>
+            <Trans>Buy a ticket</Trans>
           </Link>
         )
       }
@@ -184,6 +183,7 @@ export function EditionPage() {
       }
     >
       <div className="flex flex-col gap-12 lg:gap-16">
+        <PreviewNotice unpublished={unpublished} shopClosed={shopClosed} />
         <Part id="about" title={<Trans>About the edition</Trans>}>
           <div className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:gap-x-14">
             <Placeholder className="self-start lg:flex-[999_1_28rem]">
@@ -226,27 +226,9 @@ export function EditionPage() {
           </div>
         </Part>
 
-        <GuestsPlaceholder id="guests" />
-
-        {items.data && (
-          <EditionProgram
-            id="programme"
-            items={items.data}
-            timeZone={timeZone}
-            editionPath={editionPath}
-            tenantSlug={tenantSlug}
-            editionSlug={editionSlug}
-            editionId={editionId}
-            ended={new Date(endsAt) <= new Date()}
-          />
-        )}
-        {items.isError && <ErrorMessage error={items.error} />}
-
-        {shopOpen && (
+        {shopShown && (
           <EditionTickets tenantSlug={tenantSlug} editionSlug={editionSlug} id="tickets" />
         )}
-
-        <CallsPlaceholder id="get-involved" />
 
         {hasWay && (
           <EditionBlock
@@ -259,7 +241,7 @@ export function EditionPage() {
             }
           >
             <Section level={3} title={<Trans>Getting there</Trans>} className={PART_CARD}>
-              <EditionGettingThere edition={edition.data} gettingThere={way} />
+              <EditionGettingThere edition={shown} gettingThere={way} />
             </Section>
           </EditionBlock>
         )}
@@ -278,7 +260,12 @@ export function EditionPage() {
           timeZone={timeZone}
         />
 
-        {partners.data && <EditionPartners tenantSlug={tenantSlug} sections={partners.data} />}
+        {shownPartners && (
+          // The logos of an unpublished edition are its orgs' alone, read with the session.
+          <PictureSource value={unpublished ? { tenantSlug, editionId } : null}>
+            <EditionPartners tenantSlug={tenantSlug} sections={shownPartners} />
+          </PictureSource>
+        )}
       </div>
     </Page>
   )

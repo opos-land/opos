@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { errorCodes } from './errors'
+import { editionShopSchema } from './edition-shop'
+import { contract } from './index'
 import {
   PAYMENT_PROVIDERS,
   providerAccountSchema,
@@ -139,4 +141,44 @@ describe('the codes of the shop', () => {
       expect(errorCodes).toContain(code)
     },
   )
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T2.
+describe('the routes of the test account', () => {
+  it('stand beside those of the real account, taking and answering the same', () => {
+    const routes = Object.values(contract.shop.testProviderAccount).map(
+      (procedure) => `${procedure['~orpc'].route.method} ${procedure['~orpc'].route.path}`,
+    )
+
+    expect(routes).toEqual([
+      'GET /shop/test-provider-account',
+      'PUT /shop/test-provider-account',
+      'DELETE /shop/test-provider-account',
+    ])
+    expect(contract.shop.testProviderAccount.get['~orpc'].outputSchema).toBe(
+      providerAccountStateSchema,
+    )
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, S1 and T5.
+describe('the test mode of a shop', () => {
+  it('has codes of its own for a missing test account and for a shop that is testing', () => {
+    expect(errorCodes).toContain('shop.test-account-not-ready')
+    expect(errorCodes).toContain('shop.testing')
+  })
+
+  it('starts and ends on routes of its own, and the shop says how it stands', () => {
+    const routes = [contract.shop.edition.startTesting, contract.shop.edition.endTesting].map(
+      (procedure) => `${procedure['~orpc'].route.method} ${procedure['~orpc'].route.path}`,
+    )
+
+    expect(routes).toEqual([
+      'POST /editions/{editionId}/shop/start-testing',
+      'POST /editions/{editionId}/shop/end-testing',
+    ])
+    expect(Object.keys(editionShopSchema.shape)).toEqual(
+      expect.arrayContaining(['testing', 'testingSince', 'testAccountReady', 'testOrders']),
+    )
+  })
 })

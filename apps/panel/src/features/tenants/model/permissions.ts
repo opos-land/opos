@@ -86,10 +86,11 @@ export function tenantAccess(membership: Membership): TenantAccess {
     branding,
     shop,
     edition,
+    // The programme is hidden in the panel until it is rebuilt: its level alone opens nothing.
     seesEdition: (editionId) =>
       atLeast(settings, 'read') ||
-      ((e) => [e.program, e.websiteContent, e.editionPage, e.tickets])(edition(editionId)).some(
-        (level) => atLeast(level, 'read'),
+      ((e) => [e.websiteContent, e.editionPage, e.tickets])(edition(editionId)).some((level) =>
+        atLeast(level, 'read'),
       ),
     seesConventionSettings: settingsEntry !== null,
     settingsEntry,

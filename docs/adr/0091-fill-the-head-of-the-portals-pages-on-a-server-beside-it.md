@@ -52,7 +52,7 @@ which holds its headers, its basic auth and its built files
   tests as it will be once deployed.
 
 The rules are in [ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends) and
-[PRODUCT.md 6](../PRODUCT.md#6-addresses-and-domains).
+[PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains).
 
 ## Alternatives
 

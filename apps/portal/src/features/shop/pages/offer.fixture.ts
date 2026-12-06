@@ -26,6 +26,7 @@ export const ids = {
 
 export const offer = (changes: Partial<Offer> = {}): Offer => ({
   open: true,
+  testing: false,
   onSale: true,
   salesClosedMessage: 'See you next year.',
   currency: 'PLN',

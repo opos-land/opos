@@ -19,27 +19,75 @@ import {
 import { useCurrentTenant, useTenantTime } from '../../tenants'
 import {
   connectProviderAccountOptions,
+  connectTestProviderAccountOptions,
   disconnectProviderAccountOptions,
+  disconnectTestProviderAccountOptions,
   providerAccountOptions,
   shopKey,
+  testProviderAccountOptions,
 } from '../api/shop'
-import { credentialsBody, missingMessage, PROVIDERS } from '../model/providers'
+import {
+  type AccountMode,
+  askedFields,
+  credentialsBody,
+  missingMessage,
+  PROVIDERS,
+} from '../model/providers'
+
+/** The routes of each account: the real one and the test one answer alike. */
+const ROUTES = {
+  live: {
+    read: providerAccountOptions,
+    connect: connectProviderAccountOptions,
+    disconnect: disconnectProviderAccountOptions,
+    connected: msg`The payment provider account is connected.`,
+    disconnected: msg`The payment provider account is disconnected.`,
+  },
+  test: {
+    read: testProviderAccountOptions,
+    connect: connectTestProviderAccountOptions,
+    disconnect: disconnectTestProviderAccountOptions,
+    connected: msg`The test account is connected.`,
+    disconnected: msg`The test account is disconnected.`,
+  },
+}
 
 /**
- * The convention's own payment provider account: buyers pay into it, and OPOS holds no money. Its
- * credentials are given here, checked with the provider, stored encrypted and never shown again.
+ * An account of the convention with a payment provider. The real one is the convention's own:
+ * buyers pay into it, and OPOS holds no money. The test one takes no money: the organizers pay
+ * their test orders through it while a shop is in test mode
+ * (docs/specs/0023-test-a-shop-with-a-test-account.md). Its credentials are given here, checked
+ * with the provider, stored encrypted and never shown again.
  */
-export function ProviderAccountSection({ canWrite }: { canWrite: boolean }) {
+export function ProviderAccountSection({
+  canWrite,
+  mode = 'live',
+}: {
+  canWrite: boolean
+  mode?: AccountMode
+}) {
   const { api } = useCurrentTenant()
-  const state = useQuery(providerAccountOptions(api))
+  const state = useQuery(ROUTES[mode].read(api))
 
   return (
-    <Section title={<Trans>Payment provider account</Trans>}>
+    <Section
+      title={
+        mode === 'live' ? <Trans>Payment provider account</Trans> : <Trans>Test account</Trans>
+      }
+    >
       <p className="max-w-xl text-sm">
-        <Trans>
-          Buyers pay straight into the convention’s own account with a payment provider. OPOS holds
-          no money.
-        </Trans>
+        {mode === 'live' ? (
+          <Trans>
+            Buyers pay straight into the convention’s own account with a payment provider. OPOS
+            holds no money.
+          </Trans>
+        ) : (
+          <Trans>
+            While a shop of the convention is in test mode, the organizers pay their test orders
+            through this account. It takes no money: connect the fake provider or a Przelewy24
+            sandbox account.
+          </Trans>
+        )}
       </p>
       {state.isPending ? (
         <LoadingView />
@@ -47,8 +95,8 @@ export function ProviderAccountSection({ canWrite }: { canWrite: boolean }) {
         <ErrorMessage error={state.error} />
       ) : (
         <>
-          <Account state={state.data} />
-          {canWrite && <Credentials state={state.data} />}
+          <Account state={state.data} mode={mode} />
+          {canWrite && <Credentials state={state.data} mode={mode} />}
         </>
       )}
     </Section>
@@ -56,13 +104,17 @@ export function ProviderAccountSection({ canWrite }: { canWrite: boolean }) {
 }
 
 /** The account as it is: its provider, when it was connected and whether it is ready to sell. */
-function Account({ state: { account } }: { state: ProviderAccountState }) {
+function Account({ state: { account }, mode }: { state: ProviderAccountState; mode: AccountMode }) {
   const { i18n } = useLingui()
   const time = useTenantTime()
   if (!account) {
     return (
       <p className="text-sm">
-        <Trans>No payment provider account is connected.</Trans>
+        {mode === 'live' ? (
+          <Trans>No payment provider account is connected.</Trans>
+        ) : (
+          <Trans>No test account is connected.</Trans>
+        )}
       </p>
     )
   }
@@ -121,8 +173,10 @@ function Account({ state: { account } }: { state: ProviderAccountState }) {
 /** Connecting an account, giving its credentials again, and disconnecting it. */
 function Credentials({
   state: { account, providers, callsFrom },
+  mode,
 }: {
   state: ProviderAccountState
+  mode: AccountMode
 }) {
   const { t, i18n } = useLingui()
   const { tenant, api } = useCurrentTenant()
@@ -130,21 +184,22 @@ function Credentials({
   const [chosen, setChosen] = useState<PaymentProvider | null>(null)
   const [values, setValues] = useState<Record<string, string>>({})
   const name = tenant.name
+  const routes = ROUTES[mode]
 
   // The shop of each edition reads whether the account is ready.
   const refresh = () => queryClient.invalidateQueries({ queryKey: shopKey(api) })
   const connect = useMutation({
-    ...connectProviderAccountOptions(api),
-    meta: { success: msg`The payment provider account is connected.` },
+    ...routes.connect(api),
+    meta: { success: routes.connected },
     onSuccess: async (saved) => {
-      queryClient.setQueryData(providerAccountOptions(api).queryKey, saved)
+      queryClient.setQueryData(routes.read(api).queryKey, saved)
       setValues({})
       await refresh()
     },
   })
   const disconnect = useMutation({
-    ...disconnectProviderAccountOptions(api),
-    meta: { success: msg`The payment provider account is disconnected.` },
+    ...routes.disconnect(api),
+    meta: { success: routes.disconnected },
     onSuccess: refresh,
   })
 
@@ -161,7 +216,7 @@ function Credentials({
       : account && providers.includes(account.provider)
         ? account.provider
         : providers[0]!
-  const body = credentialsBody(provider, values)
+  const body = credentialsBody(provider, values, mode)
 
   return (
     <div className="flex max-w-lg flex-col gap-4">
@@ -195,12 +250,12 @@ function Credentials({
           ) : (
             <Trans>
               This provider answers only calls from the IP addresses entered in its panel. Ask the
-              OPOS administrators for the address to enter there before you connect the account.
+              OPOS administrators for the IP address to enter there before you connect the account.
             </Trans>
           )}
         </p>
       )}
-      {PROVIDERS[provider].fields.map((field) =>
+      {askedFields(provider, mode).map((field) =>
         field.kind === 'choice' ? (
           <CheckboxField
             key={field.name}
@@ -245,7 +300,13 @@ function Credentials({
           <>
             <IrreversibleAction
               label={<Trans>Replace the credentials</Trans>}
-              title={<Trans>Replace the credentials of the payment provider account?</Trans>}
+              title={
+                mode === 'live' ? (
+                  <Trans>Replace the credentials of the payment provider account?</Trans>
+                ) : (
+                  <Trans>Replace the credentials of the test account?</Trans>
+                )
+              }
               action={<Trans>Replace the credentials</Trans>}
               disabled={!body}
               onConfirm={() => (body ? connect.mutateAsync({ body }) : Promise.resolve())}
@@ -255,24 +316,42 @@ function Credentials({
                 them.
               </Trans>
             </IrreversibleAction>
-            <IrreversibleAction
-              label={<Trans>Disconnect the account</Trans>}
-              title={<Trans>Disconnect the payment provider account of {name}?</Trans>}
-              action={<Trans>Disconnect the account</Trans>}
-              onConfirm={() => disconnect.mutateAsync({})}
-            >
-              <Trans>
-                Its credentials are removed, and no shop of the convention can open until an account
-                is connected again.
-              </Trans>
-            </IrreversibleAction>
+            {mode === 'live' ? (
+              <IrreversibleAction
+                label={<Trans>Disconnect the account</Trans>}
+                title={<Trans>Disconnect the payment provider account of {name}?</Trans>}
+                action={<Trans>Disconnect the account</Trans>}
+                onConfirm={() => disconnect.mutateAsync({})}
+              >
+                <Trans>
+                  Its credentials are removed, and no shop of the convention can open until an
+                  account is connected again.
+                </Trans>
+              </IrreversibleAction>
+            ) : (
+              <IrreversibleAction
+                label={<Trans>Disconnect the test account</Trans>}
+                title={<Trans>Disconnect the test account of {name}?</Trans>}
+                action={<Trans>Disconnect the test account</Trans>}
+                onConfirm={() => disconnect.mutateAsync({})}
+              >
+                <Trans>
+                  Its credentials are removed, and no shop of the convention can start a test until
+                  a test account is connected again.
+                </Trans>
+              </IrreversibleAction>
+            )}
           </>
         ) : (
           <Button
             disabled={!body || connect.isPending}
             onClick={() => body && connect.mutate({ body })}
           >
-            <Trans>Connect the account</Trans>
+            {mode === 'live' ? (
+              <Trans>Connect the account</Trans>
+            ) : (
+              <Trans>Connect the test account</Trans>
+            )}
           </Button>
         )}
       </div>

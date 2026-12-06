@@ -24,6 +24,8 @@ export interface ScannedOrder {
   status: OrderStatus
   holderName: string
   ageBand: AgeBand | null
+  /** A test order, which admits nobody (docs/specs/0023-test-a-shop-with-a-test-account.md, O5). */
+  test: boolean
 }
 
 const iso = (moment: Date | null) => moment?.toISOString() ?? null
@@ -62,6 +64,7 @@ export class ScansRepository {
         status: orders.status,
         holderName: orders.holderName,
         ageBand: orders.ageBand,
+        test: orders.test,
       })
       .from(orderQrCodeOrders)
       .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))

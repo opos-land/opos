@@ -6,6 +6,7 @@ import {
   LoadingView,
   NoPermissionView,
   PageHeader,
+  PortalLink,
   Section,
 } from '../../../shared/ui'
 import { OrdersInReview } from '../../orders'
@@ -14,8 +15,8 @@ import { EditionStatus } from '../components/edition-status'
 import { useEditionBySlug } from '../hooks/use-editions'
 
 /**
- * The edition's dashboard: its dates, whether it is active and shown in the portal, and how many
- * of its orders wait for an org.
+ * The edition's dashboard: its dates, whether it is active and shown in the portal, the way to its
+ * page there, and how many of its orders wait for an org.
  */
 export function EditionDashboardPage() {
   const { t } = useLingui()
@@ -51,9 +52,14 @@ export function EditionDashboardPage() {
             {edition.isPublished ? (
               <Trans>The edition is published: the portal shows it to everyone.</Trans>
             ) : (
-              <Trans>The edition is not published: the portal does not show it.</Trans>
+              <Trans>
+                The edition is not published: the portal shows it to its organizers alone.
+              </Trans>
             )}
           </p>
+          <PortalLink path={`/conventions/${tenant.slug}/${edition.slug}`}>
+            <Trans>View in the portal</Trans>
+          </PortalLink>
         </div>
       </Section>
     </>

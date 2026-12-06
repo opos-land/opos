@@ -17,7 +17,7 @@ import {
   TEST_PASSWORD,
 } from './auth'
 import { HOOK_PORT_TIMEOUT_MS, listenOnHookPort } from './hook-port'
-import { confirmLinkIn, deleteMail, waitForMail } from './mailpit'
+import { confirmLinkIn, deleteMail, fragmentOf, waitForMail } from './mailpit'
 import { closeTenantDb, emailConfirmed } from './tenants'
 
 // Supabase Auth calls the hook at host.docker.internal:<PORT>, so this file runs the API on the
@@ -47,8 +47,8 @@ const auth = (path: string, init: RequestInit = {}) =>
  */
 async function redeem(link: URL) {
   const query = new URLSearchParams({
-    token: link.searchParams.get('token_hash') ?? '',
-    type: link.searchParams.get('type') ?? '',
+    token: fragmentOf(link).get('token_hash') ?? '',
+    type: fragmentOf(link).get('type') ?? '',
     redirect_to: confirmUrl,
   })
   const response = await fetch(`${authUrl(env)}/verify?${query.toString()}`, { redirect: 'manual' })
@@ -112,7 +112,7 @@ describe('emails from Supabase Auth', () => {
     expect(await emailConfirmed(id)).toBe(false)
 
     const link = confirmLinkIn(mail!)
-    expect(link.searchParams.get('type')).toBe('signup')
+    expect(fragmentOf(link).get('type')).toBe('signup')
     expect(await redeem(link)).toContain(confirmUrl)
     await expect(signIn(email)).resolves.toBeTypeOf('string')
     expect(await emailConfirmed(id)).toBe(true)
@@ -132,8 +132,8 @@ describe('emails from Supabase Auth', () => {
       const [mail] = await waitForMail(email)
       const link = confirmLinkIn(mail!)
       expect(`${link.origin}${link.pathname}`).toBe(redirectTo)
-      expect(link.searchParams.get('type')).toBe('signup')
-      expect(link.searchParams.get('token_hash')).toBeTruthy()
+      expect(fragmentOf(link).get('type')).toBe('signup')
+      expect(fragmentOf(link).get('token_hash')).toBeTruthy()
       expect(mail?.Text).not.toContain('/verify')
     },
   )
@@ -169,7 +169,7 @@ describe('emails from Supabase Auth', () => {
     const [mail] = await waitForMail(account.email)
     expect(mail?.Subject).toBe('Reset your password')
     const link = confirmLinkIn(mail!)
-    expect(link.searchParams.get('type')).toBe('recovery')
+    expect(fragmentOf(link).get('type')).toBe('recovery')
     expect(await redeem(link)).toContain('access_token=')
   })
 
@@ -262,19 +262,25 @@ describe('POST /hooks/send-email', () => {
       .expect(400)
   })
 
-  it('answers 500 when SMTP fails, so Supabase Auth reports the failed send', async () => {
+  // Supabase Auth calls the hook for an address it knows alone: an answer that waited for the
+  // send would tell by its time which addresses those are.
+  it('answers at once when SMTP fails, and logs the failed send', async () => {
     const broken = await createApp({ SMTP_HOST: '127.0.0.1', SMTP_PORT: '1' })
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
     try {
       const { payload, headers } = signed(hookBody('signup'))
 
-      const res = await request(broken.getHttpServer())
+      await request(broken.getHttpServer())
         .post('/hooks/send-email')
         .set(headers)
         .send(payload)
-        .expect(500)
+        .expect(200)
 
-      expect(res.body).toMatchObject({ code: 'server.error' })
+      await vi.waitFor(() =>
+        expect(JSON.stringify(logged.mock.calls)).toContain('The email was not sent'),
+      )
     } finally {
+      vi.restoreAllMocks()
       await broken.close()
     }
   })
@@ -306,17 +312,16 @@ describe('POST /hooks/send-email', () => {
     try {
       const { payload, headers } = signed(hookBody('signup', recipient))
 
-      const res = await request(refusing.getHttpServer())
+      await request(refusing.getHttpServer())
         .post('/hooks/send-email')
         .set(headers)
         .send(payload)
-        .expect(500)
+        .expect(200)
 
-      expect(res.body).toMatchObject({ code: 'server.error' })
-      const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => inspect(call, { depth: 8 })))
-      expect(lines.length).toBeGreaterThan(0)
-      expect(lines.join('\n')).not.toContain(recipient)
-      expect(lines.join('\n')).toContain('EENVELOPE')
+      const lines = () =>
+        logs.flatMap((spy) => spy.mock.calls.map((call) => inspect(call, { depth: 8 })))
+      await vi.waitFor(() => expect(lines().join('\n')).toContain('EENVELOPE'))
+      expect(lines().join('\n')).not.toContain(recipient)
     } finally {
       vi.restoreAllMocks()
       await refusing.close()
@@ -324,7 +329,7 @@ describe('POST /hooks/send-email', () => {
     }
   })
 
-  it('answers 500 before Supabase Auth gives up when SMTP is slow', async () => {
+  it('answers before the email is sent, however slow SMTP is', async () => {
     // Every reply comes 1.5 s late: within the per-step timeouts, past the 4 s deadline in total.
     const commands: string[] = []
     const smtp = createServer((socket) => {
@@ -348,9 +353,10 @@ describe('POST /hooks/send-email', () => {
         .post('/hooks/send-email')
         .set(headers)
         .send(payload)
-        .expect(500)
+        .expect(200)
 
-      expect(performance.now() - started).toBeLessThan(5_000)
+      // The send goes on behind the answer, within its deadline.
+      expect(performance.now() - started).toBeLessThan(1_000)
       expect(commands.join('')).not.toMatch(/^DATA/m)
     } finally {
       await slow.close()

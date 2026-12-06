@@ -29,8 +29,9 @@ export const scannerDevices = pgTable(
     /** Such as the gate it stands at: every hand-out it marks is told by it. */
     name: text().notNull(),
     /**
-     * The membership of the org who enabled it. Empty once that org left the team: the scanner
-     * stays, for the hand-outs it marked, and opens nothing.
+     * The membership of the org it answers to: the one who enabled it, or who gave it its last
+     * pairing code. Empty once that org left the team: the scanner stays, for the hand-outs it
+     * marked, and opens nothing.
      */
     enabledByMembershipId: uuid(),
     pairingCodeHash: text().notNull(),

@@ -93,7 +93,7 @@ function SellerForm({ seller, canWrite }: { seller: Seller; canWrite: boolean })
         </FormField>
         <FormField
           label={t`Contact email`}
-          hint={t`Buyers write to this address. The shop and its emails show it.`}
+          hint={t`Buyers write to this email address. The shop and its emails show it.`}
           error={errors.contactEmail && t`Enter an email address, or leave the field empty.`}
         >
           {(control) => <Input {...control} type="email" {...form.register('contactEmail')} />}

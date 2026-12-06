@@ -442,6 +442,17 @@ describe('the account and the QR code of an order', () => {
 })
 
 describe('payment_attempts', () => {
+  // docs/adr/0051-keep-an-orders-secrets-as-hashes-and-its-qr-code-sealed.md: what the fake
+  // provider was asked carries the result token, so it is kept sealed for its attempt, as text.
+  it('keep what the fake provider was asked as sealed text', async () => {
+    const [column] = await migrator<{ data_type: string }[]>`
+      select data_type from information_schema.columns
+      where table_schema = 'public' and table_name = 'fake_provider_attempts'
+        and column_name = 'request'
+    `
+    expect(column).toEqual({ data_type: 'text' })
+  })
+
   it('is an attempt of an order of its own edition', async () => {
     const [a, b] = await Promise.all([place(), place()])
 
@@ -685,10 +696,8 @@ describe('what the application role changes of an order', () => {
       `update order_links set token_hash = '${HASH}'`,
       `update payment_attempts set amount_minor = 1`,
       `update payment_attempts set order_id = '${mine}'`,
-      `delete from orders`,
       `delete from order_lines`,
       `delete from payment_attempts`,
-      `delete from order_qr_codes`,
       `delete from order_links`,
       `delete from order_emails`,
     ]) {
@@ -869,5 +878,79 @@ describe('what the application role changes of an order', () => {
     expect(await migrator`select kind from order_emails where order_id = ${mine}`).toEqual([
       { kind },
     ])
+  })
+})
+
+// docs/specs/0023-test-a-shop-with-a-test-account.md, O6-O7, and docs/adr/0138: an order placed
+// while its shop tests goes when the test ends, and no other order ever goes.
+describe('test orders', () => {
+  const qrCode = (at: Place, hash: string) =>
+    one(migrator`
+      insert into order_qr_codes (tenant_id, edition_id, code_hash, code)
+      values (${at.tenant}, ${at.edition}, ${hash}, 'sealed')
+      returning id
+    `)
+  const carry = (at: Place, orderId: string, codeId: string) =>
+    migrator`
+      insert into order_qr_code_orders (tenant_id, edition_id, order_id, qr_code_id)
+      values (${at.tenant}, ${at.edition}, ${orderId}, ${codeId})
+    `
+  const left = async (table: string, at: Place) =>
+    (
+      await migrator<{ id: string }[]>`
+        select id from ${migrator(table)} where edition_id = ${at.edition} order by id
+      `
+    ).map(({ id }) => id)
+
+  it('is no test order unless said, and one is sold in the shop: with an email, never manual', async () => {
+    const at = await place()
+    const real = await order(at)
+
+    expect(await migrator`select test from orders where id = ${real}`).toEqual([{ test: false }])
+    await expect(
+      order(at, { test: true, status: 'paid-manual', manual_reason: 'desk', email: null }),
+    ).rejects.toThrow(/orders_test_in_shop/)
+    expect(await order(at, { test: true })).toBeDefined()
+  })
+
+  it('goes with what it holds and its QR code, where a real order and its code stay', async () => {
+    const at = await place()
+    const [real, test] = [await order(at), await order(at, { test: true })]
+    const [realCode, testCode] = [
+      await qrCode(at, `${String(numbers)}r`.padEnd(64, 'd')),
+      await qrCode(at, `${String(numbers)}t`.padEnd(64, 'e')),
+    ]
+    await carry(at, real, realCode)
+    await carry(at, test, testCode)
+    await migrator`
+      insert into payment_attempts (tenant_id, edition_id, order_id, provider, status, amount_minor)
+      values (${at.tenant}, ${at.edition}, ${test}, 'fake', 'started', 10000)
+    `
+
+    await inTenant(at.tenant, (sql) => sql`delete from order_qr_codes`)
+    await inTenant(at.tenant, (sql) => sql`delete from orders`)
+
+    expect(await left('orders', at)).toEqual([real])
+    expect(await left('order_qr_codes', at)).toEqual([realCode])
+    expect(await migrator`select 1 from payment_attempts where order_id = ${test}`).toHaveLength(0)
+    expect(
+      await migrator`select 1 from order_qr_code_orders where order_id = ${real}`,
+    ).toHaveLength(1)
+  })
+
+  it('goes with its edition, which a real order still keeps', async () => {
+    const at = await place()
+    await order(at, { test: true })
+    const kept = await sibling(at)
+    await order(kept, { test: true })
+    const real = await order(kept)
+
+    await migrator`delete from editions where id = ${at.edition}`
+    await expect(migrator`delete from editions where id = ${kept.edition}`).rejects.toThrow(
+      /orders_edition_fk/,
+    )
+
+    expect(await left('orders', at)).toEqual([])
+    expect(await left('orders', kept)).toContain(real)
   })
 })

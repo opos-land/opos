@@ -209,6 +209,45 @@ export const glossary = {
     comment:
       "Glossary term: spot (a place at or by an edition's venue that its map shows: an entrance, the ticket desk, a sleeping room)",
   }),
+  address: msg({
+    message: 'address',
+    context: 'glossary',
+    comment:
+      'Glossary term: address (a physical address, of a venue or a seller; never a web, an email or an IP address)',
+  }),
+  webAddress: msg({
+    message: 'web address',
+    context: 'glossary',
+    comment: 'Glossary term: web address (where a page opens, or a part of it such as a slug)',
+  }),
+  emailAddress: msg({
+    message: 'email address',
+    context: 'glossary',
+    comment: 'Glossary term: email address',
+  }),
+  ipAddress: msg({
+    message: 'IP address',
+    context: 'glossary',
+    comment: 'Glossary term: IP address',
+  }),
+  testMode: msg({
+    message: 'test mode',
+    context: 'glossary',
+    comment:
+      "Glossary term: test mode (a shop's state in which the edition's orgs order through the test account and buyers do not)",
+  }),
+  testAccount: msg({
+    message: 'test account',
+    context: 'glossary',
+    comment:
+      "Glossary term: test account (a convention's payment provider account that takes no money)",
+  }),
+  testOrder: msg({
+    message: 'test order',
+    context: 'glossary',
+    comment:
+      'Glossary term: test order (an order placed while its shop is in test mode: it admits nobody)',
+  }),
 }
 
 export type GlossaryTerm = keyof typeof glossary

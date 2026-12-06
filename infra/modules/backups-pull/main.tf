@@ -1,12 +1,13 @@
 # Dev's copy of production's backups on the Coolify server
 # (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
 # docs/specs/0020-production-deployment.md, B2). Production holds no credential to this server: the
-# server reads the bucket with a key of production's that only reads it, which an operator of both
-# environments enters here. Until production's key is written into env.yaml, the unit makes
-# nothing, so Dev's applies go on before production exists.
+# server reads the bucket with a key of production's that only reads it, whose access key and
+# secret key an operator of both environments enters into Dev's secrets: the public repository
+# holds neither. Until enabled is set in env.yaml, the unit makes nothing, so Dev's applies go on
+# before production exists.
 
 locals {
-  enabled = var.read_access_key != ""
+  enabled = var.enabled
 }
 
 resource "coolify_environment" "this" {
@@ -37,7 +38,16 @@ resource "coolify_service" "this" {
   instant_deploy = false
 }
 
-# The value passes through this unit's encrypted state on its way to Coolify
+# The values pass through this unit's encrypted state on its way to Coolify
+data "scaleway_secret_version" "read_access_key" {
+  count = local.enabled ? 1 : 0
+
+  project_id  = var.project_id
+  region      = var.region
+  secret_name = var.read_access_key_secret
+  revision    = "latest_enabled"
+}
+
 data "scaleway_secret_version" "read_key" {
   count = local.enabled ? 1 : 0
 
@@ -53,7 +63,7 @@ resource "coolify_envs_bulk" "key" {
   resource_type = "service"
   resource_uuid = coolify_service.this[0].uuid
   variables = {
-    BACKUPS_ACCESS_KEY_ID     = var.read_access_key
+    BACKUPS_ACCESS_KEY_ID     = base64decode(data.scaleway_secret_version.read_access_key[0].data)
     BACKUPS_SECRET_ACCESS_KEY = base64decode(data.scaleway_secret_version.read_key[0].data)
   }
 }
@@ -68,6 +78,7 @@ resource "coolify_resource_action" "restart" {
 
   triggers = {
     config = coolify_service.this[0].config_hash
+    access = data.scaleway_secret_version.read_access_key[0].created_at
     key    = data.scaleway_secret_version.read_key[0].created_at
   }
 

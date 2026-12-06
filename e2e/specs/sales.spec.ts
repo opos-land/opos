@@ -69,11 +69,13 @@ test('an org without the tickets permission of the edition sees neither the sale
   const s = await selling(tenants, accounts)
   const org = await accounts.create()
   const orgId = await tenants.addOrg(s.tenant.id, org.id)
-  await tenants.addEditionAccess(s.tenant.id, orgId, s.edition.id, { program: 'write' })
+  await tenants.addEditionAccess(s.tenant.id, orgId, s.edition.id, { editionPage: 'write' })
 
   await signInToPanel(page, org.email, org.password)
   await expect(
-    page.getByRole('navigation', { name: s.edition.name }).getByRole('link', { name: 'Programme' }),
+    page
+      .getByRole('navigation', { name: s.edition.name })
+      .getByRole('button', { name: 'Edition page' }),
   ).toBeVisible()
   // The folder of the shop, which holds the sales, is not in the menu at all.
   await expect(

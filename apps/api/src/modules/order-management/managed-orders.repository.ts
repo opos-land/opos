@@ -28,6 +28,11 @@ export interface ManagedOrder {
   manualReason: ManualReason | null
   /** The discount code the order used; an order that holds nothing holds no use of it. */
   discountCodeId: string | null
+  /**
+   * A test order, of which nothing is handed out
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O5).
+   */
+  test: boolean
 }
 
 /** What an org's change makes of an order's own row. */
@@ -78,6 +83,7 @@ export class ManagedOrdersRepository {
         totalMinor: orders.totalMinor,
         manualReason: orders.manualReason,
         discountCodeId: orders.discountCodeId,
+        test: orders.test,
       })
       .from(orders)
       .where(and(eq(orders.editionId, editionId), eq(orders.id, orderId)))
@@ -98,9 +104,31 @@ export class ManagedOrdersRepository {
   /**
    * The order lets go of the QR code it carries. A code no order carries any more is marked
    * replaced, so the scanner can say why it is refused; one another order still carries stays.
+   * A test order's goes instead, so that none outlives the test
+   * (docs/adr/0138-delete-a-shops-test-orders-when-its-testing-ends.md).
    */
-  async releaseQrCode(order: Pick<ManagedOrder, 'id' | 'editionId'>, at: Date) {
+  async releaseQrCode(order: Pick<ManagedOrder, 'id' | 'editionId' | 'test'>, at: Date) {
     const tx = this.context.tx()
+    if (order.test) {
+      await tx.delete(orderQrCodes).where(
+        and(
+          eq(orderQrCodes.editionId, order.editionId),
+          inArray(
+            orderQrCodes.id,
+            tx
+              .select({ id: orderQrCodeOrders.qrCodeId })
+              .from(orderQrCodeOrders)
+              .where(
+                and(
+                  eq(orderQrCodeOrders.editionId, order.editionId),
+                  eq(orderQrCodeOrders.orderId, order.id),
+                ),
+              ),
+          ),
+        ),
+      )
+      return
+    }
     const [carried] = await tx
       .delete(orderQrCodeOrders)
       .where(

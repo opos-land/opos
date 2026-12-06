@@ -2,11 +2,8 @@ import { Trans } from '@lingui/react/macro'
 import { type ReactNode } from 'react'
 import { FormSkeleton, Page, PageSkeleton } from '../../../shared/ui'
 
-/**
- * The frame of the screens around sign-in: a heading and one index card of content, filed under
- * the account it leads to.
- */
-function Card({ children }: { children: ReactNode }) {
+/** The index card of content, filed under the account it leads to, which both frames hold. */
+function AccountCard({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col">
       <p className="index-tab">
@@ -29,13 +26,14 @@ export function AuthCardSkeleton({
 }) {
   return (
     <PageSkeleton title={title} lead={lead} back={false}>
-      <Card>
+      <AccountCard>
         <FormSkeleton fields={fields} />
-      </Card>
+      </AccountCard>
     </PageSkeleton>
   )
 }
 
+/** The frame of the screens around sign-in: a heading and one index card of content. */
 export function AuthCard({
   title,
   lead,
@@ -47,7 +45,7 @@ export function AuthCard({
 }) {
   return (
     <Page title={title} lead={lead}>
-      <Card>{children}</Card>
+      <AccountCard>{children}</AccountCard>
     </Page>
   )
 }

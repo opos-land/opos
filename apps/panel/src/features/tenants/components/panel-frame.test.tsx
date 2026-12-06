@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { SidebarProvider } from '../../../shared/ui'
+import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES, SidebarProvider } from '../../../shared/ui'
 import { PanelFrame } from './panel-frame'
 
 // The account menu has tests of its own.
@@ -71,6 +71,18 @@ describe('PanelFrame', () => {
     view()
 
     expect(screen.getByText('the page').parentElement!.className).toMatch(/(^|\s)pb-50(\s|$)/)
+  })
+
+  // The shell's picture of the frame, shown before the frame can be built, shares the two.
+  it('spaces its bar and its body as the shell’s picture does', () => {
+    view()
+
+    const bar = screen.getByRole('banner')
+    const body = screen.getByText('the page').parentElement!
+    for (const name of FRAME_BAR_CLASSES.split(' ')) expect(bar.classList.contains(name)).toBe(true)
+    for (const name of FRAME_BODY_CLASSES.split(' ')) {
+      expect(body.classList.contains(name)).toBe(true)
+    }
   })
 
   it('offers the theme toggle and the language switcher in the bar above the page', () => {

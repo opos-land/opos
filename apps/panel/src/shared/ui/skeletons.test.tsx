@@ -4,6 +4,7 @@ import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { TextSkeleton } from './loading'
+import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES } from './page'
 import { FormSkeleton, PageSkeleton, ShellSkeleton, TableSkeleton } from './skeletons'
 
 beforeAll(() => {
@@ -71,5 +72,22 @@ describe('ShellSkeleton', () => {
     const { container } = render(<ShellSkeleton />)
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(container.querySelectorAll('[data-slot=skeleton-sidebar]')).toHaveLength(1)
+  })
+
+  it('draws the menu as the area frame does while its menu is worked out: five items with an icon', () => {
+    const { container } = render(<ShellSkeleton />)
+    expect(container.querySelectorAll('li [data-sidebar=menu-skeleton]')).toHaveLength(5)
+    expect(container.querySelectorAll('[data-sidebar=menu-skeleton-icon]')).toHaveLength(5)
+  })
+
+  it('spaces its bar and its body as the panel’s frame does', () => {
+    const { container } = render(<ShellSkeleton />)
+    for (const [slot, classes] of [
+      ['skeleton-bar', FRAME_BAR_CLASSES],
+      ['skeleton-body', FRAME_BODY_CLASSES],
+    ] as const) {
+      const element = container.querySelector(`[data-slot=${slot}]`)
+      for (const name of classes.split(' ')) expect(element?.classList.contains(name)).toBe(true)
+    }
   })
 })

@@ -1,7 +1,8 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { Blocks, Loading, TextSkeleton } from './loading'
-import { PageHeader } from './page'
+import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES, PageHeader } from './page'
+import { SidebarMenu, SidebarMenuItem, SidebarMenuSkeleton } from './sidebar'
 import { Skeleton } from './skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
@@ -118,15 +119,17 @@ export function ShellSkeleton() {
           className="bg-sidebar hidden w-64 shrink-0 flex-col gap-4 border-r p-2 md:flex"
         >
           <Skeleton className="h-12 w-full" />
-          <div className="flex flex-col gap-2">
-            {LINE_WIDTHS.map((width) => (
-              <Skeleton key={width} className={cn('h-8', width)} />
+          <SidebarMenu>
+            {Array.from({ length: 5 }, (_, item) => (
+              <SidebarMenuItem key={item}>
+                <SidebarMenuSkeleton showIcon />
+              </SidebarMenuItem>
             ))}
-          </div>
+          </SidebarMenu>
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="h-16 shrink-0" />
-          <div className="flex flex-col gap-4 p-4 pt-0">
+          <div data-slot="skeleton-bar" className={FRAME_BAR_CLASSES} />
+          <div data-slot="skeleton-body" className={FRAME_BODY_CLASSES}>
             <Skeleton className="h-8 w-64" />
             <TextSkeleton />
           </div>

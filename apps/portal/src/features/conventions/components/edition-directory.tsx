@@ -1,13 +1,19 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useState } from 'react'
 import { Button, ErrorMessage, Loading } from '../../../shared/ui'
 import { editionListOptions } from '../api/conventions'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { type EditionGroup, editionGroups } from '../model/edition-groups'
 import { EditionCard } from './edition-card'
-import { EditionDirectorySkeleton, entryListClass, groupClass } from './edition-directory-skeleton'
+import {
+  EditionDirectorySkeleton,
+  entryListClass,
+  groupClass,
+  groupHeadingWidthClass,
+} from './edition-directory-skeleton'
 
 /** One part of the list of every convention's editions, read a page at a time. */
 export function useListedEditions(period: EditionListPeriod) {
@@ -87,7 +93,10 @@ function Groups({ groups, now, past }: { groups: EditionGroup[]; now: Date; past
         <section key={group.key} aria-labelledby={`editions-${group.key}`} className={groupClass}>
           <h2
             id={`editions-${group.key}`}
-            className="text-[1.0625rem] leading-snug font-bold lg:flex lg:flex-[0_0_12.5rem] lg:flex-col lg:text-2xl lg:leading-[1.15] lg:font-extrabold lg:tracking-[-0.01em]"
+            className={cn(
+              'text-[1.0625rem] leading-snug font-bold lg:flex lg:flex-col lg:text-2xl lg:leading-[1.15] lg:font-extrabold lg:tracking-[-0.01em]',
+              groupHeadingWidthClass,
+            )}
           >
             <GroupHeading group={group} />
           </h2>

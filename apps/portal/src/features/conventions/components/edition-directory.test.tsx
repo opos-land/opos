@@ -6,7 +6,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cardBodyClass, cardFrameClass, cardStripRatioClass } from './edition-card'
 import { EditionDirectory } from './edition-directory'
+import { groupHeadingWidthClass } from './edition-directory-skeleton'
 
 const api = vi.hoisted(() => ({
   coming: vi.fn<(after: string | undefined) => Promise<unknown>>(),
@@ -84,6 +86,36 @@ describe('EditionDirectory', () => {
     const group = container.querySelector('[data-slot=skeleton-group]')!
     expect(group.querySelector('[data-slot=skeleton-group-heading]')).not.toBeNull()
     expect(group.querySelectorAll('[data-slot=skeleton-entry]')).toHaveLength(3)
+  })
+
+  it("draws the cards of its wait in the loaded card's frame, strip and spacing", async () => {
+    api.coming.mockReturnValueOnce(new Promise(() => {}))
+    const wait = view()
+    const entry = wait.container.querySelector('[data-slot=skeleton-entry]')!
+    const drawn = {
+      frame: entry.querySelector('.index-card')?.className,
+      strip: entry.querySelector('.index-card > :first-child')?.className,
+      body: entry.querySelector('.index-card > :last-child')?.className,
+      heading: wait.container.querySelector('[data-slot=skeleton-group-heading]')?.parentElement
+        ?.className,
+    }
+    cleanup()
+
+    api.coming.mockResolvedValue(page([row('2027', { tenant: { ...row('x').tenant, logo } })]))
+    view()
+    const loaded = (await card('Edition 2027')).querySelector('.index-card')!
+    for (const [part, shared] of [
+      [drawn.frame, cardFrameClass],
+      [drawn.strip, cardStripRatioClass],
+      [drawn.body, cardBodyClass],
+      [drawn.heading, groupHeadingWidthClass],
+    ] as const) {
+      expect(part).toContain(shared)
+    }
+    expect(loaded.className).toContain(cardFrameClass)
+    expect(loaded.firstElementChild?.className).toContain(cardStripRatioClass)
+    expect(loaded.lastElementChild?.className).toContain(cardBodyClass)
+    expect(screen.getByRole('heading', { level: 2 }).className).toContain(groupHeadingWidthClass)
   })
 
   it('draws no block of its wait wider than a phone', () => {

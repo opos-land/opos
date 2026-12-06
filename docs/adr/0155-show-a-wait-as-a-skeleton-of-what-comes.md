@@ -58,3 +58,6 @@ The rule is in [ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends).
   `index.html`.
 - A page whose wait ends on "no permissions" or an error replaces its skeleton as it replaced the
   line.
+- A page that announces one wait for several sections subscribes to the reads those sections run,
+  which the query cache answers once, so no request changes (the panel's shop settings page does
+  so).

@@ -165,6 +165,11 @@ describe('FormSkeleton', () => {
     const bare = render(<FormSkeleton fields={3} action={false} />)
     expect(bare.container.querySelectorAll('[data-slot=skeleton-action]')).toHaveLength(0)
   })
+
+  it('spaces its fields as the portal`s FieldGroup does', () => {
+    const { container } = render(<FormSkeleton />)
+    expect(container.querySelector('[data-slot=skeleton-form]')?.className).toContain('gap-5')
+  })
 })
 
 describe('PageSkeleton', () => {
@@ -192,6 +197,27 @@ describe('PageSkeleton', () => {
     expect(container.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
   })
 
+  it('leaves the way back out for a page that has none', () => {
+    const { container } = render(
+      <PageSkeleton title="Your orders" back={false}>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+    expect(container.querySelector('[data-slot=folder]')).not.toBeNull()
+  })
+
+  it('pulses its way back and heading blocks, which stop for reduced motion, on the plate', () => {
+    const { container } = render(<PageSkeleton />)
+    for (const slot of ['skeleton-back', 'skeleton-heading']) {
+      const classes = container.querySelector(`[data-slot=${slot}]`)?.className ?? ''
+      expect(classes).toContain('animate-pulse')
+      expect(classes).toContain('motion-reduce:animate-none')
+      expect(classes).toContain('bg-plate-foreground/15')
+      expect(classes).not.toContain('bg-muted')
+    }
+  })
+
   it('draws a heading block when the page title comes with the data', () => {
     const { container } = render(
       <PageSkeleton>
@@ -215,6 +241,15 @@ describe('LinkSkeleton', () => {
     const { container } = render(<LinkSkeleton />)
     expect(screen.queryByRole('status')).toBeNull()
     expect(container.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
+  })
+
+  it('is a Skeleton: it pulses, stops for reduced motion and is hidden', () => {
+    const { container } = render(<LinkSkeleton />)
+    const link = container.querySelector('[data-slot=skeleton-link]')
+    expect(link?.getAttribute('aria-hidden')).toBe('true')
+    expect(link?.className).toContain('animate-pulse')
+    expect(link?.className).toContain('motion-reduce:animate-none')
+    expect(link?.className).toContain('h-6 w-16')
   })
 })
 

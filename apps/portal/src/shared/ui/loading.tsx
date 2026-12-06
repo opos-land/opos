@@ -75,7 +75,7 @@ export function Blocks({ className, children }: { className?: string; children: 
 export function FormSkeleton({ fields = 4, action = true }: { fields?: number; action?: boolean }) {
   return (
     <Blocks>
-      <div data-slot="skeleton-form" className="flex flex-col gap-6">
+      <div data-slot="skeleton-form" className="flex flex-col gap-5">
         {Array.from({ length: fields }, (_, field) => (
           <div key={field} data-slot="skeleton-field" className="flex w-full flex-col gap-2">
             <Skeleton className="h-4 w-24" />
@@ -106,10 +106,13 @@ export function TextSkeleton({ lines = 3 }: { lines?: number }) {
  */
 export function PageSkeleton({
   title,
+  back = true,
   width = 'text',
   children,
 }: {
   title?: ReactNode
+  /** Whether the loaded page has a way back, drawn as a block so that the page does not shift. */
+  back?: boolean
   width?: 'text' | 'wide'
   children?: ReactNode
 }) {
@@ -120,19 +123,21 @@ export function PageSkeleton({
           <div data-slot="folder" className="bg-plate text-plate-foreground">
             <div className={pageFolderRowClass}>
               <div className={pageHeadingColumnClass}>
-                <Blocks>
-                  <div
-                    data-slot="skeleton-back"
-                    className="bg-plate-foreground/15 h-5 w-24 rounded-md"
-                  />
-                </Blocks>
+                {back && (
+                  <Blocks>
+                    <Skeleton
+                      data-slot="skeleton-back"
+                      className="bg-plate-foreground/15 h-5 w-24"
+                    />
+                  </Blocks>
+                )}
                 {title ? (
                   <h1 className={pageHeadingClass}>{title}</h1>
                 ) : (
                   <Blocks>
-                    <div
+                    <Skeleton
                       data-slot="skeleton-heading"
-                      className="bg-plate-foreground/15 h-8 w-3/4 rounded-md md:h-11 lg:h-14"
+                      className="bg-plate-foreground/15 h-8 w-3/4 md:h-11 lg:h-14"
                     />
                   </Blocks>
                 )}
@@ -155,11 +160,5 @@ export function PageSkeleton({
 
 /** A link of the header as a silent block: the header stands outside the page's own wait. */
 export function LinkSkeleton() {
-  return (
-    <span
-      aria-hidden="true"
-      data-slot="skeleton-link"
-      className="inline-block h-6 w-16 animate-pulse rounded-md bg-muted motion-reduce:animate-none"
-    />
-  )
+  return <Skeleton aria-hidden="true" data-slot="skeleton-link" className="inline-block h-6 w-16" />
 }

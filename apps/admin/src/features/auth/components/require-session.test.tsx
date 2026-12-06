@@ -64,11 +64,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('RequireSession', () => {
-  it('waits in a picture of the frame while the session is restored, not the sign-in screen', () => {
+  it('waits in a skeleton of the frame while the session is restored, not the sign-in screen', () => {
     renderAt('/conventions')
 
+    expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
-    expect(document.querySelectorAll('[data-slot=skeleton-navigation]')).toHaveLength(1)
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
   })

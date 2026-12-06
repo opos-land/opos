@@ -4,6 +4,7 @@ import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { TextSkeleton } from './loading'
+import { Page } from './page'
 import { FormSkeleton, LinkSkeleton, PageSkeleton } from './skeletons'
 
 beforeAll(() => {
@@ -57,6 +58,34 @@ describe('PageSkeleton', () => {
       container.querySelector('[data-width=wide]')?.querySelector('[data-slot=skeleton-text]'),
     ).not.toBeNull()
     expect(container.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
+  })
+
+  it('stands in the frame of Page: the same plate, folder row, heading column and body', () => {
+    const frame = (root: HTMLElement) =>
+      [
+        '[data-slot=page]',
+        '[data-slot=folder]',
+        '[data-slot=folder] > div',
+        '[data-slot=folder] > div > div',
+        '[data-width]',
+        '[data-width]',
+      ].map((selector) => root.querySelector(selector)!.className)
+    const page = frame(
+      render(
+        <Page title="Your orders" width="wide">
+          <p>Content</p>
+        </Page>,
+      ).container,
+    )
+    cleanup()
+    const skeleton = frame(
+      render(
+        <PageSkeleton title="Your orders" width="wide">
+          <p>Content</p>
+        </PageSkeleton>,
+      ).container,
+    )
+    expect(skeleton).toEqual(page)
   })
 
   it('leaves the way back out for a page that has none', () => {

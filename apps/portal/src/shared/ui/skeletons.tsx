@@ -1,7 +1,6 @@
-import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { Blocks, Loading } from './loading'
-import { pageBodyClass, pageFolderRowClass, pageHeadingClass, pageHeadingColumnClass } from './page'
+import { PageFrame, pageHeadingClass } from './page'
 import { Skeleton } from './skeleton'
 
 export function FormSkeleton({ fields = 4, action = true }: { fields?: number; action?: boolean }) {
@@ -38,42 +37,30 @@ export function PageSkeleton({
 }) {
   return (
     <Loading>
-      <section data-slot="page" className="flex flex-col">
-        <header className="flex flex-col">
-          <div data-slot="folder" className="bg-plate text-plate-foreground">
-            <div className={pageFolderRowClass}>
-              <div className={pageHeadingColumnClass}>
-                {back && (
-                  <Blocks>
-                    <Skeleton
-                      data-slot="skeleton-back"
-                      className="bg-plate-foreground/15 h-5 w-24"
-                    />
-                  </Blocks>
-                )}
-                {title ? (
-                  <h1 className={pageHeadingClass}>{title}</h1>
-                ) : (
-                  <Blocks>
-                    <Skeleton
-                      data-slot="skeleton-heading"
-                      className="bg-plate-foreground/15 h-8 w-3/4 md:h-11 lg:h-14"
-                    />
-                  </Blocks>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
-        <div className={pageBodyClass}>
-          <div
-            data-width={width}
-            className={cn('flex flex-col gap-6', width === 'text' && 'max-w-2xl')}
-          >
-            {children}
-          </div>
-        </div>
-      </section>
+      <PageFrame
+        width={width}
+        head={
+          <>
+            {back && (
+              <Blocks>
+                <Skeleton data-slot="skeleton-back" className="bg-plate-foreground/15 h-5 w-24" />
+              </Blocks>
+            )}
+            {title ? (
+              <h1 className={pageHeadingClass}>{title}</h1>
+            ) : (
+              <Blocks>
+                <Skeleton
+                  data-slot="skeleton-heading"
+                  className="bg-plate-foreground/15 h-8 w-3/4 md:h-11 lg:h-14"
+                />
+              </Blocks>
+            )}
+          </>
+        }
+      >
+        {children}
+      </PageFrame>
     </Loading>
   )
 }

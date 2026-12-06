@@ -75,8 +75,9 @@ export function Blocks({
       aria-hidden="true"
       data-slot="skeleton-blocks"
       className={cn(
+        // Reduced motion keeps the delay, so a quick answer still never flashes, and drops the fade.
         delayed &&
-          'animate-in fade-in fill-mode-backwards delay-200 duration-300 motion-reduce:animate-none',
+          'animate-in fade-in fill-mode-backwards delay-200 duration-300 motion-reduce:duration-0',
         className,
       )}
     >

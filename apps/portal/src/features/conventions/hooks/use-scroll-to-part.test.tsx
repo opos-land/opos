@@ -1,6 +1,7 @@
-import { cleanup, render } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { cleanup } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useScrollToPart } from './use-scroll-to-part'
 
 // A link to a part of a page, such as the shop's footer to an edition's questions
@@ -18,11 +19,9 @@ function Page({ shown }: { shown: boolean }) {
   )
 }
 
-const at = (path: string, shown: boolean) => (
-  <MemoryRouter initialEntries={[path]}>
-    <Page shown={shown} />
-  </MemoryRouter>
-)
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   scrolled.mockReset()
@@ -36,19 +35,19 @@ afterEach(cleanup)
 describe('scrolling to a part of the page', () => {
   it('waits for the part the address names, and scrolls to it once', async () => {
     const path = '/conventions/a/2027#questions'
-    const { rerender } = render(at(path, false))
+    const { rerender } = renderWithProviders(<Page shown={false} />, { url: path })
     expect(scrolled).not.toHaveBeenCalled()
 
-    rerender(at(path, true))
+    rerender(<Page shown />)
     await vi.waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1))
     expect(scrolled.mock.contexts[0]).toBe(document.getElementById('questions'))
 
-    rerender(at(path, true))
+    rerender(<Page shown />)
     expect(scrolled).toHaveBeenCalledTimes(1)
   })
 
   it('scrolls nowhere without a part in the address', () => {
-    render(at('/conventions/a/2027', true))
+    renderWithProviders(<Page shown />, { url: '/conventions/a/2027' })
 
     expect(scrolled).not.toHaveBeenCalled()
   })

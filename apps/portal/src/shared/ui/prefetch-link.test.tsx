@@ -1,21 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { PREFETCH_DELAY, PrefetchLink } from './prefetch-link'
 
 const client = new QueryClient()
 const prefetch = vi.fn()
 
 const view = () =>
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <PrefetchLink to="/conventions/a/2027" prefetch={prefetch}>
-          Convention A 2027
-        </PrefetchLink>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <PrefetchLink to="/conventions/a/2027" prefetch={prefetch}>
+      Convention A 2027
+    </PrefetchLink>,
+    { client },
   )
 
 const link = () => screen.getByRole('link', { name: 'Convention A 2027' })
@@ -23,6 +21,10 @@ const link = () => screen.getByRole('link', { name: 'Convention A 2027' })
 /** The browser's wish to save data, as `navigator.connection` says it. */
 const saveData = (on: boolean) =>
   Object.defineProperty(navigator, 'connection', { value: { saveData: on }, configurable: true })
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   vi.useFakeTimers()

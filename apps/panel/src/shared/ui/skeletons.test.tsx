@@ -3,9 +3,9 @@ import { I18nProvider } from '@lingui/react'
 import { cleanup, render as renderPlain, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { TextSkeleton } from './loading'
+import { Blocks, TextSkeleton } from './loading'
 import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES } from './page'
-import { FormSkeleton, PageSkeleton, ShellSkeleton, TableSkeleton } from './skeletons'
+import { FormSkeleton, MenuSkeleton, PageSkeleton, ShellSkeleton, TableSkeleton } from './skeletons'
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -78,6 +78,37 @@ describe('ShellSkeleton', () => {
     const { container } = render(<ShellSkeleton />)
     expect(container.querySelectorAll('li [data-sidebar=menu-skeleton]')).toHaveLength(5)
     expect(container.querySelectorAll('[data-sidebar=menu-skeleton-icon]')).toHaveLength(5)
+  })
+
+  it('draws the menu’s label row above its items, under the switcher’s place', () => {
+    const { container } = render(<ShellSkeleton />)
+    const sidebar = container.querySelector('[data-slot=skeleton-sidebar]')!
+    // The label row is a block in the hidden picture: no role reaches it.
+    const label = sidebar.querySelector('[data-sidebar=group-label] [data-slot=skeleton]')
+    expect(label).not.toBeNull()
+    expect(sidebar.querySelector('[data-sidebar=header]')?.nextElementSibling).toBe(
+      container.querySelector('[data-slot=skeleton-menu]'),
+    )
+  })
+})
+
+describe('MenuSkeleton', () => {
+  it('pictures an area’s menu as it stands: a label row, then five items with an icon', () => {
+    const { container } = render(
+      <Blocks>
+        <MenuSkeleton />
+      </Blocks>,
+    )
+    const items = screen.getAllByRole('listitem', { hidden: true })
+    expect(items).toHaveLength(5)
+    for (const item of items) {
+      expect(item.querySelector('[data-sidebar=menu-skeleton-icon]')).not.toBeNull()
+    }
+    // The label row is a block in the hidden picture: no role reaches it.
+    const group = container.querySelector('[data-slot=skeleton-menu]')!
+    expect(group.firstElementChild?.getAttribute('data-sidebar')).toBe('group-label')
+    expect(group.firstElementChild?.querySelector('[data-slot=skeleton]')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('spaces its bar and its body as the panel’s frame does', () => {

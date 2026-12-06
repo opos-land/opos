@@ -271,6 +271,10 @@ describe('EditionLayout', () => {
       .getAllByRole('listitem', { hidden: true })
       .filter((item) => item.closest('[aria-hidden=true]'))
     expect(hidden).toHaveLength(5)
+    // The label row above them, as the real menu has it, is a block: no role reaches it.
+    const menu = hidden[0]!.closest('[data-slot=skeleton-menu]')!
+    expect(menu.firstElementChild?.getAttribute('data-sidebar')).toBe('group-label')
+    expect(menu.firstElementChild?.querySelector('[data-slot=skeleton]')).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
   })

@@ -2,7 +2,14 @@ import { cn } from 'cn'
 import type { ReactNode } from 'react'
 import { Blocks, Loading, TextSkeleton } from './loading'
 import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES, PageHeader } from './page'
-import { SidebarMenu, SidebarMenuItem, SidebarMenuSkeleton } from './sidebar'
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+} from './sidebar'
 import { Skeleton } from './skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
@@ -109,6 +116,27 @@ export function PageSkeleton({
   )
 }
 
+/**
+ * The picture of an area's menu in the sidebar, laid out as the menu itself: the label row, then
+ * five items with an icon. It stands inside `Blocks`, which hide it.
+ */
+export function MenuSkeleton() {
+  return (
+    <SidebarGroup data-slot="skeleton-menu">
+      <SidebarGroupLabel>
+        <Skeleton className="h-3 w-24" />
+      </SidebarGroupLabel>
+      <SidebarMenu>
+        {Array.from({ length: 5 }, (_, item) => (
+          <SidebarMenuItem key={item}>
+            <SidebarMenuSkeleton showIcon />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}
+
 /** The frame of a signed-in page as a still picture, for the wait before the frame can be built. */
 export function ShellSkeleton() {
   return (
@@ -116,16 +144,12 @@ export function ShellSkeleton() {
       <Blocks className="flex min-h-svh w-full">
         <div
           data-slot="skeleton-sidebar"
-          className="bg-sidebar hidden w-64 shrink-0 flex-col gap-4 border-r p-2 md:flex"
+          className="bg-sidebar hidden w-64 shrink-0 flex-col border-r md:flex"
         >
-          <Skeleton className="h-12 w-full" />
-          <SidebarMenu>
-            {Array.from({ length: 5 }, (_, item) => (
-              <SidebarMenuItem key={item}>
-                <SidebarMenuSkeleton showIcon />
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <SidebarHeader>
+            <Skeleton className="h-12 w-full" />
+          </SidebarHeader>
+          <MenuSkeleton />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div data-slot="skeleton-bar" className={FRAME_BAR_CLASSES} />

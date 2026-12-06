@@ -67,7 +67,10 @@ describe('LogPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Log' })).toBeTruthy()
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(document.querySelectorAll('[data-slot=skeleton-table]')).toHaveLength(1)
+    // The table is a picture hidden from assistive technology: there is none to read yet.
+    expect(screen.getByRole('table', { hidden: true })).toBeTruthy()
+    expect(screen.getAllByRole('columnheader', { hidden: true }).length).toBeGreaterThan(1)
+    expect(screen.queryByRole('table')).toBeNull()
     expect(document.title).toBe('Log · OPOS administration')
   })
 

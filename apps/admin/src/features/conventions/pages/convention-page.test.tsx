@@ -73,7 +73,8 @@ describe('ConventionPage', () => {
     renderPage()
 
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(document.querySelectorAll('[data-slot=skeleton-form]')).toHaveLength(1)
+    expect(screen.queryAllByRole('textbox')).toEqual([])
+    expect(screen.queryAllByRole('button')).toEqual([])
     expect(document.title).toBe('Convention · OPOS administration')
   })
 

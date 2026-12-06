@@ -19,7 +19,6 @@ const view = (
   }: { chosen?: string[]; change?: (changes: object) => void } = {},
 ) =>
   renderWithProviders(
-    // A picture of an unpublished edition is read with the session, through the query client.
     <AddOnsStep
       tenantSlug="convention-a"
       offer={offer({ addOns: offer().addOns.map(addOns) })}

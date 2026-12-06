@@ -7,14 +7,15 @@ import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
   NotFoundView,
   Page,
+  PageSkeleton,
   pillClass,
   pillClosedClass,
   plateButtonClass,
   plateLinkClass,
   Section,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { EditionTickets, useShownOffer } from '../../shop'
@@ -97,7 +98,11 @@ export function EditionPage() {
   }
   if (edition.isError && !isNotFound(edition.error)) return <ErrorMessage error={edition.error} />
   if (convention.isPending || edition.isPending || (edition.isError && !seen.settled)) {
-    return <LoadingView />
+    return (
+      <PageSkeleton width="wide">
+        <TextSkeleton />
+      </PageSkeleton>
+    )
   }
   if (!shown) return <NotFoundView />
 

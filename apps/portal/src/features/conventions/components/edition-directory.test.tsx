@@ -76,6 +76,29 @@ afterEach(() => {
 })
 
 describe('EditionDirectory', () => {
+  it('waits in the shape of its groups, with one status', () => {
+    api.coming.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    const group = container.querySelector('[data-slot=skeleton-group]')!
+    expect(group.querySelector('[data-slot=skeleton-group-heading]')).not.toBeNull()
+    expect(group.querySelectorAll('[data-slot=skeleton-entry]')).toHaveLength(3)
+  })
+
+  it('draws no block of its wait wider than a phone', () => {
+    api.coming.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    // A fixed width above w-72 (18rem) would run past a 360 px window, unless it gives way.
+    const tooWide = /^w-(7[6-9]|[89]\d|\d{3,})$|^w-\[/
+    for (const element of container.querySelectorAll('*')) {
+      const classes = (element.getAttribute('class') ?? '').split(/\s+/)
+      const widths = classes.map((token) => token.slice(token.lastIndexOf(':') + 1))
+      if (widths.some((token) => tooWide.test(token))) expect(classes).toContain('max-w-full')
+    }
+  })
+
   it("asks ahead for what an edition's page reads once its card is about to be followed", async () => {
     view('coming')
 

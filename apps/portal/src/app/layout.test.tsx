@@ -183,6 +183,15 @@ describe('Layout', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
+  it('keeps the place of the link as a silent block while the account is being asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(header.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
+    expect(within(header).queryByRole('status')).toBeNull()
+  })
+
   it('offers nothing to finish on the code screen itself', () => {
     useSession.setState({ status: 'mfa-required', account: null })
     view('/auth/mfa')

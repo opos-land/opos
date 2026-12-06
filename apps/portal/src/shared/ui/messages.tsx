@@ -29,14 +29,6 @@ export function Notice({ children }: { children: ReactNode }) {
   )
 }
 
-export function LoadingView() {
-  return (
-    <div className="text-muted-foreground py-8 text-sm" role="status" aria-busy="true">
-      <Trans>Loading…</Trans>
-    </div>
-  )
-}
-
 /**
  * Shown by a page that needs the account when it could not be asked for: nobody is
  * signed out meanwhile.

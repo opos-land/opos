@@ -8,11 +8,13 @@ import {
   Badge,
   ErrorMessage,
   linkClass,
-  LoadingView,
+  Loading,
   NotFoundView,
   Page,
+  PageSkeleton,
   PrefetchLink,
   Section,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { prefetchEdition } from '../api/prefetch'
 import { usePreviewEditions } from '../../preview'
@@ -55,7 +57,13 @@ export function ConventionPage() {
   const time = useConventionTime(convention.data?.timezone ?? 'UTC')
   const base = `/conventions/${tenantSlug}`
 
-  if (convention.isPending) return <LoadingView />
+  if (convention.isPending) {
+    return (
+      <PageSkeleton>
+        <TextSkeleton />
+      </PageSkeleton>
+    )
+  }
   if (convention.isError) {
     return isNotFound(convention.error) ? (
       <NotFoundView />
@@ -80,7 +88,9 @@ export function ConventionPage() {
     >
       <MyOrders tenantSlug={tenantSlug} timeZone={timezone} />
       {active.isPending || (active.isError && isNotFound(active.error) && !seen.settled) ? (
-        <LoadingView />
+        <Loading>
+          <TextSkeleton lines={4} />
+        </Loading>
       ) : activeOne ? (
         <Section
           title={

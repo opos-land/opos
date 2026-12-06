@@ -107,6 +107,22 @@ afterEach(() => {
 })
 
 describe('ConventionPage', () => {
+  it('waits for the convention in the shape of the page, with one status', () => {
+    api.convention.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('waits for the active edition under the convention’s name, with one status', async () => {
+    api.active.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Convention A', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('names the convention and shows its logo', async () => {
     view()
 

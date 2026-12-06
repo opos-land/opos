@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '../features/language'
 import { AccountTheme, ThemeToggle } from '../features/theme'
 import { ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
 import { useSession } from '../shared/lib/session'
-import { buttonVariants, Logo } from '../shared/ui'
+import { buttonVariants, LinkSkeleton, Logo } from '../shared/ui'
 
 /** A link of the header: the weight of a name of a place to go, underlined as every link. */
 const navLink = 'text-primary font-semibold underline decoration-1 underline-offset-4'
@@ -44,37 +44,35 @@ export function Layout() {
             </span>
           </Link>
           <div className="flex items-center gap-2.5 whitespace-nowrap sm:gap-4 lg:gap-5">
-            {status !== 'loading' &&
-              (account ? (
-                <Link to="/account" className={navLink}>
-                  <Trans>Account</Trans>
+            {status === 'loading' ? (
+              <LinkSkeleton />
+            ) : account ? (
+              <Link to="/account" className={navLink}>
+                <Trans>Account</Trans>
+              </Link>
+            ) : status === 'mfa-required' ? (
+              // A session that waits for its code is not signed in; the way on is the code screen.
+              // On a link's page the token is unspent and its own button leads there.
+              location.pathname !== MFA_PATH &&
+              !(location.pathname === '/auth/confirm' && holdsToken(location.hash)) && (
+                <Link to={mfaPath(mfaReturnFor(location))} className={navLink}>
+                  <Trans>Finish signing in</Trans>
                 </Link>
-              ) : status === 'mfa-required' ? (
-                // A session that waits for its code is not signed in; the way on is the code screen.
-                // On a link's page the token is unspent and its own button leads there.
-                location.pathname !== MFA_PATH &&
-                !(location.pathname === '/auth/confirm' && holdsToken(location.hash)) && (
-                  <Link to={mfaPath(mfaReturnFor(location))} className={navLink}>
-                    <Trans>Finish signing in</Trans>
-                  </Link>
-                )
-              ) : (
-                <>
-                  <Link to="/login" className={navLink}>
-                    <Trans>Sign in</Trans>
-                  </Link>
-                  {/* A phone's header has no room for it: there the page's own plate offers it. */}
-                  <Link
-                    to="/register"
-                    className={cn(
-                      buttonVariants({ size: 'sm' }),
-                      'hidden h-10 px-4 lg:inline-flex',
-                    )}
-                  >
-                    <Trans>Create an account</Trans>
-                  </Link>
-                </>
-              ))}
+              )
+            ) : (
+              <>
+                <Link to="/login" className={navLink}>
+                  <Trans>Sign in</Trans>
+                </Link>
+                {/* A phone's header has no room for it: there the page's own plate offers it. */}
+                <Link
+                  to="/register"
+                  className={cn(buttonVariants({ size: 'sm' }), 'hidden h-10 px-4 lg:inline-flex')}
+                >
+                  <Trans>Create an account</Trans>
+                </Link>
+              </>
+            )}
             <ThemeToggle />
           </div>
         </nav>

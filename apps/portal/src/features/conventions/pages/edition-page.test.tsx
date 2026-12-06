@@ -238,6 +238,16 @@ afterEach(() => {
 })
 
 describe('EditionPage', () => {
+  it('waits in the shape of the page, with one status and a block for the name', () => {
+    api.convention.mockReset().mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
+    expect(container.querySelector('[data-width=wide]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('names the edition, and the convention with a link to its page', async () => {
     view()
 

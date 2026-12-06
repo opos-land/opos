@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -65,11 +66,18 @@ export function DiscountCodePage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Discount code data</Trans>}>
+        <FormSkeleton fields={6} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
   if (codes.isPending || ticketTypes.isPending || addOns.isPending || items.isPending) {
-    return <LoadingView />
+    return waiting
   }
   const failure = codes.error ?? ticketTypes.error ?? addOns.error ?? items.error
   if (failure) return <ErrorMessage error={failure} />

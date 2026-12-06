@@ -11,7 +11,8 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  Loading,
+  TextSkeleton,
   NativeSelect,
   NativeSelectOption,
   Section,
@@ -90,7 +91,9 @@ export function ProviderAccountSection({
         )}
       </p>
       {state.isPending ? (
-        <LoadingView />
+        <Loading>
+          <TextSkeleton />
+        </Loading>
       ) : state.isError ? (
         <ErrorMessage error={state.error} />
       ) : (

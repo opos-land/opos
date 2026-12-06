@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -38,7 +39,14 @@ export function NewSectionPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>New section</Trans>} description>
+      <Section title={<Trans>Partner section</Trans>}>
+        <FormSkeleton fields={1} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(access.edition(edition.id).editionPage, 'write')) {
     return <NoPermissionView />

@@ -15,7 +15,8 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  PageSkeleton,
+  TableSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -56,10 +57,17 @@ export function DocumentPage() {
   usePageTitle(document?.title ?? t`Documents and consents`, edition?.name ?? tenant.name)
   const list = `/${tenant.slug}/editions/${editionSlug ?? ''}/documents`
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Versions</Trans>}>
+        <TableSkeleton columns={3} rows={3} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (documents.isPending) return <LoadingView />
+  if (documents.isPending) return waiting
   if (documents.isError) return <ErrorMessage error={documents.error} />
   if (!document) return <NotFoundView />
 

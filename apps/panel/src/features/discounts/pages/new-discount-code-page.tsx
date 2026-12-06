@@ -6,7 +6,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  Loading,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -50,7 +52,15 @@ export function NewDiscountCodePage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending) {
+    return (
+      <PageSkeleton title={<Trans>New discount code</Trans>} description>
+        <Section title={<Trans>Discount code data</Trans>}>
+          <FormSkeleton fields={6} />
+        </Section>
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
 
@@ -66,7 +76,9 @@ export function NewDiscountCodePage() {
       </p>
       <Section title={<Trans>Discount code data</Trans>}>
         {reading ? (
-          <LoadingView />
+          <Loading>
+            <FormSkeleton fields={6} />
+          </Loading>
         ) : failure ? (
           <ErrorMessage error={failure} />
         ) : (

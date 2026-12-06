@@ -10,7 +10,8 @@ import {
   ErrorMessage,
   FormField,
   Input,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NativeSelect,
   NativeSelectOption,
   NoPermissionView,
@@ -47,7 +48,14 @@ export function NewDocumentPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>New document</Trans>} description>
+      <Section title={<Trans>Document data</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(access.edition(edition.id).tickets, 'write')) {
     return <NoPermissionView />

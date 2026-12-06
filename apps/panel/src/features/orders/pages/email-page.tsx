@@ -7,7 +7,8 @@ import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  PageSkeleton,
+  TextSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -49,10 +50,15 @@ export function EmailPage() {
     edition?.name ?? tenant.name,
   )
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <TextSkeleton lines={4} />
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (found.isPending) return <LoadingView />
+  if (found.isPending) return waiting
   if (found.isError) {
     return isNotFound(found.error) ? <NotFoundView /> : <ErrorMessage error={found.error} />
   }

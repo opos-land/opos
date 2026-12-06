@@ -16,7 +16,9 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  Loading,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { ImagePicker } from '../../catalog'
 import { useCurrentTenant } from '../../tenants'
@@ -48,7 +50,13 @@ export function LinkPreviewEditor({
   const routes = linkPreviewRoutes(api, page, edition?.id)
   const preview = useQuery(routes.query)
 
-  if (preview.isPending) return <LoadingView />
+  if (preview.isPending) {
+    return (
+      <Loading>
+        <FormSkeleton fields={2} />
+      </Loading>
+    )
+  }
   if (preview.isError) return <ErrorMessage error={preview.error} />
   return (
     <Editor
@@ -211,7 +219,9 @@ function Editor({
             picture={picture}
           />
         ) : (
-          <LoadingView />
+          <Loading>
+            <TextSkeleton lines={4} />
+          </Loading>
         )}
         <p className="text-muted-foreground max-w-md">
           <Trans>

@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -63,10 +64,17 @@ export function TravelOptionPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Travel option</Trans>}>
+        <FormSkeleton fields={4} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (travelOptions.isPending) return <LoadingView />
+  if (travelOptions.isPending) return waiting
   if (travelOptions.isError) return <ErrorMessage error={travelOptions.error} />
   if (!option) return <NotFoundView />
 

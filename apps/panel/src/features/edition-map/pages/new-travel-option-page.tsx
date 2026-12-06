@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -50,7 +51,14 @@ export function NewTravelOptionPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>New travel option</Trans>} description>
+      <Section title={<Trans>Travel option</Trans>}>
+        <FormSkeleton fields={4} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
 

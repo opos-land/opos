@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -55,10 +56,17 @@ export function AddOnPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Add-on data</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (addOns.isPending) return <LoadingView />
+  if (addOns.isPending) return waiting
   if (addOns.isError) return <ErrorMessage error={addOns.error} />
   if (!addOn) return <NotFoundView />
 

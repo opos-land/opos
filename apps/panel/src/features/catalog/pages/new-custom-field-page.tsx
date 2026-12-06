@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -41,7 +42,14 @@ export function NewCustomFieldPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>New custom field</Trans>} description>
+      <Section title={<Trans>Custom field data</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(access.edition(edition.id).tickets, 'write')) {
     return <NoPermissionView />

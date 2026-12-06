@@ -11,7 +11,8 @@ import {
   ErrorMessage,
   FormField,
   Input,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NativeSelect,
   NativeSelectOption,
   NoPermissionView,
@@ -74,12 +75,19 @@ export function ManualOrderPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>New manual order</Trans>} description>
+      <Section title={<Trans>The sale</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
   const loading = [ticketTypes, addOns, items, fields].find((query) => !query.isSuccess)
   if (loading) {
-    return loading.isError ? <ErrorMessage error={loading.error} /> : <LoadingView />
+    return loading.isError ? <ErrorMessage error={loading.error} /> : waiting
   }
 
   const catalog = {

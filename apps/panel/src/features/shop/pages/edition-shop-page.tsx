@@ -17,7 +17,9 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  Loading,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   PortalLink,
@@ -59,7 +61,15 @@ export function EditionShopPage() {
     enabled: atLeast(level, 'read'),
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending) {
+    return (
+      <PageSkeleton title={<Trans>Shop</Trans>} description>
+        <Section title={<Trans>Opening</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(level, 'read')) return <NoPermissionView />
 
@@ -68,7 +78,11 @@ export function EditionShopPage() {
     <>
       <PageHeader title={<Trans>Shop</Trans>} description={edition.name} />
       {shop.isPending ? (
-        <LoadingView />
+        <Loading>
+          <Section title={<Trans>Opening</Trans>}>
+            <FormSkeleton fields={3} />
+          </Section>
+        </Loading>
       ) : shop.isError ? (
         <ErrorMessage error={shop.error} />
       ) : (

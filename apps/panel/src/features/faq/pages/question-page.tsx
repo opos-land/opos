@@ -8,7 +8,8 @@ import {
   Button,
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -62,10 +63,17 @@ export function QuestionPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Question and answer</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (questions.isPending) return <LoadingView />
+  if (questions.isPending) return waiting
   if (questions.isError) return <ErrorMessage error={questions.error} />
   if (!question) return <NotFoundView />
 

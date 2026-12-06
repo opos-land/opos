@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  PageSkeleton,
+  TextSkeleton,
   NoPermissionView,
   PageHeader,
   RowLink,
@@ -71,10 +72,15 @@ export function OrderPage() {
   const number = found.data?.number
   usePageTitle(number ? t`Order ${number}` : t`Order`, edition?.name ?? tenant.name)
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <TextSkeleton lines={6} />
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (found.isPending) return <LoadingView />
+  if (found.isPending) return waiting
   if (found.isError) return <ErrorMessage error={found.error} />
 
   const order = found.data

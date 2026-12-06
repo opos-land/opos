@@ -8,6 +8,8 @@ import { isTheme } from '../../../shared/lib/theme'
 import {
   ErrorMessage,
   FormField,
+  FormSkeleton,
+  Loading,
   NativeSelect,
   NativeSelectOption,
   PageHeader,
@@ -56,36 +58,44 @@ export function AccountPage() {
       <PageHeader title={<Trans>Account</Trans>} description={account.data?.email} />
       <ErrorMessage error={account.error} />
       <Section title={<Trans>Preferences</Trans>}>
-        <FormField label={t`Interface language`} hint={t`Saved on your account.`}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              value={accountLocale(account.data?.locale)}
-              disabled={!account.data || update.isPending}
-              onChange={(event) => changeLanguage(event.target.value)}
-            >
-              {SUPPORTED_LOCALES.map((locale) => (
-                <NativeSelectOption key={locale} value={locale} lang={locale}>
-                  {languageName(locale)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-        </FormField>
-        <FormField label={t`Interface theme`} hint={t`Saved on your account.`}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              value={account.data?.theme ?? SYSTEM}
-              disabled={!account.data || saveTheme.isPending}
-              onChange={(event) => changeTheme(event.target.value)}
-            >
-              <NativeSelectOption value={SYSTEM}>{t`The system's theme`}</NativeSelectOption>
-              <NativeSelectOption value="light">{t`Light`}</NativeSelectOption>
-              <NativeSelectOption value="dark">{t`Dark`}</NativeSelectOption>
-            </NativeSelect>
-          )}
-        </FormField>
+        {account.isPending ? (
+          <Loading>
+            <FormSkeleton fields={2} action={false} />
+          </Loading>
+        ) : (
+          <>
+            <FormField label={t`Interface language`} hint={t`Saved on your account.`}>
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  value={accountLocale(account.data?.locale)}
+                  disabled={!account.data || update.isPending}
+                  onChange={(event) => changeLanguage(event.target.value)}
+                >
+                  {SUPPORTED_LOCALES.map((locale) => (
+                    <NativeSelectOption key={locale} value={locale} lang={locale}>
+                      {languageName(locale)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </FormField>
+            <FormField label={t`Interface theme`} hint={t`Saved on your account.`}>
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  value={account.data?.theme ?? SYSTEM}
+                  disabled={!account.data || saveTheme.isPending}
+                  onChange={(event) => changeTheme(event.target.value)}
+                >
+                  <NativeSelectOption value={SYSTEM}>{t`The system's theme`}</NativeSelectOption>
+                  <NativeSelectOption value="light">{t`Light`}</NativeSelectOption>
+                  <NativeSelectOption value="dark">{t`Dark`}</NativeSelectOption>
+                </NativeSelect>
+              )}
+            </FormField>
+          </>
+        )}
       </Section>
 
       {account.data && (

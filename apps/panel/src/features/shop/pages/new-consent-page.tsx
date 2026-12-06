@@ -5,7 +5,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  Loading,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -44,7 +46,15 @@ export function NewConsentPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending) {
+    return (
+      <PageSkeleton title={<Trans>New consent</Trans>} description>
+        <Section title={<Trans>Consent data</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
 
@@ -59,7 +69,9 @@ export function NewConsentPage() {
       </p>
       <Section title={<Trans>Consent data</Trans>}>
         {documents.isPending ? (
-          <LoadingView />
+          <Loading>
+            <FormSkeleton fields={3} />
+          </Loading>
         ) : documents.isError ? (
           <ErrorMessage error={documents.error} />
         ) : (

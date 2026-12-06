@@ -11,7 +11,8 @@ import {
   ErrorMessage,
   FormField,
   Input,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -48,7 +49,14 @@ export function NewScannerPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>Enable a scanner</Trans>} description>
+      <Section title={<Trans>Scanner data</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(access.edition(edition.id).tickets, 'write')) {
     return <NoPermissionView />

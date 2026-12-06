@@ -25,9 +25,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// The whole appearance of the blocks of a first wait: a fade in after 200 ms, held back until then.
+// The whole appearance of the blocks of a first wait: a fade in after 200 ms, held back until then;
+// under reduced motion the same wait, then no fade.
 const APPEARANCE =
-  'animate-in fade-in fill-mode-backwards delay-200 duration-300 motion-reduce:animate-none'
+  'animate-in fade-in fill-mode-backwards delay-200 duration-300 motion-reduce:duration-0'
 
 const withI18n = (ui: ReactElement) => <I18nProvider i18n={i18n}>{ui}</I18nProvider>
 const render = (ui: ReactElement) => {
@@ -143,13 +144,17 @@ describe('Blocks', () => {
     expect(inline?.className).toBe(APPEARANCE)
   })
 
-  it('stops the fade for reduced motion', () => {
+  it('keeps the delay for reduced motion and drops only the fade', () => {
     const { container } = render(
       <Loading>
         <TextSkeleton />
       </Loading>,
     )
-    expect(blocks(container)?.className).toContain('motion-reduce:animate-none')
+    const classes = blocks(container)?.className.split(' ')
+    expect(classes).toContain('motion-reduce:duration-0')
+    expect(classes).toContain('delay-200')
+    expect(classes).toContain('fill-mode-backwards')
+    expect(classes).not.toContain('motion-reduce:animate-none')
   })
 
   it('keeps the class a caller adds beside the appearance', () => {

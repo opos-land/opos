@@ -87,7 +87,7 @@ describe('NavigationSkeleton', () => {
 // Whether a wait fades its blocks in depends on the waits before it, not on the shape.
 const withoutFade = (html: string) =>
   html.replace(
-    / ?(animate-in|fade-in|fill-mode-backwards|delay-200|duration-300|motion-reduce:animate-none)/g,
+    / ?(animate-in|fade-in|fill-mode-backwards|delay-200|duration-300|motion-reduce:duration-0)/g,
     '',
   )
 

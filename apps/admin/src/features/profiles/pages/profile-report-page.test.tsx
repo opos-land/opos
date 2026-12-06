@@ -64,6 +64,22 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+describe('ProfileReportPage while the report is asked for', () => {
+  it('waits under its own heading, with a block for the line of when and state under it', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    const header = screen
+      .getByRole('heading', { level: 1, name: 'Profile report' })
+      .closest('header')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The line under the heading comes with the data: a hidden block, which no role reaches.
+    const line = header?.nextElementSibling
+    expect(line?.getAttribute('data-slot')).toBe('skeleton-blocks')
+    expect(line?.querySelectorAll('[data-slot=skeleton]')).toHaveLength(1)
+  })
+})
+
 // docs/specs/0016-public-profile.md, T1, R6 and T13.
 describe('ProfileReportPage', () => {
   it('shows what the report says, and leads to the profile it reports', async () => {

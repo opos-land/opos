@@ -56,8 +56,9 @@ export function FormSkeleton({ fields = 4, action = true }: { fields?: number; a
 }
 
 /**
- * A page while its data is asked for. A known title stays a real heading, outside the status and
- * the hidden blocks; one that comes with the data is a block.
+ * A page while its data is asked for. A known title stays a real heading, and a known description
+ * under it real text, outside the status and the hidden blocks; a title that comes with the data
+ * is a block, and so is any description under it, as is one that comes with the data.
  */
 export function PageSkeleton({
   title,
@@ -65,20 +66,21 @@ export function PageSkeleton({
   children,
 }: {
   title?: ReactNode
-  description?: boolean
+  /** `true` for a description that comes with the data; the text of one the page knows. */
+  description?: ReactNode
   children?: ReactNode
 }) {
   return (
     <Loading>
       {title ? (
-        <PageHeader title={title} />
+        <PageHeader title={title} description={description === true ? undefined : description} />
       ) : (
         <Blocks className="mb-6 flex flex-col gap-2">
           <Skeleton data-slot="skeleton-heading" className="h-8 w-64" />
           {description && <Skeleton className="h-4 w-96 max-w-full" />}
         </Blocks>
       )}
-      {title && description && (
+      {title && description === true && (
         <Blocks className="-mt-4 mb-6">
           <Skeleton className="h-4 w-96 max-w-full" />
         </Blocks>

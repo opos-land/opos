@@ -72,6 +72,46 @@ describe('PageSkeleton', () => {
     expect(screen.queryByRole('heading')).toBeNull()
     expect(container.querySelectorAll('[data-slot=skeleton-heading]')).toHaveLength(1)
   })
+
+  it('draws a known description for real under the known title, outside the hidden blocks', () => {
+    render(
+      <PageSkeleton title="Log" description="Every action, newest first.">
+        <TableSkeleton columns={2} />
+      </PageSkeleton>,
+    )
+    const description = screen.getByText('Every action, newest first.')
+    expect(description.closest('header')).toBe(
+      screen.getByRole('heading', { level: 1, name: 'Log' }).closest('header'),
+    )
+    expect(description.closest('[role=status],[aria-hidden=true]')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('draws a description that comes with the data as a block under the known title', () => {
+    render(
+      <PageSkeleton title="Profile report" description>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    const header = screen
+      .getByRole('heading', { level: 1, name: 'Profile report' })
+      .closest('header')
+    // The description's line is a hidden block: no role reaches it.
+    const line = header?.nextElementSibling
+    expect(line?.getAttribute('data-slot')).toBe('skeleton-blocks')
+    expect(line?.querySelectorAll('[data-slot=skeleton]')).toHaveLength(1)
+  })
+
+  it('draws a description that comes with the data as a block under the heading’s block', () => {
+    const { container } = render(
+      <PageSkeleton description>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    // The heading and its description are hidden blocks: no role reaches them.
+    const heading = container.querySelector('[data-slot=skeleton-heading]')
+    expect(heading?.nextElementSibling?.getAttribute('data-slot')).toBe('skeleton')
+  })
 })
 
 describe('NavigationSkeleton', () => {

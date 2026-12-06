@@ -72,7 +72,10 @@ export function LogPage() {
   if (log.isPending) {
     return (
       <main className="py-6">
-        <PageSkeleton title={<Trans>Log</Trans>}>
+        <PageSkeleton
+          title={<Trans>Log</Trans>}
+          description={t`Every action of an administrator, newest first. Nothing here can be changed or removed.`}
+        >
           <TableSkeleton columns={4} />
         </PageSkeleton>
       </main>

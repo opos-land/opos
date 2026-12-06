@@ -48,7 +48,7 @@ export function ProfilePage() {
   if (profile.isPending) {
     return (
       <main className="py-6">
-        <PageSkeleton>
+        <PageSkeleton description>
           <TextSkeleton />
         </PageSkeleton>
       </main>

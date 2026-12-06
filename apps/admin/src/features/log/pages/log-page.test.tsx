@@ -67,6 +67,11 @@ describe('LogPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Log' })).toBeTruthy()
     expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The description is fixed text, drawn for real as the loaded page draws it.
+    const description = screen.getByText(
+      'Every action of an administrator, newest first. Nothing here can be changed or removed.',
+    )
+    expect(description.closest('[aria-hidden=true]')).toBeNull()
     // The table is a picture hidden from assistive technology: there is none to read yet.
     expect(screen.getByRole('table', { hidden: true })).toBeTruthy()
     expect(screen.getAllByRole('columnheader', { hidden: true }).length).toBeGreaterThan(1)

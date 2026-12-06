@@ -48,7 +48,7 @@ export function ProfileReportPage() {
   if (report.isPending) {
     return (
       <main className="py-6">
-        <PageSkeleton title={<Trans>Profile report</Trans>}>
+        <PageSkeleton title={<Trans>Profile report</Trans>} description>
           <TextSkeleton />
         </PageSkeleton>
       </main>

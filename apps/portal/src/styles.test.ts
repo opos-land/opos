@@ -65,27 +65,6 @@ function blockOf(css: string, prelude: string) {
 }
 
 /**
- * The core of a stylesheet, the tokens the three applications share: the custom properties of its
- * first `@theme inline` block, of `:root` and of `.dark`, each as `block name: value`. The tokens
- * one application alone needs stand in a `@theme inline` block of their own, after the core.
- */
-function coreOf(css: string) {
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  return ['@theme inline', '\n:root', '\n.dark']
-    .flatMap((prelude) =>
-      [...blockOf(code, prelude).matchAll(/(--[\w\\.-]+)\s*:\s*([^;]+);/g)].map(
-        ([, name = '', value = '']) => `${prelude.trim()} ${name}: ${value.replace(/\s+/g, ' ')}`,
-      ),
-    )
-    .sort()
-}
-
-/** The stylesheet of another of the applications. */
-function stylesheetOf(app: string) {
-  return readFileSync(join(src, '..', '..', app, 'src', 'styles.css'), 'utf8')
-}
-
-/**
  * What the given classes build on screen, as one line for each declaration: its at-rules, its
  * selector with the class written `&`, the property and its value. A token's var() takes the
  * token's value and a calc() of numbers its result, so a class of the numeric scale reads as the
@@ -471,13 +450,5 @@ describe('styles.css', () => {
     expect(at('index-card')).toBeGreaterThan(-1)
     expect(at('index-tab-chosen')).toBeGreaterThan(at('index-tab'))
     expect(at('index-card-chosen')).toBeGreaterThan(at('index-card'))
-  })
-
-  // The three applications wear one look: a token of the core changes in all three or in none
-  // (docs/ARCHITECTURE.md, Frontends).
-  it('shares the core of its tokens with the other applications', () => {
-    const core = coreOf(stylesheet)
-    expect(core).not.toEqual([])
-    for (const app of ['admin', 'panel']) expect(coreOf(stylesheetOf(app)), app).toEqual(core)
   })
 })

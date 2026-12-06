@@ -64,20 +64,26 @@ function blockOf(css: string, prelude: string) {
   return ''
 }
 
+/** The utilities of the core, which the three applications draw alike. */
+const coreUtilities = ['index-card', 'index-tab']
+
 /**
- * The core of a stylesheet, the tokens the three applications share: the custom properties of its
- * first `@theme inline` block, of `:root` and of `.dark`, each as `block name: value`. The tokens
- * one application alone needs stand in a `@theme inline` block of their own, after the core.
+ * The core of a stylesheet, what the three applications share: the custom properties of its first
+ * `@theme inline` block, of `:root` and of `.dark`, each as `block name: value`, and the body of
+ * each utility of the core. The tokens one application alone needs stand in a `@theme inline`
+ * block of their own, after the core.
  */
 function coreOf(css: string) {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  return ['@theme inline', '\n:root', '\n.dark']
-    .flatMap((prelude) =>
-      [...blockOf(code, prelude).matchAll(/(--[\w\\.-]+)\s*:\s*([^;]+);/g)].map(
-        ([, name = '', value = '']) => `${prelude.trim()} ${name}: ${value.replace(/\s+/g, ' ')}`,
-      ),
-    )
-    .sort()
+  const tokens = ['@theme inline', '\n:root', '\n.dark'].flatMap((prelude) =>
+    [...blockOf(code, prelude).matchAll(/(--[\w\\.-]+)\s*:\s*([^;]+);/g)].map(
+      ([, name = '', value = '']) => `${prelude.trim()} ${name}: ${value.replace(/\s+/g, ' ')}`,
+    ),
+  )
+  const utilities = coreUtilities.map((name) => {
+    return `@utility ${name} { ${blockOf(code, `@utility ${name}`).replace(/\s+/g, ' ').trim()} }`
+  })
+  return [...tokens.sort(), ...utilities]
 }
 
 /** The stylesheet of another of the applications. */
@@ -399,11 +405,13 @@ describe('styles.css', () => {
     expect(differ).toEqual([])
   })
 
-  // The three applications wear one look: a token of the core changes in all three or in none
-  // (docs/ARCHITECTURE.md, Frontends).
-  it('shares the core of its tokens with the other applications', () => {
+  // The three applications wear one look: a token or a utility of the core changes in all three or
+  // in none (docs/ARCHITECTURE.md, Frontends). This test alone reads the three stylesheets, and
+  // the panel's turbo.json runs it again when another of them changes.
+  it('shares the core of its tokens and utilities with the other applications', () => {
     const core = coreOf(stylesheet)
-    expect(core).not.toEqual([])
+    expect(core.filter((line) => !line.startsWith('@utility'))).not.toEqual([])
+    for (const name of coreUtilities) expect(blockOf(stylesheet, `@utility ${name}`)).not.toBe('')
     for (const app of ['admin', 'portal']) expect(coreOf(stylesheetOf(app)), app).toEqual(core)
   })
 })

@@ -94,8 +94,8 @@
 
 /*
  * The panel's own tokens, beside the core above, which the three applications share
- * (src/styles.test.ts keeps it equal). A screen takes its sizes, radii and layouts from these and
- * from the numeric scale, never from a value of its own.
+ * with the index card and its tab (the panel's src/styles.test.ts keeps them equal). A screen takes
+ * its sizes, radii and layouts from these and from the numeric scale, never from a value of its own.
  */
 @theme inline {
   /* The header follows the sidebar as it folds. */

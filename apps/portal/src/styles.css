@@ -94,8 +94,8 @@
 
 /*
  * The portal's own tokens, beside the core above, which the three applications share
- * (src/styles.test.ts keeps it equal). A screen takes its sizes, radii and layouts from these and
- * from the numeric scale, never from a value of its own.
+ * with the index card and its tab (the panel's src/styles.test.ts keeps them equal). A screen takes
+ * its sizes, radii and layouts from these and from the numeric scale, never from a value of its own.
  *
  * The type steps between Tailwind's own keep the shape of a size's name, a number before xs, sm,
  * md, lg or xl, since cn() reads any other `text-*` word as a color and drops the size or the color

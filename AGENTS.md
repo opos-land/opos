@@ -122,8 +122,9 @@ and this list.
 - Every commit leaves the repository green; a refactor does not travel with a feature.
 
 Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` and their PRs target
-`develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)). Never
-push to `main` directly.
+`develop`; `main` changes only through a PR from `develop` ([CI](docs/ARCHITECTURE.md#ci)), which
+the `release` skill ([.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md)) opens and
+writes. Never push to `main` directly.
 
 ## Issues
 

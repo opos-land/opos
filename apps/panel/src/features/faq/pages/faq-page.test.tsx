@@ -9,7 +9,7 @@ import { FaqPage } from './faq-page'
 
 // docs/specs/0019-edition-faq.md, N1-N3.
 
-const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const state = vi.hoisted(() => ({ editionPage: 'write', pending: false }))
 const readQuestions = vi.hoisted(() => vi.fn())
 const updateQuestion = vi.hoisted(() =>
   vi.fn<(variables: { params: object; body: object }) => Promise<object>>(),
@@ -33,10 +33,10 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: state.pending ? undefined : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../api/questions', () => ({
@@ -65,20 +65,19 @@ const questions = [
   },
 ]
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[base]}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/faq" element={<FaqPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const tree = () => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <I18nProvider i18n={i18n}>
+      <MemoryRouter initialEntries={[base]}>
+        <Routes>
+          <Route path="/:tenantSlug/editions/:editionSlug/faq" element={<FaqPage />} />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>
+  </QueryClientProvider>
+)
+
+const view = () => render(tree())
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -86,6 +85,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.editionPage = 'write'
+  state.pending = false
   readQuestions.mockResolvedValue(questions)
   updateQuestion.mockResolvedValue({})
 })
@@ -101,6 +101,24 @@ const rows = async () => {
 }
 
 describe('the FAQ of an edition', () => {
+  it('draws its fixed section for real while the edition loads, then the same sections', async () => {
+    state.pending = true
+    const { rerender } = view()
+
+    expect(screen.getByRole('heading', { name: 'FAQ', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByText(/The questions visitors ask, with your answers/)).toBeDefined()
+    const names = () =>
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(names()).toEqual(['What the FAQ is', 'Questions'])
+    expect(screen.queryByRole('link', { name: 'New question' })).toBeNull()
+
+    state.pending = false
+    rerender(tree())
+    await screen.findByRole('table')
+    expect(names()).toEqual(['What the FAQ is', 'Questions'])
+  })
+
   it('lists its questions in their order, each with the start of its answer, hidden ones marked', async () => {
     view()
 

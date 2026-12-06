@@ -107,9 +107,7 @@
   --tracking-display: -0.02em;
   --leading-heading: 1.15;
   --tracking-heading: -0.01em;
-  /* An index card's corner, the map's on a wide screen, a mark of the way to a venue. */
-  --radius-card: 0.875rem;
-  --radius-map: 1.125rem;
+  /* A mark of the way to a venue: a square softened, never a circle. */
   --radius-mark: 7px;
   /* The gutter beside a screen's column, which a bar across the window bleeds into. */
   --spacing-gutter: clamp(1rem, 4vw, 2.5rem);
@@ -240,7 +238,7 @@
  */
 @utility index-card {
   border: 1px solid transparent;
-  border-radius: 0 --theme(--radius-card) --theme(--radius-card) --theme(--radius-card);
+  border-radius: 0 --theme(--radius-xl) --theme(--radius-xl) --theme(--radius-xl);
   background: var(--card);
   color: var(--card-foreground);
   box-shadow:

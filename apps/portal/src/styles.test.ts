@@ -200,11 +200,11 @@ const replaced: [before: string, after: string][] = [
   ['lg:tracking-[-0.02em]', 'lg:tracking-display'],
   ['lg:leading-[1.15]', 'lg:leading-heading'],
   ['lg:tracking-[-0.01em]', 'lg:tracking-heading'],
-  // The radii.
-  ['rounded-[0.875rem]', 'rounded-card'],
-  ['rounded-tl-[0.875rem]', 'rounded-tl-card'],
-  ['after:rounded-[0.875rem]', 'after:rounded-card'],
-  ['lg:rounded-[1.125rem]', 'lg:rounded-map'],
+  // The radii, of the scale `--radius` sets.
+  ['rounded-[0.875rem]', 'rounded-xl'],
+  ['rounded-tl-[0.875rem]', 'rounded-tl-xl'],
+  ['after:rounded-[0.875rem]', 'after:rounded-xl'],
+  ['lg:rounded-[1.125rem]', 'lg:rounded-2xl'],
   ['rounded-[7px]', 'rounded-mark'],
   ['rounded-[0.625rem]', 'rounded-lg'],
   // Spacing and sizes.

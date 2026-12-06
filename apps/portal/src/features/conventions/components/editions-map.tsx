@@ -53,7 +53,7 @@ function Row({
         aria-pressed={chosen}
         onClick={onChoose}
         className={cn(
-          'focus-visible:outline-plate-foreground grid w-full grid-cols-trailing items-center gap-x-3.5 rounded-card border px-4 py-3.5 text-left',
+          'focus-visible:outline-plate-foreground grid w-full grid-cols-trailing items-center gap-x-3.5 rounded-xl border px-4 py-3.5 text-left',
           chosen
             ? 'bg-background text-foreground border-transparent'
             : 'border-plate-foreground/20 hover:bg-plate-foreground/10',
@@ -167,7 +167,7 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
                 />
               ))}
           </ol>
-          <div className="relative isolate overflow-hidden rounded-card border lg:rounded-map lg:border-0">
+          <div className="relative isolate overflow-hidden rounded-xl border lg:rounded-2xl lg:border-0">
             <Suspense fallback={<div className="opos-map aspect-4/3 w-full lg:min-h-120" />}>
               <MaplibreMap
                 pins={views}

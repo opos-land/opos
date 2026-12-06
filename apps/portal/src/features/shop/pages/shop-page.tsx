@@ -105,7 +105,7 @@ export function ShopPage() {
                     <div
                       className={cn(
                         'index-card flex flex-col gap-3 p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5',
-                        type.priceMinor === null && 'rounded-tl-card',
+                        type.priceMinor === null && 'rounded-tl-xl',
                       )}
                     >
                       <div className="flex min-w-0 flex-col gap-0.75 lg:grow-999 lg:basis-70">
@@ -132,7 +132,7 @@ export function ShopPage() {
                 )
               })}
               {data.merchOnly && data.items.length > 0 && (
-                <li className="index-card flex flex-col gap-3 rounded-tl-card p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5">
+                <li className="index-card flex flex-col gap-3 rounded-tl-xl p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5">
                   <div className="flex min-w-0 flex-col gap-0.75 lg:grow-999 lg:basis-70">
                     <h2 className="text-3md leading-snug font-bold">
                       <Trans>Merch only</Trans>

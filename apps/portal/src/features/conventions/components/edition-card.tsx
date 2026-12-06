@@ -93,7 +93,7 @@ export function EditionCard({
           <PrefetchLink
             to={path}
             prefetch={(client) => prefetchEdition(client, tenant.slug, edition.slug)}
-            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
+            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
           >
             {edition.name}
           </PrefetchLink>

@@ -65,7 +65,7 @@ export function EditionTickets({
                 <div
                   className={cn(
                     'index-card flex flex-1 flex-col gap-2 px-4.5 pt-4 pb-4.5',
-                    type.priceMinor === null && 'rounded-tl-card',
+                    type.priceMinor === null && 'rounded-tl-xl',
                   )}
                 >
                   <h3 className="text-3md leading-snug font-extrabold">{type.name}</h3>
@@ -96,7 +96,7 @@ export function EditionTickets({
           })}
         </ul>
       ) : (
-        <p className="index-card rounded-tl-card px-4.5 py-4">
+        <p className="index-card rounded-tl-xl px-4.5 py-4">
           {data.salesClosedMessage ?? <Trans>Sales are closed for now.</Trans>}
         </p>
       )}

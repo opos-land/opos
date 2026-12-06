@@ -70,7 +70,14 @@ export function PageSkeleton({
   )
 }
 
-/** A link of the header as a silent block: the header stands outside the page's own wait. */
+/**
+ * A link of the header as a silent block, fading in like the others: the header stands outside the
+ * page's own wait.
+ */
 export function LinkSkeleton() {
-  return <Skeleton aria-hidden="true" data-slot="skeleton-link" className="inline-block h-6 w-16" />
+  return (
+    <Blocks inline>
+      <Skeleton data-slot="skeleton-link" className="inline-block h-6 w-16" />
+    </Blocks>
+  )
 }

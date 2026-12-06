@@ -153,10 +153,22 @@ describe('LinkSkeleton', () => {
     expect(container.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
   })
 
+  it('waits like the other blocks: it fades in after the delay instead of flashing', () => {
+    const { container } = render(<LinkSkeleton />)
+    const blocks = container
+      .querySelector('[data-slot=skeleton-link]')
+      ?.closest('[data-slot=skeleton-blocks]')
+    expect(blocks?.getAttribute('aria-hidden')).toBe('true')
+    expect(blocks?.className).toContain('delay-200')
+    expect(blocks?.className).toContain('fade-in')
+    // A link stands in a line of the header: its blocks are no block of their own.
+    expect(blocks?.tagName).toBe('SPAN')
+  })
+
   it('is a Skeleton: it pulses, stops for reduced motion and is hidden', () => {
     const { container } = render(<LinkSkeleton />)
     const link = container.querySelector('[data-slot=skeleton-link]')
-    expect(link?.getAttribute('aria-hidden')).toBe('true')
+    expect(link?.closest('[aria-hidden=true]')).not.toBeNull()
     expect(link?.className).toContain('animate-pulse')
     expect(link?.className).toContain('motion-reduce:animate-none')
     expect(link?.className).toContain('h-6 w-16')

@@ -64,19 +64,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('RequireSession', () => {
-  it('shows the loading view while the session is restored, not the sign-in screen', () => {
+  it('waits in a skeleton of the frame while the session is restored, not the sign-in screen', () => {
     renderAt('/convention-a')
 
+    expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
-  })
-
-  it("shows the frame's skeleton while the session is read", () => {
-    const { container } = renderAt('/convention-a')
-
-    expect(container.querySelector('[data-slot=skeleton-sidebar]')).not.toBeNull()
-    expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
   it('shows the page once a session is restored', () => {

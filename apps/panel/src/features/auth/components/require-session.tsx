@@ -7,8 +7,8 @@ import { loginPath } from '../model/redirect'
 import { isAnotherAccount, rememberShownAccount } from '../model/shown-account'
 
 /**
- * A page for signed-in members: the frame's skeleton while the account is asked for, never the sign-in
- * screen; an offer to try again when the API could not be reached, which signs nobody
+ * A page for signed-in members: a skeleton of the frame while the account is asked for, never
+ * the sign-in screen; an offer to try again when the API could not be reached, which signs nobody
  * out; the code screen for a session waiting for its code, which shows no account data; the
  * sign-in screen once it is clear there is no session. The page belongs to the account the tab
  * showed before: another account, signed in here or in another tab, starts from `/`.

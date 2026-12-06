@@ -15,13 +15,14 @@ const state = vi.hoisted(() => ({
   program: 'none',
   editionPage: 'none',
   tickets: 'none',
+  pending: false,
 }))
 
 vi.mock('../hooks/use-editions', () => ({
   useEditions: () => ({ data: state.editions, isPending: false, isError: false, error: null }),
   useEditionBySlug: (slug: string | undefined) => ({
     data: state.editions,
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
     edition: state.editions.find((edition) => edition.slug === slug),
@@ -114,6 +115,7 @@ beforeEach(() => {
   state.program = 'none'
   state.editionPage = 'none'
   state.tickets = 'none'
+  state.pending = false
 })
 
 afterEach(cleanup)
@@ -257,6 +259,16 @@ describe('EditionLayout', () => {
     expect(
       within(menu).getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current'),
     ).toBeNull()
+  })
+
+  it('pictures the menu silently while the edition is read', () => {
+    state.pending = true
+    state.editions = []
+    const { container } = view('/convention-a/editions/2026')
+
+    expect(container.querySelectorAll('[data-sidebar=menu-skeleton]')).toHaveLength(5)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
   it('shows no menu for an edition the member does not see, and leaves the page to say so', () => {

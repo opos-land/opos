@@ -72,6 +72,13 @@ describe('RequireSession', () => {
     expect(screen.queryByText('the page')).toBeNull()
   })
 
+  it("shows the frame's skeleton while the session is read", () => {
+    const { container } = renderAt('/convention-a')
+
+    expect(container.querySelector('[data-slot=skeleton-sidebar]')).not.toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('shows the page once a session is restored', () => {
     renderAt('/convention-a')
     act(() => useSession.setState({ status: 'ready', account }))

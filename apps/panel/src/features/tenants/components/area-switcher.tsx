@@ -70,6 +70,17 @@ function Switcher({
   )
 }
 
+/** A block of the switcher's text while it waits: a `span`, as a `div` is not allowed in its button. */
+function TextBlock({ className }: { className: string }) {
+  return (
+    <span
+      data-slot="skeleton"
+      aria-hidden="true"
+      className={`bg-muted block animate-pulse rounded-md motion-reduce:animate-none ${className}`}
+    />
+  )
+}
+
 /** A choice of the switcher, opening its page. */
 function Choice({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
   return (
@@ -123,11 +134,17 @@ export function AreaSwitcher() {
   const edition = seen.find((other) => other.slug === editionSlug)
   const others = memberships.filter((m) => m.tenant.slug !== tenant.slug)
 
-  const shown = edition
-    ? { title: edition.name, subtitle: tenant.name }
-    : inSettings
-      ? { title: t`Convention settings`, subtitle: tenant.name }
-      : { title: tenant.name }
+  const shown =
+    editionSlug && editions.isPending
+      ? {
+          title: <TextBlock className="h-4 w-24" />,
+          subtitle: <TextBlock className="mt-1 h-3 w-16" />,
+        }
+      : edition
+        ? { title: edition.name, subtitle: tenant.name }
+        : inSettings
+          ? { title: t`Convention settings`, subtitle: tenant.name }
+          : { title: tenant.name }
 
   return (
     <Switcher {...shown}>

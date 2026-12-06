@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect } from 'react'
-import { ErrorMessage, LoadingView } from '../../../shared/ui'
+import { ErrorMessage, ShellSkeleton } from '../../../shared/ui'
 import { membershipsOptions } from '../api/tenants'
 import { setMemberships } from '../model/permissions'
 
@@ -19,6 +19,6 @@ export function MembershipsGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (!memberships.data) return <LoadingView />
+  if (!memberships.data) return <ShellSkeleton />
   return children
 }

@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { Navigate } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, LoadingView, PageHeader } from '../../../shared/ui'
+import { ErrorMessage, PageHeader, PageSkeleton, TextSkeleton } from '../../../shared/ui'
 import { useCurrentTenant } from '../../tenants'
 import { useEditions } from '../hooks/use-editions'
 import { defaultEdition } from '../model/default-edition'
@@ -16,7 +16,13 @@ export function ConventionEntryPage() {
   usePageTitle(tenant.name)
   const editions = useEditions()
 
-  if (editions.isPending) return <LoadingView />
+  if (editions.isPending) {
+    return (
+      <PageSkeleton title={tenant.name}>
+        <TextSkeleton />
+      </PageSkeleton>
+    )
+  }
   if (editions.isError) return <ErrorMessage error={editions.error} />
 
   const edition = defaultEdition(editions.data ?? [])

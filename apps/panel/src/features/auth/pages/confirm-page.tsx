@@ -5,7 +5,14 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
-import { Button, ErrorMessage, LoadingView, Notice, UnavailableView } from '../../../shared/ui'
+import {
+  Button,
+  ErrorMessage,
+  FormSkeleton,
+  Loading,
+  Notice,
+  UnavailableView,
+} from '../../../shared/ui'
 import { sendPasswordLink, verifyLink } from '../api/auth'
 import { AuthLayout } from '../components/auth-layout'
 import { ChoosePasswordForm } from '../components/choose-password-form'
@@ -28,6 +35,16 @@ function readLink(hash: string) {
     type: params.get('type'),
   })
   return parsed.success ? parsed.data : null
+}
+
+/** The title of the page for the link it was opened with, as it shows once the session is read. */
+function ConfirmTitle({ link }: { link: EmailLink | null }) {
+  if (!link) return <Trans>Confirmation link</Trans>
+  return link.type === 'signup' ? (
+    <Trans>Confirm your email address</Trans>
+  ) : (
+    <Trans>Reset your password</Trans>
+  )
 }
 
 /**
@@ -169,7 +186,15 @@ export function ConfirmPage() {
     void navigate(returnTo, { replace: true })
   }
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') {
+    return (
+      <AuthLayout title={<ConfirmTitle link={link} />}>
+        <Loading>
+          <FormSkeleton fields={0} />
+        </Loading>
+      </AuthLayout>
+    )
+  }
 
   if (link && !redeemed) {
     return (

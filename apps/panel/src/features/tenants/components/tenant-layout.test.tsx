@@ -78,6 +78,16 @@ afterEach(() => {
 })
 
 describe('TenantLayout', () => {
+  it('waits in the frame, with a skeleton for the page, while the tenant is read', () => {
+    setMemberships([membership(false)])
+    load.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(container.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=sidebar]')).not.toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('opens the pages of a convention the member is in', async () => {
     setMemberships([membership(false)])
     load.mockResolvedValue(tenant)

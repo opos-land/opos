@@ -8,7 +8,14 @@ import { activeLocale } from '../../../shared/lib/i18n'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
-import { Button, ErrorMessage, LoadingView, Notice, UnavailableView } from '../../../shared/ui'
+import {
+  Button,
+  ErrorMessage,
+  FormSkeleton,
+  Loading,
+  Notice,
+  UnavailableView,
+} from '../../../shared/ui'
 import { sendPasswordLink, signUpWithEmail } from '../api/auth'
 import { invitationPreviewOptions } from '../api/invitations'
 import { INVITATION_PATH } from '../model/auth-return'
@@ -209,7 +216,15 @@ export function InvitationPage() {
   }
 
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
-  if (status === 'loading' || preview.isPending) return <LoadingView />
+  if (status === 'loading' || preview.isPending) {
+    return (
+      <AuthLayout title={t`Join the organizing team`}>
+        <Loading>
+          <FormSkeleton fields={0} />
+        </Loading>
+      </AuthLayout>
+    )
+  }
 
   if (preview.isError) {
     return (

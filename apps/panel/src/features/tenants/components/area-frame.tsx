@@ -2,12 +2,14 @@ import { type ReactNode } from 'react'
 import { NavLink, Outlet, useMatch, useResolvedPath } from 'react-router'
 import { useForbidden } from '../../../shared/lib/forbidden'
 import {
+  Blocks,
   NoPermissionView,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
 } from '../../../shared/ui'
 import { AreaSwitcher } from './area-switcher'
 import { PanelFrame } from './panel-frame'
@@ -47,22 +49,39 @@ export function SidebarLink({
  */
 export function AreaFrame({
   menu,
+  menuPending,
 }: {
   /** The menu of the area, named by `label`; left out until the area knows what it is. */
   menu?: { label: string; title: ReactNode; links: ReactNode }
+  /** The area's menu is still being worked out: a silent picture of it stands in its place. */
+  menuPending?: boolean
 }) {
   const forbidden = useForbidden((state) => state.forbidden)
   return (
     <PanelFrame
       switcher={<AreaSwitcher />}
       menu={
-        menu && (
-          <nav aria-label={menu.label}>
+        menuPending ? (
+          <Blocks>
             <SidebarGroup>
-              <SidebarGroupLabel>{menu.title}</SidebarGroupLabel>
-              <SidebarMenu>{menu.links}</SidebarMenu>
+              <SidebarMenu>
+                {Array.from({ length: 5 }, (_, item) => (
+                  <SidebarMenuItem key={item}>
+                    <SidebarMenuSkeleton showIcon />
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
             </SidebarGroup>
-          </nav>
+          </Blocks>
+        ) : (
+          menu && (
+            <nav aria-label={menu.label}>
+              <SidebarGroup>
+                <SidebarGroupLabel>{menu.title}</SidebarGroupLabel>
+                <SidebarMenu>{menu.links}</SidebarMenu>
+              </SidebarGroup>
+            </nav>
+          )
         )
       }
     >

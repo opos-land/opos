@@ -32,6 +32,17 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+describe('LoginPage', () => {
+  it('waits in the shape of its card', () => {
+    useSession.setState({ status: 'loading', account: null })
+    const { container } = renderLogin('')
+
+    expect(screen.getByRole('heading', { name: 'Sign in to the organizer panel' })).toBeTruthy()
+    expect(container.querySelectorAll('[data-slot=skeleton-field]')).toHaveLength(2)
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+})
+
 describe('LoginPage ?error=', () => {
   it('shows the code of a failed Google sign-in through the catalog', () => {
     renderLogin('?error=auth.google-failed')

@@ -138,6 +138,15 @@ describe('AreaSwitcher', () => {
     expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
   })
 
+  it('pictures the title silently, not the convention, while the editions are read on an edition', () => {
+    setMemberships([head])
+    const { container } = inTenant('/convention-a/editions/2026/orders', head)
+
+    expect(screen.queryByText('Convention A')).toBeNull()
+    expect(container.querySelectorAll('button [data-slot=skeleton]').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('names the convention settings while they are open', async () => {
     setMemberships([head])
     inTenant('/convention-a/settings/team', head)

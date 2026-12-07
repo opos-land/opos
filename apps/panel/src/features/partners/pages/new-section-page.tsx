@@ -39,8 +39,17 @@ export function NewSectionPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All partners</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New section</Trans>} description>
+      {back}
       <Section title={<Trans>Partner section</Trans>}>
         <FormSkeleton fields={1} />
       </Section>
@@ -56,11 +65,7 @@ export function NewSectionPage() {
   return (
     <>
       <PageHeader title={<Trans>New section</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All partners</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Partner section</Trans>}>
         <SectionForm
           initial=""

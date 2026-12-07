@@ -36,15 +36,6 @@ import {
 import { PairingCode } from '../components/pairing-code'
 import { stands, useScannerState } from '../components/scanner-state'
 
-/** The wait for a scanner: its name is the data, so the heading is a block. */
-function ScannerSkeleton() {
-  return (
-    <PageSkeleton description>
-      <TextSkeleton lines={4} />
-    </PageSkeleton>
-  )
-}
-
 /** A short table of a name and one value beside it. */
 function Facts({
   caption,
@@ -90,23 +81,34 @@ export function EditionScannerPage() {
   })
   usePageTitle(found.data?.name ?? t`Scanners`, edition?.name ?? tenant.name)
 
-  if (isPending) return <ScannerSkeleton />
+  const base = `/${tenant.slug}/editions/${editionSlug ?? ''}`
+  // The way back needs no data: the wait draws it as the page does. The scanner's name is the
+  // data, so the heading is a block.
+  const back = (
+    <p className="text-sm">
+      <Link to={`${base}/scanners`} className="text-primary underline">
+        <Trans>All scanners</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <TextSkeleton lines={4} />
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (found.isPending) return <ScannerSkeleton />
+  if (found.isPending) return waiting
   if (found.isError) {
     return isNotFound(found.error) ? <NotFoundView /> : <ErrorMessage error={found.error} />
   }
 
-  const base = `/${tenant.slug}/editions/${edition.slug}`
   return (
     <>
       <PageHeader title={found.data.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={`${base}/scanners`} className="text-primary underline">
-          <Trans>All scanners</Trans>
-        </Link>
-      </p>
+      {back}
       <About scanner={found.data} at={found.dataUpdatedAt} />
       <HandOuts handOuts={found.data.handOuts} orders={`${base}/orders`} />
       {atLeast(level, 'write') && (

@@ -65,8 +65,17 @@ export function PartnerPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All partners</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         <FormSkeleton fields={5} />
       </Section>
@@ -83,11 +92,7 @@ export function PartnerPage() {
   return (
     <>
       <PageHeader title={partner.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All partners</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         <PartnerForm
           // The saved partner fills the form anew; its logo, saved beside the form, does not.

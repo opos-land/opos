@@ -264,4 +264,14 @@ describe('the page of an add-on', () => {
       })
     })
   })
+
+  it('keeps the way back to the add-ons while it waits, as the loaded page has it', () => {
+    readAddOns.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All add-ons' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/add-ons',
+    )
+  })
 })

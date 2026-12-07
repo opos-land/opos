@@ -39,8 +39,17 @@ export function NewAddOnPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All add-ons</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New add-on</Trans>} description>
+      {back}
       <Section title={<Trans>Add-on data</Trans>}>
         <FormSkeleton fields={5} />
       </Section>
@@ -56,11 +65,7 @@ export function NewAddOnPage() {
   return (
     <>
       <PageHeader title={<Trans>New add-on</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All add-ons</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Add-on data</Trans>}>
         <AddOnForm
           initial={EMPTY_ADD_ON}

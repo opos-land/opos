@@ -324,4 +324,15 @@ describe('the page of a document', () => {
     // Nothing is left to show of it: the member is led back to the documents.
     expect(await screen.findByText('the documents and consents')).toBeDefined()
   })
+
+  it('keeps the way back to the documents while it waits, as the loaded page has it', () => {
+    readDocuments.mockReturnValue(new Promise(() => {}))
+    state.tickets = 'read'
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/documents',
+    )
+  })
 })

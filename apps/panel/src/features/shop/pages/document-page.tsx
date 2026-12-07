@@ -57,8 +57,17 @@ export function DocumentPage() {
   usePageTitle(document?.title ?? t`Documents and consents`, edition?.name ?? tenant.name)
   const list = `/${tenant.slug}/editions/${editionSlug ?? ''}/documents`
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Versions</Trans>}>
         <TableSkeleton columns={3} rows={3} />
       </Section>
@@ -74,11 +83,7 @@ export function DocumentPage() {
   return (
     <>
       <PageHeader title={document.title} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Versions document={document} />
       {atLeast(level, 'write') && (
         // The saved title fills its form anew; a version published beside it does not.

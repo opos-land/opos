@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { NewConsentPage } from './new-consent-page'
 
 const state = vi.hoisted(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readDocuments = vi.hoisted(() => vi.fn())
 const createDocument = vi.hoisted(() => vi.fn())
 const updateDocument = vi.hoisted(() => vi.fn())
@@ -38,7 +39,7 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -141,7 +142,10 @@ beforeEach(() => {
   notifyFailure.mockReset()
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  editionWait.pending = false
+})
 
 describe('the page of a new consent', () => {
   it('is closed to a member who only reads the tickets of the edition', async () => {
@@ -181,5 +185,15 @@ describe('the page of a new consent', () => {
     })
     // The member is led back to the consents, where the new one stands last.
     expect(await screen.findByText('the documents and consents')).toBeDefined()
+  })
+
+  it('keeps the way back to the documents while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/documents',
+    )
   })
 })

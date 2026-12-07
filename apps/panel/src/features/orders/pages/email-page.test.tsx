@@ -211,4 +211,14 @@ describe('the page of an email', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
   })
+
+  it('keeps the way back to the emails while it waits, as the loaded page has it', () => {
+    readEmail.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All emails' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/emails',
+    )
+  })
 })

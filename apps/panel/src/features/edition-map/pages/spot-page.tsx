@@ -63,8 +63,17 @@ export function SpotPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={map} className="text-primary underline">
+        <Trans>The whole map</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Spot</Trans>}>
         <FormSkeleton fields={3} />
       </Section>
@@ -81,11 +90,7 @@ export function SpotPage() {
   return (
     <>
       <PageHeader title={spot.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={map} className="text-primary underline">
-          <Trans>The whole map</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Spot</Trans>}>
         <SpotForm
           key={JSON.stringify(spot)}

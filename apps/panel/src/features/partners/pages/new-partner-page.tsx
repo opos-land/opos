@@ -47,8 +47,17 @@ export function NewPartnerPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All partners</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New partner</Trans>} description>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         <FormSkeleton fields={5} />
       </Section>
@@ -67,11 +76,7 @@ export function NewPartnerPage() {
   return (
     <>
       <PageHeader title={<Trans>New partner</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All partners</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         {sections.data.length === 0 ? (
           <p className="text-sm">

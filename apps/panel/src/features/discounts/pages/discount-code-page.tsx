@@ -66,8 +66,17 @@ export function DiscountCodePage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All discount codes</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Discount code data</Trans>}>
         <FormSkeleton fields={6} />
       </Section>
@@ -87,11 +96,7 @@ export function DiscountCodePage() {
   return (
     <>
       <PageHeader title={name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All discount codes</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Discount code data</Trans>}>
         <DiscountCodeForm
           // The saved code fills the form anew.

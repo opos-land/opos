@@ -49,8 +49,20 @@ export function NewScannerPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link
+        to={`/${tenant.slug}/editions/${editionSlug ?? ''}/scanners`}
+        className="text-primary underline"
+      >
+        <Trans>All scanners</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>Enable a scanner</Trans>} description>
+      {back}
       <Section title={<Trans>Scanner data</Trans>}>
         <FormSkeleton fields={2} />
       </Section>
@@ -75,14 +87,7 @@ export function NewScannerPage() {
   return (
     <>
       <PageHeader title={<Trans>Enable a scanner</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link
-          to={`/${tenant.slug}/editions/${edition.slug}/scanners`}
-          className="text-primary underline"
-        >
-          <Trans>All scanners</Trans>
-        </Link>
-      </p>
+      {back}
       {enabled ? (
         <PairingCode scanner={enabled} />
       ) : (

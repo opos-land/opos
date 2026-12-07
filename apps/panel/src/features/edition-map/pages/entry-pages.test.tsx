@@ -14,6 +14,7 @@ import { TravelOptionPage } from './travel-option-page'
 // docs/specs/0021-edition-map.md, T1-T4, S1-S3, N3-N4.
 
 const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readTravelOptions = vi.hoisted(() => vi.fn())
 const readSpots = vi.hoisted(() => vi.fn())
 const createTravelOption = vi.hoisted(() => vi.fn())
@@ -41,7 +42,7 @@ vi.mock('../../tenants', () => ({
 }))
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: {
@@ -175,6 +176,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -290,6 +292,14 @@ describe('a travel option', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
   })
+
+  it('keeps the way back to the map while it waits, as the loaded page has it', () => {
+    readTravelOptions.mockReturnValue(new Promise(() => {}))
+    view(`${base}/travel-options/t1`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'The whole map' }).getAttribute('href')).toBe(base)
+  })
 })
 
 describe('a new spot', () => {
@@ -342,5 +352,29 @@ describe('a spot', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete the spot' }))
     expect(await screen.findByText('the map page')).toBeDefined()
     expect(removeSpot).toHaveBeenCalled()
+  })
+
+  it('keeps the way back to the map while it waits, as the loaded page has it', () => {
+    readSpots.mockReturnValue(new Promise(() => {}))
+    view(`${base}/spots/s1`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'The whole map' }).getAttribute('href')).toBe(base)
+  })
+
+  it('keeps the way back to the map while the edition is read, in a new spot', () => {
+    editionWait.pending = true
+    view(`${base}/spots/new`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'The whole map' }).getAttribute('href')).toBe(base)
+  })
+
+  it('keeps the way back to the map while the edition is read, in a new travel option', () => {
+    editionWait.pending = true
+    view(`${base}/travel-options/new`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'The whole map' }).getAttribute('href')).toBe(base)
   })
 })

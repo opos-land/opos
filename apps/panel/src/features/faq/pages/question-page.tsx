@@ -63,8 +63,17 @@ export function QuestionPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All questions</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Question and answer</Trans>}>
         <FormSkeleton fields={2} />
       </Section>
@@ -81,11 +90,7 @@ export function QuestionPage() {
   return (
     <>
       <PageHeader title={question.question} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All questions</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Question and answer</Trans>}>
         <QuestionForm
           key={`${question.question}\n${question.answer}`}

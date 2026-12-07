@@ -46,9 +46,18 @@ export function NewConsentPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
   if (isPending) {
     return (
       <PageSkeleton title={<Trans>New consent</Trans>} description>
+        {back}
         <Section title={<Trans>Consent data</Trans>}>
           <FormSkeleton fields={3} />
         </Section>
@@ -62,11 +71,7 @@ export function NewConsentPage() {
   return (
     <>
       <PageHeader title={<Trans>New consent</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Consent data</Trans>}>
         {documents.isPending ? (
           <Loading>

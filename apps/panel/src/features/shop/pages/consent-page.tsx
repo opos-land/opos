@@ -62,8 +62,17 @@ export function ConsentPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>Consent</Trans>} description>
+      {back}
       <Section title={<Trans>Consent data</Trans>}>
         <FormSkeleton fields={3} />
       </Section>
@@ -81,11 +90,7 @@ export function ConsentPage() {
   return (
     <>
       <PageHeader title={<Trans>Consent</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Consent data</Trans>}>
         <ConsentForm
           // The saved consent fills the form anew.

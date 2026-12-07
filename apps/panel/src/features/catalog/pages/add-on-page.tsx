@@ -56,8 +56,17 @@ export function AddOnPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All add-ons</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton description>
+      {back}
       <Section title={<Trans>Add-on data</Trans>}>
         <FormSkeleton fields={5} />
       </Section>
@@ -74,11 +83,7 @@ export function AddOnPage() {
   return (
     <>
       <PageHeader title={addOn.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All add-ons</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Add-on data</Trans>}>
         <AddOnForm
           // The saved add-on fills the form anew; its picture, saved beside the form, does not.

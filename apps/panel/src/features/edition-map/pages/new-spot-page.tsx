@@ -46,8 +46,17 @@ export function NewSpotPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={map} className="text-primary underline">
+        <Trans>The whole map</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New spot</Trans>} description>
+      {back}
       <Section title={<Trans>Spot</Trans>}>
         <FormSkeleton fields={3} />
       </Section>
@@ -61,11 +70,7 @@ export function NewSpotPage() {
   return (
     <>
       <PageHeader title={<Trans>New spot</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={map} className="text-primary underline">
-          <Trans>The whole map</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Spot</Trans>}>
         <SpotForm
           id={null}

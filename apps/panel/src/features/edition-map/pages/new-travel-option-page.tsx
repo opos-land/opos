@@ -51,8 +51,17 @@ export function NewTravelOptionPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={map} className="text-primary underline">
+        <Trans>The whole map</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New travel option</Trans>} description>
+      {back}
       <Section title={<Trans>Travel option</Trans>}>
         <FormSkeleton fields={4} />
       </Section>
@@ -66,11 +75,7 @@ export function NewTravelOptionPage() {
   return (
     <>
       <PageHeader title={<Trans>New travel option</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={map} className="text-primary underline">
-          <Trans>The whole map</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Travel option</Trans>}>
         <TravelOptionForm
           id={null}

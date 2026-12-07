@@ -42,8 +42,17 @@ export function NewCustomFieldPage() {
     },
   })
 
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Custom fields</Trans>
+      </Link>
+    </p>
+  )
   const waiting = (
     <PageSkeleton title={<Trans>New custom field</Trans>} description>
+      {back}
       <Section title={<Trans>Custom field data</Trans>}>
         <FormSkeleton fields={2} />
       </Section>
@@ -59,11 +68,7 @@ export function NewCustomFieldPage() {
   return (
     <>
       <PageHeader title={<Trans>New custom field</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Custom fields</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Custom field data</Trans>}>
         <SensitiveDataNotice />
         <CustomFieldForm

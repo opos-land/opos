@@ -220,4 +220,14 @@ describe('the page of a discount code', () => {
     // Nothing is left to show of it: the member is led back to the codes.
     expect(await screen.findByText('the list of discount codes')).toBeDefined()
   })
+
+  it('keeps the way back to the discount codes while it waits, as the loaded page has it', () => {
+    readCodes.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All discount codes' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/discount-codes',
+    )
+  })
 })

@@ -28,7 +28,11 @@ import {
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
-import { EditionPageSkeleton, partTabsClass } from '../components/edition-page-skeleton'
+import {
+  EditionActionSkeleton,
+  EditionPageSkeleton,
+  partTabsClass,
+} from '../components/edition-page-skeleton'
 import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionBlock } from '../components/edition-block'
@@ -153,10 +157,15 @@ export function EditionPage() {
         </>
       }
       actions={
-        shopShown && (
-          <Link to={`${editionPath}/shop`} className={plateButtonClass}>
-            <Trans>Buy a ticket</Trans>
-          </Link>
+        // The action's place is held while the offer is read, so the page below does not move.
+        shownOffer.status === 'pending' ? (
+          <EditionActionSkeleton />
+        ) : (
+          shopShown && (
+            <Link to={`${editionPath}/shop`} className={plateButtonClass}>
+              <Trans>Buy a ticket</Trans>
+            </Link>
+          )
         )
       }
       aside={

@@ -38,6 +38,11 @@ describe('EditionPageSkeleton', () => {
     expect(column.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
     expect(column.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
     expect(column.querySelector('p [data-slot=skeleton-lead]')).not.toBeNull()
+    // The real lead wraps to a second line on a phone, so the picture has one there too.
+    const lines = column.querySelectorAll('p [data-slot=skeleton-lead]')
+    expect(lines).toHaveLength(2)
+    expect(lines[0]!.className).not.toContain('sm:hidden')
+    expect(lines[1]!.className).toContain('sm:hidden')
     expect(column.lastElementChild?.querySelector('[data-slot=skeleton-action]')).not.toBeNull()
   })
 
@@ -78,6 +83,8 @@ describe('EditionPageSkeleton', () => {
   it('draws no block wider than a phone', () => {
     const { container } = view()
 
+    // The lead's second line is among the blocks it checks.
+    expect(container.querySelectorAll('[data-slot=skeleton-lead]')).toHaveLength(2)
     // A fixed width above w-72 (18rem) would run past a 360 px window, unless it gives way.
     const tooWide = /^w-(7[6-9]|[89]\d|\d{3,})$|^w-\[/
     for (const element of container.querySelectorAll('*')) {

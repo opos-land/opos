@@ -22,10 +22,8 @@ through the browser, research or notes that state business needs before they bec
 
 ## Index
 
-| Brief                                  | Holds                                                                                                                                                                        |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [0001](0001-convention-shop.md)        | the convention shop, from an outside review of a running system reworked against the product's decisions: the working copy toward the specs of the tickets module            |
-| [0002](0002-convention-shop-review.md) | a review of 0001: gaps in payments read against the Przelewy24 documentation, consumer law and the practice of online shops, for the domain owner to decide                  |
-| [0003](0003-production-hosting.md)     | Cloud Run against Kapsule for production: what production needs on either host, cost, what each adds to manage, for the hosting record                                       |
-| [0004](0004-skeleton-loading.md)       | skeletons shaped like the content in place of "Loading…" in the panel, the portal and the admin application: the pieces, where each kind of wait goes, the order of the work |
-| [0005](0005-skeleton-loading-plan.md)  | the plan that builds 0004 task by task: the files, the interfaces and the tests of each step, and the recording for the PR                                                   |
+| Brief                                  | Holds                                                                                                                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [0001](0001-convention-shop.md)        | the convention shop, from an outside review of a running system reworked against the product's decisions: the working copy toward the specs of the tickets module |
+| [0002](0002-convention-shop-review.md) | a review of 0001: gaps in payments read against the Przelewy24 documentation, consumer law and the practice of online shops, for the domain owner to decide       |
+| [0003](0003-production-hosting.md)     | Cloud Run against Kapsule for production: what production needs on either host, cost, what each adds to manage, for the hosting record                            |

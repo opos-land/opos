@@ -1,4 +1,4 @@
-# 0155. Show a wait as a skeleton of what comes
+# 0156. Show a wait as a skeleton of what comes
 
 - Status: Accepted
 - Date: 2026-12-06

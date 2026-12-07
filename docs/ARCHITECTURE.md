@@ -512,7 +512,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   a first wait appear after a short delay, at once when the wait follows another; under reduced
   motion the delay holds and they appear and stand without moving. A slot that nearly always fills
   shows a skeleton with no status of its own, and one that usually ends empty shows nothing
-  ([0155](adr/0155-show-a-wait-as-a-skeleton-of-what-comes.md)).
+  ([0156](adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md)).
 - A list of entities is a table, a row an entity, and a row whose entity has a page of its own
   opens that page from anywhere in it: the row is the `LinkRow` of `shared/ui` and the entity's
   name in it a `RowLink`, which stays the way a keyboard and a screen reader reach the page. A

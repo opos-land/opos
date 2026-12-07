@@ -1,5 +1,5 @@
 // The panel, the admin application and the portal each hold the waiting core, kept identical so
-// that it can move into one shared package (docs/adr/0155-show-a-wait-as-a-skeleton-of-what-comes.md,
+// that it can move into one shared package (docs/adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md,
 // Consequences): a fix made to one copy is made to the three.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

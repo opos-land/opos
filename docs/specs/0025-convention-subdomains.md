@@ -1,0 +1,237 @@
+# Convention subdomains
+
+- Status: Draft
+- Domain owner: the team for the addresses, the convention's page and the edition's page, part of
+  the core; the domain owner of tickets for the shop, its checkout, the return from a payment and
+  the shop's emails ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
+- Decisions: none yet; the records this spec needs are listed under [Decisions](#decisions)
+
+## Goal
+
+A convention keeps its own website and links from it to OPOS for its editions and tickets. The
+address it links to today, `opos.land/conventions/<convention>/<edition>/shop`, is long and names
+OPOS's structure before the convention. Each convention gets a host of its own under the portal's,
+`<convention>.opos.land`, and its pages that anyone may open move there:
+`<convention>.opos.land/<edition>/shop`. The visitor stays signed in across all of them.
+
+Production is deployed but not yet in use, so the addresses change before anyone links to them. It
+serves steps 4 and 5 of the MVP flow ([PRODUCT.md 2](../PRODUCT.md#2-mvp-goal-and-end-to-end-flow)):
+anyone finds the edition's page, and a visitor buys tickets.
+
+It changes the addresses of the [edition's page](0014-edition-list-and-edition-page.md), the
+[catalog](0003-catalog.md), [checkout](0004-checkout-and-orders.md), the
+[organizers' preview](0022-organizers-preview-an-edition-and-its-shop.md) and the
+[link previews](0024-link-previews.md). None of their rules change otherwise.
+
+## Business rules
+
+The rules of the shop (T1 to T3) are the domain owner of tickets'; the others are the team's.
+
+### Addresses
+
+| #   | Rule                                                                                                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A1  | A convention's host is its slug under the portal's host: `<convention>.opos.land` in production, `<convention>.dev.opos.land` on Dev, `<convention>.opos.localhost` locally.                                                   |
+| A2  | On a convention's host, `/` is the convention's page and `/<edition>` the edition's page; the edition's shop, checkout and the result of an order are under `/<edition>/shop`, as they are under the edition's page today.     |
+| A3  | The portal's host keeps every page that belongs to no convention: the home page, sign-in, sign-up, confirmation, two-factor authentication, the account, profiles, the order link, privacy, terms and the page for organizers. |
+| A4  | The paths under `/conventions` on the portal's host are no more.                                                                                                                                                               |
+| A5  | A host whose label is no convention's, a suspended one's included, answers the page of a URL nothing is at, which says so to a search engine too.                                                                              |
+| A6  | Changing a convention's slug moves its host; the old host answers as A5, as an old URL does today ([PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains)).                                                                          |
+| A7  | `www.opos.land` leads to `opos.land`.                                                                                                                                                                                          |
+| A8  | The portal's home page leads each listed edition to its page on its convention's host.                                                                                                                                         |
+
+### Slugs
+
+| #   | Rule                                                                                                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | A convention's slug is a valid host label: 3 to 40 lowercase letters, digits and hyphens, starting and ending with a letter or a digit, and with no hyphen as both its third and fourth character, which marks an encoded name (`xn--`). |
+| S2  | A convention's slug is never a name the platform's zones hold, nor a name domains commonly give a service, an environment or mail: the reserved words are listed under [Database](#database).                                            |
+| S3  | An edition's slug is never a path the portal's server answers itself at the root of a host: `assets` and `healthz`.                                                                                                                      |
+
+### Sessions and sign-in
+
+| #   | Rule                                                                                                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                             |
+| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says.         |
+| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label of S1, not reserved, under the portal's host, with the portal's scheme and port, and nothing else. |
+| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                          |
+| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                              |
+| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart.                                                                                                                                          |
+
+### The shop
+
+| #   | Rule                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | After a payment, the buyer comes back to the result of the order on the convention's host; after paying from the account's orders, to the convention's page.               |
+| T2  | The shop's link in the email of an expired order leads to the shop on the convention's host; the sign-in link and the order link of every email stay on the portal's host. |
+| T3  | An org previews an unpublished edition and walks its shop's checkout on the convention's host, under the same rules as today.                                              |
+
+### The head and the panel
+
+| #   | Rule                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | The head of a convention's page, an edition's page and its shop names the page's address on the convention's host as its canonical URL and as the shared link's. |
+| H2  | The panel's links to those pages, and the host on the preview of a shared link ([link previews](0024-link-previews.md), N2), name the convention's host.         |
+
+## Shape
+
+### Infrastructure
+
+| Part                 | Production                                                                                                                                                                                                                                          | Dev                               | Local                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------- |
+| record               | `*.opos.land`, an A record to the load balancer, written by the `dns` unit                                                                                                                                                                          | `*.dev.opos.land` in Dev's zone   | none: `*.localhost` is the machine |
+| certificate          | one certificate for `*.opos.land` from Let's Encrypt by the DNS challenge; the four hosts keep theirs by the HTTP challenge                                                                                                                         | as production, by open question 1 | none: plain `http`                 |
+| the challenge        | `_acme-challenge.opos.land` is a CNAME into `acme.opos.land`, a zone of its own delegated from `opos.land`, at Scaleway in a Scaleway project that holds it alone; cert-manager follows the CNAME and writes there with a key of that project alone | as production                     |                                    |
+| routing              | a rule of the ingress for `*.opos.land` to the portal, with the security headers of every host; `www` redirected to the zone                                                                                                                        | as production                     | Vite's allowed hosts               |
+| Supabase Auth's list | unchanged: sign-in stays on the portal's host                                                                                                                                                                                                       | unchanged                         | unchanged                          |
+
+The key cert-manager holds writes records in the challenge zone alone: it can have a certificate
+issued for a name under `opos.land`, but it moves no host. A wildcard record answers no name the
+zone already holds, so the records of the four hosts, the delegation of `dev` and the mail's stay
+as they are. A wildcard certificate covers one label: `a.b.opos.land` is no convention's host.
+
+### Database
+
+One migration:
+
+- the check of a tenant's slug becomes S1; a tenant whose slug breaks it fails the migration,
+  renamed by an admin first, and none is renamed silently;
+- `RESERVED_TENANT_SLUGS` gains the words of S2 below, in the check of reserved slugs;
+- an edition's slug refuses `assets` and `healthz`.
+
+No table, column or privilege is added.
+
+The reserved words of S2 join those of today (`account`, `admin`, `api`, `auth`,
+`forgot-password`, `invitation`, `login`, `panel`, `scanner`, `www`). A name of one or two
+characters, such as `mx`, `ns` or `qa`, is no slug by S1 already.
+
+| Group                 | Words                                                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| environments          | `alpha`, `beta`, `canary`, `demo`, `dev`, `develop`, `development`, `local`, `localhost`, `preview`, `prod`, `production`, `sandbox`, `stage`, `staging`, `test`, `testing`, `uat`                                                               |
+| the web               | `about`, `app`, `apps`, `assets`, `blog`, `cdn`, `docs`, `download`, `downloads`, `files`, `help`, `img`, `images`, `media`, `news`, `opos`, `portal`, `site`, `static`, `status`, `support`, `upload`, `uploads`, `web`, `www1`, `www2`, `www3` |
+| mail                  | `autoconfig`, `autodiscover`, `bounce`, `bounces`, `email`, `imap`, `mail`, `mail1`, `mail2`, `mta`, `mx1`, `mx2`, `newsletter`, `pop`, `pop3`, `postmaster`, `relay`, `smtp`, `webmail`                                                         |
+| names and access      | `dns`, `ftp`, `git`, `ns1`, `ns2`, `ns3`, `ns4`, `sftp`, `ssh`, `vpn`                                                                                                                                                                            |
+| operations            | `acme`, `argo`, `argocd`, `backup`, `backups`, `cache`, `cache-ro`, `console`, `cpanel`, `dashboard`, `gateway`, `grafana`, `internal`, `intranet`, `logs`, `metrics`, `monitoring`, `proxy`, `registry`, `secure`, `ssl`, `webdisk`, `whm`      |
+| accounts and the shop | `accounts`, `identity`, `oauth`, `register`, `shop`, `signin`, `signup`, `sso`, `store`, `tickets`                                                                                                                                               |
+
+### The API
+
+- The `Origin` of a convention's host by Z3 is the portal's in every place an origin chooses the
+  application: CORS, the cookie pair, `requireOriginForSession`, `/me`, two-factor authentication.
+- Google sign-in keeps the host it returns to with the path in its own cookie, accepts it by Z3
+  and leads back there; a failure leads to the portal's sign-in page with that return.
+- The return from a payment (T1) and the shop's link (T2) are built for the convention's host
+  from `PORTAL_URL` and the slug, by one function every caller uses.
+- The confirmation link of the send-email hook stays on the portal's host.
+
+No route is added or changed.
+
+### The portal
+
+- The application reads its host: on a convention's host it routes the pages of A2, with the slug
+  from the host; on the portal's host the pages of A3.
+- One module builds every address of a convention's page, absolute; a link between hosts is a load
+  of the new page.
+- A return after sign-in (`redirect`) takes an absolute address on a convention's host by Z3 as
+  well as a path of the portal's host.
+- The server of the head routes by host. It takes from the `Host` header the slug of a convention's
+  host alone, by Z3, and any other host gets the portal's documents; the head's origin stays set by
+  the deployment.
+- The Content-Security-Policy is unchanged: it names `'self'`, the API and the tiles.
+
+### The panel
+
+`portalUrl` gains the address of a convention's page on its host, which the links to the edition's
+page and the shop and the preview of a shared link use.
+
+### Seed
+
+No change: `convention-a`, `convention-b` and `convention-c` keep S1.
+
+## Tenant isolation and permissions
+
+- No table, route or read across tenants is added. The tenant still comes from its slug, now
+  carried by the host; the public routes open it as they do.
+- The read across tenants of the edition list
+  ([0112](../adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) does not change: only
+  the portal's links to what it returns do.
+- The session cookies stay `__Host-` cookies on the API's host. A convention's host is the same
+  site as the API's and runs the portal's code alone (Z5), the condition
+  [0004](../adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md) sets for a
+  subdomain. Every host the API takes by Z3 is answered by the portal, since the zone holds no
+  record at a name a slug can take (S2).
+
+## Tests
+
+Integration, in `packages/db/test`:
+
+- A tenant's slug with a hyphen at either end, with `--` in its third and fourth characters, and
+  each new reserved word, refused on creation and on a new slug; an edition's slug `assets` and
+  `healthz` refused.
+
+Integration, in `apps/api/test`:
+
+- The `Origin` `https://convention-a.<portal's host>`: CORS with credentials, the portal's cookie
+  pair, a change of state accepted. Refused as no application's: a reserved word, two labels, a
+  label breaking S1, another scheme or port, and the portal's host as a suffix of another
+  (`convention-a.opos.land.example`).
+- Google sign-in started for a convention's host returns there; started for another host returns
+  to the portal's sign-in page.
+- The return from a payment and the fake provider's redirect lead to the result on the
+  convention's host; the shop's link of the email of an expired order too.
+- Two refreshes of one session at once, from the portal's host and a convention's host, leave one
+  valid pair ([0141](../adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
+
+Unit tests:
+
+- The portal's routing by host, the return after sign-in by Z4, the module of a convention's
+  addresses.
+- The head by host: the canonical URL of each page by H1, an unknown and a suspended convention by
+  A5, a `Host` header with a port, two labels, a reserved word or another domain.
+- The panel's `portalUrl` for a convention's host.
+- `scripts/k8s.test.mjs`: the ingress's wildcard rule and its certificate; every label the
+  deployment writes into a zone (the hosts, the delegation, Dev's mail, the turbo cache, the
+  challenge zone) is a reserved slug.
+
+End to end, in `e2e`, at `<convention>.opos.localhost`:
+
+- A visitor opens an edition from the portal's home page and lands on its convention's host.
+- A buyer walks from the edition's page to the shop and checkout, signs in on the portal's host
+  midway, comes back with what was entered, pays and sees the result on the convention's host.
+- Signed in on the portal's host, the visitor is signed in on a convention's host, and signing out
+  there signs them out of the portal.
+- An org previews an unpublished edition on its convention's host.
+- The head of an edition's page names its convention's host.
+- The boundary fixture takes a convention's host as the frame's own origin.
+
+## Out of scope
+
+- A convention's own domain, such as `example-con.pl`: it would hold no session, and it stays
+  beyond the MVP ([PRODUCT.md 11](../PRODUCT.md#11-mvp-scope-vs-beyond-mvp)).
+- Redirects from the old `/conventions` paths: no link to them exists outside Dev.
+- Sign-in on a convention's host.
+- One language, theme and privacy settings across hosts for a visitor without an account (Z6).
+- A convention's website on its host: the CMS.
+
+## Decisions
+
+The PR that builds this spec writes these records, each before the code it governs:
+
+- The convention's pages on a host of its own under the portal's, in place of the paths under
+  `/conventions`; it changes [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains).
+- The API takes a convention's host as the portal, and a redirect may lead there; it changes the
+  rules "CORS names the applications" and "a redirect leads only to a path of the application
+  that started it" of [ARCHITECTURE.md, Sessions and sign-in](../ARCHITECTURE.md#sessions-and-sign-in).
+- A wildcard certificate by the DNS challenge, with a key that writes in a challenge zone alone;
+  it supersedes "the cluster holds no DNS credential" of
+  [0119](../adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md).
+
+## Open questions
+
+1. **Dev.** Dev's hosting changes soon, and it gets `*.dev.opos.land` and its certificate as
+   production does once it has moved. Until then, does Dev wait, or name the seed's conventions'
+   hosts one by one, by the HTTP challenge?
+2. **The names the zone holds outside the `dns` unit.** The zone at Cloudflare keeps records the
+   unit does not write, such as its own mail. Each name among them not reserved yet becomes a
+   reserved word by S2; which are they?

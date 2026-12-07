@@ -168,4 +168,27 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
     expect(screen.getByTestId('edition-directory')).toBeDefined()
   })
+
+  it('keeps the places of what a visitor is offered while the session is read, silently', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    // The blocks are silent and inert, so no role sees them: they are told by their slots.
+    const blocks = (slot: string) => plate().querySelectorAll(`[data-slot=${slot}]`)
+    expect(blocks('skeleton-lead')).toHaveLength(3)
+    expect(blocks('skeleton-action')).toHaveLength(2)
+    expect(blocks('skeleton-points')).toHaveLength(2)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(within(plate()).queryByText(/^See what is coming/)).toBeNull()
+  })
+
+  it('draws none of those blocks once the session is known, for a visitor or an account', () => {
+    view()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+
+    cleanup()
+    useSession.setState({ status: 'ready', account })
+    view()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+  })
 })

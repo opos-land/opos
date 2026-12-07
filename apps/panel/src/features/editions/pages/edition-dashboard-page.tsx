@@ -9,7 +9,6 @@ import {
   PortalLink,
   Section,
   TextSkeleton,
-  TilesSkeleton,
 } from '../../../shared/ui'
 import { OrdersInReview } from '../../orders'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
@@ -31,7 +30,6 @@ export function EditionDashboardPage() {
   if (isPending) {
     return (
       <PageSkeleton description>
-        <TilesSkeleton count={1} />
         <Section title={<Trans>Status</Trans>}>
           <TextSkeleton />
         </Section>

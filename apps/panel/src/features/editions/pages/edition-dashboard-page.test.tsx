@@ -67,13 +67,16 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('EditionDashboardPage', () => {
-  it("waits in the page's skeleton, with tiles and one status, while the edition loads", () => {
+  it("waits in the page's skeleton, with the status section and no tile, while the edition loads", () => {
     state.pending = true
     state.edition = undefined
     view()
 
     expect(screen.getAllByRole('status')).toHaveLength(1)
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Status', hidden: true })).toBeDefined()
+    // A tile is a silent block no role sees; the loaded dashboard has none above its status.
+    expect(document.querySelector('[data-slot=skeleton-tiles]')).toBeNull()
     expect(document.title).toBe('Convention A · OPOS panel')
   })
 

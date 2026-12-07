@@ -60,7 +60,7 @@ jobs:
         with:
           # tests-first and the migration journal diff against the base branch and need the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
       # Dependabot does not read mise.toml: the tools with a release past the release age of the
       # dependencies are named in one warning on the pull request. Failing to look warns and fails
       # nothing.
@@ -124,7 +124,7 @@ jobs:
         with:
           # turbo --affected diffs against main and needs the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -223,7 +223,7 @@ jobs:
         with:
           # turbo --affected diffs against the base branch and needs the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -278,7 +278,7 @@ jobs:
       # connections before any step opens one: a connection on one of them fails supabase start
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
       - run: pnpm install --frozen-lockfile
       # The applications' dev addresses
       - run: echo '127.0.0.1 api.opos.localhost panel.opos.localhost admin.opos.localhost opos.localhost' | sudo tee -a /etc/hosts
@@ -351,7 +351,7 @@ jobs:
         with:
           # gitleaks git walks every commit the checked commit carries
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
       # gitleaks' default rules leave node_modules out of the tree scan
       - run: gitleaks dir . --redact --no-banner
       # The history of the checked commit alone: on a pull request the merge, so what it would bring

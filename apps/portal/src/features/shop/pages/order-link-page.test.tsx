@@ -56,6 +56,20 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+describe('the page an order link opens while the order is read', () => {
+  it('waits in one status, with blocks for the number and for the edition in the lead', () => {
+    api.open.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    // The edition in the lead comes with the data: a hidden block in the lead's line, which no
+    // role reaches.
+    expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+  })
+})
+
 // docs/specs/0009-buyer-self-service.md, K2: the lines, the status, the QR code when it is paid
 // and the edition's pick-up information. Nothing on it can be changed.
 describe('the page an order link opens', () => {

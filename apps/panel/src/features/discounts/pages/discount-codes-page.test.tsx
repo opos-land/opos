@@ -6,6 +6,7 @@ import { type Levels } from '../../../../test/tenant'
 import { DiscountCodesPage } from './discount-codes-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readCodes = vi.hoisted(() => vi.fn())
 const createCode = vi.hoisted(() => vi.fn())
 const updateCode = vi.hoisted(() => vi.fn())
@@ -23,16 +24,18 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: {
-      id: 'edition-2026',
-      slug: '2026',
-      name: 'Edition 2026',
-      startsAt: '2099-07-01T08:00:00.000Z',
-      endsAt: '2099-07-03T18:00:00.000Z',
-    },
+    edition: editionWait.pending
+      ? undefined
+      : {
+          id: 'edition-2026',
+          slug: '2026',
+          name: 'Edition 2026',
+          startsAt: '2099-07-01T08:00:00.000Z',
+          endsAt: '2099-07-03T18:00:00.000Z',
+        },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -101,6 +104,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'write'
+  editionWait.pending = false
   readCodes.mockResolvedValue([])
   for (const mock of [createCode, updateCode, removeCode]) mock.mockResolvedValue({})
 })
@@ -120,6 +124,34 @@ describe('the discount codes page', () => {
 
     expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(readCodes).not.toHaveBeenCalled()
+  })
+
+  it("shows its heading and a table's skeleton while the codes load", () => {
+    readCodes.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    expect(screen.getAllByRole('columnheader', { hidden: true })).toHaveLength(7)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its real heading and waits under it while the edition loads, then lists the codes', async () => {
+    editionWait.pending = true
+    const { rerender } = view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: 'New discount code' })).toBeNull()
+    expect(screen.queryByRole('table')).toBeNull()
+
+    editionWait.pending = false
+    rerender(<DiscountCodesPage />)
+
+    await empty()
+    expect(screen.getByRole('heading', { level: 1, name: 'Discount codes' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('lists the codes, each with its value, its uses against its limit and what it applies to', async () => {

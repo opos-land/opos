@@ -2,9 +2,22 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { MY_PROFILE_PATH } from '../../../shared/config/routes'
-import { ErrorMessage, linkClass } from '../../../shared/ui'
+import { Blocks, ErrorMessage, linkClass, Skeleton } from '../../../shared/ui'
 import { accountOptions, myProfileOptions } from '../api/profile'
 import { AccountAvatar } from './account-avatar'
+
+/** The summary while it is read, silent: the account's page announces its own wait. */
+function SummarySkeleton() {
+  return (
+    <Blocks className="flex flex-col gap-4">
+      <div className="flex items-center gap-4">
+        <Skeleton data-slot="skeleton-avatar" className="size-12 rounded-full" />
+        <Skeleton className="h-4 w-48 max-w-full" />
+      </div>
+      <Skeleton className="h-4 w-36" />
+    </Blocks>
+  )
+}
 
 /**
  * The profile as the account's page shows it: the avatar, whether the profile is public, private
@@ -17,7 +30,7 @@ export function ProfileSummary() {
   const profile = useQuery(myProfileOptions())
 
   if (profile.isError) return <ErrorMessage error={profile.error} />
-  if (profile.isPending || !account.data) return null
+  if (profile.isPending || !account.data) return account.isError ? null : <SummarySkeleton />
 
   const { avatar, published, takedown } = profile.data
   return (

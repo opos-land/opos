@@ -3,7 +3,8 @@ import { useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -26,7 +27,14 @@ export function EditionLinkPreviewPage() {
   usePageTitle(t`Link preview`, edition?.name ?? tenant.name)
   const level = edition ? access.edition(edition.id).editionPage : 'none'
 
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>Link preview</Trans>} description>
+      <Section title={<Trans>Edition page</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !atLeast(level, 'read')) return <NoPermissionView />
 

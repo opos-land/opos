@@ -136,10 +136,11 @@ describe('the page of a consent', () => {
     state.tickets = 'write'
     view()
 
-    expect(await screen.findByRole('heading', { name: 'Consent', level: 1 })).toBeDefined()
-    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
-      '/convention-a/editions/2026/documents',
-    )
+    expect(screen.getByRole('heading', { name: 'Consent', level: 1 })).toBeDefined()
+    expect(
+      (await screen.findByRole('link', { name: 'Documents and consents' })).getAttribute('href'),
+    ).toBe('/convention-a/editions/2026/documents')
+    expect(screen.getByRole('heading', { name: 'Consent', level: 1 })).toBeDefined()
   })
 
   it('says so when the edition holds no such consent', async () => {
@@ -217,5 +218,16 @@ describe('the page of a consent', () => {
     })
     // Nothing is left to show of it: the member is led back to the consents.
     expect(await screen.findByText('the documents and consents')).toBeDefined()
+  })
+
+  it('keeps the way back to the documents while it waits, as the loaded page has it', () => {
+    readConsents.mockReturnValue(new Promise(() => {}))
+    state.tickets = 'write'
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/documents',
+    )
   })
 })

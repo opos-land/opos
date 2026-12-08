@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -62,10 +63,26 @@ export function SpotPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={map} className="text-primary underline">
+        <Trans>The whole map</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Spot</Trans>}>
+        <FormSkeleton fields={3} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (spots.isPending) return <LoadingView />
+  if (spots.isPending) return waiting
   if (spots.isError) return <ErrorMessage error={spots.error} />
   if (!spot) return <NotFoundView />
 
@@ -73,11 +90,7 @@ export function SpotPage() {
   return (
     <>
       <PageHeader title={spot.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={map} className="text-primary underline">
-          <Trans>The whole map</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Spot</Trans>}>
         <SpotForm
           key={JSON.stringify(spot)}

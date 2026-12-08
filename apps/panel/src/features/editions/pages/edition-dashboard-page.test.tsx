@@ -5,11 +5,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../../test/render'
 import { EditionDashboardPage } from './edition-dashboard-page'
 
-const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined }))
+const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined, pending: false }))
 
 vi.mock('../hooks/use-editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
     edition: state.edition,
@@ -56,11 +56,25 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.edition = edition
+  state.pending = false
 })
 
 afterEach(cleanup)
 
 describe('EditionDashboardPage', () => {
+  it("waits in the page's skeleton, with the status section and no tile, while the edition loads", () => {
+    state.pending = true
+    state.edition = undefined
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Status', hidden: true })).toBeDefined()
+    // A tile is a silent block no role sees; the loaded dashboard has none above its status.
+    expect(document.querySelector('[data-slot=skeleton-tiles]')).toBeNull()
+    expect(document.title).toBe('Convention A · OPOS panel')
+  })
+
   it('shows the edition, its dates and whether it is active and published', () => {
     view()
 

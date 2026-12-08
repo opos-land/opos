@@ -1,10 +1,12 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Membership } from '@opos/contract'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { Building2Icon, CalendarDaysIcon, ChevronsUpDownIcon, Settings2Icon } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Link, useMatch } from 'react-router'
 import {
+  Blocks,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -16,6 +18,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SKELETON_CLASSES,
   useSidebar,
 } from '../../../shared/ui'
 import { editionListOptions } from '../api/tenants'
@@ -67,6 +70,18 @@ function Switcher({
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
+  )
+}
+
+/**
+ * The title's block while the editions are read: a `span`, as the title sits in one. It is hidden
+ * and shown after a short delay, as every wait's blocks are.
+ */
+function TitleBlock() {
+  return (
+    <Blocks inline>
+      <span className={cn(SKELETON_CLASSES, 'block h-4 w-24')} />
+    </Blocks>
   )
 }
 
@@ -123,11 +138,17 @@ export function AreaSwitcher() {
   const edition = seen.find((other) => other.slug === editionSlug)
   const others = memberships.filter((m) => m.tenant.slug !== tenant.slug)
 
-  const shown = edition
-    ? { title: edition.name, subtitle: tenant.name }
-    : inSettings
-      ? { title: t`Convention settings`, subtitle: tenant.name }
-      : { title: tenant.name }
+  const shown =
+    editionSlug && editions.isPending
+      ? {
+          title: <TitleBlock />,
+          subtitle: tenant.name,
+        }
+      : edition
+        ? { title: edition.name, subtitle: tenant.name }
+        : inSettings
+          ? { title: t`Convention settings`, subtitle: tenant.name }
+          : { title: tenant.name }
 
   return (
     <Switcher {...shown}>

@@ -8,7 +8,8 @@ import {
   Button,
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -78,7 +79,14 @@ export function EditionSettingsPage() {
   })
 
   if (!atLeast(access.settings, 'read')) return <NoPermissionView />
-  if (isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>Edition settings</Trans>} description>
+      <Section title={<Trans>Edition data</Trans>}>
+        <FormSkeleton fields={4} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition) return <NoPermissionView />
 

@@ -11,15 +11,17 @@ import {
   DateField,
   ErrorMessage,
   FormField,
+  FormSkeleton,
   Input,
   LinkRow,
-  LoadingView,
+  Loading,
   NativeSelect,
   NativeSelectOptGroup,
   NativeSelectOption,
   NoPermissionView,
   Notice,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -28,6 +30,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { addOnsOptions, merchandiseOptions, ticketTypesOptions, useMoney } from '../../catalog'
 import { useEditionBySlug } from '../../editions'
@@ -107,7 +110,18 @@ export function OrdersPage() {
   const addOns = useQuery({ ...addOnsOptions(api, editionId), enabled: canRead })
   const items = useQuery({ ...merchandiseOptions(api, editionId), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Orders</Trans>} description>
+        <Section title={<Trans>Find an order</Trans>}>
+          {/* As tall as the search and one row of its filters on a wide screen. */}
+          <FormSkeleton fields={2} action={false} />
+        </Section>
+        <Section title={<Trans>Orders of the edition</Trans>}>
+          <TableSkeleton columns={7} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -281,7 +295,9 @@ export function OrdersPage() {
       </Section>
       <Section title={<Trans>Orders of the edition</Trans>}>
         {orders.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={7} />
+          </Loading>
         ) : orders.isError ? (
           <ErrorMessage error={orders.error} />
         ) : orders.data.orders.length === 0 ? (

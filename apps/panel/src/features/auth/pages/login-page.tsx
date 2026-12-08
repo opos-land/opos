@@ -4,7 +4,7 @@ import { ORPCError } from '@orpc/client'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { ErrorMessage, LoadingView } from '../../../shared/ui'
+import { ErrorMessage, Loading, FormSkeleton } from '../../../shared/ui'
 import { AuthLayout } from '../components/auth-layout'
 import { GoogleButton } from '../components/google-button'
 import { SignInForm } from '../components/sign-in-form'
@@ -28,7 +28,15 @@ export function LoginPage() {
   const account = useSession((state) => state.account)
   const returnTo = safeRedirect(params.get('redirect'))
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') {
+    return (
+      <AuthLayout title={<Trans>Sign in to the organizer panel</Trans>}>
+        <Loading>
+          <FormSkeleton fields={2} />
+        </Loading>
+      </AuthLayout>
+    )
+  }
   const returned = returnedError(params.get('error'))
   if (account && returned) {
     // A Google round trip started while signed in (re-authenticating) failed.

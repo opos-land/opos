@@ -10,9 +10,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -21,6 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
@@ -43,7 +45,14 @@ export function TicketTypesPage() {
   const canRead = atLeast(level, 'read')
   const types = useQuery({ ...ticketTypesOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Ticket types</Trans>} description>
+        <Section title={<Trans>Ticket types of the edition</Trans>}>
+          <TableSkeleton columns={4} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -65,7 +74,9 @@ export function TicketTypesPage() {
       />
       <Section title={<Trans>Ticket types of the edition</Trans>}>
         {types.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 5 : 4} />
+          </Loading>
         ) : types.isError ? (
           <ErrorMessage error={types.error} />
         ) : types.data.length === 0 ? (

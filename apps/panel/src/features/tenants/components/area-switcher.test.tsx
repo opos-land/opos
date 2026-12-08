@@ -132,6 +132,24 @@ describe('AreaSwitcher', () => {
     expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
   })
 
+  it('keeps the convention’s name on the button while the editions are read on an edition', async () => {
+    setMemberships([head])
+    inTenant('/convention-a/editions/2026/orders', head)
+
+    // The title is a hidden picture: the button is named by the convention alone, and silent.
+    expect(screen.getByRole('button', { name: 'Convention A' })).toBeTruthy()
+    expect(screen.queryByText('Edition 2026')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    // The title sits in a line of text, so its blocks are an inline element.
+    const blocks = screen
+      .getByRole('button', { name: 'Convention A' })
+      .querySelector('[data-slot=skeleton-blocks]')
+    expect(blocks?.tagName).toBe('SPAN')
+
+    // The edition's name comes in place of the picture.
+    expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
+  })
+
   it('names the convention settings while they are open', async () => {
     setMemberships([head])
     inTenant('/convention-a/settings/team', head)

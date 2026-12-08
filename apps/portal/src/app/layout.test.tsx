@@ -175,6 +175,24 @@ describe('Layout', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
+  it('keeps the place of the link as a silent block while the account is being asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByRole('status')).toBeNull()
+    // The link's block is hidden and has no role: only its slot finds it.
+    expect(header.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
+    // Only the way home is read out: no sign-in, no account, no half-drawn link.
+    expect(
+      within(header)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['OPOS'])
+    expect(within(header).queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(within(header).queryByRole('link', { name: 'Account' })).toBeNull()
+  })
+
   it('offers nothing to finish on the code screen itself', () => {
     useSession.setState({ status: 'mfa-required', account: null })
     view('/auth/mfa')

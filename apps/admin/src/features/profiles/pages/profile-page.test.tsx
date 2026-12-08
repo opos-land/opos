@@ -91,6 +91,19 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+describe('ProfilePage while the profile is asked for', () => {
+  it('waits with a block for the name and one for the line of names and state under it', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The name and the line under it come with the data: hidden blocks, which no role reaches.
+    const heading = document.querySelector('[data-slot=skeleton-heading]')
+    expect(heading?.nextElementSibling?.getAttribute('data-slot')).toBe('skeleton')
+  })
+})
+
 // docs/specs/0016-public-profile.md, T2-T13, and docs/specs/0017-public-name.md, F2 and C1.
 describe('ProfilePage', () => {
   it('shows a profile as it is now: the public name, the first and last name, the email address, the avatar, what it holds and its state', async () => {

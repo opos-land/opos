@@ -7,6 +7,7 @@ import { type Levels } from '../../../../test/tenant'
 import { NewCustomFieldPage } from './new-custom-field-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const createField = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', async () =>
@@ -14,7 +15,7 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -53,6 +54,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -97,5 +99,15 @@ describe('the page of a new custom field', () => {
     })
     // The member is led back to the fields, where the new one stands last.
     expect(await screen.findByText('the ticket holders’ data')).toBeDefined()
+  })
+
+  it('keeps the way back to the custom fields while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Custom fields' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/ticket-holders',
+    )
   })
 })

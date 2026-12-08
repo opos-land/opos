@@ -24,9 +24,9 @@ import { useEditionBySlug } from '../hooks/use-editions'
 export function EditionLayout() {
   const { editionSlug } = useParams()
   const { tenant, access } = useCurrentTenant()
-  const { edition } = useEditionBySlug(editionSlug)
+  const { edition, isPending } = useEditionBySlug(editionSlug)
 
-  if (!edition) return <AreaFrame />
+  if (!edition) return <AreaFrame menuPending={isPending} />
 
   const base = `/${tenant.slug}/editions/${edition.slug}`
   const level = access.edition(edition.id)

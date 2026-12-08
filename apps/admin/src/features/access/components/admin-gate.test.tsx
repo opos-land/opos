@@ -49,7 +49,9 @@ describe('AdminGate', () => {
     load.mockReturnValue(new Promise(() => {}))
     renderGate()
 
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryAllByRole('link')).toEqual([])
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })
 
@@ -97,7 +99,9 @@ describe('AdminGate', () => {
     renderGate()
 
     await vi.waitFor(() => expect(load).toHaveBeenCalled())
-    expect(await screen.findByRole('status')).toBeTruthy()
+    expect(await screen.findAllByRole('status')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryAllByRole('link')).toEqual([])
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })

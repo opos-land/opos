@@ -7,7 +7,8 @@ import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  PageSkeleton,
+  TextSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -49,24 +50,34 @@ export function EmailPage() {
     edition?.name ?? tenant.name,
   )
 
-  if (isPending) return <LoadingView />
+  const base = `/${tenant.slug}/editions/${editionSlug ?? ''}`
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={`${base}/emails`} className="text-primary underline">
+        <Trans>All emails</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <TextSkeleton lines={4} />
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (found.isPending) return <LoadingView />
+  if (found.isPending) return waiting
   if (found.isError) {
     return isNotFound(found.error) ? <NotFoundView /> : <ErrorMessage error={found.error} />
   }
 
   const email = found.data
-  const base = `/${tenant.slug}/editions/${edition.slug}`
   return (
     <>
       <PageHeader title={t(EMAIL_KIND_LABELS[email.kind])} description={edition.name} />
-      <p className="text-sm">
-        <Link to={`${base}/emails`} className="text-primary underline">
-          <Trans>All emails</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Email</Trans>}>
         <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           <Fact label={<Trans>To</Trans>}>{email.recipient ?? <Trans>The organizers</Trans>}</Fact>

@@ -134,4 +134,14 @@ describe('the page of a custom field', () => {
     // Nothing is left to show of it: the member is led back to the fields.
     expect(await screen.findByText('the ticket holders’ data')).toBeDefined()
   })
+
+  it('keeps the way back to the custom fields while it waits, as the loaded page has it', () => {
+    readFields.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Custom fields' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/ticket-holders',
+    )
+  })
 })

@@ -6,15 +6,17 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
   ErrorMessage,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   Section,
   Table,
   TableBody,
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, RequireAccess, useCurrentTenant } from '../../tenants'
@@ -40,7 +42,14 @@ export function EditionAccessPage() {
   usePageTitle(editionName ? t`Access to ${editionName}` : tenant.name)
 
   if (!allowed) return <NoPermissionView />
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton description>
+        <Section title={<Trans>Organizers</Trans>}>
+          <TableSkeleton columns={5} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition) return <NoPermissionView />
 
@@ -59,7 +68,9 @@ export function EditionAccessPage() {
       />
       <Section title={<Trans>Organizers</Trans>}>
         {members.isPending || rows.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={5} />
+          </Loading>
         ) : members.isError || rows.isError ? (
           <ErrorMessage error={members.error ?? rows.error} />
         ) : orgs.length === 0 ? (

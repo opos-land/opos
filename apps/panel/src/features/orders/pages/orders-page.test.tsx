@@ -8,6 +8,7 @@ import { OrdersPage } from './orders-page'
 import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readOrders = vi.hoisted(() => vi.fn())
 const asked = vi.hoisted(() => ({ queries: [] as object[] }))
 
@@ -19,10 +20,12 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: editionWait.pending
+      ? undefined
+      : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -68,17 +71,17 @@ const order = (number: string, fields: object = {}) => ({
   ...fields,
 })
 
-const view = () =>
-  renderWithProviders(
-    <Routes>
-      <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
-      <Route
-        path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
-        element={<p>the page of the order</p>}
-      />
-    </Routes>,
-    { url: '/convention-a/editions/2026/orders' },
-  )
+const pages = () => (
+  <Routes>
+    <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
+    <Route
+      path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
+      element={<p>the page of the order</p>}
+    />
+  </Routes>
+)
+
+const view = () => renderWithProviders(pages(), { url: '/convention-a/editions/2026/orders' })
 
 const lastQuery = () => asked.queries.at(-1)
 
@@ -89,6 +92,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'write'
+  editionWait.pending = false
   asked.queries = []
   readOrders.mockResolvedValue({ orders: [], total: 0, needsReview: 0 })
 })
@@ -106,6 +110,39 @@ describe('the orders page', () => {
 
     expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(readOrders).not.toHaveBeenCalled()
+  })
+
+  it("shows its heading and a table's skeleton while the orders load", () => {
+    readOrders.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.getAllByRole('columnheader', { hidden: true })).toHaveLength(7)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its real heading and waits under it while the edition loads, then lists the orders', async () => {
+    editionWait.pending = true
+    const { rerender } = view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(readOrders).not.toHaveBeenCalled()
+    // The search above the table stands as the loaded page has it, so the table does not drop.
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Find an order', 'Orders of the edition'])
+    expect(screen.queryByRole('searchbox')).toBeNull()
+
+    editionWait.pending = false
+    rerender(pages())
+
+    await screen.findByText('No order matches.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('lists the orders as the API orders them, each a link to its page', async () => {

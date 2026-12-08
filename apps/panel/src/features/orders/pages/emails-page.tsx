@@ -9,9 +9,10 @@ import {
   FormField,
   Input,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -20,6 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant } from '../../tenants'
@@ -56,7 +58,14 @@ export function EmailsPage() {
     placeholderData: keepPreviousData,
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Emails</Trans>} description>
+        <Section title={<Trans>Emails of the edition’s orders</Trans>}>
+          <TableSkeleton columns={4} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -97,7 +106,9 @@ export function EmailsPage() {
       </Section>
       <Section title={<Trans>Emails of the edition’s orders</Trans>}>
         {emails.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={4} />
+          </Loading>
         ) : emails.isError ? (
           <ErrorMessage error={emails.error} />
         ) : emails.data.emails.length === 0 ? (

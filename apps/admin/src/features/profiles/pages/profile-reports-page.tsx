@@ -10,7 +10,7 @@ import {
   ErrorMessage,
   FormField,
   LinkRow,
-  LoadingView,
+  Loading,
   NativeSelect,
   NativeSelectOption,
   PageHeader,
@@ -22,6 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { profileReportsOptions } from '../api/profiles'
 import { privateName, shownMoment } from '../model/shown'
@@ -63,7 +64,9 @@ export function ProfileReportsPage() {
       </div>
       <Section title={state === 'open' ? t`Open reports` : t`Closed reports`}>
         {reports.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={6} />
+          </Loading>
         ) : reports.isError ? (
           <ErrorMessage error={reports.error} />
         ) : listed.length === 0 ? (

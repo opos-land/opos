@@ -7,20 +7,22 @@ export const linkClass = 'text-primary underline underline-offset-4'
 export const plateLinkClass =
   'text-plate-foreground underline underline-offset-4 focus-visible:outline-plate-foreground'
 
+const pageFolderRowClass =
+  'page-column flex flex-wrap items-end gap-x-16 gap-y-10 pt-8.5 pb-8.5 lg:pt-14 lg:pb-14'
+const pageHeadingColumnClass = 'flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4'
+export const pageHeadingClass =
+  'max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]'
+const pageBodyClass = 'page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18'
+
 /**
- * One screen of the portal. It opens right at the top on a folder, a plate that runs across the
- * window with square corners and holds its words in the screen's column: the way back, the
- * heading, an optional lead, what else the page puts there and the page's own actions; a wide
- * screen has room beside the heading for an aside, which a phone leaves out unless the page keeps
- * it there, under the heading. Nothing stands above
- * the folder. Tabs that switch what is below stand right under it. The content follows in the
- * screen's column: at a width for reading, or the whole column for a page that asks. What a page
- * puts below runs across the window, and holds its own column.
+ * The frame of a screen, shared by `Page` and the skeleton that stands for it: the folder plate
+ * with the heading column (`head`, then the lead, what else the page puts there and its actions),
+ * the aside, the tabs under the folder and the body at the asked width, then what runs across the
+ * window.
  */
-export function Page({
-  title,
+export function PageFrame({
+  head,
   lead,
-  back,
   extra,
   actions,
   aside,
@@ -30,9 +32,9 @@ export function Page({
   below,
   children,
 }: {
-  title: ReactNode
+  /** What opens the heading column: the way back and the heading. */
+  head: ReactNode
   lead?: ReactNode
-  back?: ReactNode
   extra?: ReactNode
   actions?: ReactNode
   aside?: ReactNode
@@ -46,12 +48,9 @@ export function Page({
     <section data-slot="page" className="flex flex-col">
       <header className="flex flex-col">
         <div data-slot="folder" className="bg-plate text-plate-foreground">
-          <div className="page-column flex flex-wrap items-end gap-x-16 gap-y-10 pt-8.5 pb-8.5 lg:pt-14 lg:pb-14">
-            <div className="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4">
-              {back && <p className="text-sm">{back}</p>}
-              <h1 className="max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]">
-                {title}
-              </h1>
+          <div className={pageFolderRowClass}>
+            <div className={pageHeadingColumnClass}>
+              {head}
               {lead && <p className="text-plate-foreground/85 max-w-xl lg:text-lg">{lead}</p>}
               {extra}
               {actions && <div className="flex flex-wrap gap-3 pt-2">{actions}</div>}
@@ -70,7 +69,7 @@ export function Page({
         </div>
         {tabs && <div className="page-column pt-4 lg:pt-6">{tabs}</div>}
       </header>
-      <div className="page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18">
+      <div className={pageBodyClass}>
         <div
           data-width={width}
           className={cn('flex flex-col gap-6', width === 'text' && 'max-w-2xl')}
@@ -80,6 +79,46 @@ export function Page({
       </div>
       {below}
     </section>
+  )
+}
+
+/**
+ * One screen of the portal. It opens right at the top on a folder, a plate that runs across the
+ * window with square corners and holds its words in the screen's column: the way back, the
+ * heading, an optional lead, what else the page puts there and the page's own actions; a wide
+ * screen has room beside the heading for an aside, which a phone leaves out unless the page keeps
+ * it there, under the heading. Nothing stands above
+ * the folder. Tabs that switch what is below stand right under it. The content follows in the
+ * screen's column: at a width for reading, or the whole column for a page that asks. What a page
+ * puts below runs across the window, and holds its own column.
+ */
+export function Page({
+  title,
+  back,
+  ...frame
+}: {
+  title: ReactNode
+  lead?: ReactNode
+  back?: ReactNode
+  extra?: ReactNode
+  actions?: ReactNode
+  aside?: ReactNode
+  asideOnPhones?: boolean
+  tabs?: ReactNode
+  width?: 'text' | 'wide'
+  below?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <PageFrame
+      {...frame}
+      head={
+        <>
+          {back && <p className="text-sm">{back}</p>}
+          <h1 className={pageHeadingClass}>{title}</h1>
+        </>
+      }
+    />
   )
 }
 

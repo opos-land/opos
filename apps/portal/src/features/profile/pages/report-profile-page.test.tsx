@@ -40,16 +40,38 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-async function openPage() {
-  renderWithProviders(<ReportProfilePage />, {
+function renderPage() {
+  return renderWithProviders(<ReportProfilePage />, {
     url: '/profiles/p-1/report',
     path: '/profiles/:profileId/report',
   })
+}
+
+async function openPage() {
+  renderPage()
   await screen.findByRole('heading', { level: 1, name: 'Report the profile of Anna Nowak' })
   return userEvent.setup()
 }
 
 const reason = () => screen.getByLabelText<HTMLSelectElement>('Why are you reporting it?')
+
+describe('ReportProfilePage while the profile is read', () => {
+  it('draws its fixed lead and the way back for real, beside one status and a block for the name', () => {
+    api.profile.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    const lead = screen.getByText(
+      'Tell the administrators of OPOS that this profile should not be here. They read every report.',
+    )
+    expect(lead.closest('[role=status],[aria-hidden=true]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to the profile' }).getAttribute('href')).toBe(
+      '/profiles/p-1',
+    )
+    expect(screen.queryByLabelText('Why are you reporting it?')).toBeNull()
+  })
+})
 
 // docs/specs/0016-public-profile.md, R1-R3 and R7.
 describe('ReportProfilePage', () => {

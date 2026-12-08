@@ -302,4 +302,15 @@ describe('the page of a scanner', () => {
     ).toBeDefined()
     expect(screen.queryByRole('button')).toBeNull()
   })
+
+  it('keeps the way back to the scanners while it waits, as the loaded page has it', () => {
+    readScanner.mockReturnValue(new Promise(() => {}))
+    state.tickets = 'read'
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All scanners' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/scanners',
+    )
+  })
 })

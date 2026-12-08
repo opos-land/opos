@@ -8,6 +8,7 @@ import { NewDiscountCodePage } from './new-discount-code-page'
 import { pasteDate, shownDate } from '../../../../test/date-field'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readCodes = vi.hoisted(() => vi.fn())
 const createCode = vi.hoisted(() => vi.fn())
 const updateCode = vi.hoisted(() => vi.fn())
@@ -25,7 +26,7 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: {
@@ -103,6 +104,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -198,5 +200,15 @@ describe('the page of a new discount code', () => {
     fireEvent.click(excluded)
     expect(excluded.getAttribute('aria-checked')).toBe('false')
     expect(screen.getByText('Excluded from discounts on its page.')).toBeDefined()
+  })
+
+  it('keeps the way back to the discount codes while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All discount codes' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/discount-codes',
+    )
   })
 })

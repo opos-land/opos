@@ -7,6 +7,7 @@ import type * as SaveFile from '../../../shared/lib/save-file'
 import { SalesPage } from './sales-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readSales = vi.hoisted(() => vi.fn())
 const readFile = vi.hoisted(() => vi.fn())
 const saved = vi.hoisted(() => ({ files: [] as { name: string; body: Blob }[] }))
@@ -16,10 +17,12 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: editionWait.pending
+      ? undefined
+      : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -96,6 +99,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'read'
+  editionWait.pending = false
   saved.files = []
   readSales.mockResolvedValue(sales())
   readFile.mockImplementation((list: string) =>
@@ -113,6 +117,30 @@ afterEach(() => {
 
 // docs/specs/0010-sales-reports.md, Screens: the dashboard, and the three exports.
 describe('the sales page', () => {
+  it('waits under its heading, with one status and no data or download, while the edition loads', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getAllByRole('table', { hidden: true })).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('keeps its heading and the downloads and waits in place of the data while the sales load', () => {
+    readSales.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()
+    for (const label of ['Ticket holders', 'Merchandise pick list', 'Payments']) {
+      expect(screen.getByRole('button', { name: label })).toBeDefined()
+    }
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getAllByRole('table', { hidden: true })).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('shows nothing of the sales to a member without tickets access', async () => {
     state.tickets = 'none'
 

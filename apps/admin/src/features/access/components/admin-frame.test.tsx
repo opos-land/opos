@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { signOut } from '../../auth'
+import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from '../../../shared/ui'
 import { AdminFrame, AdminNavigation } from './admin-frame'
 
 // The theme toggle and the language switcher have tests of their own.
@@ -44,7 +45,20 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+const classesOf = (element: Element | null) => (element?.className ?? '').split(' ').sort()
+
 describe('AdminFrame', () => {
+  it('draws its container, header and tab row from the classes its skeleton shares', () => {
+    renderFrame()
+
+    const header = screen.getByRole('banner')
+    expect(classesOf(header.parentElement)).toEqual(FRAME_CLASSES.split(' ').sort())
+    expect(classesOf(header)).toEqual(FRAME_HEADER_CLASSES.split(' ').sort())
+    expect(classesOf(screen.getByRole('navigation', { name: 'Administration' }))).toEqual(
+      FRAME_TABS_CLASSES.split(' ').sort(),
+    )
+  })
+
   it('names the application and the signed-in account around the screen', () => {
     renderFrame()
 

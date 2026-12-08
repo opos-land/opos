@@ -12,10 +12,11 @@ import {
   buttonVariants,
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
   NotFoundView,
   PageHeader,
+  PageSkeleton,
   Section,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { adminKey, closeProfileReportOptions, profileReportOptions } from '../api/profiles'
 import { shownMoment } from '../model/shown'
@@ -44,7 +45,15 @@ export function ProfileReportPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKey() }),
   })
 
-  if (report.isPending) return <LoadingView />
+  if (report.isPending) {
+    return (
+      <main className="py-6">
+        <PageSkeleton title={<Trans>Profile report</Trans>} description>
+          <TextSkeleton />
+        </PageSkeleton>
+      </main>
+    )
+  }
   if (report.isError) {
     const code = errorCode(report.error)
     // An identifier that names no report, or is no identifier at all.

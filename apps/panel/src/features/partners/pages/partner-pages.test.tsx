@@ -9,6 +9,7 @@ import { NewPartnerPage } from './new-partner-page'
 import { PartnerPage } from './partner-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readSections = vi.hoisted(() => vi.fn())
 const createPartner = vi.hoisted(() => vi.fn())
 const updatePartner = vi.hoisted(() => vi.fn())
@@ -21,7 +22,7 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -94,6 +95,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -195,5 +197,21 @@ describe('a partner', () => {
     view(`${base}/tavern`)
 
     expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
+  })
+
+  it('keeps the way back to the partners while it waits, as the loaded page has it', () => {
+    readSections.mockReturnValue(new Promise(() => {}))
+    view(`${base}/tavern`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All partners' }).getAttribute('href')).toBe(base)
+  })
+
+  it('keeps the way back to the partners while the edition is read, in a new page', () => {
+    editionWait.pending = true
+    view(`${base}/new`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All partners' }).getAttribute('href')).toBe(base)
   })
 })

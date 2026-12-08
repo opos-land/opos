@@ -7,9 +7,10 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   ErrorMessage,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   Section,
   Table,
   TableBody,
@@ -17,6 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
@@ -47,7 +49,14 @@ export function ProductionNumbersPage() {
   })
   const [downloading, setDownloading] = useState(false)
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Production numbers</Trans>} description>
+        <Section title={<Trans>Merchandise to produce</Trans>}>
+          <TableSkeleton columns={5} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -95,7 +104,9 @@ export function ProductionNumbersPage() {
           </p>
         )}
         {numbers.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={5} />
+          </Loading>
         ) : numbers.isError ? (
           <ErrorMessage error={numbers.error} />
         ) : numbers.data.items.length === 0 ? (

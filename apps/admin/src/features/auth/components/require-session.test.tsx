@@ -61,10 +61,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('RequireSession', () => {
-  it('shows the loading view while the session is restored, not the sign-in screen', () => {
+  it('waits in a skeleton of the frame while the session is restored, not the sign-in screen', () => {
     renderAt('/conventions')
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
   })

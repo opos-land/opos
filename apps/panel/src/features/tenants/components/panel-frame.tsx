@@ -1,6 +1,9 @@
 import { type ReactNode, useEffect } from 'react'
 import { useLocation } from 'react-router'
+import { cn } from 'cn'
 import {
+  FRAME_BAR_CLASSES,
+  FRAME_BODY_CLASSES,
   PageBreadcrumb,
   Separator,
   Sidebar,
@@ -49,7 +52,12 @@ export function PanelFrame({
       </Sidebar>
       {/* A wide table scrolls in its own box: it never widens the page beside the sidebar. */}
       <SidebarInset className="min-w-0">
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <header
+          className={cn(
+            FRAME_BAR_CLASSES,
+            'flex items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12',
+          )}
+        >
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -64,7 +72,7 @@ export function PanelFrame({
           </div>
         </header>
         {/* Room under the page, so its last blocks scroll up from the window's foot. */}
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0 pb-50">{children}</div>
+        <div className={cn(FRAME_BODY_CLASSES, 'flex-1 pb-50')}>{children}</div>
       </SidebarInset>
     </>
   )

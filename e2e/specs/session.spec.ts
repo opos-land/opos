@@ -158,7 +158,8 @@ test.describe('the panel session', () => {
 })
 
 test.describe('the portal session', () => {
-  const heading = (page: Page) => page.getByRole('heading', { name: 'Your account' })
+  // The account's page draws its heading while `GET /me` is out, so what shows a session is its data.
+  const signedIn = (page: Page, email: string) => page.getByText(`Signed in as ${email}`)
 
   async function signedInAttendee({
     page,
@@ -167,7 +168,9 @@ test.describe('the portal session', () => {
     const attendee = await accounts.create()
     await signInToPortal(page, attendee.email, attendee.password)
     await page.goto(portalUrl('/account'))
-    await expect(heading(page)).toBeVisible()
+    await expect(signedIn(page, attendee.email)).toBeVisible()
+    // The profile's summary is a read of its own, so a request the screen has not made is left.
+    await expect(page.getByText('Your profile is private: only you see it.')).toBeVisible()
     return attendee
   }
 
@@ -175,7 +178,7 @@ test.describe('the portal session', () => {
     page,
     accounts,
   }) => {
-    await signedInAttendee({ page, accounts })
+    const attendee = await signedInAttendee({ page, accounts })
     await expireAccess(page.context(), PORTAL_ACCESS_COOKIE)
     expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeUndefined()
 
@@ -183,22 +186,22 @@ test.describe('the portal session', () => {
     await page.goto(portalUrl('/account'))
 
     expect((await refreshed).ok()).toBe(true)
-    await expect(heading(page)).toBeVisible()
+    await expect(signedIn(page, attendee.email)).toBeVisible()
     await expect(page).not.toHaveURL(/\/login/)
     expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeDefined()
   })
 
   test('two pages refreshing together both stay signed in', async ({ page, accounts }) => {
-    await signedInAttendee({ page, accounts })
+    const attendee = await signedInAttendee({ page, accounts })
     const other = await page.context().newPage()
     await other.goto(portalUrl('/account'))
-    await expect(heading(other)).toBeVisible()
+    await expect(signedIn(other, attendee.email)).toBeVisible()
     await expireAccess(page.context(), PORTAL_ACCESS_COOKIE)
 
     await Promise.all([page.reload(), other.reload()])
 
     for (const tab of [page, other]) {
-      await expect(heading(tab)).toBeVisible()
+      await expect(signedIn(tab, attendee.email)).toBeVisible()
       await expect(tab).not.toHaveURL(/\/login/)
     }
     expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeDefined()
@@ -208,10 +211,10 @@ test.describe('the portal session', () => {
     page,
     accounts,
   }) => {
-    await signedInAttendee({ page, accounts })
+    const attendee = await signedInAttendee({ page, accounts })
     const other = await page.context().newPage()
     await other.goto(portalUrl('/account'))
-    await expect(heading(other)).toBeVisible()
+    await expect(signedIn(other, attendee.email)).toBeVisible()
 
     await signOutOfPortal(page)
 
@@ -222,7 +225,7 @@ test.describe('the portal session', () => {
     page,
     accounts,
   }) => {
-    await signedInAttendee({ page, accounts })
+    const attendee = await signedInAttendee({ page, accounts })
     await page.route('**/auth/refresh', (route) =>
       route.fulfill({
         status: 503,
@@ -244,6 +247,6 @@ test.describe('the portal session', () => {
     // The refresh cookie was never spent, so the session is still there once the API answers.
     await page.unroute('**/auth/refresh')
     await page.goto(portalUrl('/account'))
-    await expect(heading(page)).toBeVisible()
+    await expect(signedIn(page, attendee.email)).toBeVisible()
   })
 })

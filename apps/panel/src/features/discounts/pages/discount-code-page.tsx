@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -65,11 +66,27 @@ export function DiscountCodePage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All discount codes</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Discount code data</Trans>}>
+        <FormSkeleton fields={6} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
   if (codes.isPending || ticketTypes.isPending || addOns.isPending || items.isPending) {
-    return <LoadingView />
+    return waiting
   }
   const failure = codes.error ?? ticketTypes.error ?? addOns.error ?? items.error
   if (failure) return <ErrorMessage error={failure} />
@@ -79,11 +96,7 @@ export function DiscountCodePage() {
   return (
     <>
       <PageHeader title={name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All discount codes</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Discount code data</Trans>}>
         <DiscountCodeForm
           // The saved code fills the form anew.

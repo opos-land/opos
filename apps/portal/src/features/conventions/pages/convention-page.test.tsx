@@ -96,6 +96,26 @@ afterEach(() => {
 })
 
 describe('ConventionPage', () => {
+  it('waits for the convention in the shape of the page, with one status', () => {
+    api.convention.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    // The name comes with the data, so no heading is drawn yet; the loaded page has no way back.
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // A block for a way back would be hidden and have no role: only its slot finds it.
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+  })
+
+  it('waits for the active edition under the convention’s name, with one status', async () => {
+    api.active.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Convention A', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('names the convention and shows its logo', async () => {
     view()
 

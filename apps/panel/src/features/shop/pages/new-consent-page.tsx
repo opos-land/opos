@@ -5,7 +5,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  Loading,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -44,7 +46,24 @@ export function NewConsentPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
+  if (isPending) {
+    return (
+      <PageSkeleton title={<Trans>New consent</Trans>} description>
+        {back}
+        <Section title={<Trans>Consent data</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
 
@@ -52,14 +71,12 @@ export function NewConsentPage() {
   return (
     <>
       <PageHeader title={<Trans>New consent</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Consent data</Trans>}>
         {documents.isPending ? (
-          <LoadingView />
+          <Loading>
+            <FormSkeleton fields={3} />
+          </Loading>
         ) : documents.isError ? (
           <ErrorMessage error={documents.error} />
         ) : (

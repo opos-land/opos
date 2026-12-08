@@ -10,7 +10,8 @@ import {
   FieldSet,
   FormField,
   Input,
-  LoadingView,
+  FormSkeleton,
+  Loading,
   Section,
   Textarea,
 } from '../../../shared/ui'
@@ -30,7 +31,9 @@ export function SellerSection({ canWrite }: { canWrite: boolean }) {
   return (
     <Section title={<Trans>Seller’s details</Trans>}>
       {seller.isPending ? (
-        <LoadingView />
+        <Loading>
+          <FormSkeleton fields={5} />
+        </Loading>
       ) : seller.isError ? (
         <ErrorMessage error={seller.error} />
       ) : (

@@ -118,6 +118,16 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('EditionDocumentsPage', () => {
+  it('announces one wait while both of its lists load', () => {
+    state.tickets = 'write'
+    readDocuments.mockReturnValue(new Promise(() => {}))
+    readConsents.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('is closed to a member without the tickets of the edition, and asks the API nothing', () => {
     view()
 

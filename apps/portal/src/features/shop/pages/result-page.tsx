@@ -13,7 +13,8 @@ import {
   buttonVariants,
   ErrorMessage,
   linkClass,
-  LoadingView,
+  PageSkeleton,
+  TextSkeleton,
   Notice,
   Page,
 } from '../../../shared/ui'
@@ -84,7 +85,13 @@ export function ResultPage() {
     )
   }
   if (result.isError) return <ErrorMessage error={result.error} />
-  if (result.isPending) return <LoadingView />
+  if (result.isPending) {
+    return (
+      <PageSkeleton back={false}>
+        <TextSkeleton />
+      </PageSkeleton>
+    )
+  }
 
   // `payable` is the shop's word, by its own clock, on whether another try would start: the
   // clock of this device is not asked. It is as fresh as the status, read every few seconds.

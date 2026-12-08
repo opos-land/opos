@@ -7,7 +7,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -88,13 +89,7 @@ export function MerchandiseItemPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
-  if (isError) return <ErrorMessage error={error} />
-  if (!edition || !canRead || (isNew && !canWrite)) return <NoPermissionView />
-  if (items.isPending) return <LoadingView />
-  if (items.isError) return <ErrorMessage error={items.error} />
-  if (!isNew && !item) return <NotFoundView />
-
+  // The way back needs no data: the wait draws it as the page does.
   const back = (
     <p className="text-sm">
       <Link to={base} className="text-primary underline">
@@ -102,6 +97,24 @@ export function MerchandiseItemPage() {
       </Link>
     </p>
   )
+  const waiting = (
+    <PageSkeleton
+      title={isNew ? <Trans context="a merchandise item">New item</Trans> : undefined}
+      description
+    >
+      {back}
+      <Section title={<Trans context="a merchandise item">Item data</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
+  if (isError) return <ErrorMessage error={error} />
+  if (!edition || !canRead || (isNew && !canWrite)) return <NoPermissionView />
+  if (items.isPending) return waiting
+  if (items.isError) return <ErrorMessage error={items.error} />
+  if (!isNew && !item) return <NotFoundView />
+
   if (!item) {
     return (
       <>

@@ -9,8 +9,9 @@ import {
   Button,
   ErrorMessage,
   FormField,
+  FormSkeleton,
   Input,
-  LoadingView,
+  Loading,
   UnavailableView,
 } from '../../../shared/ui'
 import { signOut, verifyCode } from '../api/auth'
@@ -45,7 +46,15 @@ export function MfaPage() {
     if (status === 'mfa-required') queryClient.removeQueries()
   }, [status, queryClient])
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') {
+    return (
+      <AuthLayout title={<Trans>Two-factor authentication</Trans>}>
+        <Loading>
+          <FormSkeleton fields={1} />
+        </Loading>
+      </AuthLayout>
+    )
+  }
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
   if (account) return <Navigate to={returnTo} replace />
   if (status !== 'mfa-required') return <Navigate to={loginPath(returnTo)} replace />

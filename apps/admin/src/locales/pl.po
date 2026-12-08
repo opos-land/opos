@@ -307,7 +307,7 @@ msgstr "Język"
 msgid "Links"
 msgstr "Linki"
 
-#: src/shared/ui/messages.tsx
+#: src/shared/ui/loading.tsx
 msgid "Loading…"
 msgstr "Wczytywanie…"
 

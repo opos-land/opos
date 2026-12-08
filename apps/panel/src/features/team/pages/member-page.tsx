@@ -5,7 +5,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -31,7 +32,14 @@ export function MemberPage() {
   usePageTitle(member ? memberName(member) : t`Team`, tenant.name)
 
   if (!allowed) return <NoPermissionView />
-  if (members.isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton description>
+      <Section title={<Trans>Membership</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (members.isPending) return waiting
   if (members.isError) return <ErrorMessage error={members.error} />
   if (!member) return <NotFoundView />
   if (!canManage(access, member, member.account.id === accountId)) return <NoPermissionView />

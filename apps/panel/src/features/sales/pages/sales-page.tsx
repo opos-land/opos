@@ -11,9 +11,11 @@ import { fileNameOf, saveFile } from '../../../shared/lib/save-file'
 import {
   Button,
   ErrorMessage,
-  LoadingView,
+  ChartSkeleton,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   Section,
   Table,
   TableBody,
@@ -21,12 +23,28 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
+  TilesSkeleton,
 } from '../../../shared/ui'
 import { useMoney } from '../../catalog'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant } from '../../tenants'
 import { type ExportedList, exportOptions, salesOptions } from '../api/sales'
 import { SalesOverTime } from '../components/sales-over-time'
+
+/**
+ * What the dashboard pictures while it waits: counts, the chart over time and a table. The shapes
+ * stand bare, with no section titles, so that no heading of the loaded page is found twice.
+ */
+function DashboardSkeleton() {
+  return (
+    <>
+      <TilesSkeleton count={2} />
+      <ChartSkeleton />
+      <TableSkeleton columns={3} />
+    </>
+  )
+}
 
 /** A table of what is sold and what is pending, a row a thing sold. */
 function HeldTable({
@@ -116,7 +134,13 @@ export function SalesPage() {
   const sales = useQuery({ ...salesOptions(api, editionId), enabled: canRead })
   const [downloading, setDownloading] = useState<ExportedList | null>(null)
 
-  if (isPending) return <LoadingView />
+  if (isPending) {
+    return (
+      <PageSkeleton title={<Trans>Sales</Trans>} description>
+        <DashboardSkeleton />
+      </PageSkeleton>
+    )
+  }
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -145,7 +169,9 @@ export function SalesPage() {
     <>
       <PageHeader title={<Trans>Sales</Trans>} description={edition.name} />
       {sales.isPending ? (
-        <LoadingView />
+        <Loading>
+          <DashboardSkeleton />
+        </Loading>
       ) : sales.isError ? (
         <ErrorMessage error={sales.error} />
       ) : (

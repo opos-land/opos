@@ -2,7 +2,14 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { ErrorMessage, linkClass, LoadingView, Page, Section } from '../../../shared/ui'
+import {
+  ErrorMessage,
+  linkClass,
+  FormSkeleton,
+  PageSkeleton,
+  Page,
+  Section,
+} from '../../../shared/ui'
 import { accountOptions, myProfileOptions } from '../api/profile'
 import { AvatarForm } from '../components/avatar-form'
 import { ProfileForm } from '../components/profile-form'
@@ -22,20 +29,38 @@ export function MyProfilePage() {
   const account = useQuery(accountOptions())
   const profile = useQuery(myProfileOptions())
 
+  // The way to the account needs no data: the wait draws it as the page does.
+  const toAccount = (
+    <p>
+      <Link to="/account" className={linkClass}>
+        <Trans>Your account</Trans>
+      </Link>
+    </p>
+  )
+
   if (profile.isError) return <ErrorMessage error={profile.error} />
   if (account.isError) return <ErrorMessage error={account.error} />
-  if (profile.isPending || account.isPending) return <LoadingView />
+  if (profile.isPending || account.isPending) {
+    return (
+      <PageSkeleton
+        title={<Trans>Your profile</Trans>}
+        lead={<Trans>What you show of yourself to everyone, once you publish it.</Trans>}
+        back={false}
+      >
+        {toAccount}
+        <Section title={<Trans>Avatar</Trans>}>
+          <FormSkeleton fields={3} />
+        </Section>
+      </PageSkeleton>
+    )
+  }
 
   return (
     <Page
       title={<Trans>Your profile</Trans>}
       lead={<Trans>What you show of yourself to everyone, once you publish it.</Trans>}
     >
-      <p>
-        <Link to="/account" className={linkClass}>
-          <Trans>Your account</Trans>
-        </Link>
-      </p>
+      {toAccount}
       {profile.data.takedown && <TakedownNotice takedown={profile.data.takedown} />}
       <Section title={<Trans>Avatar</Trans>}>
         <AvatarForm profile={profile.data} name={account.data} />

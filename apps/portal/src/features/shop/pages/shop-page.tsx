@@ -11,7 +11,8 @@ import {
   buttonVariants,
   ErrorMessage,
   linkClass,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NotFoundView,
   Page,
   plateLinkClass,
@@ -58,7 +59,13 @@ export function ShopPage() {
 
   if (shown.status === 'error') return <ErrorMessage error={shown.error} />
   if (shown.status === 'not-found') return <NotFoundView />
-  if (shown.status === 'pending') return <LoadingView />
+  if (shown.status === 'pending') {
+    return (
+      <PageSkeleton title={<Trans>Shop</Trans>} width="wide">
+        <FormSkeleton fields={2} action={false} />
+      </PageSkeleton>
+    )
+  }
   const data = shown.offer
   const asked = ((unpublished ? preview.questions : questions.data)?.length ?? 0) > 0
   // Its orgs walk a shop that is not open yet as its buyers will (S1-S3); nothing is ordered.

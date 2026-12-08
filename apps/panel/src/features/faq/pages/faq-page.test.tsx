@@ -9,6 +9,7 @@ import { FaqPage } from './faq-page'
 // docs/specs/0019-edition-faq.md, N1-N3.
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readQuestions = vi.hoisted(() => vi.fn())
 const updateQuestion = vi.hoisted(() =>
   vi.fn<(variables: { params: object; body: object }) => Promise<object>>(),
@@ -19,10 +20,12 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: editionWait.pending
+      ? undefined
+      : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../api/questions', () => ({
@@ -60,6 +63,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.editionPage = 'write'
+  editionWait.pending = false
   readQuestions.mockResolvedValue(questions)
   updateQuestion.mockResolvedValue({})
 })
@@ -75,6 +79,24 @@ const rows = async () => {
 }
 
 describe('the FAQ of an edition', () => {
+  it('draws its fixed section for real while the edition loads, then the same sections', async () => {
+    editionWait.pending = true
+    const { rerender } = view()
+
+    expect(screen.getByRole('heading', { name: 'FAQ', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByText(/The questions visitors ask, with your answers/)).toBeDefined()
+    const names = () =>
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(names()).toEqual(['What the FAQ is', 'Questions'])
+    expect(screen.queryByRole('link', { name: 'New question' })).toBeNull()
+
+    editionWait.pending = false
+    rerender(<FaqPage />)
+    await screen.findByRole('table')
+    expect(names()).toEqual(['What the FAQ is', 'Questions'])
+  })
+
   it('lists its questions in their order, each with the start of its answer, hidden ones marked', async () => {
     view()
 

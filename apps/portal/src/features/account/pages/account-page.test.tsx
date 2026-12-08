@@ -58,11 +58,38 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+function renderPage() {
+  return renderWithProviders(<AccountPage />, { url: '/account' })
+}
+
 async function openPage() {
-  renderWithProviders(<AccountPage />, { url: '/account' })
+  renderPage()
   await screen.findByText('Signed in as anna@example.test')
   return userEvent.setup()
 }
+
+describe('AccountPage while the account is asked for', () => {
+  it('waits under its own heading, with one status and no control or data yet', async () => {
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your account' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The form waits in the first card the page draws, under its fixed title.
+    expect(screen.getByRole('heading', { level: 2, name: 'Your name' })).toBeTruthy()
+    // Who is signed in comes with the data: a hidden block in the lead's line, no role reaches it.
+    expect(document.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+    expect(screen.queryByText('Signed in as anna@example.test')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    // The page has no way back; a block for one would be hidden and have no role: only its slot
+    // finds it.
+    expect(document.querySelector('[data-slot=skeleton-back]')).toBeNull()
+
+    await screen.findByText('Signed in as anna@example.test')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
 
 describe('AccountPage sign-out', () => {
   it('shows a failed sign-out, since the session cookies are still set', async () => {

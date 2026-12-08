@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { LoadingView } from '../../../shared/ui'
+import { FormSkeleton, Loading } from '../../../shared/ui'
 import { AuthLayout } from '../components/auth-layout'
 import { SignInForm } from '../components/sign-in-form'
 import { safeRedirect } from '../model/redirect'
@@ -20,7 +20,15 @@ export function LoginPage() {
   const account = useSession((state) => state.account)
   const returnTo = safeRedirect(params.get('redirect'))
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') {
+    return (
+      <AuthLayout title={<Trans>Sign in to OPOS administration</Trans>}>
+        <Loading>
+          <FormSkeleton fields={2} />
+        </Loading>
+      </AuthLayout>
+    )
+  }
   if (account) return <Navigate to={returnTo} replace />
 
   return (

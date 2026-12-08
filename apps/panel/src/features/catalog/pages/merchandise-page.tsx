@@ -15,12 +15,14 @@ import {
   ErrorMessage,
   FieldSet,
   FormField,
+  FormSkeleton,
   LinkRow,
-  LoadingView,
+  Loading,
   NativeSelect,
   NativeSelectOption,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -29,6 +31,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
   Textarea,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
@@ -55,14 +58,23 @@ export function MerchandisePage() {
   const shop = useQuery({ ...editionShopOptions(api, edition?.id ?? ''), enabled: canRead })
   const items = useQuery({ ...merchandiseOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Merchandise</Trans>} description>
+        <Section title={<Trans>Items of the edition</Trans>}>
+          <TableSkeleton columns={3} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
   const canWrite = atLeast(level, 'write')
   const base = `/${tenant.slug}/editions/${edition.slug}/merchandise`
+  // The waits of the sections are one: while any shows, the page announces it once.
+  const waiting = shop.isPending || items.isPending
   return (
-    <>
+    <Loading active={waiting}>
       <PageHeader
         title={<Trans>Merchandise</Trans>}
         description={edition.name}
@@ -86,7 +98,9 @@ export function MerchandisePage() {
       </Section>
       <Section title={<Trans>How merchandise sells</Trans>}>
         {shop.isPending ? (
-          <LoadingView />
+          <Loading>
+            <FormSkeleton fields={3} action={canWrite} />
+          </Loading>
         ) : shop.isError ? (
           <ErrorMessage error={shop.error} />
         ) : (
@@ -105,7 +119,9 @@ export function MerchandisePage() {
       </Section>
       <Section title={<Trans>Items of the edition</Trans>}>
         {items.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 4 : 3} />
+          </Loading>
         ) : items.isError ? (
           <ErrorMessage error={items.error} />
         ) : items.data.length === 0 ? (
@@ -146,7 +162,7 @@ export function MerchandisePage() {
           </Table>
         )}
       </Section>
-    </>
+    </Loading>
   )
 }
 

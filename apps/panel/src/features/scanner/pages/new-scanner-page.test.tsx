@@ -7,6 +7,7 @@ import { NewScannerPage } from './new-scanner-page'
 import { pasteDate } from '../../../../test/date-field'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readScanners = vi.hoisted(() => vi.fn())
 const createScanner = vi.hoisted(() => vi.fn())
 const revokeScanner = vi.hoisted(() => vi.fn())
@@ -20,7 +21,7 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -64,6 +65,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -139,6 +141,16 @@ describe('the page that enables a scanner', () => {
         params: { editionId: 'edition-2026' },
         body: { name: 'Desk', expiresAt: '2026-06-06T18:00:00.000Z' },
       }),
+    )
+  })
+
+  it('keeps the way back to the scanners while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All scanners' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/scanners',
     )
   })
 })

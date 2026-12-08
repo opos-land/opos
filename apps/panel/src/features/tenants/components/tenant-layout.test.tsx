@@ -73,6 +73,46 @@ afterEach(() => {
 })
 
 describe('TenantLayout', () => {
+  it('waits in the frame, with a skeleton for the page, while the tenant is read', () => {
+    setMemberships([membership(false)])
+    load.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toBeDefined()
+  })
+
+  it('pictures the menu of the area silently while the tenant is read, as the area frame does', () => {
+    setMemberships([membership(false)])
+    load.mockReturnValue(new Promise(() => {}))
+    view()
+
+    // Five items of the menu stand hidden beside the switcher's own.
+    const hidden = screen
+      .getAllByRole('listitem', { hidden: true })
+      .filter((item) => item.closest('[aria-hidden=true]'))
+    expect(hidden).toHaveLength(5)
+    // The label row above them is a block in the hidden picture: no role reaches it.
+    const menu = hidden[0]!.closest('[data-slot=skeleton-menu]')!
+    expect(menu.querySelector('[data-sidebar=group-label] [data-slot=skeleton]')).not.toBeNull()
+    // The page's wait is the one status: the menu's picture adds none.
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('draws no menu beside the screen that says the member has no permissions', async () => {
+    setMemberships([])
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
+    expect(
+      screen
+        .queryAllByRole('listitem', { hidden: true })
+        .filter((item) => item.closest('[aria-hidden=true]')),
+    ).toHaveLength(0)
+  })
+
   it('opens the pages of a convention the member is in', async () => {
     setMemberships([membership(false)])
     load.mockResolvedValue(tenant)

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { partTabsClass } from '../components/edition-page-skeleton'
 import { EditionPage } from './edition-page'
 
 const api = vi.hoisted(() => ({
@@ -15,6 +16,8 @@ const api = vi.hoisted(() => ({
   questions: vi.fn(),
   gettingThere: vi.fn(),
   shopOpen: true,
+  /** Whether the offer is still being read. */
+  offerPending: false,
   offer: undefined as object | undefined,
   /** Whether the offer is what only the edition's orgs see. */
   shopPreview: false,
@@ -40,13 +43,15 @@ vi.mock('../api/conventions', () => ({
 // The shop's offer is the shop's to read, and its tickets its to show, with tests of their own.
 vi.mock('../../shop', () => ({
   useShownOffer: () =>
-    api.offer === undefined
-      ? { status: 'not-found' }
-      : {
-          status: 'ready',
-          offer: { ...api.offer, open: api.shopOpen },
-          preview: api.shopPreview,
-        },
+    api.offerPending
+      ? { status: 'pending' }
+      : api.offer === undefined
+        ? { status: 'not-found' }
+        : {
+            status: 'ready',
+            offer: { ...api.offer, open: api.shopOpen },
+            preview: api.shopPreview,
+          },
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
 }))
@@ -216,6 +221,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ travelOptions: [tram, route, carPark], spots: [gate] })
   api.shopOpen = true
+  api.offerPending = false
   api.offer = offer()
   api.shopPreview = false
   api.seen = { settled: true, edition: undefined }
@@ -228,6 +234,25 @@ afterEach(() => {
 })
 
 describe('EditionPage', () => {
+  it('waits in the shape of the page, with one status and a block for the name', () => {
+    api.convention.mockReset().mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The folder's card of key dates stands from the first frame, under its fixed title.
+    expect(screen.getByRole('heading', { level: 2, name: 'Key dates' })).toBeTruthy()
+  })
+
+  it('lists the parts of the page in the row its skeleton pictures', async () => {
+    view()
+
+    await opened()
+    const tabs = screen.getByRole('navigation', { name: 'On this page' })
+    expect(tabs.querySelector('ul')?.className).toBe(partTabsClass)
+  })
+
   it('names the edition, and the convention with a link to its page', async () => {
     view()
 
@@ -341,6 +366,7 @@ describe('EditionPage', () => {
     const link = await screen.findByRole('link', { name: 'Buy a ticket' })
     expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/shop')
     expect(screen.getByRole('region', { name: 'Tickets of the shop' }).id).toBe('tickets')
+    expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
 
     cleanup()
     api.shopOpen = false
@@ -348,6 +374,18 @@ describe('EditionPage', () => {
     await opened()
     expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Tickets' })).toBeNull()
+    expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
+  })
+
+  it("keeps the place of the action in the folder while the shop's offer is read", async () => {
+    api.offerPending = true
+    view()
+
+    await opened()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+    // The block is silent and inert, so no role sees it: it is told by its slot, in the plate.
+    expect(document.querySelector('[data-slot=folder] [data-slot=skeleton-action]')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   // docs/specs/0021-edition-map.md, D1-D6.

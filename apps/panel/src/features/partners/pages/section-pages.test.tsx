@@ -9,6 +9,7 @@ import { NewSectionPage } from './new-section-page'
 import { SectionPage } from './section-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readSections = vi.hoisted(() => vi.fn())
 const createSection = vi.hoisted(() => vi.fn())
 const updateSection = vi.hoisted(() => vi.fn())
@@ -19,7 +20,7 @@ vi.mock('../../tenants', async () =>
 )
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -70,6 +71,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -146,5 +148,21 @@ describe('a section', () => {
     view(`${base}/sections/elsewhere`)
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
+  })
+
+  it('keeps the way back to the partners while it waits, as the loaded page has it', () => {
+    readSections.mockReturnValue(new Promise(() => {}))
+    view(`${base}/sections/sponsors`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All partners' }).getAttribute('href')).toBe(base)
+  })
+
+  it('keeps the way back to the partners while the edition is read, in a new page', () => {
+    editionWait.pending = true
+    view(`${base}/sections/new`)
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All partners' }).getAttribute('href')).toBe(base)
   })
 })

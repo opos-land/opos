@@ -5,16 +5,9 @@ import { Navigate, useSearchParams } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
-import {
-  Button,
-  ErrorMessage,
-  FormField,
-  Input,
-  LoadingView,
-  UnavailableView,
-} from '../../../shared/ui'
+import { Button, ErrorMessage, FormField, Input, UnavailableView } from '../../../shared/ui'
 import { recoverWithCode, signOut, verifyCode } from '../api/auth'
-import { AuthCard } from '../components/auth-card'
+import { AuthCard, AuthCardSkeleton } from '../components/auth-card'
 import { loginPath, safeRedirect } from '../model/redirect'
 
 const SIX_DIGITS = /^\d{6}$/
@@ -45,7 +38,15 @@ export function MfaPage() {
     if (status === 'mfa-required') queryClient.removeQueries()
   }, [status, queryClient])
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') {
+    return (
+      <AuthCardSkeleton
+        title={<Trans>Two-factor authentication</Trans>}
+        lead={<Trans>Enter the code from your authenticator app to finish signing in.</Trans>}
+        fields={1}
+      />
+    )
+  }
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
   if (account) return <Navigate to={returnTo} replace />
   if (status !== 'mfa-required') return <Navigate to={loginPath(returnTo)} replace />

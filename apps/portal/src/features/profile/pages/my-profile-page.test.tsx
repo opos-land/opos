@@ -80,7 +80,8 @@ afterEach(cleanup)
 
 async function openPage() {
   renderWithProviders(<MyProfilePage />, { url: '/account/profile' })
-  await screen.findByRole('heading', { level: 1, name: 'Your profile' })
+  // The title stands from the first frame; what shows the data has come is the wait's end.
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   return userEvent.setup()
 }
 
@@ -95,6 +96,24 @@ const takenDown: MyProfile = {
     reviewRequested: false,
   },
 }
+
+describe('MyProfilePage while the profile is asked for', () => {
+  it('draws its title and its lead for real, with exactly one status and no field yet', async () => {
+    renderWithProviders(<MyProfilePage />, { url: '/account/profile' })
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
+    expect(
+      screen.getByText('What you show of yourself to everyone, once you publish it.'),
+    ).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByLabelText('Pronouns')).toBeNull()
+    // The way to the account needs no data, and the form waits in the page's first card.
+    expect(screen.getByRole('link', { name: 'Your account' }).getAttribute('href')).toBe('/account')
+    expect(screen.getByRole('heading', { level: 2, name: 'Avatar' })).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    expect(screen.getByLabelText('Pronouns')).toBeTruthy()
+  })
+})
 
 // docs/specs/0016-public-profile.md, P1-P7.
 describe('MyProfilePage: what the profile holds', () => {

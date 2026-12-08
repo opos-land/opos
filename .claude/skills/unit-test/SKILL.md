@@ -27,14 +27,9 @@ beforeAll(() => {
 ### Render through `renderWithProviders`
 
 Each application has `test/render.tsx` (`apps/panel/test/render.tsx`, `apps/portal/test/render.tsx`,
-`apps/admin/test/render.tsx`, the same file in each). It renders an element inside the query
-client, Lingui and a memory router, and returns Testing Library's result with the `client`:
-
-```ts
-interface ProvidersOptions { url?: string; path?: string; client?: QueryClient }
-renderWithProviders(ui: ReactElement, options?: ProvidersOptions): RenderResult & { client: QueryClient }
-createWrapper(options?: ProvidersOptions): { wrapper: ComponentType<{ children: ReactNode }>; client: QueryClient }
-```
+`apps/admin/test/render.tsx`, the same file in each). `renderWithProviders` renders an element
+inside the query client, Lingui and a memory router, and returns Testing Library's result with the
+`client`; its options are typed in the file:
 
 - `url`: the address the router starts at, `/` when unset.
 - `path`: the route pattern the element is the page of, so that `useParams` reads `url`. For more
@@ -114,9 +109,8 @@ beforeEach(() => {
 })
 ```
 
-- `access`: the levels (`isHead`, `settings`, `branding`, `shop`, and an edition's `program`,
-  `websiteContent`, `editionPage`, `tickets`); unset ones are `none`. The object is read on every
-  render, so a test changes the access by assigning to it.
+- `access`: the member's levels, as `Levels` of the fixture names them; unset ones are `none`. The
+  object is read on every render, so a test changes the access by assigning to it.
 - `time`: functions of `useTenantTime` the test needs other than the defaults.
 - The access holds the levels alone: a screen that reads `seesEdition` or `settingsEntry` mocks
   them itself. A factory that needs more members spreads the fixture:
@@ -140,20 +134,10 @@ beforeEach(() => {
 
 ## Convention tests
 
-These tests read the sources and fail a screen that breaks a rule of AGENTS.md; they run with the
-application's tests, so a new screen is checked by them with no step of its own.
-
-| Test                               | In                   | Fails                                                                                                                                                                             |
-| ---------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/pages.test.ts`            | panel, portal, admin | a page without `usePageTitle`; in the panel and the admin application a `create…Options` mutation outside a page routed at `new`; in the panel an entity's form on any other page |
-| `src/app/tables.test.ts`           | panel, admin         | a plain link in a table cell, a `RowLink` outside a `LinkRow` opening the same page                                                                                               |
-| `src/app/date-fields.test.ts`      | panel                | a native date or time input                                                                                                                                                       |
-| `src/app/third-party.test.ts`      | panel, portal, admin | a script or iframe added outside the portal's consent feature, anything `index.html` or a stylesheet loads from another origin                                                    |
-| `src/app/terminology.test.ts`      | panel, portal, admin | the word "address" standing alone for anything but a physical address                                                                                                             |
-| `src/styles.test.ts`               | panel, portal, admin | a token named otherwise than shadcn/ui reads it, a font without the Polish letters, text under 4.5:1, a utility the sources name and the build lacks                              |
-| `src/server/routes.router.test.ts` | portal               | a route of the router missing from `src/server/routes.ts`, which holds its head, or one there the router lacks                                                                    |
-| `src/server/boundary.test.ts`      | portal               | the browser importing `src/server`, or the server importing a module that needs a browser                                                                                         |
-
+Some tests read the sources and fail a screen that breaks a rule of AGENTS.md: tests of
+`src/app` such as `pages.test.ts`, `tables.test.ts` and `third-party.test.ts`, `src/styles.test.ts`,
+and the portal's `src/server/routes.router.test.ts`. They run with the application's tests, so a
+new screen is checked by them with no step of its own, and a failing one says which rule it keeps.
 A failure there is fixed in the screen, never by an exception in the test.
 
 ## A test of the API
@@ -161,16 +145,13 @@ A failure there is fixed in the screen, never by an exception in the test.
 - A unit test sits beside its file in `apps/api/src`; an integration test in `apps/api/test`, on
   the local stack, mocking neither the database nor Supabase Auth
   ([ARCHITECTURE.md, Tests](../../../docs/ARCHITECTURE.md#tests)).
-- An integration test starts the API with `createApp()` of `apps/api/test/app.ts` and calls it
-  with supertest. It makes its own rows and accounts through `apps/api/test/tenants.ts`
-  (`tenantWithHead`, `addEdition`, …) and `apps/api/test/auth.ts` (`session`, `createAccount`), and
-  removes them in `afterAll` (`deleteCreatedTenants`, `deleteCreatedAccounts`, `closeTenantDb`).
-  `apps/api/test/discount-codes.test.ts` shows the shape.
-- A new route's need goes into `tenantRequirements` of `apps/api/test/route-needs.ts`, or
-  `publicRoutes` of `apps/api/test/route-requirements.test.ts`; a write route also goes in `writes`
-  of `apps/api/test/write-races.ts`, its table in `tenantState` of `apps/api/test/tenants.ts`. Its
-  module's test tries it with another tenant's and edition's identifiers: the steps are in
-  [ARCHITECTURE.md, Adding a feature](../../../docs/ARCHITECTURE.md#adding-a-feature).
+- An integration test starts the API with `createApp()` of `apps/api/test/app.ts`, calls it with
+  supertest, makes its own rows and accounts through the helpers of `apps/api/test` and removes
+  them in `afterAll`. `apps/api/test/discount-codes.test.ts` shows the shape.
+- A new route goes into the lists of step 6 of
+  [ARCHITECTURE.md, Adding a feature](../../../docs/ARCHITECTURE.md#adding-a-feature), whose
+  coverage tests fail until it is listed, and its module's test tries it with another tenant's and
+  edition's identifiers.
 
 ## Running
 

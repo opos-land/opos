@@ -22,43 +22,25 @@ import { notification, panelUrl, signInToPanel } from '../fixtures/ui'
 ```
 
 Scenarios share no data: each makes its own tenant and accounts and only reads the seed
-([ARCHITECTURE.md, Tests](../../../docs/ARCHITECTURE.md#tests)). The fixtures remove what a scenario
-made after it, rows, accounts and mail alike:
+([ARCHITECTURE.md, Tests](../../../docs/ARCHITECTURE.md#tests)). The fixtures of
+`e2e/fixtures/index.ts` make them, write a tenant's rows directly as the seed does, and remove what
+a scenario made after it, rows, accounts and mail alike.
 
-- `accounts.create()` makes a confirmed account in English (`email`, `password`, `id`);
-  `accounts.freshEmail('buyer')` an address for a sign-up through the UI.
-- `tenants` (`TenantFactory` of `e2e/fixtures/tenants.ts`) writes the rows directly, as the seed
-  does: `create({ headEmail })`, `addEdition`, `addOrg`, `addEditionAccess`, `setUpShop`,
-  `addCatalog`, `addDiscountCode`, and reads back what a flow wrote, such as `orders(tenantId)`.
-  `selling(tenants, accounts)` of `e2e/fixtures/buying.ts` makes a convention whose shop sells.
-- `admins.create()` makes an account holding the admin role, with two-factor authentication on.
-- `newContext()` opens another browser of the scenario, a visitor's or a phone's, in the same
-  language as the first.
-- `visitorLocale` is `en`: the scenarios are written in the English source messages. A file that
-  tests the language sets `test.use({ visitorLocale: null })` and reads Polish through `pl()` of
-  `e2e/fixtures/catalog.ts`.
-- `boundary` runs on its own in every scenario and fails it when a page requests anything outside
-  the applications and the API (the BFF boundary of AGENTS.md): nothing to call.
-
-`waitForMail(address)` of `e2e/fixtures/mailpit.ts` waits for an email in Mailpit;
-`confirmLinkIn` and `invitationLinkIn` read its link.
+- The scenarios are written in the English source messages. A file that tests the language sets
+  `test.use({ visitorLocale: null })` and reads Polish through `pl()` of `e2e/fixtures/catalog.ts`.
+- The `boundary` fixture runs on its own in every scenario and fails it when a page requests
+  anything outside the applications and the API (the BFF boundary of AGENTS.md): nothing to call.
 
 ## The UI helpers
 
-`e2e/fixtures/ui.ts` holds what a person does on the screens:
+`e2e/fixtures/ui.ts` holds what a person does on the screens: signing in and out of each
+application, the address of a page, the panel's sidebar, the notification of a write's outcome, a
+panel date field typed segment by segment, and the accessibility check.
 
-- `signInToPanel(page, email, password)`, `signInToPortal(...)`, and
-  `signInToAdmin(page, admin)`, which also types the code of the second factor; `signOutOfPanel`,
-  `signOutOfPortal`.
-- `panelUrl(path)`, `portalUrl(path)`, `adminUrl(path)`: the address of a page of each application.
-- `switchPanelArea`, `followFolderLink`, `openPanelAccountPage`: the panel's sidebar, its sheet on a
-  narrow screen included.
-- `notification(page, 'success' | 'warning' | 'error', text)`: the notification of a write's outcome.
-- `typeDate(scope, label, '2027-06-01T10:00')`: a panel date field typed segment by segment.
-- `expectAccessible(page)`: the page as it stands meets WCAG 2.1 AA as far as axe tells.
-
-A helper two scenarios need goes into the fixtures, with a unit test beside it when it has logic of
-its own, as `e2e/fixtures/boundary.test.ts`.
+Before writing a step of your own, read the exports of `e2e/fixtures`: `index.ts` and `ui.ts`, and
+the files beside them, such as `buying.ts` for a convention whose shop sells and `mailpit.ts` for
+an email and its link. A helper two scenarios need goes there, with a unit test beside it when it
+has logic of its own, as `e2e/fixtures/boundary.test.ts`.
 
 ## Locators and waits
 

@@ -35,7 +35,7 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 | A2  | On a convention's host, `/` is the convention's page and `/<edition>` the edition's page; the edition's shop, checkout and the result of an order are under `/<edition>/shop`, as they are under the edition's page today.     |
 | A3  | The portal's host keeps every page that belongs to no convention: the home page, sign-in, sign-up, confirmation, two-factor authentication, the account, profiles, the order link, privacy, terms and the page for organizers. |
 | A4  | The paths under `/conventions` on the portal's host are no more.                                                                                                                                                               |
-| A5  | A host whose label is no convention's, a suspended one's included, answers the page of a URL nothing is at, which says so to a search engine too.                                                                              |
+| A5  | Any other host under the portal's host, a suspended convention's, a reserved word and two labels included, answers the page of a URL nothing is at, which says so to a search engine too; `www` alone leads elsewhere (A7).    |
 | A6  | Changing a convention's slug moves its host; the old host answers as A5, as an old URL does today ([PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains)).                                                                          |
 | A7  | `www.opos.land` leads to `opos.land`.                                                                                                                                                                                          |
 | A8  | The portal's home page leads each listed edition to its page on its convention's host.                                                                                                                                         |
@@ -50,14 +50,15 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 
 ### Sessions and sign-in
 
-| #   | Rule                                                                                                                                                                                                                                                                      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                             |
-| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says.         |
-| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label of S1, not reserved, under the portal's host, with the portal's scheme and port, and nothing else. |
-| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                          |
-| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                              |
-| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart.                                                                                                                                          |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                                                                                                                                                      |
+| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says.                                                                                                                                  |
+| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label of S1, not reserved, under the portal's host, with the portal's scheme and port, and nothing else.                                                                                                                          |
+| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                                                                                                                                                   |
+| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                                                                                                                                                       |
+| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart.                                                                                                                                                                                                                                                                   |
+| Z7  | Nothing of one account outlives it on any host ([ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends)): a tab that a sign-out, a sign-in or another account on another host left showing the old one finds out when it is shown again and before it acts as the account, and clears its caches, its permissions, its checkout and its page to return to, as after a sign-out on its own host. |
 
 ### The shop
 
@@ -135,9 +136,14 @@ No route is added or changed.
   of the new page.
 - A return after sign-in (`redirect`) takes an absolute address on a convention's host by Z3 as
   well as a path of the portal's host.
-- The server of the head routes by host. It takes from the `Host` header the slug of a convention's
-  host alone, by Z3, and any other host gets the portal's documents; the head's origin stays set by
-  the deployment.
+- The server of the head routes by host: the portal's own host gets the portal's documents, a
+  convention's host by Z3 the convention's, and any other host the document of A5 with a `404`.
+  It takes from the `Host` header the slug alone; the head's origin stays set by the deployment.
+- The application on any other host shows the page of A5.
+- A tab tells the other tabs of its own host of a change of session, as it does today; a
+  `BroadcastChannel` reaches no other host. For Z7, a tab also reads `GET /me` again when it
+  becomes visible and before a write that acts as the account, and a different account or none
+  clears it as a sign-out does.
 - The Content-Security-Policy is unchanged: it names `'self'`, the API and the tiles.
 
 ### The panel
@@ -187,8 +193,11 @@ Unit tests:
 
 - The portal's routing by host, the return after sign-in by Z4, the module of a convention's
   addresses.
-- The head by host: the canonical URL of each page by H1, an unknown and a suspended convention by
-  A5, a `Host` header with a port, two labels, a reserved word or another domain.
+- The head by host: the canonical URL of each page by H1; an unknown and a suspended convention,
+  two labels and a reserved word answer A5 with a `404`; a `Host` header with a port or of another
+  domain.
+- A tab re-reading `GET /me` by Z7: the same account keeps its state, another account or none
+  clears it.
 - The panel's `portalUrl` for a convention's host.
 - `scripts/k8s.test.mjs`: the ingress's wildcard rule and its certificate; every label the
   deployment writes into a zone (the hosts, the delegation, Dev's mail, the turbo cache, the
@@ -201,14 +210,34 @@ End to end, in `e2e`, at `<convention>.opos.localhost`:
   midway, comes back with what was entered, pays and sees the result on the convention's host.
 - Signed in on the portal's host, the visitor is signed in on a convention's host, and signing out
   there signs them out of the portal.
+- Two tabs open, one on the portal's host and one on a convention's host mid-checkout: signing out
+  in one, then signing in as another account, leaves the other showing neither the first account
+  nor its checkout once it is shown again, with no reload by hand, and a write it sends acts for
+  nobody but the account it then shows.
 - An org previews an unpublished edition on its convention's host.
 - The head of an edition's page names its convention's host.
 - The boundary fixture takes a convention's host as the frame's own origin.
 
 ## Out of scope
 
-- A convention's own domain, such as `example-con.pl`: it would hold no session, and it stays
-  beyond the MVP ([PRODUCT.md 11](../PRODUCT.md#11-mvp-scope-vs-beyond-mvp)).
+- A convention's own domain, such as `example-con.pl`: it stays beyond the MVP
+  ([PRODUCT.md 11](../PRODUCT.md#11-mvp-scope-vs-beyond-mvp)). Should it be decided, it builds on
+  this spec as follows, in a spec of its own:
+  - The convention points a name of its domain at its host, `tickets.example-con.pl` by a CNAME
+    to `example-con.opos.land`, and the bare domain by an A record to the load balancer; the
+    portal routes it as the convention's host, found in a table of verified domains.
+  - A TXT record of a token the API gives proves the domain is the convention's before it is
+    served, and on every claim, so a CNAME left behind is claimed by no other convention.
+  - Each verified domain gets its own certificate by the HTTP challenge from cert-manager. A job
+    in the cluster reads the verified domains from the API and applies, or deletes, one
+    Certificate and one rule of the ingress for each, with rights to those two kinds alone, in a
+    namespace and an Argo CD project of their own or under a record that amends
+    [0120](../adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md).
+    No step by hand per domain, TLS and the security headers stay at the ingress, the portal holds
+    no secret, and cert-manager stays the one issuer.
+  - The domain holds no session: it is another site, whose DNS the convention controls, so the
+    API never takes it as the portal (Z3) nor sets a cookie for it. A guest buys there; signing in
+    leads to the portal's host and back to the convention's host under `opos.land`.
 - Redirects from the old `/conventions` paths: no link to them exists outside Dev.
 - Sign-in on a convention's host.
 - One language, theme and privacy settings across hosts for a visitor without an account (Z6).

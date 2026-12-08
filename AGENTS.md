@@ -347,15 +347,15 @@ icons from a licensed icon set ([PRODUCT.md 8](docs/PRODUCT.md#8-design-and-publ
 The design work is free of the rule: a mock-up a generative model made to explore or compare a
 look is working material. Working material is never shipped: an image a generative model made
 enters neither the product nor the repository. A test fixture a tool draws from code, such as a
-small image with a place written into it, is no graphic and may be added. The `ui-ux-pro-max`
-plugin, which draws logos and brand imagery, is off in
-[.claude/settings.json](.claude/settings.json).
+small image with a place written into it, is no graphic and may be added.
 
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
 ([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
-design and changes it there and in the components, with no decision record.
+design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
+plugin, which brings palettes of its own and fonts from Google Fonts, is off in
+[.claude/settings.json](.claude/settings.json).
 
 **Screens are built from shadcn/ui** in each application's `src/shared/ui`
 ([frontends](docs/ARCHITECTURE.md#frontends)). A component comes from the CLI the application pins,

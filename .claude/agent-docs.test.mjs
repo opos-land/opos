@@ -239,6 +239,7 @@ test('settings deny the real .env files, printing a secret and the Supabase MCP 
     'Bash(pnpm tool:argo:*)',
     'Bash(node scripts/tool-argo.mjs:*)',
     'mcp__plugin_supabase_supabase',
+    'mcp__supabase',
   ])
   assert.ok(
     deny.every((rule) => !rule.includes('.env.')),
@@ -270,7 +271,7 @@ test('settings lint the changed sources of the frontends before the agent stops'
   )
 })
 
-test('settings turn off the plugin that draws brand imagery', () => {
+test('settings turn off the plugin that brings palettes and fonts of its own', () => {
   const { enabledPlugins } = JSON.parse(read('.claude/settings.json'))
   assert.equal(enabledPlugins['ui-ux-pro-max@ui-ux-pro-max-skill'], false)
 })

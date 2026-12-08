@@ -31,8 +31,10 @@ first.
   behaviour it covered is gone.
 
 **Unit tests of the frontends**
-- Queries by role and accessible name first; text where no role says it; never a test id or a
-  CSS selector. Interaction through `user-event`.
+- Queries by role and accessible name first; text where no role says it. A test id only on what
+  the test itself renders, such as the stand-in of a mocked module or a probe of the router's
+  location, never on the screen under test; a selector only where no role reaches, such as blocks
+  hidden from assistive technology. Interaction through `user-event`.
 - The providers, the query client and the router come from the helpers of the application's `test/`
   directory (`apps/*/test`) where it holds them, not composed again in the test; a date field
   through `apps/panel/test/date-field.ts`.
@@ -55,8 +57,8 @@ first.
 - Locators by role first, through the helpers of `e2e/fixtures/ui.ts` where one exists; a CSS
   locator only where no role exists, never a test id.
 - `waitForTimeout` only with a comment saying what it waits for; otherwise a web-first assertion.
-- A flow of the portal carries `@mobile` in its title; the shop's and the buyer's pages call
-  `expectAccessible`.
+- A flow of the portal carries the `@mobile` tag (`{ tag: '@mobile' }`); the shop's and the
+  buyer's pages call `expectAccessible`.
 
 **Seed**
 - A new table, a column without a default, a permission, a role or a data state the tests rely on

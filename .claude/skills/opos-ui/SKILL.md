@@ -26,7 +26,8 @@ Before any new component, composition or styled `div`, look in this order and ta
 fits:
 
 1. **The application's own `shared/ui`**, listed above. A page header is `PageHeader` or `Page` with
-   `Section`, a loading or failed read is a view of `messages.tsx`, a field is `FormField` or
+   `Section`, a wait is `Loading` around a shape of `skeletons.tsx`, a failed read is a view of
+   `messages.tsx`, a field is `FormField` or
    `CheckboxField`, a callout is `Alert`, a rule is `Separator`.
 2. **Another application.** The same screen often exists elsewhere: search
    `apps/*/src/features/*/components` and `apps/*/src/shared/ui` for the name and for the words of
@@ -87,7 +88,8 @@ the same in the three applications: a change of one changes all three. The porta
 | an entity added or changed                      | a page of its own at `new` and at its id, under the list's address; never a form in the list                                                                                       | `src/app/pages.test.ts` (panel, admin)       |
 | an action no screen can undo                    | `IrreversibleAction`, naming what goes, what goes with it and that it cannot be undone                                                                                             | nothing: the reviewer                        |
 | a write                                         | a mutation, its success named in `meta.success` when "The changes are saved." says too little; outside a mutation `notifySuccess` or `notifyFailure` of `src/shared/lib/notify.ts` | nothing: the reviewer                        |
-| a read loading, failing or refused              | `LoadingView`, `ErrorMessage`, `UnavailableView`, `NotFoundView`, `NoPermissionView` (panel)                                                                                       | nothing: the reviewer                        |
+| a read loading                                  | `Loading` around a shape of `skeletons.tsx`, or of the feature for its own content; what the page knows before its data, such as its title, drawn for real                         | nothing: the reviewer                        |
+| a read failing or refused                       | `ErrorMessage`, `UnavailableView`, `NotFoundView`, `NoPermissionView` (panel)                                                                                                      | nothing: the reviewer                        |
 | a date or a time entered                        | `DateField` or `DateTimeField` of the panel's `shared/ui`, never the browser's own field                                                                                           | `src/app/date-fields.test.ts` (panel)        |
 | text a user reads                               | a Lingui macro, its `pl` translation in the same commit                                                                                                                            | `pnpm i18n:check`, the `i18n-reviewer` agent |
 | a route of the portal                           | its head in `apps/portal/src/server/routes.ts`                                                                                                                                     | `src/server/routes.router.test.ts`           |

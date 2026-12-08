@@ -14,7 +14,8 @@
       "Bash(mise run tool:argo:*)",
       "Bash(pnpm tool:argo:*)",
       "Bash(node scripts/tool-argo.mjs:*)",
-      "mcp__plugin_supabase_supabase"
+      "mcp__plugin_supabase_supabase",
+      "mcp__supabase"
     ],
     "ask": [
       "Edit(./.claude/settings.json)",

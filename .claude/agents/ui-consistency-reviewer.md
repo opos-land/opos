@@ -67,9 +67,12 @@ cannot say)
 - A write whose outcome is shown beside the form instead of in a notification, or a success worth
   naming left to "The changes are saved." instead of `meta.success`; a write outside a mutation
   that calls neither `notifySuccess` nor `notifyFailure`.
-- A read whose loading, failure or refusal is drawn by hand instead of a view of `messages.tsx`.
-- In the portal, which `src/app/pages.test.ts` and `src/app/tables.test.ts` check less than in the
-  panel: an entity changed in a list, or a list of entities drawn as cards under each other.
+- A wait drawn by hand or as a bare line instead of `Loading` around the skeleton of what comes,
+  with what the page knows before its data drawn for real; a failure or refusal drawn by hand
+  instead of a view of `messages.tsx`.
+- In the portal, which has no `src/app/tables.test.ts` and whose `src/app/pages.test.ts` checks
+  less than the panel's: an entity changed in a list, or a list of entities drawn as cards under
+  each other.
 
 ## How to report
 

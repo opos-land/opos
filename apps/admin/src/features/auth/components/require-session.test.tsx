@@ -65,7 +65,7 @@ describe('RequireSession', () => {
     renderAt('/conventions')
 
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
   })

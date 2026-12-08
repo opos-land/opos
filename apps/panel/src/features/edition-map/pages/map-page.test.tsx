@@ -133,7 +133,9 @@ describe('the map page', () => {
     view()
 
     // The map keeps a status of its own, which is no wait of the page.
-    const waits = screen.getAllByRole('status').filter((status) => status.hasAttribute('aria-busy'))
+    const waits = screen
+      .getAllByRole('status')
+      .filter((status) => status.textContent === 'Loading…')
     expect(waits).toHaveLength(1)
   })
 

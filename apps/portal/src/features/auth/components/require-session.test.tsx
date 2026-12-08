@@ -64,7 +64,7 @@ describe('RequireSession', () => {
   it('shows the loading view while the session is restored, not the sign-in screen', () => {
     renderAt('/account')
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
   })

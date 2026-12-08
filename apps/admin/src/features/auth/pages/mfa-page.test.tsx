@@ -173,7 +173,7 @@ describe('MfaPage', () => {
     useSession.setState({ status: 'loading', account: null })
     renderAt()
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByLabelText('Code')).toBeNull()
   })
 

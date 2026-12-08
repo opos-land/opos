@@ -413,7 +413,7 @@ describe('ConfirmPage without a token', () => {
     useSession.setState({ status: 'loading', account: null })
     renderConfirm('')
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
   })
 })
 

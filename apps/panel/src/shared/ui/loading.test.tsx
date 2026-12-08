@@ -42,7 +42,9 @@ describe('Loading', () => {
     )
     const [status, ...more] = screen.getAllByRole('status')
     expect(more).toHaveLength(0)
-    expect(status?.getAttribute('aria-busy')).toBe('true')
+    // Not busy: a screen reader holds a busy status back until it is no longer busy, and this one
+    // leaves with its wait instead.
+    expect(status?.hasAttribute('aria-busy')).toBe(false)
     expect(status?.textContent).toBe('Loading…')
   })
 

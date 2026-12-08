@@ -41,7 +41,7 @@ export function Loading({ active = true, children }: { active?: boolean; childre
   return (
     <LoadingContext value={waiting ? value : parent}>
       {waiting && (
-        <span className="sr-only" role="status" aria-busy="true">
+        <span className="sr-only" role="status">
           <Trans>Loading…</Trans>
         </span>
       )}

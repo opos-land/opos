@@ -229,18 +229,24 @@ instead of working around it. A moved area path or a new directory of code chang
 and in the script together.
 
 **Gates.** [.claude/hooks/migration-reminder.mjs](.claude/hooks/migration-reminder.mjs) hands the
-rules of a migration as context after it is edited. The permissions in
+rules of a migration as context after it is edited.
+[.claude/hooks/lint-changed.mjs](.claude/hooks/lint-changed.mjs) lints the sources of the panel,
+the portal and the admin application the working tree changed before the agent stops, and hands
+what ESLint refuses back to it. The permissions in
 [.claude/settings.json](.claude/settings.json) deny reading the real `.env` files and the Supabase
-signing keys (the `.env.example` templates stay readable) and running `deploy:secret:get` and
-`tool:argo`, which print a secret, and ask the user before an edit of the
+signing keys (the `.env.example` templates stay readable), running `deploy:secret:get` and
+`tool:argo`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
+and production; they ask the user before an edit of the
 settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts/check-migrations.mjs`,
 `scripts/bff-boundary.mjs`, `lefthook.yml`, `.github/workflows` or `.github/rulesets`.
 [.claude/agent-docs.test.mjs](.claude/agent-docs.test.mjs) checks that the paths this file and the
 agent files cite exist and that the area names here equal those of the script.
 
 **Reviewers.** Before a PR, run the `tenant-isolation-reviewer` agent when the change touches
-`packages/db` or `apps/api`, and the `i18n-reviewer` agent when it touches user-facing text, a `.po`
-catalog or `packages/i18n`. Both only report; fix what they find first.
+`packages/db` or `apps/api`, the `i18n-reviewer` agent when it touches user-facing text, a `.po`
+catalog or `packages/i18n`, the `ui-consistency-reviewer` agent when it touches `apps/panel`,
+`apps/portal` or `apps/admin`, and the `test-reviewer` agent when it changes code or tests. They
+only report; fix what they find first.
 
 **The panel, the portal and the admin application never talk to Supabase.** The API is their only
 backend: no `@supabase/*` package, no Supabase URL or key, no `VITE_*` variable naming Supabase.
@@ -350,7 +356,9 @@ small image with a place written into it, is no graphic and may be added.
 copy: none is left as a placeholder for the designer, who joins at the end
 ([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
-design and changes it there and in the components, with no decision record.
+design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
+plugin, which brings palettes of its own and fonts from Google Fonts, is off in
+[.claude/settings.json](.claude/settings.json).
 
 **Screens are built from shadcn/ui** in each application's `src/shared/ui`
 ([frontends](docs/ARCHITECTURE.md#frontends)). A component comes from the CLI the application pins,
@@ -363,7 +371,11 @@ browser's own field, which `src/app/date-fields.test.ts` refuses
 ([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`
 skill ([.claude/skills/shadcn/SKILL.md](.claude/skills/shadcn/SKILL.md)) runs that CLI, and no MCP
 server runs it ([0021](docs/adr/0021-run-the-shadcn-skill-through-the-pinned-cli.md));
-[.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so.
+[.claude/shadcn.test.mjs](.claude/shadcn.test.mjs) keeps them so. Before a screen writes markup of
+its own, it takes what an application already holds: the `opos-ui` skill
+([.claude/skills/opos-ui/SKILL.md](.claude/skills/opos-ui/SKILL.md)) lists what each
+application's `shared/ui` exports, the files copied between the applications, which change
+together, and the compositions that carry a rule of the screens.
 
 **Adding a feature.** A new feature starts from its accepted spec, and a new table, route or screen
 follows the [checklist](docs/ARCHITECTURE.md#adding-a-feature) step by step, with the discount

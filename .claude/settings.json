@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "ui-ux-pro-max@ui-ux-pro-max-skill": false
+  },
   "permissions": {
     "deny": [
       "Read(./apps/*/.env)",
@@ -10,7 +13,9 @@
       "Bash(node scripts/deploy.mjs secret:get:*)",
       "Bash(mise run tool:argo:*)",
       "Bash(pnpm tool:argo:*)",
-      "Bash(node scripts/tool-argo.mjs:*)"
+      "Bash(node scripts/tool-argo.mjs:*)",
+      "mcp__plugin_supabase_supabase",
+      "mcp__supabase"
     ],
     "ask": [
       "Edit(./.claude/settings.json)",
@@ -69,6 +74,17 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/bff-boundary.mjs --hook || exit 2"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-changed.mjs",
+            "timeout": 600
           }
         ]
       }

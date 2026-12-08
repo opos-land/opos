@@ -50,15 +50,15 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 
 ### Sessions and sign-in
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                                                                                                                                                                                                                                         |
-| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says. A return carried across an email, after a confirmation or a reset of the password, holds only in the browser that asked for the email; opened elsewhere, the link leads to the account's page on the portal's host. |
-| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label under the portal's host, with the portal's scheme and port, that is the slug of a convention that exists, read through a short cache, and nothing else; a convention's host never takes the panel's or the admin application's cookie pair or routes.                                                          |
-| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                                                                                                                                                                                                                                      |
-| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                                                                                                                                                                                                                                          |
-| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart: each host offers its own privacy settings, and a consent given or withdrawn on one host leaves the others as they are.                                                                                                                                                                                                                               |
-| Z7  | Nothing of one account outlives it on any host ([ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends)): a tab that a sign-out, a sign-in or another account on another host left showing the old one finds out when it is shown again and before it acts as the account, and clears its caches, its permissions, its checkout and its page to return to, as after a sign-out on its own host.                                                                                    |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                                                                                                                                                                                |
+| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says. The link of a confirmation or a reset of the password carries the page to return to, so the return holds in whatever browser opens it.                     |
+| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label under the portal's host, with the portal's scheme and port, that is the slug of a convention that exists, read through a short cache, and nothing else; a convention's host never takes the panel's or the admin application's cookie pair or routes. |
+| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                                                                                                                                                                             |
+| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                                                                                                                                                                                 |
+| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart: each host offers its own privacy settings, and a consent given or withdrawn on one host leaves the others as they are.                                                                                                                                                                      |
+| Z7  | Nothing of one account outlives it on any host ([ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends)): a tab that a sign-out, a sign-in or another account on another host left showing the old one finds out when it is shown again and before it acts as the account, and clears its caches, its permissions, its checkout and its page to return to, as after a sign-out on its own host.                           |
 
 ### The shop
 
@@ -86,7 +86,7 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 | the challenge        | `_acme-challenge.opos.land` is a CNAME into `acme.opos.land`, a zone of its own delegated from `opos.land`, at Scaleway in a Scaleway project that holds it alone; the issuer follows the CNAME (`cnameStrategy: Follow`) and writes there through Scaleway's webhook for cert-manager, with a key of that project alone | as production                                           |                                    |
 | CAA                  | `issue` and `issuewild` bound to cert-manager's ACME account (`accounturi`), and `issuewild` to the DNS challenge (`validationmethods=dns-01`)                                                                                                                                                                           | a CAA record of its own in Dev's zone, for Dev's issuer |                                    |
 | routing              | a rule of the ingress for `*.opos.land` to the portal, with the security headers of every host; `www` redirected to the zone; the frontends' server (`infra/docker/Caddyfile`) answers every host already                                                                                                                | as production                                           | Vite's allowed hosts               |
-| Supabase Auth's list | unchanged: sign-in stays on the portal's host                                                                                                                                                                                                                                                                            | unchanged                                               | unchanged                          |
+| Supabase Auth's list | the portal's confirmation address takes a query, which carries the return; sign-in stays on the portal's host                                                                                                                                                                                                            | as production                                           | as production                      |
 
 The key cert-manager holds writes records in the challenge zone alone: it can have a certificate
 issued for a name under `opos.land`, but it moves no host. The CAA record lets no other ACME
@@ -129,7 +129,9 @@ characters, such as `mx`, `ns` or `qa`, is no slug by S1 already.
   and leads back there; a failure leads to the portal's sign-in page with that return.
 - The return from a payment (T1) and the shop's link (T2) are built for the convention's host
   from `PORTAL_URL` and the slug, by one function every caller uses.
-- The confirmation link of the send-email hook stays on the portal's host.
+- The confirmation link of the send-email hook stays on the portal's host, and carries in its
+  query the page to return to, which the API takes from the request that sends the email by Z4
+  and drops otherwise; the portal keeps no return of an email round trip in the browser.
 
 No route is added or changed.
 
@@ -199,6 +201,8 @@ Integration, in `apps/api/test`:
   `request.origin-denied`.
 - Google sign-in started for a convention's host returns there; started for another host returns
   to the portal's sign-in page.
+- Sign-up and a reset of the password asked from a convention's page send a link that carries the
+  return to it; a return on another host is dropped from the link.
 - The return from a payment and the fake provider's redirect lead to the result on the
   convention's host; the shop's link of the email of an expired order too.
 - Two refreshes of one session at once, from the portal's host and a convention's host, leave one
@@ -213,7 +217,8 @@ Unit tests:
   domain.
 - A tab re-reading `GET /me` by Z7: the same account keeps its state, another account or none
   clears it.
-- The return after a confirmation by Z2: kept in the browser that asked, lost in another.
+- The confirmation page follows the return its link carries by Z4, and goes to the account's page
+  for a return on any other host.
 - The head server's cache: a label breaking S1 or reserved makes no read; an unknown label makes one
   read per cache period.
 - The root names of the portal's built output against S3.

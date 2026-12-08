@@ -47,8 +47,14 @@ variable "secret_key_secret" {
   type        = string
 }
 
+variable "metrics_key_secret" {
+  description = "The name of the secret the key of the project's metrics is written into, made here; null where nothing reads them"
+  type        = string
+  default     = null
+}
+
 variable "secret_key_version" {
-  description = "Raising it replaces the project's secret key"
+  description = "Raising it replaces the project's secret keys"
   type        = number
   default     = 1
 }

@@ -321,6 +321,17 @@ variable, and syncs Grafana's data sources after it replaces the source or the a
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
 
+The alerts reach the operators' address by mail
+([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
+OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
+metrics and logs sources with the operator's own key on every change of a file. A rule reads only
+what the agent in the namespace `alloy` keeps, by name, of the job it scrapes; a new metric goes
+into the agent's keep rule of its job in `modules/cluster-addons/alloy.alloy` in the same change,
+and `scripts/alerts.test.mjs` fails until it does. Each rule and each sample are billed, a rule
+whatever it holds: a new problem is a branch of the rule of its severity, named in its `problem`
+label, never a rule of its own, and Scaleway's alerts stay off. Cockpit's Alerts list the rules
+under Custom.
+
 | Check, after the first release                  | Expect                                                             |
 | ----------------------------------------------- | ------------------------------------------------------------------ |
 | `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                     |
@@ -332,6 +343,8 @@ dashboard of Scaleway's that shows no data comes back after a sync:
 | the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server      |
 | the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server |
 | Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address        |
+| Cockpit's alerts                                | the rules of `modules/cockpit/rules` under Custom, none firing     |
+| each metric a rule reads, in Grafana's Explore  | a series of its job in the metrics source                          |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

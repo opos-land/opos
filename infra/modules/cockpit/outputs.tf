@@ -3,9 +3,14 @@ output "logs_push_url" {
   value       = scaleway_cockpit_source.logs.push_url
 }
 
-output "logs_token" {
-  description = "The token the log agent pushes with, which writes logs alone"
-  value       = scaleway_cockpit_token.logs.secret_key
+output "metrics_push_url" {
+  description = "Where the agent pushes the metrics it scrapes, the remote write path included"
+  value       = scaleway_cockpit_source.metrics.push_url
+}
+
+output "agent_token" {
+  description = "The token the agent pushes logs and metrics with, which writes them alone"
+  value       = scaleway_cockpit_token.agent.secret_key
   sensitive   = true
 }
 

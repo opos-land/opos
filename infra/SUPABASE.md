@@ -82,5 +82,7 @@ then disable the old one.
 - **Auth's settings** go into `supabase/config.toml` and `modules/supabase/auth.json` together,
   which `scripts/supabase-auth.test.mjs` checks, and reach Dev's project with an apply, before the
   release that needs it.
-- **The API's secret key** is made by the unit into the secret `supabase-secret-key`: raise
-  `supabase.secret_key_version` in `env.yaml` and apply to replace it.
+- **The API's secret key** is made by the unit into the secret `supabase-secret-key`, and in
+  production the key of the metrics, which the cluster's agent reads, into `supabase-metrics-key`:
+  raise `supabase.secret_key_version` in `env.yaml` and apply to replace both, then apply
+  `cluster-addons` so that the agent reads the new one.

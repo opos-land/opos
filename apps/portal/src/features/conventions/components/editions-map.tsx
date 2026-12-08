@@ -28,7 +28,7 @@ function PopupEdition({ edition }: { edition: ListedEdition }) {
       >
         {edition.name}
       </PrefetchLink>
-      <span className="text-muted-foreground text-[0.8125rem]">
+      <span className="text-muted-foreground text-2sm">
         {time.dates(edition.startsAt, edition.endsAt)}
       </span>
     </li>
@@ -53,7 +53,7 @@ function Row({
         aria-pressed={chosen}
         onClick={onChoose}
         className={cn(
-          'focus-visible:outline-plate-foreground grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-[0.875rem] border px-4 py-3.5 text-left',
+          'focus-visible:outline-plate-foreground grid w-full grid-cols-trailing items-center gap-x-3.5 rounded-xl border px-4 py-3.5 text-left',
           chosen
             ? 'bg-background text-foreground border-transparent'
             : 'border-plate-foreground/20 hover:bg-plate-foreground/10',
@@ -64,7 +64,7 @@ function Row({
           {edition.venueCity && (
             <span
               className={cn(
-                'inline-flex items-center gap-[0.3125rem] text-sm',
+                'inline-flex items-center gap-1.25 text-sm',
                 chosen ? 'text-muted-foreground' : 'text-plate-foreground/85',
               )}
             >
@@ -146,15 +146,15 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
         <div className="flex flex-col gap-2">
           <h2
             id={headingId}
-            className="text-[1.0625rem] leading-snug font-bold lg:text-4xl lg:leading-[1.1] lg:font-extrabold lg:tracking-[-0.02em]"
+            className="text-3md leading-snug font-bold lg:text-4xl lg:leading-display lg:font-extrabold lg:tracking-display"
           >
             <Trans>Conventions on the map</Trans>
           </h2>
-          <p className="text-plate-foreground/85 hidden text-[1.0625rem] lg:block">
+          <p className="text-plate-foreground/85 hidden text-3md lg:block">
             <Trans>Choose an edition to show it on the map.</Trans>
           </p>
         </div>
-        <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(18.75rem,23.75rem)_minmax(0,1fr)]">
+        <div className="grid items-stretch gap-6 lg:grid-cols-editions-map">
           <ol className="hidden flex-col gap-2 lg:flex">
             {pins
               .flatMap((pin) => pin.editions)
@@ -167,8 +167,8 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
                 />
               ))}
           </ol>
-          <div className="relative isolate overflow-hidden rounded-[0.875rem] border lg:rounded-[1.125rem] lg:border-0">
-            <Suspense fallback={<div className="opos-map aspect-[4/3] w-full lg:min-h-[30rem]" />}>
+          <div className="relative isolate overflow-hidden rounded-xl border lg:rounded-2xl lg:border-0">
+            <Suspense fallback={<div className="opos-map aspect-4/3 w-full lg:min-h-120" />}>
               <MaplibreMap
                 pins={views}
                 chosen={chosen}

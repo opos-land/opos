@@ -18,7 +18,7 @@ export function EditionQuestions({ questions }: { questions: PublicQuestion[] })
           <summary
             className={cn(
               'flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3.5',
-              'rounded-sm text-[1.0625rem] font-bold outline-none [&::-webkit-details-marker]:hidden',
+              'rounded-sm text-3md font-bold outline-none [&::-webkit-details-marker]:hidden',
               'hover:text-primary focus-visible:ring-ring focus-visible:ring-2',
             )}
           >

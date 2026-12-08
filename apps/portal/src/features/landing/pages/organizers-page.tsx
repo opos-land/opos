@@ -7,7 +7,7 @@ import { linkClass, Page, plateButtonClass, Section } from '../../../shared/ui'
 const mailto = `mailto:${CONTACT_EMAIL}`
 
 function Points({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-5 text-[0.9375rem]">{children}</ul>
+  return <ul className="flex list-disc flex-col gap-2 pl-5 text-2md">{children}</ul>
 }
 
 /**
@@ -66,7 +66,7 @@ export function OrganizersPage() {
         </Section>
         <div className="flex flex-col gap-6">
           <Section title={<Trans>Payments</Trans>}>
-            <p className="text-[0.9375rem]">
+            <p className="text-2md">
               <Trans>
                 Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never
                 holds the money and charges no fees.
@@ -90,7 +90,7 @@ export function OrganizersPage() {
             </Points>
           </Section>
           <Section title={<Trans>How to join OPOS</Trans>}>
-            <p className="text-[0.9375rem]">
+            <p className="text-2md">
               <Trans>
                 The people who run OPOS add your convention and its head organizer, who then invites
                 the rest of the team. Write to{' '}

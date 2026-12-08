@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Page, Section } from './page'
+import { linkClass, Page, rowLinkClass, Section } from './page'
 
 afterEach(cleanup)
 
@@ -148,5 +148,14 @@ describe('Section', () => {
     expect(card.contains(heading)).toBe(false)
     // The tab stands right before its card.
     expect(heading.nextElementSibling).toBe(card)
+  })
+})
+
+describe('rowLinkClass', () => {
+  // A link alone on its row, in a list of them, is pressed with a finger on a phone.
+  it('is a link as tall as a touch target', () => {
+    const classes = rowLinkClass.split(' ')
+    expect(classes).toEqual(expect.arrayContaining(linkClass.split(' ')))
+    expect(classes).toEqual(expect.arrayContaining(['inline-flex', 'items-center', 'min-h-11']))
   })
 })

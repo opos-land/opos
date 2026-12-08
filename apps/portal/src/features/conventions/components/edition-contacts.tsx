@@ -2,12 +2,10 @@ import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
-import { linkClass, PrefetchLink, Section } from '../../../shared/ui'
+import { linkClass, PrefetchLink, rowLinkClass, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
 import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
-
-const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
 
 /**
  * What more there is to read at the end of an edition's page: the documents of the edition and
@@ -35,7 +33,7 @@ export function EditionContacts({
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] items-stretch gap-x-6 gap-y-5">
+    <div className="grid grid-cols-contacts items-stretch gap-x-6 gap-y-5">
       {(documents.length > 0 || consentForm) && (
         <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2 text-base">
           <ul className="flex flex-col">
@@ -43,7 +41,7 @@ export function EditionContacts({
               <li key={document.versionId}>
                 <a
                   href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
-                  className={rowLink}
+                  className={rowLinkClass}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -53,7 +51,7 @@ export function EditionContacts({
             ))}
             {consentForm && (
               <li>
-                <a href={consentForm} className={rowLink} target="_blank" rel="noreferrer">
+                <a href={consentForm} className={rowLinkClass} target="_blank" rel="noreferrer">
                   <Trans>Guardian consent form</Trans>
                 </a>
               </li>

@@ -230,7 +230,7 @@ function VenueForm({
         if ('body' in read) save.mutate({ params: { editionId: edition.id }, body: read.body })
       }}
     >
-      <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4">
+      <div className="flex min-w-0 grow basis-72 flex-col gap-4">
         {text(t`Name of the place`, 'name', t`Enter a name of up to 200 characters.`)}
         {text(t`Address`, 'address', t`Enter an address of up to 300 characters.`)}
         {text(
@@ -279,7 +279,7 @@ function VenueForm({
           </div>
         )}
       </div>
-      <div className="flex min-w-0 flex-[999_1_24rem] flex-col gap-2">
+      <div className="flex min-w-0 grow-999 basis-96 flex-col gap-2">
         <PointMap
           marks={marks}
           start={start}

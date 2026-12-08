@@ -118,7 +118,7 @@ export function OrderPage() {
             </Trans>
           </p>
         )}
-        <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+        <dl className="grid max-w-2xl grid-cols-terms gap-x-6 gap-y-1 text-sm">
           <Fact label={<Trans>Placed</Trans>}>{time.format(order.placedAt)}</Fact>
           {order.paidAt && <Fact label={<Trans>Paid</Trans>}>{time.format(order.paidAt)}</Fact>}
           {order.manualReason && (

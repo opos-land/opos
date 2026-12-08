@@ -53,6 +53,65 @@ function themedUtilities() {
   return found
 }
 
+/** The text between the braces of the first block that opens with `prelude`, nested ones in it. */
+function blockOf(css: string, prelude: string) {
+  const open = css.indexOf('{', css.indexOf(`${prelude} {`))
+  let depth = 0
+  for (let index = open; open >= 0 && index < css.length; index++) {
+    if (css[index] === '{') depth++
+    else if (css[index] === '}' && --depth === 0) return css.slice(open + 1, index)
+  }
+  return ''
+}
+
+/** The utilities of the core, which the three applications draw alike. */
+const coreUtilities = ['index-card', 'index-tab']
+
+/**
+ * The core of a stylesheet, what the three applications share: the custom properties of its first
+ * `@theme inline` block, of `:root` and of `.dark`, each as `block name: value`, and the body of
+ * each utility of the core. The tokens one application alone needs stand in a `@theme inline`
+ * block of their own, after the core.
+ */
+function coreOf(css: string) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const tokens = ['@theme inline', '\n:root', '\n.dark'].flatMap((prelude) =>
+    [...blockOf(code, prelude).matchAll(/(--[\w\\.-]+)\s*:\s*([^;]+);/g)].map(
+      ([, name = '', value = '']) => `${prelude.trim()} ${name}: ${value.replace(/\s+/g, ' ')}`,
+    ),
+  )
+  const utilities = coreUtilities.map((name) => {
+    return `@utility ${name} { ${blockOf(code, `@utility ${name}`).replace(/\s+/g, ' ').trim()} }`
+  })
+  return [...tokens.sort(), ...utilities]
+}
+
+/** The stylesheet of another of the applications. */
+function stylesheetOf(app: string) {
+  return readFileSync(join(src, '..', '..', app, 'src', 'styles.css'), 'utf8')
+}
+
+/** The tokens of the application's own `@theme inline` block, which follows the core's. */
+function ownTokens() {
+  const afterCore = stylesheet.slice(stylesheet.indexOf('@theme inline {') + 1)
+  const block = blockOf(afterCore, '@theme inline').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...block.matchAll(/(--[\w\\.-]+)\s*:/g)].map(([, name = '']) => name.replaceAll('\\', ''))
+}
+
+/** A class that reads a token of each namespace, by the namespace and the token's name in it. */
+const readers: Record<string, (name: string) => string> = {
+  color: (name) => `bg-${name}`,
+  text: (name) => `text-${name}`,
+  leading: (name) => `leading-${name}`,
+  tracking: (name) => `tracking-${name}`,
+  radius: (name) => `rounded-${name}`,
+  spacing: (name) => `p-${name}`,
+  'max-height': (name) => `max-h-${name}`,
+  breakpoint: (name) => `${name}:flex`,
+  'grid-template-columns': (name) => `grid-cols-${name}`,
+  'transition-property': (name) => `transition-${name}`,
+}
+
 describe('styles.css', () => {
   it('names its tokens as shadcn/ui components read them', () => {
     const tokens = [
@@ -230,5 +289,34 @@ describe('styles.css', () => {
       if (css === before) unknown.push(`${utility} (${path})`)
     }
     expect(unknown).toEqual([])
+  })
+
+  // A token in a namespace Tailwind does not read builds no class, and a screen naming the class
+  // it meant stays unstyled.
+  it('builds a class from each token of its own', async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    let css = compiler.build([])
+    const tokens = ownTokens()
+    expect(tokens).not.toEqual([])
+    const unread: string[] = []
+    for (const token of tokens) {
+      const [namespace] = Object.keys(readers)
+        .filter((name) => token.startsWith(`--${name}-`))
+        .sort((a, b) => b.length - a.length)
+      const before = css
+      if (namespace) css = compiler.build([readers[namespace]!(token.slice(namespace.length + 3))])
+      if (!namespace || css === before) unread.push(token)
+    }
+    expect(unread).toEqual([])
+  })
+
+  // The three applications wear one look: a token or a utility of the core changes in all three or
+  // in none (docs/ARCHITECTURE.md, Frontends). This test alone reads the three stylesheets, and
+  // the panel's turbo.json runs it again when another of them changes.
+  it('shares the core of its tokens and utilities with the other applications', () => {
+    const core = coreOf(stylesheet)
+    expect(core.filter((line) => !line.startsWith('@utility'))).not.toEqual([])
+    for (const name of coreUtilities) expect(blockOf(stylesheet, `@utility ${name}`)).not.toBe('')
+    for (const app of ['admin', 'portal']) expect(coreOf(stylesheetOf(app)), app).toEqual(core)
   })
 })

@@ -43,7 +43,7 @@ function DayTooltip({
   return (
     <div className="border-border/50 bg-background grid min-w-36 gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl">
       <p className="font-medium">{date(day.day)}</p>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-amounts gap-x-4 gap-y-1">
         <dt className="text-muted-foreground">
           <Trans context="sales, up to a day">So far</Trans>
         </dt>

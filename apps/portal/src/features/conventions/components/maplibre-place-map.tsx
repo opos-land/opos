@@ -1,4 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { cn } from 'cn'
 import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -176,7 +177,7 @@ export default function MaplibrePlaceMap({
     map.fitBounds(view, { padding: 64, maxZoom: map.getZoom(), duration: still ? 0 : 400 })
   }, [map, chosen, marks, still])
 
-  const size = 'aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[21/9]'
+  const size = 'aspect-4/3 w-full sm:aspect-16/9 lg:aspect-21/9'
 
   if (failed) {
     return (
@@ -188,7 +189,7 @@ export default function MaplibrePlaceMap({
 
   return (
     <>
-      <div ref={container} className={`opos-map ${size}`} />
+      <div ref={container} className={cn('opos-map', size)} />
       {marks.map((mark) =>
         mark.shape === 'venue' ? null : createPortal(mark.icon, buttons.get(mark.key)!, mark.key),
       )}

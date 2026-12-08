@@ -83,4 +83,20 @@ describe('react preset', () => {
   it('applies the rules of hooks', async () => {
     expect(await ruleIds('features/beta/hooks/use-flag.ts')).toEqual(['react-hooks/rules-of-hooks'])
   })
+
+  // A screen takes its look from the tokens and the numeric scale; shadcn/ui's components in
+  // shared/ stay as the CLI writes them, and a test names what it looks for.
+  it("refuses a screen's arbitrary value, dark variant and palette color, in features/ and app/", async () => {
+    expect(await ruleIds('features/beta/components/badge.tsx')).toEqual([
+      'opos/screen-classes',
+      'opos/screen-classes',
+      'opos/screen-classes',
+    ])
+    expect(await ruleIds('app/frame.tsx')).toEqual(['opos/screen-classes'])
+  })
+
+  it('leaves the classes of shared/ and of a test as they are', async () => {
+    expect(await ruleIds('shared/ui/badge.tsx')).toEqual([])
+    expect(await ruleIds('features/beta/components/badge.test.tsx')).toEqual([])
+  })
 })

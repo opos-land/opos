@@ -29,7 +29,7 @@ function TicketSales({ sales }: { sales: ListedTicketSales }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-[0.3125rem] pt-0.5 text-sm tabular-nums',
+        'inline-flex items-center gap-1.25 pt-0.5 text-sm tabular-nums',
         sales.state === 'on-sale' ? 'font-bold' : 'text-muted-foreground',
       )}
     >
@@ -63,26 +63,21 @@ export function EditionCard({
 
   return (
     <li className="relative flex h-full flex-col">
-      <span
-        className={cn(
-          'index-tab gap-[0.3125rem] lg:text-sm',
-          running && 'bg-highlight text-highlight-foreground dark:border-highlight',
-        )}
-      >
-        <CalendarDays aria-hidden className="size-[0.8125rem] shrink-0" />
+      <span className={cn('index-tab gap-1.25 lg:text-sm', running && 'index-tab-chosen')}>
+        <CalendarDays aria-hidden className="size-3.25 shrink-0" />
         {time.shortDates(startsAt, endsAt)}
       </span>
       <div
         className={cn(
           'index-card flex flex-1 flex-col overflow-hidden',
-          running && 'bg-tint dark:border-transparent',
+          running && 'index-card-chosen',
         )}
       >
         {tenant.logo && (
           <span
             className={cn(
               // The logo is laid over the strip, which so keeps its shape whatever the logo's size.
-              'relative aspect-[3/1] overflow-hidden',
+              'relative aspect-3/1 overflow-hidden',
               running ? 'bg-card' : 'bg-secondary',
             )}
           >
@@ -90,26 +85,26 @@ export function EditionCard({
               tenantSlug={tenant.slug}
               logo={tenant.logo}
               variant="large"
-              className="absolute inset-0 m-auto h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
+              className="absolute inset-0 m-auto h-auto max-h-16/25 w-auto max-w-7/10 object-contain"
             />
           </span>
         )}
-        <div className="flex min-w-0 flex-col items-start gap-[0.3125rem] px-3.5 pt-3 pb-[0.8125rem] lg:gap-1 lg:px-4.5 lg:pt-4 lg:pb-4.5">
+        <div className="flex min-w-0 flex-col items-start gap-1.25 px-3.5 pt-3 pb-3.25 lg:gap-1 lg:px-4.5 lg:pt-4 lg:pb-4.5">
           <PrefetchLink
             to={path}
             prefetch={(client) => prefetchEdition(client, tenant.slug, edition.slug)}
-            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-[0.875rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
+            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
           >
             {edition.name}
           </PrefetchLink>
           {convention && (
-            <span className="inline-flex items-center gap-[0.3125rem] text-sm">
+            <span className="inline-flex items-center gap-1.25 text-sm">
               <Building2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
               {convention}
             </span>
           )}
           {edition.venueCity && (
-            <span className="text-muted-foreground inline-flex items-center gap-[0.3125rem] text-sm lg:text-[0.9375rem]">
+            <span className="text-muted-foreground inline-flex items-center gap-1.25 text-sm lg:text-2md">
               <MapPin aria-hidden className="size-3.5 shrink-0" />
               {edition.venueCity}
             </span>

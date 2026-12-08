@@ -122,7 +122,7 @@ function Account({ state: { account }, mode }: { state: ProviderAccountState; mo
   const readyNote = account.ready ? PROVIDERS[account.provider].readyNote : undefined
   return (
     <div className="flex flex-col gap-3">
-      <dl className="grid max-w-lg grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dl className="grid max-w-lg grid-cols-terms gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">
           <Trans>Provider</Trans>
         </dt>

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { errorCodes } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
+import { cn } from 'cn'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
@@ -53,7 +54,7 @@ export function LoginPage() {
         returnTo={returnTo}
         onSignedIn={() => void navigate(returnTo, { replace: true })}
       />
-      <Link to="/forgot-password" className={`${linkClass} text-sm`}>
+      <Link to="/forgot-password" className={cn(linkClass, 'text-sm')}>
         <Trans>Forgot your password?</Trans>
       </Link>
       <p className="text-muted-foreground text-center text-sm">

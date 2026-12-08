@@ -349,8 +349,13 @@ small image with a place written into it, is no graphic and may be added.
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
 ([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
-through them and brings no palette, font or radius of its own. The team is still settling that
-design and changes it there and in the components, with no decision record.
+through them and brings no palette, font or radius of its own. ESLint refuses in a screen's classes
+an arbitrary value or a CSS variable's shorthand, a breakpoint or a container size of its own, a
+variant that reads the dark theme, a palette color, and classes joined in a template literal, which
+go to `cn()` as separate arguments. A value the numeric scale lacks becomes a token of
+`src/styles.css` named by its role, never an `eslint-disable`; a type size is named by its step on
+the scale instead, so that `cn()` reads it as a size. The team is still settling that design and
+changes it there and in the components, with no decision record.
 
 **Screens are built from shadcn/ui** in each application's `src/shared/ui`
 ([frontends](docs/ARCHITECTURE.md#frontends)). A component comes from the CLI the application pins,

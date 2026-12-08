@@ -83,7 +83,7 @@ export function SpotForm({
         onChange={(kind) => set({ kind })}
       />
       <div className="flex flex-wrap gap-6">
-        <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4">
+        <div className="flex min-w-0 grow basis-72 flex-col gap-4">
           <FormField
             label={t`Name`}
             hint={t`As visitors will look for it, such as “Main entrance” or “Hall B: games”.`}
@@ -131,7 +131,7 @@ export function SpotForm({
             )}
           </FormField>
         </div>
-        <div className="flex min-w-0 flex-[999_1_24rem] flex-col gap-3">
+        <div className="flex min-w-0 grow-999 basis-96 flex-col gap-3">
           <PointMap
             marks={marks}
             start={start}

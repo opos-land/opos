@@ -68,7 +68,7 @@ function Enrolling({
       <img
         src={qrCode}
         alt={t`QR code for your authenticator app`}
-        className="size-48 max-w-full self-center bg-white"
+        className="size-48 max-w-full self-center bg-qr"
       />
       <p className="text-sm">
         <Trans>
@@ -111,7 +111,7 @@ function RecoveryCodes({ codes, onSaved }: { codes: string[]; onSaved: () => voi
           app, and using one turns two-factor authentication off. They are shown only now.
         </Trans>
       </p>
-      <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 xs:grid-cols-2">
         {codes.map((code) => (
           <li key={code} className="rounded-lg border px-3 py-2 font-mono text-base break-all">
             {code}

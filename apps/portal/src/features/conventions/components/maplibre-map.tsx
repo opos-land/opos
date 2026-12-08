@@ -231,8 +231,8 @@ export default function MaplibreMap({
   }, [map, chosen, pins, still])
 
   const size = close
-    ? 'aspect-[4/3] w-full sm:aspect-[16/10]'
-    : 'aspect-[4/3] w-full lg:aspect-auto lg:h-full lg:min-h-[30rem]'
+    ? 'aspect-4/3 w-full sm:aspect-16/10'
+    : 'aspect-4/3 w-full lg:aspect-auto lg:h-full lg:min-h-120'
 
   if (failed) {
     return (

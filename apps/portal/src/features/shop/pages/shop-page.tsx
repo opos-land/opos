@@ -10,11 +10,11 @@ import {
   AlertDescription,
   buttonVariants,
   ErrorMessage,
-  linkClass,
   LoadingView,
   NotFoundView,
   Page,
   plateLinkClass,
+  rowLinkClass,
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { questionsOptions } from '../api/shop'
@@ -67,8 +67,6 @@ export function ShopPage() {
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
   const checkout = (ticketType: string) => `${base}/shop/checkout?ticketType=${ticketType}`
 
-  const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
-
   return (
     <Page
       width="wide"
@@ -80,7 +78,7 @@ export function ShopPage() {
       }
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-14 lg:gap-y-8">
-        <div className="flex min-w-0 flex-col gap-4 lg:flex-[999_1_35rem]">
+        <div className="flex min-w-0 flex-col gap-4 lg:grow-999 lg:basis-140">
           <PreviewNotice
             unpublished={unpublished}
             shopClosed={shown.preview && !data.open}
@@ -100,27 +98,20 @@ export function ShopPage() {
                 return (
                   <li key={type.id} className="flex flex-col">
                     {type.priceMinor !== null && (
-                      <p
-                        className={cn(
-                          'index-tab text-[0.9375rem]',
-                          !onSale && 'text-muted-foreground',
-                        )}
-                      >
+                      <p className={cn('index-tab text-2md', !onSale && 'text-muted-foreground')}>
                         {money(type.priceMinor)}
                       </p>
                     )}
                     <div
                       className={cn(
                         'index-card flex flex-col gap-3 p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5',
-                        type.priceMinor === null && 'rounded-tl-[0.875rem]',
+                        type.priceMinor === null && 'rounded-tl-xl',
                       )}
                     >
-                      <div className="flex min-w-0 flex-col gap-[0.1875rem] lg:flex-[999_1_17.5rem]">
-                        <h2 className="text-[1.0625rem] leading-snug font-bold">{type.name}</h2>
+                      <div className="flex min-w-0 flex-col gap-0.75 lg:grow-999 lg:basis-70">
+                        <h2 className="text-3md leading-snug font-bold">{type.name}</h2>
                         {type.shortDescription && (
-                          <p className="text-muted-foreground text-[0.90625rem]">
-                            {type.shortDescription}
-                          </p>
+                          <p className="text-muted-foreground text-md">{type.shortDescription}</p>
                         )}
                       </div>
                       {onSale ? (
@@ -141,12 +132,12 @@ export function ShopPage() {
                 )
               })}
               {data.merchOnly && data.items.length > 0 && (
-                <li className="index-card flex flex-col gap-3 rounded-tl-[0.875rem] p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5">
-                  <div className="flex min-w-0 flex-col gap-[0.1875rem] lg:flex-[999_1_17.5rem]">
-                    <h2 className="text-[1.0625rem] leading-snug font-bold">
+                <li className="index-card flex flex-col gap-3 rounded-tl-xl p-3.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 lg:px-5 lg:py-4.5">
+                  <div className="flex min-w-0 flex-col gap-0.75 lg:grow-999 lg:basis-70">
+                    <h2 className="text-3md leading-snug font-bold">
                       <Trans>Merch only</Trans>
                     </h2>
-                    <p className="text-muted-foreground text-[0.90625rem]">
+                    <p className="text-muted-foreground text-md">
                       <Trans>
                         Order merchandise without a ticket and pick it up at the convention.
                       </Trans>
@@ -170,7 +161,7 @@ export function ShopPage() {
         </div>
         <section
           aria-label={t`Payment, documents and the seller`}
-          className="flex min-w-0 flex-col gap-4 border-t pt-4.5 text-[0.90625rem] lg:flex-[1_1_17.5rem] lg:border-t-0 lg:pt-0"
+          className="flex min-w-0 flex-col gap-4 border-t pt-4.5 text-md lg:grow lg:basis-70 lg:border-t-0 lg:pt-0"
         >
           {data.provider && (
             <div className="flex flex-col gap-0.5">
@@ -193,7 +184,7 @@ export function ShopPage() {
                 <ul className="flex flex-col">
                   {data.provider.consent.links.map((link) => (
                     <li key={link.url}>
-                      <a href={link.url} className={rowLink} target="_blank" rel="noreferrer">
+                      <a href={link.url} className={rowLinkClass} target="_blank" rel="noreferrer">
                         {sentence(link.label)}
                       </a>
                     </li>
@@ -212,7 +203,7 @@ export function ShopPage() {
                   <li key={document.versionId}>
                     <a
                       href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
-                      className={rowLink}
+                      className={rowLinkClass}
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -222,7 +213,7 @@ export function ShopPage() {
                 ))}
                 {asked && (
                   <li>
-                    <Link to={`${base}#questions`} className={rowLink}>
+                    <Link to={`${base}#questions`} className={rowLinkClass}>
                       <Trans>Frequently asked questions</Trans>
                     </Link>
                   </li>
@@ -240,7 +231,7 @@ export function ShopPage() {
               <span>{data.seller.registrationNumber}</span>
               <a
                 href={`mailto:${data.seller.contactEmail}`}
-                className={cn(rowLink, 'self-start [overflow-wrap:anywhere]')}
+                className={cn(rowLinkClass, 'self-start wrap-anywhere')}
               >
                 {data.seller.contactEmail}
               </a>

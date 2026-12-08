@@ -53,6 +53,38 @@ function themedUtilities() {
   return found
 }
 
+/** The text between the braces of the first block that opens with `prelude`, nested ones in it. */
+function blockOf(css: string, prelude: string) {
+  const open = css.indexOf('{', css.indexOf(`${prelude} {`))
+  let depth = 0
+  for (let index = open; open >= 0 && index < css.length; index++) {
+    if (css[index] === '{') depth++
+    else if (css[index] === '}' && --depth === 0) return css.slice(open + 1, index)
+  }
+  return ''
+}
+
+/** The tokens of the application's own `@theme inline` block, which follows the core's. */
+function ownTokens() {
+  const afterCore = stylesheet.slice(stylesheet.indexOf('@theme inline {') + 1)
+  const block = blockOf(afterCore, '@theme inline').replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...block.matchAll(/(--[\w\\.-]+)\s*:/g)].map(([, name = '']) => name.replaceAll('\\', ''))
+}
+
+/** A class that reads a token of each namespace, by the namespace and the token's name in it. */
+const readers: Record<string, (name: string) => string> = {
+  color: (name) => `bg-${name}`,
+  text: (name) => `text-${name}`,
+  leading: (name) => `leading-${name}`,
+  tracking: (name) => `tracking-${name}`,
+  radius: (name) => `rounded-${name}`,
+  spacing: (name) => `p-${name}`,
+  'max-height': (name) => `max-h-${name}`,
+  breakpoint: (name) => `${name}:flex`,
+  'grid-template-columns': (name) => `grid-cols-${name}`,
+  'transition-property': (name) => `transition-${name}`,
+}
+
 describe('styles.css', () => {
   it('names its tokens as shadcn/ui components read them', () => {
     const tokens = [
@@ -243,5 +275,36 @@ describe('styles.css', () => {
       if (css === before) unknown.push(`${utility} (${path})`)
     }
     expect(unknown).toEqual([])
+  })
+
+  // A token in a namespace Tailwind does not read builds no class, and a screen naming the class
+  // it meant stays unstyled.
+  it('builds a class from each token of its own', async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    let css = compiler.build([])
+    const tokens = ownTokens()
+    expect(tokens).not.toEqual([])
+    const unread: string[] = []
+    for (const token of tokens) {
+      const [namespace] = Object.keys(readers)
+        .filter((name) => token.startsWith(`--${name}-`))
+        .sort((a, b) => b.length - a.length)
+      const before = css
+      if (namespace) css = compiler.build([readers[namespace]!(token.slice(namespace.length + 3))])
+      if (!namespace || css === before) unread.push(token)
+    }
+    expect(unread).toEqual([])
+  })
+
+  // The index card and its tab set their own edge at night, as a dark variant would: the chosen
+  // state, as weighty, wins by coming after them.
+  it('draws a chosen card and its tab over the index card they are', async () => {
+    const compiler = await compile(stylesheet, { base: src, onDependency: () => {} })
+    const css = compiler.build(['index-tab', 'index-card', 'index-tab-chosen', 'index-card-chosen'])
+    const at = (name: string) => css.indexOf(`.${name} {`)
+    expect(at('index-tab')).toBeGreaterThan(-1)
+    expect(at('index-card')).toBeGreaterThan(-1)
+    expect(at('index-tab-chosen')).toBeGreaterThan(at('index-tab'))
+    expect(at('index-card-chosen')).toBeGreaterThan(at('index-card'))
   })
 })

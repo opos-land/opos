@@ -270,7 +270,7 @@ export function ManualOrderPage() {
               <Trans>Choose a ticket type or merchandise to record a sale.</Trans>
             </p>
           ) : (
-            <dl className="grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+            <dl className="grid max-w-md grid-cols-amounts gap-x-6 gap-y-1 text-sm">
               {lines.map((line) => (
                 <div key={line.name} className="contents">
                   <dt>{line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name}</dt>

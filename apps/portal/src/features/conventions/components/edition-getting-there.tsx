@@ -3,7 +3,7 @@ import { type PublicEdition, type PublicGettingThere, type TravelOptionKind } fr
 import { cn } from 'cn'
 import { Clock, Footprints, Navigation } from 'lucide-react'
 import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { buttonVariants, rowLinkClass } from '../../../shared/ui'
 import { SPOT_KIND_VIEW, TRAVEL_OPTION_KIND_VIEW } from './place-kinds'
 import { PlaceMap, type PlaceMarkView } from './place-map'
 
@@ -164,7 +164,7 @@ export function EditionGettingThere({
               </a>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${point.latitude}&mlon=${point.longitude}#map=17/${point.latitude}/${point.longitude}`}
-                className={cn(linkClass, 'inline-flex min-h-11 items-center text-sm')}
+                className={cn(rowLinkClass, 'text-sm')}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -231,7 +231,7 @@ function MarkTile({
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-[7px] border-2 transition-colors [&>svg]:size-4',
+        'grid size-8 shrink-0 place-items-center rounded-mark border-2 transition-colors [&>svg]:size-4',
         !placed && 'text-muted-foreground border-foreground/25 border-dashed',
         placed &&
           !chosen &&
@@ -282,7 +282,7 @@ function Entry({
 }
 
 /** The words of an entry beside its tile: its name, what it is, and more below. */
-const ENTRY_TEXT = 'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 pt-1'
+const ENTRY_TEXT = 'grid min-w-0 flex-1 grid-cols-trailing gap-x-3 gap-y-1 pt-1'
 
 function TravelOptionItem({
   option,

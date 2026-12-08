@@ -73,7 +73,7 @@ export function PointMap({
 
   return (
     <div className="relative w-full max-w-200">
-      <Suspense fallback={<div className="opos-map aspect-[4/3] w-full rounded-lg border" />}>
+      <Suspense fallback={<div className="opos-map aspect-4/3 w-full rounded-lg border" />}>
         <MaplibrePointMap
           marks={marks}
           start={start}

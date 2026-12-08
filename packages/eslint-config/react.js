@@ -9,9 +9,13 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import { base } from './index.js'
+import screenClasses from './screen-classes.js'
 
 const sourceFiles = ['**/*.{ts,tsx}']
 const scriptFiles = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}']
+
+/** An application's screens: its features and app/, beside shared/ and the tests. */
+const screenFiles = ['src/features/**/*.{ts,tsx}', 'src/app/**/*.{ts,tsx}']
 
 const supabaseMessage = 'The API is the only backend: sign-in goes through its auth endpoints.'
 
@@ -84,8 +88,10 @@ export function featureBoundaries(root) {
 }
 
 /**
- * A browser application built with React: the panel and the portal. Neither imports a Supabase
- * package, since the API is its only backend.
+ * A browser application built with React: the panel, the portal and the admin application. None
+ * imports a Supabase package, since the API is its only backend, and a screen takes its look from
+ * the tokens of `src/styles.css` and the numeric scale; shadcn/ui's components in `shared/` stay
+ * as the CLI writes them.
  */
 export function react(root) {
   return tseslint.config(
@@ -112,6 +118,12 @@ export function react(root) {
       },
     },
     { files: scriptFiles, rules: supabaseImports },
+    {
+      files: screenFiles,
+      ignores: ['**/*.test.*'],
+      plugins: { opos: { rules: { 'screen-classes': screenClasses } } },
+      rules: { 'opos/screen-classes': 'error' },
+    },
     featureBoundaries(root),
   )
 }

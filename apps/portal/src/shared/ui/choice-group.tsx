@@ -80,10 +80,7 @@ export function ChoiceGroup<T extends string>({
                   className="size-5 cursor-pointer"
                 />
                 <FieldContent className="flex-row flex-wrap items-baseline gap-x-2.5 gap-y-0 sm:flex-col sm:items-start sm:gap-0">
-                  <FieldTitle
-                    id={`${at}-title`}
-                    className="text-[0.9375rem] font-bold tabular-nums"
-                  >
+                  <FieldTitle id={`${at}-title`} className="text-2md font-bold tabular-nums">
                     {choice.title}
                   </FieldTitle>
                   {choice.description && (

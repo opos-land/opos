@@ -36,12 +36,12 @@ export function EditionKeyDates({
   rows.sort((a, b) => a.at.localeCompare(b.at))
 
   return (
-    <Section title={<Trans>Key dates</Trans>} className="gap-0 px-5 py-1.5 text-[0.9375rem]">
+    <Section title={<Trans>Key dates</Trans>} className="gap-0 px-5 py-1.5 text-2md">
       <dl className="flex flex-col">
         {rows.map((row) => (
           <div
             key={row.at}
-            className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-3 first:border-t-0"
+            className="grid grid-cols-key-dates gap-3 border-t py-3 first:border-t-0"
           >
             <dt className="font-extrabold tabular-nums">{time.shortDate(row.at)}</dt>
             <dd>{row.says}</dd>

@@ -94,7 +94,7 @@ export function ConsentSettings({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             <Trans>Privacy settings</Trans>

@@ -266,7 +266,6 @@ End to end, in `e2e`, at `<convention>.opos.localhost`:
 - Redirects from the old `/conventions` paths: no link to them exists outside Dev.
 - Sign-in on a convention's host.
 - One language, theme and privacy settings across hosts for a visitor without an account (Z6).
-- A convention's website on its host: the CMS.
 
 ## Decisions
 
@@ -275,8 +274,7 @@ The PR that builds this spec writes these records, each before the code it gover
 - The convention's pages on a host of its own under the portal's, in place of the paths under
   `/conventions`; it changes [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains), whose row
   "`<convention>.opos.land`, a custom domain" gives that host to the CMS's website: the host
-  becomes the convention's pages, the CMS once built serves on the same host beside them, and the
-  custom domain stays beyond the MVP.
+  becomes the convention's pages, and the custom domain stays beyond the MVP.
 - The API takes a convention's host as the portal, and a redirect may lead there; it changes the
   rules "CORS names the applications" and "a redirect leads only to a path of the application
   that started it" of [ARCHITECTURE.md, Sessions and sign-in](../ARCHITECTURE.md#sessions-and-sign-in).

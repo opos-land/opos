@@ -1,12 +1,12 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { AddOnPage } from './add-on-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readAddOns = vi.hoisted(() => vi.fn())
 const createAddOn = vi.hoisted(() => vi.fn())
 const updateAddOn = vi.hoisted(() => vi.fn())
@@ -15,22 +15,9 @@ const putPicture = vi.hoisted(() => vi.fn())
 const removePicture = vi.hoisted(() => vi.fn())
 const readFile = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -72,25 +59,15 @@ const addOn = (position: number, fields: object = {}) => ({
 })
 
 const view = (id = 'add-on-1') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/convention-a/editions/2026/add-ons/${id}`]}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/add-ons/:addOnId"
-              element={<AddOnPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/add-ons"
-              element={<p>the list of add-ons</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/add-ons/:addOnId" element={<AddOnPage />} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/add-ons"
+        element={<p>the list of add-ons</p>}
+      />
+    </Routes>,
+    { url: `/convention-a/editions/2026/add-ons/${id}` },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)

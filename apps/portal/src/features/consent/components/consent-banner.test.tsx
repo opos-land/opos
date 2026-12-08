@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { currentChoice, decideConsent } from '../model/consent'
 import { type ConsentCategory, type Tracker } from '../model/tracker'
 import { ConsentBanner } from './consent-banner'
@@ -23,13 +22,7 @@ const tracker = (id: string, category: ConsentCategory, vendor: string): Tracker
 const list = (...trackers: Tracker[]) => listed.splice(0, listed.length, ...trackers)
 
 const view = () => {
-  const rendered = render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter>
-        <ConsentBanner />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+  const rendered = renderWithProviders(<ConsentBanner />)
   return { ...rendered, user: userEvent.setup() }
 }
 

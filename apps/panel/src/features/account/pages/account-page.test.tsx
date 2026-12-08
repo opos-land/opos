@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AccountPage } from './account-page'
 
 const update = vi.hoisted(() => vi.fn((_input: unknown) => Promise.resolve({})))
@@ -35,16 +33,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const renderPage = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <AccountPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+const renderPage = () => renderWithProviders(<AccountPage />)
 
 describe('AccountPage', () => {
   it('names the signed-in address', async () => {

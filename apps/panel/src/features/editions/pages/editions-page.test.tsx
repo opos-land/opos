@@ -1,14 +1,14 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EditionsPage } from './editions-page'
 
-const state = vi.hoisted(() => ({ settings: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none' }))
 
 const edition: Edition = {
   id: 'edition-1',
@@ -29,38 +29,24 @@ const edition: Edition = {
 vi.mock('../hooks/use-editions', () => ({
   useEditions: () => ({ data: [edition], isPending: false, isError: false, error: null }),
 }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: { settings: state.settings },
-    api: {},
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: { range: () => 'the dates of the edition' },
   }),
-  useTenantTime: () => ({
-    timeZone: 'Europe/Warsaw',
-    range: () => 'the dates of the edition',
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) => `${value}:00.000Z`,
-  }),
-}))
+)
 vi.mock('../api/editions', () => ({
   editionsKey: () => ['editions'],
   createEditionOptions: () => ({ mutationFn: vi.fn() }),
 }))
 
 const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/settings/editions']}>
-          <Routes>
-            <Route path="/convention-a/settings/editions" element={<EditionsPage />} />
-            <Route path="/convention-a/editions/:editionSlug" element={<p>The edition area</p>} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/convention-a/settings/editions" element={<EditionsPage />} />
+      <Route path="/convention-a/editions/:editionSlug" element={<p>The edition area</p>} />
+    </Routes>,
+    { url: '/convention-a/settings/editions' },
   )
 
 beforeAll(() => {

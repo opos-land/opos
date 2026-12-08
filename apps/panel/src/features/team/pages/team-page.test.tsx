@@ -1,31 +1,25 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Member } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { type SessionState, useSession } from '../../../shared/lib/session'
 import { TeamPage } from './team-page'
 
 const list = vi.hoisted(() => vi.fn())
-const access = vi.hoisted(() => ({ settings: 'none', isHead: false }))
+const access = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none', isHead: false }))
 
 vi.mock('../../tenants', async () => {
   const { NoPermissionView } = await import('../../../shared/ui')
-  const levels = ['none', 'read', 'write']
+  const { tenantsMock } = await import('../../../../test/tenant')
   return {
-    atLeast: (held: string, needed: string) => levels.indexOf(held) >= levels.indexOf(needed),
+    ...tenantsMock({ access, time: { format: () => '1 Jan 2026' } }),
     RequireAccess: ({ allowed, children }: { allowed: boolean; children: ReactNode }) =>
       allowed ? children : <NoPermissionView />,
-    useCurrentTenant: () => ({
-      tenant: { slug: 'convention-a', name: 'Convention A' },
-      access,
-      api: {},
-    }),
-    useTenantTime: () => ({ timeZone: 'Europe/Warsaw', format: () => '1 Jan 2026' }),
   }
 })
 vi.mock('../api/members', () => ({
@@ -75,20 +69,12 @@ const org: Member = {
 }
 
 const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/settings/team']}>
-          <Routes>
-            <Route path="/convention-a/settings/team" element={<TeamPage />} />
-            <Route
-              path="/convention-a/settings/team/:membershipId"
-              element={<p>The member page</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/convention-a/settings/team" element={<TeamPage />} />
+      <Route path="/convention-a/settings/team/:membershipId" element={<p>The member page</p>} />
+    </Routes>,
+    { url: '/convention-a/settings/team' },
   )
 
 const NO_PERMISSION = /permissions/i

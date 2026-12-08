@@ -1,13 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EditionShopPage } from './edition-shop-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none', shop: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none', shop: 'none' }))
 const read = vi.hoisted(() => vi.fn())
 const update = vi.hoisted(() => vi.fn())
 const open = vi.hoisted(() => vi.fn())
@@ -17,24 +17,9 @@ const endTesting = vi.hoisted(() => vi.fn())
 
 // The preview of the shop's link has tests of its own.
 vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      shop: state.shop,
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: (slug: string | undefined) => ({
     isPending: false,
@@ -90,17 +75,11 @@ const view = (
   path = '/convention-a/editions/2026/shop',
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) =>
-  render(
-    <QueryClientProvider client={client}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/shop" element={<EditionShopPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<EditionShopPage />, {
+    url: path,
+    path: '/:tenantSlug/editions/:editionSlug/shop',
+    client,
+  })
 
 /** The conditions as the page lists them: what each asks for, and whether it holds. */
 const conditions = () =>

@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { PrivacyPage } from './privacy-page'
 
 beforeAll(() => {
@@ -14,13 +13,7 @@ afterEach(cleanup)
 // The policy states what PRODUCT.md 10 states about two-factor authentication.
 describe('PrivacyPage', () => {
   const text = () => {
-    const { container } = render(
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <PrivacyPage />
-        </MemoryRouter>
-      </I18nProvider>,
-    )
+    const { container } = renderWithProviders(<PrivacyPage />)
     return container.textContent ?? ''
   }
 

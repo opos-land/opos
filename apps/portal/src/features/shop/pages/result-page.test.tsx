@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type OrderResult } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ResultPage } from './result-page'
 
 const api = vi.hoisted(() => ({ result: vi.fn(), start: vi.fn(), leave: vi.fn() }))
@@ -33,22 +31,10 @@ const result = (changes: Partial<OrderResult> = {}): OrderResult => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/conventions/convention-a/2027/shop/result/order-1']}>
-          <Routes>
-            <Route
-              path="/conventions/:tenantSlug/:editionSlug/shop/result/:orderId"
-              element={<ResultPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<ResultPage />, {
+    url: '/conventions/convention-a/2027/shop/result/order-1',
+    path: '/conventions/:tenantSlug/:editionSlug/shop/result/:orderId',
+  })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

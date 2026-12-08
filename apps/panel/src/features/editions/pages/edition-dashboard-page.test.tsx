@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { EditionDashboardPage } from './edition-dashboard-page'
 
 const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined }))
@@ -16,10 +15,11 @@ vi.mock('../hooks/use-editions', () => ({
     edition: state.edition,
   }),
 }))
-vi.mock('../../tenants', () => ({
-  useCurrentTenant: () => ({ tenant: { slug: 'convention-a', name: 'Convention A' } }),
-  useTenantTime: () => ({ range: () => 'the dates of the edition' }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    time: { range: () => 'the dates of the edition' },
+  }),
+)
 vi.mock('../../orders', () => ({
   OrdersInReview: ({ editionId, to }: { editionId: string; to: string }) => (
     <p>
@@ -45,15 +45,10 @@ const edition: Edition = {
 }
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={['/convention-a/editions/2026']}>
-        <Routes>
-          <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionDashboardPage />} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+  renderWithProviders(<EditionDashboardPage />, {
+    url: '/convention-a/editions/2026',
+    path: '/:tenantSlug/editions/:editionSlug',
+  })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

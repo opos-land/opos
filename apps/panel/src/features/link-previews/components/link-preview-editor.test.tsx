@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type LinkPreview } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { LinkPreviewEditor } from './link-preview-editor'
 
 const read = vi.hoisted(() => vi.fn())
@@ -63,15 +62,7 @@ const preview = (changes: Partial<LinkPreview> = {}): LinkPreview => ({
 })
 
 const view = (canWrite = true, page: 'edition' | 'shop' = 'shop') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <LinkPreviewEditor page={page} edition={edition} canWrite={canWrite} />
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<LinkPreviewEditor page={page} edition={edition} canWrite={canWrite} />)
 
 const card = async () => within(await screen.findByRole('figure'))
 

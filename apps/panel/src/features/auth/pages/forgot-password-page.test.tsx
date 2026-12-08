@@ -1,10 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { sendPasswordLink } from '../api/auth'
 import { ForgotPasswordPage } from './forgot-password-page'
 
@@ -21,13 +20,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function request() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter>
-        <ForgotPasswordPage />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+  renderWithProviders(<ForgotPasswordPage />)
   const user = userEvent.setup()
   await user.type(screen.getByLabelText('Email'), 'ada@example.test')
   await user.click(screen.getByRole('button', { name: 'Send the link' }))

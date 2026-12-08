@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { PreviewNotice } from './preview-notice'
 
 // Each page shown before it is public says so
@@ -14,11 +14,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const show = (props: Parameters<typeof PreviewNotice>[0]) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <PreviewNotice {...props} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<PreviewNotice {...props} />)
 
 describe('PreviewNotice', () => {
   it('says an edition is not published and only its organizers see it', () => {

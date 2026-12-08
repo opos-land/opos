@@ -1,10 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { signOut } from '../../auth'
 import { AdminFrame, AdminNavigation } from './admin-frame'
@@ -26,15 +25,12 @@ const account = {
 }
 
 const renderFrame = (path = '/') =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <AdminFrame>
-          <AdminNavigation />
-          <p>a screen</p>
-        </AdminFrame>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <AdminFrame>
+      <AdminNavigation />
+      <p>a screen</p>
+    </AdminFrame>,
+    { url: path },
   )
 
 beforeAll(() => {

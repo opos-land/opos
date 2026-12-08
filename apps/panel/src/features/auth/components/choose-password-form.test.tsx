@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { sendPasswordLink, setPassword } from '../api/auth'
 import { ChoosePasswordForm } from './choose-password-form'
 
@@ -21,11 +21,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const renderForm = (onDone = vi.fn(), returnTo = '/invitation') => {
-  render(
-    <I18nProvider i18n={i18n}>
-      <ChoosePasswordForm email="a@x.test" returnTo={returnTo} onDone={onDone} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<ChoosePasswordForm email="a@x.test" returnTo={returnTo} onDone={onDone} />)
   return onDone
 }
 

@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type ListedProfileReport } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ProfileReportsPage } from './profile-reports-page'
 
 const load = vi.fn<(state: string, before?: string) => Promise<ListedProfileReport[]>>()
@@ -35,15 +33,7 @@ const report = (override: Partial<ListedProfileReport> = {}): ListedProfileRepor
 })
 
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/profile-reports']}>
-          <ProfileReportsPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<ProfileReportsPage />, { url: '/profile-reports' })
   return userEvent.setup()
 }
 

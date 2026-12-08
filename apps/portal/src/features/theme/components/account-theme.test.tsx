@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { cleanup, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { applyTheme, signedOutTheme } from '../../../shared/lib/theme'
 import { AccountTheme } from './account-theme'
 
@@ -14,6 +15,10 @@ vi.mock('../api/theme', () => ({
   }),
 }))
 
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
 beforeEach(() => {
   state.theme = null
   vi.mocked(applyTheme).mockClear()
@@ -22,12 +27,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-const renderTheme = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AccountTheme />
-    </QueryClientProvider>,
-  )
+const renderTheme = () => renderWithProviders(<AccountTheme />)
 
 describe('AccountTheme', () => {
   it('changes nothing until the account is known, then shows its theme', async () => {

@@ -191,7 +191,10 @@ the PR; `packages/db/test/seed.test.ts` fails when the second run changes a row 
 **Tests sit by what they need.** A unit test goes next to the file it tests as `<name>.test.ts`
 (`.test.js` in `packages/eslint-config`); an integration test, which needs Postgres, Supabase Auth or
 HTTP, goes into the `test/` directory of its package or application; an e2e test into `e2e`. New
-code with logic of its own gets a unit test in the same commit.
+code with logic of its own gets a unit test in the same commit. How a test is written here, with
+the helpers of each application's `test/`, is in the `unit-test` skill
+([.claude/skills/unit-test/SKILL.md](.claude/skills/unit-test/SKILL.md)), and a scenario in the
+`e2e-scenario` skill ([.claude/skills/e2e-scenario/SKILL.md](.claude/skills/e2e-scenario/SKILL.md)).
 
 ### Tests first
 

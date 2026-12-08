@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type TakenDownProfile } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { TakenDownProfilesPage } from './taken-down-profiles-page'
 
 const load = vi.fn<() => Promise<unknown>>()
@@ -39,17 +38,12 @@ function Where() {
 }
 
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/profiles']}>
-          <Routes>
-            <Route path="/profiles" element={<TakenDownProfilesPage />} />
-            <Route path="*" element={<Where />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/profiles" element={<TakenDownProfilesPage />} />
+      <Route path="*" element={<Where />} />
+    </Routes>,
+    { url: '/profiles' },
   )
   return userEvent.setup()
 }

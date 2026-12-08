@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { toast, Toaster } from './toast'
 
 beforeAll(() => {
@@ -12,11 +12,7 @@ afterEach(cleanup)
 
 describe('Toaster', () => {
   it('shows a notification added from outside React, with a way to close it', async () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <Toaster />
-      </I18nProvider>,
-    )
+    renderWithProviders(<Toaster />)
 
     act(() => {
       toast.add({ type: 'success', title: 'The changes are saved.' })

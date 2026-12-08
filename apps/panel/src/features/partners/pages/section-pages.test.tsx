@@ -1,35 +1,22 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { NewSectionPage } from './new-section-page'
 import { SectionPage } from './section-page'
 
-const state = vi.hoisted(() => ({ editionPage: 'write' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ editionPage: 'write' }))
 const readSections = vi.hoisted(() => vi.fn())
 const createSection = vi.hoisted(() => vi.fn())
 const updateSection = vi.hoisted(() => vi.fn())
 const removeSection = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: state.editionPage,
-        tickets: 'none',
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -49,26 +36,19 @@ vi.mock('../api/partners', () => ({
 const base = '/convention-a/editions/2026/partners'
 
 const view = (path: string) =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/partners" element={<p>the list</p>} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/partners/sections/new"
-              element={<NewSectionPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/partners/sections/:sectionId"
-              element={<SectionPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/partners" element={<p>the list</p>} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/partners/sections/new"
+        element={<NewSectionPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/partners/sections/:sectionId"
+        element={<SectionPage />}
+      />
+    </Routes>,
+    { url: path },
   )
 
 beforeAll(() => {

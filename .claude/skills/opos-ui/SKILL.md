@@ -52,8 +52,10 @@ compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row
 - A fix or a change of behaviour lands in every copy in the same commit, with the test of each copy;
   where the copies differ on purpose (a layout, a link class, the application's name), keep that
   difference and nothing else.
-- Never add a new copy: a component a second application needs is taken as it is, and the case is
-  raised with the user as material for the shared package.
+- A component a second application needs is copied whole, never written again: the new copy keeps
+  the shape, the props and the messages of the first and differs only where the applications differ
+  on purpose. What the second application needs beyond that goes into every copy. Name the new copy
+  to the user and in the PR: the copies are what a shared package will take over.
 
 ## 3. Style through the tokens
 

@@ -1,6 +1,6 @@
 ---
 name: ui-consistency-reviewer
-description: Reviews a diff of the OPOS frontends for inconsistent UI - a component, composition or class string written again where one exists in the application's shared/ui or in another application, a new copy of a file another application holds, a fix that missed the copies of a copied file, styling outside the tokens (arbitrary values, palette colours, dark variants, template-literal class names), shadcn/ui composed against its rules, and the screen rules no test enforces. Use before opening a PR that touches apps/panel, apps/portal or apps/admin, and on request for a branch or a PR number. Read-only; reports findings, never edits.
+description: Reviews a diff of the OPOS frontends for inconsistent UI - a component, composition or class string written again where one exists in the application's shared/ui or in another application, a copy of another application's file that drifts from it, a fix that missed the copies of a copied file, styling outside the tokens (arbitrary values, palette colours, dark variants, template-literal class names), shadcn/ui composed against its rules, and the screen rules no test enforces. Use before opening a PR that touches apps/panel, apps/portal or apps/admin, and on request for a branch or a PR number. Read-only; reports findings, never edits.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -32,7 +32,9 @@ first. List what each application's `shared/ui` exports with
   one that does the same, by name and by its distinctive markup and copy. Name the existing one to
   use.
 - A new file that is the same as, or nearly the same as, a file another application holds: compare
-  them with `diff`. That is a new copy; the existing one is to be taken as it is.
+  them with `diff`. A copy is whole: report each difference beyond those the copies keep on purpose
+  (a layout, a link class, the application's name), and a component written again instead of
+  copied. Name a new copy in the report even when it is whole, as material for the shared package.
 - A change to a file the opos-ui skill lists as copied between the applications: the copies in the
   other applications change in the same diff, with their tests, unless the change is one of the
   differences the copies keep on purpose.

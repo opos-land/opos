@@ -458,6 +458,14 @@ describe("production's logs", () => {
     )
   })
 
+  // Scaleway names a product Kubernetes, LB, Cockpit: env.yaml writes them lowercase
+  it("turn on Scaleway's alerts of the products env.yaml names, whatever their case", () => {
+    assert.match(
+      cockpit,
+      /if contains\(\[for product in var\.alert_products : lower\(product\)\], lower\(alert\.product_name\)\)/,
+    )
+  })
+
   it("sign in to Grafana with the operator's key, which reaches neither a plan nor the state", () => {
     const variable = read('infra/modules/cockpit/variables.tf').match(
       /variable "operator_secret_key" \{[\s\S]*?\n\}/,

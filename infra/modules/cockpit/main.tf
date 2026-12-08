@@ -34,7 +34,7 @@ resource "scaleway_cockpit_alert_manager" "this" {
   preconfigured_alert_ids = [
     for alert in data.scaleway_cockpit_preconfigured_alert.all.alerts :
     alert.preconfigured_rule_id
-    if contains(var.alert_products, alert.product_name)
+    if contains([for product in var.alert_products : lower(product)], lower(alert.product_name))
   ]
 
   dynamic "contact_points" {

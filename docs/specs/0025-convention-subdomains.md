@@ -50,15 +50,15 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 
 ### Sessions and sign-in
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                               |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                                                                                                                                                      |
-| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says.                                                                                                                                  |
-| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label of S1, not reserved, under the portal's host, with the portal's scheme and port, and nothing else.                                                                                                                          |
-| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                                                                                                                                                   |
-| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                                                                                                                                                       |
-| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart.                                                                                                                                                                                                                                                                   |
-| Z7  | Nothing of one account outlives it on any host ([ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends)): a tab that a sign-out, a sign-in or another account on another host left showing the old one finds out when it is shown again and before it acts as the account, and clears its caches, its permissions, its checkout and its page to return to, as after a sign-out on its own host. |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Z1  | One session covers the portal's host and every convention's host: signed in on one, the visitor is signed in on all, and signing out on one signs out of all.                                                                                                                                                                                                                                                                                                                         |
+| Z2  | Sign-in, sign-up, confirmation and two-factor authentication happen on the portal's host alone, and lead back to the page of the convention's host the visitor came from; checkout keeps what was entered, as C3 of [checkout](0004-checkout-and-orders.md) says. A return carried across an email, after a confirmation or a reset of the password, holds only in the browser that asked for the email; opened elsewhere, the link leads to the account's page on the portal's host. |
+| Z3  | The API takes a convention's host as the portal: the portal's cookie pair, CORS with credentials, and the `Origin` of a request that changes state. It takes one label under the portal's host, with the portal's scheme and port, that is the slug of a convention that exists, read through a short cache, and nothing else; a convention's host never takes the panel's or the admin application's cookie pair or routes.                                                          |
+| Z4  | A redirect, after sign-in, Google sign-in, confirmation or a payment, leads only to a path of the portal's host or of a convention's host by Z3.                                                                                                                                                                                                                                                                                                                                      |
+| Z5  | A convention's host runs the portal's code alone: nothing a tenant writes is served there as HTML, a script or a stylesheet.                                                                                                                                                                                                                                                                                                                                                          |
+| Z6  | What a visitor chooses in the browser without an account, its language, theme and privacy settings, is kept for each host apart: each host offers its own privacy settings, and a consent given or withdrawn on one host leaves the others as they are.                                                                                                                                                                                                                               |
+| Z7  | Nothing of one account outlives it on any host ([ARCHITECTURE.md, Frontends](../ARCHITECTURE.md#frontends)): a tab that a sign-out, a sign-in or another account on another host left showing the old one finds out when it is shown again and before it acts as the account, and clears its caches, its permissions, its checkout and its page to return to, as after a sign-out on its own host.                                                                                    |
 
 ### The shop
 
@@ -79,18 +79,23 @@ The rules of the shop (T1 to T3) are the domain owner of tickets'; the others ar
 
 ### Infrastructure
 
-| Part                 | Production                                                                                                                                                                                                                                          | Dev                               | Local                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------- |
-| record               | `*.opos.land`, an A record to the load balancer, written by the `dns` unit                                                                                                                                                                          | `*.dev.opos.land` in Dev's zone   | none: `*.localhost` is the machine |
-| certificate          | one certificate for `*.opos.land` from Let's Encrypt by the DNS challenge; the four hosts keep theirs by the HTTP challenge                                                                                                                         | as production, by open question 1 | none: plain `http`                 |
-| the challenge        | `_acme-challenge.opos.land` is a CNAME into `acme.opos.land`, a zone of its own delegated from `opos.land`, at Scaleway in a Scaleway project that holds it alone; cert-manager follows the CNAME and writes there with a key of that project alone | as production                     |                                    |
-| routing              | a rule of the ingress for `*.opos.land` to the portal, with the security headers of every host; `www` redirected to the zone                                                                                                                        | as production                     | Vite's allowed hosts               |
-| Supabase Auth's list | unchanged: sign-in stays on the portal's host                                                                                                                                                                                                       | unchanged                         | unchanged                          |
+| Part                 | Production                                                                                                                                                                                                                                                                                                               | Dev                                                     | Local                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------- |
+| record               | `*.opos.land`, an A record to the load balancer, written by the `dns` unit                                                                                                                                                                                                                                               | `*.dev.opos.land` in Dev's zone                         | none: `*.localhost` is the machine |
+| certificate          | a certificate of its own for `*.opos.land` from Let's Encrypt by the DNS challenge, through an issuer of its own; the four hosts keep theirs by the HTTP challenge; Traefik chooses between the two by the name the browser asks for                                                                                     | as production, by open question 1                       | none: plain `http`                 |
+| the challenge        | `_acme-challenge.opos.land` is a CNAME into `acme.opos.land`, a zone of its own delegated from `opos.land`, at Scaleway in a Scaleway project that holds it alone; the issuer follows the CNAME (`cnameStrategy: Follow`) and writes there through Scaleway's webhook for cert-manager, with a key of that project alone | as production                                           |                                    |
+| CAA                  | `issue` and `issuewild` bound to cert-manager's ACME account (`accounturi`), and `issuewild` to the DNS challenge (`validationmethods=dns-01`)                                                                                                                                                                           | a CAA record of its own in Dev's zone, for Dev's issuer |                                    |
+| routing              | a rule of the ingress for `*.opos.land` to the portal, with the security headers of every host; `www` redirected to the zone; the frontends' server (`infra/docker/Caddyfile`) answers every host already                                                                                                                | as production                                           | Vite's allowed hosts               |
+| Supabase Auth's list | unchanged: sign-in stays on the portal's host                                                                                                                                                                                                                                                                            | unchanged                                               | unchanged                          |
 
 The key cert-manager holds writes records in the challenge zone alone: it can have a certificate
-issued for a name under `opos.land`, but it moves no host. A wildcard record answers no name the
-zone already holds, so the records of the four hosts, the delegation of `dev` and the mail's stay
-as they are. A wildcard certificate covers one label: `a.b.opos.land` is no convention's host.
+issued for a name under `opos.land`, but it moves no host. The CAA record lets no other ACME
+account have one issued, so a name left pointing elsewhere, or the load balancer's address in
+other hands, gets no certificate for a host under `opos.land`. A name that holds a record of any
+type, or a name below it, is not answered by the wildcard record: the four hosts, the delegation
+of `dev` and the mail's stay as they are, and a slug equal to such a name would not resolve, which
+S2 rules out. A wildcard certificate covers one label: `a.b.opos.land` is no convention's host.
+Dev's zone needs its own CAA record, since a name with none takes its parent's.
 
 ### Database
 
@@ -139,7 +144,12 @@ No route is added or changed.
 - The server of the head routes by host: the portal's own host gets the portal's documents, a
   convention's host by Z3 the convention's, and any other host the document of A5 with a `404`.
   It takes from the `Host` header the slug alone; the head's origin stays set by the deployment.
+- The server of the head reads no convention for a label that breaks S1 or is reserved, and keeps
+  a label the API does not know as unknown for as long as a known one, so that random hosts cost
+  the API one read each per cache period.
 - The application on any other host shows the page of A5.
+- No name at the root of the portal's built output, other than a file with a dot, is a valid
+  edition's slug; S3 lists those there are, and a test keeps them in step.
 - A tab tells the other tabs of its own host of a change of session, as it does today; a
   `BroadcastChannel` reaches no other host. For Z7, a tab also reads `GET /me` again when it
   becomes visible and before a write that acts as the account, and a different account or none
@@ -182,6 +192,11 @@ Integration, in `apps/api/test`:
   pair, a change of state accepted. Refused as no application's: a reserved word, two labels, a
   label breaking S1, another scheme or port, and the portal's host as a suffix of another
   (`convention-a.opos.land.example`).
+- Refused as no application's too: the host of a label of S1 that no convention holds, and one of
+  a deleted convention.
+- `https://panel.<portal's host>` and `https://admin.<portal's host>` still take their own
+  application, and a convention's host reaching an admin route answers `403`
+  `request.origin-denied`.
 - Google sign-in started for a convention's host returns there; started for another host returns
   to the portal's sign-in page.
 - The return from a payment and the fake provider's redirect lead to the result on the
@@ -198,8 +213,12 @@ Unit tests:
   domain.
 - A tab re-reading `GET /me` by Z7: the same account keeps its state, another account or none
   clears it.
+- The return after a confirmation by Z2: kept in the browser that asked, lost in another.
+- The head server's cache: a label breaking S1 or reserved makes no read; an unknown label makes one
+  read per cache period.
+- The root names of the portal's built output against S3.
 - The panel's `portalUrl` for a convention's host.
-- `scripts/k8s.test.mjs`: the ingress's wildcard rule and its certificate; every label the
+- `scripts/k8s.test.mjs`: the ingress's wildcard rule, its certificate and its issuer; every label the
   deployment writes into a zone (the hosts, the delegation, Dev's mail, the turbo cache, the
   challenge zone) is a reserved slug.
 
@@ -236,8 +255,9 @@ End to end, in `e2e`, at `<convention>.opos.localhost`:
     No step by hand per domain, TLS and the security headers stay at the ingress, the portal holds
     no secret, and cert-manager stays the one issuer.
   - The domain holds no session: it is another site, whose DNS the convention controls, so the
-    API never takes it as the portal (Z3) nor sets a cookie for it. A guest buys there; signing in
-    leads to the portal's host and back to the convention's host under `opos.land`.
+    API never takes it as the portal (Z3) nor sets a cookie for it. A visitor buys there without
+    signing in; signing in leads to the portal's host and back to the convention's host under
+    `opos.land`.
 - Redirects from the old `/conventions` paths: no link to them exists outside Dev.
 - Sign-in on a convention's host.
 - One language, theme and privacy settings across hosts for a visitor without an account (Z6).
@@ -248,11 +268,15 @@ End to end, in `e2e`, at `<convention>.opos.localhost`:
 The PR that builds this spec writes these records, each before the code it governs:
 
 - The convention's pages on a host of its own under the portal's, in place of the paths under
-  `/conventions`; it changes [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains).
+  `/conventions`; it changes [PRODUCT.md 6](../PRODUCT.md#6-urls-and-domains), whose row
+  "`<convention>.opos.land`, a custom domain" gives that host to the CMS's website: the host
+  becomes the convention's pages, the CMS once built serves on the same host beside them, and the
+  custom domain stays beyond the MVP.
 - The API takes a convention's host as the portal, and a redirect may lead there; it changes the
   rules "CORS names the applications" and "a redirect leads only to a path of the application
   that started it" of [ARCHITECTURE.md, Sessions and sign-in](../ARCHITECTURE.md#sessions-and-sign-in).
-- A wildcard certificate by the DNS challenge, with a key that writes in a challenge zone alone;
+- A wildcard certificate by the DNS challenge, with a key that writes in a challenge zone alone,
+  and a CAA record bound to cert-manager's account;
   it supersedes "the cluster holds no DNS credential" of
   [0119](../adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md).
 
@@ -263,4 +287,4 @@ The PR that builds this spec writes these records, each before the code it gover
    hosts one by one, by the HTTP challenge?
 2. **The names the zone holds outside the `dns` unit.** The zone at Cloudflare keeps records the
    unit does not write, such as its own mail. Each name among them not reserved yet becomes a
-   reserved word by S2; which are they?
+   reserved word by S2, since a slug equal to it would not resolve; which are they?

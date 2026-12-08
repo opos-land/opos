@@ -69,24 +69,32 @@ for expected in 'pg_dump (PostgreSQL) 17\.' '^v1\.' '^curl 8\.' '^rclone v1\.' '
   fi
 done
 
+# The address Docker published a container's port at. Docker picks the host port, and picks again
+# when the bind fails: a fixed one may be held in TIME_WAIT by a connection this check closed
+address() {
+  docker port "$1" 8080/tcp | head -n 1
+}
+
 echo "Asking the portal for a route"
-docker run --rm -d --name "$name" -p 127.0.0.1:39080:8080 opos-portal:check >/dev/null
-docker run --rm -d --name "$guarded" -p 127.0.0.1:39081:8080 \
+docker run --rm -d --name "$name" -p 127.0.0.1::8080 opos-portal:check >/dev/null
+docker run --rm -d --name "$guarded" -p 127.0.0.1::8080 \
   -e BASIC_AUTH_PASSWORD="$password" -e SOURCE_COMMIT="$commit" opos-admin:check >/dev/null
 cleanup() {
   docker stop "$name" "$guarded" "$served" "$head" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-for port in 39080 39081; do
+portal_at=$(address "$name")
+guarded_at=$(address "$guarded")
+for at in "$portal_at" "$guarded_at"; do
   for _ in $(seq 30); do
-    curl -fsS -o /dev/null "http://127.0.0.1:$port/healthz" 2>/dev/null && break
+    curl -fsS -o /dev/null "http://$at/healthz" 2>/dev/null && break
     sleep 1
   done
 done
 
 # A route of the application, not a file: the fallback to index.html and the headers at once
-headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39080/conventions/any/edition)
+headers=$(curl -fsS -D - -o /dev/null "http://$portal_at/conventions/any/edition")
 expect() {
   if ! grep -qi "$1" <<<"$headers"; then
     echo "$headers" >&2
@@ -105,7 +113,7 @@ expect "x-content-type-options: nosniff"
 # The portal runs without a commit, as a build outside a deployment does
 expect "x-opos-commit: unknown"
 
-status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:39080/assets/missing.js)
+status=$(curl -s -o /dev/null -w '%{http_code}' "http://$portal_at/assets/missing.js")
 if [ "$status" != 404 ]; then
   echo "A missing built file answered $status, not 404" >&2
   exit 1
@@ -117,11 +125,11 @@ answer() {
   curl -s -o /dev/null -w '%{http_code}' "$@"
 }
 for check in \
-  "401 http://127.0.0.1:39081/" \
-  "401 http://127.0.0.1:39081/assets/missing.js" \
-  "200 http://127.0.0.1:39081/healthz" \
-  "401 -u opos:wrong http://127.0.0.1:39081/" \
-  "200 -u opos:$password http://127.0.0.1:39081/"; do
+  "401 http://$guarded_at/" \
+  "401 http://$guarded_at/assets/missing.js" \
+  "200 http://$guarded_at/healthz" \
+  "401 -u opos:wrong http://$guarded_at/" \
+  "200 -u opos:$password http://$guarded_at/"; do
   expected=${check%% *}
   # shellcheck disable=SC2086
   actual=$(answer ${check#* })
@@ -132,7 +140,7 @@ for check in \
 done
 # The commit a deployment hands over. Caddy answers a request without basic auth with its 401
 # alone, none of the Caddyfile's headers on it
-headers=$(curl -fsS -D - -o /dev/null -u "opos:$password" http://127.0.0.1:39081/)
+headers=$(curl -fsS -D - -o /dev/null -u "opos:$password" "http://$guarded_at/")
 expect "x-opos-commit: $commit"
 expect "content-security-policy: .*connect-src 'self' $api_url;"
 
@@ -169,11 +177,12 @@ echo "Asking the portal for a page beside the server that answers its pages"
 docker network create "$network" >/dev/null
 docker run --rm -d --name "$head" --network "$network" \
   -e PORTAL_URL=https://opos-control.invalid -e API_URL="$api_url" opos-portal-head:check >/dev/null
-docker run --rm -d --name "$served" --network "$network" -p 127.0.0.1:39082:8080 \
+docker run --rm -d --name "$served" --network "$network" -p 127.0.0.1::8080 \
   -e HEAD_UPSTREAM="$head:8081" opos-portal:check >/dev/null
+served_at=$(address "$served")
 page=""
 for _ in $(seq 30); do
-  page=$(curl -fsS http://127.0.0.1:39082/privacy 2>/dev/null || true)
+  page=$(curl -fsS "http://$served_at/privacy" 2>/dev/null || true)
   grep -q 'og:site_name' <<<"$page" && break
   sleep 1
 done
@@ -188,7 +197,7 @@ holds '<meta property="og:site_name" content="OPOS" data-server-head>'
 holds '<link rel="canonical" href="https://opos-control.invalid/privacy" data-server-head>'
 holds '<div id="root"></div>'
 # The headers are the portal's own, on a page the other server answered
-headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39082/privacy)
+headers=$(curl -fsS -D - -o /dev/null "http://$served_at/privacy")
 expect "content-type: text/html"
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "cache-control: no-cache"
@@ -196,15 +205,15 @@ expect "x-opos-commit: unknown"
 
 # A page that is not there is a 404 with the portal's document, which says so itself; a built file
 # is still the portal's own to serve
-status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:39082/no/such/page)
+status=$(curl -s -o /dev/null -w '%{http_code}' "http://$served_at/no/such/page")
 if [ "$status" != 404 ]; then
   echo "A page that is not there answered $status, not 404" >&2
   exit 1
 fi
-page=$(curl -s http://127.0.0.1:39082/no/such/page)
+page=$(curl -s "http://$served_at/no/such/page")
 holds '<meta name="robots" content="noindex" data-server-head>'
 holds '<div id="root"></div>'
-status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:39082/assets/missing.js)
+status=$(curl -s -o /dev/null -w '%{http_code}' "http://$served_at/assets/missing.js")
 if [ "$status" != 404 ]; then
   echo "A missing built file answered $status beside the other server, not 404" >&2
   exit 1
@@ -212,11 +221,11 @@ fi
 
 # Without that server the portal opens all the same, from its plain document and under its headers
 docker stop "$head" >/dev/null
-headers=$(curl -fsS -D - -o /dev/null http://127.0.0.1:39082/privacy)
+headers=$(curl -fsS -D - -o /dev/null "http://$served_at/privacy")
 expect "content-type: text/html"
 expect "content-security-policy: .*connect-src 'self' $api_url https://tiles.openfreemap.org;"
 expect "cache-control: no-cache"
-page=$(curl -fsS http://127.0.0.1:39082/privacy)
+page=$(curl -fsS "http://$served_at/privacy")
 holds '<div id="root"></div>'
 if grep -q 'data-server-head' <<<"$page"; then
   echo "The portal answered a filled head with the server beside it stopped" >&2

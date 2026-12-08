@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AuthLayout } from './auth-layout'
 
 // The toggle and the switcher have tests of their own.
@@ -16,12 +16,10 @@ afterEach(cleanup)
 
 describe('AuthLayout', () => {
   it('offers the theme toggle and the language switcher before sign-in, beside the title and the content', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <AuthLayout title="Sign in">
-          <p>the form</p>
-        </AuthLayout>
-      </I18nProvider>,
+    renderWithProviders(
+      <AuthLayout title="Sign in">
+        <p>the form</p>
+      </AuthLayout>,
     )
 
     expect(screen.getByRole('heading', { name: 'Sign in', level: 1 })).toBeDefined()
@@ -31,12 +29,10 @@ describe('AuthLayout', () => {
   })
 
   it('shows the logo in place of the panel’s name, which stays for the screen reader alone', () => {
-    const { container } = render(
-      <I18nProvider i18n={i18n}>
-        <AuthLayout title="Sign in">
-          <p>the form</p>
-        </AuthLayout>
-      </I18nProvider>,
+    const { container } = renderWithProviders(
+      <AuthLayout title="Sign in">
+        <p>the form</p>
+      </AuthLayout>,
     )
 
     const logo = container.querySelector('svg')

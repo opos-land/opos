@@ -1,28 +1,21 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { type ReactNode } from 'react'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { InvitePage } from './invite-page'
 
-const access = vi.hoisted(() => ({ settings: 'none', isHead: false }))
+const access = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none', isHead: false }))
 
 vi.mock('../../editions', () => ({ useEditions: () => ({ data: [] }) }))
 vi.mock('../../tenants', async () => {
   const { NoPermissionView } = await import('../../../shared/ui')
-  const levels = ['none', 'read', 'write']
+  const { tenantsMock } = await import('../../../../test/tenant')
   return {
-    atLeast: (held: string, needed: string) => levels.indexOf(held) >= levels.indexOf(needed),
+    ...tenantsMock({ access, time: { format: String, fromInput: () => null } }),
     RequireAccess: ({ allowed, children }: { allowed: boolean; children: ReactNode }) =>
       allowed ? children : <NoPermissionView />,
-    useCurrentTenant: () => ({
-      tenant: { slug: 'convention-a', name: 'Convention A' },
-      access,
-      api: {},
-    }),
-    useTenantTime: () => ({ timeZone: 'Europe/Warsaw', format: String, fromInput: () => null }),
   }
 })
 vi.mock('../api/members', () => ({
@@ -30,16 +23,7 @@ vi.mock('../api/members', () => ({
   membersKey: () => ['members'],
 }))
 
-const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <InvitePage />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const view = () => renderWithProviders(<InvitePage />)
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

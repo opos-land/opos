@@ -1,34 +1,39 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { i18n } from '@lingui/core'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Link, Route, Routes } from 'react-router'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { LinkRow } from './link-row'
 import { Table, TableBody, TableCell } from './table'
 
 const view = (to: string | undefined) =>
-  render(
-    <MemoryRouter initialEntries={['/list']}>
-      <Routes>
-        <Route
-          path="/list"
-          element={
-            <Table>
-              <TableBody>
-                <LinkRow to={to}>
-                  <TableCell>
-                    <Link to="/elsewhere">The link</Link>
-                  </TableCell>
-                  <TableCell>A cell</TableCell>
-                </LinkRow>
-              </TableBody>
-            </Table>
-          }
-        />
-        <Route path="/item" element={<p>The item</p>} />
-        <Route path="/elsewhere" element={<p>Elsewhere</p>} />
-      </Routes>
-    </MemoryRouter>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/list"
+        element={
+          <Table>
+            <TableBody>
+              <LinkRow to={to}>
+                <TableCell>
+                  <Link to="/elsewhere">The link</Link>
+                </TableCell>
+                <TableCell>A cell</TableCell>
+              </LinkRow>
+            </TableBody>
+          </Table>
+        }
+      />
+      <Route path="/item" element={<p>The item</p>} />
+      <Route path="/elsewhere" element={<p>Elsewhere</p>} />
+    </Routes>,
+    { url: '/list' },
   )
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 afterEach(() => {
   cleanup()

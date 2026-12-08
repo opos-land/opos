@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type MyProfile } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { MyProfilePage } from './my-profile-page'
 
 const empty: MyProfile = {
@@ -81,17 +79,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function openPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={['/account/profile']}>
-          <MyProfilePage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<MyProfilePage />, { url: '/account/profile' })
   // The title stands from the first frame; what shows the data has come is the wait's end.
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   return userEvent.setup()
@@ -111,15 +99,7 @@ const takenDown: MyProfile = {
 
 describe('MyProfilePage while the profile is asked for', () => {
   it('draws its title and its lead for real, with exactly one status and no field yet', async () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <QueryClientProvider client={new QueryClient()}>
-          <MemoryRouter initialEntries={['/account/profile']}>
-            <MyProfilePage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </I18nProvider>,
-    )
+    renderWithProviders(<MyProfilePage />, { url: '/account/profile' })
 
     expect(screen.getByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
     expect(

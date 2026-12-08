@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { PictureGallery } from './picture-gallery'
 
 // A modal that, as a browser does while its exit animation runs, stays in the page once closed.
@@ -35,18 +35,16 @@ afterEach(cleanup)
 
 describe('PictureGallery, closing', () => {
   it('keeps the picture shown while the modal closes, so the modal leaves whole', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <PictureGallery
-          name="T-shirt"
-          pictures={[1, 2].map((n) => ({
-            small: `https://api.test/${n}/small`,
-            large: `https://api.test/${n}/large`,
-            width: 600,
-            height: 600,
-          }))}
-        />
-      </I18nProvider>,
+    renderWithProviders(
+      <PictureGallery
+        name="T-shirt"
+        pictures={[1, 2].map((n) => ({
+          small: `https://api.test/${n}/small`,
+          large: `https://api.test/${n}/large`,
+          width: 600,
+          height: 600,
+        }))}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge the picture of T-shirt, 2 of 2' }))

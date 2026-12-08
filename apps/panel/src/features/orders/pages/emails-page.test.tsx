@@ -1,32 +1,18 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EmailsPage } from './emails-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readEmails = vi.hoisted(() => vi.fn())
 const asked = vi.hoisted(() => ({ queries: [] as object[] }))
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -58,22 +44,15 @@ const email = (id: string, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/emails']}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/emails" element={<EmailsPage />} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/emails/:emailId"
-              element={<p>the page of the email</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/emails" element={<EmailsPage />} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/emails/:emailId"
+        element={<p>the page of the email</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/emails' },
   )
 
 const rows = () =>

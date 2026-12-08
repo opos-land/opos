@@ -1,9 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { MemoryRouter } from 'react-router'
+import { renderWithProviders } from '../../../test/render'
 import { ErrorMessage, NotFoundView } from './messages'
 
 beforeAll(() => {
@@ -12,12 +11,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const renderError = (error: unknown) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <ErrorMessage error={error} />
-    </I18nProvider>,
-  )
+const renderError = (error: unknown) => renderWithProviders(<ErrorMessage error={error} />)
 
 describe('ErrorMessage', () => {
   it("shows the catalog's message for the code, not the API's message", () => {
@@ -44,13 +38,7 @@ describe('ErrorMessage', () => {
 
 describe('NotFoundView', () => {
   it('names the tab after a page that is not found', () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <NotFoundView />
-        </MemoryRouter>
-      </I18nProvider>,
-    )
+    renderWithProviders(<NotFoundView />)
 
     expect(document.title).toBe('Page not found · OPOS')
   })

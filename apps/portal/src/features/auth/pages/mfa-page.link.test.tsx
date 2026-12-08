@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { MfaPage } from './mfa-page'
 
@@ -47,17 +47,12 @@ function Probe() {
 }
 
 function renderAt(search = '') {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[`/auth/mfa${search}`]}>
-          <Routes>
-            <Route path="/auth/mfa" element={<MfaPage />} />
-            <Route path="*" element={<Probe />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/auth/mfa" element={<MfaPage />} />
+      <Route path="*" element={<Probe />} />
+    </Routes>,
+    { url: `/auth/mfa${search}`, client: new QueryClient() },
   )
   return userEvent.setup()
 }

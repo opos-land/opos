@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type AdminTenantDetails } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ConventionPage } from './convention-page'
 
 const load = vi.fn<() => Promise<unknown>>()
@@ -43,17 +42,11 @@ const convention = (override: Partial<AdminTenantDetails> = {}): AdminTenantDeta
 })
 
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/conventions/c-1']}>
-          <Routes>
-            <Route path="/conventions/:conventionId" element={<ConventionPage />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<ConventionPage />, {
+    url: '/conventions/c-1',
+    path: '/conventions/:conventionId',
+    client: new QueryClient(),
+  })
   return userEvent.setup()
 }
 

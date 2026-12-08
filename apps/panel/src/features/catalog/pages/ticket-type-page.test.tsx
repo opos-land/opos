@@ -1,13 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { TicketTypePage } from './ticket-type-page'
 import { pasteDate, shownDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readTypes = vi.hoisted(() => vi.fn())
 const readAddOns = vi.hoisted(() => vi.fn())
 const readItems = vi.hoisted(() => vi.fn())
@@ -15,29 +15,17 @@ const createType = vi.hoisted(() => vi.fn())
 const updateType = vi.hoisted(() => vi.fn())
 const removeType = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    // The wall-clock times of UTC, so that a field holds the start of the instant's own text.
+    time: {
+      timeZone: 'UTC',
+      fromInput: (value: string) =>
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00.000Z` : null,
     },
-    api: {},
   }),
-  // The wall-clock times of UTC, so that a field holds the start of the instant's own text.
-  useTenantTime: () => ({
-    timeZone: 'UTC',
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) =>
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00.000Z` : null,
-  }),
-}))
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -84,29 +72,22 @@ const standard = {
 }
 
 const view = (path = 'new') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/convention-a/editions/2026/ticket-types/${path}`]}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/ticket-types/new"
-              element={<TicketTypePage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/ticket-types/:ticketTypeId"
-              element={<TicketTypePage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/ticket-types"
-              element={<p>the list of ticket types</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/ticket-types/new"
+        element={<TicketTypePage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/ticket-types/:ticketTypeId"
+        element={<TicketTypePage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/ticket-types"
+        element={<p>the list of ticket types</p>}
+      />
+    </Routes>,
+    { url: `/convention-a/editions/2026/ticket-types/${path}` },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)

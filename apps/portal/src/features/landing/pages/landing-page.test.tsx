@@ -1,9 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import type * as Conventions from '../../conventions'
 import { LandingPage } from './landing-page'
@@ -36,18 +34,7 @@ const account = {
   mfaEnabled: false,
 }
 
-const view = (path = '/') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <LandingPage />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const view = (path = '/') => renderWithProviders(<LandingPage />, { url: path })
 
 const plate = () => screen.getByRole('heading', { level: 1 }).closest('header')!
 

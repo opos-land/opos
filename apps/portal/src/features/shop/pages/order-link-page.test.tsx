@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type LinkedOrder } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { OrderLinkPage } from './order-link-page'
 
 const api = vi.hoisted(() => ({ open: vi.fn(), renew: vi.fn(), draw: vi.fn() }))
@@ -41,19 +39,7 @@ const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
 })
 
 const view = (hash = `#${TOKEN}`) =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/order${hash}`]}>
-          <Routes>
-            <Route path="/order" element={<OrderLinkPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<OrderLinkPage />, { url: `/order${hash}`, path: '/order' })
 
 const section = async (name: string) =>
   within((await screen.findByRole('heading', { name, level: 2 })).closest('section')!)

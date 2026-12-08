@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { PlaceMap } from './place-map'
 
 // MapLibre draws with WebGL on a real screen: here the map is what the part hands it.
@@ -57,11 +57,7 @@ afterEach(cleanup)
 // docs/specs/0021-edition-map.md, D2-D3.
 describe('PlaceMap', () => {
   it("hands the map its marks, the choice and the page's language, named for a screen reader", async () => {
-    render(
-      <I18nProvider i18n={i18n}>
-        <PlaceMap marks={marks} chosen="travel-1" onChoose={vi.fn()} />
-      </I18nProvider>,
-    )
+    renderWithProviders(<PlaceMap marks={marks} chosen="travel-1" onChoose={vi.fn()} />)
 
     const map = await screen.findByTestId('map')
     expect(map.dataset.title).toBe('Map of the venue and the way to it')

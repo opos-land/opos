@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../test/render'
 import { useSession } from '../shared/lib/session'
 import { Layout } from './layout'
 
@@ -33,14 +32,7 @@ const account = {
   mfaEnabled: false,
 }
 
-const view = (path = '/') =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <Layout />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+const view = (path = '/') => renderWithProviders(<Layout />, { url: path })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

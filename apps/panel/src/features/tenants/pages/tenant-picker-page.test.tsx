@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Membership } from '@opos/contract'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { setMemberships } from '../model/permissions'
 import { TenantPickerPage } from './tenant-picker-page'
 
@@ -19,15 +19,12 @@ const membership = (slug: string, name: string, fields: Partial<Membership> = {}
 })
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<TenantPickerPage />} />
-          <Route path="/:tenantSlug/*" element={<p>inside the convention</p>} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/" element={<TenantPickerPage />} />
+      <Route path="/:tenantSlug/*" element={<p>inside the convention</p>} />
+    </Routes>,
+    { url: '/' },
   )
 
 const card = (name: string) =>

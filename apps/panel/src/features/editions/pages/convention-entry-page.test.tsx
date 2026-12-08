@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ConventionEntryPage } from './convention-entry-page'
 
 const state = vi.hoisted(() => ({
@@ -48,16 +48,15 @@ function Location() {
 }
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={['/convention-a']}>
-        <Routes>
-          <Route path="/:tenantSlug" element={<ConventionEntryPage />} />
-          <Route path="*" element={null} />
-        </Routes>
-        <Location />
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <>
+      <Routes>
+        <Route path="/:tenantSlug" element={<ConventionEntryPage />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <Location />
+    </>,
+    { url: '/convention-a' },
   )
 
 const location = () => screen.getByRole('status', { name: 'location' }).textContent

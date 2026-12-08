@@ -1,17 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { cleanup, renderHook } from '@testing-library/react'
-import { type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createWrapper } from '../../../../test/render'
 import { useMoney } from './use-money'
 
 const money = (locale: string) => {
   i18n.load(locale, {})
   i18n.activate(locale)
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <I18nProvider i18n={i18n}>{children}</I18nProvider>
-  )
-  return renderHook(() => useMoney(), { wrapper }).result.current
+  return renderHook(() => useMoney(), { wrapper: createWrapper().wrapper }).result.current
 }
 /** An amount with the spaces a language writes in it, breaking or not, as plain ones. */
 const plain = (amount: string) => amount.replace(/\s/g, ' ')

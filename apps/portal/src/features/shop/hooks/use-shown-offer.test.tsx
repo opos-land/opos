@@ -1,8 +1,8 @@
+import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { type ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createWrapper } from '../../../../test/render'
 import { useShownOffer } from './use-shown-offer'
 
 // The offer a page shows: the shop's, as anyone reads it, or for an org with tickets read access
@@ -35,13 +35,13 @@ const closed = { open: false, ticketTypes: [] }
 const catalog = { open: false, ticketTypes: [{ name: 'Weekend' }] }
 const org = (shop: boolean) => ({ id: 'e-2027', slug: '2027', reads: { page: true, shop } })
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    {children}
-  </QueryClientProvider>
-)
+const shown = () =>
+  renderHook(() => useShownOffer('convention-a', '2027'), { wrapper: createWrapper().wrapper })
+    .result
 
-const shown = () => renderHook(() => useShownOffer('convention-a', '2027'), { wrapper }).result
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   api.offer.mockReset()

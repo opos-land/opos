@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { Link, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES, SidebarProvider } from '../../../shared/ui'
 import { PanelFrame } from './panel-frame'
 
@@ -13,26 +13,23 @@ vi.mock('../../theme', () => ({ ThemeToggle: () => <button type="button">Dark th
 vi.mock('../../language', () => ({ LanguageSwitcher: () => <select aria-label="Language" /> }))
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={['/first']}>
-        <SidebarProvider>
-          <Routes>
-            <Route
-              path="*"
-              element={
-                <PanelFrame
-                  switcher={<p>the switcher</p>}
-                  menu={<Link to="/second">the second page</Link>}
-                >
-                  <p>the page</p>
-                </PanelFrame>
-              }
-            />
-          </Routes>
-        </SidebarProvider>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <PanelFrame
+              switcher={<p>the switcher</p>}
+              menu={<Link to="/second">the second page</Link>}
+            >
+              <p>the page</p>
+            </PanelFrame>
+          }
+        />
+      </Routes>
+    </SidebarProvider>,
+    { url: '/first' },
   )
 
 beforeAll(() => {

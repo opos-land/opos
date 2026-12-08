@@ -1,39 +1,28 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import type * as SaveFile from '../../../shared/lib/save-file'
 import { SalesPage } from './sales-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none', pending: false }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readSales = vi.hoisted(() => vi.fn())
 const readFile = vi.hoisted(() => vi.fn())
 const saved = vi.hoisted(() => ({ files: [] as { name: string; body: Blob }[] }))
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: state.pending,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: state.pending ? undefined : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: editionWait.pending
+      ? undefined
+      : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -92,19 +81,10 @@ const sales = (changes: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/sales']}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/sales" element={<SalesPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<SalesPage />, {
+    url: '/convention-a/editions/2026/sales',
+    path: '/:tenantSlug/editions/:editionSlug/sales',
+  })
 
 const section = async (name: string) =>
   within((await screen.findByRole('heading', { name, level: 2 })).closest('section')!)
@@ -119,7 +99,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'read'
-  state.pending = false
+  editionWait.pending = false
   saved.files = []
   readSales.mockResolvedValue(sales())
   readFile.mockImplementation((list: string) =>
@@ -138,7 +118,7 @@ afterEach(() => {
 // docs/specs/0010-sales-reports.md, Screens: the dashboard, and the three exports.
 describe('the sales page', () => {
   it('waits under its heading, with one status and no data or download, while the edition loads', () => {
-    state.pending = true
+    editionWait.pending = true
     view()
 
     expect(screen.getByRole('heading', { name: 'Sales', level: 1 })).toBeDefined()

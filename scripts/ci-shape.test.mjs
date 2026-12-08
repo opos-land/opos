@@ -488,6 +488,18 @@ test('check and e2e reserve every port of the local Supabase stack first, and wa
   }
 })
 
+// The check of the images curls its own containers on 127.0.0.1, and each closed connection keeps
+// its port of the ephemeral range in TIME_WAIT for 60 seconds; a fixed host port that one of them
+// drew fails the next container's bind. Docker draws a port it picks itself again when the bind
+// fails, and never one it was given
+test('the check of the images publishes no fixed host port, and the images job runs it', () => {
+  assert.match(job('images'), /- run: infra\/docker\/check\.sh$/m)
+  const check = read('../infra/docker/check.sh')
+  const published = [...check.matchAll(/-p (\S+)/g)].map((match) => match[1])
+  assert.ok(published.length > 0)
+  for (const mapping of published) assert.match(mapping, /^127\.0\.0\.1::\d+$/, mapping)
+})
+
 test('the built api starts from the .env that stack:init wrote', () => {
   assert.match(job('check'), /node --env-file=apps\/api\/\.env apps\/api\/dist\/main\.js/)
   assert.doesNotMatch(ci, /--env-file=apps\/api\/\.env\.example/)

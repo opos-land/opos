@@ -1,7 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { i18n } from '@lingui/core'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { Link } from 'react-router'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarMenu, SidebarProvider, useSidebar } from '../../../shared/ui'
 import { SidebarFolder } from './sidebar-folder'
 
@@ -9,24 +11,23 @@ import { SidebarFolder } from './sidebar-folder'
 const SidebarState = () => <output aria-label="the sidebar">{useSidebar().state}</output>
 
 const view = (path: string, { collapsed = false } = {}) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <SidebarProvider defaultOpen={!collapsed}>
-        <SidebarMenu>
-          <SidebarFolder
-            icon={<svg />}
-            title="Offer"
-            links={[
-              { to: '/edition/ticket-types', label: 'Ticket types' },
-              { to: '/edition/add-ons', label: 'Add-ons' },
-            ]}
-          />
-        </SidebarMenu>
-        <Link to="/edition/add-ons/new">a page of the folder</Link>
-        <Link to="/edition/orders">a page outside the folder</Link>
-        <SidebarState />
-      </SidebarProvider>
-    </MemoryRouter>,
+  renderWithProviders(
+    <SidebarProvider defaultOpen={!collapsed}>
+      <SidebarMenu>
+        <SidebarFolder
+          icon={<svg />}
+          title="Offer"
+          links={[
+            { to: '/edition/ticket-types', label: 'Ticket types' },
+            { to: '/edition/add-ons', label: 'Add-ons' },
+          ]}
+        />
+      </SidebarMenu>
+      <Link to="/edition/add-ons/new">a page of the folder</Link>
+      <Link to="/edition/orders">a page outside the folder</Link>
+      <SidebarState />
+    </SidebarProvider>,
+    { url: path },
   )
 
 const folder = () => screen.getByRole('button', { name: 'Offer' })
@@ -35,6 +36,10 @@ const links = () =>
     .queryAllByRole('link')
     .map((link) => [link.textContent, link.getAttribute('href')])
     .filter(([name]) => !name?.startsWith('a page'))
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 afterEach(() => {
   cleanup()

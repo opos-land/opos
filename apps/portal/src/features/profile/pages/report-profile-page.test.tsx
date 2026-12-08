@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ReportProfilePage } from './report-profile-page'
 
 const api = vi.hoisted(() => ({ profile: vi.fn(), report: vi.fn() }))
@@ -43,19 +41,10 @@ beforeEach(() => {
 afterEach(cleanup)
 
 function renderPage() {
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/profiles/p-1/report']}>
-          <Routes>
-            <Route path="/profiles/:profileId/report" element={<ReportProfilePage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  return renderWithProviders(<ReportProfilePage />, {
+    url: '/profiles/p-1/report',
+    path: '/profiles/:profileId/report',
+  })
 }
 
 async function openPage() {
@@ -182,19 +171,10 @@ describe('ReportProfilePage', () => {
 
   it('shows a profile that is not public as a page that is not there', async () => {
     api.profile.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <I18nProvider i18n={i18n}>
-          <MemoryRouter initialEntries={['/profiles/p-9/report']}>
-            <Routes>
-              <Route path="/profiles/:profileId/report" element={<ReportProfilePage />} />
-            </Routes>
-          </MemoryRouter>
-        </I18nProvider>
-      </QueryClientProvider>,
-    )
+    renderWithProviders(<ReportProfilePage />, {
+      url: '/profiles/p-9/report',
+      path: '/profiles/:profileId/report',
+    })
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()
   })

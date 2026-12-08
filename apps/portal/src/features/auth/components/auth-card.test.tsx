@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AuthCard, AuthCardSkeleton } from './auth-card'
 
 beforeAll(() => {
@@ -10,7 +10,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const view = (ui: React.ReactElement) => render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+const view = (ui: React.ReactElement) => renderWithProviders(ui)
 
 describe('AuthCard', () => {
   it('files its content under the account, below the heading and the lead', () => {

@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { setMemberships } from '../model/permissions'
 import { MembershipsGate } from './memberships-gate'
 
@@ -17,14 +16,10 @@ vi.mock('../api/tenants', () => ({
 }))
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MembershipsGate>
-          <p>the pages</p>
-        </MembershipsGate>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <MembershipsGate>
+      <p>the pages</p>
+    </MembershipsGate>,
   )
 
 beforeAll(() => {

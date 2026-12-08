@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render as renderPlain, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { TextSkeleton } from './loading'
 import { Page } from './page'
 import { SKELETON_CLASSES } from './skeleton'
@@ -14,7 +14,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const render = (ui: ReactElement) => renderPlain(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+const render = (ui: ReactElement) => renderWithProviders(ui)
 
 describe('FormSkeleton', () => {
   it('draws a form of the asked fields, with its button unless left out', () => {

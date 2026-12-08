@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { RegisterPage } from './register-page'
 
@@ -10,14 +9,7 @@ vi.mock('../api/auth', () => ({ signUp: vi.fn() }))
 
 const lead = 'One account for every convention on OPOS.'
 
-const renderRegister = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={['/register']}>
-        <RegisterPage />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+const renderRegister = () => renderWithProviders(<RegisterPage />, { url: '/register' })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

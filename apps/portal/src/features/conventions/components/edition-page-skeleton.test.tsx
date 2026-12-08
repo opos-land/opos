@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { type ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { EditionKeyDates, keyDateRowClass, keyDatesCardClass } from './edition-key-dates'
 import { EditionPageSkeleton, partTabsClass } from './edition-page-skeleton'
 
@@ -12,8 +12,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const view = (ui: ReactElement = <EditionPageSkeleton />) =>
-  render(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+const view = (ui: ReactElement = <EditionPageSkeleton />) => renderWithProviders(ui)
 
 describe('EditionPageSkeleton', () => {
   it('waits in one status, with the key dates under their real title on phones too', () => {

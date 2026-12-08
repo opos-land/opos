@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render as renderPlain, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactElement, useEffect } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { Blocks, Loading, TextSkeleton } from './loading'
 import { Skeleton } from './skeleton'
 
@@ -30,14 +30,7 @@ afterEach(() => {
 const APPEARANCE =
   'animate-in fade-in fill-mode-backwards delay-200 duration-300 motion-reduce:duration-0'
 
-const withI18n = (ui: ReactElement) => <I18nProvider i18n={i18n}>{ui}</I18nProvider>
-const render = (ui: ReactElement) => {
-  const result = renderPlain(withI18n(ui))
-  return {
-    ...result,
-    rerender: (next: ReactElement) => result.rerender(withI18n(next)),
-  }
-}
+const render = (ui: ReactElement) => renderWithProviders(ui)
 const blocks = (container: HTMLElement) => container.querySelector('[data-slot=skeleton-blocks]')
 
 describe('Loading', () => {

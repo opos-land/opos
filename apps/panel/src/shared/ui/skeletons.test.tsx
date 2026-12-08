@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render as renderPlain, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { Blocks, TextSkeleton } from './loading'
 import { FRAME_BAR_CLASSES, FRAME_BODY_CLASSES } from './page'
 import { FormSkeleton, MenuSkeleton, PageSkeleton, ShellSkeleton, TableSkeleton } from './skeletons'
@@ -13,7 +13,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const render = (ui: ReactElement) => renderPlain(<I18nProvider i18n={i18n}>{ui}</I18nProvider>)
+const render = (ui: ReactElement) => renderWithProviders(ui)
 
 describe('TableSkeleton', () => {
   it('draws a table of the asked columns and rows', () => {

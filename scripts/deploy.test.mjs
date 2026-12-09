@@ -1545,6 +1545,22 @@ describe('secret:set', () => {
     assert.match(out, /coolify-api-token has a new value; apply the units that read it/)
   })
 
+  // An address or a URL is checked by eye as it is pasted; a key or a password is never shown
+  it('shows the value as it is typed with --echo, and only then', async () => {
+    const tools = fakeTools({ secrets })
+    const { asked } = await call(['secret:set', 'dev', 'coolify-api-token', '--echo'], {
+      tools,
+      answers: ['ops@example.com'],
+    })
+    assert.deepEqual(asked, [{ question: 'The value of coolify-api-token: ', hidden: false }])
+    assert.equal(tools.requests[0].body.data, Buffer.from('ops@example.com').toString('base64'))
+    assert.match((await call(['secret:set', '--help'])).out, /--echo +shows the value/)
+    await assert.rejects(
+      call(['secret:set', 'dev', 'coolify-api-token', '--shown'], { tools }),
+      /Unknown option '--shown'/,
+    )
+  })
+
   it('stops when Secret Manager refuses the version', async () => {
     const tools = fakeTools({ secrets, http: { 'https://api.scaleway.com': 403 } })
     await assert.rejects(

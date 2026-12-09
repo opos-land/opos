@@ -43,6 +43,16 @@ variable "alert_emails_secret" {
   type        = string
 }
 
+variable "discord_webhook_secret" {
+  description = "The entered secret holding the webhook of the Discord channel the critical alerts reach"
+  type        = string
+}
+
+variable "scripts_dir" {
+  description = "The repository's scripts directory, which holds the script that adds Discord to the alert manager"
+  type        = string
+}
+
 variable "operator_secret_key" {
   description = "The operator's own secret key, which Grafana's provider signs in to Cockpit's Grafana with; the deploy commands hand it over"
   type        = string

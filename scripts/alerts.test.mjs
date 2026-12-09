@@ -305,6 +305,37 @@ describe("the rules' way to Cockpit", () => {
       for (const address of addresses) assert.match(address, /@opos\.land$/)
     }
   })
+
+  // The webhook posts to the channel: it is entered, as a secret is, and reaches no plan
+  it('send the critical alerts to the Discord webhook entered into a secret, after each change of the mail', () => {
+    assert.equal(env.cockpit.discord_webhook_secret, 'alert-discord-webhook')
+    assert.ok(env.secrets.entered.includes('alert-discord-webhook'))
+    assert.match(stack, /discord_webhook_secret += local\.cockpit\.discord_webhook_secret/)
+    const unit = read('infra/units/cockpit/terragrunt.hcl')
+    assert.match(unit, /discord_webhook_secret += values\.discord_webhook_secret/)
+    assert.match(unit, /scripts_dir += "\$\{get_repo_root\(\)\}\/scripts"/)
+    const webhook = cockpit.match(/data "scaleway_secret_version" "discord" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(webhook)
+    assert.match(webhook, /secret_name = var\.discord_webhook_secret/)
+    assert.doesNotMatch(webhook, /region/)
+    const sync = cockpit.match(/resource "terraform_data" "discord" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(sync)
+    // Scaleway writes the configuration again when the contact points change, without Discord
+    assert.match(sync, /scaleway_cockpit_alert_manager\.this\.id/)
+    assert.match(sync, /sha256\(jsonencode\(local\.alert_emails\)\)/)
+    assert.match(sync, /sha256\(data\.scaleway_secret_version\.discord\.data\)/)
+    assert.match(sync, /filesha256\("\$\{var\.scripts_dir\}\/cockpit-discord\.mjs"\)/)
+    assert.match(
+      sync,
+      /node \$\{var\.scripts_dir\}\/cockpit-discord\.mjs \$\{scaleway_cockpit_alert_manager\.this\.alert_manager_url\}/,
+    )
+    assert.match(sync, /SCW_SECRET_KEY += var\.operator_secret_key/)
+    assert.match(
+      sync,
+      /DISCORD_WEBHOOK_URL += base64decode\(data\.scaleway_secret_version\.discord\.data\)/,
+    )
+    assert.match(sync, /depends_on = \[scaleway_cockpit_alert_manager\.this\]/)
+  })
 })
 
 describe("the agent's metrics", () => {

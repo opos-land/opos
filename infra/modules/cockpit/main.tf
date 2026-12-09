@@ -100,6 +100,37 @@ resource "terraform_data" "rules" {
   depends_on = [scaleway_cockpit_alert_manager.this]
 }
 
+# The webhook of the Discord channel the critical alerts reach beside the mail, an entered secret in
+# the provider's region, the project's
+data "scaleway_secret_version" "discord" {
+  project_id  = var.project_id
+  secret_name = var.discord_webhook_secret
+  revision    = "latest_enabled"
+}
+
+# Adds Discord to the configuration Scaleway writes into the alert manager from its contact points,
+# with the operator's own key, as the rules are sent. Scaleway writes that configuration again,
+# without Discord, when the contact points change: they are among the triggers.
+resource "terraform_data" "discord" {
+  triggers_replace = [
+    scaleway_cockpit_alert_manager.this.id,
+    sha256(jsonencode(local.alert_emails)),
+    sha256(data.scaleway_secret_version.discord.data),
+    filesha256("${var.scripts_dir}/cockpit-discord.mjs"),
+  ]
+
+  provisioner "local-exec" {
+    command = "node ${var.scripts_dir}/cockpit-discord.mjs ${scaleway_cockpit_alert_manager.this.alert_manager_url}"
+
+    environment = {
+      SCW_SECRET_KEY      = var.operator_secret_key
+      DISCORD_WEBHOOK_URL = base64decode(data.scaleway_secret_version.discord.data)
+    }
+  }
+
+  depends_on = [scaleway_cockpit_alert_manager.this]
+}
+
 # Grafana picks up Cockpit's sources, the alert manager and Scaleway's own dashboards only on a
 # sync, which scw runs under the operator's profile of the deploy commands. OpenTofu has no action
 # blocks for the provider's own sync yet.

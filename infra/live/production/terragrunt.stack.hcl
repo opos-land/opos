@@ -148,6 +148,8 @@ unit "cockpit" {
     alert_emails       = compact([local.env.operators.email])
     # More addresses, entered as a secret is: a person's address never enters the repository
     alert_emails_secret = local.cockpit.alert_emails_secret
+    # The webhook of the Discord channel the critical alerts reach, entered as well
+    discord_webhook_secret = local.cockpit.discord_webhook_secret
   }
 }
 

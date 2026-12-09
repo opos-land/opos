@@ -44,7 +44,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                               |
 | `mise run deploy:apply <environment> [unit]`                 | plans, asks and applies those plans, in rounds while some units wait for others to be applied; `--saved` applies the plans `deploy:plan --save` kept; `--no-plan` asks once and applies with no plan shown; `--ref <ref>` deploys that branch or tag instead of env.yaml's, and CI's releases fail until an apply without it                                            |
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
-| `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
+| `mise run deploy:secret:set <environment> <name> [--echo]`   | reads a secret's value without echo, or shown with `--echo` for an address or a URL, and stores it                                                                                                                                                                                                                                                                      |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
 | `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
@@ -274,7 +274,9 @@ never by an agent:
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
    `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
    `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
-   `alert-emails`, the addresses the alerts reach beside the operators'.
+   `alert-emails`, the addresses the alerts reach beside the operators', and
+   `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach; both with
+   `--echo`.
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
@@ -324,7 +326,10 @@ dashboard of Scaleway's that shows no data comes back after a sync:
 
 The alerts reach by mail the operators' address and those entered into `alert-emails`, split by
 commas or lines; a person's address is entered there, never written into the repository, and the
-cockpit unit's next apply sends to a changed list
+cockpit unit's next apply sends to a changed list. The critical ones also reach the Discord
+channel whose webhook is entered into `alert-discord-webhook`: the cockpit unit adds it to the
+configuration Scaleway writes into the alert manager, with `scripts/cockpit-discord.mjs`, after
+each change of the mail's addresses, which Scaleway answers by writing that configuration again
 ([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
 OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
 metrics and logs sources with the operator's own key on every change of a file. A rule reads only

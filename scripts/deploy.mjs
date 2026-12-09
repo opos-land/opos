@@ -98,9 +98,10 @@ const HELP = {
     who: 'Run by an operator, under their own key.',
   },
   'secret:set': {
-    synopsis: '<environment> <name>',
+    synopsis: '<environment> <name> [--echo]',
     about:
       'Stores a new value of a secret a third party issued, read without echo, and disables the version before it. Apply the units that read it afterwards.',
+    flags: [['--echo', 'shows the value as it is typed: an address or a URL, never a key']],
     who: OPERATOR,
   },
   'secret:get': {
@@ -832,12 +833,17 @@ export async function deploy({
       )
     },
 
-    // Stores a new value of a secret whose value a person enters, read without echo and sent to
-    // Secret Manager in a request's body: never an argument, a file or the shell's history. The
-    // version before it is disabled.
+    // Stores a new value of a secret whose value a person enters, read without echo unless asked
+    // for, and sent to Secret Manager in a request's body: never an argument, a file or the
+    // shell's history. The version before it is disabled.
     async 'secret:set'() {
-      if (rest.length !== 2) throw misuse()
-      const [name, secret] = rest
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { echo: { type: 'boolean' } },
+        allowPositionals: true,
+      })
+      if (positionals.length !== 2) throw misuse()
+      const [name, secret] = positionals
       const settings = environment(name)
       const tool = scw(operator(settings))
       const id = secretId(settings, tool, secret)
@@ -845,7 +851,7 @@ export async function deploy({
         throw failure(
           `the project has no secret ${secret}: apply the environment's secrets unit first`,
         )
-      const value = await ask(`The value of ${secret}: `, { hidden: true })
+      const value = await ask(`The value of ${secret}: `, { hidden: !values.echo })
       if (!value) throw failure(`nothing entered; ${secret} is unchanged`)
       const response = await tool.store(id, settings.region, value, { disablePrevious: true })
       if (!response.ok) {

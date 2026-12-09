@@ -84,6 +84,7 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 | O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                                                                                                                                                                                                   |
 | O4  | An alert reaches the operators by mail when Supabase or its Postgres does not answer, Postgres holds most of the connections it allows, Supavisor or Postgres refuses a connection, the database nears the size of its plan, the project's disk or memory runs short, or a transaction runs over 15 minutes.                 |
 | O5  | Cockpit bills each rule and each sample: three rules hold every alert, each naming its problem, Scaleway's own alerts stay off, and each metric pushed is one a rule reads.                                                                                                                                                  |
+| O6  | A critical alert also reaches the operators' Discord channel, whose webhook is entered as a secret is.                                                                                                                                                                                                                       |
 
 ## Shape
 

@@ -20,7 +20,7 @@
     "@fontsource-variable/source-serif-4": "catalog:",
     "@hookform/resolvers": "^5.9.2",
     "@lingui/core": "catalog:",
-    "@lingui/react": "^6.10.0",
+    "@lingui/react": "^6.12.0",
     "@opos/contract": "workspace:*",
     "@opos/i18n": "workspace:*",
     "@orpc/client": "catalog:",
@@ -43,9 +43,9 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@lingui/cli": "^6.10.0",
-    "@lingui/conf": "^6.10.0",
-    "@lingui/format-po": "^6.10.0",
+    "@lingui/cli": "^6.12.0",
+    "@lingui/conf": "^6.12.0",
+    "@lingui/format-po": "^6.12.0",
     "@lingui/vite-plugin": "catalog:",
     "@opos/eslint-config": "workspace:*",
     "@opos/tsconfig": "workspace:*",

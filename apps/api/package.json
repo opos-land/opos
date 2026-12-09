@@ -40,8 +40,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@lingui/conf": "^6.10.0",
-    "@lingui/native-tools": "0.1.6",
+    "@lingui/conf": "^6.12.0",
+    "@lingui/native-tools": "0.2.0",
     "@lingui/vite-plugin": "catalog:",
     "@nestjs/testing": "catalog:",
     "@opos/eslint-config": "workspace:*",

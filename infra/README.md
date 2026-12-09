@@ -274,7 +274,9 @@ never by an agent:
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
    `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
    `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
-   `alert-emails`, the addresses the alerts reach beside the operators'.
+   `alert-emails`, the addresses the alerts reach beside the operators', and
+   `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach; both with
+   `--echo`.
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
@@ -324,7 +326,10 @@ dashboard of Scaleway's that shows no data comes back after a sync:
 
 The alerts reach by mail the operators' address and those entered into `alert-emails`, split by
 commas or lines; a person's address is entered there, never written into the repository, and the
-cockpit unit's next apply sends to a changed list
+cockpit unit's next apply sends to a changed list. The critical ones also reach the Discord
+channel whose webhook is entered into `alert-discord-webhook`: the cockpit unit adds it to the
+configuration Scaleway writes into the alert manager, with `scripts/cockpit-discord.mjs`, after
+each change of the mail's addresses, which Scaleway answers by writing that configuration again
 ([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
 OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
 metrics and logs sources with the operator's own key on every change of a file. A rule reads only

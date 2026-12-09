@@ -37,14 +37,14 @@ catalog:
   '@nestjs/platform-express': ^12.6.3
   '@nestjs/testing': ^12.6.3
   # The @orpc packages require each other at the exact same version.
-  '@orpc/client': ^1.15.7
-  '@orpc/contract': ^1.15.7
-  '@orpc/nest': ^1.15.7
-  '@orpc/openapi': ^1.15.7
-  '@orpc/openapi-client': ^1.15.7
-  '@orpc/server': ^1.15.7
-  '@orpc/tanstack-query': ^1.15.7
-  '@orpc/zod': ^1.15.7
+  '@orpc/client': ^1.17.3
+  '@orpc/contract': ^1.17.3
+  '@orpc/nest': ^1.17.3
+  '@orpc/openapi': ^1.17.3
+  '@orpc/openapi-client': ^1.17.3
+  '@orpc/server': ^1.17.3
+  '@orpc/tanstack-query': ^1.17.3
+  '@orpc/zod': ^1.17.3
   '@types/node': ^24.0.0
   class-variance-authority: ^0.7.1
   cn: ^0.5.1

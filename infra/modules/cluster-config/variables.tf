@@ -9,13 +9,15 @@ variable "region" {
 }
 
 variable "apiserver_url" {
-  description = "The address of the cluster's API server"
+  description = "The address of a Kapsule cluster's API server, which infra/cluster.hcl reaches it at"
   type        = string
+  default     = null
 }
 
 variable "cluster_ca_certificate" {
-  description = "The CA of the cluster's API server, in base64"
+  description = "The CA of a Kapsule cluster's API server, in base64"
   type        = string
+  default     = null
 }
 
 variable "namespace" {

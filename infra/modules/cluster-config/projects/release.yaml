@@ -1,4 +1,4 @@
-# The project of the root application, which follows release/production: it writes the
+# The project of the root application, which follows the release branch: it writes the
 # application of a release into Argo CD's namespace, and nothing else, so the branch can add no
 # project, no add-on and no cluster-wide object
 # (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
@@ -8,7 +8,7 @@ metadata:
   name: release
   namespace: ${argo_cd_namespace}
 spec:
-  description: The application of the released commit, from release/production
+  description: The application of the released commit, from ${release_branch}
   sourceRepos:
     - ${repository_url}
   destinations:

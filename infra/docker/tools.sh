@@ -1,10 +1,10 @@
 #!/bin/sh
 # The database steps of a deployment, in their order: the runtime roles, the pending migrations,
 # then the check that every table keeps the tenant isolation rules, and on a deployment that seeds
-# (OPOS_SEED true, Dev's deployment.seed in env.yaml) the demo data. A failure stops the deployment:
+# (OPOS_SEED true, as Dev's overlay sets it) the demo data. A failure stops the deployment:
 # the API starts only once this container is healthy. It then stays up, as the place where the
 # admin's scripts run (docs/ARCHITECTURE.md, Applications and packages). `tools once` runs the
-# same steps and ends, as the hook of a release in production's cluster
+# same steps and ends, as the hook of a release in a cluster
 # (docs/specs/0020-production-deployment.md, W4).
 set -eu
 

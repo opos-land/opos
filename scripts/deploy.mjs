@@ -22,6 +22,8 @@ import { dirname, join, relative } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { openTunnel } from './cluster-tunnel.mjs'
+import { clusterOf, kubeconfigOf } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -58,26 +60,19 @@ const HELP = {
     who: ADMINISTRATOR,
   },
   plan: {
-    synopsis: '<environment> [unit] [--save] [--ref <ref>]',
+    synopsis: '<environment> [unit] [--save]',
     about:
       'Shows what applying an environment would change: the plan of each unit that would change, every unit but shared in the order of their dependencies, or the one unit named.',
-    flags: [
-      ['--save', 'plans as an apply does and keeps the plans for pnpm deploy:apply --saved'],
-      ['--ref <ref>', 'plans another branch or tag than env.yaml names'],
-    ],
+    flags: [['--save', 'plans as an apply does and keeps the plans for pnpm deploy:apply --saved']],
     who: 'Run by an operator, under their own key.',
   },
   apply: {
-    synopsis: '<environment> [unit] [--saved | --no-plan] [--ref <ref>]',
+    synopsis: '<environment> [unit] [--saved | --no-plan]',
     about:
       'Plans an environment, asks once, then applies exactly those plans, in rounds while units wait for others to be applied: every unit but shared, or the one unit named. shared is applied by an administrator, and only by its name.',
     flags: [
       ['--saved', 'applies the plans of pnpm deploy:plan --save'],
       ['--no-plan', 'applies in order without showing a plan, after one question: a first setup'],
-      [
-        '--ref <ref>',
-        'deploys another branch or tag than env.yaml names, until an apply without it',
-      ],
     ],
     who: OPERATOR,
   },
@@ -89,7 +84,7 @@ const HELP = {
   import: {
     synopsis: '<environment> <unit> <address> <id>',
     about:
-      "A repair: takes an object that exists but no state holds into one unit's state under its address, such as a variable Coolify made from the compose file's default before the unit wrote it.",
+      "A repair: takes an object that exists but no state holds into one unit's state under its address, such as a DNS record made by hand before the unit wrote it.",
     who: OPERATOR,
   },
   output: {
@@ -421,7 +416,8 @@ export const newPassphrase = () => randomBytes(48).toString('base64')
 
 /**
  * Runs `args`, a command and its arguments. `run(file, args, { env, input, capture })` returns
- * `{ status, stdout }`; `request` is `fetch`, for Secret Manager's and Supabase's APIs;
+ * `{ status, stdout }`; `tunnel(cluster, { env })` opens the SSH tunnel of a k3s cluster and
+ * returns what closes it; `request` is `fetch`, for Secret Manager's and Supabase's APIs;
  * `ask(question, { hidden })` an answer; `fs` has `exists`, `read`, `write` and `remove`; `trace`
  * shows a change before it runs, `log` what was made, `write` what a command prints as its output
  * alone.
@@ -432,6 +428,7 @@ export async function deploy({
   env = process.env,
   fs = nodeFs,
   run = nodeRun,
+  tunnel = openTunnel,
   /* node:coverage ignore next */
   request = (url, options) => fetch(url, options),
   ask = nodeAsk,
@@ -617,6 +614,46 @@ export async function deploy({
       { env: vars },
     )
     return (key.status === 0 && JSON.parse(key.stdout).expires_at) || ''
+  }
+
+  /**
+   * Runs `work` with a k3s cluster's API server reachable when `unit`, or without one any unit of the
+   * stack but shared, reaches the cluster:
+   * its kubeconfig, which holds the cluster's client key, beside the environment's settings for
+   * the units' providers (infra/cluster.hcl) and kubectl, and the SSH tunnel it points at, both
+   * gone once `work` ends. A unit reaches the cluster when the catalog unit its stack names
+   * includes infra/cluster.hcl. A Kapsule cluster needs neither: its providers and kubectl ask scw.
+   */
+  async function withCluster(settings, unit, work) {
+    const cluster = clusterOf(settings.text, relative(root, settings.path))
+    if (cluster?.kind !== 'k3s') return work()
+    const stack = fs.read(join(settings.live, 'terragrunt.stack.hcl'))
+    const units = unit
+      ? [unit]
+      : [...stack.matchAll(/^unit "([^"]+)"/gm)]
+          .map((match) => match[1])
+          .filter((one) => one !== 'shared')
+    const reaches = (unit) => {
+      const source = new RegExp(`^unit "${unit}" \\{\\n\\s+source\\s+= "([^"]+)"`, 'm').exec(stack)
+      const catalog = source && join(settings.live, source[1], 'terragrunt.hcl')
+      return Boolean(catalog) && fs.exists(catalog) && /"cluster\.hcl"/.test(fs.read(catalog))
+    }
+    if (!units.some(reaches)) return work()
+    const { kubeconfig, vars } = kubeconfigOf(settings, {
+      env,
+      run,
+      command: `deploy:${command}`,
+    })
+    const path = join(settings.live, '.kubeconfig.yaml')
+    fs.write(path, kubeconfig, { mode: 0o600 })
+    let ssh
+    try {
+      ssh = await tunnel(cluster, { env: vars })
+      return await work()
+    } finally {
+      ssh?.close()
+      fs.remove(path)
+    }
   }
 
   const commands = {
@@ -817,21 +854,24 @@ export async function deploy({
     async destroy() {
       if (rest.length !== 2) throw misuse()
       const settings = environment(rest[0])
-      interactive(
-        'terragrunt',
-        ['stack', 'run', '--working-dir', settings.live, '--filter', rest[1], '--', 'destroy'],
-        {
-          ...operator(settings),
-          TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE: 'true',
-          TG_NO_AUTO_APPROVE: 'true',
-          TG_PARALLELISM: '1',
-        },
+      const vars = operator(settings)
+      await withCluster(settings, rest[1], () =>
+        interactive(
+          'terragrunt',
+          ['stack', 'run', '--working-dir', settings.live, '--filter', rest[1], '--', 'destroy'],
+          {
+            ...vars,
+            TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE: 'true',
+            TG_NO_AUTO_APPROVE: 'true',
+            TG_PARALLELISM: '1',
+          },
+        ),
       )
     },
 
     // Takes an object that exists, but that no state holds, into one unit's state under the
-    // address the unit's code gives it: a variable Coolify made from the compose file's default
-    // before the unit wrote it, which the unit then fails to create. The next apply plans the rest.
+    // address the unit's code gives it: a DNS record made by hand before the unit wrote it, which
+    // the unit then fails to create. The next apply plans the rest.
     // Terragrunt refuses an import across a stack, so it runs in the generated unit's directory.
     async import() {
       if (rest.length !== 4) {
@@ -1231,41 +1271,39 @@ export async function deploy({
   // script runs as postgres, whose password the cluster alone holds, so it runs there, in a Job made
   // from the pod of the release's database steps, with their image, secrets and security. The Job
   // is not Argo CD's to track, and is deleted once its log is printed; its TTL deletes it if this
-  // command is stopped first. Dev has no cluster: there the tools container runs the script.
+  // command is stopped first. The cluster's kubeconfig is written beside the environment's settings,
+  // where tool:kubeconfig writes it; a k3s cluster's, which holds its client key, is removed again
+  // and its API server reached through the SSH tunnel for the length of the command.
   async function adminRole(action) {
     if (rest.length !== 2 || !/^[^\s@]+@[^\s@]+$/.test(rest[1])) throw misuse()
     const [name, email] = rest
     const settings = environment(name)
-    const cluster = settings.get('cluster', 'name')
-    const region = settings.get('cluster', 'region')
-    if (!cluster || !region) {
-      throw failure(
-        `${name} has no cluster: run pnpm db:admin:${action} in its tools container (infra/README.md)`,
-        2,
-      )
-    }
-    const vars = operator(settings)
-
-    // The cluster's kubeconfig beside the environment's settings, where tool:kubeconfig writes
-    // it; it holds no secret, since kubectl asks scw for a token on every call. scw's name filter
-    // matches a part of the name.
-    const id = scw(vars)
-      .read([
-        'k8s',
-        'cluster',
-        'list',
-        `region=${region}`,
-        `name=${cluster}`,
-        `project-id=${settings.projectId}`,
-      ])
-      .find((candidate) => candidate.name === cluster)?.id
-    if (!id)
-      throw failure(`no cluster ${cluster} in ${region}: apply the cluster unit of ${name} first`)
-    const got = run('scw', ['k8s', 'kubeconfig', 'get', id, `region=${region}`], { env: vars })
-    if (got.status !== 0) throw failure(`scw k8s kubeconfig get ${id} failed`, got.status)
+    const path = relative(root, settings.path)
+    if (!clusterOf(settings.text, path)) throw failure(`${path} names no cluster`, 2)
+    const {
+      kubeconfig: text,
+      vars,
+      tunnel: through,
+    } = kubeconfigOf(settings, {
+      env,
+      run,
+      command: `deploy:admin:${action}`,
+    })
     const kubeconfig = join(settings.live, '.kubeconfig.yaml')
-    fs.write(kubeconfig, got.stdout, { mode: 0o600 })
-    // The namespace of infra/k8s/overlays/production
+    fs.write(kubeconfig, text, { mode: 0o600 })
+    let ssh
+    try {
+      if (through) ssh = await tunnel(through, { env: vars })
+      await runAdminJob(action, email, { name, kubeconfig, vars })
+    } finally {
+      ssh?.close()
+      if (through) fs.remove(kubeconfig)
+    }
+  }
+
+  /** The Job of adminRole, in the cluster `kubeconfig` reaches. */
+  async function runAdminJob(action, email, { name, kubeconfig, vars }) {
+    // The namespace of infra/k8s
     const kubectl = (words, input) =>
       run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', 'opos', ...words], {
         env: vars,
@@ -1303,7 +1341,7 @@ export async function deploy({
         },
       },
     }
-    trace(`+ kubectl create Job admin-${action}-… in ${cluster}`)
+    trace(`+ kubectl create Job admin-${action}-… in ${name}'s cluster`)
     const created = kubectl(['create', '--filename', '-', '--output', 'name'], JSON.stringify(job))
     if (created.status !== 0) throw failure(`kubectl create failed`, created.status)
     const made = created.stdout.trim()
@@ -1376,11 +1414,10 @@ export async function deploy({
   async function stack(mode) {
     const options =
       mode === 'plan'
-        ? { save: { type: 'boolean', default: false }, ref: { type: 'string' } }
+        ? { save: { type: 'boolean', default: false } }
         : {
             saved: { type: 'boolean', default: false },
             'no-plan': { type: 'boolean', default: false },
-            ref: { type: 'string' },
           }
     const { values, positionals } = parseArgs({ args: rest, options, allowPositionals: true })
     if (positionals.length < 1 || positionals.length > 2 || (values.saved && values['no-plan'])) {
@@ -1391,186 +1428,189 @@ export async function deploy({
     const vars = {
       ...operator(settings),
       TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE: 'true',
-      // Another branch or tag than env.yaml's, until an apply without it
-      ...(values.ref ? { DEPLOY_REF: values.ref } : {}),
     }
-    const filter = unit ?? '!shared'
-    if (!unit || unit === 'supabase') await trySupabaseToken(settings, vars)
-    // Grafana's provider of the cockpit unit signs in to Cockpit's Grafana with the operator's own
-    // key, an ephemeral variable of the unit, so it reaches neither a plan nor the state
-    const withCockpit = /^unit "cockpit"/m.test(
-      fs.read(join(settings.live, 'terragrunt.stack.hcl')),
-    )
-    if (withCockpit && (!unit || unit === 'cockpit')) {
-      vars.TF_VAR_operator_secret_key = scw(vars).secretKey()
-    }
-    const plans = join(settings.live, '.terragrunt-plans')
-    const withUnit = unit ? `${unit} ` : ''
-    const stackRun = (filters, words) => [
-      'stack',
-      'run',
-      '--working-dir',
-      settings.live,
-      ...filters.flatMap((one) => ['--filter', one]),
-      ...words,
-    ]
-    const run = (words, extra = {}, filters = [filter]) =>
-      interactive('terragrunt', stackRun(filters, words), { ...vars, ...extra })
-
-    const planExact = () => {
-      fs.remove(plans)
-      try {
-        run(['--out-dir', plans, '--', 'plan'], { DEPLOY_EXACT_PLAN: 'true' })
-      } catch (error) {
-        throw failure(
-          `A unit did not plan. If its dependencies are not applied yet, apply them first by name: pnpm deploy:apply ${name} <unit>`,
-          error.exitCode,
-        )
+    return withCluster(settings, unit, async () => {
+      const filter = unit ?? '!shared'
+      if (!unit || unit === 'supabase') await trySupabaseToken(settings, vars)
+      // Grafana's provider of the cockpit unit signs in to Cockpit's Grafana with the operator's own
+      // key, an ephemeral variable of the unit, so it reaches neither a plan nor the state
+      const withCockpit = /^unit "cockpit"/m.test(
+        fs.read(join(settings.live, 'terragrunt.stack.hcl')),
+      )
+      if (withCockpit && (!unit || unit === 'cockpit')) {
+        vars.TF_VAR_operator_secret_key = scw(vars).secretKey()
       }
-    }
-    // The one answer of an apply, or of a round of one: Terragrunt asks nothing more
-    const confirm = async (question) => {
-      if (!/^(y|Y|yes)$/.test(await ask(question))) throw failure('Nothing applied.')
-    }
+      const plans = join(settings.live, '.terragrunt-plans')
+      const withUnit = unit ? `${unit} ` : ''
+      const stackRun = (filters, words) => [
+        'stack',
+        'run',
+        '--working-dir',
+        settings.live,
+        ...filters.flatMap((one) => ['--filter', one]),
+        ...words,
+      ]
+      const run = (words, extra = {}, filters = [filter]) =>
+        interactive('terragrunt', stackRun(filters, words), { ...vars, ...extra })
 
-    /** The units of the environment, in the order of terragrunt.stack.hcl, but shared. */
-    const stackUnits = () =>
-      [...fs.read(join(settings.live, 'terragrunt.stack.hcl')).matchAll(/^unit "([^"]+)"/gm)]
-        .map((match) => match[1])
-        .filter((one) => one !== 'shared')
-
-    if (mode === 'plan' && !values.save) {
-      // Plans into a directory of its own, so that the plans --save kept stay, then shows the plan
-      // of each unit that would change, read as JSON from OpenTofu and never written to disk: the
-      // JSON holds sensitive values in plain text. Exactly, as an apply's round does: a unit whose
-      // dependencies are not applied yet would plan against mocked outputs, which show nothing
-      // true and which a provider of the cluster refuses, so it is named as waiting instead.
-      const shown = join(settings.live, '.terragrunt-cache', 'plan')
-      const quiet = ['--log-level', 'warn', '--summary-disable']
-      const showOf = (one, words) =>
-        stackRun([one], [...quiet, '--tf-forward-stdout', '--out-dir', shown, '--', ...words])
-      const exact = { ...vars, DEPLOY_EXACT_PLAN: 'true' }
-      fs.remove(shown)
-      try {
-        // A unit that failed is told apart by the plan it did not keep, not by the status. The
-        // plans as they ran are not shown, each is below; nor are the errors of a unit that waits
-        // for another, unless a unit failed for another reason
-        const { stderr } = runTool(
-          'terragrunt',
-          stackRun([filter], [...quiet, '--queue-ignore-errors', '--out-dir', shown, '--', 'plan']),
-          { env: exact, capture: true, errors: true },
-        )
-        const units = unit ? [unit] : stackUnits()
-        const planned = units.filter((one) =>
-          fs.exists(join(shown, '.terragrunt-stack', one, 'tfplan.tfplan')),
-        )
-        const reads = waitingUnits(stderr, {
-          units,
-          read: (path) => (fs.exists(path) ? fs.read(path) : undefined),
-        })
-        const waiting = units.filter((one) => !planned.includes(one) && reads.has(one))
-        const failed = units.filter((one) => !planned.includes(one) && !reads.has(one))
-        const printed = failed.length > 0 ? stderr : withoutErrors(stderr)
-        if (printed.trim()) trace(printed.trimEnd())
-        // Said after the plans, where it is read
-        const unplanned = () => {
-          if (waiting.length > 0) {
-            log(
-              `Not planned until the units they read are applied: ${waiting.map((one) => `${one} (${reads.get(one).join(', ')})`).join(', ')}`,
-            )
-          }
-          if (failed.length > 0) log(`Not planned, for the errors above: ${failed.join(', ')}`)
-        }
-        if (planned.length === 0) {
-          unplanned()
+      const planExact = () => {
+        fs.remove(plans)
+        try {
+          run(['--out-dir', plans, '--', 'plan'], { DEPLOY_EXACT_PLAN: 'true' })
+        } catch (error) {
           throw failure(
-            `No unit planned: see the errors above. A unit plans once the units it reads are applied: pnpm deploy:apply ${name}`,
+            `A unit did not plan. If its dependencies are not applied yet, apply them first by name: pnpm deploy:apply ${name} <unit>`,
+            error.exitCode,
           )
         }
-        let changed = 0
-        for (const one of planned) {
-          const json = runTool('terragrunt', showOf(one, ['show', '-json']), { env: exact })
-          if (json.status !== 0) {
-            throw failure(`the plan of ${one} could not be shown`, json.status)
-          }
-          if (!changes(JSON.parse(json.stdout))) continue
-          changed++
-          log(`\n══════ ${one} ══════`)
-          interactive('terragrunt', showOf(one, ['show']), exact)
-        }
-        unplanned()
-        if (planned.length === units.length && changed === 0) {
-          log(`No changes: applying ${name}${unit ? ` (${unit})` : ''} would change nothing`)
-        }
-      } finally {
+      }
+      // The one answer of an apply, or of a round of one: Terragrunt asks nothing more
+      const confirm = async (question) => {
+        if (!/^(y|Y|yes)$/.test(await ask(question))) throw failure('Nothing applied.')
+      }
+
+      /** The units of the environment, in the order of terragrunt.stack.hcl, but shared. */
+      const stackUnits = () =>
+        [...fs.read(join(settings.live, 'terragrunt.stack.hcl')).matchAll(/^unit "([^"]+)"/gm)]
+          .map((match) => match[1])
+          .filter((one) => one !== 'shared')
+
+      if (mode === 'plan' && !values.save) {
+        // Plans into a directory of its own, so that the plans --save kept stay, then shows the plan
+        // of each unit that would change, read as JSON from OpenTofu and never written to disk: the
+        // JSON holds sensitive values in plain text. Exactly, as an apply's round does: a unit whose
+        // dependencies are not applied yet would plan against mocked outputs, which show nothing
+        // true and which a provider of the cluster refuses, so it is named as waiting instead.
+        const shown = join(settings.live, '.terragrunt-cache', 'plan')
+        const quiet = ['--log-level', 'warn', '--summary-disable']
+        const showOf = (one, words) =>
+          stackRun([one], [...quiet, '--tf-forward-stdout', '--out-dir', shown, '--', ...words])
+        const exact = { ...vars, DEPLOY_EXACT_PLAN: 'true' }
         fs.remove(shown)
+        try {
+          // A unit that failed is told apart by the plan it did not keep, not by the status. The
+          // plans as they ran are not shown, each is below; nor are the errors of a unit that waits
+          // for another, unless a unit failed for another reason
+          const { stderr } = runTool(
+            'terragrunt',
+            stackRun(
+              [filter],
+              [...quiet, '--queue-ignore-errors', '--out-dir', shown, '--', 'plan'],
+            ),
+            { env: exact, capture: true, errors: true },
+          )
+          const units = unit ? [unit] : stackUnits()
+          const planned = units.filter((one) =>
+            fs.exists(join(shown, '.terragrunt-stack', one, 'tfplan.tfplan')),
+          )
+          const reads = waitingUnits(stderr, {
+            units,
+            read: (path) => (fs.exists(path) ? fs.read(path) : undefined),
+          })
+          const waiting = units.filter((one) => !planned.includes(one) && reads.has(one))
+          const failed = units.filter((one) => !planned.includes(one) && !reads.has(one))
+          const printed = failed.length > 0 ? stderr : withoutErrors(stderr)
+          if (printed.trim()) trace(printed.trimEnd())
+          // Said after the plans, where it is read
+          const unplanned = () => {
+            if (waiting.length > 0) {
+              log(
+                `Not planned until the units they read are applied: ${waiting.map((one) => `${one} (${reads.get(one).join(', ')})`).join(', ')}`,
+              )
+            }
+            if (failed.length > 0) log(`Not planned, for the errors above: ${failed.join(', ')}`)
+          }
+          if (planned.length === 0) {
+            unplanned()
+            throw failure(
+              `No unit planned: see the errors above. A unit plans once the units it reads are applied: pnpm deploy:apply ${name}`,
+            )
+          }
+          let changed = 0
+          for (const one of planned) {
+            const json = runTool('terragrunt', showOf(one, ['show', '-json']), { env: exact })
+            if (json.status !== 0) {
+              throw failure(`the plan of ${one} could not be shown`, json.status)
+            }
+            if (!changes(JSON.parse(json.stdout))) continue
+            changed++
+            log(`\n══════ ${one} ══════`)
+            interactive('terragrunt', showOf(one, ['show']), exact)
+          }
+          unplanned()
+          if (planned.length === units.length && changed === 0) {
+            log(`No changes: applying ${name}${unit ? ` (${unit})` : ''} would change nothing`)
+          }
+        } finally {
+          fs.remove(shown)
+        }
+        return
       }
-      return
-    }
-    if (mode === 'plan') {
-      planExact()
-      log(`The plans are kept for pnpm deploy:apply ${name} ${withUnit}--saved`)
-      return
-    }
-    const target = `${name}${unit ? ` (${unit})` : ''}`
-    if (values['no-plan']) {
-      // Each unit plans at its apply, after the units it reads, with their real outputs: the way
-      // through a first setup, where an exact plan of a later unit fails
-      await confirm(`Apply ${target} with no plan shown first? [y/N] `)
-      return run(['--', 'apply'], { TG_NON_INTERACTIVE: 'true' })
-    }
-    // A unit without a kept plan would otherwise be planned and approved here unseen: OpenTofu asks
-    // for it instead. A kept plan applies without asking.
-    const applyKept = (filters) =>
-      run(['--out-dir', plans, '--', 'apply'], { TG_NO_AUTO_APPROVE: 'true' }, filters)
-    if (values.saved || unit) {
-      if (values.saved && !fs.exists(plans)) {
-        throw failure(`No plans are kept: pnpm deploy:plan ${name} ${withUnit}--save first`)
+      if (mode === 'plan') {
+        planExact()
+        log(`The plans are kept for pnpm deploy:apply ${name} ${withUnit}--saved`)
+        return
       }
-      if (!values.saved) planExact()
-      await confirm(`Apply the plans above to ${target}? [y/N] `)
-      applyKept([filter])
-      fs.remove(plans)
-      return
-    }
-    // Every unit but shared, in rounds: an exact plan takes no mocked output, so a unit whose
-    // dependencies are not applied yet cannot plan before them. Each round plans every unit still
-    // waiting and goes on past those that fail, shows the plans, asks once and applies exactly the
-    // plans it showed; the next round plans those that waited, with the outputs just applied. A
-    // round that plans nothing stops the apply.
-    const units = stackUnits()
-    let waiting = units
-    for (;;) {
-      const filters = waiting === units ? [filter] : waiting
-      fs.remove(plans)
-      // A unit that failed is told apart by the plan it did not keep, not by the status
-      runTool(
-        'terragrunt',
-        stackRun(filters, ['--queue-ignore-errors', '--out-dir', plans, '--', 'plan']),
-        {
-          env: { ...vars, DEPLOY_EXACT_PLAN: 'true' },
-          capture: false,
-        },
-      )
-      const planned = waiting.filter((one) =>
-        fs.exists(join(plans, '.terragrunt-stack', one, 'tfplan.tfplan')),
-      )
-      const later = waiting.filter((one) => !planned.includes(one))
-      if (planned.length === 0) {
-        throw failure(
-          `No unit planned: see the errors above. A unit that reads shared plans once an administrator applied it: pnpm deploy:apply ${name} shared`,
+      const target = `${name}${unit ? ` (${unit})` : ''}`
+      if (values['no-plan']) {
+        // Each unit plans at its apply, after the units it reads, with their real outputs: the way
+        // through a first setup, where an exact plan of a later unit fails
+        await confirm(`Apply ${target} with no plan shown first? [y/N] `)
+        return run(['--', 'apply'], { TG_NON_INTERACTIVE: 'true' })
+      }
+      // A unit without a kept plan would otherwise be planned and approved here unseen: OpenTofu asks
+      // for it instead. A kept plan applies without asking.
+      const applyKept = (filters) =>
+        run(['--out-dir', plans, '--', 'apply'], { TG_NO_AUTO_APPROVE: 'true' }, filters)
+      if (values.saved || unit) {
+        if (values.saved && !fs.exists(plans)) {
+          throw failure(`No plans are kept: pnpm deploy:plan ${name} ${withUnit}--save first`)
+        }
+        if (!values.saved) planExact()
+        await confirm(`Apply the plans above to ${target}? [y/N] `)
+        applyKept([filter])
+        fs.remove(plans)
+        return
+      }
+      // Every unit but shared, in rounds: an exact plan takes no mocked output, so a unit whose
+      // dependencies are not applied yet cannot plan before them. Each round plans every unit still
+      // waiting and goes on past those that fail, shows the plans, asks once and applies exactly the
+      // plans it showed; the next round plans those that waited, with the outputs just applied. A
+      // round that plans nothing stops the apply.
+      const units = stackUnits()
+      let waiting = units
+      for (;;) {
+        const filters = waiting === units ? [filter] : waiting
+        fs.remove(plans)
+        // A unit that failed is told apart by the plan it did not keep, not by the status
+        runTool(
+          'terragrunt',
+          stackRun(filters, ['--queue-ignore-errors', '--out-dir', plans, '--', 'plan']),
+          {
+            env: { ...vars, DEPLOY_EXACT_PLAN: 'true' },
+            capture: false,
+          },
         )
+        const planned = waiting.filter((one) =>
+          fs.exists(join(plans, '.terragrunt-stack', one, 'tfplan.tfplan')),
+        )
+        const later = waiting.filter((one) => !planned.includes(one))
+        if (planned.length === 0) {
+          throw failure(
+            `No unit planned: see the errors above. A unit that reads shared plans once an administrator applied it: pnpm deploy:apply ${name} shared`,
+          )
+        }
+        const every = planned.length === units.length
+        if (later.length > 0) log(`Planned once those are applied: ${later.join(', ')}`)
+        await confirm(
+          `Apply the plans above to ${every ? name : `${name} (${planned.join(', ')})`}? [y/N] `,
+        )
+        applyKept(every ? [filter] : planned)
+        fs.remove(plans)
+        if (later.length === 0) return
+        waiting = later
       }
-      const every = planned.length === units.length
-      if (later.length > 0) log(`Planned once those are applied: ${later.join(', ')}`)
-      await confirm(
-        `Apply the plans above to ${every ? name : `${name} (${planned.join(', ')})`}? [y/N] `,
-      )
-      applyKept(every ? [filter] : planned)
-      fs.remove(plans)
-      if (later.length === 0) return
-      waiting = later
-    }
+    })
   }
 
   if (!Object.hasOwn(commands, command ?? ''))

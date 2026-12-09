@@ -479,10 +479,10 @@ describe('readStack', () => {
     const stack = await readStack(join(ROOT, 'infra/live/dev'), { root: ROOT })
     assert.deepEqual(stack.cycle, [])
     const names = stack.units.map((unit) => unit.name)
-    assert.ok(names.includes('deployment') && names.includes('secrets'))
+    assert.ok(names.includes('cluster-config') && names.includes('secrets'))
     for (const unit of stack.units) assert.ok(unit.module, `${unit.name} has a module`)
-    const mail = stack.edges.find((edge) => edge.from === 'mail' && edge.to === 'deployment')
-    assert.ok(mail.outputs.some((output) => output.input === 'smtp_host'))
+    const files = stack.edges.find((edge) => edge.from === 'files' && edge.to === 'cluster-config')
+    assert.ok(files.outputs.some((output) => output.input === 'settings.S3_BUCKET'))
     assert.deepEqual(
       stack.units.flatMap((unit) => unit.warnings.map((warning) => `${unit.name}: ${warning}`)),
       [],

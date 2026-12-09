@@ -1,8 +1,10 @@
-// The manifests Argo CD deploys into OPOS's namespace of production's cluster
-// (docs/specs/0020-production-deployment.md): each workload gets what its service of the compose
-// file gets, less what only Dev uses; each secret comes from production's Secret Manager through
-// External Secrets, and the postgres URL and the bucket's key reach only what needs them; each
-// image is a release's; the database steps run after a dump and before the workloads roll out.
+// The manifests Argo CD deploys into OPOS's namespace of an environment's cluster
+// (docs/specs/0020-production-deployment.md): each secret comes from the environment's Secret
+// Manager through External Secrets, and the postgres URL and the bucket's key reach only what needs
+// them; each image is a release's; in production the database steps run after a dump and before the
+// workloads roll out. Dev's overlay gives what only Dev uses, the seed, basic auth and the mail
+// catcher, and leaves production's backups to production
+// (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,7 +32,7 @@ const named = (kind, name) => {
 }
 
 const env = parse(read('infra/live/production/env.yaml'))
-const compose = parse(read('infra/docker/compose.yaml')).services
+const local = parse(read('infra/local/compose.yaml')).services
 const stack = read('infra/live/production/terragrunt.stack.hcl')
 
 /** The pod template of a Deployment, a Job or a CronJob. */
@@ -44,7 +46,7 @@ const containerOf = (resource) => {
 const variables = (resource) =>
   new Map(containerOf(resource).env.map((entry) => [entry.name, entry]))
 
-/** The workload of each service of the compose file, by its kind and name. */
+/** The workload of each part of a deployment, by its kind and name. */
 const WORKLOADS = {
   api: ['Deployment', 'api'],
   imgproxy: ['Deployment', 'imgproxy'],
@@ -54,11 +56,9 @@ const WORKLOADS = {
   'portal-head': ['Deployment', 'portal-head'],
   tools: ['Job', 'database-steps'],
 }
-const workloads = () =>
-  Object.entries(WORKLOADS).map(([service, [kind, name]]) => [service, named(kind, name)])
 
-// What only Dev's compose file gives: basic auth in front of the frontends, and the seed with what
-// it reaches, which the seed of production never runs (docs/specs/0020-production-deployment.md, P8)
+// What only Dev's workloads get: basic auth in front of the frontends, and the seed with what it
+// reaches, which production never runs (docs/specs/0020-production-deployment.md, P8)
 const DEV_ONLY = {
   tools: [
     'OPOS_SEED',
@@ -71,10 +71,18 @@ const DEV_ONLY = {
     'S3_ACCESS_KEY_ID',
     'S3_SECRET_ACCESS_KEY',
   ],
-  portal: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
-  panel: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
-  admin: ['BASIC_AUTH_USER', 'BASIC_AUTH_PASSWORD'],
+  portal: ['BASIC_AUTH_PASSWORD'],
+  panel: ['BASIC_AUTH_PASSWORD'],
+  admin: ['BASIC_AUTH_PASSWORD'],
 }
+
+/** The names of the settings the cluster-config unit of a stack writes. */
+const settingsOf = (text) =>
+  new Set(
+    [...text.match(/settings = \{([\s\S]*?)\n {6}\}/)[1].matchAll(/^ {8}([A-Z0-9_]+) +=/gm)].map(
+      (match) => match[1],
+    ),
+  )
 
 /** Every value Secret Manager holds in production, by name: env.yaml's, and those the units make. */
 const SECRET_NAMES = new Set([
@@ -105,15 +113,11 @@ const secretsOf = (resource) =>
   )
 
 describe('the manifests of production', () => {
-  it("give each workload every variable its service of the compose file gets, less Dev's alone", () => {
-    for (const [service, resource] of workloads()) {
-      const given = variables(resource)
-      for (const name of Object.keys(compose[service].environment ?? {})) {
-        if (DEV_ONLY[service]?.includes(name)) {
-          assert.ok(!given.has(name), `${service} gets Dev's ${name}`)
-        } else {
-          assert.ok(given.has(name), `${service} lacks ${name}`)
-        }
+  it("give no workload what only Dev's get", () => {
+    for (const [service, [kind, name]] of Object.entries(WORKLOADS)) {
+      const given = variables(named(kind, name))
+      for (const variable of DEV_ONLY[service] ?? []) {
+        assert.ok(!given.has(variable), `${service} gets Dev's ${variable}`)
       }
     }
   })
@@ -152,11 +156,11 @@ describe('the manifests of production', () => {
     assert.ok(queue >= 1, `a queue of ${queue}`)
   })
 
-  it('run imgproxy at the image and with the settings of the compose file', () => {
+  it('run imgproxy at the image and with the settings of the local stack', () => {
     const imgproxy = named('Deployment', 'imgproxy')
-    assert.equal(containerOf(imgproxy).image, compose.imgproxy.image)
+    assert.equal(containerOf(imgproxy).image, local.imgproxy.image)
     const given = variables(imgproxy)
-    for (const [name, value] of Object.entries(compose.imgproxy.environment)) {
+    for (const [name, value] of Object.entries(local.imgproxy.environment)) {
       if (!String(value).includes('${')) assert.equal(given.get(name)?.value, String(value), name)
     }
   })
@@ -224,11 +228,7 @@ describe('the manifests of production', () => {
   })
 
   it('read every plain setting from the settings the cluster-config unit writes', () => {
-    const settings = new Set(
-      [...stack.match(/settings = \{([\s\S]*?)\n {6}\}/)[1].matchAll(/^ {8}([A-Z0-9_]+) +=/gm)].map(
-        (match) => match[1],
-      ),
-    )
+    const settings = settingsOf(stack)
     for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
       for (const entry of containerOf(resource).env) {
         const ref = entry.valueFrom?.configMapKeyRef
@@ -427,6 +427,204 @@ describe('the manifests of production', () => {
   })
 })
 
+describe('the manifests of Dev', () => {
+  const DEV = 'infra/k8s/overlays/dev'
+  const devEnv = parse(read('infra/live/dev/env.yaml'))
+  const devStack = read('infra/live/dev/terragrunt.stack.hcl')
+  const kustomization = parse(read(`${DEV}/kustomization.yaml`))
+  const extra = manifests(DEV)
+  const extraOf = (kind, name) => {
+    const found = extra.find(
+      (resource) => resource.kind === kind && resource.metadata.name === name,
+    )
+    assert.ok(found, `${kind} ${name}`)
+    return found
+  }
+  /** The JSON patches of the targets whose name matches `name`, with the kinds they target. */
+  const operations = (kind, name) =>
+    kustomization.patches
+      .filter(
+        ({ target }) =>
+          target?.kind === kind && target.name && new RegExp(`^${target.name}$`).test(name),
+      )
+      .flatMap((patch) => parse(patch.patch))
+  /** The resources of the base the overlay deletes, as `kind/name`; a kind alone for every one. */
+  const deleted = kustomization.patches
+    .map(({ patch, target }) => ({ doc: parse(patch), target }))
+    .filter(({ doc }) => doc.$patch === 'delete')
+    .map(({ doc, target }) =>
+      target?.name || !target ? `${doc.kind}/${doc.metadata.name}` : doc.kind,
+    )
+  const kept = resources.filter(
+    (resource) =>
+      !deleted.includes(resource.kind) &&
+      !deleted.includes(`${resource.kind}/${resource.metadata.name}`),
+  )
+  const workloadsOf = (list) =>
+    list.filter((r) => ['Deployment', 'Job', 'CronJob'].includes(r.kind))
+  /** The variables a workload of the base is given in Dev: its own and the overlay's. */
+  const devVariables = (resource) => {
+    const added = operations(resource.kind, resource.metadata.name)
+      .filter((operation) => operation.path === '/spec/template/spec/containers/0/env/-')
+      .map((operation) => operation.value)
+    return new Map([...containerOf(resource).env, ...added].map((entry) => [entry.name, entry]))
+  }
+
+  /** Every value Dev's Secret Manager holds, by name: env.yaml's, and those the units make. */
+  const DEV_SECRETS = new Set([
+    ...devEnv.secrets.entered,
+    ...Object.keys(devEnv.secrets.generated),
+    devEnv.mail.smtp_secret,
+    devEnv.files.key_secret,
+    devEnv.supabase.secret_key_secret,
+    devEnv.registry.pull_secret,
+  ])
+  /** The remote names each Kubernetes secret is made of in Dev, the overlay's additions among them. */
+  const devRemoteNames = new Map(
+    [...kept, ...extra]
+      .filter((resource) => resource.kind === 'ExternalSecret')
+      .map((external) => [
+        external.spec.target.name,
+        [
+          ...external.spec.data,
+          ...operations('ExternalSecret', external.metadata.name)
+            .filter((operation) => operation.path === '/spec/data/-')
+            .map((operation) => operation.value),
+        ].map(({ remoteRef }) => remoteRef.key.replace(/^name:/, '')),
+      ]),
+  )
+
+  it('keep one replica of each Deployment on the one node, with no budget that stops it draining', () => {
+    assert.equal(devEnv.cluster.kind, 'k3s')
+    const replicas = Object.fromEntries(
+      kustomization.replicas.map((entry) => [entry.name, entry.count]),
+    )
+    const deployments = of('Deployment').map((deployment) => deployment.metadata.name)
+    assert.deepEqual(Object.keys(replicas).sort(), [...deployments].sort())
+    for (const name of deployments) assert.equal(replicas[name], 1, name)
+    assert.ok(deleted.includes('PodDisruptionBudget'))
+    assert.deepEqual(
+      kept.filter((resource) => resource.kind === 'PodDisruptionBudget'),
+      [],
+    )
+  })
+
+  it("read no secret Dev's Secret Manager lacks, and so leave production's backups to production", () => {
+    for (const [secret, names] of devRemoteNames) {
+      for (const name of names) assert.ok(DEV_SECRETS.has(name), `${secret} reads ${name}`)
+    }
+    for (const name of ['backup', 'backup-files', 'backup-before-release']) {
+      assert.ok(!kept.some((resource) => resource.metadata.name === name), name)
+    }
+    for (const resource of [...workloadsOf(kept), ...workloadsOf(extra)]) {
+      const read = [...devVariables(resource).values()]
+        .map((entry) => entry.valueFrom?.secretKeyRef)
+        .filter(Boolean)
+      for (const { name, key } of read) {
+        assert.ok(
+          devRemoteNames.has(name),
+          `${resource.metadata.name} reads ${name}, which nothing makes`,
+        )
+        const external = [...kept, ...extra].find(
+          (candidate) => candidate.kind === 'ExternalSecret' && candidate.spec.target.name === name,
+        )
+        const keys = [
+          ...Object.keys(external.spec.target.template.data),
+          ...operations('ExternalSecret', external.metadata.name)
+            .filter((operation) => operation.path.startsWith('/spec/target/template/data/'))
+            .map((operation) => operation.path.split('/').at(-1)),
+        ]
+        assert.ok(keys.includes(key), `${resource.metadata.name} reads ${name}.${key}`)
+      }
+    }
+  })
+
+  it('give the database steps and the frontends what only Dev gives them, and nothing else', () => {
+    for (const [service, [kind, name]] of Object.entries(WORKLOADS)) {
+      const base = variables(named(kind, name))
+      const added = [...devVariables(named(kind, name)).keys()].filter(
+        (variable) => !base.has(variable),
+      )
+      assert.deepEqual(added.sort(), [...(DEV_ONLY[service] ?? [])].sort(), service)
+    }
+    const seed = devVariables(named('Job', 'database-steps')).get('OPOS_SEED')
+    assert.equal(seed.value, 'true')
+    assert.deepEqual(containerOf(named('Job', 'database-steps')).args, ['tools', 'once'])
+    for (const service of ['portal', 'panel', 'admin']) {
+      assert.deepEqual(
+        devVariables(named(...WORKLOADS[service])).get('BASIC_AUTH_PASSWORD').valueFrom,
+        { secretKeyRef: { name: 'basic-auth', key: 'BASIC_AUTH_PASSWORD' } },
+        service,
+      )
+    }
+    assert.deepEqual(devRemoteNames.get('basic-auth'), ['basic-auth-password'])
+  })
+
+  it("read every plain setting from the settings of Dev's cluster-config unit", () => {
+    const settings = settingsOf(devStack)
+    for (const resource of [...workloadsOf(kept), ...workloadsOf(extra)]) {
+      for (const entry of devVariables(resource).values()) {
+        const ref = entry.valueFrom?.configMapKeyRef
+        if (!ref) continue
+        assert.equal(ref.name, 'opos-environment', entry.name)
+        assert.ok(
+          settings.has(ref.key),
+          `${resource.metadata.name} reads ${ref.key}, which no setting holds`,
+        )
+      }
+    }
+  })
+
+  it("route the hosts of Dev's zone, each with its record and certificate", () => {
+    const zone = devEnv.dns.zone
+    const hosts = operations('Ingress', 'opos')
+      .filter((operation) => operation.path.startsWith('/spec/rules/'))
+      .map((operation) => operation.value)
+    assert.deepEqual(hosts, [zone, `panel.${zone}`, `api.${zone}`, `admin.${zone}`])
+    const mail = extraOf('Ingress', 'mail')
+    assert.deepEqual(
+      mail.spec.rules.map((rule) => rule.host),
+      [`mail.${zone}`],
+    )
+    assert.equal(mail.metadata.annotations['cert-manager.io/cluster-issuer'], 'letsencrypt')
+    assert.equal(
+      mail.metadata.annotations['traefik.ingress.kubernetes.io/router.middlewares'],
+      'opos-security-headers@kubernetescrd',
+    )
+    const labels = devStack.match(/labels = \[([^\]]*)\]/)[1]
+    for (const label of ['""', '"panel"', '"api"', '"admin"', '"mail"']) {
+      assert.ok(labels.includes(label), label)
+    }
+  })
+
+  it('send every mail to the catcher beside the API, and to no relay', () => {
+    assert.match(devStack, /^ {8}SMTP_HOST += "mail"$/m)
+    assert.match(devStack, /^ {8}SMTP_PORT += "1025"$/m)
+    // Without a user the API sends without TLS (apps/api/src/modules/mail/smtp.ts)
+    assert.match(devStack, /^ {8}SMTP_USER += ""$/m)
+    const service = extraOf('Service', 'mail')
+    assert.ok(service.spec.ports.some((port) => port.port === 1025))
+    const catcher = containerOf(extraOf('Deployment', 'mail'))
+    assert.match(catcher.image, /^axllent\/mailpit:v[\d.]+@sha256:[0-9a-f]{64}$/)
+    assert.deepEqual(variables(extraOf('Deployment', 'mail')).get('MP_UI_AUTH').valueFrom, {
+      secretKeyRef: { name: 'basic-auth', key: 'MP_UI_AUTH' },
+    })
+    const policy = extraOf('NetworkPolicy', 'mail-from-ingress-and-api')
+    assert.deepEqual(policy.spec.ingress[1], {
+      from: [{ podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api' } } }],
+      ports: [{ port: 1025 }],
+    })
+  })
+
+  it('run the catcher without root and without privileges', () => {
+    const catcher = extraOf('Deployment', 'mail')
+    assert.equal(podOf(catcher).spec.securityContext.runAsNonRoot, true)
+    assert.ok(Number.isInteger(podOf(catcher).spec.securityContext.runAsUser))
+    assert.equal(containerOf(catcher).securityContext.allowPrivilegeEscalation, false)
+    assert.deepEqual(containerOf(catcher).securityContext.capabilities, { drop: ['ALL'] })
+  })
+})
+
 // The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
 describe("production's logs", () => {
   it("keep Cockpit's source, token and alerts in the cluster's region", () => {
@@ -540,8 +738,12 @@ describe("production's logs", () => {
     const params = [...links.matchAll(/[?&]var-(\w+)=/g)].map((match) => match[1])
     assert.ok(params.length >= 9)
     for (const name of params) assert.ok(variableNames.includes(name), name)
-    assert.match(addons, /"resource\.links" += yamlencode\(local\.logs_links\.resource\)/)
-    assert.match(addons, /"application\.links" += yamlencode\(local\.logs_links\.application\)/)
+    assert.match(addons, /"resource\.links" += local\.logs_links\.resource/)
+    assert.match(addons, /"application\.links" += local\.logs_links\.application/)
+    // Where Cockpit watches the cluster, as it does production's
+    assert.match(addons, /\} : key => yamlencode\(links\) if local\.observed/)
+    assert.match(addons, /observed = var\.logs_push_url != null/)
+    assert.match(stack, /logs_push_url += dependency\.cockpit\.outputs\.logs_push_url/)
     assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
   })
 })
@@ -555,6 +757,7 @@ describe("Argo CD's projects", () => {
     namespace: 'opos',
     argo_cd_namespace: 'argocd',
     repository_url: 'https://github.com/opos-land/opos',
+    release_branch: 'release/production',
   }
   /** A project's file as the unit's templatefile renders it, with the settings above. */
   const project = (name) => {
@@ -619,7 +822,8 @@ describe("Argo CD's projects", () => {
       { server: 'https://kubernetes.default.svc', namespace: 'opos' },
     ])
     assert.deepEqual(spec.clusterResourceWhitelist, [])
-    const used = [...new Set(resources.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`))].sort()
+    const all = [...resources, ...manifests('infra/k8s/overlays/dev')]
+    const used = [...new Set(all.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`))].sort()
     assert.deepEqual(kinds(spec.namespaceResourceWhitelist), used)
     // Nothing a release applies grants rights or runs as another identity
     for (const kind of ['Role', 'RoleBinding', 'ServiceAccount', 'Secret']) {

@@ -1,6 +1,6 @@
 # 0075. Release Dev from CI through a signed webhook
 
-- Status: Accepted
+- Status: Superseded by [0159](0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
 - Date: 2026-11-21
 
 ## Context

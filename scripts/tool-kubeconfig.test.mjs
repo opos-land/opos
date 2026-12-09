@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { main, runTool } from './tool-kubeconfig.mjs'
+import { tunnelArgs } from './cluster-tunnel.mjs'
+import { clusterOf, main, runTool, throughTunnel } from './tool-kubeconfig.mjs'
 
 const CLUSTER_ID = '7c299572-981c-46b6-92d4-84ff185e8ebf'
 const KUBECONFIG = 'apiVersion: v1\nkind: Config\n'
@@ -16,15 +17,60 @@ const ENV_YAML = [
   '',
   'cluster:',
   '  name: opos-production',
+  '  kind: kapsule',
   '  # apart from the project',
   '  region: nl-ams',
   '',
 ].join('\n')
 
-/** A checkout with production, which has a cluster, and dev, which has none. */
+const K3S_CLUSTER = [
+  'cluster:',
+  '  name: opos-dev',
+  '  kind: k3s',
+  '  # the Proxmox host',
+  '  ssh_host: proxmox.example.org',
+  '  api_address: 10.10.10.2:6443',
+  '  tunnel_port: 16443',
+  '  kubeconfig_secret: cluster-kubeconfig',
+  '',
+].join('\n')
+
+const DEV_YAML = [
+  'scaleway:',
+  '  project: opos-land-dev',
+  '  project_id: 2d3fabfb-26a8-4093-99bb-06d40947489d',
+  '  region: fr-par',
+  '',
+  K3S_CLUSTER,
+].join('\n')
+
+/** k3s's kubeconfig as it writes it on the server, which the operator enters in base64. */
+const K3S_KUBECONFIG = [
+  'apiVersion: v1',
+  'clusters:',
+  '- cluster:',
+  '    certificate-authority-data: Q0E=',
+  '    server: https://127.0.0.1:6443',
+  '  name: default',
+  'users:',
+  '- name: default',
+  '  user:',
+  '    client-key-data: S0VZ',
+  '',
+].join('\n')
+const ENTERED = Buffer.from(K3S_KUBECONFIG).toString('base64')
+
+/**
+ * A checkout with production, which has a Kapsule cluster, dev, which has a k3s cluster, and
+ * staging, which has none.
+ */
 function repository() {
   const root = mkdtempSync(join(tmpdir(), 'tool-kubeconfig-'))
-  const environments = { production: ENV_YAML, dev: ENV_YAML.split('\ncluster:')[0] }
+  const environments = {
+    production: ENV_YAML,
+    dev: DEV_YAML,
+    staging: ENV_YAML.split('\ncluster:')[0],
+  }
   for (const [name, text] of Object.entries(environments)) {
     mkdirSync(join(root, 'infra/live', name), { recursive: true })
     writeFileSync(join(root, 'infra/live', name, 'env.yaml'), text)
@@ -55,6 +101,12 @@ function fakeRun(state = {}) {
       return { status: 0, stdout: world.listed ?? JSON.stringify(world.clusters) }
     }
     if (line.startsWith('scw k8s kubeconfig get')) return { status: 0, stdout: KUBECONFIG }
+    if (line.startsWith('scw secret version access-by-path')) {
+      if (world.entered === undefined) return { status: 1, stdout: '' }
+      // Secret Manager hands out the value in base64
+      const data = Buffer.from(world.entered).toString('base64')
+      return { status: 0, stdout: JSON.stringify({ data }) }
+    }
     throw new Error(`unexpected call: ${line}`)
   }
   return { calls, run }
@@ -150,8 +202,8 @@ describe('main', () => {
   })
 
   it('names the environments with a cluster when none or another is given', () => {
-    const synopsis = 'usage: pnpm tool:kubeconfig <environment>, one of production'
-    for (const args of [[], ['dev'], ['staging'], ['production', 'dev'], ['--x', 'production']]) {
+    const synopsis = 'usage: pnpm tool:kubeconfig <environment>, one of dev, production'
+    for (const args of [[], ['staging'], ['qa'], ['production', 'dev'], ['--x', 'production']]) {
       const { code, out, calls } = kubeconfig(args)
       assert.equal(code, 2, args.join(' '))
       assert.deepEqual(out, [synopsis])
@@ -163,11 +215,130 @@ describe('main', () => {
     for (const args of [['--help'], ['production', '-h']]) {
       const { code, out, calls } = kubeconfig(args)
       assert.equal(code, 0)
-      assert.equal(out[0], 'usage: pnpm tool:kubeconfig <environment>, one of production')
+      assert.equal(out[0], 'usage: pnpm tool:kubeconfig <environment>, one of dev, production')
       assert.match(out.join('\n'), /infra\/live\/<environment>\/\.kubeconfig\.yaml/)
       assert.match(out.join('\n'), /operator, under their own key/)
       assert.deepEqual(calls, [])
     }
+  })
+})
+
+describe('main, for a k3s cluster', () => {
+  const file = (root) => join(root, 'infra/live/dev/.kubeconfig.yaml')
+
+  it("writes the kubeconfig the operator entered, pointed at the tunnel's end", () => {
+    const { code, calls, out, root } = kubeconfig(['dev'], { state: { entered: ENTERED } })
+    assert.equal(code, 0)
+    assert.deepEqual(
+      calls.map((call) => [call.file, ...call.args].join(' ')),
+      [
+        'scw config get access-key',
+        'scw secret version access-by-path secret-path=/ secret-name=cluster-kubeconfig revision=latest_enabled project-id=2d3fabfb-26a8-4093-99bb-06d40947489d region=fr-par -o json',
+      ],
+    )
+    assert.equal(calls[1].env.SCW_PROFILE, 'opos-land-dev')
+    assert.equal(
+      readFileSync(file(root), 'utf8'),
+      K3S_KUBECONFIG.replace('https://127.0.0.1:6443', 'https://127.0.0.1:16443'),
+    )
+    assert.equal(statSync(file(root)).mode & 0o777, 0o600)
+    assert.deepEqual(out, [
+      `The kubeconfig of dev's cluster: ${file(root)}`,
+      "It holds the cluster's client key: delete it once you are done.",
+      'kubectl reaches the cluster through a tunnel, open in another shell while it runs:',
+      `ssh ${tunnelArgs({ sshHost: 'proxmox.example.org', apiAddress: '10.10.10.2:6443', tunnelPort: '16443' }).join(' ')}`,
+      'For kubectl in this shell:',
+      `export KUBECONFIG=${file(root)}`,
+    ])
+  })
+
+  it('asks for the kubeconfig when the secret holds none', () => {
+    const { code, out, root } = kubeconfig(['dev'])
+    assert.equal(code, 1)
+    assert.deepEqual(out, [
+      "cluster-kubeconfig holds no value: enter k3s's /etc/rancher/k3s/k3s.yaml in base64 on one line, with pnpm deploy:secret:set dev cluster-kubeconfig",
+    ])
+    assert.equal(existsSync(file(root)), false)
+  })
+
+  it('refuses a value that is no kubeconfig in base64', () => {
+    for (const entered of [K3S_KUBECONFIG, Buffer.from('apiVersion: v1\n').toString('base64')]) {
+      const { code, out } = kubeconfig(['dev'], { state: { entered } })
+      assert.equal(code, 1)
+      assert.deepEqual(out, [
+        "cluster-kubeconfig holds no kubeconfig that names its server: enter k3s's /etc/rancher/k3s/k3s.yaml in base64 on one line, with pnpm deploy:secret:set dev cluster-kubeconfig",
+      ])
+    }
+  })
+
+  it('names a setting of env.yaml that is still empty', () => {
+    const root = repository()
+    writeFileSync(
+      join(root, 'infra/live/dev/env.yaml'),
+      DEV_YAML.replace('  api_address: 10.10.10.2:6443', '  api_address:'),
+    )
+    const { code, out, calls } = kubeconfig(['dev'], { root, state: { entered: ENTERED } })
+    assert.equal(code, 2)
+    assert.deepEqual(out, [
+      'infra/live/dev/env.yaml leaves cluster.api_address empty: fill it in once the cluster exists (infra/README.md)',
+    ])
+    assert.deepEqual(calls, [])
+  })
+})
+
+describe('clusterOf', () => {
+  it("reads a Kapsule cluster's name and region", () => {
+    assert.deepEqual(clusterOf(ENV_YAML), {
+      kind: 'kapsule',
+      name: 'opos-production',
+      region: 'nl-ams',
+    })
+  })
+
+  it("reads a k3s cluster's tunnel and the secret of its kubeconfig", () => {
+    assert.deepEqual(clusterOf(DEV_YAML), {
+      kind: 'k3s',
+      name: 'opos-dev',
+      sshHost: 'proxmox.example.org',
+      apiAddress: '10.10.10.2:6443',
+      tunnelPort: '16443',
+      kubeconfigSecret: 'cluster-kubeconfig',
+    })
+  })
+
+  it('is null for an environment without a cluster', () => {
+    assert.equal(clusterOf(ENV_YAML.split('\ncluster:')[0]), null)
+  })
+
+  it('refuses a kind it does not know', () => {
+    for (const kind of ['', 'eks']) {
+      assert.throws(
+        () =>
+          clusterOf(ENV_YAML.replace('kind: kapsule', `kind: ${kind}`), 'infra/live/x/env.yaml'),
+        (error) => {
+          assert.equal(error.exitCode, 2)
+          assert.equal(
+            error.message,
+            'infra/live/x/env.yaml names no cluster.kind of kapsule or k3s',
+          )
+          return true
+        },
+      )
+    }
+  })
+})
+
+describe('throughTunnel', () => {
+  it("points every cluster's server at the tunnel's end and keeps the rest", () => {
+    const two = `${K3S_KUBECONFIG}clusters:\n- cluster:\n    server: https://10.0.0.1:6443\n`
+    assert.equal(
+      throughTunnel(two, '16443'),
+      two.replaceAll(/server: \S+/g, 'server: https://127.0.0.1:16443'),
+    )
+  })
+
+  it('is null for a text that names no server', () => {
+    assert.equal(throughTunnel('apiVersion: v1\n', '16443'), null)
   })
 })
 

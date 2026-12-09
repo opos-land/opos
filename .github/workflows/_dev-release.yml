@@ -1,0 +1,176 @@
+name: _dev-release
+
+# Dev runs the head of develop: this workflow builds every image of the commit, pushes them to Dev's
+# registry tagged with it, and writes the application of the release into the branch release/dev,
+# which the Argo CD of Dev's cluster follows; Argo CD then runs the database steps, which seed Dev,
+# and rolls the release out. The job waits for Dev's API to name the commit in its X-Opos-Commit
+# header. A run releases only while its commit is still the head of develop; a newer push releases
+# itself (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md). The
+# environment dev admits develop alone; OpenTofu writes its secret and variables. ci.yml calls it
+# once the checks of a push passed, release-dev.yml when started by hand, each with secrets: inherit
+# and the right to write contents, which the pin job alone takes: release/dev is written with the
+# job's own token, in a job that builds nothing, and its ruleset refuses a deletion and a push that
+# rewrites it. The underscore keeps it apart in the list of workflows: it runs only when called.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: ${{ vars.PORTAL_URL }}
+    timeout-minutes: 45
+    outputs:
+      release: ${{ steps.head.outputs.release }}
+    env:
+      REGISTRY: ${{ vars.REGISTRY }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      - name: release only the head of develop
+        id: head
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/$REPOSITORY/git/ref/heads/develop" --jq .object.sha)
+          if [ "$head" != "$COMMIT" ]; then
+            echo "::notice::develop has moved on to $head, whose run releases it"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.head.outputs.release == 'true'
+        with:
+          persist-credentials: false
+
+      - name: sign in to the registry
+        if: steps.head.outputs.release == 'true'
+        shell: bash
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          if [ -z "$REGISTRY" ] || [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "::error::The environment dev has no REGISTRY or REGISTRY_PASSWORD, which the github unit writes"
+            exit 1
+          fi
+          # Scaleway's registry takes any user name beside the key, read from stdin
+          printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username nologin --password-stdin
+
+      - name: build and push the images of the commit
+        if: steps.head.outputs.release == 'true'
+        shell: bash
+        env:
+          API_URL: ${{ vars.API_URL }}
+          PORTAL_URL: ${{ vars.PORTAL_URL }}
+        run: |
+          # The API's and the database's images are the same for every environment; the frontends
+          # bake the environment's API address into their bundles, and the panel the portal's URL it
+          # links. No cache: a release builds its images from the commit alone
+          push() {
+            local image=$1
+            shift
+            docker build --no-cache --pull -f infra/docker/Dockerfile "$@" \
+              --label "org.opencontainers.image.revision=$COMMIT" -t "$REGISTRY/$image:$COMMIT" .
+            docker push "$REGISTRY/$image:$COMMIT"
+          }
+          push opos-api --target api
+          push opos-tools --target tools
+          push opos-backup --target backup
+          for app in portal panel admin; do
+            push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
+              --build-arg VITE_PORTAL_URL="$PORTAL_URL"
+          done
+          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL"
+
+  pin:
+    needs: [images]
+    if: needs.images.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: ${{ vars.PORTAL_URL }}
+    # The one job whose token writes: release/dev, and nothing it builds runs here
+    permissions:
+      contents: write
+    # One write at a time: two would race on release/dev. The one running is never cancelled; a
+    # newer one waiting replaces an older one waiting
+    concurrency:
+      group: dev-release
+      cancel-in-progress: false
+    timeout-minutes: 30
+    env:
+      COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The repository is public: git reads it with no token, and pushes with the job's through gh
+          persist-credentials: false
+
+      - name: write the release into release/dev
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGISTRY: ${{ vars.REGISTRY }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_BRANCH: ${{ vars.RELEASE_BRANCH }}
+          RELEASE_PATH: ${{ vars.RELEASE_PATH }}
+        run: |
+          ENVIRONMENT=dev node scripts/release-pin.mjs > "$RUNNER_TEMP/application.yaml"
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # The branch holds the application of the release alone, with no history of develop
+          if git ls-remote --exit-code --heads origin "$RELEASE_BRANCH" >/dev/null; then
+            git fetch --quiet --depth 1 origin "$RELEASE_BRANCH"
+            git switch --quiet --discard-changes -C release FETCH_HEAD
+          else
+            git switch --quiet --orphan release
+          fi
+          mkdir -p "$RELEASE_PATH"
+          cp "$RUNNER_TEMP/application.yaml" "$RELEASE_PATH/application.yaml"
+          git add "$RELEASE_PATH/application.yaml"
+          if git diff --cached --quiet; then
+            echo "::notice::release/dev already names $COMMIT"
+            exit 0
+          fi
+          git commit --quiet -m "release $COMMIT"
+          git push --quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"
+          echo "release/dev names $COMMIT"
+
+      - name: wait for dev to run the commit
+        # Argo CD syncs the branch within minutes; the database steps and the rollout follow. A
+        # release ends once the API's header names the commit, and fails when it names another
+        # after 20 minutes: Argo CD's view of the sync tells why. A newer push to develop waits for
+        # its own commit instead
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          deadline=$((SECONDS + 1200))
+          while :; do
+            running=$(curl -fsS -D - -o /dev/null "$API_URL/health" 2>/dev/null |
+              tr -d '\r' | grep -i '^x-opos-commit:' | cut -d' ' -f2 || true)
+            if [ "$running" = "$COMMIT" ]; then
+              echo "Dev runs $COMMIT"
+              exit 0
+            fi
+            head=$(gh api "repos/$REPOSITORY/git/ref/heads/develop" --jq .object.sha)
+            if [ "$head" != "$COMMIT" ]; then
+              echo "::notice::develop has moved on to $head, whose run waits for it"
+              exit 0
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Dev's API names ${running:-no commit}, not $COMMIT, 20 minutes after the release"
+              exit 1
+            fi
+            sleep 15
+          done

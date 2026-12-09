@@ -1,9 +1,10 @@
-# What production's cluster holds once its add-ons run, from the settings of env.yaml and the other
-# units' outputs (docs/specs/0020-production-deployment.md): the plain settings of OPOS's workloads,
-# in their namespace, which the cluster-addons unit makes, the store External Secrets reads production's secrets from, the issuer of the
-# hosts' certificates, Argo CD's projects, and its root application, which follows
-# release/production. Each of
-# these kinds comes with an add-on, so this unit plans once the cluster-addons unit is applied.
+# What an environment's cluster holds once its add-ons run, from the settings of env.yaml and the
+# other units' outputs (docs/specs/0020-production-deployment.md): the plain settings of OPOS's
+# workloads, in their namespace, which the cluster-addons unit makes, the store External Secrets
+# reads the environment's secrets from, the issuer of the hosts' certificates, Argo CD's projects,
+# and its root application, which follows the environment's release branch, release/production or
+# release/dev. Each of these kinds comes with an add-on, so this unit plans once the cluster-addons
+# unit is applied.
 
 # The plain settings the workloads read, never a secret: the addresses, the bucket, the relay, the
 # database's host and the backups' recipient. A change reaches the pods at their next rollout.
@@ -22,7 +23,7 @@ resource "kubernetes_manifest" "secret_store" {
     kind       = "ClusterSecretStore"
     metadata   = { name = "scaleway" }
     spec = {
-      # Only OPOS's namespace reads production's secrets through it
+      # Only OPOS's namespace reads the environment's secrets through it
       conditions = [{ namespaces = [var.namespace] }]
       provider = {
         scaleway = {
@@ -70,7 +71,7 @@ resource "kubernetes_manifest" "issuer" {
 
 # Argo CD's projects, one file each: the root application's, a release's, and the default one,
 # which admits nothing. What an application deploys is bounded by its project, so a commit of
-# release/production or of main cannot reach past OPOS's namespace and its kinds
+# the release branch or of the branch it releases cannot reach past OPOS's namespace and its kinds
 # (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
 resource "kubernetes_manifest" "project" {
   for_each = { for file in fileset("${path.module}/projects", "*.yaml") : trimsuffix(file, ".yaml") => file }
@@ -79,6 +80,7 @@ resource "kubernetes_manifest" "project" {
     namespace         = var.namespace
     argo_cd_namespace = var.argo_cd_namespace
     repository_url    = var.repository_url
+    release_branch    = var.release_branch
   }))
 
   # Argo CD's server makes the default project when it starts and owns the fields it wrote; the
@@ -94,7 +96,7 @@ import {
   id = "apiVersion=argoproj.io/v1alpha1,kind=AppProject,namespace=${var.argo_cd_namespace},name=default"
 }
 
-# The root application: release/production holds the application of the released commit, which
+# The root application: the release branch holds the application of the released commit, which
 # Argo CD then deploys into OPOS's namespace
 # (docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)
 resource "kubernetes_manifest" "root" {

@@ -206,13 +206,13 @@ raw_args = true
 raw = true
 
 ["deploy:plan"]
-description = "Show what applying an environment would change: <environment> [unit] [--save] [--ref <ref>]"
+description = "Show what applying an environment would change: <environment> [unit] [--save]"
 run = "pnpm deploy:plan"
 raw_args = true
 raw = true
 
 ["deploy:apply"]
-description = "Plan, ask, then apply an environment: <environment> [unit] [--saved | --no-plan] [--ref <ref>]"
+description = "Plan, ask, then apply an environment: <environment> [unit] [--saved | --no-plan]"
 run = "pnpm deploy:apply"
 raw_args = true
 raw = true

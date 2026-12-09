@@ -1,14 +1,19 @@
-# The Dev environment: what it runs once, whatever the number of its deployments, and its
-# deployment, made from the units of infra/units with the settings of env.yaml. The units are generated into .terragrunt-stack
-# on every run and never committed.
+# The Dev environment: what its k3s cluster runs beside OPOS's workloads, CI's build cache and the
+# copy of production's backups among them, the bucket, the mail, the records of its zone and what CI
+# reads in GitHub, made from the units of infra/units with the settings of env.yaml
+# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md). The cluster itself is
+# made by hand. The units are generated into .terragrunt-stack on every run and never committed.
+# What runs in OPOS's namespace is Argo CD's, from the commit release/dev names.
 
 locals {
-  env        = yamldecode(file("env.yaml"))
-  cache      = local.env.cache
-  mail       = local.env.mail
-  files      = local.env.files
-  supabase   = local.env.supabase
-  deployment = local.env.deployment
+  env      = yamldecode(file("env.yaml"))
+  cache    = local.env.cache
+  mail     = local.env.mail
+  files    = local.env.files
+  supabase = local.env.supabase
+  cluster  = local.env.cluster
+  registry = local.env.registry
+  release  = local.env.release
 
   # The number of each generated secret: a unit that reads one puts off its read until the apply
   # when the number is new or raised
@@ -16,6 +21,20 @@ locals {
 
   # The addresses of the deployment's services (docs/adr/0034-address-dev-under-dev-opos-land-in-a-dns-zone-of-its-own.md)
   site = local.env.dns.zone
+  url = {
+    portal = "https://${local.site}"
+    panel  = "https://panel.${local.site}"
+    api    = "https://api.${local.site}"
+    admin  = "https://admin.${local.site}"
+  }
+
+  # The ingress controller's class and the issuer of the cluster-config unit, which the units that
+  # route a host of their own name
+  ingress_class = "traefik"
+  issuer        = "letsencrypt"
+
+  # A mocked output is allowed in a plan of the whole stack alone, never in an apply's exact plan
+  mockable = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
 }
 
 unit "secrets" {
@@ -30,38 +49,12 @@ unit "secrets" {
   }
 }
 
-unit "cache" {
-  source = "../../units/turbo-cache"
-  path   = "cache"
-
-  values = {
-    zone            = local.env.dns.zone
-    project_uuid    = local.env.coolify.project_uuid
-    environment     = local.env.coolify.environment
-    server_uuid     = local.env.coolify.server_uuid
-    ipv4            = local.env.coolify.ipv4
-    ipv6            = try(local.env.coolify.ipv6, null)
-    image           = local.cache.image
-    host_rw         = local.cache.host_rw
-    host_ro         = local.cache.host_ro
-    token_rw_secret = local.cache.token_rw_secret
-    token_ro_secret = local.cache.token_ro_secret
-  }
-
-  # The tokens are read from the secrets
-  autoinclude {
-    dependencies {
-      paths = [unit.secrets.path]
-    }
-  }
-}
-
 unit "mail" {
   source = "../../units/mail"
   path   = "mail"
 
   values = {
-    zone = local.env.dns.zone
+    zone = local.site
   }
 }
 
@@ -84,9 +77,9 @@ unit "supabase" {
 
   values = {
     ref                = local.supabase.ref
-    portal_url         = "https://${local.site}"
-    panel_url          = "https://panel.${local.site}"
-    api_url            = "https://api.${local.site}"
+    portal_url         = local.url.portal
+    panel_url          = local.url.panel
+    api_url            = local.url.api
     secret_key_secret  = local.supabase.secret_key_secret
     secret_key_version = local.supabase.secret_key_version
 
@@ -105,79 +98,84 @@ unit "supabase" {
   }
 }
 
-unit "deployment" {
-  source = "../../units/deployment"
-  path   = "deployment"
+unit "registry" {
+  source = "../../units/registry"
+  path   = "registry"
 
-  # deploy:apply --ref runs another branch or tag than env.yaml's, until an apply without it
   values = {
-    zone                 = local.env.dns.zone
-    name                 = local.deployment.name
-    project_uuid         = local.env.coolify.project_uuid
-    server_uuid          = local.env.coolify.server_uuid
-    ipv4                 = local.env.coolify.ipv4
-    ipv6                 = try(local.env.coolify.ipv6, null)
-    repository           = local.deployment.repository
-    branch               = get_env("DEPLOY_REF", local.deployment.branch)
-    loaded_services      = local.deployment.loaded_services
-    catch_mail           = local.deployment.catch_mail
-    seed                 = local.deployment.seed
-    supabase_ref         = local.supabase.ref
-    supabase_pooler_host = local.supabase.pooler_host
-    mail_from            = local.mail.from
-    generated            = local.generated
+    name = local.registry.name
+  }
+}
 
-    # The secret holding each value, named after its key but for those other units make, the
-    # supabase unit the secret key's and the shared unit smtp-password and the bucket's key, and
-    # the release's, which the github unit also reads. Derived rather than written out, which a
-    # scanner would take for passwords
-    secrets = merge(
-      {
-        for key in [
-          "supabase_db_password",
-          "opos_app_password",
-          "opos_app_global_password",
-          "opos_admin_password",
-          "send_email_hook_secret",
-          "invite_secret",
-          "payment_credentials_key",
-          "basic_auth_password",
-          "imgproxy_key",
-          "imgproxy_salt",
-        ] : key => replace(key, "_", "-")
-      },
-      {
-        supabase_secret_key = local.supabase.secret_key_secret
-        smtp_password       = local.mail.smtp_secret
-        files_secret_key    = local.files.key_secret
-        # Coolify's webhook takes a push to the application signed with it: CI's release
-        release_webhook_secret = local.deployment.webhook_secret
-      },
-    )
+# Every host straight at the server, whose public ports reach the cluster's ingress controller
+unit "records" {
+  source = "../../units/records"
+  path   = "records"
+
+  values = {
+    zone   = local.site
+    labels = ["", "panel", "api", "admin", "mail", trimsuffix(local.cache.host_rw, ".${local.site}"), trimsuffix(local.cache.host_ro, ".${local.site}")]
+    ipv4   = local.cluster.ipv4
+    ipv6   = try(local.cluster.ipv6, null)
+  }
+}
+
+unit "cluster-addons" {
+  source = "../../units/cluster-addons"
+  path   = "cluster-addons"
+
+  values = {
+    cluster_name        = local.cluster.name
+    charts              = local.cluster.charts
+    eso_key_secret      = local.env.external_secrets.key_secret
+    workloads_namespace = local.env.deployment.namespace
   }
 
   autoinclude {
-    dependencies {
-      paths = [unit.secrets.path]
-    }
-
-    # The units that write smtp-password, the bucket's key and the secret key, and a marker of each
-    # value. Mocked
-    # while they have written nothing, so that a plan of the whole stack runs before them; the
-    # deployment then reads those secrets at the apply, which runs after theirs.
+    # The unit that writes External Secrets' key, an administrator's
     dependency "shared" {
       config_path = unit.shared.path
 
-      mock_outputs                            = { smtp_key = "mock", files_access_key = "mock" }
-      mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
+      mock_outputs                            = { service_access_keys = { external-secrets = "mock" } }
+      mock_outputs_allowed_terraform_commands = local.mockable
       mock_outputs_merge_strategy_with_state  = "shallow"
     }
 
-    dependency "supabase" {
-      config_path = unit.supabase.path
+    inputs = {
+      eso_access_key = dependency.shared.outputs.service_access_keys["external-secrets"]
+    }
+  }
+}
 
-      mock_outputs                            = { secret_key_version = "mock" }
-      mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
+unit "cluster-config" {
+  source = "../../units/cluster-config"
+  path   = "cluster-config"
+
+  values = {
+    acme_email     = local.env.operators.email
+    ingress_class  = local.ingress_class
+    repository_url = "https://github.com/${local.env.github.repository}"
+    release_branch = local.release.branch
+    release_path   = local.release.path
+  }
+
+  autoinclude {
+    dependency "cluster_addons" {
+      config_path = unit.cluster-addons.path
+
+      mock_outputs = {
+        secret_store_credentials = { namespace = "external-secrets", name = "mock" }
+        workloads_namespace      = "opos"
+        argo_cd_namespace        = "argocd"
+      }
+      mock_outputs_allowed_terraform_commands = local.mockable
+    }
+
+    dependency "shared" {
+      config_path = unit.shared.path
+
+      mock_outputs                            = { files_access_key = "mock" }
+      mock_outputs_allowed_terraform_commands = local.mockable
       mock_outputs_merge_strategy_with_state  = "shallow"
     }
 
@@ -185,44 +183,106 @@ unit "deployment" {
       config_path = unit.files.path
 
       mock_outputs = {
-        endpoint = "https://s3.example.invalid"
+        endpoint = "https://s3.mock.invalid"
         region   = "mock"
         bucket   = "mock"
       }
-      mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
+      mock_outputs_allowed_terraform_commands = local.mockable
     }
 
-    dependency "mail" {
-      config_path = unit.mail.path
+    dependency "registry" {
+      config_path = unit.registry.path
 
-      mock_outputs = {
-        smtp_host = "smtp.example.invalid"
-        smtp_port = 2465
-        smtp_user = "mock-user"
-      }
-      mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
+      mock_outputs                            = { endpoint = "rg.mock.invalid/mock" }
+      mock_outputs_allowed_terraform_commands = local.mockable
     }
 
+    # The plain settings the workloads read (infra/k8s), never a secret; External Secrets renders
+    # the secrets from these and Dev's Secret Manager. The API sends every mail to the catcher
+    # beside it, without a user and so without TLS (apps/api/src/modules/mail/smtp.ts)
     inputs = {
-      smtp_host = dependency.mail.outputs.smtp_host
-      smtp_port = dependency.mail.outputs.smtp_port
-      smtp_user = dependency.mail.outputs.smtp_user
-      files = {
-        endpoint   = dependency.files.outputs.endpoint
-        region     = dependency.files.outputs.region
-        bucket     = dependency.files.outputs.bucket
-        access_key = dependency.shared.outputs.files_access_key
-      }
-      produced = {
-        smtp_password       = dependency.shared.outputs.smtp_key
-        files_secret_key    = dependency.shared.outputs.files_access_key
-        supabase_secret_key = dependency.supabase.outputs.secret_key_version
+      secret_store_credentials = dependency.cluster_addons.outputs.secret_store_credentials
+      argo_cd_namespace        = dependency.cluster_addons.outputs.argo_cd_namespace
+      namespace                = dependency.cluster_addons.outputs.workloads_namespace
+
+      settings = {
+        OPOS_ENV          = "dev"
+        API_URL           = local.url.api
+        PANEL_URL         = local.url.panel
+        PORTAL_URL        = local.url.portal
+        ADMIN_URL         = local.url.admin
+        MAIL_FROM         = local.mail.from
+        SMTP_HOST         = "mail"
+        SMTP_PORT         = "1025"
+        SMTP_USER         = ""
+        S3_ENDPOINT       = dependency.files.outputs.endpoint
+        S3_REGION         = dependency.files.outputs.region
+        S3_BUCKET         = dependency.files.outputs.bucket
+        S3_ACCESS_KEY_ID  = dependency.shared.outputs.files_access_key
+        SUPABASE_URL      = "https://${local.supabase.ref}.supabase.co"
+        SUPABASE_REF      = local.supabase.ref
+        DATABASE_HOST     = local.supabase.pooler_host
+        DATABASE_POOL_MAX = tostring(local.env.deployment.database_pool_max)
+
+        REGISTRY = dependency.registry.outputs.endpoint
       }
     }
   }
 }
 
-# The names of the environments are those the jobs of .github/workflows/ci.yml enter
+unit "cache" {
+  source = "../../units/turbo-cache"
+  path   = "cache"
+
+  values = {
+    image           = local.cache.image
+    host_rw         = local.cache.host_rw
+    host_ro         = local.cache.host_ro
+    token_rw_secret = local.cache.token_rw_secret
+    token_ro_secret = local.cache.token_ro_secret
+    volume_size     = local.cache.volume_size
+    ingress_class   = local.ingress_class
+    issuer          = local.issuer
+  }
+
+  # The tokens are read from the secrets; the ingress controller and the issuer are the cluster's
+  autoinclude {
+    dependencies {
+      paths = [unit.secrets.path, unit.cluster-config.path]
+    }
+  }
+}
+
+# Dev's copy of production's backups; nothing until enabled in env.yaml
+unit "backups-pull" {
+  source = "../../units/backups-pull"
+  path   = "backups-pull"
+
+  values = {
+    image                  = local.env.backups_pull.image
+    bucket                 = local.env.backups_pull.bucket
+    endpoint               = local.env.backups_pull.endpoint
+    bucket_region          = local.env.backups_pull.region
+    enabled                = local.env.backups_pull.enabled
+    read_access_key_secret = local.env.backups_pull.read_access_key_secret
+    read_key_secret        = local.env.backups_pull.read_key_secret
+    retention_days         = local.env.backups_pull.retention_days
+    volume_size            = local.env.backups_pull.volume_size
+  }
+
+  # The key is read from the secrets; the volume is the cluster's
+  autoinclude {
+    dependencies {
+      paths = [unit.secrets.path, unit.cluster-addons.path]
+    }
+  }
+}
+
+# The cache's environments, and the release job's, which admits develop alone: the key that pushes
+# to the registry and the registry's address, the addresses the frontends are built for, and the
+# branch and directory of the application of the release, which the job writes with its own token
+# (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md). The names of
+# the environments are those the jobs of .github/workflows/ci.yml enter
 unit "github" {
   source = "../../units/github-actions"
   path   = "github"
@@ -241,13 +301,12 @@ unit "github" {
         secrets   = { TURBO_TOKEN = local.cache.token_ro_secret }
         variables = { TURBO_API = "https://${local.cache.host_ro}" }
       }
-      # The release job: the secret signs a push to Coolify's webhook of the deployment's
-      # application, which deploys a commit on it and changes nothing of it
-      "dev" = {
-        branches = [local.deployment.branch]
-        secrets  = { COOLIFY_WEBHOOK_SECRET = local.deployment.webhook_secret }
+      (local.release.environment) = {
+        branches = ["develop"]
+        secrets  = { REGISTRY_PASSWORD = local.registry.push_secret }
         variables = {
-          COOLIFY_URL = trimsuffix(local.env.coolify.endpoint, "/")
+          RELEASE_BRANCH = local.release.branch
+          RELEASE_PATH   = local.release.path
         }
       }
     }
@@ -260,56 +319,26 @@ unit "github" {
   }
 
   autoinclude {
-    # The values are read from the secrets
+    # The values are read from the secrets, the registry's key from the shared unit's
     dependencies {
-      paths = [unit.secrets.path]
+      paths = [unit.secrets.path, unit.shared.path]
     }
 
-    # The address the release job names as the environment's, and the API's, whose header names
-    # the commit Dev runs
-    dependency "deployment" {
-      config_path = unit.deployment.path
+    dependency "registry" {
+      config_path = unit.registry.path
 
-      mock_outputs = {
-        urls = { portal = "https://mock.invalid", api = "https://api.mock.invalid" }
-      }
-      mock_outputs_allowed_terraform_commands = get_env("DEPLOY_EXACT_PLAN", "") == "true" ? ["init", "validate"] : ["init", "validate", "plan"]
+      mock_outputs                            = { endpoint = "rg.mock.invalid/mock" }
+      mock_outputs_allowed_terraform_commands = local.mockable
     }
 
     inputs = {
       environment_variables = {
-        "dev" = {
-          DEPLOYMENT_URL = dependency.deployment.outputs.urls.portal
-          API_URL        = dependency.deployment.outputs.urls.api
+        (local.release.environment) = {
+          REGISTRY   = dependency.registry.outputs.endpoint
+          API_URL    = local.url.api
+          PORTAL_URL = local.url.portal
         }
       }
-    }
-  }
-}
-
-# Dev's copy of production's backups, on the Coolify server; nothing until enabled in env.yaml
-unit "backups-pull" {
-  source = "../../units/backups-pull"
-  path   = "backups-pull"
-
-  values = {
-    coolify_project_uuid   = local.env.coolify.project_uuid
-    environment            = local.env.backups_pull.environment
-    server_uuid            = local.env.coolify.server_uuid
-    image                  = local.env.backups_pull.image
-    bucket                 = local.env.backups_pull.bucket
-    endpoint               = local.env.backups_pull.endpoint
-    bucket_region          = local.env.backups_pull.region
-    enabled                = local.env.backups_pull.enabled
-    read_access_key_secret = local.env.backups_pull.read_access_key_secret
-    read_key_secret        = local.env.backups_pull.read_key_secret
-    retention_days         = local.env.backups_pull.retention_days
-  }
-
-  # The key is read from the secrets
-  autoinclude {
-    dependencies {
-      paths = [unit.secrets.path]
     }
   }
 }
@@ -328,5 +357,29 @@ unit "shared" {
     files_project_id  = local.files.project_id
     files_key_secret  = local.files.key_secret
     files_key_version = local.files.key_version
+
+    # The registry, beside what every environment's operators keep
+    operator_permission_sets = ["ContainerRegistryFullAccess"]
+
+    service_keys = {
+      "registry-push" = {
+        description     = "Pushes the images of a release of ${local.env.scaleway.project}, from CI's release job"
+        permission_sets = ["ContainerRegistryFullAccess"]
+        secret          = local.registry.push_secret
+        version         = local.registry.key_version
+      }
+      "registry-pull" = {
+        description     = "Pulls the images of ${local.env.scaleway.project}'s releases into its cluster"
+        permission_sets = ["ContainerRegistryReadOnly"]
+        secret          = local.registry.pull_secret
+        version         = local.registry.key_version
+      }
+      "external-secrets" = {
+        description     = "Reads the secrets of ${local.env.scaleway.project} into its cluster"
+        permission_sets = ["SecretManagerReadOnly", "SecretManagerSecretAccess"]
+        secret          = local.env.external_secrets.key_secret
+        version         = local.env.external_secrets.key_version
+      }
+    }
   }
 }

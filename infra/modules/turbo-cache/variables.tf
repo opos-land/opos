@@ -8,35 +8,10 @@ variable "region" {
   type        = string
 }
 
-variable "zone" {
-  description = "The domain the project holds, whose zone the hosts belong to"
+variable "namespace" {
+  description = "The cluster's namespace of the cache, made here"
   type        = string
-}
-
-variable "coolify_project_uuid" {
-  description = "The project in Coolify that holds the environment, made by the server's owner"
-  type        = string
-}
-
-variable "environment" {
-  description = "The name of the environment in the Coolify project, made here"
-  type        = string
-}
-
-variable "server_uuid" {
-  description = "The Coolify server the cache runs on"
-  type        = string
-}
-
-variable "ipv4" {
-  description = "The server's IPv4 address, for the A records"
-  type        = string
-}
-
-variable "ipv6" {
-  description = "The server's IPv6 address, for the AAAA records; none when null"
-  type        = string
-  default     = null
+  default     = "turbo-cache"
 }
 
 variable "image" {
@@ -66,5 +41,20 @@ variable "token_rw_secret" {
 
 variable "token_ro_secret" {
   description = "The name of the secret holding the token of the instance that only reads"
+  type        = string
+}
+
+variable "volume_size" {
+  description = "The size of the volume of artifacts, such as 20Gi; the server never evicts on its own"
+  type        = string
+}
+
+variable "ingress_class" {
+  description = "The ingress controller's class"
+  type        = string
+}
+
+variable "issuer" {
+  description = "The ClusterIssuer of the hosts' certificates, the cluster-config unit's"
   type        = string
 }

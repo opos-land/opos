@@ -1,6 +1,6 @@
 # 0033. Host Dev on the team's Coolify server and leave production's hosting open
 
-- Status: Accepted
+- Status: Superseded by [0158](0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)
 - Date: 2026-11-12
 
 ## Context

@@ -185,6 +185,12 @@ function fakeTools(state = {}) {
         if (world.stored[value('secret-id')] === undefined) return { status: 1, stdout: '' }
         return ok({ data: Buffer.from(world.stored[value('secret-id')]).toString('base64') })
       case 'secret version access-by-path':
+        if (value('secret-name') === 'cluster-kubeconfig') {
+          // The operator entered k3s's file in base64, and Secret Manager hands it out in base64
+          if (world.k3sKubeconfig === undefined) return { status: 1, stdout: '' }
+          const entered = Buffer.from(world.k3sKubeconfig).toString('base64')
+          return ok({ data: Buffer.from(entered).toString('base64') })
+        }
         return ok(world.passphrase ? { data: world.passphrase } : {})
       case 'account project list':
         return ok(world.projects)
@@ -221,6 +227,13 @@ function fakeTools(state = {}) {
       default:
         throw new Error(`unexpected scw ${args.join(' ')}`)
     }
+  }
+
+  // The SSH tunnel of a k3s cluster, its opening and closing in turn among the calls of the tools
+  const tunnel = async (cluster, { env }) => {
+    calls.push({ file: 'tunnel', args: ['open', cluster.sshHost, cluster.apiAddress], env })
+    if (world.tunnelFails) throw Object.assign(new Error('ssh exited with 255'), { exitCode: 1 })
+    return { close: () => calls.push({ file: 'tunnel', args: ['close'] }) }
   }
 
   const run = (file, args, options = {}) => {
@@ -391,7 +404,7 @@ function fakeTools(state = {}) {
     if (status === 200 && options.method === 'POST' && url.endsWith('/versions')) world.versions++
     return { ok: status === 200, status, json: async () => ({}) }
   }
-  return { run, calls, world, request, requests }
+  return { run, tunnel, calls, world, request, requests }
 }
 
 async function call(
@@ -428,6 +441,7 @@ async function call(
       },
     },
     run: tools.run,
+    tunnel: tools.tunnel,
     request: tools.request,
     ask: async (question, options) => {
       asked.push({ question, hidden: options?.hidden ?? false })
@@ -542,12 +556,12 @@ describe('deploy', () => {
     const help = async (command) => (await call([command, '--help'])).out
     assert.match(await help('apply'), /--saved +applies the plans of pnpm deploy:plan --save/)
     assert.match(await help('apply'), /--no-plan +/)
-    assert.match(await help('apply'), /--ref <ref> +/)
+    assert.doesNotMatch((await help('apply')) + (await help('plan')), /--ref/)
     assert.match(await help('plan'), /--save +/)
     assert.match(await help('apply'), /never by an agent/)
     assert.match(await help('bootstrap'), /an administrator of the Scaleway organisation/)
     assert.match(await help('access:grant'), /an administrator of the Scaleway organisation/)
-    assert.match(await help('import'), /Coolify/)
+    assert.match(await help('import'), /a DNS record made by hand/)
     assert.match(await help('login'), /24 hours/)
     assert.doesNotMatch(await help('output'), /never by an agent/)
   })
@@ -953,19 +967,15 @@ describe('plan', () => {
       assert.equal(terragrunt.env.TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE, 'true')
       // No mocked output: a plan of a unit whose dependencies are not applied shows nothing true
       assert.equal(terragrunt.env.DEPLOY_EXACT_PLAN, 'true')
-      assert.equal(terragrunt.env.DEPLOY_REF, undefined)
     }
     // The plans shown go, and those --save kept stay
     assert.deepEqual(removed, [SHOWN, SHOWN])
 
-    const one = await call(['plan', 'dev', 'files', '--ref', 'feat/x'])
+    const one = await call(['plan', 'dev', 'files'])
     assert.deepEqual(lines(one.tools.calls, 'terragrunt'), [
       `stack run --working-dir ${LIVE} --filter files ${QUIET} --queue-ignore-errors --out-dir ${SHOWN} -- plan`,
       show('files', ' -json'),
     ])
-    for (const terragrunt of one.tools.calls.filter(({ file }) => file === 'terragrunt')) {
-      assert.equal(terragrunt.env.DEPLOY_REF, 'feat/x')
-    }
   })
 
   it('shows the plan of each unit that would change, in order, and nothing of the rest', async () => {
@@ -1294,14 +1304,20 @@ describe('apply', () => {
   })
 
   it('applies unit by unit with --no-plan, after one answer', async () => {
-    const { tools, asked } = await call(['apply', 'dev', '--no-plan', '--ref', 'v1'], {
+    const { tools, asked } = await call(['apply', 'dev', '--no-plan'], {
       answers: ['Y'],
     })
     const [apply] = tools.calls.filter(({ file }) => file === 'terragrunt')
     assert.equal(apply.args.join(' '), `stack run --working-dir ${LIVE} --filter !shared -- apply`)
     assert.equal(apply.env.TG_NON_INTERACTIVE, 'true')
-    assert.equal(apply.env.DEPLOY_REF, 'v1')
     assert.equal(asked[0].question, 'Apply dev with no plan shown first? [y/N] ')
+  })
+
+  // Nothing reads another ref since Dev's release is CI's alone
+  // (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
+  it('takes no --ref', async () => {
+    await assert.rejects(call(['apply', 'dev', '--ref', 'v1']), /Unknown option '--ref'/)
+    await assert.rejects(call(['plan', 'dev', '--ref', 'v1']), /Unknown option '--ref'/)
   })
 
   it('takes --saved or --no-plan, not both', async () => {
@@ -1363,8 +1379,157 @@ describe('destroy and output', () => {
   })
 })
 
+describe('a k3s cluster', () => {
+  const K3S = [
+    'cluster:',
+    '  name: opos-dev',
+    '  kind: k3s',
+    '  ssh_host: proxmox.example.org',
+    '  api_address: 10.10.10.2:6443',
+    '  tunnel_port: 16443',
+    '  kubeconfig_secret: cluster-kubeconfig',
+    '',
+  ].join('\n')
+  const KUBECONFIG_PATH = `${LIVE}/.kubeconfig.yaml`
+  const ENTERED = 'apiVersion: v1\nclusters:\n- cluster:\n    server: https://127.0.0.1:6443\n'
+  // Each unit from the catalog unit of its name; cache's reaches the cluster, mail's has no file
+  const SOURCED = UNITS.map(
+    (unit) => `unit "${unit}" {\n  source = "../../units/${unit}"\n  path   = "${unit}"\n}\n`,
+  ).join('\n')
+  const catalog = (unit, text) => ({ [`${ROOT}/infra/units/${unit}/terragrunt.hcl`]: text })
+  const environment = (stack = SOURCED) => ({
+    [SETTINGS]: `${ENV_YAML}\n${K3S}`,
+    [STACK]: stack,
+    ...Object.assign(
+      {},
+      ...UNITS.filter((unit) => unit !== 'mail').map((unit) =>
+        catalog(unit, 'include "root" {\n  path = find_in_parent_folders("root.hcl")\n}\n'),
+      ),
+    ),
+    ...catalog(
+      'cache',
+      'include "root" {\n  path = find_in_parent_folders("root.hcl")\n}\n\ninclude "cluster" {\n  path = find_in_parent_folders("cluster.hcl")\n}\n',
+    ),
+  })
+  /** The tools in the order they ran, the tunnel's opening and closing among them. */
+  const order = (calls) =>
+    calls.map(({ file, args }) => (file === 'tunnel' ? `tunnel ${args[0]}` : file))
+  const runs = (args, state = {}, files = environment()) => {
+    const tools = fakeTools({ k3sKubeconfig: ENTERED, ...state })
+    return { tools, result: call(args, { tools, files }) }
+  }
+
+  it("plans through the SSH tunnel with the kubeconfig at the tunnel's end, then closes both", async () => {
+    const tools = fakeTools({ k3sKubeconfig: ENTERED })
+    // The kubeconfig each run of terragrunt finds beside env.yaml
+    const found = []
+    const { run } = tools
+    tools.run = (file, args, options) => {
+      if (file === 'terragrunt') found.push(tools.world.files[KUBECONFIG_PATH])
+      return run(file, args, options)
+    }
+    const { files, modes, removed } = await call(['plan', 'dev'], { tools, files: environment() })
+    // The entered kubeconfig, its server the tunnel's end on this machine
+    assert.ok(found.length > 0)
+    for (const kubeconfig of found) {
+      assert.equal(kubeconfig, ENTERED.replace('127.0.0.1:6443', '127.0.0.1:16443'))
+    }
+    const ran = order(tools.calls).filter((tool) => tool !== 'scw')
+    assert.equal(ran[0], 'tunnel open')
+    assert.equal(ran.at(-1), 'tunnel close')
+    assert.deepEqual(new Set(ran.slice(1, -1)), new Set(['terragrunt']))
+    const opened = tools.calls.find(({ file }) => file === 'tunnel')
+    assert.deepEqual(opened.args, ['open', 'proxmox.example.org', '10.10.10.2:6443'])
+    assert.equal(opened.env.SCW_PROFILE, 'opos-land-dev')
+    assert.equal(modes[KUBECONFIG_PATH], 0o600)
+    assert.ok(removed.includes(KUBECONFIG_PATH))
+    assert.equal(files[KUBECONFIG_PATH], undefined)
+  })
+
+  it('applies and destroys a unit that reaches the cluster through the tunnel', async () => {
+    for (const [args, answers] of [
+      [['apply', 'dev', 'cache'], ['y']],
+      [['destroy', 'dev', 'cache'], []],
+    ]) {
+      const tools = fakeTools({ k3sKubeconfig: ENTERED })
+      const found = []
+      const { run } = tools
+      tools.run = (file, cli, options) => {
+        if (file === 'terragrunt') found.push(tools.world.files[KUBECONFIG_PATH])
+        return run(file, cli, options)
+      }
+      const { removed } = await call(args, { tools, files: environment(), answers })
+      assert.ok(
+        found.length > 0 && found.every((kubeconfig) => kubeconfig?.includes('127.0.0.1:16443')),
+        args.join(' '),
+      )
+      const ran = order(tools.calls).filter((tool) => tool !== 'scw')
+      assert.equal(ran[0], 'tunnel open', args.join(' '))
+      assert.equal(ran.at(-1), 'tunnel close', args.join(' '))
+      assert.ok(removed.includes(KUBECONFIG_PATH), args.join(' '))
+    }
+  })
+
+  it('opens no tunnel for a unit that does not reach the cluster', async () => {
+    for (const unit of ['files', 'mail', 'nowhere']) {
+      const { tools, result } = runs(['plan', 'dev', unit])
+      await result
+      assert.ok(!order(tools.calls).includes('tunnel open'), unit)
+      assert.ok(!lines(tools.calls, 'scw').some((line) => line.includes('cluster-kubeconfig')))
+    }
+    // Nor for a stack whose units name no catalog unit
+    const { tools, result } = runs(['plan', 'dev'], {}, environment(STACK_HCL))
+    await result
+    assert.ok(!order(tools.calls).includes('tunnel open'))
+    // Nor for every unit but shared, which a plan of the whole stack leaves out
+    const onlyShared = {
+      ...environment(),
+      ...catalog('cache', 'include "root" {\n  path = find_in_parent_folders("root.hcl")\n}\n'),
+      ...catalog(
+        'shared',
+        'include "cluster" {\n  path = find_in_parent_folders("cluster.hcl")\n}\n',
+      ),
+    }
+    const whole = runs(['plan', 'dev'], {}, onlyShared)
+    await whole.result
+    assert.ok(!order(whole.tools.calls).includes('tunnel open'))
+  })
+
+  it('runs no unit when the tunnel does not open, and removes the kubeconfig', async () => {
+    const { tools, result } = runs(['plan', 'dev'], { tunnelFails: true })
+    await assert.rejects(result, /ssh exited with 255/)
+    assert.deepEqual(lines(tools.calls, 'terragrunt'), [])
+    assert.equal(tools.calls.at(-1).file, 'tunnel')
+    assert.equal(tools.world.files[KUBECONFIG_PATH], undefined)
+  })
+
+  it('closes the tunnel and removes the kubeconfig when a unit fails', async () => {
+    const { tools, result } = runs(['plan', 'dev', 'cache'], {
+      status: { 'terragrunt stack run': 1 },
+    })
+    await assert.rejects(result)
+    assert.equal(order(tools.calls).at(-1), 'tunnel close')
+    assert.equal(tools.world.files[KUBECONFIG_PATH], undefined)
+  })
+
+  it('stops before the tunnel when the secret holds no kubeconfig', async () => {
+    const { tools, result } = runs(['plan', 'dev'], { k3sKubeconfig: undefined })
+    await assert.rejects(result, /cluster-kubeconfig holds no value/)
+    assert.ok(!order(tools.calls).includes('tunnel open'))
+  })
+
+  it('opens no tunnel to a Kapsule cluster', async () => {
+    const files = environment()
+    files[SETTINGS] = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n`
+    const tools = fakeTools()
+    await call(['plan', 'dev'], { tools, files })
+    assert.ok(!order(tools.calls).includes('tunnel open'))
+    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('k8s')))
+  })
+})
+
 describe('admin:grant and admin:revoke', () => {
-  const WITH_CLUSTER = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  region: nl-ams\n`
+  const WITH_CLUSTER = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n`
   const KUBECONFIG_PATH = `${LIVE}/.kubeconfig.yaml`
   const admin = (args, state, files = { [SETTINGS]: WITH_CLUSTER }) => {
     const tools = fakeTools(state)
@@ -1383,7 +1548,6 @@ describe('admin:grant and admin:revoke', () => {
     const { out, files, modes, slept } = await result
     assert.deepEqual(lines(tools.calls, 'scw'), [
       'config get access-key',
-      'config get secret-key',
       `k8s cluster list region=nl-ams name=opos-dev project-id=${PROJECT_ID} -o json`,
       `k8s kubeconfig get ${CLUSTER_ID} region=nl-ams`,
     ])
@@ -1483,7 +1647,7 @@ describe('admin:grant and admin:revoke', () => {
     )
   })
 
-  it('sends an environment without a cluster to its tools container, and runs nothing', async () => {
+  it('stops for an environment without a cluster, and runs nothing', async () => {
     const { tools, result } = admin(
       ['admin:grant', 'dev', 'ada@example.com'],
       {},
@@ -1491,13 +1655,58 @@ describe('admin:grant and admin:revoke', () => {
         [SETTINGS]: ENV_YAML,
       },
     )
-    await assert.rejects(result, /dev has no cluster: .*tools container.*infra\/README\.md/)
+    await assert.rejects(result, /^Error: infra\/live\/dev\/env\.yaml names no cluster$/)
     assert.deepEqual(tools.calls, [])
+  })
+
+  it('runs in a k3s cluster through its SSH tunnel, and removes the kubeconfig, which holds its key', async () => {
+    const k3s = [
+      'cluster:',
+      '  name: opos-dev',
+      '  kind: k3s',
+      '  ssh_host: proxmox.example.org',
+      '  api_address: 10.10.10.2:6443',
+      '  tunnel_port: 16443',
+      '  kubeconfig_secret: cluster-kubeconfig',
+      '',
+    ].join('\n')
+    const kubeconfig = 'apiVersion: v1\nclusters:\n- cluster:\n    server: https://127.0.0.1:6443\n'
+    const { tools, result } = admin(
+      ['admin:grant', 'dev', 'ada@example.com'],
+      { k3sKubeconfig: kubeconfig },
+      { [SETTINGS]: `${ENV_YAML}\n${k3s}` },
+    )
+    const { files, modes, removed } = await result
+    const order = tools.calls.map(({ file, args }) => `${file} ${args.slice(0, 2).join(' ')}`)
+    const opened = order.indexOf('tunnel open proxmox.example.org')
+    assert.ok(opened > order.indexOf('scw secret version'))
+    assert.ok(opened < order.findIndex((line) => line.startsWith('kubectl')))
+    assert.equal(order.at(-1), 'tunnel close')
+    assert.equal(tools.calls[opened].env.SCW_PROFILE, 'opos-land-dev')
+    assert.equal(modes[KUBECONFIG_PATH], 0o600)
+    assert.deepEqual(removed, [KUBECONFIG_PATH])
+    assert.equal(files[KUBECONFIG_PATH], undefined)
+    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('k8s')))
+  })
+
+  it('closes the tunnel and removes the kubeconfig when the grant fails', async () => {
+    const k3s = `cluster:\n  name: opos-dev\n  kind: k3s\n  ssh_host: h\n  api_address: a:6443\n  tunnel_port: 16443\n  kubeconfig_secret: cluster-kubeconfig\n`
+    const { tools, result } = admin(
+      ['admin:grant', 'dev', 'ada@example.com'],
+      {
+        k3sKubeconfig: 'clusters:\n- cluster:\n    server: https://127.0.0.1:6443\n',
+        databaseSteps: null,
+      },
+      { [SETTINGS]: `${ENV_YAML}\n${k3s}` },
+    )
+    await assert.rejects(result, /no Job database-steps/)
+    assert.equal(tools.calls.at(-1).args[0], 'close')
+    assert.equal(tools.world.files[KUBECONFIG_PATH], undefined)
   })
 
   it('stops when scw or kubectl fails, with its status', async () => {
     for (const [prefix, message] of [
-      ['scw k8s kubeconfig get', /scw k8s kubeconfig get \S+ failed/],
+      ['scw k8s kubeconfig get', /scw k8s kubeconfig get \S+ region=nl-ams failed/],
       [`kubectl --kubeconfig ${KUBECONFIG_PATH} --namespace opos create`, /kubectl create failed/],
     ]) {
       const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {
@@ -1508,10 +1717,10 @@ describe('admin:grant and admin:revoke', () => {
     }
   })
 
-  it('takes a cluster without a region for none', async () => {
-    const files = { [SETTINGS]: `${ENV_YAML}\ncluster:\n  name: opos-dev\n` }
+  it('names a setting of the cluster that is still empty, and runs nothing', async () => {
+    const files = { [SETTINGS]: `${ENV_YAML}\ncluster:\n  name: opos-dev\n  kind: kapsule\n` }
     const { tools, result } = admin(['admin:grant', 'dev', 'ada@example.com'], {}, files)
-    await assert.rejects(result, /dev has no cluster/)
+    await assert.rejects(result, /infra\/live\/dev\/env\.yaml leaves cluster\.region empty/)
     assert.deepEqual(tools.calls, [])
   })
 

@@ -1,5 +1,5 @@
-# The API (docs/ARCHITECTURE.md): its variables are those of the api service of
-# infra/docker/compose.yaml. It reaches Postgres through Supavisor's session mode with verified TLS
+# The API (docs/ARCHITECTURE.md): its variables are those of the api service of the local stack,
+# infra/local/compose.yaml, but for the local ones. It reaches Postgres through Supavisor's session mode with verified TLS
 # (docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md), each URL
 # made from the host and the project's reference of the settings and the role's password.
 apiVersion: apps/v1

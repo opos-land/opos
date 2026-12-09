@@ -11,6 +11,9 @@ rules:
     for: 1m
     labels:
       severity: critical
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
+      dashboard_path: 'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
       description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}Supavisor's session mode holds as many connections of a role as its pool size, across every API process (docs/specs/0020-production-deployment.md, P6); over 20 answers of status 500 or more in five minutes are read in the API's logs."

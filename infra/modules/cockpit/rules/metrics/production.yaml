@@ -18,8 +18,11 @@ rules:
     for: 1m
     labels:
       severity: critical
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
+      dashboard_path: 'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
       description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}The API not ready, a host down or Supabase unreachable stops production; a failed job or a late backup is read in the dashboard OPOS pods' logs; stopped metrics silence every other alert (infra/README.md)."
   - alert: ProductionAtRisk
     expr: >-
@@ -34,6 +37,9 @@ rules:
     for: 1m
     labels:
       severity: warning
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
+      dashboard_path: 'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
       description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}The size of the Free plan is 0.5 GB of database: past 400 MB, upgrade production's organisation to Pro (docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)."

@@ -1,0 +1,126 @@
+{
+  "uid": "opos-home",
+  "title": "OPOS home",
+  "description": "The dashboards of what production runs on; Scaleway's folder holds those of every other product",
+  "tags": [],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "dashlist",
+      "title": "OPOS",
+      "description": "The application's own dashboards",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["opos"]
+      }
+    },
+    {
+      "id": 2,
+      "type": "dashlist",
+      "title": "Kubernetes",
+      "description": "The Kapsule cluster: its state, and the logs of its control plane, nodes and pods",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["kubernetes"]
+      }
+    },
+    {
+      "id": 3,
+      "type": "dashlist",
+      "title": "Load balancer",
+      "description": "The load balancer every host of production answers through",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["lb"]
+      }
+    },
+    {
+      "id": 4,
+      "type": "dashlist",
+      "title": "Mail",
+      "description": "Transactional Email, which sends the platform's mail",
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 6 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["transactional-email"]
+      }
+    },
+    {
+      "id": 5,
+      "type": "dashlist",
+      "title": "Secrets",
+      "description": "Secret Manager, which External Secrets reads production's secrets from",
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 6 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["secret-manager"]
+      }
+    },
+    {
+      "id": 6,
+      "type": "dashlist",
+      "title": "Cockpit",
+      "description": "Cockpit itself: what it ingests, and the drilldowns into any log or metric",
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 6 },
+      "options": {
+        "showSearch": true,
+        "showStarred": false,
+        "showRecentlyViewed": false,
+        "showHeadings": false,
+        "showFolderNames": false,
+        "includeVars": false,
+        "keepTime": true,
+        "maxItems": 20,
+        "query": "",
+        "tags": ["cockpit"]
+      }
+    }
+  ]
+}

@@ -157,6 +157,14 @@ resource "grafana_folder" "opos" {
   depends_on = [terraform_data.grafana_sync]
 }
 
+# Where an operator starts: the dashboards of what production runs on, listed by their tags, so
+# that one Scaleway adds for such a product shows up with no change here. Scaleway's folder holds
+# those of every product, and a sync brings back any taken out of it.
+resource "grafana_dashboard" "home" {
+  folder      = grafana_folder.opos.uid
+  config_json = file("${path.module}/home.json")
+}
+
 # The pods' logs by namespace, app and pod, of this source alone, which Argo CD's links open
 resource "grafana_dashboard" "pods_logs" {
   folder = grafana_folder.opos.uid

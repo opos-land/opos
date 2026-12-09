@@ -314,10 +314,14 @@ For `kubectl` by hand, `mise run tool:kubeconfig production` writes the cluster'
 `infra/live/production/.kubeconfig.yaml` and prints the `export KUBECONFIG=` that points at it;
 `tool:argo` writes the same file.
 
-The pods' logs are in Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in
-with the operator's Scaleway account), in the dashboard OPOS pods' logs of the folder OPOS; Argo
-CD's Logs in Cockpit opens it on a pod, a workload or the whole application. The cockpit unit
-writes the dashboard with the operator's own key, which the deploy commands hand it as an ephemeral
+Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in with the operator's
+Scaleway account) is read from OPOS home of the folder OPOS, which lists the dashboards of what
+production runs on: its own, Kubernetes, the load balancer, Transactional Email, Secret Manager and
+Cockpit. The folder Scaleway holds those of every other product, and a sync brings back any taken
+out of it. An operator signs in as an Editor, who cannot set the home of everyone: each makes OPOS
+home their own in their profile's preferences. The pods' logs are in the dashboard OPOS pods' logs;
+Argo CD's Logs in Cockpit opens it on a pod, a workload or the whole application. The cockpit unit
+writes the dashboards with the operator's own key, which the deploy commands hand it as an ephemeral
 variable, and syncs Grafana's data sources after it replaces the source or the alert manager. A
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
@@ -335,19 +339,19 @@ whatever it holds: a new problem is a branch of the rule of its severity, named 
 label, never a rule of its own, and Scaleway's alerts stay off. Cockpit's Alerts list the rules
 under Custom.
 
-| Check, after the first release                  | Expect                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                     |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                |
-| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                    |
-| `kubectl drain` of one node                     | every host keeps answering                                         |
-| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                |
-| an uploaded image and a variant of it           | both answer                                                        |
-| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server      |
-| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server |
-| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address        |
-| Cockpit's alerts                                | the rules of `modules/cockpit/rules` under Custom, none firing     |
-| each metric a rule reads, in Grafana's Explore  | a series of its job in the metrics source                          |
+| Check, after the first release                  | Expect                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                            |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                       |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                           |
+| `kubectl drain` of one node                     | every host keeps answering                                                |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                       |
+| an uploaded image and a variant of it           | both answer                                                               |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server             |
+| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server        |
+| Cockpit's dashboards                            | OPOS home and OPOS pods' logs, and a test alert at the operators' address |
+| Cockpit's alerts                                | the rules of `modules/cockpit/rules` under Custom, none firing            |
+| each metric a rule reads, in Grafana's Explore  | a series of its job in the metrics source                                 |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

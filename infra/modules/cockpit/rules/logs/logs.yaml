@@ -1,0 +1,16 @@
+# What only the logs tell: Supavisor's shared pooler, whose metrics no Free project has, and the
+# answers the ingress controller logs. One rule, as in rules/metrics, each branch named by its
+# problem label.
+name: logs
+interval: 1m
+rules:
+  - alert: ProductionLogs
+    expr: >-
+      label_replace(sum by (app) (count_over_time({namespace="opos"} |~ `(?i)max client connections reached|max clients reached|EMAXCONN|too many clients|remaining connection slots` [5m])) > 0, "problem", "Supavisor or Postgres refused a connection", "", "")
+      or label_replace(sum by (RequestHost) (count_over_time({namespace="traefik"} | json | DownstreamStatus >= 500 [5m])) > 20, "problem", "A host answers with server errors", "", "")
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: '{{ $labels.problem }}'
+      description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}Supavisor's session mode holds as many connections of a role as its pool size, across every API process (docs/specs/0020-production-deployment.md, P6); over 20 answers of status 500 or more in five minutes are read in the API's logs."

@@ -1,5 +1,6 @@
 # Everything inside a deployment's Supabase project that its API needs: Auth's settings, the
-# enforcement of TLS and the secret key the API signs in with. The project itself is made by hand,
+# enforcement of TLS and the secret key the API signs in with; and, where its metrics are read, a
+# key of their own. The project itself is made by hand,
 # like the Coolify project, and no resource here makes, changes or deletes it.
 
 data "scaleway_secret_version" "this" {
@@ -66,4 +67,39 @@ resource "scaleway_secret_version" "secret_key" {
   region    = var.region
   secret_id = scaleway_secret.secret_key.id
   data      = supabase_apikey.api.api_key
+}
+
+# The key the agent in production's cluster reads the project's metrics with. Supabase's metrics
+# endpoint takes a secret key alone, which may do anything the API's may: this one is apart so that
+# it is revoked without the API's
+# (docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md).
+resource "supabase_apikey" "metrics" {
+  count = var.metrics_key_secret == null ? 0 : 1
+
+  project_ref = var.ref
+  name        = "opos_metrics"
+  description = "The metrics agent of the OPOS cluster; managed by OpenTofu"
+
+  lifecycle {
+    replace_triggered_by  = [terraform_data.secret_key_version]
+    create_before_destroy = true
+  }
+}
+
+resource "scaleway_secret" "metrics_key" {
+  count = var.metrics_key_secret == null ? 0 : 1
+
+  project_id = var.project_id
+  region     = var.region
+  name       = var.metrics_key_secret
+  path       = "/"
+  tags       = ["source:supabase"]
+}
+
+resource "scaleway_secret_version" "metrics_key" {
+  count = var.metrics_key_secret == null ? 0 : 1
+
+  region    = var.region
+  secret_id = scaleway_secret.metrics_key[0].id
+  data      = supabase_apikey.metrics[0].api_key
 }

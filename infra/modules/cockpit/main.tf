@@ -1,7 +1,9 @@
-# Production's logs and alerts in Scaleway Cockpit (docs/specs/0020-production-deployment.md, O1
-# and O2): a source the pods' logs are pushed to, kept a short time; the token the log agent
-# pushes with, which may write logs and nothing else; the alerts Scaleway keeps for Kubernetes,
-# sent to the operators by mail; and, in Cockpit's Grafana, a dashboard of the pods' logs.
+# Production's logs, metrics and alerts in Scaleway Cockpit (docs/specs/0020-production-deployment.md,
+# Observing): a source the pods' logs are pushed to, kept a short time, and one for the metrics the
+# agent scrapes, kept the period Cockpit keeps free; the token the agent pushes both with, which
+# may write and nothing else; the rules of rules/ and any alerts Scaleway keeps for its products,
+# sent to the operators by mail; and, in Cockpit's Grafana, a dashboard of the pods' logs
+# (docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md).
 
 resource "scaleway_cockpit_source" "logs" {
   name           = "${var.name}-pods"
@@ -11,14 +13,27 @@ resource "scaleway_cockpit_source" "logs" {
   region         = var.region
 }
 
-resource "scaleway_cockpit_token" "logs" {
-  name       = "${var.name}-log-agent"
+resource "scaleway_cockpit_source" "metrics" {
+  name           = "${var.name}-metrics"
+  type           = "metrics"
+  retention_days = 31
+  project_id     = var.project_id
+  region         = var.region
+}
+
+resource "scaleway_cockpit_token" "agent" {
+  name       = "${var.name}-agent"
   project_id = var.project_id
   region     = var.region
 
   scopes {
-    write_logs    = true
-    write_metrics = false
+    write_logs          = true
+    write_metrics       = true
+    query_logs          = false
+    query_metrics       = false
+    setup_logs_rules    = false
+    setup_metrics_rules = false
+    setup_alerts        = false
   }
 }
 
@@ -34,7 +49,7 @@ resource "scaleway_cockpit_alert_manager" "this" {
   preconfigured_alert_ids = [
     for alert in data.scaleway_cockpit_preconfigured_alert.all.alerts :
     alert.preconfigured_rule_id
-    if contains(var.alert_products, alert.product_name)
+    if contains([for product in var.alert_products : lower(product)], lower(alert.product_name))
   ]
 
   dynamic "contact_points" {
@@ -46,12 +61,35 @@ resource "scaleway_cockpit_alert_manager" "this" {
   }
 }
 
+# The rules of rules/, one group a file, in the namespace opos of each source's ruler, sent with the
+# operator's own key, which reaches neither a plan nor the state. A change of a file or a source
+# sends them all again; Cockpit's alert manager sends what they fire to the contact points above.
+resource "terraform_data" "rules" {
+  triggers_replace = [
+    scaleway_cockpit_source.metrics.id,
+    scaleway_cockpit_source.logs.id,
+    sha256(join("", [for file in sort(fileset("${path.module}/rules", "**/*.yaml")) : filesha256("${path.module}/rules/${file}")])),
+    filesha256("${path.module}/rules.sh"),
+  ]
+
+  provisioner "local-exec" {
+    command = "sh ${path.module}/rules.sh ${scaleway_cockpit_source.metrics.url} /prometheus/config/v1/rules ${path.module}/rules/metrics && sh ${path.module}/rules.sh ${scaleway_cockpit_source.logs.url} /loki/api/v1/rules ${path.module}/rules/logs"
+
+    environment = {
+      SCW_SECRET_KEY = var.operator_secret_key
+    }
+  }
+
+  depends_on = [scaleway_cockpit_alert_manager.this]
+}
+
 # Grafana picks up Cockpit's sources, the alert manager and Scaleway's own dashboards only on a
 # sync, which scw runs under the operator's profile of the deploy commands. OpenTofu has no action
 # blocks for the provider's own sync yet.
 resource "terraform_data" "grafana_sync" {
   triggers_replace = [
     scaleway_cockpit_source.logs.id,
+    scaleway_cockpit_source.metrics.id,
     scaleway_cockpit_alert_manager.this.id,
   ]
 

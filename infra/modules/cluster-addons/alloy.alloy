@@ -51,3 +51,195 @@ loki.write "cockpit" {
     cluster = "${cluster}",
   }
 }
+
+// The metrics the alerts of the cockpit unit read (infra/modules/cockpit/rules/metrics), once a
+// minute, the rate Supabase refreshes at: each job keeps the metrics its rules name and nothing
+// else, since Cockpit bills each sample, and is labelled with its job
+
+// The state of the cluster's workloads, jobs and nodes
+prometheus.scrape "kube_state_metrics" {
+  targets         = [{"__address__" = "kube-state-metrics.${own_namespace}.svc:8080"}]
+  job_name        = "kube-state-metrics"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.kube_state_metrics.receiver]
+}
+
+prometheus.relabel "kube_state_metrics" {
+  forward_to = [prometheus.remote_write.cockpit.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "up|kube_deployment_status_replicas_available|kube_deployment_spec_replicas|kube_pod_container_status_restarts_total|kube_pod_container_status_last_terminated_reason|kube_node_status_condition|kube_job_status_failed|kube_job_status_start_time|kube_cronjob_status_last_successful_time"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "kube-state-metrics"
+  }
+}
+
+// Each node's memory and the disk of its root, from the exporter's pod on that node
+discovery.kubernetes "node_exporter" {
+  role = "pod"
+
+  namespaces {
+    names = ["${own_namespace}"]
+  }
+
+  selectors {
+    role  = "pod"
+    label = "app.kubernetes.io/name=prometheus-node-exporter"
+  }
+}
+
+discovery.relabel "node_exporter" {
+  targets = discovery.kubernetes.node_exporter.targets
+
+  rule {
+    action        = "keep"
+    source_labels = ["__meta_kubernetes_pod_container_port_number"]
+    regex         = "9100"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_node_name"]
+    target_label  = "node"
+  }
+}
+
+prometheus.scrape "node_exporter" {
+  targets         = discovery.relabel.node_exporter.output
+  job_name        = "node-exporter"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.node_exporter.receiver]
+}
+
+prometheus.relabel "node_exporter" {
+  forward_to = [prometheus.remote_write.cockpit.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "up|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|node_filesystem_avail_bytes|node_filesystem_size_bytes"
+  }
+
+  // The root's filesystem alone
+  rule {
+    action        = "drop"
+    source_labels = ["__name__", "mountpoint"]
+    separator     = ";"
+    regex         = "node_filesystem_.+;(/.+|[^/].*)"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "node-exporter"
+  }
+}
+
+// The state of each application of Argo CD
+prometheus.scrape "argo_cd" {
+  targets         = [{"__address__" = "argo-cd-argocd-application-controller-metrics.argocd.svc:8082"}]
+  job_name        = "argo-cd"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.argo_cd.receiver]
+}
+
+prometheus.relabel "argo_cd" {
+  forward_to = [prometheus.remote_write.cockpit.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "up|argocd_app_info"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "argo-cd"
+  }
+}
+
+// Each host at its public address, through the load balancer, as a visitor reaches it
+prometheus.exporter.blackbox "hosts" {
+  config = "{ modules: { https: { prober: http, timeout: 10s, http: { preferred_ip_protocol: ip4, fail_if_not_ssl: true } } } }"
+%{ for site, url in probes ~}
+
+  target {
+    name    = "${site}"
+    address = "${url}"
+    module  = "https"
+    labels  = {"site" = "${site}"}
+  }
+%{ endfor ~}
+}
+
+prometheus.scrape "hosts" {
+  targets         = prometheus.exporter.blackbox.hosts.targets
+  job_name        = "hosts"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.hosts.receiver]
+}
+
+prometheus.relabel "hosts" {
+  forward_to = [prometheus.remote_write.cockpit.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "up|probe_success|probe_ssl_earliest_cert_expiry"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "hosts"
+  }
+}
+
+// Production's Supabase project, through its metrics endpoint, with the key made for it alone
+// (docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)
+prometheus.scrape "supabase" {
+  targets         = [{"__address__" = "${supabase_host}:443"}]
+  job_name        = "supabase"
+  scheme          = "https"
+  metrics_path    = "/customer/v1/privileged/metrics"
+  scrape_interval = "60s"
+  scrape_timeout  = "30s"
+  forward_to      = [prometheus.relabel.supabase.receiver]
+
+  basic_auth {
+    username = "service_role"
+    password = sys.env("SUPABASE_METRICS_KEY")
+  }
+}
+
+prometheus.relabel "supabase" {
+  forward_to = [prometheus.remote_write.cockpit.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "up|pg_up|pg_stat_database_num_backends|max_connections_connection_count|pg_database_size_bytes|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|pg_stat_activity_xact_runtime"
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "supabase"
+  }
+}
+
+prometheus.remote_write "cockpit" {
+  endpoint {
+    url = sys.env("COCKPIT_METRICS_PUSH_URL")
+
+    authorization {
+      type        = "Bearer"
+      credentials = sys.env("COCKPIT_TOKEN")
+    }
+  }
+
+  external_labels = {
+    cluster = "${cluster}",
+  }
+}

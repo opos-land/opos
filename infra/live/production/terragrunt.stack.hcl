@@ -92,6 +92,7 @@ unit "supabase" {
     api_url            = local.url.api
     secret_key_secret  = local.supabase.secret_key_secret
     secret_key_version = local.supabase.secret_key_version
+    metrics_key_secret = local.supabase.metrics_key_secret
 
     secrets = {
       send_email_hook_secret = "send-email-hook-secret"
@@ -214,9 +215,26 @@ unit "cluster-addons" {
     eso_key_secret      = local.env.external_secrets.key_secret
     workloads_namespace = local.env.deployment.namespace
     log_namespaces      = local.cockpit.log_namespaces
+    supabase_ref        = local.supabase.ref
+
+    # The key the agent reads Supabase's metrics with, which the supabase unit writes
+    supabase_metrics_key_secret = local.supabase.metrics_key_secret
+
+    # Each host the agent probes, the API at its readiness check
+    probe_urls = {
+      api    = "${local.url.api}/health"
+      portal = local.url.portal
+      panel  = local.url.panel
+      admin  = local.url.admin
+    }
   }
 
   autoinclude {
+    # The key of Supabase's metrics is read from the secret the supabase unit writes
+    dependencies {
+      paths = [unit.supabase.path]
+    }
+
     dependency "cluster" {
       config_path = unit.cluster.path
 
@@ -244,7 +262,8 @@ unit "cluster-addons" {
 
       mock_outputs = {
         logs_push_url      = "https://mock.invalid/loki/api/v1/push"
-        logs_token         = "mock"
+        metrics_push_url   = "https://mock.invalid/api/v1/push"
+        agent_token        = "mock"
         logs_dashboard_url = "https://mock.invalid/d/opos-pods-logs/opos-pods-logs"
       }
       mock_outputs_allowed_terraform_commands = local.mockable
@@ -258,7 +277,8 @@ unit "cluster-addons" {
       private_network_subnet = dependency.cluster.outputs.private_network_subnet
       eso_access_key         = dependency.shared.outputs.service_access_keys["external-secrets"]
       logs_push_url          = dependency.cockpit.outputs.logs_push_url
-      logs_token             = dependency.cockpit.outputs.logs_token
+      metrics_push_url       = dependency.cockpit.outputs.metrics_push_url
+      agent_token            = dependency.cockpit.outputs.agent_token
       logs_dashboard_url     = dependency.cockpit.outputs.logs_dashboard_url
     }
   }

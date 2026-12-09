@@ -411,10 +411,10 @@ describe("the agent's metrics", () => {
   it('start the agent again when the secret it pushes with changes', () => {
     const alloy = addons.match(/resource "helm_release" "alloy" \{[\s\S]*?\n\}/)?.[0]
     assert.ok(alloy)
-    assert.match(alloy, /envFrom += \[\{ secretRef = \{ name = kubernetes_secret_v1\.alloy\./)
+    assert.match(alloy, /envFrom += \[\{ secretRef = \{ name = kubernetes_secret_v1\.alloy\[0\]\./)
     assert.match(
       alloy,
-      /controller = \{\s*type += "deployment"\s*replicas += 1\s*podAnnotations = \{\s*"checksum\/cockpit" = nonsensitive\(sha256\(jsonencode\(kubernetes_secret_v1\.alloy\.data\)\)\)\s*\}\s*\}/,
+      /controller = \{\s*type += "deployment"\s*replicas += 1\s*podAnnotations = \{\s*"checksum\/cockpit" = nonsensitive\(sha256\(jsonencode\(kubernetes_secret_v1\.alloy\[0\]\.data\)\)\)\s*\}\s*\}/,
     )
   })
 

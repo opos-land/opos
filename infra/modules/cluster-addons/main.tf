@@ -329,7 +329,7 @@ resource "helm_release" "alloy" {
       type     = "deployment"
       replicas = 1
       podAnnotations = {
-        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy.data)))
+        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy[0].data)))
       }
     }
     # The chart's own rules read every secret of the cluster, External Secrets' key among them:

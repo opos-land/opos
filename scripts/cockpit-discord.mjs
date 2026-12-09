@@ -11,11 +11,21 @@ import { parse, stringify } from 'yaml'
 
 export const RECEIVER = 'opos-discord'
 
-// One message for each group of alerts the alert manager sends, firing or resolved
+// One message for each group of alerts the alert manager sends, firing or resolved. One alert is
+// titled by its problem and its message holds its labels, a line each; several are counted in the
+// title and each listed with its problem. Either way the message links to Cockpit
 const TITLE =
-  '{{ if eq .Status "firing" }}Firing{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'
+  '{{ if eq .Status "firing" }}Firing{{ else }}Resolved{{ end }}: ' +
+  '{{ if eq (len .Alerts) 1 }}{{ (index .Alerts 0).Annotations.summary }}' +
+  '{{ else }}{{ len .Alerts }} problems{{ end }}'
 const MESSAGE =
-  '{{ range .Alerts }}**{{ .Annotations.summary }}**\n{{ .Annotations.description }}\n{{ end }}'
+  '{{ if eq (len .Alerts) 1 }}{{ (index .Alerts 0).Annotations.description }}' +
+  '{{ else }}{{ range .Alerts }}**{{ .Annotations.summary }}**\n{{ .Annotations.description }}\n{{ end }}{{ end }}' +
+  // The rules' dashboard_path is a path of the Grafana of the project the alert's label names, as
+  // Scaleway's mail reads it
+  '{{ with .CommonAnnotations.dashboard_path }}' +
+  '[View on Cockpit](https://{{ $.CommonLabels.project_id }}.dashboard.cockpit.scaleway.com{{ . }})' +
+  '{{ end }}'
 
 /**
  * `config`, an alert manager's configuration, with the Discord receiver of `webhook` taking the

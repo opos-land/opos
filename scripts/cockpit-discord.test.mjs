@@ -24,8 +24,27 @@ describe('withDiscord', () => {
     assert.equal(discord.discord_configs.length, 1)
     assert.equal(discord.discord_configs[0].webhook_url, WEBHOOK)
     assert.equal(discord.discord_configs[0].send_resolved, true)
-    assert.match(discord.discord_configs[0].title, /\.CommonLabels\.alertname/)
-    assert.match(discord.discord_configs[0].message, /\.Annotations\.summary/)
+    // One alert is titled by its problem, and its message holds its labels; several are counted in
+    // the title and each listed with its problem. Either way the message links to Cockpit
+    const { title, message } = discord.discord_configs[0]
+    assert.match(
+      title,
+      /^\{\{ if eq \.Status "firing" \}\}Firing\{\{ else \}\}Resolved\{\{ end \}\}: /,
+    )
+    assert.match(
+      title,
+      /\{\{ if eq \(len \.Alerts\) 1 \}\}\{\{ \(index \.Alerts 0\)\.Annotations\.summary \}\}/,
+    )
+    assert.match(title, /\{\{ len \.Alerts \}\} problems/)
+    assert.match(message, /\(index \.Alerts 0\)\.Annotations\.description/)
+    assert.match(
+      message,
+      /\{\{ range \.Alerts \}\}\*\*\{\{ \.Annotations\.summary \}\}\*\*\n\{\{ \.Annotations\.description \}\}/,
+    )
+    assert.match(
+      message,
+      /\{\{ with \.CommonAnnotations\.dashboard_path \}\}\[View on Cockpit\]\(https:\/\/\{\{ \$\.CommonLabels\.project_id \}\}\.dashboard\.cockpit\.scaleway\.com\{\{ \. \}\}\)\{\{ end \}\}$/,
+    )
     assert.equal(config.route.receiver, 'default')
     assert.deepEqual(config.route.group_by, ['alertname'])
     // A child route that matches ends the search unless it continues; the last one mails the rest,

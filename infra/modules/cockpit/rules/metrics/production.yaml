@@ -6,6 +6,9 @@
 name: production
 interval: 1m
 rules:
+  # The API not ready, a host down or Supabase unreachable stops production; a failed job or a late
+  # backup is read in the dashboard OPOS pods' logs; stopped metrics silence every other alert
+  # (infra/README.md).
   - alert: ProductionDown
     expr: >-
       label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos", deployment="api"} < 1)[2m:1m]) >= 2, "problem", "No replica of the API is ready", "", "")
@@ -22,8 +25,11 @@ rules:
       project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
-      dashboard_path: 'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
-      description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}The API not ready, a host down or Supabase unreachable stops production; a failed job or a late backup is read in the dashboard OPOS pods' logs; stopped metrics silence every other alert (infra/README.md)."
+      dashboard_path: '/alerting/list?search=state:firing'
+      description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+  # The size of the Free plan is 0.5 GB of database: past 400 MB, upgrade production's organisation
+  # to Pro
+  # (docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md).
   - alert: ProductionAtRisk
     expr: >-
       label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos"} < kube_deployment_spec_replicas{job="kube-state-metrics", namespace="opos"})[15m:1m]) >= 15, "problem", "A workload runs with fewer replicas than it asks for", "", "")
@@ -41,5 +47,5 @@ rules:
       project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
-      dashboard_path: 'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
-      description: "Where: {{ range $name, $label := $labels }}{{ $name }}={{ $label }}; {{ end }}The size of the Free plan is 0.5 GB of database: past 400 MB, upgrade production's organisation to Pro (docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)."
+      dashboard_path: '/alerting/list?search=state:firing'
+      description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"

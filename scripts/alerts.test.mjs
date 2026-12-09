@@ -21,6 +21,10 @@ const cockpit = read(`${COCKPIT}/main.tf`)
 const addons = read(`${ADDONS}/main.tf`)
 const agent = read(`${ADDONS}/alloy.alloy`)
 
+// The description of every alert: a line `name: value` for each of its labels but the problem
+const DESCRIPTION =
+  '{{ range $name, $label := $labels }}{{ if ne $name "problem" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}'
+
 /** The rule groups of one of the rulers, by the file each lies in. */
 const groups = (kind) =>
   readdirSync(join(ROOT, COCKPIT, 'rules', kind))
@@ -113,10 +117,8 @@ describe("production's alert rules", () => {
       assert.equal(rule.for, '1m', rule.alert)
       assert.ok(['critical', 'warning'].includes(rule.labels?.severity), rule.alert)
       assert.equal(rule.annotations?.summary, '{{ $labels.problem }}', rule.alert)
-      assert.match(
-        rule.annotations?.description,
-        /^Where: \{\{ range \$name, \$label := \$labels \}\}/,
-      )
+      // A line for each label of the alert but the problem, which the summary already says
+      assert.equal(rule.annotations?.description, DESCRIPTION, rule.alert)
       assert.deepEqual(Object.keys(rule).sort(), [
         'alert',
         'annotations',
@@ -128,16 +130,18 @@ describe("production's alert rules", () => {
     }
   })
 
-  // Scaleway's mail links "View on Cockpit" to the dashboard_path annotation, as its own alerts
-  // do, and its project from the project_id label: without either it reads https://.dashboard…
+  // Scaleway's mail links "View on Cockpit" to https://<the alert's project_id
+  // label>.dashboard.cockpit.scaleway.com followed by the dashboard_path annotation, a path; the
+  // label is the rule's own, which an annotation's $labels never hold
   it("link each mail to the alerts firing in the project's Grafana", () => {
     for (const rule of [...metricRules, ...logRules]) {
       assert.equal(rule.labels.project_id, env.scaleway.project_id, rule.alert)
       assert.equal(
         rule.annotations.dashboard_path,
-        'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing',
+        '/alerting/list?search=state:firing',
         rule.alert,
       )
+      assert.doesNotMatch(JSON.stringify(rule.annotations), /\$labels\.(severity|project_id)/)
     }
   })
 

@@ -386,6 +386,18 @@ describe("the agent's metrics", () => {
     assert.deepEqual(collectors, ['cronjobs', 'deployments', 'jobs', 'nodes', 'pods'])
   })
 
+  // The agent reads its push URLs and token from the secret when it starts alone: a token Cockpit
+  // replaced or a URL added must start it again, or it pushes nothing
+  it('start the agent again when the secret it pushes with changes', () => {
+    const alloy = addons.match(/resource "helm_release" "alloy" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(alloy)
+    assert.match(alloy, /envFrom += \[\{ secretRef = \{ name = kubernetes_secret_v1\.alloy\./)
+    assert.match(
+      alloy,
+      /controller = \{\s*type += "deployment"\s*replicas += 1\s*podAnnotations = \{\s*"checksum\/cockpit" = nonsensitive\(sha256\(jsonencode\(kubernetes_secret_v1\.alloy\.data\)\)\)\s*\}\s*\}/,
+    )
+  })
+
   it("scrape Argo CD's controller, whose metrics the chart then serves", () => {
     assert.match(addons, /controller = \{ metrics = \{ enabled = true \} \}/)
     assert.match(agent, /argo-cd-argocd-application-controller-metrics\.argocd\.svc:8082/)

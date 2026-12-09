@@ -146,6 +146,8 @@ unit "cockpit" {
     log_retention_days = local.cockpit.log_retention_days
     alert_products     = local.cockpit.alert_products
     alert_emails       = compact([local.env.operators.email])
+    # More addresses, entered as a secret is: a person's address never enters the repository
+    alert_emails_secret = local.cockpit.alert_emails_secret
   }
 }
 

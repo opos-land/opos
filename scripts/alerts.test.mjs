@@ -267,6 +267,31 @@ describe("the rules' way to Cockpit", () => {
   it("turn none of Scaleway's own alerts on", () => {
     assert.deepEqual(env.cockpit.alert_products, [])
   })
+
+  // A person's address stays out of the public repository: it is entered, as a secret is
+  it("mail the operators' address and those entered into a secret, never one written here", () => {
+    assert.equal(env.cockpit.alert_emails_secret, 'alert-emails')
+    assert.ok(env.secrets.entered.includes('alert-emails'))
+    assert.match(stack, /alert_emails_secret += local\.cockpit\.alert_emails_secret/)
+    assert.match(
+      read('infra/units/cockpit/terragrunt.hcl'),
+      /alert_emails_secret += values\.alert_emails_secret/,
+    )
+    const entered = cockpit.match(
+      /data "scaleway_secret_version" "alert_emails" \{[\s\S]*?\n\}/,
+    )?.[0]
+    assert.ok(entered)
+    assert.match(entered, /secret_name = var\.alert_emails_secret/)
+    // Cockpit's region is the cluster's; the secrets are in the project's, the provider's own
+    assert.doesNotMatch(entered, /region/)
+    assert.match(cockpit, /for_each = local\.alert_emails/)
+    assert.match(cockpit, /alert_emails = distinct\(concat\(var\.alert_emails, /)
+    for (const file of ['env.yaml', 'terragrunt.stack.hcl']) {
+      const addresses =
+        read(`infra/live/production/${file}`).match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? []
+      for (const address of addresses) assert.match(address, /@opos\.land$/)
+    }
+  })
 })
 
 describe("the agent's metrics", () => {

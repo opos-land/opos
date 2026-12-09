@@ -38,6 +38,11 @@ variable "alert_emails" {
   }
 }
 
+variable "alert_emails_secret" {
+  description = "The entered secret holding more addresses the alerts go to, split by commas or lines"
+  type        = string
+}
+
 variable "operator_secret_key" {
   description = "The operator's own secret key, which Grafana's provider signs in to Cockpit's Grafana with; the deploy commands hand it over"
   type        = string

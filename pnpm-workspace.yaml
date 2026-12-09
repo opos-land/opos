@@ -50,7 +50,7 @@ catalog:
   cn: ^0.5.1
   drizzle-orm: ^0.45.4
   eslint: ^10.16.0
-  globals: ^17.13.0
+  globals: ^17.15.0
   lucide-react: ^1.66.0
   postgres: ^3.4.9
   shadcn: ^4.23.0

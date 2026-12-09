@@ -130,6 +130,22 @@ describe("production's alert rules", () => {
     }
   })
 
+  // Scaleway's mail shows these four annotations under the alert, as its own alerts fill them: a
+  // family and a product, the rule's name in words and what it watches, said once for every problem
+  it("fill the mail's family, product, name and what the rule watches", () => {
+    const names = []
+    for (const rule of [...metricRules, ...logRules]) {
+      const { family, product, display_name: name, display_description: what } = rule.annotations
+      assert.equal(family, 'OPOS', rule.alert)
+      assert.equal(product, 'Production', rule.alert)
+      assert.match(name, /^Production \w/, rule.alert)
+      assert.match(what, /^[A-Z].{40,}\.$/, rule.alert)
+      assert.doesNotMatch(`${name} ${what}`, /\{\{/, rule.alert)
+      names.push(name)
+    }
+    assert.equal(new Set(names).size, names.length)
+  })
+
   // Scaleway's mail links "View on Cockpit" to https://<the alert's project_id
   // label>.dashboard.cockpit.scaleway.com followed by the dashboard_path annotation, a path; the
   // label is the rule's own, which an annotation's $labels never hold

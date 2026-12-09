@@ -130,6 +130,22 @@ describe("production's alert rules", () => {
     }
   })
 
+  // Scaleway's mail shows these four annotations under the alert, as its own alerts fill them: a
+  // family and a product, the rule's name in words and what it watches, said once for every problem
+  it("fill the mail's family, product, name and what the rule watches", () => {
+    const names = []
+    for (const rule of [...metricRules, ...logRules]) {
+      const { family, product, display_name: name, display_description: what } = rule.annotations
+      assert.equal(family, 'OPOS', rule.alert)
+      assert.equal(product, 'Production', rule.alert)
+      assert.match(name, /^Production \w/, rule.alert)
+      assert.match(what, /^[A-Z].{40,}\.$/, rule.alert)
+      assert.doesNotMatch(`${name} ${what}`, /\{\{/, rule.alert)
+      names.push(name)
+    }
+    assert.equal(new Set(names).size, names.length)
+  })
+
   // Scaleway's mail links "View on Cockpit" to https://<the alert's project_id
   // label>.dashboard.cockpit.scaleway.com followed by the dashboard_path annotation, a path; the
   // label is the rule's own, which an annotation's $labels never hold
@@ -388,6 +404,18 @@ describe("the agent's metrics", () => {
     assert.ok(state)
     const collectors = JSON.parse(state.match(/collectors += (\[[^\]]*\])/)[1])
     assert.deepEqual(collectors, ['cronjobs', 'deployments', 'jobs', 'nodes', 'pods'])
+  })
+
+  // The agent reads its push URLs and token from the secret when it starts alone: a token Cockpit
+  // replaced or a URL added must start it again, or it pushes nothing
+  it('start the agent again when the secret it pushes with changes', () => {
+    const alloy = addons.match(/resource "helm_release" "alloy" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(alloy)
+    assert.match(alloy, /envFrom += \[\{ secretRef = \{ name = kubernetes_secret_v1\.alloy\./)
+    assert.match(
+      alloy,
+      /controller = \{\s*type += "deployment"\s*replicas += 1\s*podAnnotations = \{\s*"checksum\/cockpit" = nonsensitive\(sha256\(jsonencode\(kubernetes_secret_v1\.alloy\.data\)\)\)\s*\}\s*\}/,
+    )
   })
 
   it("scrape Argo CD's controller, whose metrics the chart then serves", () => {

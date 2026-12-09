@@ -322,7 +322,16 @@ resource "helm_release" "alloy" {
 
   values = [yamlencode({
     # One reader of every pod's log through the API, so no line is sent twice
-    controller = { type = "deployment", replicas = 1 }
+    # The agent reads the secret's push URLs and token when it starts alone: their hash on the pod
+    # starts it again once Cockpit replaces the token or a URL changes. A hash tells nothing of a
+    # random token, so the plan may show it
+    controller = {
+      type     = "deployment"
+      replicas = 1
+      podAnnotations = {
+        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy.data)))
+      }
+    }
     # The chart's own rules read every secret of the cluster, External Secrets' key among them:
     # the agent reads the pods and their logs in the namespaces it ships and its own, where it
     # finds the node exporter's pods, and nothing else

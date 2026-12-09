@@ -128,6 +128,19 @@ describe("production's alert rules", () => {
     }
   })
 
+  // Scaleway's mail links "View on Cockpit" to the dashboard_path annotation, as its own alerts
+  // do, and its project from the project_id label: without either it reads https://.dashboard…
+  it("link each mail to the alerts firing in the project's Grafana", () => {
+    for (const rule of [...metricRules, ...logRules]) {
+      assert.equal(rule.labels.project_id, env.scaleway.project_id, rule.alert)
+      assert.equal(
+        rule.annotations.dashboard_path,
+        'https://{{ $labels.project_id }}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing',
+        rule.alert,
+      )
+    }
+  })
+
   // The rule's for is shared by its branches: a branch that must hold a while counts its minutes
   it('hold a condition for each minute of the window it counts', () => {
     const windows = [

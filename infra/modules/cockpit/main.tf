@@ -42,6 +42,23 @@ data "scaleway_cockpit_preconfigured_alert" "all" {
   region     = var.region
 }
 
+# The addresses entered into a secret, one or more split by commas or lines, beside the operators':
+# a person's address stays out of the repository. In the provider's region, the project's, where
+# the secrets are, not Cockpit's
+data "scaleway_secret_version" "alert_emails" {
+  project_id  = var.project_id
+  secret_name = var.alert_emails_secret
+  revision    = "latest_enabled"
+}
+
+locals {
+  # An address is no credential: the plan shows where the alerts go
+  alert_emails = distinct(concat(var.alert_emails, [
+    for address in split(",", replace(nonsensitive(base64decode(data.scaleway_secret_version.alert_emails.data)), "\n", ",")) :
+    trimspace(address) if trimspace(address) != ""
+  ]))
+}
+
 resource "scaleway_cockpit_alert_manager" "this" {
   project_id = var.project_id
   region     = var.region
@@ -53,7 +70,7 @@ resource "scaleway_cockpit_alert_manager" "this" {
   ]
 
   dynamic "contact_points" {
-    for_each = toset(var.alert_emails)
+    for_each = local.alert_emails
 
     content {
       email = contact_points.value

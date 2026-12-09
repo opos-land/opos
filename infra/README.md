@@ -273,7 +273,8 @@ never by an agent:
 3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
    `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
-   `google-client-secret`, and `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)).
+   `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
+   `alert-emails`, the addresses the alerts reach beside the operators'.
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
@@ -321,7 +322,9 @@ variable, and syncs Grafana's data sources after it replaces the source or the a
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
 
-The alerts reach the operators' address by mail
+The alerts reach by mail the operators' address and those entered into `alert-emails`, split by
+commas or lines; a person's address is entered there, never written into the repository, and the
+cockpit unit's next apply sends to a changed list
 ([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
 OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
 metrics and logs sources with the operator's own key on every change of a file. A rule reads only

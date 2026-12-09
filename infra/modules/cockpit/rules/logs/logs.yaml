@@ -5,8 +5,7 @@ name: logs
 interval: 1m
 rules:
   # Supavisor's session mode holds as many connections of a role as its pool size, across every API
-  # process (docs/specs/0020-production-deployment.md, P6); over 20 answers of status 500 or more in
-  # five minutes are read in the API's logs.
+  # process (docs/specs/0020-production-deployment.md, P6).
   - alert: ProductionLogs
     expr: >-
       label_replace(sum by (app) (count_over_time({namespace="opos"} |~ `(?i)max client connections reached|max clients reached|EMAXCONN|too many clients|remaining connection slots` [5m])) > 0, "problem", "Supavisor or Postgres refused a connection", "", "")
@@ -20,3 +19,9 @@ rules:
       summary: '{{ $labels.problem }}'
       dashboard_path: '/alerting/list?search=state:firing'
       description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+      family: OPOS
+      product: Production
+      display_name: Production refuses requests
+      display_description: >-
+        Read in the logs: Supavisor or Postgres refused a connection, or a host answered over 20
+        server errors in five minutes. The dashboard OPOS pods' logs shows the lines.

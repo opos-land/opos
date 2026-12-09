@@ -6,9 +6,7 @@
 name: production
 interval: 1m
 rules:
-  # The API not ready, a host down or Supabase unreachable stops production; a failed job or a late
-  # backup is read in the dashboard OPOS pods' logs; stopped metrics silence every other alert
-  # (infra/README.md).
+  # What stops production; display_description tells the operator where to look (infra/README.md)
   - alert: ProductionDown
     expr: >-
       label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos", deployment="api"} < 1)[2m:1m]) >= 2, "problem", "No replica of the API is ready", "", "")
@@ -27,8 +25,14 @@ rules:
       summary: '{{ $labels.problem }}'
       dashboard_path: '/alerting/list?search=state:firing'
       description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
-  # The size of the Free plan is 0.5 GB of database: past 400 MB, upgrade production's organisation
-  # to Pro
+      family: OPOS
+      product: Production
+      display_name: Production is down
+      display_description: >-
+        Something production needs has stopped: the API, a host, a node, Supabase, a job, a backup
+        or the metrics themselves, whose silence hides every other alert. A failed job or a late
+        backup is read in the dashboard OPOS pods' logs.
+  # What degrades production; the Free plan holds 0.5 GB of database
   # (docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md).
   - alert: ProductionAtRisk
     expr: >-
@@ -49,3 +53,10 @@ rules:
       summary: '{{ $labels.problem }}'
       dashboard_path: '/alerting/list?search=state:firing'
       description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+      family: OPOS
+      product: Production
+      display_name: Production is at risk
+      display_description: >-
+        Production still answers but degrades: a replica missing, a container restarting, memory,
+        disk or connections running short, an Argo CD sync, a certificate near its end or a long
+        transaction. Past 400 MB of database, upgrade production's Supabase organisation to Pro.

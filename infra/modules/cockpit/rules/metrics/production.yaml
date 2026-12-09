@@ -25,7 +25,7 @@ rules:
       project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
-      dashboard_path: 'https://0568c142-f302-425e-ab8e-e6d327469430.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
+      dashboard_path: '/alerting/list?search=state:firing'
       description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
   # The size of the Free plan is 0.5 GB of database: past 400 MB, upgrade production's organisation
   # to Pro
@@ -47,5 +47,5 @@ rules:
       project_id: 0568c142-f302-425e-ab8e-e6d327469430
     annotations:
       summary: '{{ $labels.problem }}'
-      dashboard_path: 'https://0568c142-f302-425e-ab8e-e6d327469430.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing'
+      dashboard_path: '/alerting/list?search=state:firing'
       description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"

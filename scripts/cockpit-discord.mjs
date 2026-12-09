@@ -21,7 +21,11 @@ const TITLE =
 const MESSAGE =
   '{{ if eq (len .Alerts) 1 }}{{ (index .Alerts 0).Annotations.description }}' +
   '{{ else }}{{ range .Alerts }}**{{ .Annotations.summary }}**\n{{ .Annotations.description }}\n{{ end }}{{ end }}' +
-  '{{ with .CommonAnnotations.dashboard_path }}[View on Cockpit]({{ . }}){{ end }}'
+  // The rules' dashboard_path is a path of the Grafana of the project the alert's label names, as
+  // Scaleway's mail reads it
+  '{{ with .CommonAnnotations.dashboard_path }}' +
+  '[View on Cockpit](https://{{ $.CommonLabels.project_id }}.dashboard.cockpit.scaleway.com{{ . }})' +
+  '{{ end }}'
 
 /**
  * `config`, an alert manager's configuration, with the Discord receiver of `webhook` taking the

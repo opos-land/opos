@@ -43,7 +43,7 @@ describe('withDiscord', () => {
     )
     assert.match(
       message,
-      /\{\{ with \.CommonAnnotations\.dashboard_path \}\}\[View on Cockpit\]\(\{\{ \. \}\}\)\{\{ end \}\}$/,
+      /\{\{ with \.CommonAnnotations\.dashboard_path \}\}\[View on Cockpit\]\(https:\/\/\{\{ \$\.CommonLabels\.project_id \}\}\.dashboard\.cockpit\.scaleway\.com\{\{ \. \}\}\)\{\{ end \}\}$/,
     )
     assert.equal(config.route.receiver, 'default')
     assert.deepEqual(config.route.group_by, ['alertname'])

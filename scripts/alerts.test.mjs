@@ -130,15 +130,15 @@ describe("production's alert rules", () => {
     }
   })
 
-  // Scaleway's mail links "View on Cockpit" to the dashboard_path annotation, as its own alerts
-  // do. An annotation's $labels hold the query's labels alone, never those the rule adds, so the
-  // project is written into the link: {{ $labels.project_id }} would leave https://.dashboard…
+  // Scaleway's mail links "View on Cockpit" to https://<the alert's project_id
+  // label>.dashboard.cockpit.scaleway.com followed by the dashboard_path annotation, a path; the
+  // label is the rule's own, which an annotation's $labels never hold
   it("link each mail to the alerts firing in the project's Grafana", () => {
     for (const rule of [...metricRules, ...logRules]) {
       assert.equal(rule.labels.project_id, env.scaleway.project_id, rule.alert)
       assert.equal(
         rule.annotations.dashboard_path,
-        `https://${env.scaleway.project_id}.dashboard.cockpit.scaleway.com/alerting/list?search=state:firing`,
+        '/alerting/list?search=state:firing',
         rule.alert,
       )
       assert.doesNotMatch(JSON.stringify(rule.annotations), /\$labels\.(severity|project_id)/)

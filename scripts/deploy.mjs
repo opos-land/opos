@@ -331,16 +331,53 @@ const COLOUR = /\x1b\[[0-9;]*m/g
 
 /**
  * The units of a stack run that failed only because a unit they read is not applied yet, each with
- * those units, read from Terragrunt's errors.
+ * those units, read from Terragrunt's errors: a unit never applied, which Terragrunt names with
+ * each unit reading it, or one applied before an output another unit reads was added. Terragrunt
+ * names only the unit reading that output, by its line; `read` gives that unit's generated files,
+ * so that it is told from a broken one, and those of the `units` that read a waiting unit.
  */
-export function waitingUnits(errors) {
+export function waitingUnits(errors, { units = [], read = () => undefined } = {}) {
+  const text = errors.replace(COLOUR, '')
   const waiting = new Map()
-  const unapplied =
-    /resolving dependency "([^"]+)" outputs: \S+ is a dependency of \S*\/([^/\s]+)\/terragrunt\.hcl but detected no outputs/g
-  for (const [, dependency, unit] of errors.replace(COLOUR, '').matchAll(unapplied)) {
+  const wait = (unit, dependency) => {
     const reads = waiting.get(unit) ?? []
     if (!reads.includes(dependency)) reads.push(dependency)
     waiting.set(unit, reads)
+  }
+  const unapplied =
+    /resolving dependency "([^"]+)" outputs: \S+ is a dependency of \S*\/([^/\s]+)\/terragrunt\.hcl but detected no outputs/g
+  for (const [, dependency, unit] of text.matchAll(unapplied)) wait(unit, dependency)
+
+  // The directory of each dependency a unit's generated file names, by the dependency's name
+  const generated = (stack, unit) => read(`${stack}/${unit}/terragrunt.autoinclude.hcl`) ?? ''
+  const dependencies = (source) =>
+    new Map(
+      [...source.matchAll(/dependency "(\w+)" \{\s*config_path = "\.\.\/([^"]+)"/g)].map(
+        ([, name, dir]) => [name, dir],
+      ),
+    )
+  const gained =
+    /(\S+)\/([^/\s]+)\/terragrunt\.autoinclude\.hcl:(\d+),\d+-\d+: Unsupported attribute; This object does not have an attribute named "(\w+)"/g
+  let stack
+  for (const [, at, unit, line, output] of text.matchAll(gained)) {
+    const source = generated(at, unit)
+    const name = source
+      .split('\n')
+      [Number(line) - 1]?.match(new RegExp(`dependency\\.(\\w+)\\.outputs\\.${output}\\b`))?.[1]
+    const dir = name && dependencies(source).get(name)
+    if (!dir) continue
+    wait(unit, dir)
+    stack = at
+  }
+  // Terragrunt names a unit reading a waiting one by the waiting one alone
+  for (let more = Boolean(stack); more;) {
+    more = false
+    for (const unit of units.filter((one) => !waiting.has(one))) {
+      const dir = [...dependencies(generated(stack, unit)).values()].find((one) => waiting.has(one))
+      if (!dir) continue
+      wait(unit, dir)
+      more = true
+    }
   }
   return waiting
 }
@@ -1427,7 +1464,10 @@ export async function deploy({
         const planned = units.filter((one) =>
           fs.exists(join(shown, '.terragrunt-stack', one, 'tfplan.tfplan')),
         )
-        const reads = waitingUnits(stderr)
+        const reads = waitingUnits(stderr, {
+          units,
+          read: (path) => (fs.exists(path) ? fs.read(path) : undefined),
+        })
         const waiting = units.filter((one) => !planned.includes(one) && reads.has(one))
         const failed = units.filter((one) => !planned.includes(one) && !reads.has(one))
         const printed = failed.length > 0 ? stderr : withoutErrors(stderr)

@@ -12,6 +12,7 @@ import {
   nodeRun,
   secretNames,
   setting,
+  waitingUnits,
   withSetting,
 } from './deploy.mjs'
 
@@ -264,7 +265,9 @@ function fakeTools(state = {}) {
           ...unplanned.map((name) =>
             world.broken?.includes(name)
               ? `* the configuration of ${name} is broken`
-              : `* resolving dependency "secrets" outputs: ${stack}/secrets/terragrunt.hcl is a dependency of ${stack}/${name}/terragrunt.hcl but detected no outputs. Either the target module has not been applied yet, or the module has no outputs.\n  consider using mock_outputs`,
+              : world.gained?.includes(name)
+                ? `* failed to parse ${stack}/${name}/terragrunt.autoinclude.hcl: error occurred:\n  * ${stack}/${name}/terragrunt.autoinclude.hcl:4,20-30: Unsupported attribute; This object does not have an attribute named "new_output"., and 1 other diagnostic(s)`
+                : `* resolving dependency "secrets" outputs: ${stack}/secrets/terragrunt.hcl is a dependency of ${stack}/${name}/terragrunt.hcl but detected no outputs. Either the target module has not been applied yet, or the module has no outputs.\n  consider using mock_outputs`,
           ),
           ...(unplanned.length > 0 ? ['16:58:15.000 WARN   another warning'] : []),
         ].join('\n')
@@ -1044,6 +1047,20 @@ describe('plan', () => {
     const printed = traced.join('\n')
     assert.match(printed, /a warning of the run[\s\S]*another warning/)
     assert.doesNotMatch(printed, /errors occurred|resolving dependency|mock_outputs/)
+  })
+
+  it('names as waiting a unit reading an output its dependency gained since it was applied', async () => {
+    const tools = fakeTools({ rounds: [['secrets', 'cache']], gained: ['files'] })
+    const files = {
+      [SETTINGS]: ENV_YAML,
+      [STACK]: STACK_HCL,
+      [`${LIVE}/.terragrunt-stack/files/terragrunt.autoinclude.hcl`]:
+        'dependency "secrets" {\n  config_path = "../secrets"\n}\n  new = dependency.secrets.outputs.new_output\n',
+    }
+    const { traced, out } = await call(['plan', 'dev'], { tools, files })
+    assert.match(out, /Not planned until the units they read are applied: .*files \(secrets\)/)
+    assert.doesNotMatch(out, /Not planned, for the errors above/)
+    assert.doesNotMatch(traced.join('\n'), /Unsupported attribute/)
   })
 
   it('passes on every error when a unit failed for another reason than a dependency not applied', async () => {
@@ -2300,6 +2317,70 @@ describe('nodeRun', () => {
       () => nodeRun('opos-no-such-tool', ['info']),
       /opos-no-such-tool could not run .*through mise/,
     )
+  })
+})
+
+// A unit applied before one of its outputs was added holds no such output in its state until it is
+// applied again: those reading it wait for it, as they wait for a unit never applied
+describe('waitingUnits', () => {
+  const stack = '/repo/infra/live/production/.terragrunt-stack'
+  const files = {
+    [`${stack}/cluster-addons/terragrunt.autoinclude.hcl`]: [
+      'dependency "cluster" {',
+      '  config_path = "../cluster"',
+      '}',
+      'dependency "cockpit" {',
+      '  config_path = "../cockpit"',
+      '}',
+      'inputs = {',
+      '  logs_push_url    = dependency.cockpit.outputs.logs_push_url',
+      '  metrics_push_url = dependency.cockpit.outputs.metrics_push_url',
+      '  broken           = local.missing',
+      '}',
+    ].join('\n'),
+    [`${stack}/cluster-config/terragrunt.autoinclude.hcl`]:
+      'dependency "cluster_addons" {\n  config_path = "../cluster-addons"\n}\n',
+    [`${stack}/argo/terragrunt.autoinclude.hcl`]:
+      'dependency "cluster_config" {\n  config_path = "../cluster-config"\n}\n',
+    [`${stack}/dns/terragrunt.autoinclude.hcl`]:
+      'dependency "cluster" {\n  config_path = "../cluster"\n}\n',
+  }
+  const read = (path) => files[path]
+  const units = ['cluster', 'cockpit', 'cluster-addons', 'cluster-config', 'argo', 'dns']
+  // As Terragrunt prints it, in colour: the unit reading the output, then the one reading that unit
+  const missing = (line, attribute) =>
+    [
+      '\x1b[31m17:39:12.871 ERROR\x1b[0m  Run failed: 2 errors occurred:',
+      `* failed to parse ${stack}/cluster-addons/terragrunt.autoinclude.hcl: error occurred:`,
+      `  * ${stack}/cluster-addons/terragrunt.autoinclude.hcl:${line},54-71: Unsupported attribute; This object does not have an attribute named "${attribute}"., and 1 other diagnostic(s)`,
+      '* resolving dependency "cluster_addons" outputs: error occurred:',
+      `  * failed to parse ${stack}/cluster-addons/terragrunt.autoinclude.hcl: error occurred:`,
+    ].join('\n')
+
+  it('waits the unit reading an output its dependency gained, and every unit reading that one', () => {
+    assert.deepEqual(
+      waitingUnits(missing(9, 'metrics_push_url'), { units, read }),
+      new Map([
+        ['cluster-addons', ['cockpit']],
+        ['cluster-config', ['cluster-addons']],
+        ['argo', ['cluster-config']],
+      ]),
+    )
+  })
+
+  it("fails a unit whose missing attribute is no dependency's output, or whose file is gone", () => {
+    assert.deepEqual(waitingUnits(missing(10, 'missing'), { units, read }), new Map())
+    assert.deepEqual(waitingUnits(missing(9, 'metrics_push_url')), new Map())
+    assert.deepEqual(
+      waitingUnits(missing(9, 'metrics_push_url'), { units, read: () => undefined }),
+      new Map(),
+    )
+  })
+
+  it('waits the units reading a unit never applied, as Terragrunt names them', () => {
+    const errors = `* resolving dependency "secrets" outputs: ${stack}/secrets/terragrunt.hcl is a dependency of ${stack}/mail/terragrunt.hcl but detected no outputs.`
+    assert.deepEqual(waitingUnits(errors), new Map([['mail', ['secrets']]]))
+    assert.deepEqual(waitingUnits(`${errors}\n${errors}`), new Map([['mail', ['secrets']]]))
   })
 })
 

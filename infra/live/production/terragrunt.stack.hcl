@@ -432,7 +432,6 @@ unit "github" {
         branches = ["main"]
         reviewed = true
         secrets = {
-          REGISTRY_PASSWORD       = local.registry.push_secret
           RELEASE_APP_PRIVATE_KEY = local.env.github.release_app.key_secret
         }
         variables = { RELEASE_APP_CLIENT_ID = local.env.github.release_app.client_id }
@@ -445,7 +444,17 @@ unit "github" {
 
   autoinclude {
     dependencies {
-      paths = [unit.secrets.path, unit.shared.path]
+      paths = [unit.secrets.path]
+    }
+
+    # The release's key to the registry, which the shared unit makes, an administrator's: read
+    # through its output, the unit waits for an apply of it that made the key
+    dependency "shared" {
+      config_path = unit.shared.path
+
+      mock_outputs                            = { service_secrets = { registry-push = local.registry.push_secret } }
+      mock_outputs_allowed_terraform_commands = local.mockable
+      mock_outputs_merge_strategy_with_state  = "shallow"
     }
 
     dependency "registry" {
@@ -456,6 +465,11 @@ unit "github" {
     }
 
     inputs = {
+      environment_secrets = {
+        (local.release.environment) = {
+          REGISTRY_PASSWORD = dependency.shared.outputs.service_secrets["registry-push"]
+        }
+      }
       environment_variables = {
         (local.release.environment) = {
           REGISTRY       = dependency.registry.outputs.endpoint

@@ -1051,12 +1051,16 @@ test("release-dev releases the head only once ci's checks of its push passed", (
   assert.match(release, CALLS_THE_RELEASE)
 })
 
+// The release's key to the registry is the shared unit's, which an administrator applies: read
+// through its output, so that the unit waits for an apply of it that made the key
+const READS_THE_PUSH_KEY_OF_SHARED =
+  /^ {6}environment_secrets = \{\n {8}\(local\.release\.environment\) = \{\n {10}REGISTRY_PASSWORD = dependency\.shared\.outputs\.service_secrets\["registry-push"\]\n {8}\}\n {6}\}\n/m
+
 test('OpenTofu gives the Dev release its registry key, its registry and its branch', () => {
   const stack = read('../infra/live/dev/terragrunt.stack.hcl')
-  assert.match(
-    stack,
-    /branches = \["develop"\]\n {8}secrets += \{ REGISTRY_PASSWORD = local\.registry\.push_secret \}\n/,
-  )
+  assert.match(stack, /branches = \["develop"\]\n {8}variables = \{\n/)
+  assert.match(stack, READS_THE_PUSH_KEY_OF_SHARED)
+  assert.doesNotMatch(stack, /REGISTRY_PASSWORD = local\./)
   for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
     assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
     assert.match(devRelease, new RegExp(`vars\\.${name}\\b`), name)
@@ -1302,8 +1306,10 @@ test('OpenTofu gives the production release its keys, its registry and its branc
   const stack = read('../infra/live/production/terragrunt.stack.hcl')
   assert.match(
     stack,
-    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets = \{\n {10}REGISTRY_PASSWORD += local\.registry\.push_secret\n {10}RELEASE_APP_PRIVATE_KEY = local\.env\.github\.release_app\.key_secret\n {8}\}\n {8}variables = \{ RELEASE_APP_CLIENT_ID = local\.env\.github\.release_app\.client_id \}\n/,
+    /branches = \["main"\]\n {8}reviewed = true\n {8}secrets = \{\n {10}RELEASE_APP_PRIVATE_KEY = local\.env\.github\.release_app\.key_secret\n {8}\}\n {8}variables = \{ RELEASE_APP_CLIENT_ID = local\.env\.github\.release_app\.client_id \}\n/,
   )
+  assert.match(stack, READS_THE_PUSH_KEY_OF_SHARED)
+  assert.doesNotMatch(stack, /REGISTRY_PASSWORD += local\./)
   for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
     assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
   }
@@ -1325,4 +1331,20 @@ test('a ruleset lets the release App alone update release/production, by fast-fo
   const types = rules.rules.map((rule) => rule.type).sort()
   assert.deepEqual(types, ['creation', 'deletion', 'non_fast_forward', 'update'])
   assert.deepEqual(rules.bypass_actors, RELEASE_APP_BYPASS)
+})
+
+test("the shared unit names each service key's secret, which the github unit gives an environment", () => {
+  assert.match(
+    read('../infra/modules/shared/outputs.tf'),
+    /^output "service_secrets" \{\n[^}]*value += \{ for name, secret in scaleway_secret\.service : name => secret\.name \}\n\}/m,
+  )
+  const github = read('../infra/modules/github-actions/main.tf')
+  assert.match(
+    github,
+    /for name, secret in merge\(settings\.secrets, lookup\(var\.environment_secrets, environment, \{\}\)\)/,
+  )
+  assert.match(
+    read('../infra/modules/github-actions/variables.tf'),
+    /^variable "environment_secrets" \{$/m,
+  )
 })

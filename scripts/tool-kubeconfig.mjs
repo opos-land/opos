@@ -69,6 +69,13 @@ export function clusterOf(text, path = 'env.yaml') {
 }
 
 /**
+ * Whether env.yaml's `text` names a cluster whose add-ons and Argo CD serve its other tenants too,
+ * installed by the repository that manages it
+ * (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
+ */
+export const addOnsShared = (text) => setting(text, 'cluster', 'add_ons') === 'shared'
+
+/**
  * `kubeconfig` with the server of every cluster it names at the tunnel's end on `port` of the
  * loopback: k3s writes its own address, which the server's certificate names beside the VM's.
  * Null for a text that names no server.

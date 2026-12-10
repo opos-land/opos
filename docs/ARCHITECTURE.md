@@ -592,9 +592,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   `pnpm stack:init` and `pnpm stack:up` start ([compose.yaml](../infra/local/compose.yaml)). Mailpit takes the mail of `local` and `dev`, so neither sends to anyone; production sends
   through Scaleway's Transactional Email, from its own domain
   ([0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
-- Dev runs in a k3s cluster of one node, in a VM on the team's Proxmox server made outside the
-  repository. The same units set it up as production's cluster, and its workloads are production's
-  manifests through an overlay of Dev's that names every way Dev differs. Its Kubernetes API is
+- Dev runs as a tenant of a k3s cluster in a VM on the team's Proxmox server. The cluster, its
+  ingress controller, cert-manager, External Secrets and Argo CD serve its other tenants too and
+  belong to the repository that manages it: OPOS installs no chart there and writes only its own
+  objects. Dev's workloads are production's manifests through an overlay of Dev's that names every
+  way Dev differs. Its Kubernetes API is
   never exposed: an operator reaches it through an SSH tunnel through the server, which the
   `deploy:*` and `tool:*` commands open
   ([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). Production runs in a Kapsule cluster of its own: two nodes behind a load
@@ -621,13 +623,15 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   runs in OPOS's namespace of a cluster is what `infra/k8s` describes at the commit its release
   branch names, `release/dev` or `release/production`, and Argo CD alone applies it, but for the Job of
   `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
-  database steps and is deleted once it ends; the cluster's add-ons are the units'
+  database steps and is deleted once it ends; production's add-ons are the units', Dev's the
+  cluster's
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   Each application Argo CD applies names a project of the cluster-config unit that bounds it: the
   root application writes applications into Argo CD's namespace alone, and a release applies into
-  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. The
-  `default` project admits nothing, and a kind a manifest adds is added to the release's project
-  in the same change
+  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. In
+  production, whose Argo CD is OPOS's own, the `default` project admits nothing; Dev's shared
+  Argo CD keeps its own. A kind a manifest adds is added to the release's project in the same
+  change
   ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
 - A release comes from CI, which never reaches a cluster. Once the checks of a push to `develop`
   passed, CI builds every image of the commit, pushes it to Dev's registry and writes the commit

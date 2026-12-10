@@ -49,7 +49,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a DNS record made by hand before the unit wrote it                                                                                                                                                                                                                                       |
-| `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; for Dev through the SSH tunnel it opens and closes                                                                                                                                                                                                          |
+| `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; it refuses Dev, whose Argo CD is the shared cluster's                                                                                                                                                                                                       |
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
@@ -126,22 +126,25 @@ The steps for Dev; another environment follows them with its own names.
 
 6. Set up Dev's Supabase project: [SUPABASE.md](SUPABASE.md).
 
-7. Make Dev's cluster, outside the repository
-   ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)):
-   - A VM on the Proxmox server, with room for the volumes of `cache.volume_size` and
-     `backups_pull.volume_size` under `/var/lib/rancher/k3s/storage`.
-   - k3s on it with its own Traefik off, which the `cluster-addons` unit replaces; its load balancer
-     and its local volumes stay on:
-     `curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC='--disable traefik' sh -`.
-   - The server forwards TCP 80 and 443 of `cluster.ipv4` to the VM, and lets nothing else reach
-     the VM's port 6443.
+7. Have Dev's cluster from its managers. It is a k3s cluster in a VM on the Proxmox server, made
+   and kept by the repository that manages it, with add-ons it shares with its other tenants; OPOS
+   installs no chart there
+   ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). OPOS expects:
+   - Traefik, with the IngressClass `traefik`, and the server forwarding TCP 80 and 443 of
+     `cluster.ipv4` to it; nothing else reaches the VM's port 6443.
+   - cert-manager with the ClusterIssuer `letsencrypt`, External Secrets in the namespace
+     `cluster.external_secrets_namespace` and Argo CD in `cluster.argo_cd_namespace`.
+   - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
+   - The names OPOS writes left to it: the namespace `deployment.namespace` (`opos`), the ClusterSecretStore `scaleway`,
+     the Secret `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and
+     `release` and the Application `release`. OPOS leaves Argo CD's `default` project alone.
    - Every operator signs in to `cluster.ssh_host` with a key through ssh-agent, and the server
      reaches the API at the VM's address: write that address and its port into
      `cluster.api_address` of `live/dev/env.yaml` (`10.0.0.2:6443`) and commit it.
-   - Enter the cluster's kubeconfig, in base64 on one line:
-     `ssh <the VM> sudo base64 -w0 /etc/rancher/k3s/k3s.yaml`, then
-     `mise run deploy:secret:set dev cluster-kubeconfig`. It holds the cluster's admin key: enter
-     it again whenever k3s is installed anew.
+   - Enter the kubeconfig the cluster's managers gave OPOS, which may write those objects, in
+     base64 on one line (`base64 -w0 <the file>`), with
+     `mise run deploy:secret:set dev cluster-kubeconfig`. It holds a key to the cluster: enter it
+     again whenever they replace it.
 
    The deploy commands open the tunnel to the API themselves for the units that reach the
    cluster, and close it when they end.
@@ -159,14 +162,15 @@ The steps for Dev; another environment follows them with its own names.
    mise run deploy:apply dev --no-plan
    ```
 
-   The `files`, `registry` and `cluster-addons` units stop if an administrator has not applied
+   The `files`, `registry` and `cluster-tenant` units stop if an administrator has not applied
    `shared` since step 4, which writes `smtp-password`, `files-secret-key` and the keys of the
    registry and of External Secrets, and lets the operators keep the bucket: a round then plans
    nothing, and the apply stops there. `deploy:plan` alone mocks what is not applied yet, to
    preview the whole stack.
 
-   The rounds make the records, then the cluster's add-ons, then its configuration, Argo CD's root
-   application among it, then the remote cache and the copy of the backups. The hosts'
+   The rounds make the records, then OPOS's namespace and External Secrets' key in the cluster,
+   then its configuration, Argo CD's root application among it, then the remote cache and the copy
+   of the backups. The hosts'
    certificates follow on their own once their records resolve.
 
 9. An administrator of the repository applies the ruleset of `release/dev`,
@@ -200,8 +204,9 @@ hook runs it, and signed out it runs on the local cache after a three-second war
 
 ## The deployment
 
-Dev runs in a k3s cluster in a VM on the team's Proxmox server, set up by the same units as
-production's; Argo CD deploys the workloads of [k8s](k8s) through the overlay `k8s/overlays/dev`
+Dev runs as a tenant of a k3s cluster in a VM on the team's Proxmox server, whose add-ons and
+Argo CD its managers install and share with the cluster's other tenants; OPOS's units write only
+its namespace, its key and its configuration there. Argo CD deploys the workloads of [k8s](k8s) through the overlay `k8s/overlays/dev`
 from the commit `release/dev` names
 ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md),
 [0159](../docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)).
@@ -235,7 +240,7 @@ from the commit `release/dev` names
   images of its commit with Dev's addresses, pushes them to Dev's registry and writes the commit
   into `release/dev`; Argo CD runs the database steps and rolls the release out. The job then waits
   up to 20 minutes for the API to name that commit, and fails when it does not; why a sync failed
-  is in Argo CD: `mise run tool:argo dev`. A rollback is a revert on `develop`.
+  is in the shared Argo CD, under the account the cluster's managers gave you. A rollback is a revert on `develop`.
 - **The commit Dev runs.** Every answer of the API names the commit of its release in its
   `X-Opos-Commit` header: `curl -sI https://api.dev.opos.land/health | grep -i x-opos-commit`.
   The frontends name theirs past basic auth (`curl -sI -u opos:<password> https://dev.opos.land`).
@@ -243,8 +248,9 @@ from the commit `release/dev` names
   cluster made anew, run the `release-dev` workflow on `develop`
   (`gh workflow run release-dev.yml --ref develop`, or Actions, "Run workflow"). It releases the
   head once CI's checks of its push passed, and refuses it otherwise.
-- **A change of the add-ons or of a setting** is an operator's apply of `cluster-addons` or
-  `cluster-config`; the workloads read a changed setting at their next rollout.
+- **A change of the add-ons** is the cluster's managers', in the repository that manages it.
+- **A change of a setting** is an operator's apply of `cluster-config`; the workloads read a
+  changed setting at their next rollout.
 - **A change of Supabase Auth's settings:** [SUPABASE.md](SUPABASE.md#changes).
 - **Demo data.** Every release runs the seed in the database steps, after the verification and
   before the API starts: it writes the demo rows and the demo accounts' passwords back as the seed

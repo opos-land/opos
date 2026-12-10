@@ -277,6 +277,21 @@ describe('main', () => {
     assert.deepEqual(ssh.slice(1), [{ closed: 'proxmox.example.org' }])
   })
 
+  // Its Argo CD serves the cluster's other tenants, and its admin is not OPOS's
+  it('opens no Argo CD of a cluster whose add-ons are shared, and runs nothing', async () => {
+    const root = repository()
+    writeFileSync(
+      join(root, 'infra/live/dev/env.yaml'),
+      DEV_YAML.replace('  kind: k3s\n', '  kind: k3s\n  add_ons: shared\n'),
+    )
+    const { code, calls, out, ssh, started } = await argo(['dev'], { root })
+    assert.equal(code, 1)
+    assert.deepEqual(out, [
+      "dev's Argo CD is the cluster's, shared with its other tenants: open it as infra/README.md says, under the account the cluster's managers gave you",
+    ])
+    assert.deepEqual([calls, ssh, started], [[], [], []])
+  })
+
   it('stops when the SSH tunnel does not open, and runs kubectl not at all', async () => {
     const { code, calls, out, started } = await argo(['dev'], { ssh: { fails: true } })
     assert.equal(code, 1)

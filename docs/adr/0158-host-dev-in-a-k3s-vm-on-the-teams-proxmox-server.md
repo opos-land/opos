@@ -17,17 +17,21 @@ Production runs in a Kapsule cluster that Argo CD deploys
 [0120](0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)), with
 its secrets read from Scaleway's Secret Manager by External Secrets
 ([0121](0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
-Its manifests, its cluster's add-ons and its Argo CD are in the repository already.
+Its manifests, its cluster's add-ons and its Argo CD are in the repository already. The server
+also runs a k3s cluster for other tenants, managed from a repository of its own, whose Argo CD
+already serves them.
 
 ## Decision
 
-- Dev runs in a k3s cluster of one node, in a VM on the team's Proxmox server. The VM and k3s are
-  made outside the repository, k3s with its own Traefik turned off; the host forwards ports 80 and
-  443 to the VM. The repository holds what runs in the cluster, as for production.
-- The same units set the cluster up as production's: Traefik, cert-manager, External Secrets and
-  Argo CD, then Argo CD's projects and the root application. The differences are those of one
-  node: Traefik is one replica behind k3s's own load balancer, with no Scaleway load balancer and
-  no Cockpit. Dev's records in `dev.opos.land` point at the server's address.
+- Dev runs as a tenant of the k3s cluster in a VM on the team's Proxmox server. The VM, k3s and
+  the add-ons the cluster's tenants share, Traefik, cert-manager with its issuer, External Secrets
+  and Argo CD, belong to the repository that manages the cluster; the host forwards ports 80 and
+  443 to the VM. OPOS installs no chart there.
+- OPOS's units write into the cluster only what is OPOS's: its namespaces and their workloads,
+  External Secrets' key and the store that reads Dev's secrets with it, and in the shared Argo CD
+  OPOS's projects and its root application, which follows `release/dev`. They leave the shared Argo
+  CD's `default` project and the cluster's issuer to the cluster's managers. Dev's records in
+  `dev.opos.land` point at the server's address.
 - The Kubernetes API is never exposed. An operator reaches it through an SSH tunnel through the
   Proxmox server, which the scripts open for the units that reach the cluster, for
   `tool:kubeconfig` and for `tool:argo`. The cluster's kubeconfig is a secret an operator enters
@@ -42,6 +46,12 @@ Its manifests, its cluster's add-ons and its Argo CD are in the repository alrea
 
 ## Alternatives
 
+- **OPOS's own add-ons in the shared cluster, as in production.** One ingress controller answers
+  the server's ports 80 and 443 for every tenant, and a second Argo CD, cert-manager or External
+  Secrets would compete with the cluster's own for their kinds.
+- **A cluster of OPOS's own in a second VM.** The same units as production's, at the cost of a
+  second Kubernetes and its add-ons to run on one server, and of a second address for ports 80 and
+  443, which the server has not.
 - **Coolify again, in a VM.** The compose file, Coolify's provider and its API's allowlist back,
   and Dev kept apart from the manifests production runs.
 - **Plain Docker Compose in a VM.** Nothing to deploy it from CI without an open port or a key on
@@ -54,12 +64,17 @@ Its manifests, its cluster's add-ons and its Argo CD are in the repository alrea
 
 ## Consequences
 
-- Dev and production share their manifests, their add-ons and their units: a change to either is
-  tried on Dev first, and Dev's overlay names every way Dev differs.
+- Dev and production share their manifests and the units of OPOS's own objects: a change to
+  either is tried on Dev first, and Dev's overlay names every way Dev differs. Their add-ons
+  differ: the cluster's managers choose Dev's versions, and an add-on production changes is not
+  tried on Dev.
+- The shared Argo CD's `default` project serves the other tenants, so on Dev OPOS's applications
+  are confined by their own projects alone. `tool:argo` does not open the shared Argo CD: its
+  admin is not OPOS's, and its managers give the operators their access.
 - An operator applies the units that reach the cluster only with SSH access to the Proxmox server
   through ssh-agent; CI never reaches the cluster.
 - One node holds Dev: a failure of the server takes Dev, the remote cache and the copy of the
   backups down until it is back. The cache and the copy are rebuilt from CI and from the bucket.
-- The VM, k3s and the forwarding of the ports are not in the repository: the runbook in
-  `infra/README.md` says how they are made.
+- The VM, k3s, the shared add-ons and the forwarding of the ports are not in the repository:
+  `infra/README.md` says what OPOS expects of them.
 - `infra:graph` draws no workload of a cluster, Dev's now included.

@@ -1,23 +1,11 @@
-# What an environment's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
-# (docs/specs/0020-production-deployment.md, W1): the ingress controller, cert-manager, External
-# Secrets with its key, Argo CD and, where Cockpit watches the cluster, the agent that ships the
-# pods' logs and the metrics the alerts read to Cockpit, with the two exporters it scrapes. An
-# install or upgrade that fails is rolled back, so that the next apply starts clean. The resources
-# that need their kinds, the issuer, the secret store and Argo CD's root application, are the
-# cluster-config unit's.
-#
-# Production's Kapsule cluster has two nodes behind Scaleway's load balancer, and Cockpit watches
-# it. Dev's k3s cluster, one VM on the team's Proxmox server, has neither: its ingress controller
-# answers on the VM's ports through k3s's own load balancer, and nothing ships its logs
-# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
+# What production's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
+# (docs/specs/0020-production-deployment.md, W1): the ingress controller behind the load balancer,
+# cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs and
+# the metrics the alerts read to Cockpit, with the two exporters it scrapes. An install or upgrade that fails is rolled back, so that the next apply starts clean.
+# The resources that need their kinds, the issuer, the secret store and Argo CD's root
+# application, are the cluster-config unit's.
 
 locals {
-  # Whether the ingress controller sits behind Scaleway's load balancer, on two nodes
-  load_balanced = var.ingress_ip_id != null
-  # Whether Cockpit watches the cluster
-  observed = var.logs_push_url != null
-  logs_url = local.observed ? var.logs_dashboard_url : ""
-
   # Argo CD's links to the dashboard of the pods' logs in Cockpit's Grafana: a pod's own, a
   # workload's by the app its pods carry, the application's by its namespace
   # (https://argo-cd.readthedocs.io/en/stable/operator-manual/deep_links/)
@@ -25,19 +13,19 @@ locals {
     resource = [
       {
         title = "Logs in Cockpit"
-        url   = "${local.logs_url}?var-namespace={{.resource.metadata.namespace}}&var-app=$__all&var-pod={{.resource.metadata.name}}"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.resource.metadata.namespace}}&var-app=$__all&var-pod={{.resource.metadata.name}}"
         if    = "resource.kind == \"Pod\""
       },
       {
         title = "Logs in Cockpit"
-        url   = "${local.logs_url}?var-namespace={{.resource.metadata.namespace}}&var-app={{index .resource.spec.template.metadata.labels \"app.kubernetes.io/name\"}}&var-pod=$__all"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.resource.metadata.namespace}}&var-app={{index .resource.spec.template.metadata.labels \"app.kubernetes.io/name\"}}&var-pod=$__all"
         if    = "resource.kind in [\"Deployment\", \"Job\"]"
       },
     ]
     application = [
       {
         title = "Logs in Cockpit"
-        url   = "${local.logs_url}?var-namespace={{.app.spec.destination.namespace}}&var-app=$__all&var-pod=$__all"
+        url   = "${var.logs_dashboard_url}?var-namespace={{.app.spec.destination.namespace}}&var-app=$__all&var-pod=$__all"
       },
     ]
   }
@@ -51,16 +39,26 @@ locals {
       labelSelector     = { matchLabels = { "app.kubernetes.io/name" = "traefik" } }
     }]
   }
+}
 
-  # Behind the load balancer, made by Kapsule for the Service at the reserved IP, which speaks the
-  # PROXY protocol to the ingress controller over the Private Network, so the visitor's address
-  # arrives whatever hop the packet took; the header is trusted from that subnet alone. Or on the
-  # VM's ports 80 and 443 through k3s's own load balancer, which the Proxmox host forwards its
-  # public ports to: a local policy keeps the visitor's address, which the host's forward keeps.
-  # Helm merges these values over the common ones below.
-  traefik_placement = local.load_balanced ? yamlencode(merge(local.traefik_spread, {
+# The ingress controller. The load balancer, made by Kapsule for this Service at the reserved IP,
+# speaks the PROXY protocol to it over the Private Network, so the visitor's address arrives
+# whatever hop the packet took; a client's own X-Forwarded-For is dropped, and the API trusts the
+# one hop that sets it (apps/api/src/app.ts).
+resource "helm_release" "traefik" {
+  name             = "traefik"
+  repository       = "https://traefik.github.io/charts"
+  chart            = "traefik"
+  version          = var.charts.traefik
+  namespace        = "traefik"
+  create_namespace = true
+  wait             = true
+  atomic           = true
+
+  values = [yamlencode(merge(local.traefik_spread, {
     deployment          = { replicas = 2 }
     podDisruptionBudget = { enabled = true, minAvailable = 1 }
+    ingressClass        = { enabled = true, isDefaultClass = true, name = "traefik" }
     service = {
       annotations = {
         "service.beta.kubernetes.io/scw-loadbalancer-ip-ids"            = var.ingress_ip_id
@@ -73,34 +71,8 @@ locals {
       }
     }
     ports = {
-      web       = { proxyProtocol = { trustedIPs = [var.private_network_subnet] } }
-      websecure = { proxyProtocol = { trustedIPs = [var.private_network_subnet] } }
-    }
-    })) : yamlencode({
-    deployment = { replicas = 1 }
-    service    = { spec = { externalTrafficPolicy = "Local" } }
-  })
-
-  # The namespaces whose pods' logs Cockpit gets
-  log_namespaces = coalesce(var.log_namespaces, [])
-}
-
-# The ingress controller: a client's own X-Forwarded-For is dropped, and the API trusts the one hop
-# that sets it (apps/api/src/app.ts).
-resource "helm_release" "traefik" {
-  name             = "traefik"
-  repository       = "https://traefik.github.io/charts"
-  chart            = "traefik"
-  version          = var.charts.traefik
-  namespace        = "traefik"
-  create_namespace = true
-  wait             = true
-  atomic           = true
-
-  values = [yamlencode({
-    ingressClass = { enabled = true, isDefaultClass = true, name = "traefik" }
-    ports = {
       web = {
+        proxyProtocol    = { trustedIPs = [var.private_network_subnet] }
         forwardedHeaders = { trustedIPs = [] }
         # Below every router, so that cert-manager's solvers answer Let's Encrypt's tokens over
         # http: by default the redirect outranks them and sends the token's request to https
@@ -111,13 +83,14 @@ resource "helm_release" "traefik" {
         }
       }
       websecure = {
+        proxyProtocol    = { trustedIPs = [var.private_network_subnet] }
         forwardedHeaders = { trustedIPs = [] }
       }
     }
     ingressRoute = { dashboard = { enabled = false } }
     log          = { format = "json" }
     accessLog    = { enabled = true, format = "json" }
-  }), local.traefik_placement]
+  }))]
 }
 
 resource "helm_release" "cert_manager" {
@@ -190,19 +163,12 @@ resource "helm_release" "argo_cd" {
     controller = { metrics = { enabled = true } }
     configs = {
       params = { "server.insecure" = true }
-      # The links to the logs where Cockpit has them
-      cm = merge(
-        {
-          "admin.enabled"          = true
-          "timeout.reconciliation" = "120s"
-        },
-        {
-          for key, links in {
-            "resource.links"    = local.logs_links.resource
-            "application.links" = local.logs_links.application
-          } : key => yamlencode(links) if local.observed
-        },
-      )
+      cm = {
+        "admin.enabled"          = true
+        "timeout.reconciliation" = "120s"
+        "resource.links"         = yamlencode(local.logs_links.resource)
+        "application.links"      = yamlencode(local.logs_links.application)
+      }
     }
   })]
 }
@@ -217,8 +183,6 @@ resource "kubernetes_namespace_v1" "opos" {
 # The pods' logs and the metrics the alerts read, pushed to Cockpit with a token that writes them
 # alone (docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)
 resource "kubernetes_namespace_v1" "alloy" {
-  count = local.observed ? 1 : 0
-
   metadata {
     name = "alloy"
   }
@@ -226,8 +190,6 @@ resource "kubernetes_namespace_v1" "alloy" {
 
 # The key Supabase's metrics are read with, made for them alone by the supabase unit
 data "scaleway_secret_version" "supabase_metrics" {
-  count = local.observed ? 1 : 0
-
   project_id  = var.project_id
   region      = var.region
   secret_name = var.supabase_metrics_key_secret
@@ -235,31 +197,27 @@ data "scaleway_secret_version" "supabase_metrics" {
 }
 
 resource "kubernetes_secret_v1" "alloy" {
-  count = local.observed ? 1 : 0
-
   metadata {
     name      = "cockpit"
-    namespace = kubernetes_namespace_v1.alloy[0].metadata[0].name
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
   }
 
   data = {
     COCKPIT_LOKI_PUSH_URL    = var.logs_push_url
     COCKPIT_METRICS_PUSH_URL = var.metrics_push_url
     COCKPIT_TOKEN            = var.agent_token
-    SUPABASE_METRICS_KEY     = base64decode(data.scaleway_secret_version.supabase_metrics[0].data)
+    SUPABASE_METRICS_KEY     = base64decode(data.scaleway_secret_version.supabase_metrics.data)
   }
 }
 
 # The state of the cluster's objects the alerts read: its workloads, jobs and nodes, never a
 # secret or a config map
 resource "helm_release" "kube_state_metrics" {
-  count = local.observed ? 1 : 0
-
   name       = "kube-state-metrics"
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "kube-state-metrics"
   version    = var.charts.kube_state_metrics
-  namespace  = kubernetes_namespace_v1.alloy[0].metadata[0].name
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
   wait       = true
   atomic     = true
 
@@ -271,13 +229,11 @@ resource "helm_release" "kube_state_metrics" {
 # Each node's memory and disk, read from its /proc, /sys and root mounted read-only; on the pod's
 # own network, so that no port opens on the node's addresses (docs/specs/0020-production-deployment.md, P2)
 resource "helm_release" "node_exporter" {
-  count = local.observed ? 1 : 0
-
   name       = "node-exporter"
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "prometheus-node-exporter"
   version    = var.charts.node_exporter
-  namespace  = kubernetes_namespace_v1.alloy[0].metadata[0].name
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
   wait       = true
   atomic     = true
 
@@ -288,13 +244,11 @@ resource "helm_release" "node_exporter" {
 }
 
 resource "helm_release" "alloy" {
-  count = local.observed ? 1 : 0
-
   name       = "alloy"
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
   version    = var.charts.alloy
-  namespace  = kubernetes_namespace_v1.alloy[0].metadata[0].name
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
   wait       = true
   atomic     = true
 
@@ -309,7 +263,7 @@ resource "helm_release" "alloy" {
 
   lifecycle {
     precondition {
-      condition = alltrue([for ns in local.log_namespaces : contains([
+      condition = alltrue([for ns in var.log_namespaces : contains([
         helm_release.traefik.namespace,
         helm_release.cert_manager.namespace,
         helm_release.external_secrets.namespace,
@@ -329,7 +283,7 @@ resource "helm_release" "alloy" {
       type     = "deployment"
       replicas = 1
       podAnnotations = {
-        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy[0].data)))
+        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy.data)))
       }
     }
     # The chart's own rules read every secret of the cluster, External Secrets' key among them:
@@ -337,7 +291,7 @@ resource "helm_release" "alloy" {
     # finds the node exporter's pods, and nothing else
     rbac = {
       create     = true
-      namespaces = concat(local.log_namespaces, [kubernetes_namespace_v1.alloy[0].metadata[0].name])
+      namespaces = concat(var.log_namespaces, [kubernetes_namespace_v1.alloy.metadata[0].name])
       rules = [{
         apiGroups = [""]
         resources = ["pods", "pods/log"]
@@ -346,42 +300,16 @@ resource "helm_release" "alloy" {
       clusterRules = []
     }
     alloy = {
-      envFrom = [{ secretRef = { name = kubernetes_secret_v1.alloy[0].metadata[0].name } }]
+      envFrom = [{ secretRef = { name = kubernetes_secret_v1.alloy.metadata[0].name } }]
       configMap = {
         content = templatefile("${path.module}/alloy.alloy", {
           cluster       = var.cluster_name
-          namespaces    = local.log_namespaces
-          own_namespace = kubernetes_namespace_v1.alloy[0].metadata[0].name
+          namespaces    = var.log_namespaces
+          own_namespace = kubernetes_namespace_v1.alloy.metadata[0].name
           probes        = var.probe_urls
           supabase_host = "${var.supabase_ref}.supabase.co"
         })
       }
     }
   })]
-}
-
-# Cockpit's agent and what it reads were one of each before Dev's cluster, which has none
-moved {
-  from = kubernetes_namespace_v1.alloy
-  to   = kubernetes_namespace_v1.alloy[0]
-}
-
-moved {
-  from = kubernetes_secret_v1.alloy
-  to   = kubernetes_secret_v1.alloy[0]
-}
-
-moved {
-  from = helm_release.kube_state_metrics
-  to   = helm_release.kube_state_metrics[0]
-}
-
-moved {
-  from = helm_release.node_exporter
-  to   = helm_release.node_exporter[0]
-}
-
-moved {
-  from = helm_release.alloy
-  to   = helm_release.alloy[0]
 }

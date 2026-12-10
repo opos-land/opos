@@ -623,6 +623,28 @@ describe('the manifests of Dev', () => {
     assert.equal(containerOf(catcher).securityContext.allowPrivilegeEscalation, false)
     assert.deepEqual(containerOf(catcher).securityContext.capabilities, { drop: ['ALL'] })
   })
+
+  // The cluster's add-ons and its Argo CD serve its other tenants too, installed by the repository
+  // that manages the cluster (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)
+  it("install no chart in Dev's shared cluster, and write only OPOS's namespace and key there", () => {
+    assert.equal(devEnv.cluster.add_ons, 'shared')
+    assert.equal(devEnv.cluster.charts, undefined)
+    assert.doesNotMatch(devStack, /units\/cluster-addons"/)
+    const tenant = devStack.match(/^unit "cluster-tenant" \{\n[\s\S]*?\n\}$/m)?.[0]
+    assert.ok(tenant, 'unit cluster-tenant')
+    assert.match(tenant, /source = "\.\.\/\.\.\/units\/cluster-tenant"/)
+    assert.match(tenant, /argo_cd_namespace += local\.cluster\.argo_cd_namespace/)
+    assert.match(tenant, /external_secrets_namespace += local\.cluster\.external_secrets_namespace/)
+    const module = read('infra/modules/cluster-tenant/main.tf')
+    assert.doesNotMatch(module, /helm_release/)
+    const made = [...module.matchAll(/^resource "(\w+)" "(\w+)"/gm)].map((match) => match[1])
+    assert.deepEqual(made.sort(), ['kubernetes_namespace_v1', 'kubernetes_secret_v1'])
+    assert.doesNotMatch(read('infra/units/cluster-tenant/terragrunt.hcl'), /generate "helm"/)
+    // Its Argo CD's default project and its issuer are the cluster's own
+    const config = devStack.match(/^unit "cluster-config" \{\n[\s\S]*?\n\}$/m)?.[0] ?? ''
+    assert.match(config, /^ {4}argo_cd_shared += true$/m)
+    assert.doesNotMatch(config, /acme_email/)
+  })
 })
 
 // The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
@@ -738,11 +760,8 @@ describe("production's logs", () => {
     const params = [...links.matchAll(/[?&]var-(\w+)=/g)].map((match) => match[1])
     assert.ok(params.length >= 9)
     for (const name of params) assert.ok(variableNames.includes(name), name)
-    assert.match(addons, /"resource\.links" += local\.logs_links\.resource/)
-    assert.match(addons, /"application\.links" += local\.logs_links\.application/)
-    // Where Cockpit watches the cluster, as it does production's
-    assert.match(addons, /\} : key => yamlencode\(links\) if local\.observed/)
-    assert.match(addons, /observed = var\.logs_push_url != null/)
+    assert.match(addons, /"resource\.links" += yamlencode\(local\.logs_links\.resource\)/)
+    assert.match(addons, /"application\.links" += yamlencode\(local\.logs_links\.application\)/)
     assert.match(stack, /logs_push_url += dependency\.cockpit\.outputs\.logs_push_url/)
     assert.match(stack, /logs_dashboard_url += dependency\.cockpit\.outputs\.logs_dashboard_url/)
   })
@@ -782,8 +801,9 @@ describe("Argo CD's projects", () => {
     ])
     assert.match(
       config,
-      /for_each = \{ for file in fileset\("\$\{path\.module\}\/projects", "\*\.yaml"\) : trimsuffix\(file, "\.yaml"\) => file \}/,
+      /projects = \{\s+for file in fileset\("\$\{path\.module\}\/projects", "\*\.yaml"\) : trimsuffix\(file, "\.yaml"\) => file\s+if !\(var\.argo_cd_shared && file == "default\.yaml"\)\s+\}/,
     )
+    assert.match(config, /for_each = local\.projects$/m)
     assert.match(config, /templatefile\("\$\{path\.module\}\/projects\/\$\{each\.value\}"/)
   })
 
@@ -796,10 +816,24 @@ describe("Argo CD's projects", () => {
     assert.deepEqual(spec.namespaceResourceBlacklist, [{ group: '*', kind: '*' }])
     assert.match(
       config,
-      /import \{\s+to += kubernetes_manifest\.project\["default"\]\s+id += "apiVersion=argoproj\.io\/v1alpha1,kind=AppProject,namespace=\$\{var\.argo_cd_namespace\},name=default"\s+\}/,
+      /import \{\s+for_each = toset\(contains\(keys\(local\.projects\), "default"\) \? \["default"\] : \[\]\)\s+to += kubernetes_manifest\.project\[each\.value\]\s+id += "apiVersion=argoproj\.io\/v1alpha1,kind=AppProject,namespace=\$\{var\.argo_cd_namespace\},name=\$\{each\.value\}"\s+\}/,
+    )
+    // Production's Argo CD is OPOS's own; a shared one's default project serves other tenants
+    assert.doesNotMatch(stack, /argo_cd_shared/)
+    assert.match(
+      read(`${CONFIG}/variables.tf`),
+      /variable "argo_cd_shared" \{[\s\S]*?default += false/,
     )
     // Argo CD's server owns the fields it wrote when it made the project
     assert.match(config, /field_manager \{\s+force_conflicts = true\s+\}/)
+  })
+
+  // A shared cluster's issuer is the cluster's own, of the same name
+  it("make the issuer of the hosts' certificates only where the cluster has none of its own", () => {
+    const issuer = config.match(/resource "kubernetes_manifest" "issuer" \{[\s\S]*?\n\}/)?.[0]
+    assert.match(issuer ?? '', /^ {2}count = var\.acme_email == null \? 0 : 1$/m)
+    assert.match(issuer, /metadata += \{ name = "letsencrypt" \}/)
+    assert.match(stack, /acme_email += local\.env\.operators\.email/)
   })
 
   it("let the root application write applications into Argo CD's namespace, and nothing else", () => {

@@ -50,8 +50,12 @@ resource "kubernetes_manifest" "secret_store" {
 }
 
 # Let's Encrypt, by the HTTP challenge through the ingress controller: the cluster holds no DNS
-# credential (docs/adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)
+# credential (docs/adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md).
+# A cluster shared with other tenants has an issuer of the same name of its own
+# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
 resource "kubernetes_manifest" "issuer" {
+  count = var.acme_email == null ? 0 : 1
+
   manifest = {
     apiVersion = "cert-manager.io/v1"
     kind       = "ClusterIssuer"
@@ -72,9 +76,17 @@ resource "kubernetes_manifest" "issuer" {
 # Argo CD's projects, one file each: the root application's, a release's, and the default one,
 # which admits nothing. What an application deploys is bounded by its project, so a commit of
 # the release branch or of the branch it releases cannot reach past OPOS's namespace and its kinds
-# (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)
+# (docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md). An Argo CD
+# shared with other tenants keeps its default project, which theirs may use.
+locals {
+  projects = {
+    for file in fileset("${path.module}/projects", "*.yaml") : trimsuffix(file, ".yaml") => file
+    if !(var.argo_cd_shared && file == "default.yaml")
+  }
+}
+
 resource "kubernetes_manifest" "project" {
-  for_each = { for file in fileset("${path.module}/projects", "*.yaml") : trimsuffix(file, ".yaml") => file }
+  for_each = local.projects
 
   manifest = yamldecode(templatefile("${path.module}/projects/${each.value}", {
     namespace         = var.namespace
@@ -92,8 +104,9 @@ resource "kubernetes_manifest" "project" {
 
 # The default project exists before the unit's first apply, made by Argo CD's server
 import {
-  to = kubernetes_manifest.project["default"]
-  id = "apiVersion=argoproj.io/v1alpha1,kind=AppProject,namespace=${var.argo_cd_namespace},name=default"
+  for_each = toset(contains(keys(local.projects), "default") ? ["default"] : [])
+  to       = kubernetes_manifest.project[each.value]
+  id       = "apiVersion=argoproj.io/v1alpha1,kind=AppProject,namespace=${var.argo_cd_namespace},name=${each.value}"
 }
 
 # The root application: the release branch holds the application of the released commit, which
@@ -125,4 +138,9 @@ resource "kubernetes_manifest" "root" {
   }
 
   depends_on = [kubernetes_manifest.project]
+}
+
+moved {
+  from = kubernetes_manifest.issuer
+  to   = kubernetes_manifest.issuer[0]
 }

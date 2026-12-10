@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // pnpm tool:argo <environment>: Argo CD's web view of an environment's cluster, which has no
-// address of its own and is reached by a port-forward alone (infra/README.md). It writes the
+// address of its own and is reached by a port-forward alone (infra/README.md); never a cluster
+// whose Argo CD is shared with other tenants, which their managers open. It writes the
 // cluster's kubeconfig as tool:kubeconfig does, opens the SSH tunnel of a k3s cluster, prints the
 // initial password of Argo CD's admin, opens the port-forward and, once it is up, the default
 // browser; Ctrl-C closes both.
@@ -9,7 +10,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openTunnel } from './cluster-tunnel.mjs'
-import { environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
+import { addOnsShared, environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = 8080
@@ -72,6 +73,13 @@ export async function main(
   }
 
   const { name } = environment
+  // Its admin is not OPOS's, nor is the address it is reached at
+  if (addOnsShared(environment.text)) {
+    error(
+      `${name}'s Argo CD is the cluster's, shared with its other tenants: open it as infra/README.md says, under the account the cluster's managers gave you`,
+    )
+    return 1
+  }
   let ssh
   try {
     const { kubeconfig, vars, tunnel } = writeKubeconfig(environment, {

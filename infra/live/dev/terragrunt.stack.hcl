@@ -28,8 +28,8 @@ locals {
     admin  = "https://admin.${local.site}"
   }
 
-  # The ingress controller's class and the issuer of the cluster-config unit, which the units that
-  # route a host of their own name
+  # The ingress controller's class and the issuer of the cluster, shared with its other tenants,
+  # which the units that route a host of their own name
   ingress_class = "traefik"
   issuer        = "letsencrypt"
 
@@ -120,15 +120,17 @@ unit "records" {
   }
 }
 
-unit "cluster-addons" {
-  source = "../../units/cluster-addons"
-  path   = "cluster-addons"
+# OPOS's namespace and External Secrets' key in the cluster it shares: its add-ons and its Argo CD
+# are the cluster's own (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)
+unit "cluster-tenant" {
+  source = "../../units/cluster-tenant"
+  path   = "cluster-tenant"
 
   values = {
-    cluster_name        = local.cluster.name
-    charts              = local.cluster.charts
-    eso_key_secret      = local.env.external_secrets.key_secret
-    workloads_namespace = local.env.deployment.namespace
+    eso_key_secret             = local.env.external_secrets.key_secret
+    workloads_namespace        = local.env.deployment.namespace
+    external_secrets_namespace = local.cluster.external_secrets_namespace
+    argo_cd_namespace          = local.cluster.argo_cd_namespace
   }
 
   autoinclude {
@@ -151,17 +153,17 @@ unit "cluster-config" {
   source = "../../units/cluster-config"
   path   = "cluster-config"
 
+  # The cluster's issuer serves every tenant, and its Argo CD's default project is theirs too
   values = {
-    acme_email     = local.env.operators.email
-    ingress_class  = local.ingress_class
+    argo_cd_shared = true
     repository_url = "https://github.com/${local.env.github.repository}"
     release_branch = local.release.branch
     release_path   = local.release.path
   }
 
   autoinclude {
-    dependency "cluster_addons" {
-      config_path = unit.cluster-addons.path
+    dependency "cluster_tenant" {
+      config_path = unit.cluster-tenant.path
 
       mock_outputs = {
         secret_store_credentials = { namespace = "external-secrets", name = "mock" }
@@ -201,9 +203,9 @@ unit "cluster-config" {
     # the secrets from these and Dev's Secret Manager. The API sends every mail to the catcher
     # beside it, without a user and so without TLS (apps/api/src/modules/mail/smtp.ts)
     inputs = {
-      secret_store_credentials = dependency.cluster_addons.outputs.secret_store_credentials
-      argo_cd_namespace        = dependency.cluster_addons.outputs.argo_cd_namespace
-      namespace                = dependency.cluster_addons.outputs.workloads_namespace
+      secret_store_credentials = dependency.cluster_tenant.outputs.secret_store_credentials
+      argo_cd_namespace        = dependency.cluster_tenant.outputs.argo_cd_namespace
+      namespace                = dependency.cluster_tenant.outputs.workloads_namespace
 
       settings = {
         OPOS_ENV          = "dev"
@@ -273,7 +275,7 @@ unit "backups-pull" {
   # The key is read from the secrets; the volume is the cluster's
   autoinclude {
     dependencies {
-      paths = [unit.secrets.path, unit.cluster-addons.path]
+      paths = [unit.secrets.path, unit.cluster-tenant.path]
     }
   }
 }

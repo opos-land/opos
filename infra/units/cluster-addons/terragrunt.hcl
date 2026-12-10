@@ -1,9 +1,8 @@
-# What an environment's cluster runs beside OPOS's workloads, and their namespace. Values:
-# cluster_name, charts, eso_key_secret, workloads_namespace, and where Scaleway's load balancer
-# fronts the cluster load_balancer_type, and where Cockpit watches it log_namespaces, supabase_ref,
-# supabase_metrics_key_secret, probe_urls. From other units' outputs, a Kapsule cluster's address,
-# the load balancer's IP, External Secrets' access key and Cockpit's push addresses, the agent's
-# token and the dashboard of the logs, come from the stack.
+# What production's cluster runs beside OPOS's workloads, and their namespace. Values: cluster_name,
+# charts, load_balancer_type, eso_key_secret, workloads_namespace, log_namespaces, supabase_ref,
+# supabase_metrics_key_secret, probe_urls. From other units' outputs, the cluster's address, the
+# load balancer's IP, External Secrets' access key and Cockpit's push addresses, the agent's token
+# and the dashboard of the logs, come from the stack.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -30,12 +29,12 @@ terraform {
 inputs = {
   cluster_name        = values.cluster_name
   charts              = values.charts
+  load_balancer_type  = values.load_balancer_type
   eso_key_secret      = values.eso_key_secret
   workloads_namespace = values.workloads_namespace
-  load_balancer_type  = try(values.load_balancer_type, null)
-  log_namespaces      = try(values.log_namespaces, null)
-  supabase_ref        = try(values.supabase_ref, null)
-  probe_urls          = try(values.probe_urls, null)
+  log_namespaces      = values.log_namespaces
+  supabase_ref        = values.supabase_ref
+  probe_urls          = values.probe_urls
 
-  supabase_metrics_key_secret = try(values.supabase_metrics_key_secret, null)
+  supabase_metrics_key_secret = values.supabase_metrics_key_secret
 }

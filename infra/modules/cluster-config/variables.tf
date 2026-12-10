@@ -39,13 +39,21 @@ variable "secret_store_credentials" {
 }
 
 variable "acme_email" {
-  description = "The operators' address, which Let's Encrypt writes to about the certificates"
+  description = "The operators' address, which Let's Encrypt writes to about the certificates; null where the cluster has an issuer letsencrypt of its own"
   type        = string
+  default     = null
 }
 
 variable "ingress_class" {
-  description = "The ingress controller's class, which answers the HTTP challenge"
+  description = "The ingress controller's class, which answers the HTTP challenge of the issuer the unit makes"
   type        = string
+  default     = null
+}
+
+variable "argo_cd_shared" {
+  description = "Whether Argo CD serves other tenants of the cluster, whose default project the unit then leaves alone"
+  type        = bool
+  default     = false
 }
 
 variable "argo_cd_namespace" {

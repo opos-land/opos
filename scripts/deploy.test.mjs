@@ -2619,6 +2619,19 @@ describe('nodeAsk', () => {
     assert.match(shown, /The value: /)
     assert.doesNotMatch(shown, /secret-value/)
   })
+
+  // A value piped in, as base64 -w0 writes it, ends without a line break
+  it('reads an answer that ends with the input, without a line break', async () => {
+    for (const [piped, expected] of [
+      ['Q0FGRQ==', 'Q0FGRQ=='],
+      ['', ''],
+    ]) {
+      const input = new PassThrough()
+      const answer = nodeAsk('The value: ', { hidden: true, input, output: new PassThrough() })
+      input.end(piped)
+      assert.equal(await answer, expected)
+    }
+  })
 })
 
 describe('nodeFs', () => {

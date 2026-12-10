@@ -258,7 +258,7 @@ describe('main, for a k3s cluster', () => {
     const { code, out, root } = kubeconfig(['dev'])
     assert.equal(code, 1)
     assert.deepEqual(out, [
-      "cluster-kubeconfig holds no value: enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set dev cluster-kubeconfig",
+      "cluster-kubeconfig holds no value: pipe in the kubeconfig the cluster's managers gave OPOS, in base64 on one line: base64 -w0 <the file> | mise run deploy:secret:set dev cluster-kubeconfig",
     ])
     assert.equal(existsSync(file(root)), false)
   })
@@ -277,7 +277,7 @@ describe('main, for a k3s cluster', () => {
       const { code, out } = kubeconfig(['dev'], { state: { entered } })
       assert.equal(code, 1)
       assert.deepEqual(out, [
-        "cluster-kubeconfig holds no kubeconfig that names its server: enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set dev cluster-kubeconfig",
+        "cluster-kubeconfig holds no kubeconfig that names its server: pipe in the kubeconfig the cluster's managers gave OPOS, in base64 on one line: base64 -w0 <the file> | mise run deploy:secret:set dev cluster-kubeconfig",
       ])
     }
   })

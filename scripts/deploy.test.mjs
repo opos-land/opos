@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
+import { parse } from 'yaml'
 import {
   deploy,
   newPassphrase,
@@ -1433,7 +1434,10 @@ describe('a k3s cluster', () => {
     // The entered kubeconfig, its server the tunnel's end on this machine
     assert.ok(found.length > 0)
     for (const kubeconfig of found) {
-      assert.equal(kubeconfig, ENTERED.replace('127.0.0.1:6443', '127.0.0.1:16443'))
+      assert.deepEqual(
+        parse(kubeconfig),
+        parse(ENTERED.replace('127.0.0.1:6443', '127.0.0.1:16443')),
+      )
     }
     const ran = order(tools.calls).filter((tool) => tool !== 'scw')
     assert.equal(ran[0], 'tunnel open')

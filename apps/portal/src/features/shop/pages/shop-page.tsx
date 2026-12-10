@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { Link, useParams } from 'react-router'
 import { env } from '../../../shared/config/env'
+import { checkoutPath, editionPath } from '../../../shared/config/routes'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Alert,
@@ -55,7 +56,7 @@ export function ShopPage() {
   const money = useMoney(shown.status === 'ready' ? shown.offer.currency : 'PLN')
   const methodName = useMethodName()
   const sentence = useSentence()
-  const base = `/conventions/${tenantSlug}/${editionSlug}`
+  const base = editionPath(tenantSlug, editionSlug)
 
   if (shown.status === 'error') return <ErrorMessage error={shown.error} />
   if (shown.status === 'not-found') return <NotFoundView />
@@ -72,7 +73,7 @@ export function ShopPage() {
   const selling = (data.open || shown.preview) && data.onSale
   const methods = data.provider?.methods.map(methodName).join(', ') ?? ''
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
-  const checkout = (ticketType: string) => `${base}/shop/checkout?ticketType=${ticketType}`
+  const checkout = (ticketType: string) => checkoutPath(tenantSlug, editionSlug, { ticketType })
 
   const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
 

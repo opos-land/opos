@@ -201,7 +201,7 @@ describe('ConfirmPage with a token', () => {
   it('after a signup link shows the password form, then opens the page the round trip started on', async () => {
     const user = userEvent.setup()
     verifySignsIn()
-    rememberAuthReturn('/conventions/convention-a')
+    rememberAuthReturn('/convention-a')
     renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -209,7 +209,7 @@ describe('ConfirmPage with a token', () => {
     await typePassword(user, 'correct horse')
 
     expect(setPassword).toHaveBeenCalledWith('correct horse')
-    expect(await screen.findByText('at /conventions/convention-a')).toBeTruthy()
+    expect(await screen.findByText('at /convention-a')).toBeTruthy()
     expect(localStorage.getItem(AUTH_RETURN_STORAGE_KEY)).toBeNull()
   })
 
@@ -285,7 +285,7 @@ describe('ConfirmPage with a token', () => {
   it('otp_expired offers a password link for a signup link, which serves a confirmed email address too', async () => {
     const user = userEvent.setup()
     vi.mocked(verifyLink).mockResolvedValue(new ORPCError('auth.otp_expired', { status: 422 }))
-    rememberAuthReturn('/conventions/convention-a')
+    rememberAuthReturn('/convention-a')
     renderConfirm('#token_hash=hash-a&type=signup')
 
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -295,7 +295,7 @@ describe('ConfirmPage with a token', () => {
     await user.type(screen.getByLabelText('Email'), 'reader@x.test')
     await user.click(screen.getByRole('button', { name: 'Send a new link' }))
 
-    expect(sendPasswordLink).toHaveBeenCalledWith('reader@x.test', '/conventions/convention-a')
+    expect(sendPasswordLink).toHaveBeenCalledWith('reader@x.test', '/convention-a')
     expect(await screen.findByRole('status')).toBeTruthy()
   })
 

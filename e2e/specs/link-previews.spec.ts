@@ -74,8 +74,8 @@ test("an org sets what a link to the edition's page shows, and its shop's link s
 
   // The head of the edition's page, and of its shop, which has nothing of its own.
   for (const [path, title] of [
-    [`/conventions/${tenant.slug}/${edition.slug}`, edition.name],
-    [`/conventions/${tenant.slug}/${edition.slug}/shop`, `Shop · ${edition.name}`],
+    [`/${tenant.slug}/${edition.slug}`, edition.name],
+    [`/${tenant.slug}/${edition.slug}/shop`, `Shop · ${edition.name}`],
   ]) {
     const html = await (await request.get(portalUrl(path))).text()
     expect(html).toContain(`<meta property="og:title" content="${title}" data-server-head>`)

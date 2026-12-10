@@ -22,7 +22,7 @@ test('a link to an edition says what the edition is before the portal runs', asy
     isPublished: true,
     venue: { name: 'Congress Hall', address: '1 Main St', city: 'Poznań' },
   })
-  const address = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
+  const address = portalUrl(`/${tenant.slug}/${edition.slug}`)
 
   const html = await (await request.get(`${address}?shared=1`)).text()
 
@@ -40,7 +40,7 @@ test('a link to an edition says what the edition is before the portal runs', asy
 test('a link to a convention that is not there asks search engines to leave it out', async ({
   request,
 }) => {
-  const html = await (await request.get(portalUrl('/conventions/e2e-not-there'))).text()
+  const html = await (await request.get(portalUrl('/e2e-not-there'))).text()
 
   expect(html).toContain('<meta name="robots" content="noindex" data-server-head>')
   expect(html).not.toContain('rel="canonical"')
@@ -57,7 +57,7 @@ test(
       startsInDays: 10,
       isPublished: true,
     })
-    const address = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
+    const address = portalUrl(`/${tenant.slug}/${edition.slug}`)
     const canonical = page.locator('link[rel="canonical"]')
 
     await page.goto(address)
@@ -66,7 +66,7 @@ test(
 
     // A browser that shares the page reads its address from the head: none may name the page left
     await page.getByRole('link', { name: tenant.name }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}`))
+    await expect(page).toHaveURL(portalUrl(`/${tenant.slug}`))
     await expect(page).toHaveTitle(`${tenant.name} · OPOS`)
     await expect(page.locator('[data-server-head]')).toHaveCount(0)
   },

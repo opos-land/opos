@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { Link } from 'react-router'
+import { shopPath } from '../../../shared/config/routes'
 import { buttonVariants } from '../../../shared/ui'
 import { useShownOffer } from '../../shop'
 import { useConventionTime } from '../hooks/use-convention-time'
@@ -16,12 +17,10 @@ export function EditionSummary({
   edition,
   tenantSlug,
   timeZone,
-  editionPath,
 }: {
   edition: PublicEdition
   tenantSlug: string
   timeZone: string
-  editionPath: string
 }) {
   const time = useConventionTime(timeZone)
   const shop = useShownOffer(tenantSlug, edition.slug)
@@ -55,7 +54,10 @@ export function EditionSummary({
         )}
       </dl>
       {shopShown && (
-        <Link to={`${editionPath}/shop`} className={cn(buttonVariants(), 'self-start')}>
+        <Link
+          to={shopPath(tenantSlug, edition.slug)}
+          className={cn(buttonVariants(), 'self-start')}
+        >
           <Trans>Go to the shop</Trans>
         </Link>
       )}

@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { checkoutPath } from '../../../shared/config/routes'
 import { buttonVariants, linkClass } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { useShownOffer } from '../hooks/use-shown-offer'
@@ -31,8 +32,7 @@ export function EditionTickets({
   const headingId = useId()
   if (shown.status !== 'ready' || !(shown.offer.open || shown.preview)) return null
   const data = shown.offer
-  const checkout = (ticketType: string) =>
-    `/conventions/${tenantSlug}/${editionSlug}/shop/checkout?ticketType=${ticketType}`
+  const checkout = (ticketType: string) => checkoutPath(tenantSlug, editionSlug, { ticketType })
 
   return (
     <section id={id} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-5">

@@ -64,8 +64,8 @@ const seenEdition = (year: number, isPublished: boolean, isActive = false) => ({
 
 const view = () =>
   renderWithProviders(<ConventionPage />, {
-    url: '/conventions/convention-a',
-    path: '/conventions/:tenantSlug',
+    url: '/convention-a',
+    path: '/:tenantSlug',
   })
 
 beforeAll(() => {
@@ -142,7 +142,7 @@ describe('ConventionPage', () => {
 
     const active = await screen.findByRole('region', { name: 'Edition 2027' })
     expect(within(active).getByRole('link', { name: 'Edition 2027' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027',
+      '/convention-a/2027',
     )
     expect(within(active).getByText('Jun 1 – 3, 2027')).toBeDefined()
     expect(within(active).getByText('Congress Hall')).toBeDefined()
@@ -154,7 +154,7 @@ describe('ConventionPage', () => {
     view()
     const active = await screen.findByRole('region', { name: 'Edition 2027' })
     expect(within(active).getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
 
     cleanup()
@@ -173,7 +173,7 @@ describe('ConventionPage', () => {
 
     const active = await screen.findByRole('region', { name: 'Edition 2027' })
     expect(within(active).getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
   })
 
@@ -187,7 +187,7 @@ describe('ConventionPage', () => {
       'Edition 2026',
       'Edition 2025',
     ])
-    expect(links[0]!.getAttribute('href')).toBe('/conventions/convention-a/2028')
+    expect(links[0]!.getAttribute('href')).toBe('/convention-a/2028')
   })
 
   it('says when no edition is active, without an error, and still lists the others', async () => {
@@ -233,7 +233,7 @@ describe('ConventionPage', () => {
 
     const active = await screen.findByRole('region', { name: 'Edition 2029 Not published' })
     expect(within(active).getByRole('link', { name: 'Edition 2029' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2029',
+      '/convention-a/2029',
     )
     expect(screen.queryByText('No edition of this convention is active.')).toBeNull()
   })

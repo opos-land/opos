@@ -314,7 +314,7 @@ test('a price changed and an item hidden while the shop is open show in the shop
     isPublished: true,
   })
   await tenants.sellingShop(tenant.id, edition.id)
-  const shop = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`)
+  const shop = portalUrl(`/${tenant.slug}/${edition.slug}/shop`)
 
   await page.goto(shop)
   await expect(page.getByText('120.00')).toBeVisible()

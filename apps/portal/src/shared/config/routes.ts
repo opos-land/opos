@@ -12,5 +12,30 @@ export const MY_PROFILE_PATH = '/account/profile'
 /** The page of a published profile, by the identifier its address holds. */
 export const profilePath = (profileId: string) => `/profiles/${profileId}`
 
+/**
+ * A convention's page, at the root of the portal beside the portal's own pages, whose names a
+ * convention's slug never takes (RESERVED_TENANT_SLUGS of packages/db).
+ */
+export const conventionPath = (tenantSlug: string) => `/${tenantSlug}`
+
+/** An edition's page, under its convention's. */
+export const editionPath = (tenantSlug: string, editionSlug: string) =>
+  `${conventionPath(tenantSlug)}/${editionSlug}`
+
+/** An edition's shop, under the edition's page. */
+export const shopPath = (tenantSlug: string, editionSlug: string) =>
+  `${editionPath(tenantSlug, editionSlug)}/shop`
+
+/** The shop's checkout, started from a ticket type or as an addition to a paid order. */
+export const checkoutPath = (
+  tenantSlug: string,
+  editionSlug: string,
+  start: { ticketType: string } | { extends: string },
+) => `${shopPath(tenantSlug, editionSlug)}/checkout?${new URLSearchParams(start).toString()}`
+
+/** The result of an order placed in the shop. */
+export const resultPath = (tenantSlug: string, editionSlug: string, orderId: string) =>
+  `${shopPath(tenantSlug, editionSlug)}/result/${orderId}`
+
 /** Where a signed-in user lands when nothing else asked for a page. */
 export const SIGNED_IN_HOME = '/account'

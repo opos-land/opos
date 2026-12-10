@@ -76,7 +76,7 @@ test('an org adds the partners of an edition, and a visitor sees them on its pag
   ).toContainText('Dragon Press')
 
   // A visitor sees them at the end of the edition's page, the logo leading to the partner's site.
-  await page.goto(portalUrl(`/conventions/${tenant.slug}/${edition.slug}`))
+  await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}`))
   const partners = page.getByRole('region', { name: 'Partners of the edition' })
   await expect(partners.getByRole('heading', { name: 'Sponsors', level: 3 })).toBeVisible()
   const press = partners.getByRole('link', { name: 'Dragon Press' })

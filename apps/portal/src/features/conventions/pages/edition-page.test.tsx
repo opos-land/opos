@@ -172,8 +172,8 @@ const offer = (values: object = {}) => ({
 
 const view = () =>
   renderWithProviders(<EditionPage />, {
-    url: '/conventions/convention-a/2027',
-    path: '/conventions/:tenantSlug/:editionSlug',
+    url: '/convention-a/2027',
+    path: '/:tenantSlug/:editionSlug',
   })
 
 const opened = () => screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
@@ -259,7 +259,7 @@ describe('EditionPage', () => {
     expect(await opened()).toBeDefined()
     expect(document.title).toBe('Convention A 2027 · OPOS')
     expect(screen.getByRole('link', { name: 'Convention A' }).getAttribute('href')).toBe(
-      '/conventions/convention-a',
+      '/convention-a',
     )
   })
 
@@ -364,7 +364,7 @@ describe('EditionPage', () => {
     view()
 
     const link = await screen.findByRole('link', { name: 'Buy a ticket' })
-    expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/shop')
+    expect(link.getAttribute('href')).toBe('/convention-a/2027/shop')
     expect(screen.getByRole('region', { name: 'Tickets of the shop' }).id).toBe('tickets')
     expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
 
@@ -568,7 +568,7 @@ describe('EditionPage', () => {
 
     const others = within(section('Other editions'))
     const other = others.getByRole('link', { name: /Convention A 2026/ })
-    expect(other.getAttribute('href')).toBe('/conventions/convention-a/2026')
+    expect(other.getAttribute('href')).toBe('/convention-a/2026')
     expect(other.textContent).toMatch(/Jun 2\s–\s4, 2026/)
     expect(others.queryByRole('link', { name: /Convention A 2027/ })).toBeNull()
     // It asks ahead for what that edition's page reads once its link is about to be followed.
@@ -784,7 +784,7 @@ describe('EditionPage', () => {
     const faq = within(screen.getByRole('region', { name: 'Frequently asked questions' }))
     expect(faq.getByText('Is there a cloakroom?')).toBeDefined()
     expect(screen.getByRole('link', { name: 'Buy a ticket' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
     expect(screen.getByRole('region', { name: 'Tickets of the shop' })).toBeDefined()
   })

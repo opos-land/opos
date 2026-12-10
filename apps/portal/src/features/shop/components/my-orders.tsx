@@ -5,6 +5,7 @@ import { formatDateTime, isLocale } from '@opos/i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { checkoutPath } from '../../../shared/config/routes'
 import { errorCode } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { notifyFailure } from '../../../shared/lib/notify'
@@ -78,7 +79,6 @@ function OrderRow({
   const { number, holderName } = order
   const editionName = order.edition.name
   const placed = formatDateTime(new Date(order.placedAt), locale, timeZone, { dateStyle: 'long' })
-  const shop = `/conventions/${tenantSlug}/${order.edition.slug}/shop`
 
   const resend = useMutation({
     mutationFn: () => resendConfirmation(tenantSlug, order.id),
@@ -141,7 +141,7 @@ function OrderRow({
           )}
           {order.bought && (
             <Link
-              to={`${shop}/checkout?extends=${order.id}`}
+              to={checkoutPath(tenantSlug, order.edition.slug, { extends: order.id })}
               className={buttonVariants({ variant: 'outline' })}
             >
               <Trans>Buy more</Trans>

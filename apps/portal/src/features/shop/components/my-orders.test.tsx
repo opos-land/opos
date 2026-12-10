@@ -156,7 +156,7 @@ describe('the orders of an account on a convention’s page', () => {
     const paid = await item('PAD2222222')
 
     expect(within(paid).getByRole('link', { name: 'Buy more' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop/checkout?extends=order-PAD2222222',
+      '/convention-a/2027/shop/checkout?extends=order-PAD2222222',
     )
     expect(within(paid).queryByRole('button', { name: 'Pay now' })).toBeNull()
     fireEvent.click(within(paid).getByRole('button', { name: 'Resend QR code' }))

@@ -27,31 +27,31 @@ describe('createHeadServer', () => {
     const documents = page()
     const url = await listen(documents)
 
-    const response = await fetch(`${url}/conventions/con-a`)
+    const response = await fetch(`${url}/con-a`)
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8')
     expect(response.headers.get('cache-control')).toBe('no-cache')
     expect(await response.text()).toBe('<!doctype html><title>A</title>')
-    expect(documents).toHaveBeenCalledWith('/conventions/con-a')
+    expect(documents).toHaveBeenCalledWith('/con-a')
   })
 
   it('asks for the page by its path alone, whatever the address carries after it', async () => {
     const documents = page()
     const url = await listen(documents)
 
-    await fetch(`${url}/conventions/con-a?fbclid=1`)
+    await fetch(`${url}/con-a?fbclid=1`)
 
-    expect(documents).toHaveBeenCalledWith('/conventions/con-a')
+    expect(documents).toHaveBeenCalledWith('/con-a')
   })
 
   it('reads an address that opens with two slashes as a path, never as the name of a host', async () => {
     const documents = page()
     const url = await listen(documents)
 
-    await fetch(`${url}//elsewhere.example/conventions/con-a`)
+    await fetch(`${url}//elsewhere.example/con-a`)
 
-    expect(documents).toHaveBeenCalledWith('//elsewhere.example/conventions/con-a')
+    expect(documents).toHaveBeenCalledWith('//elsewhere.example/con-a')
   })
 
   it('answers 404 with the document of a page that is not there', async () => {

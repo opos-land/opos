@@ -4,6 +4,7 @@ import { formatDateTime, isLocale } from '@opos/i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { editionPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -83,7 +84,7 @@ function Opened({ order }: { order: LinkedOrder }) {
     <Page
       title={<Trans>Order {number}</Trans>}
       lead={
-        <Link to={`/conventions/${convention.slug}/${edition.slug}`} className={plateLinkClass}>
+        <Link to={editionPath(convention.slug, edition.slug)} className={plateLinkClass}>
           {edition.name}
         </Link>
       }

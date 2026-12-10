@@ -39,8 +39,8 @@ const seenEdition = (isPublished: boolean, shop = true) => ({
 
 const view = () =>
   renderWithProviders(<ShopPage />, {
-    url: '/conventions/convention-a/2027/shop',
-    path: '/conventions/:tenantSlug/:editionSlug/shop',
+    url: '/convention-a/2027/shop',
+    path: '/:tenantSlug/:editionSlug/shop',
   })
 
 beforeAll(() => {
@@ -72,7 +72,7 @@ describe('ShopPage', () => {
     expect(within(standard).getByText(/120[.,]00/).textContent).toMatch(/PLN|zł/)
     expect(
       within(standard).getByRole('link', { name: 'Choose Standard' }).getAttribute('href'),
-    ).toBe(`/conventions/convention-a/2027/shop/checkout?ticketType=${ids.standard}`)
+    ).toBe(`/convention-a/2027/shop/checkout?ticketType=${ids.standard}`)
     expect(screen.getByText('Every price is a gross amount.')).toBeDefined()
   })
 
@@ -96,7 +96,7 @@ describe('ShopPage', () => {
 
     expect(
       (await screen.findByRole('link', { name: 'Order merchandise' })).getAttribute('href'),
-    ).toBe('/conventions/convention-a/2027/shop/checkout?ticketType=none')
+    ).toBe('/convention-a/2027/shop/checkout?ticketType=none')
 
     cleanup()
     api.offer.mockResolvedValue(offer({ merchOnly: false }))
@@ -140,7 +140,7 @@ describe('ShopPage', () => {
     )
     // docs/specs/0019-edition-faq.md, D4: the questions on the edition's page, in this tab.
     const faq = await screen.findByRole('link', { name: 'Frequently asked questions' })
-    expect(faq.getAttribute('href')).toBe('/conventions/convention-a/2027#questions')
+    expect(faq.getAttribute('href')).toBe('/convention-a/2027#questions')
     expect(faq.getAttribute('target')).toBeNull()
     expect(screen.getByRole('link', { name: 'Provider terms' }).getAttribute('href')).toBe(
       'https://provider.test/terms',
@@ -219,7 +219,7 @@ describe('ShopPage', () => {
     const standard = (await screen.findByRole('heading', { name: 'Standard' })).closest('li')!
     expect(
       within(standard).getByRole('link', { name: 'Choose Standard' }).getAttribute('href'),
-    ).toBe(`/conventions/convention-a/2027/shop/checkout?ticketType=${ids.standard}`)
+    ).toBe(`/convention-a/2027/shop/checkout?ticketType=${ids.standard}`)
     expect(screen.getByRole('status').textContent).toBe(
       'The shop is not open yet. Only the organizers see its offer, and nothing can be ordered.',
     )

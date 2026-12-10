@@ -3,19 +3,30 @@ import { check, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { id, linkPreviewDescription, timestamps } from './columns'
 
 /**
- * Words a tenant slug never takes: the platform's subdomains (PRODUCT.md 6) and the
- * panel's top-level paths, which would hide a tenant's `/:tenantSlug` dashboard.
+ * Words a tenant slug never takes: the platform's subdomains (PRODUCT.md 6); the top-level paths
+ * of the panel and the portal, which would hide a tenant's `/:tenantSlug` dashboard and its
+ * convention's page at `/<convention>`; `assets` and `healthz`, which the frontends' server
+ * answers itself; and `conventions`, the portal's former prefix, whose old links stay unanswered.
  */
 export const RESERVED_TENANT_SLUGS = [
   'account',
   'admin',
   'api',
+  'assets',
   'auth',
+  'conventions',
+  'for-organizers',
   'forgot-password',
+  'healthz',
   'invitation',
   'login',
+  'order',
   'panel',
+  'privacy',
+  'profiles',
+  'register',
   'scanner',
+  'terms',
   'www',
 ] as const
 

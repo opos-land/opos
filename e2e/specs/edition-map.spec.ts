@@ -36,7 +36,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   })
   const membership = await tenants.addOrg(tenant.id, org.id)
   await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'write' })
-  const editionPage = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
+  const editionPage = portalUrl(`/${tenant.slug}/${edition.slug}`)
 
   // With no venue and nothing on the way to it, the edition's page has no part Map.
   await page.goto(editionPage)

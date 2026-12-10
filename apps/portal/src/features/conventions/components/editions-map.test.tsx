@@ -80,7 +80,7 @@ describe('EditionsOnMap', () => {
     // Under its city, the pin names the convention's edition.
     expect(within(pin).getByText('Poznań, Edition a, Jun 4 – 6')).toBeDefined()
     expect(within(pin).getByRole('link', { name: 'Edition a' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/a',
+      '/convention-a/a',
     )
     expect(screen.getByRole('region', { name: 'Conventions on the map' })).toBeDefined()
     // The names on the map are in the page's language.

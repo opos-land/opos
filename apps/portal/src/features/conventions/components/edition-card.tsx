@@ -3,6 +3,7 @@ import { type ListedEdition, type ListedTicketSales, SHOP_CURRENCY } from '@opos
 import { formatMoney, isLocale } from '@opos/i18n'
 import { cn } from 'cn'
 import { Building2, CalendarDays, MapPin, Ticket } from 'lucide-react'
+import { editionPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { PrefetchLink } from '../../../shared/ui'
 import { prefetchEdition } from '../api/prefetch'
@@ -65,7 +66,7 @@ export function EditionCard({
   const { tenant, startsAt, endsAt } = edition
   const time = useConventionTime(tenant.timezone)
   const convention = conventionBeside(edition.name, tenant.name)
-  const path = `/conventions/${tenant.slug}/${edition.slug}`
+  const path = editionPath(tenant.slug, edition.slug)
   const running = !past && underWay(edition, now)
 
   return (

@@ -94,9 +94,7 @@ describe('EditionDashboardPage', () => {
     view()
 
     const link = screen.getByRole('link', { name: /View in the portal/ })
-    expect(link.getAttribute('href')).toBe(
-      'http://opos.localhost:5174/conventions/convention-a/2026',
-    )
+    expect(link.getAttribute('href')).toBe('http://opos.localhost:5174/convention-a/2026')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noreferrer')
     expect(

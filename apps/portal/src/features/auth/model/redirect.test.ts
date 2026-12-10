@@ -3,7 +3,7 @@ import { loginPath, safeRedirect, withRedirect } from './redirect'
 
 describe('safeRedirect', () => {
   it('keeps a path inside the portal', () => {
-    expect(safeRedirect('/conventions/convention-a?x=1')).toBe('/conventions/convention-a?x=1')
+    expect(safeRedirect('/convention-a?x=1')).toBe('/convention-a?x=1')
   })
 
   it.each([
@@ -26,9 +26,7 @@ describe('safeRedirect', () => {
 
 describe('withRedirect', () => {
   it('carries the page to return to', () => {
-    expect(loginPath('/conventions/convention-a')).toBe(
-      '/login?redirect=%2Fconventions%2Fconvention-a',
-    )
+    expect(loginPath('/convention-a')).toBe('/login?redirect=%2Fconvention-a')
     expect(withRedirect('/register', '/privacy')).toBe('/register?redirect=%2Fprivacy')
   })
 

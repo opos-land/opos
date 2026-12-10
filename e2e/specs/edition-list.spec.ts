@@ -61,14 +61,14 @@ test(
     await expect(found).toContainText('Poznań')
 
     await found.getByRole('link', { name: next.name }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}`))
+    await expect(page).toHaveURL(portalUrl(`/${tenant.slug}/${next.slug}`))
     await expect(page.getByRole('heading', { name: next.name, level: 1 })).toBeVisible()
     await expect(venue(page).getByText('Congress Hall')).toBeVisible()
     await expect(venue(page).getByText('1 Main St')).toBeVisible()
     await expect(venue(page).getByText('Poznań')).toBeVisible()
     await expect(page.getByRole('link', { name: tenant.name })).toHaveAttribute(
       'href',
-      `/conventions/${tenant.slug}`,
+      `/${tenant.slug}`,
     )
   },
 )
@@ -200,7 +200,7 @@ test(
     })
     await tenants.addEdition(tenant.id, { name: 'Not yet announced', startsInDays: 400 })
 
-    await page.goto(portalUrl(`/conventions/${tenant.slug}`))
+    await page.goto(portalUrl(`/${tenant.slug}`))
     await expect(page.getByRole('heading', { name: tenant.name, level: 1 })).toBeVisible()
     const shown = page.getByRole('region', { name: active.name })
     await expect(shown).toContainText('Congress Hall')
@@ -210,7 +210,7 @@ test(
     const others = page.getByRole('region', { name: 'Other editions' })
     await expect(others.getByRole('link')).toHaveText(['Last year'])
     await others.getByRole('link', { name: 'Last year' }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${lastYear.slug}`))
+    await expect(page).toHaveURL(portalUrl(`/${tenant.slug}/${lastYear.slug}`))
     await expect(page.getByRole('heading', { name: 'Last year', level: 1 })).toBeVisible()
     await expect(venue(page).getByText('Gniezno')).toBeVisible()
   },

@@ -41,18 +41,18 @@ describe('documentFor', () => {
   it("answers the portal's document with the head of the page asked for", async () => {
     const answer = await documentFor(
       INDEX,
-      '/conventions/con-a',
+      '/con-a',
       site({ convention: vi.fn().mockResolvedValue(convention) }),
     )
 
     expect(answer.status).toBe(200)
     expect(answer.html).toContain('<title>Convention A · OPOS</title>')
     expect(answer.html).toContain('<html lang="en">')
-    expect(answer.html).toContain('href="https://opos.example/conventions/con-a"')
+    expect(answer.html).toContain('href="https://opos.example/con-a"')
   })
 
   it('answers 404 with the document for a page that is not there, so the portal still says so', async () => {
-    const answer = await documentFor(INDEX, '/conventions/nobody', site({}))
+    const answer = await documentFor(INDEX, '/nobody', site({}))
 
     expect(answer.status).toBe(404)
     expect(answer.html).toContain('<title>Page not found · OPOS</title>')
@@ -66,13 +66,13 @@ describe('documentFor', () => {
 
     const answer = await documentFor(
       INDEX,
-      '/conventions/con-a',
+      '/con-a',
       site({ convention: vi.fn().mockRejectedValue(down) }, report),
     )
 
     expect(answer.status).toBe(200)
     expect(answer.html).toContain('<title>OPOS</title>')
-    expect(answer.html).toContain('href="https://opos.example/conventions/con-a"')
+    expect(answer.html).toContain('href="https://opos.example/con-a"')
     expect(answer.html).not.toContain('noindex')
     expect(report).toHaveBeenCalledWith(down)
   })

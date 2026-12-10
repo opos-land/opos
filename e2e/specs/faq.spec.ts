@@ -23,7 +23,7 @@ test("an org writes an edition's questions, and a visitor opens them on its page
   })
   const membership = await tenants.addOrg(tenant.id, org.id)
   await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'write' })
-  const editionPage = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
+  const editionPage = portalUrl(`/${tenant.slug}/${edition.slug}`)
 
   // With no question the edition's page has no FAQ, and no link to it.
   await page.goto(editionPage)

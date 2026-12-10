@@ -24,7 +24,7 @@ const section = (page: Page, name: string) => page.getByRole('region', { name, e
 
 /** Opens the edition's shop and waits for what it says of the ticket type. */
 const shopShows = async (page: Page, s: Selling, state: 'on sale' | 'sold out') => {
-  await page.goto(portalUrl(`/conventions/${s.tenant.slug}/${s.edition.slug}/shop`))
+  await page.goto(portalUrl(`/${s.tenant.slug}/${s.edition.slug}/shop`))
   await expect(page.getByRole('heading', { name: 'Shop', level: 1 })).toBeVisible()
   await expect(
     state === 'on sale'

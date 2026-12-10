@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { conventionPath, shopPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -88,7 +89,6 @@ export function EditionPage() {
   // The shop leads on while it is open, and for its orgs while they see it before it opens.
   const shopShown = shownOffer.status === 'ready' && (shownOffer.offer.open || shownOffer.preview)
   const shopClosed = shownOffer.status === 'ready' && shownOffer.preview && !shownOffer.offer.open
-  const base = `/conventions/${tenantSlug}`
   // A link to a part, such as the shop's to the questions, lands on it once it is drawn.
   useScrollToPart()
 
@@ -108,7 +108,6 @@ export function EditionPage() {
   const { id: editionId, name, startsAt, endsAt, venueName, venueAddress, venueCity } = shown
   const venue = [venueName, venueAddress, venueCity].filter((part) => part !== null)
   const place = [venueName, venueCity].filter((part) => part !== null).join(', ')
-  const editionPath = `${base}/${editionSlug}`
   const ageBands = offer?.ageBands ?? null
   const teensFrom = ageBands?.teenFromAge
   const teensTo = ageBands && ageBands.adultFromAge - 1
@@ -136,7 +135,10 @@ export function EditionPage() {
       width="wide"
       title={name}
       back={
-        <Link to={base} className={cn(plateLinkClass, 'inline-flex items-center gap-2.5')}>
+        <Link
+          to={conventionPath(tenantSlug)}
+          className={cn(plateLinkClass, 'inline-flex items-center gap-2.5')}
+        >
           {convention.data.logo && (
             <span className="bg-card grid shrink-0 place-items-center rounded-md p-1">
               <ConventionLogo tenantSlug={tenantSlug} logo={convention.data.logo} variant="small" />
@@ -162,7 +164,7 @@ export function EditionPage() {
           <EditionActionSkeleton />
         ) : (
           shopShown && (
-            <Link to={`${editionPath}/shop`} className={plateButtonClass}>
+            <Link to={shopPath(tenantSlug, editionSlug)} className={plateButtonClass}>
               <Trans>Buy a ticket</Trans>
             </Link>
           )

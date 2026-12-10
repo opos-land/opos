@@ -680,6 +680,13 @@
       "when": 1796445832640,
       "tag": "0096_link_previews_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796939446305,
+      "tag": "0097_reserve_portal_slugs",
+      "breakpoints": true
     }
   ]
 }

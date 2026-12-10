@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { type Offer, SHOP_CURRENCY } from '@opos/contract'
+import { type Offer, type PreviewOffer, SHOP_CURRENCY } from '@opos/contract'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
 import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
@@ -8,7 +8,13 @@ import { PaymentProviders } from '../payments/payment-providers'
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
-import { offeredAddOn, offeredItem, offeredTicketType } from './offer'
+import {
+  firstMomentOnSale,
+  offeredAddOn,
+  offeredItem,
+  offeredTicketType,
+  offerMoments,
+} from './offer'
 import { OfferRepository } from './offer.repository'
 
 /**
@@ -53,10 +59,26 @@ export class OfferService {
    * What the edition's orgs see of the shop before it opens
    * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S3): its catalog as the open
    * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
-   * seller and the provider stay unnamed until the shop opens.
+   * seller and the provider stay unnamed until the shop opens. Without `at` it is made at the
+   * first moment from `now` at which a ticket type is on sale, and it names the moments the offer
+   * changes at (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md); what has been sold
+   * counts as it stands now.
    */
-  preview(tenantId: string, editionId: string, at = new Date()): Promise<Offer> {
-    return this.build(tenantId, editionId, at, at, 'preview')
+  async preview(
+    tenantId: string,
+    editionId: string,
+    at?: Date,
+    now = new Date(),
+  ): Promise<PreviewOffer> {
+    const shop = await this.offers.shop(editionId)
+    const types = await this.ticketTypes.list(editionId)
+    const moments = offerMoments(types, shop?.merchPreorderDeadline ?? null, now)
+    const shown = at ?? firstMomentOnSale(types, moments)
+    return {
+      ...(await this.build(tenantId, editionId, shown, shown, 'preview')),
+      at: shown.toISOString(),
+      moments: moments.map((moment) => moment.toISOString()),
+    }
   }
 
   /**

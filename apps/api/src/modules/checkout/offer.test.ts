@@ -1,6 +1,13 @@
 import { type AddOn, type MerchandiseItem, type TicketType } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { offeredAddOn, offeredItem, offeredTicketType, ticketTypeStanding } from './offer'
+import {
+  firstMomentOnSale,
+  offeredAddOn,
+  offeredItem,
+  offeredTicketType,
+  offerMoments,
+  ticketTypeStanding,
+} from './offer'
 
 const at = (moment: string) => new Date(moment)
 
@@ -116,6 +123,94 @@ describe('a ticket type as the shop offers it', () => {
 
     expect(offered('2027-02-01T00:00:00.000Z')).toEqual([20000])
     expect(offered('2027-03-15T00:00:00.000Z')).toEqual([])
+  })
+})
+
+// docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md: the moments a preview is shown at.
+describe('the moments the offer changes at', () => {
+  const now = at('2026-12-10T12:00:00.000Z')
+  const moments = (types: TicketType[], preorderDeadline: Date | null = null) =>
+    offerMoments(types, preorderDeadline, now).map((moment) => moment.toISOString())
+
+  it('are now, then each start and end of a sale window and of a tier inside it, in order', () => {
+    expect(moments([ticketType()])).toEqual([
+      '2026-12-10T12:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+      '2027-03-01T00:00:00.000Z',
+      '2027-04-01T00:00:00.000Z',
+      '2027-06-01T00:00:00.000Z',
+    ])
+  })
+
+  it('name a moment two ticket types share once, and the pre-order deadline of the merchandise', () => {
+    const other = ticketType({
+      saleStartsAt: '2027-03-01T00:00:00.000Z',
+      tiers: [
+        {
+          amountMinor: 9000,
+          startsAt: '2027-03-01T00:00:00.000Z',
+          endsAt: '2027-06-01T00:00:00.000Z',
+        },
+      ],
+    })
+
+    expect(moments([ticketType(), other], at('2027-05-01T00:00:00.000Z'))).toEqual([
+      '2026-12-10T12:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+      '2027-03-01T00:00:00.000Z',
+      '2027-04-01T00:00:00.000Z',
+      '2027-05-01T00:00:00.000Z',
+      '2027-06-01T00:00:00.000Z',
+    ])
+  })
+
+  it('leave out what is past, a tier bound outside the sale window and a hidden ticket type', () => {
+    const later = (moment: string) =>
+      offerMoments([ticketType()], at('2026-01-01T00:00:00.000Z'), at(moment)).map((value) =>
+        value.toISOString(),
+      )
+    const wide = ticketType({
+      tiers: [
+        {
+          amountMinor: 9000,
+          startsAt: '2026-12-20T00:00:00.000Z',
+          endsAt: '2027-08-01T00:00:00.000Z',
+        },
+      ],
+    })
+
+    expect(later('2027-03-15T00:00:00.000Z')).toEqual([
+      '2027-03-15T00:00:00.000Z',
+      '2027-04-01T00:00:00.000Z',
+      '2027-06-01T00:00:00.000Z',
+    ])
+    expect(moments([wide])).toEqual([
+      '2026-12-10T12:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+      '2027-06-01T00:00:00.000Z',
+    ])
+    expect(moments([ticketType({ hidden: true })])).toEqual(['2026-12-10T12:00:00.000Z'])
+  })
+})
+
+describe('the moment a preview shows when its org chose none', () => {
+  const first = (types: TicketType[], moment = '2026-12-10T12:00:00.000Z') => {
+    const now = at(moment)
+    return firstMomentOnSale(types, offerMoments(types, null, now)).toISOString()
+  }
+
+  it('is the first at which a ticket type is on sale', () => {
+    expect(first([ticketType()])).toBe('2027-01-01T00:00:00.000Z')
+    expect(first([ticketType()], '2027-03-15T00:00:00.000Z')).toBe('2027-04-01T00:00:00.000Z')
+  })
+
+  it('is now while one is on sale, sold out or not, and while none ever is', () => {
+    expect(first([ticketType()], '2027-02-01T00:00:00.000Z')).toBe('2027-02-01T00:00:00.000Z')
+    expect(first([ticketType({ capacity: 0 })], '2027-02-01T00:00:00.000Z')).toBe(
+      '2027-02-01T00:00:00.000Z',
+    )
+    expect(first([ticketType({ hidden: true })])).toBe('2026-12-10T12:00:00.000Z')
+    expect(first([])).toBe('2026-12-10T12:00:00.000Z')
   })
 })
 

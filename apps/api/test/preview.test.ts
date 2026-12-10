@@ -1,5 +1,5 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
-import { type Offer, type PreviewEdition } from '@opos/contract'
+import { type Offer, type PreviewEdition, type PreviewOffer } from '@opos/contract'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from './app'
@@ -236,8 +236,9 @@ describe("the parts of an edition's page", () => {
 })
 
 describe('the offer of a shop not yet open', () => {
-  const offerOf = async (c: Convention, who: Member, edition = c.hidden) =>
-    (await get(`/editions/${edition}/preview/shop`, c.t.slug, who).expect(200)).body as Offer
+  const offerOf = async (c: Convention, who: Member, edition = c.hidden, query = '') =>
+    (await get(`/editions/${edition}/preview/shop${query}`, c.t.slug, who).expect(200))
+      .body as PreviewOffer
 
   it('holds the catalog as the open shop would offer it, and says the shop is not open', async () => {
     const c = await convention()
@@ -275,9 +276,10 @@ describe('the offer of a shop not yet open', () => {
         .expect(200)
     ).body as Offer
 
-    const offer = await offerOf(c, c.t.head)
+    const { at, moments, ...offer } = await offerOf(c, c.t.head)
 
     expect(offer).toEqual({ ...shown, discountCodesUsable: false })
+    expect(moments[0]).toBe(at)
     expect(offer.open).toBe(true)
   })
 
@@ -294,8 +296,76 @@ describe('the offer of a shop not yet open', () => {
       testing: true,
       seller: null,
       provider: { name: 'fake' },
+      moments: [],
     })
+    expect(Math.abs(Date.parse(offer.at) - Date.now())).toBeLessThan(60_000)
     expect(offer.ticketTypes.map(({ name }) => name)).toEqual(['Weekend'])
+  })
+
+  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  describe('at a moment', () => {
+    /** An edition of the convention whose one ticket type goes on sale in 2098 at two prices. */
+    async function later(c: Convention) {
+      const edition = await addEdition(c.t.id, {
+        name: 'Later',
+        startsAt: '2099-02-01',
+        endsAt: '2099-02-03',
+      })
+      await addTicketType(c.t.id, edition, {
+        name: 'Early',
+        saleStartsAt: '2098-01-01T00:00:00Z',
+        saleEndsAt: '2099-01-01T00:00:00Z',
+        tiers: [
+          { amountMinor: 8000, startsAt: '2098-01-01T00:00:00Z', endsAt: '2098-06-01T00:00:00Z' },
+          { amountMinor: 9000, startsAt: '2098-06-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z' },
+        ],
+      })
+      return edition
+    }
+    const priced = (offer: PreviewOffer) =>
+      offer.ticketTypes.map(({ name, state, priceMinor }) => [name, state, priceMinor])
+
+    it('is, unless asked, the first one at which a ticket type is on sale', async () => {
+      const c = await convention()
+
+      const offer = await offerOf(c, c.t.head, await later(c))
+
+      expect(offer.at).toBe('2098-01-01T00:00:00.000Z')
+      expect(offer.moments.slice(1)).toEqual([
+        '2098-01-01T00:00:00.000Z',
+        '2098-06-01T00:00:00.000Z',
+        '2099-01-01T00:00:00.000Z',
+      ])
+      expect(priced(offer)).toEqual([['Early', 'on-sale', 8000]])
+      expect(offer.open).toBe(false)
+    })
+
+    it('is now while a ticket type is on sale', async () => {
+      const c = await convention()
+
+      const offer = await offerOf(c, c.t.head)
+
+      expect(offer.at).toBe(offer.moments[0])
+      expect(Math.abs(Date.parse(offer.at) - Date.now())).toBeLessThan(60_000)
+    })
+
+    it('is the one asked for, with the prices and the states of then', async () => {
+      const c = await convention()
+      const edition = await later(c)
+
+      const second = await offerOf(c, c.t.head, edition, '?at=2098-07-01T00:00:00.000Z')
+      const ended = await offerOf(c, c.t.head, edition, '?at=2099-01-01T00:00:00.000Z')
+
+      expect(second.at).toBe('2098-07-01T00:00:00.000Z')
+      expect(priced(second)).toEqual([['Early', 'on-sale', 9000]])
+      expect(priced(ended)).toEqual([])
+    })
+
+    it('is refused when it is no moment', async () => {
+      const c = await convention()
+
+      await get(`/editions/${c.hidden}/preview/shop?at=tomorrow`, c.t.slug, c.t.head).expect(400)
+    })
   })
 
   it('needs tickets read access', async () => {

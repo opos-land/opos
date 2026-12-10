@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { offerSchema } from './checkout'
-import { tenantRoute } from './common'
+import { tenantRoute, timestamp } from './common'
 import {
   publicEditionSchema,
   publicGettingThereSchema,
@@ -25,6 +25,22 @@ export const previewEditionSchema = publicEditionSchema.extend({
 export type PreviewEdition = z.infer<typeof previewEditionSchema>
 
 const edition = z.object({ params: z.object({ editionId: z.string() }) })
+
+/**
+ * The shop's offer as its orgs see it before it opens, made at a moment they choose
+ * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export const previewOfferSchema = offerSchema.extend({
+  /** The moment the offer is made at: the ticket types and the merchandise as they stand then. */
+  at: timestamp,
+  /**
+   * The moments from now on at which the offer changes, in their order, the first of them now;
+   * none in a shop in test mode, which its orgs order from now.
+   */
+  moments: z.array(timestamp),
+})
+
+export type PreviewOffer = z.infer<typeof previewOfferSchema>
 
 export const previewContract = {
   editions: tenantRoute
@@ -72,8 +88,8 @@ export const previewContract = {
       method: 'GET',
       path: '/editions/{editionId}/preview/shop',
       summary:
-        "The offer of the edition's shop as it is or would be open, the edition published or not: `open` says whether it is, and the seller and the provider are named only while it is; no discount code is entered; needs tickets>=read",
+        "The offer of the edition's shop as it is or would be open, the edition published or not, at the moment `at` asks for or by default the first one from now at which a ticket type is on sale, with the moments the offer changes at: `open` says whether it is, and the seller and the provider are named only while it is; no discount code is entered; needs tickets>=read",
     })
-    .input(edition)
-    .output(offerSchema),
+    .input(edition.extend({ query: z.strictObject({ at: timestamp.optional() }) }))
+    .output(previewOfferSchema),
 }

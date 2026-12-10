@@ -10,6 +10,7 @@ import {
   addEdition,
   addEditionAccess,
   addMerchandiseItem,
+  addOrder,
   addOrg,
   addPartners,
   addPartnerSection,
@@ -24,6 +25,7 @@ import {
   member,
   type Member,
   openShop,
+  setCatalogSettings,
   setPublished,
   startTesting,
   suspend,
@@ -289,7 +291,8 @@ describe('the offer of a shop not yet open', () => {
     await connectFake(c.t.id, 'demo-test', 'test')
     await startTesting(c.t.id, c.hidden)
 
-    const offer = await offerOf(c, c.t.head)
+    // It is ordered from now, whatever moment is asked for.
+    const offer = await offerOf(c, c.t.head, c.hidden, '?at=2098-07-01T00:00:00.000Z')
 
     expect(offer).toMatchObject({
       open: true,
@@ -305,14 +308,15 @@ describe('the offer of a shop not yet open', () => {
   // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
   describe('at a moment', () => {
     /** An edition of the convention whose one ticket type goes on sale in 2098 at two prices. */
-    async function later(c: Convention) {
+    async function later(c: Convention, capacity?: number) {
       const edition = await addEdition(c.t.id, {
         name: 'Later',
         startsAt: '2099-02-01',
         endsAt: '2099-02-03',
       })
-      await addTicketType(c.t.id, edition, {
+      const ticketType = await addTicketType(c.t.id, edition, {
         name: 'Early',
+        capacity,
         saleStartsAt: '2098-01-01T00:00:00Z',
         saleEndsAt: '2099-01-01T00:00:00Z',
         tiers: [
@@ -320,7 +324,7 @@ describe('the offer of a shop not yet open', () => {
           { amountMinor: 9000, startsAt: '2098-06-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z' },
         ],
       })
-      return edition
+      return { edition, ticketType }
     }
     const priced = (offer: PreviewOffer) =>
       offer.ticketTypes.map(({ name, state, priceMinor }) => [name, state, priceMinor])
@@ -328,7 +332,7 @@ describe('the offer of a shop not yet open', () => {
     it('is, unless asked, the first one at which a ticket type is on sale', async () => {
       const c = await convention()
 
-      const offer = await offerOf(c, c.t.head, await later(c))
+      const offer = await offerOf(c, c.t.head, (await later(c)).edition)
 
       expect(offer.at).toBe('2098-01-01T00:00:00.000Z')
       expect(offer.moments.slice(1)).toEqual([
@@ -351,7 +355,7 @@ describe('the offer of a shop not yet open', () => {
 
     it('is the one asked for, with the prices and the states of then', async () => {
       const c = await convention()
-      const edition = await later(c)
+      const { edition } = await later(c)
 
       const second = await offerOf(c, c.t.head, edition, '?at=2098-07-01T00:00:00.000Z')
       const ended = await offerOf(c, c.t.head, edition, '?at=2099-01-01T00:00:00.000Z')
@@ -359,6 +363,23 @@ describe('the offer of a shop not yet open', () => {
       expect(second.at).toBe('2098-07-01T00:00:00.000Z')
       expect(priced(second)).toEqual([['Early', 'on-sale', 9000]])
       expect(priced(ended)).toEqual([])
+    })
+
+    it('counts what has been sold as it stands now, and names the pre-order deadline', async () => {
+      const c = await convention()
+      const { edition, ticketType } = await later(c, 1)
+      await addOrder(c.t.id, edition, { ticketTypeId: ticketType })
+      await setCatalogSettings(c.t.id, edition, { merchPreorderDeadline: '2098-03-01T00:00:00Z' })
+
+      const offer = await offerOf(c, c.t.head, edition)
+
+      expect(priced(offer)).toEqual([['Early', 'sold-out', 8000]])
+      expect(offer.moments.slice(1)).toEqual([
+        '2098-01-01T00:00:00.000Z',
+        '2098-03-01T00:00:00.000Z',
+        '2098-06-01T00:00:00.000Z',
+        '2099-01-01T00:00:00.000Z',
+      ])
     })
 
     it('is refused when it is no moment', async () => {

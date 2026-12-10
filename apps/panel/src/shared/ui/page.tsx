@@ -1,5 +1,11 @@
 import { type ReactNode, useId } from 'react'
 
+/** The height of the bar above a signed-in page, shared by the frame and its picture while it waits. */
+export const FRAME_BAR_CLASSES = 'h-16 shrink-0'
+
+/** The spacing of the body of a signed-in page, shared by the frame and its picture while it waits. */
+export const FRAME_BODY_CLASSES = 'flex flex-col gap-4 p-4 pt-0'
+
 export function PageHeader({
   title,
   description,

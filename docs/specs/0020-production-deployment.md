@@ -9,7 +9,8 @@
   [0119](../adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md),
   [0120](../adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
   [0121](../adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md),
-  [0122](../adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md)
+  [0122](../adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md),
+  [0157](../adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)
 - Brief: [0003 Production hosting: Cloud Run against Kapsule](../briefs/0003-production-hosting.md)
 
 ## Goal
@@ -62,6 +63,7 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 | X2  | Each workload's Kubernetes secret holds only the values it uses: only the tools and the backup hold the `postgres` URL, only the API holds the bucket's key, and only the API and imgproxy hold imgproxy's key.                   |
 | X3  | CI holds two things of production, both in the GitHub environment `production`, which admits `main` alone: the key that pushes to production's registry namespace and nothing else, and the right to update `release/production`. |
 | X4  | The key that decrypts the backups is never in the cluster nor on Dev's server: the backup encrypts to a public recipient, and the operators keep the identity in Secret Manager and outside Scaleway.                             |
+| X5  | Supabase's metrics are read with a secret key of their own, which the agent alone holds, so that it is revoked without the API's.                                                                                                 |
 
 ### Backups
 
@@ -75,31 +77,34 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 
 ### Observing
 
-| #   | Rule                                                                                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| O1  | The pods' logs go to Scaleway Cockpit in production's project, kept for a short time, by an agent that reads the pods and their logs and nothing else. |
-| O2  | An alert reaches the operators by mail when the API is not ready, a pod restarts over and over, a sync of Argo CD fails or a backup is late (B4).      |
-| O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                             |
+| #   | Rule                                                                                                                                                                                                                                                                                                                         |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O1  | The pods' logs go to Scaleway Cockpit in production's project, kept for a short time, and the metrics the alerts read beside them, by an agent that reads the pods, their logs and those metrics and nothing else.                                                                                                           |
+| O2  | An alert reaches the operators by mail when the API is not ready, a host does not answer at its address or its certificate nears its end, a pod restarts over and over or runs out of memory, a node runs short of memory or disk, a job fails, a sync of Argo CD fails, a backup is late (B4) or the metrics stop arriving. |
+| O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                                                                                                                                                                                                   |
+| O4  | An alert reaches the operators by mail when Supabase or its Postgres does not answer, Postgres holds most of the connections it allows, Supavisor or Postgres refuses a connection, the database nears the size of its plan, the project's disk or memory runs short, or a transaction runs over 15 minutes.                 |
+| O5  | Cockpit bills each rule and each sample: three rules hold every alert, each naming its problem, Scaleway's own alerts stay off, and each metric pushed is one a rule reads.                                                                                                                                                  |
+| O6  | A critical alert also reaches the operators' Discord channel, whose webhook is entered as a secret is.                                                                                                                                                                                                                       |
 
 ## Shape
 
 ### Units of `infra/live/production`
 
-| Unit             | Applied by    | Makes                                                                                                                                        |
-| ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared`         | administrator | the operators' group and its rights; the keys of SMTP, the bucket, the registry push, External Secrets and the backups, each into its secret |
-| `secrets`        | operator      | a secret per name of `env.yaml`, and the generated values                                                                                    |
-| `files`          | operator      | the bucket of uploaded files                                                                                                                 |
-| `backups`        | operator      | the backups bucket: versioning, three months, no public access                                                                               |
-| `mail`           | operator      | Transactional Email for `opos.land`, and the records it needs as an output                                                                   |
-| `dns`            | operator      | the records of `opos.land` at Cloudflare: the four hosts, the mail, `CAA`, the delegation of `dev`                                           |
-| `supabase`       | operator      | Supabase Auth's settings in production's project and the API's secret key                                                                    |
-| `registry`       | operator      | production's namespace of the Container Registry                                                                                             |
-| `cluster`        | operator      | the Private Network, the Kapsule cluster and its pool                                                                                        |
-| `cockpit`        | operator      | the logs' source, the token the log agent pushes with, and the alerts with their contact                                                     |
-| `cluster-addons` | operator      | the ingress controller at the load balancer's IP, cert-manager, External Secrets with its key, Argo CD, the log agent                        |
-| `cluster-config` | operator      | OPOS's namespace and its `opos-environment` settings, External Secrets' store, the certificates' issuer, Argo CD's root application          |
-| `github`         | operator      | the GitHub environment `production`, with its reviewer, the registry key and address                                                         |
+| Unit             | Applied by    | Makes                                                                                                                                                                |
+| ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared`         | administrator | the operators' group and its rights; the keys of SMTP, the bucket, the registry push, External Secrets and the backups, each into its secret                         |
+| `secrets`        | operator      | a secret per name of `env.yaml`, and the generated values                                                                                                            |
+| `files`          | operator      | the bucket of uploaded files                                                                                                                                         |
+| `backups`        | operator      | the backups bucket: versioning, three months, no public access                                                                                                       |
+| `mail`           | operator      | Transactional Email for `opos.land`, and the records it needs as an output                                                                                           |
+| `dns`            | operator      | the records of `opos.land` at Cloudflare: the four hosts, the mail, `CAA`, the delegation of `dev`                                                                   |
+| `supabase`       | operator      | Supabase Auth's settings in production's project, the API's secret key and the key of its metrics                                                                    |
+| `registry`       | operator      | production's namespace of the Container Registry                                                                                                                     |
+| `cluster`        | operator      | the Private Network, the Kapsule cluster and its pool                                                                                                                |
+| `cockpit`        | operator      | the sources of the logs and the metrics, the token the agent pushes both with, the rules of the alerts, and their contact                                            |
+| `cluster-addons` | operator      | the ingress controller at the load balancer's IP, cert-manager, External Secrets with its key, Argo CD, the agent of the logs and the metrics with its two exporters |
+| `cluster-config` | operator      | OPOS's namespace and its `opos-environment` settings, External Secrets' store, the certificates' issuer, Argo CD's root application                                  |
+| `github`         | operator      | the GitHub environment `production`, with its reviewer, the registry key and address                                                                                 |
 
 The bootstrap of an environment whose zone is at Cloudflare makes the state's bucket and passphrase,
 the files and backups projects, and registers no domain at Scaleway.
@@ -131,7 +136,9 @@ basic auth, seed and mail catcher.
   Network and Cockpit to those of spec 0015.
 - The keys of the running services: one sends mail, one reads, writes and deletes the objects of the
   files bucket, one only reads its objects for the backup, one writes objects of the backups bucket,
-  one reads production's secrets, and one pushes images. None changes a setting.
+  one reads production's secrets, one pushes images, and one writes logs and metrics to Cockpit.
+  None changes a setting. The key of Supabase's metrics may do what the API's may, as every secret
+  key of Supabase may (X5).
 - Argo CD reads the public repository with no credential and holds none of GitHub's.
 
 ## Tests
@@ -152,11 +159,15 @@ On every run, without signing in:
 - `scripts/deploy.test.mjs`: the bootstrap of a zone at Cloudflare, and the sign-in's kubeconfig.
 - `scripts/backup.test.mjs`: the dump and the archive of the uploaded files upload only
   ciphertext, take no secret as an argument, and upload nothing when a step fails.
+- `scripts/alerts.test.mjs`: every rule names the job of each metric it reads, the agent scrapes
+  that job and keeps that metric, a rule tells when each job stops, the rules of O2, B4 and O4
+  exist, and the agent's token only writes.
 - `mise run infra:images`: the backup image builds and dumps against the local stack.
 
 After the first deployment, by hand: the checks of [infra/README.md](../../infra/README.md), with
 one node drained, a forged `X-Forwarded-For`, a sign-up mail, an image's variant, a dump and an archive of the
-uploaded files in the bucket and on Dev's server, and a restore drill.
+uploaded files in the bucket and on Dev's server, a restore drill, a test alert, and each metric a rule reads
+present in Cockpit.
 
 ## Out of scope
 

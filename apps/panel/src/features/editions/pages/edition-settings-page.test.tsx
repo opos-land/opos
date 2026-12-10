@@ -1,13 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { EditionSettingsPage } from './edition-settings-page'
 
-const state = vi.hoisted(() => ({ settings: 'none', program: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ settings: 'none', program: 'none' }))
 const update = vi.hoisted(() => vi.fn())
 const remove = vi.hoisted(() => vi.fn())
 
@@ -30,29 +30,12 @@ const edition: Edition = {
 vi.mock('../hooks/use-editions', () => ({
   useEditionBySlug: () => ({ isPending: false, isError: false, error: null, edition }),
 }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      settings: state.settings,
-      edition: () => ({
-        program: state.program,
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: 'none',
-      }),
-    },
-    api: {},
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: { range: () => 'the dates of the edition' },
   }),
-  useTenantTime: () => ({
-    timeZone: 'Europe/Warsaw',
-    range: () => 'the dates of the edition',
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) => `${value}:00.000Z`,
-  }),
-}))
+)
 vi.mock('../api/editions', () => ({
   editionsKey: () => ['editions'],
   updateEditionOptions: () => ({ mutationFn: update }),
@@ -65,20 +48,17 @@ function Location() {
 }
 
 const view = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/settings']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/settings"
-              element={<EditionSettingsPage />}
-            />
-          </Routes>
-          <Location />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <>
+      <Routes>
+        <Route
+          path="/:tenantSlug/editions/:editionSlug/settings"
+          element={<EditionSettingsPage />}
+        />
+      </Routes>
+      <Location />
+    </>,
+    { url: '/convention-a/editions/2026/settings' },
   )
 
 beforeAll(() => {

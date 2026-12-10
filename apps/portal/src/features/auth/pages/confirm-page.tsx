@@ -5,16 +5,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { startSession, useSession } from '../../../shared/lib/session'
-import {
-  Button,
-  ErrorMessage,
-  linkClass,
-  LoadingView,
-  Notice,
-  UnavailableView,
-} from '../../../shared/ui'
+import { Button, ErrorMessage, linkClass, Notice, UnavailableView } from '../../../shared/ui'
 import { sendPasswordLink, verifyLink } from '../api/auth'
-import { AuthCard } from '../components/auth-card'
+import { AuthCard, AuthCardSkeleton } from '../components/auth-card'
 import { ChoosePasswordForm } from '../components/choose-password-form'
 import { EmailOnlyForm } from '../components/email-only-form'
 import { authReturn, forgetAuthReturn } from '../model/auth-return'
@@ -35,6 +28,16 @@ function readLink(hash: string) {
     type: params.get('type'),
   })
   return parsed.success ? parsed.data : null
+}
+
+/** The title of the page for the link it was opened with, as it shows once the session is read. */
+function ConfirmTitle({ link }: { link: EmailLink | null }) {
+  if (!link) return <Trans>Confirmation link</Trans>
+  return link.type === 'signup' ? (
+    <Trans>Confirm your email address</Trans>
+  ) : (
+    <Trans>Reset your password</Trans>
+  )
 }
 
 /**
@@ -103,15 +106,7 @@ function RedeemLink({
     )
   }
   return (
-    <AuthCard
-      title={
-        link.type === 'signup' ? (
-          <Trans>Confirm your email address</Trans>
-        ) : (
-          <Trans>Reset your password</Trans>
-        )
-      }
-    >
+    <AuthCard title={<ConfirmTitle link={link} />}>
       <p className="text-sm">
         {link.type === 'signup' ? (
           <Trans>
@@ -179,7 +174,8 @@ export function ConfirmPage() {
     void navigate(returnTo, { replace: true })
   }
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading')
+    return <AuthCardSkeleton title={<ConfirmTitle link={link} />} fields={0} />
 
   if (link && !redeemed) {
     return (

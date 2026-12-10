@@ -3,15 +3,9 @@ import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  createBrowserRouter,
-  MemoryRouter,
-  Route,
-  RouterProvider,
-  Routes,
-  useLocation,
-} from 'react-router'
+import { createBrowserRouter, Route, RouterProvider, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { sendPasswordLink, setPassword, verifyLink } from '../api/auth'
 import { AUTH_RETURN_STORAGE_KEY, rememberAuthReturn } from '../model/auth-return'
@@ -46,23 +40,20 @@ function Address() {
 }
 
 function renderConfirm(after: string) {
-  return render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/auth/confirm${after}`]}>
-        <Routes>
-          <Route
-            path="/auth/confirm"
-            element={
-              <>
-                <Address />
-                <ConfirmPage />
-              </>
-            }
-          />
-          <Route path="*" element={<Probe />} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route
+        path="/auth/confirm"
+        element={
+          <>
+            <Address />
+            <ConfirmPage />
+          </>
+        }
+      />
+      <Route path="*" element={<Probe />} />
+    </Routes>,
+    { url: `/auth/confirm${after}` },
   )
 }
 
@@ -422,6 +413,28 @@ describe('ConfirmPage without a token', () => {
     useSession.setState({ status: 'loading', account: null })
     renderConfirm('')
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
+  })
+})
+
+describe('ConfirmPage while the session is read', () => {
+  // The title is the one the page shows once the session is known, for each kind of link.
+  it.each([
+    ['', 'Confirmation link'],
+    ['#token_hash=hash-a&type=signup', 'Confirm your email address'],
+    ['#token_hash=hash-a&type=recovery', 'Reset your password'],
+  ])('titles a page opened with %j as %j before and after', (after, title) => {
+    useSession.setState({ status: 'loading', account: null })
+    renderConfirm(after)
+
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByLabelText(/New password/)).toBeNull()
+
+    act(() => useSession.setState({ status: 'ready', account: null }))
+
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

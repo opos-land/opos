@@ -41,10 +41,10 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run infra:graph <environment> [--open]`                | writes `infra/live/<environment>/.terragrunt-graph.html`, a page to open in a browser with two views read from the code: the deployment, its containers, hosts, DNS records, secrets and what each reaches; and the stack, its units in apply order, what passes between them, their modules and the wiring mistakes it finds; `--open` opens it in the default browser |
 | **Signed in**                                                |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:login <environment>`                        | signs you in to Scaleway and GitHub, unless you are; the key lasts 24 hours                                                                                                                                                                                                                                                                                             |
-| `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet; `--save` plans as an apply does and keeps the plans                                                                                                                                                                                                               |
+| `mise run deploy:plan <environment> [unit]`                  | shows the plan of each unit an apply would change, and names those waiting for units not applied yet, or not since an output they read was added; `--save` plans as an apply does and keeps the plans                                                                                                                                                                   |
 | `mise run deploy:apply <environment> [unit]`                 | plans, asks and applies those plans, in rounds while some units wait for others to be applied; `--saved` applies the plans `deploy:plan --save` kept; `--no-plan` asks once and applies with no plan shown; `--ref <ref>` deploys that branch or tag instead of env.yaml's, and CI's releases fail until an apply without it                                            |
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
-| `mise run deploy:secret:set <environment> <name>`            | reads a secret's value without echo and stores it                                                                                                                                                                                                                                                                                                                       |
+| `mise run deploy:secret:set <environment> <name> [--echo]`   | reads a secret's value without echo, or shown with `--echo` for an address or a URL, and stores it                                                                                                                                                                                                                                                                      |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
 | `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
@@ -273,7 +273,10 @@ never by an agent:
 3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
    `cloudflare-api-token`, `supabase-access-token`, `supabase-db-password`, `google-client-id`,
-   `google-client-secret`, and `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)).
+   `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
+   `alert-emails`, the addresses the alerts reach beside the operators', and
+   `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach; both with
+   `--echo`.
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
@@ -313,25 +316,47 @@ For `kubectl` by hand, `mise run tool:kubeconfig production` writes the cluster'
 `infra/live/production/.kubeconfig.yaml` and prints the `export KUBECONFIG=` that points at it;
 `tool:argo` writes the same file.
 
-The pods' logs are in Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in
-with the operator's Scaleway account), in the dashboard OPOS pods' logs of the folder OPOS; Argo
-CD's Logs in Cockpit opens it on a pod, a workload or the whole application. The cockpit unit
-writes the dashboard with the operator's own key, which the deploy commands hand it as an ephemeral
+Cockpit's Grafana (the console's Cockpit, then Open dashboards, signed in with the operator's
+Scaleway account) is read from OPOS home of the folder OPOS, which lists the dashboards of what
+production runs on: its own, Kubernetes, the load balancer, Transactional Email, Secret Manager and
+Cockpit. The folder Scaleway holds those of every other product, and a sync brings back any taken
+out of it. An operator signs in as an Editor, who cannot set the home of everyone: each makes OPOS
+home their own in their profile's preferences. The pods' logs are in the dashboard OPOS pods' logs;
+Argo CD's Logs in Cockpit opens it on a pod, a workload or the whole application. The cockpit unit
+writes the dashboards with the operator's own key, which the deploy commands hand it as an ephemeral
 variable, and syncs Grafana's data sources after it replaces the source or the alert manager. A
 dashboard of Scaleway's that shows no data comes back after a sync:
 `scw cockpit grafana sync-data-sources project-id=<project id>`.
 
-| Check, after the first release                  | Expect                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                     |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                |
-| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                    |
-| `kubectl drain` of one node                     | every host keeps answering                                         |
-| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                |
-| an uploaded image and a variant of it           | both answer                                                        |
-| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server      |
-| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server |
-| Cockpit's dashboards                            | OPOS pods' logs, and a test alert at the operators' address        |
+The alerts reach by mail the operators' address and those entered into `alert-emails`, split by
+commas or lines; a person's address is entered there, never written into the repository, and the
+cockpit unit's next apply sends to a changed list. The critical ones also reach the Discord
+channel whose webhook is entered into `alert-discord-webhook`: the cockpit unit adds it to the
+configuration Scaleway writes into the alert manager, with `scripts/cockpit-discord.mjs`, after
+each change of the mail's addresses, which Scaleway answers by writing that configuration again
+([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
+OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
+metrics and logs sources with the operator's own key on every change of a file. A rule reads only
+what the agent in the namespace `alloy` keeps, by name, of the job it scrapes; a new metric goes
+into the agent's keep rule of its job in `modules/cluster-addons/alloy.alloy` in the same change,
+and `scripts/alerts.test.mjs` fails until it does. Each rule and each sample are billed, a rule
+whatever it holds: a new problem is a branch of the rule of its severity, named in its `problem`
+label, never a rule of its own, and Scaleway's alerts stay off. Cockpit's Alerts list the rules
+under Custom.
+
+| Check, after the first release                  | Expect                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                            |
+| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                       |
+| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                           |
+| `kubectl drain` of one node                     | every host keeps answering                                                |
+| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                       |
+| an uploaded image and a variant of it           | both answer                                                               |
+| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server             |
+| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server        |
+| Cockpit's dashboards                            | OPOS home and OPOS pods' logs, and a test alert at the operators' address |
+| Cockpit's alerts                                | the rules of `modules/cockpit/rules` under Custom, none firing            |
+| each metric a rule reads, in Grafana's Explore  | a series of its job in the metrics source                                 |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

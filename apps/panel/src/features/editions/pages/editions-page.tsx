@@ -6,7 +6,7 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
   RowLink,
@@ -17,6 +17,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import { EditionStatus } from '../components/edition-status'
@@ -50,7 +51,9 @@ export function EditionsPage() {
       />
       <Section title={<Trans>All editions</Trans>}>
         {editions.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={3} />
+          </Loading>
         ) : editions.isError ? (
           <ErrorMessage error={editions.error} />
         ) : editions.data?.length ? (

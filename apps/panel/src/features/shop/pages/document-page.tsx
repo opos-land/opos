@@ -15,7 +15,8 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  PageSkeleton,
+  TableSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -56,21 +57,33 @@ export function DocumentPage() {
   usePageTitle(document?.title ?? t`Documents and consents`, edition?.name ?? tenant.name)
   const list = `/${tenant.slug}/editions/${editionSlug ?? ''}/documents`
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Versions</Trans>}>
+        <TableSkeleton columns={3} rows={3} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
-  if (documents.isPending) return <LoadingView />
+  if (documents.isPending) return waiting
   if (documents.isError) return <ErrorMessage error={documents.error} />
   if (!document) return <NotFoundView />
 
   return (
     <>
       <PageHeader title={document.title} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Versions document={document} />
       {atLeast(level, 'write') && (
         // The saved title fills its form anew; a version published beside it does not.

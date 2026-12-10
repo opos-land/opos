@@ -12,9 +12,9 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
   NotFoundView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -23,6 +23,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TextSkeleton,
 } from '../../../shared/ui'
 import { adminProfileOptions } from '../api/profiles'
 import { ClearName } from '../components/clear-name'
@@ -44,7 +45,15 @@ export function ProfilePage() {
   const name = profile.data ? publicName(i18n, profile.data) : undefined
   usePageTitle(name ?? t`Profile`)
 
-  if (profile.isPending) return <LoadingView />
+  if (profile.isPending) {
+    return (
+      <main className="py-6">
+        <PageSkeleton description>
+          <TextSkeleton />
+        </PageSkeleton>
+      </main>
+    )
+  }
   if (profile.isError || !name) {
     const code = errorCode(profile.error)
     // An identifier that names no account, or is no identifier at all.

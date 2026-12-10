@@ -1,7 +1,9 @@
 import { Trans, useLingui } from '@lingui/react/macro'
+import { useQuery } from '@tanstack/react-query'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { NoPermissionView, PageHeader } from '../../../shared/ui'
+import { Loading, NoPermissionView, PageHeader } from '../../../shared/ui'
 import { atLeast, useCurrentTenant } from '../../tenants'
+import { providerAccountOptions, sellerOptions, testProviderAccountOptions } from '../api/shop'
 import { ProviderAccountSection } from '../components/provider-account-section'
 import { SellerSection } from '../components/seller-section'
 
@@ -13,18 +15,28 @@ import { SellerSection } from '../components/seller-section'
  */
 export function ShopSettingsPage() {
   const { t } = useLingui()
-  const { tenant, access } = useCurrentTenant()
+  const { tenant, access, api } = useCurrentTenant()
   usePageTitle(t`Shop`, tenant.name)
   const canWrite = atLeast(access.shop, 'write')
+  // The sections read these same three, which the query client answers once; the page only
+  // needs to know whether any is pending, so that the sections' waits are announced as one.
+  const enabled = atLeast(access.shop, 'read')
+  const reads = [
+    useQuery({ ...sellerOptions(api), enabled }),
+    useQuery({ ...providerAccountOptions(api), enabled }),
+    useQuery({ ...testProviderAccountOptions(api), enabled }),
+  ]
 
   if (!atLeast(access.shop, 'read')) return <NoPermissionView />
 
   return (
     <>
       <PageHeader title={<Trans>Shop</Trans>} description={tenant.name} />
-      <SellerSection canWrite={canWrite} />
-      <ProviderAccountSection canWrite={canWrite} />
-      <ProviderAccountSection canWrite={canWrite} mode="test" />
+      <Loading active={reads.some((read) => read.isPending)}>
+        <SellerSection canWrite={canWrite} />
+        <ProviderAccountSection canWrite={canWrite} />
+        <ProviderAccountSection canWrite={canWrite} mode="test" />
+      </Loading>
     </>
   )
 }

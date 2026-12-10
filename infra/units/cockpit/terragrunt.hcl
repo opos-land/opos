@@ -1,5 +1,5 @@
 # Production's logs and alerts in Cockpit, in the cluster's region. Values: name, region,
-# log_retention_days, alert_products, alert_emails.
+# log_retention_days, alert_products, alert_emails, alert_emails_secret, discord_webhook_secret.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -12,9 +12,13 @@ terraform {
 }
 
 inputs = {
-  name               = values.name
-  region             = values.region
-  log_retention_days = values.log_retention_days
-  alert_products     = values.alert_products
-  alert_emails       = values.alert_emails
+  name                   = values.name
+  region                 = values.region
+  log_retention_days     = values.log_retention_days
+  alert_products         = values.alert_products
+  alert_emails           = values.alert_emails
+  alert_emails_secret    = values.alert_emails_secret
+  discord_webhook_secret = values.discord_webhook_secret
+  # The script that adds Discord to the alert manager, run where the unit is applied
+  scripts_dir = "${get_repo_root()}/scripts"
 }

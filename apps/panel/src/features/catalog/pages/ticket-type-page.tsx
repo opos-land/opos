@@ -7,7 +7,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -86,14 +87,7 @@ export function TicketTypePage() {
     },
   })
 
-  if (isPending) return <LoadingView />
-  if (isError) return <ErrorMessage error={error} />
-  if (!edition || !canRead || (isNew && !canWrite)) return <NoPermissionView />
-  if (types.isPending || addOns.isPending || items.isPending) return <LoadingView />
-  const failed = types.error ?? addOns.error ?? items.error
-  if (failed) return <ErrorMessage error={failed} />
-  if (!isNew && !type) return <NotFoundView />
-
+  // The way back needs no data: the wait draws it as the page does.
   const back = (
     <p className="text-sm">
       <Link to={base} className="text-primary underline">
@@ -101,6 +95,22 @@ export function TicketTypePage() {
       </Link>
     </p>
   )
+  const waiting = (
+    <PageSkeleton title={isNew ? <Trans>New ticket type</Trans> : undefined} description>
+      {back}
+      <Section title={<Trans>Ticket type data</Trans>}>
+        <FormSkeleton fields={7} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
+  if (isError) return <ErrorMessage error={error} />
+  if (!edition || !canRead || (isNew && !canWrite)) return <NoPermissionView />
+  if (types.isPending || addOns.isPending || items.isPending) return waiting
+  const failed = types.error ?? addOns.error ?? items.error
+  if (failed) return <ErrorMessage error={failed} />
+  if (!isNew && !type) return <NotFoundView />
+
   if (!type) {
     return (
       <>

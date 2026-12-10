@@ -6,9 +6,17 @@ import { Link, useParams } from 'react-router'
 import { isNotFound } from '../../../shared/lib/errors'
 import { useNoIndex } from '../../../shared/lib/no-index'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import { Badge, ErrorMessage, linkClass, LoadingView, NotFoundView, Page } from '../../../shared/ui'
+import {
+  Badge,
+  ErrorMessage,
+  linkClass,
+  PageSkeleton,
+  NotFoundView,
+  Page,
+} from '../../../shared/ui'
 import { publicProfileOptions } from '../api/profile'
 import { AccountAvatar } from '../components/account-avatar'
+import { ProfileSkeleton } from '../components/profile-skeleton'
 
 /**
  * `/profiles/<profile>`: a published profile, for anyone, with no sign-in
@@ -27,7 +35,13 @@ export function ProfilePage() {
   if (profile.isError) {
     return isNotFound(profile.error) ? <NotFoundView /> : <ErrorMessage error={profile.error} />
   }
-  if (profile.isPending || !name) return <LoadingView />
+  if (profile.isPending || !name) {
+    return (
+      <PageSkeleton lead back={false}>
+        <ProfileSkeleton />
+      </PageSkeleton>
+    )
+  }
 
   const { avatar, pronouns, city, description, links, interests } = profile.data
   const holdsNothing =

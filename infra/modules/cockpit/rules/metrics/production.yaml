@@ -1,0 +1,62 @@
+# Production's alerts from its metrics (docs/specs/0020-production-deployment.md, Observing and
+# B4). Cockpit bills each rule by the day, whatever it watches: one rule holds every problem of a
+# severity, each a branch named by its problem label, which the mail's subject shows. A branch
+# that must hold for a while counts its minutes itself, count_over_time((…)[Nm:1m]) >= N, since
+# the rule's own for is the rule's.
+name: production
+interval: 1m
+rules:
+  # What stops production; display_description tells the operator where to look (infra/README.md)
+  - alert: ProductionDown
+    expr: >-
+      label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos", deployment="api"} < 1)[2m:1m]) >= 2, "problem", "No replica of the API is ready", "", "")
+      or label_replace(count_over_time((probe_success{job="hosts"} == 0)[3m:1m]) >= 3, "problem", "A host does not answer at its address", "", "")
+      or label_replace(count_over_time((kube_node_status_condition{job="kube-state-metrics", condition="Ready", status="true"} == 0)[10m:1m]) >= 10, "problem", "A node is not ready", "", "")
+      or label_replace(count_over_time((up{job="supabase"} == 0 or pg_up{job="supabase"} == 0)[5m:1m]) >= 5, "problem", "Supabase's metrics do not answer, or Postgres is down", "", "")
+      or label_replace(kube_job_status_failed{job="kube-state-metrics", namespace="opos"} > 0 and on (namespace, job_name) time() - kube_job_status_start_time{job="kube-state-metrics", namespace="opos"} < 6 * 3600, "problem", "A job failed", "", "")
+      or label_replace(time() - kube_cronjob_status_last_successful_time{job="kube-state-metrics", namespace="opos", cronjob="backup"} > 7 * 3600 or time() - kube_cronjob_status_last_successful_time{job="kube-state-metrics", namespace="opos", cronjob="backup-files"} > 25 * 3600, "problem", "A backup is late", "", "")
+      or label_replace(count_over_time((up{job=~"kube-state-metrics|node-exporter|argo-cd|hosts"} == 0)[10m:1m]) >= 10 or absent_over_time(up{job="kube-state-metrics"}[10m]) or absent_over_time(up{job="node-exporter"}[10m]) or absent_over_time(up{job="argo-cd"}[10m]) or absent_over_time(up{job="hosts"}[10m]) or absent_over_time(up{job="supabase"}[10m]), "problem", "The metrics of a job stopped", "", "")
+    for: 1m
+    labels:
+      severity: critical
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
+    annotations:
+      summary: '{{ $labels.problem }}'
+      dashboard_path: '/alerting/list?search=state:firing'
+      description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+      family: OPOS
+      product: Production
+      display_name: Production is down
+      display_description: >-
+        Something production needs has stopped: the API, a host, a node, Supabase, a job, a backup
+        or the metrics themselves, whose silence hides every other alert. A failed job or a late
+        backup is read in the dashboard OPOS pods' logs.
+  # What degrades production; the Free plan holds 0.5 GB of database
+  # (docs/adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md).
+  - alert: ProductionAtRisk
+    expr: >-
+      label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos"} < kube_deployment_spec_replicas{job="kube-state-metrics", namespace="opos"})[15m:1m]) >= 15, "problem", "A workload runs with fewer replicas than it asks for", "", "")
+      or label_replace(increase(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[15m]) > 3 or (increase(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[15m]) > 0 and on (namespace, pod, container) kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", reason="OOMKilled"} == 1), "problem", "A container restarts over and over, or ran out of memory", "", "")
+      or label_replace(count_over_time((kube_node_status_condition{job="kube-state-metrics", condition=~"MemoryPressure|DiskPressure|PIDPressure", status="true"} == 1 or node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"} < 0.1 or node_filesystem_avail_bytes{job="node-exporter", mountpoint="/"} / node_filesystem_size_bytes{job="node-exporter", mountpoint="/"} < 0.15)[10m:1m]) >= 10, "problem", "A node runs short of memory, disk or processes", "", "")
+      or label_replace(count_over_time((argocd_app_info{job="argo-cd", sync_status!="Synced"} == 1 or argocd_app_info{job="argo-cd", health_status!~"Healthy|Progressing"} == 1)[15m:1m]) >= 15, "problem", "Argo CD has not synced an application, or it is not healthy", "", "")
+      or label_replace(probe_ssl_earliest_cert_expiry{job="hosts"} - time() < 14 * 86400, "problem", "A certificate expires within 14 days", "", "")
+      or label_replace(count_over_time((sum(pg_stat_database_num_backends{job="supabase"}) / max(max_connections_connection_count{job="supabase"}) > 0.8)[10m:1m]) >= 10, "problem", "Postgres holds over 80% of the connections it allows", "", "")
+      or label_replace(count_over_time((pg_database_size_bytes{job="supabase", datname="postgres"} > 400e6 or node_filesystem_avail_bytes{job="supabase", mountpoint="/data"} / node_filesystem_size_bytes{job="supabase", mountpoint="/data"} < 0.2 or node_memory_MemAvailable_bytes{job="supabase"} / node_memory_MemTotal_bytes{job="supabase"} < 0.1)[15m:1m]) >= 15, "problem", "Supabase nears the database size of its plan, the end of its disk or of its memory", "", "")
+      or label_replace(max(pg_stat_activity_xact_runtime{job="supabase"}) > 900, "problem", "A transaction has run for over 15 minutes", "", "")
+    for: 1m
+    labels:
+      severity: warning
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
+    annotations:
+      summary: '{{ $labels.problem }}'
+      dashboard_path: '/alerting/list?search=state:firing'
+      description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+      family: OPOS
+      product: Production
+      display_name: Production is at risk
+      display_description: >-
+        Production still answers but degrades: a replica missing, a container restarting, memory,
+        disk or connections running short, an Argo CD sync, a certificate near its end or a long
+        transaction. Past 400 MB of database, upgrade production's Supabase organisation to Pro.

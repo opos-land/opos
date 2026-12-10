@@ -1,43 +1,31 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { OrdersPage } from './orders-page'
 import { pasteDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readOrders = vi.hoisted(() => vi.fn())
 const asked = vi.hoisted(() => ({ queries: [] as object[] }))
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: { timeZone: 'UTC' },
   }),
-  useTenantTime: () => ({
-    format: (iso: string) => `at ${iso}`,
-    timeZone: 'UTC',
-    fromInput: (value: string) => `${value}:00.000Z`,
-  }),
-}))
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
-    edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
+    edition: editionWait.pending
+      ? undefined
+      : { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
 }))
 vi.mock('../../catalog', () => ({
@@ -83,24 +71,17 @@ const order = (number: string, fields: object = {}) => ({
   ...fields,
 })
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/orders']}>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
-              element={<p>the page of the order</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const pages = () => (
+  <Routes>
+    <Route path="/:tenantSlug/editions/:editionSlug/orders" element={<OrdersPage />} />
+    <Route
+      path="/:tenantSlug/editions/:editionSlug/orders/:orderId"
+      element={<p>the page of the order</p>}
+    />
+  </Routes>
+)
+
+const view = () => renderWithProviders(pages(), { url: '/convention-a/editions/2026/orders' })
 
 const lastQuery = () => asked.queries.at(-1)
 
@@ -111,6 +92,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   state.tickets = 'write'
+  editionWait.pending = false
   asked.queries = []
   readOrders.mockResolvedValue({ orders: [], total: 0, needsReview: 0 })
 })
@@ -128,6 +110,39 @@ describe('the orders page', () => {
 
     expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(readOrders).not.toHaveBeenCalled()
+  })
+
+  it("shows its heading and a table's skeleton while the orders load", () => {
+    readOrders.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.getAllByRole('columnheader', { hidden: true })).toHaveLength(7)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  it('keeps its real heading and waits under it while the edition loads, then lists the orders', async () => {
+    editionWait.pending = true
+    const { rerender } = view()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(readOrders).not.toHaveBeenCalled()
+    // The search above the table stands as the loaded page has it, so the table does not drop.
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Find an order', 'Orders of the edition'])
+    expect(screen.queryByRole('searchbox')).toBeNull()
+
+    editionWait.pending = false
+    rerender(pages())
+
+    await screen.findByText('No order matches.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Orders' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('lists the orders as the API orders them, each a link to its page', async () => {

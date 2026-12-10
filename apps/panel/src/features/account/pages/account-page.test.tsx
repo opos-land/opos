@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AccountPage } from './account-page'
 
 const update = vi.hoisted(() => vi.fn((_input: unknown) => Promise.resolve({})))
@@ -35,18 +33,34 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const renderPage = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <AccountPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+const renderPage = () => renderWithProviders(<AccountPage />)
 
 describe('AccountPage', () => {
+  it("shows a form's skeleton while the account is read, then the account's values", async () => {
+    renderPage()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('combobox')).toBeNull()
+
+    const select = await screen.findByLabelText<HTMLSelectElement>('Interface language')
+    expect(select.value).toBe('pl')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('pictures the email under its heading in the same wait, until the account comes', async () => {
+    renderPage()
+
+    const header = screen.getByRole('heading', { level: 1, name: 'Account' }).closest('header')!
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The email comes with the data: a hidden block stands for its line, which no role reaches.
+    const line = header.nextElementSibling
+    expect(line?.getAttribute('data-slot')).toBe('skeleton-blocks')
+    expect(line?.querySelectorAll('[data-slot=skeleton]')).toHaveLength(1)
+
+    expect(await screen.findByText('a@x.test')).toBeTruthy()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+  })
+
   it('names the signed-in address', async () => {
     renderPage()
 

@@ -1,9 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import type * as Conventions from '../../conventions'
 import { LandingPage } from './landing-page'
@@ -36,18 +34,7 @@ const account = {
   mfaEnabled: false,
 }
 
-const view = (path = '/') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[path]}>
-          <LandingPage />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const view = (path = '/') => renderWithProviders(<LandingPage />, { url: path })
 
 const plate = () => screen.getByRole('heading', { level: 1 }).closest('header')!
 
@@ -167,5 +154,28 @@ describe('LandingPage', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
     expect(screen.getByTestId('edition-directory')).toBeDefined()
+  })
+
+  it('keeps the places of what a visitor is offered while the session is read, silently', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    // The blocks are silent and inert, so no role sees them: they are told by their slots.
+    const blocks = (slot: string) => plate().querySelectorAll(`[data-slot=${slot}]`)
+    expect(blocks('skeleton-lead')).toHaveLength(3)
+    expect(blocks('skeleton-action')).toHaveLength(2)
+    expect(blocks('skeleton-points')).toHaveLength(2)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(within(plate()).queryByText(/^See what is coming/)).toBeNull()
+  })
+
+  it('draws none of those blocks once the session is known, for a visitor or an account', () => {
+    view()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
+
+    cleanup()
+    useSession.setState({ status: 'ready', account })
+    view()
+    expect(document.querySelector('[data-slot=skeleton-blocks]')).toBeNull()
   })
 })

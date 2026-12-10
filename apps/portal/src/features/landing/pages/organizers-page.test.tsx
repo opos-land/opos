@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { OrganizersPage } from './organizers-page'
 
 beforeAll(() => {
@@ -11,14 +10,7 @@ beforeAll(() => {
 
 afterEach(cleanup)
 
-const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter>
-        <OrganizersPage />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+const view = () => renderWithProviders(<OrganizersPage />)
 
 const part = (name: string) => screen.getByRole('region', { name })
 

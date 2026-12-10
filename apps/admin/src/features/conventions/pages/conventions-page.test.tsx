@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type AdminTenant } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ConventionsPage } from './conventions-page'
 
 vi.mock('../api/conventions', () => ({
@@ -26,17 +26,12 @@ function renderPage(conventions: AdminTenant[]) {
   const client = new QueryClient()
   // AdminGate has the answer before the page renders.
   client.setQueryData(['admin', 'tenants'], conventions)
-  return render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <Routes>
-            <Route path="/" element={<ConventionsPage />} />
-            <Route path="/conventions/:conventionId" element={<p>the page of the convention</p>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  return renderWithProviders(
+    <Routes>
+      <Route path="/" element={<ConventionsPage />} />
+      <Route path="/conventions/:conventionId" element={<p>the page of the convention</p>} />
+    </Routes>,
+    { client },
   )
 }
 

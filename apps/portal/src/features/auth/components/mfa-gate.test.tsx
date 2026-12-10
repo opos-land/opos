@@ -1,6 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { act, cleanup, screen } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { MfaGate } from './mfa-gate'
 
@@ -10,14 +12,19 @@ function Where() {
 }
 
 const renderAt = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
+  renderWithProviders(
+    <>
       <MfaGate />
       <Routes>
         <Route path="*" element={<Where />} />
       </Routes>
-    </MemoryRouter>,
+    </>,
+    { url: path },
   )
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   useSession.setState({ status: 'ready', account: null })

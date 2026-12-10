@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AdminGate } from './admin-gate'
 
 const load = vi.fn<() => Promise<unknown>>()
@@ -18,14 +18,11 @@ vi.mock('../../conventions', () => ({
 }))
 
 const renderGate = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <AdminGate>
-          <p>the screens of an admin</p>
-        </AdminGate>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <AdminGate>
+      <p>the screens of an admin</p>
+    </AdminGate>,
+    { client: new QueryClient() },
   )
 
 const refusal = (code: string, status = 403) => new ORPCError(code, { status })
@@ -52,7 +49,9 @@ describe('AdminGate', () => {
     load.mockReturnValue(new Promise(() => {}))
     renderGate()
 
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryAllByRole('link')).toEqual([])
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })
 
@@ -100,7 +99,9 @@ describe('AdminGate', () => {
     renderGate()
 
     await vi.waitFor(() => expect(load).toHaveBeenCalled())
-    expect(await screen.findByRole('status')).toBeTruthy()
+    expect(await screen.findAllByRole('status')).toHaveLength(1)
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryAllByRole('link')).toEqual([])
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByText('the screens of an admin')).toBeNull()
   })

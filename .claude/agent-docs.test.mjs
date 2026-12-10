@@ -225,7 +225,7 @@ test('the area names of AGENTS.md equal those of tests-first.mjs', () => {
   assert.deepEqual([...fromDocument].sort(), [...fromScript].sort())
 })
 
-test('settings deny the real .env files and printing a secret, and leave templates readable', () => {
+test('settings deny the real .env files, printing a secret and the Supabase MCP server, and leave templates readable', () => {
   const { deny } = JSON.parse(read('.claude/settings.json')).permissions
   assert.deepEqual(deny, [
     'Read(./apps/*/.env)',
@@ -238,6 +238,8 @@ test('settings deny the real .env files and printing a secret, and leave templat
     'Bash(mise run tool:argo:*)',
     'Bash(pnpm tool:argo:*)',
     'Bash(node scripts/tool-argo.mjs:*)',
+    'mcp__plugin_supabase_supabase',
+    'mcp__supabase',
   ])
   assert.ok(
     deny.every((rule) => !rule.includes('.env.')),
@@ -258,6 +260,20 @@ test('settings ask before an edit of a gate', () => {
     'Edit(./.github/workflows/**)',
     'Edit(./.github/rulesets/**)',
   ])
+})
+
+test('settings lint the changed sources of the frontends before the agent stops', () => {
+  const entries = JSON.parse(read('.claude/settings.json')).hooks.Stop
+  assert.ok(
+    entries.some(({ hooks }) =>
+      hooks.some(({ command }) => /\.claude\/hooks\/lint-changed\.mjs/.test(command)),
+    ),
+  )
+})
+
+test('settings turn off the plugin that brings palettes and fonts of its own', () => {
+  const { enabledPlugins } = JSON.parse(read('.claude/settings.json'))
+  assert.equal(enabledPlugins['ui-ux-pro-max@ui-ux-pro-max-skill'], false)
 })
 
 test('settings run the migration reminder after an edit or a write', () => {

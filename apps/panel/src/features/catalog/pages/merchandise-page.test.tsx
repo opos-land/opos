@@ -1,40 +1,29 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { MerchandisePage } from './merchandise-page'
 import { clearDate, dateField, pasteDate, shownDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readShop = vi.hoisted(() => vi.fn())
 const updateShop = vi.hoisted(() => vi.fn())
 const readItems = vi.hoisted(() => vi.fn())
 const updateItem = vi.hoisted(() => vi.fn())
 
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: {
+      timeZone: 'UTC',
+      fromInput: (value: string) =>
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00.000Z` : null,
     },
-    api: {},
   }),
-  useTenantTime: () => ({
-    timeZone: 'UTC',
-    toInput: (iso: string) => iso.slice(0, 16),
-    fromInput: (value: string) =>
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00.000Z` : null,
-  }),
-}))
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -83,23 +72,15 @@ const item = (position: number, fields: object = {}) => ({
 })
 
 const view = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) =>
-  render(
-    <QueryClientProvider client={client}>
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/merchandise']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/merchandise"
-              element={<MerchandisePage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/merchandise/:itemId"
-              element={<p>the page of the item</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/:tenantSlug/editions/:editionSlug/merchandise" element={<MerchandisePage />} />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/merchandise/:itemId"
+        element={<p>the page of the item</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/merchandise', client },
   )
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)
@@ -126,6 +107,16 @@ afterEach(() => {
 })
 
 describe('the merchandise page', () => {
+  it('announces one wait while both of its lists load', () => {
+    state.tickets = 'write'
+    readShop.mockReturnValue(new Promise(() => {}))
+    readItems.mockReturnValue(new Promise(() => {}))
+
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('shows nothing to a member without tickets access', async () => {
     state.tickets = 'none'
 

@@ -37,6 +37,9 @@ async function confirmAndChoosePassword(
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
 }
 
+/** The account page's line in Polish, which the page draws once the account is read. */
+const signedInAs = (email: string) => pl('portal', 'Signed in as {email}').replace('{email}', email)
+
 test.describe('registration and the session in the portal', () => {
   test(
     'registration asks for no password: the link, its button and the password that follows',
@@ -63,13 +66,12 @@ test.describe('registration and the session in the portal', () => {
       await page.getByLabel('Repeat the password').fill(PASSWORD)
       await page.getByRole('button', { name: 'Save the password' }).click()
       await expect(page).toHaveURL(portalUrl('/account'))
-      await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
       await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
 
       // The language chosen is kept on the account.
       await page.getByLabel('Interface language').selectOption('pl')
       await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
-      await expect(page.getByRole('heading', { name: pl('portal', 'Your account') })).toBeVisible()
+      await expect(page.getByText(signedInAs(email))).toBeVisible()
 
       // Signed out, the portal shows the language chosen in this browser again.
       await page.getByRole('button', { name: pl('portal', 'Sign out') }).click()
@@ -80,7 +82,7 @@ test.describe('registration and the session in the portal', () => {
       await page.getByLabel('Email', { exact: true }).fill(email)
       await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-      await expect(page.getByRole('heading', { name: pl('portal', 'Your account') })).toBeVisible()
+      await expect(page.getByText(signedInAs(email))).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('lang', 'pl')
     },
   )
@@ -155,7 +157,7 @@ test.describe('registration and the session in the portal', () => {
   }) => {
     const account = await accounts.create()
     await signInToPortal(page, account.email, account.password)
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+    await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
     const context = page.context()
 
     // The cookies are the API's: HttpOnly, so the page cannot read them.
@@ -172,7 +174,7 @@ test.describe('registration and the session in the portal', () => {
     const headers = await (await me).allHeaders()
     expect(headers.cookie).toContain('opos_portal_access=')
     expect(headers.authorization).toBeUndefined()
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+    await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
 
     await signOutOfPortal(page)
     expect(await sessionCookies(context)).toEqual([])

@@ -931,7 +931,7 @@ msgstr "Link {number}"
 msgid "Links"
 msgstr "Links"
 
-#: src/shared/ui/messages.tsx
+#: src/shared/ui/loading.tsx
 msgid "Loading…"
 msgstr "Loading…"
 

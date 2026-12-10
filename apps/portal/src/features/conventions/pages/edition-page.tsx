@@ -7,7 +7,6 @@ import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
   NotFoundView,
   Page,
   pillClass,
@@ -29,6 +28,11 @@ import {
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
+import {
+  EditionActionSkeleton,
+  EditionPageSkeleton,
+  partTabsClass,
+} from '../components/edition-page-skeleton'
 import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionBlock } from '../components/edition-block'
@@ -97,7 +101,7 @@ export function EditionPage() {
   }
   if (edition.isError && !isNotFound(edition.error)) return <ErrorMessage error={edition.error} />
   if (convention.isPending || edition.isPending || (edition.isError && !seen.settled)) {
-    return <LoadingView />
+    return <EditionPageSkeleton />
   }
   if (!shown) return <NotFoundView />
 
@@ -153,10 +157,15 @@ export function EditionPage() {
         </>
       }
       actions={
-        shopShown && (
-          <Link to={`${editionPath}/shop`} className={plateButtonClass}>
-            <Trans>Buy a ticket</Trans>
-          </Link>
+        // The action's place is held while the offer is read, so the page below does not move.
+        shownOffer.status === 'pending' ? (
+          <EditionActionSkeleton />
+        ) : (
+          shopShown && (
+            <Link to={`${editionPath}/shop`} className={plateButtonClass}>
+              <Trans>Buy a ticket</Trans>
+            </Link>
+          )
         )
       }
       aside={
@@ -170,7 +179,7 @@ export function EditionPage() {
       asideOnPhones
       tabs={
         <nav aria-label={t`On this page`}>
-          <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+          <ul className={partTabsClass}>
             {parts.map((part) => (
               <li key={part.id} className="shrink-0">
                 <a href={`#${part.id}`} className={cn(pillClass, pillClosedClass, 'lg:px-5')}>

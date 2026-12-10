@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { EditionsOnMap } from './editions-map'
 
 const api = vi.hoisted(() => ({ coming: vi.fn<() => Promise<unknown>>() }))
@@ -61,18 +59,7 @@ const row = (slug: string, values: object = {}) => ({
   ...values,
 })
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter>
-          <EditionsOnMap period="coming" />
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+const view = () => renderWithProviders(<EditionsOnMap period="coming" />)
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

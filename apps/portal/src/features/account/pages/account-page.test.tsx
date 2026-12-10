@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { signOut } from '../../auth'
 import { AccountPage } from './account-page'
 
@@ -60,21 +58,38 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+function renderPage() {
+  return renderWithProviders(<AccountPage />, { url: '/account' })
+}
+
 async function openPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={['/account']}>
-          <AccountPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderPage()
   await screen.findByText('Signed in as anna@example.test')
   return userEvent.setup()
 }
+
+describe('AccountPage while the account is asked for', () => {
+  it('waits under its own heading, with one status and no control or data yet', async () => {
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Your account' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The form waits in the first card the page draws, under its fixed title.
+    expect(screen.getByRole('heading', { level: 2, name: 'Your name' })).toBeTruthy()
+    // Who is signed in comes with the data: a hidden block in the lead's line, no role reaches it.
+    expect(document.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+    expect(screen.queryByText('Signed in as anna@example.test')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    // The page has no way back; a block for one would be hidden and have no role: only its slot
+    // finds it.
+    expect(document.querySelector('[data-slot=skeleton-back]')).toBeNull()
+
+    await screen.findByText('Signed in as anna@example.test')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
 
 describe('AccountPage sign-out', () => {
   it('shows a failed sign-out, since the session cookies are still set', async () => {

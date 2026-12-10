@@ -1,17 +1,21 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
+import { cn } from 'cn'
 import { Ticket, UserRound } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
+  Blocks,
   buttonVariants,
   Page,
   plateButtonClass,
   plateOutlineButtonClass,
   PageTab,
   PageTabs,
+  Skeleton,
+  SKELETON_CLASSES,
 } from '../../../shared/ui'
 import { EditionDirectory, EditionsOnMap } from '../../conventions'
 
@@ -55,6 +59,63 @@ function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
   )
 }
 
+/** The plate's ink for a block that stands for a part of the folder which comes with the session. */
+const PLATE_BLOCK = 'bg-plate-foreground/15'
+
+/**
+ * The visitor's lead while the session is read: the lines the real lead wraps to, three on a phone
+ * and two on a wider screen, as spans, since a lead is a line of text.
+ */
+function LeadBlocks() {
+  const line = cn(SKELETON_CLASSES, PLATE_BLOCK, 'block h-5 lg:h-6')
+  return (
+    <Blocks inline className="flex flex-col gap-1.5 lg:gap-2">
+      <span data-slot="skeleton-lead" className={line} />
+      <span data-slot="skeleton-lead" className={cn(line, 'w-4/5')} />
+      <span data-slot="skeleton-lead" className={cn(line, 'w-2/3 sm:hidden')} />
+    </Blocks>
+  )
+}
+
+/** The two buttons of the visitor's plate while the session is read. */
+function ActionBlocks() {
+  return (
+    <>
+      <Blocks>
+        <Skeleton
+          data-slot="skeleton-action"
+          className={cn(PLATE_BLOCK, 'h-11 w-40 lg:h-12 lg:w-44')}
+        />
+      </Blocks>
+      <Blocks>
+        <Skeleton data-slot="skeleton-action" className={cn(PLATE_BLOCK, 'h-11 w-24 lg:h-12')} />
+      </Blocks>
+    </>
+  )
+}
+
+/** The aside's two points while the session is read: a name and three lines under each. */
+function PointBlocks() {
+  return (
+    <Blocks className="divide-plate-foreground/20 flex flex-col divide-y">
+      {[0, 1].map((point) => (
+        <div
+          key={point}
+          data-slot="skeleton-points"
+          className="flex flex-col gap-0.5 py-4 first:pt-0 last:pb-0"
+        >
+          <Skeleton className={cn(PLATE_BLOCK, 'h-6 w-2/3')} />
+          <div className="mt-0.5 flex flex-col gap-1.5">
+            <Skeleton className={cn(PLATE_BLOCK, 'h-5 w-full')} />
+            <Skeleton className={cn(PLATE_BLOCK, 'h-5 w-full')} />
+            <Skeleton className={cn(PLATE_BLOCK, 'h-5 w-1/2')} />
+          </div>
+        </div>
+      ))}
+    </Blocks>
+  )
+}
+
 /**
  * The platform's home page. Its folder speaks to who is there: a visitor reads what the platform
  * is and is offered an account. Below, under the tabs of the folder, stand the published editions
@@ -69,33 +130,44 @@ export function LandingPage() {
   const period: EditionListPeriod = params.get('editions') === 'past' ? 'past' : 'coming'
   const pointsId = useId()
 
-  const visitor = status !== 'loading' && !account
+  // Most of the audience is no one signed in: while the session is read the plate keeps the
+  // places of what a visitor is offered, so the list below does not move when the answer comes.
+  const loading = status === 'loading'
+  const visitor = !loading && !account
 
   return (
     <Page
       width="wide"
       title={<Trans>Fantasy conventions, in one place</Trans>}
       lead={
-        visitor && (
-          <Trans>
-            See what is coming, find a convention near you and buy a ticket. One account for every
-            convention.
-          </Trans>
+        loading ? (
+          <LeadBlocks />
+        ) : (
+          visitor && (
+            <Trans>
+              See what is coming, find a convention near you and buy a ticket. One account for every
+              convention.
+            </Trans>
+          )
         )
       }
       actions={
-        visitor && (
-          <>
-            <Link to="/register" className={plateButtonClass}>
-              <Trans>Create an account</Trans>
-            </Link>
-            <Link to="/login" className={plateOutlineButtonClass}>
-              <Trans>Sign in</Trans>
-            </Link>
-          </>
+        loading ? (
+          <ActionBlocks />
+        ) : (
+          visitor && (
+            <>
+              <Link to="/register" className={plateButtonClass}>
+                <Trans>Create an account</Trans>
+              </Link>
+              <Link to="/login" className={plateOutlineButtonClass}>
+                <Trans>Sign in</Trans>
+              </Link>
+            </>
+          )
         )
       }
-      aside={visitor && <AccountPoints onPlate />}
+      aside={loading ? <PointBlocks /> : visitor && <AccountPoints onPlate />}
       below={
         <>
           <EditionsOnMap period={period} />

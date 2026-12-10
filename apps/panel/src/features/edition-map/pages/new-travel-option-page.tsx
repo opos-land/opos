@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -50,7 +51,23 @@ export function NewTravelOptionPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={map} className="text-primary underline">
+        <Trans>The whole map</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton title={<Trans>New travel option</Trans>} description>
+      {back}
+      <Section title={<Trans>Travel option</Trans>}>
+        <FormSkeleton fields={4} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
 
@@ -58,11 +75,7 @@ export function NewTravelOptionPage() {
   return (
     <>
       <PageHeader title={<Trans>New travel option</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={map} className="text-primary underline">
-          <Trans>The whole map</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Travel option</Trans>}>
         <TravelOptionForm
           id={null}

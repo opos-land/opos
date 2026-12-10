@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -58,10 +59,26 @@ export function CustomFieldPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Custom fields</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Custom field data</Trans>}>
+        <FormSkeleton fields={2} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (fields.isPending) return <LoadingView />
+  if (fields.isPending) return waiting
   if (fields.isError) return <ErrorMessage error={fields.error} />
   if (!field) return <NotFoundView />
 
@@ -69,11 +86,7 @@ export function CustomFieldPage() {
   return (
     <>
       <PageHeader title={field.label} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Custom fields</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Custom field data</Trans>}>
         <SensitiveDataNotice />
         <CustomFieldForm

@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { LoginPage } from './login-page'
 
@@ -11,15 +11,12 @@ vi.mock('../../theme', () => ({ ThemeToggle: () => null }))
 vi.mock('../../language', () => ({ LanguageSwitcher: () => null }))
 
 const renderLogin = (search: string) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/login${search}`]}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<p>signed in</p>} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="*" element={<p>signed in</p>} />
+    </Routes>,
+    { url: `/login${search}` },
   )
 
 beforeAll(() => {
@@ -31,6 +28,18 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+describe('LoginPage', () => {
+  it('waits in the shape of its card', () => {
+    useSession.setState({ status: 'loading', account: null })
+    renderLogin('')
+
+    expect(screen.getByRole('heading', { name: 'Sign in to the organizer panel' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
 
 describe('LoginPage ?error=', () => {
   it('shows the code of a failed Google sign-in through the catalog', () => {

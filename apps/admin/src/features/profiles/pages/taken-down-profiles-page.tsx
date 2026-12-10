@@ -13,7 +13,7 @@ import {
   FormField,
   Input,
   LinkRow,
-  LoadingView,
+  Loading,
   PageHeader,
   RowLink,
   Section,
@@ -23,6 +23,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { findAccountOptions, takenDownProfilesOptions } from '../api/profiles'
 import { privateName, shownMoment } from '../model/shown'
@@ -87,7 +88,9 @@ export function TakenDownProfilesPage() {
       </Section>
       <Section title={<Trans>Profiles taken down</Trans>}>
         {profiles.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={6} />
+          </Loading>
         ) : profiles.isError ? (
           <ErrorMessage error={profiles.error} />
         ) : profiles.data.length === 0 ? (

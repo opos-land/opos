@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Membership, type Tenant } from '@opos/contract'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { type Api } from '../../../shared/lib/api'
 import { clearForbidden, markForbidden } from '../../../shared/lib/forbidden'
 import { SidebarProvider } from '../../../shared/ui'
@@ -29,22 +29,19 @@ const membership = (fields: Partial<Membership>): Membership => ({
 })
 
 const view = (member: Membership) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <TenantContext.Provider
-        value={{ tenant, membership: member, access: tenantAccess(member), api: {} as Api }}
-      >
-        <MemoryRouter initialEntries={['/convention-a/settings']}>
-          <SidebarProvider>
-            <Routes>
-              <Route path="/:tenantSlug/settings" element={<ConventionLayout />}>
-                <Route index element={<p>the general settings</p>} />
-              </Route>
-            </Routes>
-          </SidebarProvider>
-        </MemoryRouter>
-      </TenantContext.Provider>
-    </I18nProvider>,
+  renderWithProviders(
+    <TenantContext.Provider
+      value={{ tenant, membership: member, access: tenantAccess(member), api: {} as Api }}
+    >
+      <SidebarProvider>
+        <Routes>
+          <Route path="/:tenantSlug/settings" element={<ConventionLayout />}>
+            <Route index element={<p>the general settings</p>} />
+          </Route>
+        </Routes>
+      </SidebarProvider>
+    </TenantContext.Provider>,
+    { url: '/convention-a/settings' },
   )
 
 const menu = () => screen.getByRole('navigation', { name: 'Convention A' })

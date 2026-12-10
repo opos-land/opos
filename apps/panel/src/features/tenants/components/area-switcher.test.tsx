@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition, type Membership, type Tenant } from '@opos/contract'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { type Api } from '../../../shared/lib/api'
 import { SidebarProvider } from '../../../shared/ui'
 import { setMemberships, tenantAccess } from '../model/permissions'
@@ -66,18 +65,13 @@ const ticketsOrg = membership('convention-a', 'Convention A', {
 const head = membership('convention-a', 'Convention A', { role: 'head' })
 
 const frame = (path: string, node: ReactNode) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[path]}>
-          <SidebarProvider>
-            <Routes>
-              <Route path="*" element={node} />
-            </Routes>
-          </SidebarProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <Routes>
+        <Route path="*" element={node} />
+      </Routes>
+    </SidebarProvider>,
+    { url: path },
   )
 
 /** The switcher of convention A's member, at `path`. */
@@ -135,6 +129,24 @@ describe('AreaSwitcher', () => {
     setMemberships([head])
     inTenant('/convention-a/editions/2026/orders', head)
 
+    expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
+  })
+
+  it('keeps the convention’s name on the button while the editions are read on an edition', async () => {
+    setMemberships([head])
+    inTenant('/convention-a/editions/2026/orders', head)
+
+    // The title is a hidden picture: the button is named by the convention alone, and silent.
+    expect(screen.getByRole('button', { name: 'Convention A' })).toBeTruthy()
+    expect(screen.queryByText('Edition 2026')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    // The title sits in a line of text, so its blocks are an inline element.
+    const blocks = screen
+      .getByRole('button', { name: 'Convention A' })
+      .querySelector('[data-slot=skeleton-blocks]')
+    expect(blocks?.tagName).toBe('SPAN')
+
+    // The edition's name comes in place of the picture.
     expect(await screen.findByRole('button', { name: /^Edition 2026 ?Convention A$/ })).toBeTruthy()
   })
 

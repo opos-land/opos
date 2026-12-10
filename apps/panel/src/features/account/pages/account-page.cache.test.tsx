@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { AccountPage } from './account-page'
 
 // The page through the real API link and query cache, with only `fetch` stubbed: where the answer
@@ -42,17 +40,7 @@ function stubApi(routes: Record<string, Response[]>) {
 
 /** Renders the page. */
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter>
-          <AccountPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<AccountPage />)
   return userEvent.setup()
 }
 

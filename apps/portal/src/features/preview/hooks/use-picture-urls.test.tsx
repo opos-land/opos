@@ -1,7 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { i18n } from '@lingui/core'
+import { QueryClient } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode, StrictMode } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createWrapper } from '../../../../test/render'
 import { PictureSource, usePictureUrls } from './use-picture-urls'
 
 // The pictures of an unpublished edition are its orgs' alone: the page reads them with the session
@@ -26,16 +28,14 @@ const files = [
 const publicUrl = (file: { fileId: string; variant: string }) =>
   `/public/${file.fileId}/${file.variant}`
 
-function wrapper(
-  source?: { tenantSlug: string; editionId: string },
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-) {
+function wrapper(source?: { tenantSlug: string; editionId: string }, client?: QueryClient) {
+  const { wrapper: Providers } = createWrapper({ client })
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <StrictMode>
-        <QueryClientProvider client={client}>
+        <Providers>
           {source ? <PictureSource value={source}>{children}</PictureSource> : children}
-        </QueryClientProvider>
+        </Providers>
       </StrictMode>
     )
   }
@@ -43,6 +43,10 @@ function wrapper(
 
 /** The copies the browser was told to give back. */
 const revoke = vi.fn<(url: string) => void>()
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   api.file.mockReset().mockImplementation((key) => Promise.resolve({ body: new Blob([key]) }))

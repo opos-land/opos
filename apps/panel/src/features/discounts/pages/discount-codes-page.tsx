@@ -11,9 +11,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -22,6 +23,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { addOnsOptions, merchandiseOptions, ticketTypesOptions, useMoney } from '../../catalog'
 import { useEditionBySlug } from '../../editions'
@@ -57,7 +59,14 @@ export function DiscountCodesPage() {
   const addOns = useQuery({ ...addOnsOptions(api, editionId), enabled: canRead })
   const items = useQuery({ ...merchandiseOptions(api, editionId), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Discount codes</Trans>} description>
+        <Section title={<Trans>Discount codes of the edition</Trans>}>
+          <TableSkeleton columns={6} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -95,7 +104,9 @@ export function DiscountCodesPage() {
           </Trans>
         </p>
         {reading ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 7 : 6} />
+          </Loading>
         ) : failure ? (
           <ErrorMessage error={failure} />
         ) : codes.data?.length === 0 ? (

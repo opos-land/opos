@@ -445,16 +445,24 @@ describe("production's logs", () => {
   const cockpit = read('infra/modules/cockpit/main.tf')
 
   // Grafana picks up Cockpit's sources and Scaleway's dashboards only on a sync
-  it('sync the data sources into Grafana whenever the source or the alert manager is replaced', () => {
+  it('sync the data sources into Grafana whenever a source or the alert manager is replaced', () => {
     const sync = cockpit.match(/resource "terraform_data" "grafana_sync" \{[\s\S]*?\n\}/)?.[0]
     assert.ok(sync)
     assert.match(
       sync,
-      /triggers_replace = \[\s*scaleway_cockpit_source\.logs\.id,\s*scaleway_cockpit_alert_manager\.this\.id,?\s*\]/,
+      /triggers_replace = \[\s*scaleway_cockpit_source\.logs\.id,\s*scaleway_cockpit_source\.metrics\.id,\s*scaleway_cockpit_alert_manager\.this\.id,?\s*\]/,
     )
     assert.match(
       sync,
       /command = "scw cockpit grafana sync-data-sources project-id=\$\{var\.project_id\}"/,
+    )
+  })
+
+  // Scaleway names a product Kubernetes, LB, Cockpit: env.yaml writes them lowercase
+  it("turn on Scaleway's alerts of the products env.yaml names, whatever their case", () => {
+    assert.match(
+      cockpit,
+      /if contains\(\[for product in var\.alert_products : lower\(product\)\], lower\(alert\.product_name\)\)/,
     )
   })
 

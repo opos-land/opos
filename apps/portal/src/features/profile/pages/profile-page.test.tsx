@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type PublicProfile } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ProfilePage } from './profile-page'
 
 const api = vi.hoisted(() => ({ profile: vi.fn() }))
@@ -40,21 +38,22 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/profiles/p-1']}>
-          <Routes>
-            <Route path="/profiles/:profileId" element={<ProfilePage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<ProfilePage />, { url: '/profiles/p-1', path: '/profiles/:profileId' })
 
 const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content')
+
+describe('ProfilePage while the profile is read', () => {
+  it('waits in one status, with blocks for the name and for the pronouns in the lead', () => {
+    api.profile.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    // The pronouns in the lead come with the data: a hidden block in the lead's line, which no
+    // role reaches.
+    expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+  })
+})
 
 // docs/specs/0016-public-profile.md, P8-P12.
 describe('ProfilePage', () => {

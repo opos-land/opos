@@ -1,13 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import type * as FileUpload from '../../../shared/lib/file-upload'
 import { DocumentPage } from './document-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readDocuments = vi.hoisted(() => vi.fn())
 const createDocument = vi.hoisted(() => vi.fn())
 const updateDocument = vi.hoisted(() => vi.fn())
@@ -31,23 +31,9 @@ vi.mock('../../../shared/lib/file-upload', async (original) => {
     },
   }
 })
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
     isPending: false,
@@ -108,25 +94,18 @@ const consent = (position: number, fields: object = {}) => ({
 })
 
 const view = (id = TERMS) =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[`/convention-a/editions/2026/documents/${id}`]}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents/:documentId"
-              element={<DocumentPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents"
-              element={<p>the documents and consents</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents/:documentId"
+        element={<DocumentPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents"
+        element={<p>the documents and consents</p>}
+      />
+    </Routes>,
+    { url: `/convention-a/editions/2026/documents/${id}` },
   )
 
 const pdf = (type = 'application/pdf', name = 'terms-v2.pdf') =>
@@ -323,5 +302,16 @@ describe('the page of a document', () => {
     })
     // Nothing is left to show of it: the member is led back to the documents.
     expect(await screen.findByText('the documents and consents')).toBeDefined()
+  })
+
+  it('keeps the way back to the documents while it waits, as the loaded page has it', () => {
+    readDocuments.mockReturnValue(new Promise(() => {}))
+    state.tickets = 'read'
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/documents',
+    )
   })
 })

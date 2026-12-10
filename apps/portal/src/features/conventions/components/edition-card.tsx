@@ -39,6 +39,13 @@ function TicketSales({ sales }: { sales: ListedTicketSales }) {
   )
 }
 
+/** The card's frame under its tab, which the directory's skeleton draws as well. */
+export const cardFrameClass = 'index-card flex flex-1 flex-col overflow-hidden'
+/** The strip of a card's logo, and of the skeleton's: a fixed ratio. */
+export const cardStripRatioClass = 'aspect-3/1'
+/** The padding of a card's body, which the directory's skeleton draws as well. */
+export const cardBodyClass = 'px-3.5 pt-3 pb-3.25 lg:px-4.5 lg:pt-4 lg:pb-4.5'
+
 /**
  * An edition in the list of every convention's editions, an index card that leads to its page
  * as a whole: its dates in the convention's time zone on the tab, the convention's logo on a
@@ -72,17 +79,13 @@ export function EditionCard({
         <CalendarDays aria-hidden className="size-[0.8125rem] shrink-0" />
         {time.shortDates(startsAt, endsAt)}
       </span>
-      <div
-        className={cn(
-          'index-card flex flex-1 flex-col overflow-hidden',
-          running && 'bg-tint dark:border-transparent',
-        )}
-      >
+      <div className={cn(cardFrameClass, running && 'bg-tint dark:border-transparent')}>
         {tenant.logo && (
           <span
             className={cn(
               // The logo is laid over the strip, which so keeps its shape whatever the logo's size.
-              'relative aspect-[3/1] overflow-hidden',
+              'relative overflow-hidden',
+              cardStripRatioClass,
               running ? 'bg-card' : 'bg-secondary',
             )}
           >
@@ -94,7 +97,12 @@ export function EditionCard({
             />
           </span>
         )}
-        <div className="flex min-w-0 flex-col items-start gap-[0.3125rem] px-3.5 pt-3 pb-[0.8125rem] lg:gap-1 lg:px-4.5 lg:pt-4 lg:pb-4.5">
+        <div
+          className={cn(
+            'flex min-w-0 flex-col items-start gap-[0.3125rem] lg:gap-1',
+            cardBodyClass,
+          )}
+        >
           <PrefetchLink
             to={path}
             prefetch={(client) => prefetchEdition(client, tenant.slug, edition.slug)}

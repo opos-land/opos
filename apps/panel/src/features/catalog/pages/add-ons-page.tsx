@@ -10,9 +10,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -21,6 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant } from '../../tenants'
@@ -44,7 +46,14 @@ export function AddOnsPage() {
   const canRead = atLeast(level, 'read')
   const addOns = useQuery({ ...addOnsOptions(api, edition?.id ?? ''), enabled: canRead })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>Add-ons</Trans>} description>
+        <Section title={<Trans>Add-ons of the edition</Trans>}>
+          <TableSkeleton columns={3} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -75,7 +84,9 @@ export function AddOnsPage() {
       </Section>
       <Section title={<Trans>Add-ons of the edition</Trans>}>
         {addOns.isPending ? (
-          <LoadingView />
+          <Loading>
+            <TableSkeleton columns={canWrite ? 4 : 3} />
+          </Loading>
         ) : addOns.isError ? (
           <ErrorMessage error={addOns.error} />
         ) : addOns.data.length === 0 ? (

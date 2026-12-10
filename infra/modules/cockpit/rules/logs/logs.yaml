@@ -1,0 +1,27 @@
+# What only the logs tell: Supavisor's shared pooler, whose metrics no Free project has, and the
+# answers the ingress controller logs. One rule, as in rules/metrics, each branch named by its
+# problem label.
+name: logs
+interval: 1m
+rules:
+  # Supavisor's session mode holds as many connections of a role as its pool size, across every API
+  # process (docs/specs/0020-production-deployment.md, P6).
+  - alert: ProductionLogs
+    expr: >-
+      label_replace(sum by (app) (count_over_time({namespace="opos"} |~ `(?i)max client connections reached|max clients reached|EMAXCONN|too many clients|remaining connection slots` [5m])) > 0, "problem", "Supavisor or Postgres refused a connection", "", "")
+      or label_replace(sum by (RequestHost) (count_over_time({namespace="traefik"} | json | DownstreamStatus >= 500 [5m])) > 20, "problem", "A host answers with server errors", "", "")
+    for: 1m
+    labels:
+      severity: critical
+      # Production's project, whose Grafana the mail's link opens
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
+    annotations:
+      summary: '{{ $labels.problem }}'
+      dashboard_path: '/alerting/list?search=state:firing'
+      description: "{{ range $name, $label := $labels }}{{ if ne $name \"problem\" }}{{ $name }}: {{ $label }}\n{{ end }}{{ end }}"
+      family: OPOS
+      product: Production
+      display_name: Production refuses requests
+      display_description: >-
+        Read in the logs: Supavisor or Postgres refused a connection, or a host answered over 20
+        server errors in five minutes. The dashboard OPOS pods' logs shows the lines.

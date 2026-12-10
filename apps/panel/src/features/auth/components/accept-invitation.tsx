@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { errorCode } from '../../../shared/lib/errors'
-import { Button, ErrorMessage, LoadingView } from '../../../shared/ui'
+import { Button, ErrorMessage, FormSkeleton, Loading } from '../../../shared/ui'
 import { signOut } from '../api/auth'
 import { acceptInvitationOptions, membershipsKey } from '../api/invitations'
 import { endsInvitation, forgetInvitation } from '../model/invitation-storage'
@@ -50,7 +50,13 @@ export function AcceptInvitation({ token, email }: { token: string; email: strin
     accept.mutate({ body: { token } })
   }, [accept, token])
 
-  if (!accept.isError) return <LoadingView />
+  if (!accept.isError) {
+    return (
+      <Loading>
+        <FormSkeleton fields={0} />
+      </Loading>
+    )
+  }
 
   const code = errorCode(accept.error)
   return (

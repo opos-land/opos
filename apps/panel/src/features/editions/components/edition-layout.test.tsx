@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Edition } from '@opos/contract'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarProvider } from '../../../shared/ui'
 import type * as Tenants from '../../tenants'
 import { EditionLayout } from './edition-layout'
@@ -15,13 +15,14 @@ const state = vi.hoisted(() => ({
   program: 'none',
   editionPage: 'none',
   tickets: 'none',
+  pending: false,
 }))
 
 vi.mock('../hooks/use-editions', () => ({
   useEditions: () => ({ data: state.editions, isPending: false, isError: false, error: null }),
   useEditionBySlug: (slug: string | undefined) => ({
     data: state.editions,
-    isPending: false,
+    isPending: state.pending,
     isError: false,
     error: null,
     edition: state.editions.find((edition) => edition.slug === slug),
@@ -68,19 +69,16 @@ const edition = (slug: string, name: string): Edition => ({
 })
 
 const view = (path: string) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <SidebarProvider>
-          <Routes>
-            <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionLayout />}>
-              <Route index element={<p>the edition dashboard</p>} />
-              <Route path="*" element={<p>another page of the edition</p>} />
-            </Route>
-          </Routes>
-        </SidebarProvider>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <Routes>
+        <Route path="/:tenantSlug/editions/:editionSlug" element={<EditionLayout />}>
+          <Route index element={<p>the edition dashboard</p>} />
+          <Route path="*" element={<p>another page of the edition</p>} />
+        </Route>
+      </Routes>
+    </SidebarProvider>,
+    { url: path },
   )
 
 /** The links the menu shows, by name, each with its address: a closed folder shows none of its own. */
@@ -114,6 +112,7 @@ beforeEach(() => {
   state.program = 'none'
   state.editionPage = 'none'
   state.tickets = 'none'
+  state.pending = false
 })
 
 afterEach(cleanup)
@@ -257,6 +256,24 @@ describe('EditionLayout', () => {
     expect(
       within(menu).getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current'),
     ).toBeNull()
+  })
+
+  it('pictures the menu silently while the edition is read', () => {
+    state.pending = true
+    state.editions = []
+    view('/convention-a/editions/2026')
+
+    // Five items of the menu stand hidden beside the switcher's own.
+    const hidden = screen
+      .getAllByRole('listitem', { hidden: true })
+      .filter((item) => item.closest('[aria-hidden=true]'))
+    expect(hidden).toHaveLength(5)
+    // The label row above them, as the real menu has it, is a block: no role reaches it.
+    const menu = hidden[0]!.closest('[data-slot=skeleton-menu]')!
+    expect(menu.firstElementChild?.getAttribute('data-sidebar')).toBe('group-label')
+    expect(menu.firstElementChild?.querySelector('[data-slot=skeleton]')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
 
   it('shows no menu for an edition the member does not see, and leaves the page to say so', () => {

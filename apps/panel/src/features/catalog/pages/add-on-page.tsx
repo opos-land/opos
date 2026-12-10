@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -55,10 +56,26 @@ export function AddOnPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All add-ons</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Add-on data</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (addOns.isPending) return <LoadingView />
+  if (addOns.isPending) return waiting
   if (addOns.isError) return <ErrorMessage error={addOns.error} />
   if (!addOn) return <NotFoundView />
 
@@ -66,11 +83,7 @@ export function AddOnPage() {
   return (
     <>
       <PageHeader title={addOn.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All add-ons</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Add-on data</Trans>}>
         <AddOnForm
           // The saved add-on fills the form anew; its picture, saved beside the form, does not.

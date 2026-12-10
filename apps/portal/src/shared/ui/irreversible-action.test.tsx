@@ -1,22 +1,20 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { IrreversibleAction } from './irreversible-action'
 
 const view = (onConfirm: () => Promise<unknown>) => {
-  render(
-    <I18nProvider i18n={i18n}>
-      <IrreversibleAction
-        label="Delete"
-        title="Delete the edition Edition 2026?"
-        action="Delete the edition"
-        onConfirm={onConfirm}
-      >
-        Its programme items go with it.
-      </IrreversibleAction>
-    </I18nProvider>,
+  renderWithProviders(
+    <IrreversibleAction
+      label="Delete"
+      title="Delete the edition Edition 2026?"
+      action="Delete the edition"
+      onConfirm={onConfirm}
+    >
+      Its programme items go with it.
+    </IrreversibleAction>,
   )
   return userEvent.setup()
 }

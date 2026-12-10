@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { DateField, DateTimeField } from './date-time-field'
 import { FormField } from './form-field'
 
@@ -37,19 +37,17 @@ function Held({
   }
   const Field = kind === 'date' ? DateField : DateTimeField
   return (
-    <I18nProvider i18n={i18n}>
-      <FormField label="When">
-        {(control) => (
-          <Field
-            {...control}
-            timeZone={timeZone}
-            value={value}
-            onChange={change}
-            disabled={disabled}
-          />
-        )}
-      </FormField>
-    </I18nProvider>
+    <FormField label="When">
+      {(control) => (
+        <Field
+          {...control}
+          timeZone={timeZone}
+          value={value}
+          onChange={change}
+          disabled={disabled}
+        />
+      )}
+    </FormField>
   )
 }
 
@@ -69,19 +67,19 @@ const day = (picker: HTMLElement, n: number) =>
 describe('DateTimeField', () => {
   it('shows its value in the order and on the clock of the interface language', () => {
     inLocale('pl')
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />)
     expect(shown()).toMatch(/^12\.05\.2027, 09:05/)
     cleanup()
 
     inLocale('en')
-    render(<Held kind="date-time" initial="2027-05-12T21:05" told={() => {}} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T21:05" told={() => {}} />)
     expect(shown()).toMatch(/^12\/05\/2027, 21:05/)
   })
 
   it('tells a date and time typed into its segments as the wall time', async () => {
     inLocale('pl')
     const told = vi.fn()
-    render(<Held kind="date-time" initial="" told={told} />)
+    renderWithProviders(<Held kind="date-time" initial="" told={told} />)
 
     await userEvent.click(segments()[0]!)
     await userEvent.keyboard('120520270905')
@@ -92,7 +90,7 @@ describe('DateTimeField', () => {
   it('takes a date and time pasted whole, in ISO and as either language writes it', () => {
     inLocale('pl')
     const told = vi.fn()
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
 
     paste('2028-03-01T18:30')
     expect(told).toHaveBeenLastCalledWith('2028-03-01T18:30')
@@ -105,7 +103,7 @@ describe('DateTimeField', () => {
   it('stays as it was when the text pasted names no date and time', () => {
     inLocale('pl')
     const told = vi.fn()
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
 
     paste('tomorrow')
     paste('12.05.2027')
@@ -117,7 +115,7 @@ describe('DateTimeField', () => {
   it('tells a field emptied of every segment as empty, and one half emptied as it was', async () => {
     inLocale('pl')
     const told = vi.fn()
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
 
     // A segment cleared leaves the value whole until every segment is: React Aria's own rule.
     await userEvent.click(segments().at(-1)!)
@@ -130,12 +128,10 @@ describe('DateTimeField', () => {
 
   it("tells the field's hint with its own description", () => {
     inLocale('en')
-    render(
-      <I18nProvider i18n={i18n}>
-        <FormField label="When" hint="In the convention's time zone.">
-          {(control) => <DateTimeField {...control} timeZone={ZONE} value="" onChange={() => {}} />}
-        </FormField>
-      </I18nProvider>,
+    renderWithProviders(
+      <FormField label="When" hint="In the convention's time zone.">
+        {(control) => <DateTimeField {...control} timeZone={ZONE} value="" onChange={() => {}} />}
+      </FormField>,
     )
 
     expect(field().getAttribute('aria-describedby')).toMatch(/-hint\b/)
@@ -145,7 +141,7 @@ describe('DateTimeField', () => {
   it('picks a day from its calendar and a time below it, then closes on Escape', async () => {
     inLocale('en')
     const told = vi.fn()
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={told} />)
 
     await userEvent.click(calendarButton(/^Choose a date and time/))
     const picker = await screen.findByRole('dialog')
@@ -165,7 +161,7 @@ describe('DateTimeField', () => {
 
   it('offers a time below the calendar only with a time to choose', async () => {
     inLocale('en')
-    render(<Held kind="date" initial="2027-05-12" told={() => {}} />)
+    renderWithProviders(<Held kind="date" initial="2027-05-12" told={() => {}} />)
 
     await userEvent.click(calendarButton(/^Choose a date When/))
     const picker = await screen.findByRole('dialog')
@@ -175,7 +171,7 @@ describe('DateTimeField', () => {
 
   it("names the calendar's month buttons in the panel's own messages", async () => {
     inLocale('en')
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />)
+    renderWithProviders(<Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />)
 
     await userEvent.click(calendarButton(/^Choose a date and time/))
     const picker = await screen.findByRole('dialog')
@@ -192,7 +188,9 @@ describe('DateTimeField', () => {
     vi.setSystemTime(new Date('2027-05-31T23:30:00Z'))
     try {
       inLocale('en')
-      render(<Held kind="date-time" initial="" told={() => {}} timeZone="Pacific/Kiritimati" />)
+      renderWithProviders(
+        <Held kind="date-time" initial="" told={() => {}} timeZone="Pacific/Kiritimati" />,
+      )
 
       await userEvent.click(calendarButton(/^Choose a date and time/))
       const picker = await screen.findByRole('dialog')
@@ -210,7 +208,9 @@ describe('DateTimeField', () => {
 
   it('takes nothing while it is disabled', () => {
     inLocale('en')
-    render(<Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} disabled />)
+    renderWithProviders(
+      <Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} disabled />,
+    )
 
     for (const segment of segments()) {
       expect(segment.getAttribute('aria-disabled')).toBe('true')
@@ -224,7 +224,7 @@ describe('a date field in a disabled fieldset', () => {
   // fields of the browser, so the field follows its fieldset itself.
   it('takes nothing, as the browser field in it would', () => {
     inLocale('en')
-    render(
+    renderWithProviders(
       <fieldset disabled>
         <Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />
       </fieldset>,
@@ -243,7 +243,7 @@ describe('a date field in a disabled fieldset', () => {
         <Held kind="date-time" initial="2027-05-12T09:05" told={() => {}} />
       </fieldset>
     )
-    const { rerender } = render(view(false))
+    const { rerender } = renderWithProviders(view(false))
     expect(segments()[0]!.getAttribute('aria-disabled')).toBeNull()
 
     rerender(view(true))
@@ -256,7 +256,7 @@ describe('DateField', () => {
   it('shows a day alone, takes a pasted one and a typed one', async () => {
     inLocale('pl')
     const told = vi.fn()
-    render(<Held kind="date" initial="2027-05-12" told={told} />)
+    renderWithProviders(<Held kind="date" initial="2027-05-12" told={told} />)
     expect(shown()).toBe('12.05.2027')
 
     paste('2027-06-01')
@@ -270,7 +270,7 @@ describe('DateField', () => {
   it('picks a day from its calendar and closes', async () => {
     inLocale('en')
     const told = vi.fn()
-    render(<Held kind="date" initial="2027-05-12" told={told} />)
+    renderWithProviders(<Held kind="date" initial="2027-05-12" told={told} />)
 
     await userEvent.click(calendarButton(/^Choose a date When/))
     const picker = await screen.findByRole('dialog')

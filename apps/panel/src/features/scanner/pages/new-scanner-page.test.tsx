@@ -1,42 +1,27 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { NewScannerPage } from './new-scanner-page'
 import { pasteDate } from '../../../../test/date-field'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readScanners = vi.hoisted(() => vi.fn())
 const createScanner = vi.hoisted(() => vi.fn())
 const revokeScanner = vi.hoisted(() => vi.fn())
 
 vi.mock('qrcode', () => ({ toDataURL: (text: string) => Promise.resolve(`data:qr,${text}`) }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A', timezone: 'Europe/Warsaw' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({
+    access: state,
+    time: { timeZone: 'UTC' },
   }),
-  useTenantTime: () => ({
-    format: (iso: string) => `at ${iso}`,
-    timeZone: 'UTC',
-    fromInput: (value: string) => `${value}:00.000Z`,
-  }),
-}))
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -63,22 +48,10 @@ const scanner = (name: string, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/scanners/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/scanners/new"
-              element={<NewScannerPage />}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<NewScannerPage />, {
+    url: '/convention-a/editions/2026/scanners/new',
+    path: '/:tenantSlug/editions/:editionSlug/scanners/new',
+  })
 
 beforeAll(() => {
   i18n.load('en', {})
@@ -92,6 +65,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  editionWait.pending = false
   cleanup()
   vi.clearAllMocks()
 })
@@ -167,6 +141,16 @@ describe('the page that enables a scanner', () => {
         params: { editionId: 'edition-2026' },
         body: { name: 'Desk', expiresAt: '2026-06-06T18:00:00.000Z' },
       }),
+    )
+  })
+
+  it('keeps the way back to the scanners while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'All scanners' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/scanners',
     )
   })
 })

@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -61,10 +62,26 @@ export function ConsentPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>Documents and consents</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton title={<Trans>Consent</Trans>} description>
+      {back}
+      <Section title={<Trans>Consent data</Trans>}>
+        <FormSkeleton fields={3} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (consents.isPending || documents.isPending) return <LoadingView />
+  if (consents.isPending || documents.isPending) return waiting
   const failure = consents.error ?? documents.error
   if (failure) return <ErrorMessage error={failure} />
   if (!consent) return <NotFoundView />
@@ -73,11 +90,7 @@ export function ConsentPage() {
   return (
     <>
       <PageHeader title={<Trans>Consent</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>Documents and consents</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Consent data</Trans>}>
         <ConsentForm
           // The saved consent fills the form anew.

@@ -1,21 +1,18 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { LoginPage } from './login-page'
 
 const renderLogin = (search: string) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[`/login${search}`]}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<p>signed in</p>} />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="*" element={<p>signed in</p>} />
+    </Routes>,
+    { url: `/login${search}` },
   )
 
 beforeAll(() => {
@@ -148,5 +145,21 @@ describe('LoginPage ?error=', () => {
 
       expect(screen.getByText('signed in')).toBeTruthy()
     })
+  })
+})
+
+describe('LoginPage while the session is asked for', () => {
+  it('waits under its own heading, with one status and no control of its form yet', () => {
+    useSession.setState({ status: 'loading', account: null })
+    const { container } = renderLogin('')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByLabelText('Email')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    // The page has no way back; a block for one would be hidden and have no role: only its slot
+    // finds it.
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
   })
 })

@@ -3,15 +3,9 @@ import { I18nProvider } from '@lingui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { ORPCError } from '@orpc/client'
-import {
-  createBrowserRouter,
-  MemoryRouter,
-  Route,
-  RouterProvider,
-  Routes,
-  useLocation,
-} from 'react-router'
+import { createBrowserRouter, Route, RouterProvider, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { InvitationPage } from './invitation-page'
 
@@ -44,27 +38,20 @@ function Address() {
 }
 
 function renderInvitation(entry = '/invitation#token=t-1') {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={[entry]}>
-          <Routes>
-            <Route
-              path="/invitation"
-              element={
-                <>
-                  <InvitationPage />
-                  <Address />
-                </>
-              }
-            />
-            <Route path="*" element={<Probe />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/invitation"
+        element={
+          <>
+            <InvitationPage />
+            <Address />
+          </>
+        }
+      />
+      <Route path="*" element={<Probe />} />
+    </Routes>,
+    { url: entry },
   )
 }
 
@@ -132,15 +119,10 @@ describe('InvitationPage', () => {
   it('offers to try again, and no sign-in options, when the account could not be asked for', () => {
     useSession.setState({ status: 'unavailable', account: null })
 
-    render(
-      <I18nProvider i18n={i18n}>
-        <QueryClientProvider client={new QueryClient()}>
-          <MemoryRouter initialEntries={['/invitation#token=t-1']}>
-            <InvitationPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </I18nProvider>,
-    )
+    renderWithProviders(<InvitationPage />, {
+      url: '/invitation#token=t-1',
+      client: new QueryClient(),
+    })
 
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
     expect(screen.queryByText('I already have an account')).toBeNull()

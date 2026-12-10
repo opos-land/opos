@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { PictureGallery } from './picture-gallery'
 
 beforeAll(() => {
@@ -18,13 +18,11 @@ const picture = (n: number) => ({
 })
 
 const view = (count: number) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <PictureGallery
-        name="T-shirt"
-        pictures={Array.from({ length: count }, (_, n) => picture(n + 1))}
-      />
-    </I18nProvider>,
+  renderWithProviders(
+    <PictureGallery
+      name="T-shirt"
+      pictures={Array.from({ length: count }, (_, n) => picture(n + 1))}
+    />,
   )
 
 const shown = () => within(screen.getByRole('dialog')).getByRole<HTMLImageElement>('img')

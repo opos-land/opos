@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { i18n } from '@lingui/core'
 import { renderHook, waitFor } from '@testing-library/react'
-import { type ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createWrapper } from '../../../../test/render'
 import { usePreviewParts } from './use-preview-parts'
 
 // The parts of an unpublished edition's page follow the permission of the edition's page
@@ -28,13 +28,11 @@ vi.mock('../api/preview', () => ({
   }),
 }))
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    {children}
-  </QueryClientProvider>
-)
-
 const edition = (page: boolean) => ({ id: 'e-2027', reads: { page, shop: true } })
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -44,7 +42,7 @@ describe('usePreviewParts', () => {
   it('reads the parts of the page for an org with edition page read access', async () => {
     const { result } = renderHook(
       () => usePreviewParts('convention-a', edition(true) as never, true),
-      { wrapper },
+      { wrapper: createWrapper().wrapper },
     )
 
     await waitFor(() =>
@@ -60,17 +58,17 @@ describe('usePreviewParts', () => {
     const without = renderHook(
       () => usePreviewParts('convention-a', edition(false) as never, true),
       {
-        wrapper,
+        wrapper: createWrapper().wrapper,
       },
     ).result
     const unneeded = renderHook(
       () => usePreviewParts('convention-a', edition(true) as never, false),
       {
-        wrapper,
+        wrapper: createWrapper().wrapper,
       },
     ).result
     const nobody = renderHook(() => usePreviewParts('convention-a', undefined, true), {
-      wrapper,
+      wrapper: createWrapper().wrapper,
     }).result
 
     for (const result of [without, unneeded, nobody]) {

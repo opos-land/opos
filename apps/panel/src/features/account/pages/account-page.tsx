@@ -6,8 +6,11 @@ import { accountLocale, languageName, loadLocale } from '../../../shared/lib/i18
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { isTheme } from '../../../shared/lib/theme'
 import {
+  DescriptionSkeleton,
   ErrorMessage,
   FormField,
+  FormSkeleton,
+  Loading,
   NativeSelect,
   NativeSelectOption,
   PageHeader,
@@ -53,50 +56,60 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title={<Trans>Account</Trans>} description={account.data?.email} />
-      <ErrorMessage error={account.error} />
-      <Section title={<Trans>Preferences</Trans>}>
-        <FormField label={t`Interface language`} hint={t`Saved on your account.`}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              value={accountLocale(account.data?.locale)}
-              disabled={!account.data || update.isPending}
-              onChange={(event) => changeLanguage(event.target.value)}
-            >
-              {SUPPORTED_LOCALES.map((locale) => (
-                <NativeSelectOption key={locale} value={locale} lang={locale}>
-                  {languageName(locale)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+      {/* One wait for the email under the heading and the preferences. */}
+      <Loading active={account.isPending}>
+        <PageHeader title={<Trans>Account</Trans>} description={account.data?.email} />
+        {account.isPending && <DescriptionSkeleton />}
+        <ErrorMessage error={account.error} />
+        <Section title={<Trans>Preferences</Trans>}>
+          {account.isPending ? (
+            <FormSkeleton fields={2} action={false} />
+          ) : (
+            <>
+              <FormField label={t`Interface language`} hint={t`Saved on your account.`}>
+                {(control) => (
+                  <NativeSelect
+                    {...control}
+                    value={accountLocale(account.data?.locale)}
+                    disabled={!account.data || update.isPending}
+                    onChange={(event) => changeLanguage(event.target.value)}
+                  >
+                    {SUPPORTED_LOCALES.map((locale) => (
+                      <NativeSelectOption key={locale} value={locale} lang={locale}>
+                        {languageName(locale)}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                )}
+              </FormField>
+              <FormField label={t`Interface theme`} hint={t`Saved on your account.`}>
+                {(control) => (
+                  <NativeSelect
+                    {...control}
+                    value={account.data?.theme ?? SYSTEM}
+                    disabled={!account.data || saveTheme.isPending}
+                    onChange={(event) => changeTheme(event.target.value)}
+                  >
+                    <NativeSelectOption value={SYSTEM}>{t`The system's theme`}</NativeSelectOption>
+                    <NativeSelectOption value="light">{t`Light`}</NativeSelectOption>
+                    <NativeSelectOption value="dark">{t`Dark`}</NativeSelectOption>
+                  </NativeSelect>
+                )}
+              </FormField>
+            </>
           )}
-        </FormField>
-        <FormField label={t`Interface theme`} hint={t`Saved on your account.`}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              value={account.data?.theme ?? SYSTEM}
-              disabled={!account.data || saveTheme.isPending}
-              onChange={(event) => changeTheme(event.target.value)}
-            >
-              <NativeSelectOption value={SYSTEM}>{t`The system's theme`}</NativeSelectOption>
-              <NativeSelectOption value="light">{t`Light`}</NativeSelectOption>
-              <NativeSelectOption value="dark">{t`Dark`}</NativeSelectOption>
-            </NativeSelect>
-          )}
-        </FormField>
-      </Section>
-
-      {account.data && (
-        <Section title={<Trans>Two-factor authentication</Trans>}>
-          <TwoFactorCard
-            email={account.data.email}
-            mfaEnabled={account.data.mfaEnabled}
-            methods={signInMethods(account.data.signInMethods)}
-          />
         </Section>
-      )}
+
+        {account.data && (
+          <Section title={<Trans>Two-factor authentication</Trans>}>
+            <TwoFactorCard
+              email={account.data.email}
+              mfaEnabled={account.data.mfaEnabled}
+              methods={signInMethods(account.data.signInMethods)}
+            />
+          </Section>
+        )}
+      </Loading>
     </div>
   )
 }

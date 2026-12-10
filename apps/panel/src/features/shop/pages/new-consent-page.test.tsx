@@ -1,12 +1,13 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
+import { type Levels } from '../../../../test/tenant'
 import { NewConsentPage } from './new-consent-page'
 
-const state = vi.hoisted(() => ({ tickets: 'none' }))
+const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
+const editionWait = vi.hoisted(() => ({ pending: false }))
 const readDocuments = vi.hoisted(() => vi.fn())
 const createDocument = vi.hoisted(() => vi.fn())
 const updateDocument = vi.hoisted(() => vi.fn())
@@ -19,26 +20,12 @@ const removeConsent = vi.hoisted(() => vi.fn())
 const notifyFailure = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../shared/lib/notify', () => ({ notifyFailure }))
-vi.mock('../../tenants', () => ({
-  atLeast: (held: string, needed: string) =>
-    ['none', 'read', 'write'].indexOf(held) >= ['none', 'read', 'write'].indexOf(needed),
-  useCurrentTenant: () => ({
-    tenant: { slug: 'convention-a', name: 'Convention A' },
-    access: {
-      edition: () => ({
-        program: 'none',
-        websiteContent: 'none',
-        editionPage: 'none',
-        tickets: state.tickets,
-      }),
-    },
-    api: {},
-  }),
-  useTenantTime: () => ({ format: (iso: string) => `at ${iso}` }),
-}))
+vi.mock('../../tenants', async () =>
+  (await import('../../../../test/tenant')).tenantsMock({ access: state }),
+)
 vi.mock('../../editions', () => ({
   useEditionBySlug: () => ({
-    isPending: false,
+    isPending: editionWait.pending,
     isError: false,
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
@@ -96,25 +83,18 @@ const consent = (position: number, fields: object = {}) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/convention-a/editions/2026/documents/consents/new']}>
-          <Routes>
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents/consents/new"
-              element={<NewConsentPage />}
-            />
-            <Route
-              path="/:tenantSlug/editions/:editionSlug/documents"
-              element={<p>the documents and consents</p>}
-            />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents/consents/new"
+        element={<NewConsentPage />}
+      />
+      <Route
+        path="/:tenantSlug/editions/:editionSlug/documents"
+        element={<p>the documents and consents</p>}
+      />
+    </Routes>,
+    { url: '/convention-a/editions/2026/documents/consents/new' },
   )
 
 beforeAll(() => {
@@ -141,7 +121,10 @@ beforeEach(() => {
   notifyFailure.mockReset()
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  editionWait.pending = false
+})
 
 describe('the page of a new consent', () => {
   it('is closed to a member who only reads the tickets of the edition', async () => {
@@ -181,5 +164,15 @@ describe('the page of a new consent', () => {
     })
     // The member is led back to the consents, where the new one stands last.
     expect(await screen.findByText('the documents and consents')).toBeDefined()
+  })
+
+  it('keeps the way back to the documents while the edition is read, as the loaded page has it', () => {
+    editionWait.pending = true
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Documents and consents' }).getAttribute('href')).toBe(
+      '/convention-a/editions/2026/documents',
+    )
   })
 })

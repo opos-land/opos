@@ -1,11 +1,11 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { notifySuccess } from '../../../shared/lib/notify'
 import { mfaReturnFor, signInWithPassword } from '../../auth'
 import { forgetSession } from '../api/account'
@@ -45,25 +45,20 @@ function Search() {
 const bothMethods = { password: true, google: true }
 
 function renderAt(path: string, methods = { password: true, google: false }, userId = 'user-anna') {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route
-              path="/account"
-              element={
-                <>
-                  <DeleteAccount userId={userId} email="anna@example.test" methods={methods} />
-                  <Search />
-                </>
-              }
-            />
-            <Route path="/" element={<Home />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route
+        path="/account"
+        element={
+          <>
+            <DeleteAccount userId={userId} email="anna@example.test" methods={methods} />
+            <Search />
+          </>
+        }
+      />
+      <Route path="/" element={<Home />} />
+    </Routes>,
+    { url: path, client: new QueryClient() },
   )
   return userEvent.setup()
 }

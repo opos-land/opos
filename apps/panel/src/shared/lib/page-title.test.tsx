@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
 import { formatTitle, usePageTitle, usePageTrail, useScreenTitle } from './page-title'
 
 beforeAll(() => {
@@ -27,8 +27,6 @@ function Trail() {
   return usePageTrail().join(' > ')
 }
 
-const inI18n = (node: ReactNode) => <I18nProvider i18n={i18n}>{node}</I18nProvider>
-
 describe('formatTitle', () => {
   it('joins the parts, most specific first, and ends with the application', () => {
     expect(formatTitle(['Programme', 'Convention A 2026'], 'OPOS panel')).toBe(
@@ -49,20 +47,20 @@ describe('formatTitle', () => {
 
 describe('usePageTitle', () => {
   it("names the page in the tab, with the panel's name last", () => {
-    render(inI18n(<Page parts={['Programme', 'Convention A 2026']} />))
+    renderWithProviders(<Page parts={['Programme', 'Convention A 2026']} />)
 
     expect(document.title).toBe('Programme · Convention A 2026 · OPOS panel')
   })
 
   it('follows the page when its data arrives', () => {
-    const view = render(inI18n(<Page parts={['Programme', 'Convention A 2026']} />))
-    view.rerender(inI18n(<Page parts={['Opening ceremony', 'Convention A 2026']} />))
+    const view = renderWithProviders(<Page parts={['Programme', 'Convention A 2026']} />)
+    view.rerender(<Page parts={['Opening ceremony', 'Convention A 2026']} />)
 
     expect(document.title).toBe('Opening ceremony · Convention A 2026 · OPOS panel')
   })
 
   it('gives back the title the document had once the page leaves', () => {
-    render(inI18n(<Page parts={['Team', 'Convention A']} />)).unmount()
+    renderWithProviders(<Page parts={['Team', 'Convention A']} />).unmount()
 
     expect(document.title).toBe('OPOS')
   })
@@ -70,46 +68,38 @@ describe('usePageTitle', () => {
 
 describe('useScreenTitle', () => {
   it('wins over the page it stands in, mounted together', () => {
-    render(
-      inI18n(
-        <Page parts={['Programme', 'Convention A 2026']}>
-          <NotFound />
-        </Page>,
-      ),
+    renderWithProviders(
+      <Page parts={['Programme', 'Convention A 2026']}>
+        <NotFound />
+      </Page>,
     )
 
     expect(document.title).toBe('Page not found · OPOS panel')
   })
 
   it('keeps winning when the page changes its title after the screen appeared', () => {
-    const view = render(inI18n(<Page parts={['Programme']} />))
+    const view = renderWithProviders(<Page parts={['Programme']} />)
     view.rerender(
-      inI18n(
-        <Page parts={['Programme']}>
-          <NotFound />
-        </Page>,
-      ),
+      <Page parts={['Programme']}>
+        <NotFound />
+      </Page>,
     )
     view.rerender(
-      inI18n(
-        <Page parts={['Programme', 'Convention A 2026']}>
-          <NotFound />
-        </Page>,
-      ),
+      <Page parts={['Programme', 'Convention A 2026']}>
+        <NotFound />
+      </Page>,
     )
 
     expect(document.title).toBe('Page not found · OPOS panel')
   })
 
   it('hands the tab back to the page when the screen leaves', () => {
-    const view = render(
-      inI18n(
-        <Page parts={['Programme', 'Convention A 2026']}>
-          <NotFound />
-        </Page>,
-      ),
+    const view = renderWithProviders(
+      <Page parts={['Programme', 'Convention A 2026']}>
+        <NotFound />
+      </Page>,
     )
-    view.rerender(inI18n(<Page parts={['Programme', 'Convention A 2026']} />))
+    view.rerender(<Page parts={['Programme', 'Convention A 2026']} />)
 
     expect(document.title).toBe('Programme · Convention A 2026 · OPOS panel')
   })
@@ -117,32 +107,28 @@ describe('useScreenTitle', () => {
 
 describe('usePageTrail', () => {
   it("gives the shown title's parts, the most general first", () => {
-    const { container } = render(
-      inI18n(
-        <Page parts={['Programme', undefined, 'Convention A 2026']}>
-          <Trail />
-        </Page>,
-      ),
+    const { container } = renderWithProviders(
+      <Page parts={['Programme', undefined, 'Convention A 2026']}>
+        <Trail />
+      </Page>,
     )
 
     expect(container.textContent).toBe('Convention A 2026 > Programme')
   })
 
   it('follows a screen that stands in for the page', () => {
-    const { container } = render(
-      inI18n(
-        <Page parts={['Programme', 'Convention A 2026']}>
-          <NotFound />
-          <Trail />
-        </Page>,
-      ),
+    const { container } = renderWithProviders(
+      <Page parts={['Programme', 'Convention A 2026']}>
+        <NotFound />
+        <Trail />
+      </Page>,
     )
 
     expect(container.textContent).toBe('Page not found')
   })
 
   it('is empty while no page names itself', () => {
-    const { container } = render(inI18n(<Trail />))
+    const { container } = renderWithProviders(<Trail />)
 
     expect(container.textContent).toBe('')
   })

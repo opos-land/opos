@@ -98,9 +98,10 @@ const HELP = {
     who: 'Run by an operator, under their own key.',
   },
   'secret:set': {
-    synopsis: '<environment> <name>',
+    synopsis: '<environment> <name> [--echo]',
     about:
       'Stores a new value of a secret a third party issued, read without echo, and disables the version before it. Apply the units that read it afterwards.',
+    flags: [['--echo', 'shows the value as it is typed: an address or a URL, never a key']],
     who: OPERATOR,
   },
   'secret:get': {
@@ -330,16 +331,53 @@ const COLOUR = /\x1b\[[0-9;]*m/g
 
 /**
  * The units of a stack run that failed only because a unit they read is not applied yet, each with
- * those units, read from Terragrunt's errors.
+ * those units, read from Terragrunt's errors: a unit never applied, which Terragrunt names with
+ * each unit reading it, or one applied before an output another unit reads was added. Terragrunt
+ * names only the unit reading that output, by its line; `read` gives that unit's generated files,
+ * so that it is told from a broken one, and those of the `units` that read a waiting unit.
  */
-export function waitingUnits(errors) {
+export function waitingUnits(errors, { units = [], read = () => undefined } = {}) {
+  const text = errors.replace(COLOUR, '')
   const waiting = new Map()
-  const unapplied =
-    /resolving dependency "([^"]+)" outputs: \S+ is a dependency of \S*\/([^/\s]+)\/terragrunt\.hcl but detected no outputs/g
-  for (const [, dependency, unit] of errors.replace(COLOUR, '').matchAll(unapplied)) {
+  const wait = (unit, dependency) => {
     const reads = waiting.get(unit) ?? []
     if (!reads.includes(dependency)) reads.push(dependency)
     waiting.set(unit, reads)
+  }
+  const unapplied =
+    /resolving dependency "([^"]+)" outputs: \S+ is a dependency of \S*\/([^/\s]+)\/terragrunt\.hcl but detected no outputs/g
+  for (const [, dependency, unit] of text.matchAll(unapplied)) wait(unit, dependency)
+
+  // The directory of each dependency a unit's generated file names, by the dependency's name
+  const generated = (stack, unit) => read(`${stack}/${unit}/terragrunt.autoinclude.hcl`) ?? ''
+  const dependencies = (source) =>
+    new Map(
+      [...source.matchAll(/dependency "(\w+)" \{\s*config_path = "\.\.\/([^"]+)"/g)].map(
+        ([, name, dir]) => [name, dir],
+      ),
+    )
+  const gained =
+    /(\S+)\/([^/\s]+)\/terragrunt\.autoinclude\.hcl:(\d+),\d+-\d+: Unsupported attribute; This object does not have an attribute named "(\w+)"/g
+  let stack
+  for (const [, at, unit, line, output] of text.matchAll(gained)) {
+    const source = generated(at, unit)
+    const name = source
+      .split('\n')
+      [Number(line) - 1]?.match(new RegExp(`dependency\\.(\\w+)\\.outputs\\.${output}\\b`))?.[1]
+    const dir = name && dependencies(source).get(name)
+    if (!dir) continue
+    wait(unit, dir)
+    stack = at
+  }
+  // Terragrunt names a unit reading a waiting one by the waiting one alone
+  for (let more = Boolean(stack); more;) {
+    more = false
+    for (const unit of units.filter((one) => !waiting.has(one))) {
+      const dir = [...dependencies(generated(stack, unit)).values()].find((one) => waiting.has(one))
+      if (!dir) continue
+      wait(unit, dir)
+      more = true
+    }
   }
   return waiting
 }
@@ -832,12 +870,17 @@ export async function deploy({
       )
     },
 
-    // Stores a new value of a secret whose value a person enters, read without echo and sent to
-    // Secret Manager in a request's body: never an argument, a file or the shell's history. The
-    // version before it is disabled.
+    // Stores a new value of a secret whose value a person enters, read without echo unless asked
+    // for, and sent to Secret Manager in a request's body: never an argument, a file or the
+    // shell's history. The version before it is disabled.
     async 'secret:set'() {
-      if (rest.length !== 2) throw misuse()
-      const [name, secret] = rest
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: { echo: { type: 'boolean' } },
+        allowPositionals: true,
+      })
+      if (positionals.length !== 2) throw misuse()
+      const [name, secret] = positionals
       const settings = environment(name)
       const tool = scw(operator(settings))
       const id = secretId(settings, tool, secret)
@@ -845,7 +888,7 @@ export async function deploy({
         throw failure(
           `the project has no secret ${secret}: apply the environment's secrets unit first`,
         )
-      const value = await ask(`The value of ${secret}: `, { hidden: true })
+      const value = await ask(`The value of ${secret}: `, { hidden: !values.echo })
       if (!value) throw failure(`nothing entered; ${secret} is unchanged`)
       const response = await tool.store(id, settings.region, value, { disablePrevious: true })
       if (!response.ok) {
@@ -1421,7 +1464,10 @@ export async function deploy({
         const planned = units.filter((one) =>
           fs.exists(join(shown, '.terragrunt-stack', one, 'tfplan.tfplan')),
         )
-        const reads = waitingUnits(stderr)
+        const reads = waitingUnits(stderr, {
+          units,
+          read: (path) => (fs.exists(path) ? fs.read(path) : undefined),
+        })
         const waiting = units.filter((one) => !planned.includes(one) && reads.has(one))
         const failed = units.filter((one) => !planned.includes(one) && !reads.has(one))
         const printed = failed.length > 0 ? stderr : withoutErrors(stderr)

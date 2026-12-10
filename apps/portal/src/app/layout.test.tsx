@@ -1,8 +1,7 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../test/render'
 import { useSession } from '../shared/lib/session'
 import { Layout } from './layout'
 
@@ -33,14 +32,7 @@ const account = {
   mfaEnabled: false,
 }
 
-const view = (path = '/') =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <Layout />
-      </MemoryRouter>
-    </I18nProvider>,
-  )
+const view = (path = '/') => renderWithProviders(<Layout />, { url: path })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -181,6 +173,24 @@ describe('Layout', () => {
     )
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
+  })
+
+  it('keeps the place of the link as a silent block while the account is being asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    view()
+
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByRole('status')).toBeNull()
+    // The link's block is hidden and has no role: only its slot finds it.
+    expect(header.querySelectorAll('[data-slot=skeleton-link]')).toHaveLength(1)
+    // Only the way home is read out: no sign-in, no account, no half-drawn link.
+    expect(
+      within(header)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['OPOS'])
+    expect(within(header).queryByRole('link', { name: 'Sign in' })).toBeNull()
+    expect(within(header).queryByRole('link', { name: 'Account' })).toBeNull()
   })
 
   it('offers nothing to finish on the code screen itself', () => {

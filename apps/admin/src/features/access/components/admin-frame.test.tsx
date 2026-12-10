@@ -1,12 +1,12 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { signOut } from '../../auth'
+import { FRAME_CLASSES, FRAME_HEADER_CLASSES, FRAME_TABS_CLASSES } from '../../../shared/ui'
 import { AdminFrame, AdminNavigation } from './admin-frame'
 
 // The theme toggle and the language switcher have tests of their own.
@@ -26,15 +26,12 @@ const account = {
 }
 
 const renderFrame = (path = '/') =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <AdminFrame>
-          <AdminNavigation />
-          <p>a screen</p>
-        </AdminFrame>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <AdminFrame>
+      <AdminNavigation />
+      <p>a screen</p>
+    </AdminFrame>,
+    { url: path },
   )
 
 beforeAll(() => {
@@ -48,7 +45,20 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+const classesOf = (element: Element | null) => (element?.className ?? '').split(' ').sort()
+
 describe('AdminFrame', () => {
+  it('draws its container, header and tab row from the classes its skeleton shares', () => {
+    renderFrame()
+
+    const header = screen.getByRole('banner')
+    expect(classesOf(header.parentElement)).toEqual(FRAME_CLASSES.split(' ').sort())
+    expect(classesOf(header)).toEqual(FRAME_HEADER_CLASSES.split(' ').sort())
+    expect(classesOf(screen.getByRole('navigation', { name: 'Administration' }))).toEqual(
+      FRAME_TABS_CLASSES.split(' ').sort(),
+    )
+  })
+
   it('names the application and the signed-in account around the screen', () => {
     renderFrame()
 

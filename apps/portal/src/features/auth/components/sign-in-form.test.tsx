@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { resendConfirmation, signInWithPassword } from '../api/auth'
 import { SignInForm } from './sign-in-form'
 
@@ -21,11 +21,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 async function signIn(onSignedIn = vi.fn()) {
-  render(
-    <I18nProvider i18n={i18n}>
-      <SignInForm returnTo="/privacy" onSignedIn={onSignedIn} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<SignInForm returnTo="/privacy" onSignedIn={onSignedIn} />)
   const user = userEvent.setup()
   await user.type(screen.getByLabelText('Email'), 'anna@example.test')
   await user.type(screen.getByLabelText('Password'), 'secret password')

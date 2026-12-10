@@ -13,7 +13,8 @@ import {
   FormField,
   Input,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -62,7 +63,14 @@ export function BrandingPage() {
   })
 
   if (!canRead) return <NoPermissionView />
-  if (branding.isPending) return <LoadingView />
+  const waiting = (
+    <PageSkeleton title={<Trans>Branding</Trans>} description>
+      <Section title={<Trans>Logo</Trans>}>
+        <FormSkeleton fields={1} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (branding.isPending) return waiting
   if (branding.isError) return <ErrorMessage error={branding.error} />
 
   const { logo } = branding.data

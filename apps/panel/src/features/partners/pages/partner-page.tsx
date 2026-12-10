@@ -6,7 +6,8 @@ import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
   IrreversibleAction,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   NotFoundView,
   PageHeader,
@@ -64,10 +65,26 @@ export function PartnerPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All partners</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton description>
+      {back}
+      <Section title={<Trans>Partner data</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (sections.isPending) return <LoadingView />
+  if (sections.isPending) return waiting
   if (sections.isError) return <ErrorMessage error={sections.error} />
   if (!partner) return <NotFoundView />
 
@@ -75,11 +92,7 @@ export function PartnerPage() {
   return (
     <>
       <PageHeader title={partner.name} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All partners</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         <PartnerForm
           // The saved partner fills the form anew; its logo, saved beside the form, does not.

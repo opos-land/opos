@@ -27,14 +27,6 @@ export function Notice({ children }: { children: ReactNode }) {
   )
 }
 
-export function LoadingView() {
-  return (
-    <div className="text-muted-foreground p-8 text-sm" role="status" aria-busy="true">
-      <Trans>Loading…</Trans>
-    </div>
-  )
-}
-
 /** Shown when the account could not be asked for: nobody is signed out meanwhile. */
 export function UnavailableView({ onRetry }: { onRetry: () => void }) {
   const { i18n } = useLingui()

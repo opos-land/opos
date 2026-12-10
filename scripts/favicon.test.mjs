@@ -1,0 +1,38 @@
+// Every application shows the same icon in the browser's tab and on a phone's home screen: the
+// opossum of the logo, as the designer drew it (docs/PRODUCT.md, 8. Design and public image).
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { describe, it } from 'node:test'
+
+const APPS = ['panel', 'portal', 'admin']
+const ICONS = ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png']
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url))
+
+describe('the favicon', () => {
+  it('is named by the document of every application', () => {
+    for (const app of APPS) {
+      const html = read(`apps/${app}/index.html`).toString('utf8')
+      // The icon a browser takes where it draws no SVG; sized so that one that does takes the SVG
+      assert.match(html, /<link rel="icon" href="\/favicon\.ico" sizes="32x32" \/>/, app)
+      assert.match(html, /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml" \/>/, app)
+      assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" \/>/, app)
+    }
+  })
+
+  it('is the same file in every application', () => {
+    for (const icon of ICONS) {
+      const [panel, ...others] = APPS.map((app) => read(`apps/${app}/public/${icon}`))
+      others.forEach((other, i) => assert.ok(panel.equals(other), `${APPS[i + 1]}: ${icon}`))
+    }
+  })
+
+  it('draws the opossum the panel draws beside the logo', () => {
+    const logo = read('apps/panel/src/shared/ui/logo.tsx').toString('utf8')
+    const mark = logo.slice(logo.indexOf('export function LogoMark'))
+    const svg = read('apps/panel/public/favicon.svg').toString('utf8')
+    const drawing = (text) => text.match(/\sd="([^"]+)"/)?.[1]
+    assert.ok(drawing(mark))
+    assert.equal(drawing(svg), drawing(mark))
+  })
+})

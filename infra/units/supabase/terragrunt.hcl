@@ -1,5 +1,6 @@
 # Everything inside a deployment's Supabase project, which is made by hand. Values: ref,
-# portal_url, panel_url, api_url, secrets, secret_key_secret, secret_key_version.
+# portal_url, panel_url, api_url, secrets, secret_key_secret, secret_key_version, and, where the
+# metrics are read, metrics_key_secret.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
@@ -23,4 +24,5 @@ inputs = {
   secrets            = values.secrets
   secret_key_secret  = values.secret_key_secret
   secret_key_version = values.secret_key_version
+  metrics_key_secret = try(values.metrics_key_secret, null)
 }

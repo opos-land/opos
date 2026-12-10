@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type AdminProfile } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ProfilePage } from './profile-page'
 
 const load = vi.fn<() => Promise<unknown>>()
@@ -70,17 +69,11 @@ const takenDown = profile({
 })
 
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/profiles/a-1']}>
-          <Routes>
-            <Route path="/profiles/:accountId" element={<ProfilePage />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<ProfilePage />, {
+    url: '/profiles/a-1',
+    path: '/profiles/:accountId',
+    client: new QueryClient(),
+  })
   return userEvent.setup()
 }
 
@@ -97,6 +90,19 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+describe('ProfilePage while the profile is asked for', () => {
+  it('waits with a block for the name and one for the line of names and state under it', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The name and the line under it come with the data: hidden blocks, which no role reaches.
+    const heading = document.querySelector('[data-slot=skeleton-heading]')
+    expect(heading?.nextElementSibling?.getAttribute('data-slot')).toBe('skeleton')
+  })
+})
 
 // docs/specs/0016-public-profile.md, T2-T13, and docs/specs/0017-public-name.md, F2 and C1.
 describe('ProfilePage', () => {

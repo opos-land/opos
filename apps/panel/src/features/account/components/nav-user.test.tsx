@@ -1,11 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarProvider } from '../../../shared/ui'
 import { signOut } from '../../auth'
 import { NavUser } from './nav-user'
@@ -45,16 +44,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const renderNav = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <SidebarProvider>
-            <NavUser />
-          </SidebarProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <SidebarProvider>
+      <NavUser />
+    </SidebarProvider>,
+    { client: new QueryClient() },
   )
 
 /** Renders the account menu and opens it from its button, which names the signed-in address. */

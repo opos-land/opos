@@ -1,12 +1,11 @@
 import { i18n, type MessageDescriptor } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { signInWithPassword } from '../../auth'
 import {
   disableTwoFactor,
@@ -68,15 +67,10 @@ let client: QueryClient
 
 function renderCard(start = false, methods: SignInMethods = password) {
   client = new QueryClient()
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/convention-a/team']}>
-          <Harness start={start} methods={methods} />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<Harness start={start} methods={methods} />, {
+    url: '/convention-a/team',
+    client,
+  })
   return userEvent.setup()
 }
 

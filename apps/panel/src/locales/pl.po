@@ -2157,7 +2157,7 @@ msgstr "Powiązany dokument"
 msgid "Lists to download"
 msgstr "Listy do pobrania"
 
-#: src/shared/ui/messages.tsx
+#: src/shared/ui/loading.tsx
 msgid "Loading…"
 msgstr "Wczytywanie…"
 

@@ -1,12 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type AdminAction } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { messages as polish } from '../../../locales/pl.mjs'
 import { LogPage } from './log-page'
 
@@ -36,15 +35,7 @@ const entry = (override: Partial<AdminAction>): AdminAction => ({
 })
 
 function renderPage() {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <LogPage />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
-  )
+  renderWithProviders(<LogPage />, { client: new QueryClient() })
   return userEvent.setup()
 }
 
@@ -61,6 +52,24 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('LogPage', () => {
+  it('waits under its own heading, in the shape of its table', () => {
+    load.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Log' })).toBeTruthy()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // The description is fixed text, drawn for real as the loaded page draws it.
+    const description = screen.getByText(
+      'Every action of an administrator, newest first. Nothing here can be changed or removed.',
+    )
+    expect(description.closest('[aria-hidden=true]')).toBeNull()
+    // The table is a picture hidden from assistive technology: there is none to read yet.
+    expect(screen.getByRole('table', { hidden: true })).toBeTruthy()
+    expect(screen.getAllByRole('columnheader', { hidden: true }).length).toBeGreaterThan(1)
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(document.title).toBe('Log · OPOS administration')
+  })
+
   it('lists who did what, on which convention, and when', async () => {
     load.mockResolvedValue([entry({})])
     renderPage()

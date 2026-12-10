@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
-  LoadingView,
+  FormSkeleton,
+  PageSkeleton,
   NoPermissionView,
   PageHeader,
   Section,
@@ -46,10 +47,26 @@ export function NewPartnerPage() {
     },
   })
 
-  if (isPending) return <LoadingView />
+  // The way back needs no data: the wait draws it as the page does.
+  const back = (
+    <p className="text-sm">
+      <Link to={list} className="text-primary underline">
+        <Trans>All partners</Trans>
+      </Link>
+    </p>
+  )
+  const waiting = (
+    <PageSkeleton title={<Trans>New partner</Trans>} description>
+      {back}
+      <Section title={<Trans>Partner data</Trans>}>
+        <FormSkeleton fields={5} />
+      </Section>
+    </PageSkeleton>
+  )
+  if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  if (sections.isPending) return <LoadingView />
+  if (sections.isPending) return waiting
   if (sections.isError) return <ErrorMessage error={sections.error} />
 
   const editionId = edition.id
@@ -59,11 +76,7 @@ export function NewPartnerPage() {
   return (
     <>
       <PageHeader title={<Trans>New partner</Trans>} description={edition.name} />
-      <p className="text-sm">
-        <Link to={list} className="text-primary underline">
-          <Trans>All partners</Trans>
-        </Link>
-      </p>
+      {back}
       <Section title={<Trans>Partner data</Trans>}>
         {sections.data.length === 0 ? (
           <p className="text-sm">

@@ -1,9 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { startSession, useSession } from '../../../shared/lib/session'
 import { RequireSession } from './require-session'
 
@@ -34,23 +34,20 @@ function MfaProbe() {
 }
 
 const renderAt = (path: string) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/login" element={<LoginProbe />} />
-          <Route path="/auth/mfa" element={<MfaProbe />} />
-          <Route
-            path="*"
-            element={
-              <RequireSession>
-                <p>the page</p>
-              </RequireSession>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/login" element={<LoginProbe />} />
+      <Route path="/auth/mfa" element={<MfaProbe />} />
+      <Route
+        path="*"
+        element={
+          <RequireSession>
+            <p>the page</p>
+          </RequireSession>
+        }
+      />
+    </Routes>,
+    { url: path },
   )
 
 beforeAll(() => {
@@ -67,7 +64,7 @@ describe('RequireSession', () => {
   it('shows the loading view while the session is restored, not the sign-in screen', () => {
     renderAt('/account')
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByText(/login/)).toBeNull()
     expect(screen.queryByText('the page')).toBeNull()
   })

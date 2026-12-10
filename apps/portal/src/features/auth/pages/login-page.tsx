@@ -4,8 +4,8 @@ import { ORPCError } from '@orpc/client'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
-import { ErrorMessage, linkClass, LoadingView } from '../../../shared/ui'
-import { AuthCard } from '../components/auth-card'
+import { ErrorMessage, linkClass } from '../../../shared/ui'
+import { AuthCard, AuthCardSkeleton } from '../components/auth-card'
 import { GoogleButton } from '../components/google-button'
 import { SignInForm } from '../components/sign-in-form'
 import { safeRedirect, withRedirect } from '../model/redirect'
@@ -28,7 +28,7 @@ export function LoginPage() {
   const account = useSession((state) => state.account)
   const returnTo = safeRedirect(params.get('redirect'))
 
-  if (status === 'loading') return <LoadingView />
+  if (status === 'loading') return <AuthCardSkeleton title={<Trans>Sign in</Trans>} fields={2} />
   const returned = returnedError(params.get('error'))
   if (account && returned) {
     // A Google round trip started while signed in (confirming a deletion, re-authenticating)

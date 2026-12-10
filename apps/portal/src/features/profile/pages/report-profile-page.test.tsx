@@ -1,11 +1,9 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ReportProfilePage } from './report-profile-page'
 
 const api = vi.hoisted(() => ({ profile: vi.fn(), report: vi.fn() }))
@@ -42,25 +40,38 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+function renderPage() {
+  return renderWithProviders(<ReportProfilePage />, {
+    url: '/profiles/p-1/report',
+    path: '/profiles/:profileId/report',
+  })
+}
+
 async function openPage() {
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/profiles/p-1/report']}>
-          <Routes>
-            <Route path="/profiles/:profileId/report" element={<ReportProfilePage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderPage()
   await screen.findByRole('heading', { level: 1, name: 'Report the profile of Anna Nowak' })
   return userEvent.setup()
 }
 
 const reason = () => screen.getByLabelText<HTMLSelectElement>('Why are you reporting it?')
+
+describe('ReportProfilePage while the profile is read', () => {
+  it('draws its fixed lead and the way back for real, beside one status and a block for the name', () => {
+    api.profile.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    const lead = screen.getByText(
+      'Tell the administrators of OPOS that this profile should not be here. They read every report.',
+    )
+    expect(lead.closest('[role=status],[aria-hidden=true]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Back to the profile' }).getAttribute('href')).toBe(
+      '/profiles/p-1',
+    )
+    expect(screen.queryByLabelText('Why are you reporting it?')).toBeNull()
+  })
+})
 
 // docs/specs/0016-public-profile.md, R1-R3 and R7.
 describe('ReportProfilePage', () => {
@@ -160,19 +171,10 @@ describe('ReportProfilePage', () => {
 
   it('shows a profile that is not public as a page that is not there', async () => {
     api.profile.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <I18nProvider i18n={i18n}>
-          <MemoryRouter initialEntries={['/profiles/p-9/report']}>
-            <Routes>
-              <Route path="/profiles/:profileId/report" element={<ReportProfilePage />} />
-            </Routes>
-          </MemoryRouter>
-        </I18nProvider>
-      </QueryClientProvider>,
-    )
+    renderWithProviders(<ReportProfilePage />, {
+      url: '/profiles/p-9/report',
+      path: '/profiles/:profileId/report',
+    })
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy()
   })

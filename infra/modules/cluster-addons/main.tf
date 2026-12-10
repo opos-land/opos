@@ -1,7 +1,7 @@
 # What production's cluster runs beside OPOS's workloads, each a Helm chart at an exact version
 # (docs/specs/0020-production-deployment.md, W1): the ingress controller behind the load balancer,
-# cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs to
-# Cockpit. An install or upgrade that fails is rolled back, so that the next apply starts clean.
+# cert-manager, External Secrets with its key, Argo CD, and the agent that ships the pods' logs and
+# the metrics the alerts read to Cockpit, with the two exporters it scrapes. An install or upgrade that fails is rolled back, so that the next apply starts clean.
 # The resources that need their kinds, the issuer, the secret store and Argo CD's root
 # application, are the cluster-config unit's.
 
@@ -159,6 +159,8 @@ resource "helm_release" "argo_cd" {
   values = [yamlencode({
     dex           = { enabled = false }
     notifications = { enabled = false }
+    # The state of each application, which the alerts read
+    controller = { metrics = { enabled = true } }
     configs = {
       params = { "server.insecure" = true }
       cm = {
@@ -171,18 +173,27 @@ resource "helm_release" "argo_cd" {
   })]
 }
 
-# OPOS's workloads, which Argo CD deploys; made here so that the log agent's rules can name it
+# OPOS's workloads, which Argo CD deploys; made here so that the agent's rules can name it
 resource "kubernetes_namespace_v1" "opos" {
   metadata {
     name = var.workloads_namespace
   }
 }
 
-# The pods' logs, pushed to Cockpit with a token that writes logs alone
+# The pods' logs and the metrics the alerts read, pushed to Cockpit with a token that writes them
+# alone (docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)
 resource "kubernetes_namespace_v1" "alloy" {
   metadata {
     name = "alloy"
   }
+}
+
+# The key Supabase's metrics are read with, made for them alone by the supabase unit
+data "scaleway_secret_version" "supabase_metrics" {
+  project_id  = var.project_id
+  region      = var.region
+  secret_name = var.supabase_metrics_key_secret
+  revision    = "latest_enabled"
 }
 
 resource "kubernetes_secret_v1" "alloy" {
@@ -192,9 +203,44 @@ resource "kubernetes_secret_v1" "alloy" {
   }
 
   data = {
-    COCKPIT_LOKI_PUSH_URL = var.logs_push_url
-    COCKPIT_TOKEN         = var.logs_token
+    COCKPIT_LOKI_PUSH_URL    = var.logs_push_url
+    COCKPIT_METRICS_PUSH_URL = var.metrics_push_url
+    COCKPIT_TOKEN            = var.agent_token
+    SUPABASE_METRICS_KEY     = base64decode(data.scaleway_secret_version.supabase_metrics.data)
   }
+}
+
+# The state of the cluster's objects the alerts read: its workloads, jobs and nodes, never a
+# secret or a config map
+resource "helm_release" "kube_state_metrics" {
+  name       = "kube-state-metrics"
+  repository = "https://prometheus-community.github.io/helm-charts"
+  chart      = "kube-state-metrics"
+  version    = var.charts.kube_state_metrics
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
+  wait       = true
+  atomic     = true
+
+  values = [yamlencode({
+    collectors = ["cronjobs", "deployments", "jobs", "nodes", "pods"]
+  })]
+}
+
+# Each node's memory and disk, read from its /proc, /sys and root mounted read-only; on the pod's
+# own network, so that no port opens on the node's addresses (docs/specs/0020-production-deployment.md, P2)
+resource "helm_release" "node_exporter" {
+  name       = "node-exporter"
+  repository = "https://prometheus-community.github.io/helm-charts"
+  chart      = "prometheus-node-exporter"
+  version    = var.charts.node_exporter
+  namespace  = kubernetes_namespace_v1.alloy.metadata[0].name
+  wait       = true
+  atomic     = true
+
+  values = [yamlencode({
+    hostNetwork = false
+    hostPID     = false
+  })]
 }
 
 resource "helm_release" "alloy" {
@@ -230,12 +276,22 @@ resource "helm_release" "alloy" {
 
   values = [yamlencode({
     # One reader of every pod's log through the API, so no line is sent twice
-    controller = { type = "deployment", replicas = 1 }
+    # The agent reads the secret's push URLs and token when it starts alone: their hash on the pod
+    # starts it again once Cockpit replaces the token or a URL changes. A hash tells nothing of a
+    # random token, so the plan may show it
+    controller = {
+      type     = "deployment"
+      replicas = 1
+      podAnnotations = {
+        "checksum/cockpit" = nonsensitive(sha256(jsonencode(kubernetes_secret_v1.alloy.data)))
+      }
+    }
     # The chart's own rules read every secret of the cluster, External Secrets' key among them:
-    # the agent reads the pods and their logs in the namespaces it ships, and nothing else
+    # the agent reads the pods and their logs in the namespaces it ships and its own, where it
+    # finds the node exporter's pods, and nothing else
     rbac = {
       create     = true
-      namespaces = var.log_namespaces
+      namespaces = concat(var.log_namespaces, [kubernetes_namespace_v1.alloy.metadata[0].name])
       rules = [{
         apiGroups = [""]
         resources = ["pods", "pods/log"]
@@ -247,8 +303,11 @@ resource "helm_release" "alloy" {
       envFrom = [{ secretRef = { name = kubernetes_secret_v1.alloy.metadata[0].name } }]
       configMap = {
         content = templatefile("${path.module}/alloy.alloy", {
-          cluster    = var.cluster_name
-          namespaces = var.log_namespaces
+          cluster       = var.cluster_name
+          namespaces    = var.log_namespaces
+          own_namespace = kubernetes_namespace_v1.alloy.metadata[0].name
+          probes        = var.probe_urls
+          supabase_host = "${var.supabase_ref}.supabase.co"
         })
       }
     }

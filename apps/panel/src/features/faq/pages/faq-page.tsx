@@ -12,9 +12,10 @@ import {
   buttonVariants,
   ErrorMessage,
   LinkRow,
-  LoadingView,
+  Loading,
   NoPermissionView,
   PageHeader,
+  PageSkeleton,
   RowLink,
   Section,
   Table,
@@ -23,6 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSkeleton,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { atLeast, useCurrentTenant } from '../../tenants'
@@ -48,7 +50,15 @@ export function FaqPage() {
     enabled: canRead,
   })
 
-  if (isPending) return <LoadingView />
+  if (isPending)
+    return (
+      <PageSkeleton title={<Trans>FAQ</Trans>} description>
+        <WhatTheFaqIs />
+        <Section title={<Trans>Questions</Trans>}>
+          <TableSkeleton columns={2} />
+        </Section>
+      </PageSkeleton>
+    )
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead) return <NoPermissionView />
 
@@ -69,17 +79,13 @@ export function FaqPage() {
           )
         }
       />
-      <Section title={<Trans>What the FAQ is</Trans>}>
-        <p className="max-w-2xl text-sm">
-          <Trans>
-            The questions visitors ask, with your answers, on the edition’s page in the order of
-            this list. A visitor opens each one to read its answer. While the page shows no
-            question, it has no FAQ at all, and the shop links to it only once it does.
-          </Trans>
-        </p>
-      </Section>
+      <WhatTheFaqIs />
       {questions.isPending ? (
-        <LoadingView />
+        <Section title={<Trans>Questions</Trans>}>
+          <Loading>
+            <TableSkeleton columns={canWrite ? 3 : 2} />
+          </Loading>
+        </Section>
       ) : questions.isError ? (
         <ErrorMessage error={questions.error} />
       ) : held.length === 0 ? (
@@ -126,6 +132,21 @@ export function FaqPage() {
         </Section>
       )}
     </>
+  )
+}
+
+/** What the FAQ is, the fixed section above the questions, drawn the same while the page waits. */
+function WhatTheFaqIs() {
+  return (
+    <Section title={<Trans>What the FAQ is</Trans>}>
+      <p className="max-w-2xl text-sm">
+        <Trans>
+          The questions visitors ask, with your answers, on the edition’s page in the order of this
+          list. A visitor opens each one to read its answer. While the page shows no question, it
+          has no FAQ at all, and the shop links to it only once it does.
+        </Trans>
+      </p>
+    </Section>
   )
 }
 

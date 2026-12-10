@@ -1,11 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type Membership } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { QueryClient } from '@tanstack/react-query'
+import { cleanup, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { SidebarProvider, TooltipProvider } from '../../../shared/ui'
 import { setMemberships } from '../model/permissions'
 import { TenantLayout } from './tenant-layout'
@@ -46,22 +46,17 @@ const tenant = {
 }
 
 const view = () =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/convention-a/settings']}>
-          <TooltipProvider>
-            <SidebarProvider>
-              <Routes>
-                <Route path="/:tenantSlug" element={<TenantLayout />}>
-                  <Route path="settings" element={<p>the settings of the convention</p>} />
-                </Route>
-              </Routes>
-            </SidebarProvider>
-          </TooltipProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <TooltipProvider>
+      <SidebarProvider>
+        <Routes>
+          <Route path="/:tenantSlug" element={<TenantLayout />}>
+            <Route path="settings" element={<p>the settings of the convention</p>} />
+          </Route>
+        </Routes>
+      </SidebarProvider>
+    </TooltipProvider>,
+    { url: '/convention-a/settings', client: new QueryClient() },
   )
 
 beforeAll(() => {
@@ -78,6 +73,46 @@ afterEach(() => {
 })
 
 describe('TenantLayout', () => {
+  it('waits in the frame, with a skeleton for the page, while the tenant is read', () => {
+    setMemberships([membership(false)])
+    load.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toBeDefined()
+  })
+
+  it('pictures the menu of the area silently while the tenant is read, as the area frame does', () => {
+    setMemberships([membership(false)])
+    load.mockReturnValue(new Promise(() => {}))
+    view()
+
+    // Five items of the menu stand hidden beside the switcher's own.
+    const hidden = screen
+      .getAllByRole('listitem', { hidden: true })
+      .filter((item) => item.closest('[aria-hidden=true]'))
+    expect(hidden).toHaveLength(5)
+    // The label row above them is a block in the hidden picture: no role reaches it.
+    const menu = hidden[0]!.closest('[data-slot=skeleton-menu]')!
+    expect(menu.querySelector('[data-sidebar=group-label] [data-slot=skeleton]')).not.toBeNull()
+    // The page's wait is the one status: the menu's picture adds none.
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it('draws no menu beside the screen that says the member has no permissions', async () => {
+    setMemberships([])
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
+    expect(
+      screen
+        .queryAllByRole('listitem', { hidden: true })
+        .filter((item) => item.closest('[aria-hidden=true]')),
+    ).toHaveLength(0)
+  })
+
   it('opens the pages of a convention the member is in', async () => {
     setMemberships([membership(false)])
     load.mockResolvedValue(tenant)

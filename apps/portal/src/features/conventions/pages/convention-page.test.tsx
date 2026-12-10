@@ -1,10 +1,8 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { ConventionPage } from './convention-page'
 
 const api = vi.hoisted(() => ({
@@ -65,19 +63,10 @@ const seenEdition = (year: number, isPublished: boolean, isActive = false) => ({
 })
 
 const view = () =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <I18nProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/conventions/convention-a']}>
-          <Routes>
-            <Route path="/conventions/:tenantSlug" element={<ConventionPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
-  )
+  renderWithProviders(<ConventionPage />, {
+    url: '/conventions/convention-a',
+    path: '/conventions/:tenantSlug',
+  })
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -107,6 +96,26 @@ afterEach(() => {
 })
 
 describe('ConventionPage', () => {
+  it('waits for the convention in the shape of the page, with one status', () => {
+    api.convention.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    // The name comes with the data, so no heading is drawn yet; the loaded page has no way back.
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // A block for a way back would be hidden and have no role: only its slot finds it.
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+  })
+
+  it('waits for the active edition under the convention’s name, with one status', async () => {
+    api.active.mockReturnValue(new Promise(() => {}))
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Convention A', level: 1 })).toBeDefined()
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
   it('names the convention and shows its logo', async () => {
     view()
 

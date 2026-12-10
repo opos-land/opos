@@ -1,11 +1,11 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { ORPCError } from '@orpc/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { recoverWithCode, signOut, verifyCode } from '../api/auth'
 import { MfaPage } from './mfa-page'
@@ -34,17 +34,12 @@ function Probe() {
 }
 
 function renderAt(search = '', client = new QueryClient()) {
-  render(
-    <I18nProvider i18n={i18n}>
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[`/auth/mfa${search}`]}>
-          <Routes>
-            <Route path="/auth/mfa" element={<MfaPage />} />
-            <Route path="*" element={<Probe />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </I18nProvider>,
+  renderWithProviders(
+    <Routes>
+      <Route path="/auth/mfa" element={<MfaPage />} />
+      <Route path="*" element={<Probe />} />
+    </Routes>,
+    { url: `/auth/mfa${search}`, client },
   )
   return userEvent.setup()
 }
@@ -205,8 +200,20 @@ describe('MfaPage', () => {
     useSession.setState({ status: 'loading', account: null })
     renderAt()
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(screen.queryByLabelText('Code')).toBeNull()
+  })
+
+  it('draws its heading and its lead for real while the session is asked for', () => {
+    useSession.setState({ status: 'loading', account: null })
+    renderAt()
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Two-factor authentication' }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText('Enter the code from your authenticator app to finish signing in.'),
+    ).toBeTruthy()
   })
 
   it('sends a session without an account to sign-in', () => {

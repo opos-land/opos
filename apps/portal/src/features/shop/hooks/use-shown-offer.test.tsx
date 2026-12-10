@@ -11,7 +11,7 @@ import { useShownOffer } from './use-shown-offer'
 
 const api = vi.hoisted(() => ({
   offer: vi.fn<() => Promise<unknown>>(),
-  preview: vi.fn<() => Promise<unknown>>(),
+  preview: vi.fn<(at?: string) => Promise<unknown>>(),
   seen: { settled: true, edition: undefined as object | undefined },
 }))
 
@@ -23,9 +23,9 @@ vi.mock('../api/shop', () => ({
 }))
 vi.mock('../../preview', () => ({
   usePreviewEdition: () => api.seen,
-  previewOfferOptions: (slug: string, editionId: string) => ({
-    queryKey: ['preview-offer', slug, editionId],
-    queryFn: api.preview,
+  previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+    queryKey: ['preview-offer', slug, editionId, at],
+    queryFn: () => api.preview(at),
   }),
 }))
 
@@ -40,8 +40,8 @@ const org = (shop: boolean, isPublished = true) => ({
   reads: { page: true, shop },
 })
 
-const shown = (wrapper = createWrapper().wrapper) =>
-  renderHook(() => useShownOffer('convention-a', '2027'), { wrapper }).result
+const shown = (at?: string | null, wrapper = createWrapper().wrapper) =>
+  renderHook(() => useShownOffer('convention-a', '2027', at), { wrapper }).result
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -92,6 +92,19 @@ describe('useShownOffer', () => {
     )
   })
 
+  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  it('is the catalog at the moment asked for, and at the one the API chooses without', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+
+    const asked = shown('2027-03-01T00:00:00.000Z')
+    await waitFor(() => expect(asked.current.status).toBe('ready'))
+    const chosen = shown(null)
+    await waitFor(() => expect(chosen.current.status).toBe('ready'))
+
+    expect(api.preview.mock.calls).toEqual([['2027-03-01T00:00:00.000Z'], [undefined]])
+  })
+
   it('is the shop of an unpublished edition for such an org, and not found for anyone else', async () => {
     api.offer.mockRejectedValue(notFound())
     api.preview.mockResolvedValue(open)
@@ -128,12 +141,12 @@ describe('useShownOffer', () => {
     api.offer.mockRejectedValue(notFound())
     api.seen = { settled: true, edition: org(true) }
     const { wrapper } = createWrapper()
-    const page = shown(wrapper)
+    const page = shown(undefined, wrapper)
     await waitFor(() =>
       expect(page.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
     )
 
-    const tickets = shown(wrapper)
+    const tickets = shown(undefined, wrapper)
 
     await waitFor(() =>
       expect(tickets.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
@@ -172,11 +185,11 @@ describe('useShownOffer', () => {
     const down = new ORPCError('internal', { status: 500 })
     api.offer.mockRejectedValue(down)
     const { wrapper } = createWrapper()
-    const first = shown(wrapper)
+    const first = shown(undefined, wrapper)
     await waitFor(() => expect(first.current).toEqual({ status: 'error', error: down }))
 
     api.offer.mockResolvedValue(open)
-    const again = shown(wrapper)
+    const again = shown(undefined, wrapper)
 
     await waitFor(() =>
       expect(again.current).toEqual({ status: 'ready', offer: open, preview: false }),

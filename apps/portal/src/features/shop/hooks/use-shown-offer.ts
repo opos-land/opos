@@ -1,5 +1,5 @@
-import { type Offer } from '@opos/contract'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type Offer, type PreviewOffer } from '@opos/contract'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isNotFound } from '../../../shared/lib/errors'
 import { previewOfferOptions, usePreviewEdition } from '../../preview'
 import { offerOptions } from '../api/shop'
@@ -7,11 +7,13 @@ import { offerOptions } from '../api/shop'
 /** The offer a page shows, once it is known. */
 export type ShownOffer =
   | { status: 'pending' }
+  | { status: 'ready'; offer: Offer; preview: false }
   | {
       status: 'ready'
-      offer: Offer
-      /** Whether it is what only the edition's orgs see: the shop or its edition is not public. */
-      preview: boolean
+      /** The offer at the moment it names, with the moments it changes at. */
+      offer: PreviewOffer
+      /** What only the edition's orgs see: the shop or its edition is not public. */
+      preview: true
     }
   | { status: 'not-found' }
   | { status: 'error'; error: unknown }
@@ -19,11 +21,17 @@ export type ShownOffer =
 /**
  * The offer of an edition's shop as the page shows it: the shop's, as anyone reads it, or, for an
  * org with tickets read access, its catalog while the shop is not open or the edition not
- * published (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S5). An open shop
- * shows at once; a closed one and one not there wait until it is known what the account sees. An
- * edition the account sees unpublished has no shop anyone reads, so only its preview is asked.
+ * published (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S5), at the moment
+ * `at` names or the one the API chooses without it
+ * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md). An open shop shows at once; a
+ * closed one and one not there wait until it is known what the account sees. An edition the
+ * account sees unpublished has no shop anyone reads, so only its preview is asked.
  */
-export function useShownOffer(tenantSlug: string, editionSlug: string): ShownOffer {
+export function useShownOffer(
+  tenantSlug: string,
+  editionSlug: string,
+  at?: string | null,
+): ShownOffer {
   const seen = usePreviewEdition(tenantSlug, editionSlug)
   const unpublished = seen.edition?.isPublished === false
   const shopOptions = offerOptions(tenantSlug, editionSlug)
@@ -39,8 +47,10 @@ export function useShownOffer(tenantSlug: string, editionSlug: string): ShownOff
   const notThere = unpublished || (shop.isError && isNotFound(shop.error))
   const needed = seen.edition?.reads.shop === true && (notThere || shop.data?.open === false)
   const preview = useQuery({
-    ...previewOfferOptions(tenantSlug, seen.edition?.id ?? ''),
+    ...previewOfferOptions(tenantSlug, seen.edition?.id ?? '', at ?? undefined),
     enabled: needed,
+    // Another moment keeps the offer shown, and the choice of it, until it is read.
+    placeholderData: keepPreviousData,
   })
 
   if (needed) {
@@ -56,4 +66,18 @@ export function useShownOffer(tenantSlug: string, editionSlug: string): ShownOff
   if (shop.data?.open === true) return { status: 'ready', offer: shop.data, preview: false }
   if (!seen.settled) return { status: 'pending' }
   return shop.data ? { status: 'ready', offer: shop.data, preview: false } : { status: 'not-found' }
+}
+
+/**
+ * What the checkout of a ticket type, `none` for merchandise alone, starts from. A preview's is
+ * priced at the moment its offer is shown at, a test's now
+ * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export function checkoutStart(
+  ticketType: string,
+  shown: ShownOffer,
+): { ticketType: string; at?: string } {
+  return shown.status === 'ready' && shown.preview && shown.offer.moments.length > 0
+    ? { ticketType, at: shown.offer.at }
+    : { ticketType }
 }

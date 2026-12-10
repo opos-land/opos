@@ -1053,6 +1053,10 @@ msgstr "Nic obraźliwego, nienawistnego ani bezprawnego."
 msgid "Notifications"
 msgstr "Powiadomienia"
 
+#: src/features/shop/components/preview-moment.tsx
+msgid "Now"
+msgstr "Teraz"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "On site"
 msgstr "Na miejscu"
@@ -1506,6 +1510,10 @@ msgstr "Sklep"
 msgid "Show more"
 msgstr "Pokaż więcej"
 
+#: src/features/shop/components/preview-moment.tsx
+msgid "Show the offer as it stands on"
+msgstr "Pokaż ofertę według stanu na"
+
 #: src/features/shop/components/order-qr-code.tsx
 msgid "Show this code at the entrance and when you pick up your merchandise. Whoever holds it can use it, so keep it to yourself."
 msgstr "Pokaż ten kod przy wejściu i przy odbiorze gadżetów. Każdy, kto go ma, może go użyć, więc nie udostępniaj go nikomu."
@@ -1649,6 +1657,10 @@ msgstr "Mapy w portalu, na stronie głównej i na stronie edycji, oraz mapa w pa
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
 msgstr "Liczba polubień punktu programu jest publiczna. To, kto go polubił, nie jest nikomu pokazywane."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "The offer is shown as it stands on {moment}."
+msgstr "Oferta jest pokazana według stanu na {moment}."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
@@ -2071,6 +2083,10 @@ msgstr "Wysłaliśmy kod QR na adres e-mail zamówienia."
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "Wyślemy ci link do ustawienia nowego hasła."
+
+#: src/features/shop/components/preview-moment.tsx
+msgid "What has been sold counts as it stands now."
+msgstr "To, co już sprzedano, liczy się według stanu na teraz."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "What should we know? (optional)"

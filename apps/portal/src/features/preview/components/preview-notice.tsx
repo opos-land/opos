@@ -6,16 +6,20 @@ import { Alert, AlertDescription } from '../../../shared/ui'
  * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P2): an edition not published, a
  * shop not open, or both. A shop in test mode is told as one in which its organizers order, each
  * order a test order (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). A page anyone sees
- * says nothing.
+ * says nothing. A shop shown at a moment to come names it
+ * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export function PreviewNotice({
   unpublished = false,
   shopClosed = false,
   testing = false,
+  moment,
 }: {
   unpublished?: boolean
   shopClosed?: boolean
   testing?: boolean
+  /** The moment to come the offer is shown at, as the convention's date and hour. */
+  moment?: string
 }) {
   if (!unpublished && !shopClosed && !testing) return null
   return (
@@ -43,6 +47,11 @@ export function PreviewNotice({
               </Trans>
             </p>
           )
+        )}
+        {moment && (
+          <p>
+            <Trans>The offer is shown as it stands on {moment}.</Trans>
+          </p>
         )}
       </AlertDescription>
     </Alert>

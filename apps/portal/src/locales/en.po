@@ -1053,6 +1053,10 @@ msgstr "Nothing offensive, hateful or unlawful."
 msgid "Notifications"
 msgstr "Notifications"
 
+#: src/features/shop/components/preview-moment.tsx
+msgid "Now"
+msgstr "Now"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "On site"
 msgstr "On site"
@@ -1506,6 +1510,10 @@ msgstr "Shop"
 msgid "Show more"
 msgstr "Show more"
 
+#: src/features/shop/components/preview-moment.tsx
+msgid "Show the offer as it stands on"
+msgstr "Show the offer as it stands on"
+
 #: src/features/shop/components/order-qr-code.tsx
 msgid "Show this code at the entrance and when you pick up your merchandise. Whoever holds it can use it, so keep it to yourself."
 msgstr "Show this code at the entrance and when you pick up your merchandise. Whoever holds it can use it, so keep it to yourself."
@@ -1649,6 +1657,10 @@ msgstr "The maps of the portal, on the home page and on an edition’s page, and
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The number of likes of a programme item is public. Who liked it is never shown to anyone."
 msgstr "The number of likes of a programme item is public. Who liked it is never shown to anyone."
+
+#: src/features/preview/components/preview-notice.tsx
+msgid "The offer is shown as it stands on {moment}."
+msgstr "The offer is shown as it stands on {moment}."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
@@ -2071,6 +2083,10 @@ msgstr "We sent the QR code to the email address of the order."
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "We will send you a link to set a new password."
+
+#: src/features/shop/components/preview-moment.tsx
+msgid "What has been sold counts as it stands now."
+msgstr "What has been sold counts as it stands now."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "What should we know? (optional)"

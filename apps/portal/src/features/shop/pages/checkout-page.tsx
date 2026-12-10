@@ -125,7 +125,7 @@ export function CheckoutPage() {
   // The orgs of an edition walk its checkout before it is public, and order nothing
   // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S3-S4).
   const seen = usePreviewEdition(tenantSlug, editionSlug)
-  const shown = useShownOffer(tenantSlug, editionSlug)
+  const shown = useShownOffer(tenantSlug, editionSlug, params.get('at'))
   const location = useLocation()
   const shop = shopPath(tenantSlug, editionSlug)
   const ticketType = params.get('ticketType')
@@ -191,6 +191,14 @@ export function CheckoutPage() {
         timeZone={convention.data.timezone}
         offer={shown.offer}
         preview={shown.preview}
+        // A test is ordered from now; a preview names a moment to come it is priced at.
+        later={
+          shown.preview &&
+          shown.offer.moments.length > 0 &&
+          shown.offer.at !== shown.offer.moments[0]
+            ? shown.offer.at
+            : undefined
+        }
         unpublished={unpublished}
         account={account}
         wanted={asked(ticketType)}
@@ -212,6 +220,7 @@ function Checkout({
   timeZone,
   offer: shownOffer,
   preview,
+  later,
   unpublished,
   account,
   wanted,
@@ -228,6 +237,11 @@ function Checkout({
    * test mode: its orgs then order in it, each order a test order.
    */
   preview: boolean
+  /**
+   * The moment to come a preview is priced at, which it names
+   * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+   */
+  later?: string
   /** Whether the edition is not published, which a preview says. */
   unpublished: boolean
   account: Account | null
@@ -634,6 +648,13 @@ function Checkout({
               unpublished={unpublished}
               shopClosed={!shownOffer.open}
               testing={testing}
+              moment={
+                later &&
+                formatDateTime(new Date(later), locale, timeZone, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })
+              }
             />
           )}
           {removed.length > 0 && (

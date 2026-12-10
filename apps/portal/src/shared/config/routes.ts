@@ -26,12 +26,19 @@ export const editionPath = (tenantSlug: string, editionSlug: string) =>
 export const shopPath = (tenantSlug: string, editionSlug: string) =>
   `${editionPath(tenantSlug, editionSlug)}/shop`
 
-/** The shop's checkout, started from a ticket type or as an addition to a paid order. */
+/**
+ * The shop's checkout, started from a ticket type or as an addition to a paid order; a preview's
+ * at the moment its offer is shown at.
+ */
 export const checkoutPath = (
   tenantSlug: string,
   editionSlug: string,
-  start: { ticketType: string } | { extends: string },
-) => `${shopPath(tenantSlug, editionSlug)}/checkout?${new URLSearchParams(start).toString()}`
+  start: { ticketType: string; at?: string } | { extends: string },
+) => {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(start)) if (value !== undefined) query.set(key, value)
+  return `${shopPath(tenantSlug, editionSlug)}/checkout?${query.toString()}`
+}
 
 /** The result of an order placed in the shop. */
 export const resultPath = (tenantSlug: string, editionSlug: string, orderId: string) =>

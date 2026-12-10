@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../../../test/render'
 import { EditionDashboardPage } from './edition-dashboard-page'
 
 const state = vi.hoisted(() => ({ edition: undefined as Edition | undefined, pending: false }))
+const access = vi.hoisted<{ tickets?: 'none' | 'read' | 'write' }>(() => ({ tickets: 'none' }))
 
 vi.mock('../hooks/use-editions', () => ({
   useEditionBySlug: () => ({
@@ -17,6 +18,7 @@ vi.mock('../hooks/use-editions', () => ({
 }))
 vi.mock('../../tenants', async () =>
   (await import('../../../../test/tenant')).tenantsMock({
+    access,
     time: { range: () => 'the dates of the edition' },
   }),
 )
@@ -57,6 +59,7 @@ beforeAll(() => {
 beforeEach(() => {
   state.edition = edition
   state.pending = false
+  access.tickets = 'none'
 })
 
 afterEach(cleanup)
@@ -99,6 +102,20 @@ describe('EditionDashboardPage', () => {
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noreferrer')
     expect(screen.queryByText(/sign in/i)).toBeNull()
+  })
+
+  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  it('leads an org with tickets read access to the shop in the portal too', () => {
+    view()
+    expect(screen.queryByRole('link', { name: /View the shop in the portal/ })).toBeNull()
+    cleanup()
+
+    access.tickets = 'read'
+    view()
+
+    const link = screen.getByRole('link', { name: /View the shop in the portal/ })
+    expect(link.getAttribute('href')).toBe('http://opos.localhost:5174/convention-a/2026/shop')
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   it('says when the edition is not the active one', () => {

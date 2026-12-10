@@ -5366,6 +5366,7 @@ msgstr "Versions of the document"
 msgid "View in the portal"
 msgstr "View in the portal"
 
+#: src/features/editions/pages/edition-dashboard-page.tsx
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "View the shop in the portal"
 msgstr "View the shop in the portal"

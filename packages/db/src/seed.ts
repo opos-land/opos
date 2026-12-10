@@ -414,8 +414,8 @@ const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
 // The active editions start 60 days after the run, so their programme stays in the future.
-const upcoming = (days: number) => {
-  const start = new Date(Date.now() + 60 * DAY)
+const upcoming = (days: number, inDays = 60) => {
+  const start = new Date(Date.now() + inDays * DAY)
   start.setUTCHours(8, 0, 0, 0)
   return { startsAt: start, endsAt: new Date(start.getTime() + days * DAY + 10 * HOUR) }
 }
@@ -1051,6 +1051,23 @@ const TENANTS: SeedTenant[] = [
             hidden: true,
           },
         ],
+      },
+      // Not published, its shop closed: what only its orgs see, the edition's page with a notice
+      // and the shop's offer before it opens
+      // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md).
+      {
+        slug: 'preview',
+        name: 'Konwent A – podgląd',
+        ...upcoming(2, 420),
+        isActive: false,
+        isPublished: false,
+        venueName: 'Tereny Targowe, hala 3',
+        venueAddress: 'ul. Przykładowa 40',
+        venueCity: 'Poznań',
+        venueLatitude: 52.4064,
+        venueLongitude: 16.9252,
+        program: [{ title: 'Ceremonia otwarcia' }, { title: 'Ceremonia zamknięcia' }],
+        shop: { open: false, documents: [], consents: [], catalog: DEMO_CATALOG },
       },
     ],
     team: [

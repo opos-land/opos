@@ -29,16 +29,12 @@ describe('headInDev', () => {
 
     const html = await transform().handler('<title>OPOS</title>', {
       server,
-      originalUrl: '/conventions/con-a?x=1',
+      originalUrl: '/con-a?x=1',
     })
 
     expect(html).toBe('<title>A</title>')
     expect(server.ssrLoadModule).toHaveBeenCalledWith('/src/server/dev-site.ts')
-    expect(devDocument).toHaveBeenCalledWith(
-      '<title>OPOS</title>',
-      '/conventions/con-a?x=1',
-      options,
-    )
+    expect(devDocument).toHaveBeenCalledWith('<title>OPOS</title>', '/con-a?x=1', options)
   })
 
   it('leaves the document as it is where no dev server asks for a page', async () => {

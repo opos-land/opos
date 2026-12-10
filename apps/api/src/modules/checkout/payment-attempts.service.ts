@@ -108,8 +108,8 @@ export class PaymentAttempts {
       // sends: no access log holds it. An account that pays from the list of its orders holds
       // none: it returns to the convention's page, where those orders are.
       returnUrl: token
-        ? `${this.portalUrl}/conventions/${tenant.slug}/${order.editionSlug}/shop/result/${order.id}#token=${encodeURIComponent(token)}`
-        : `${this.portalUrl}/conventions/${tenant.slug}`,
+        ? `${this.portalUrl}/${tenant.slug}/${order.editionSlug}/shop/result/${order.id}#token=${encodeURIComponent(token)}`
+        : `${this.portalUrl}/${tenant.slug}`,
       // Judged payable a moment ago, so its hold has an end.
       payableUntil: order.holdEndsAt ?? new Date(),
       notificationUrl: `${this.apiUrl}/payments/${first.provider}/notifications/${attemptId}`,

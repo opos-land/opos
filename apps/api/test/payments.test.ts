@@ -234,7 +234,7 @@ describe('a payment attempt', () => {
     // after the hash, which the browser never sends: no access log holds it.
     const back = new URL(sent.returnUrl)
     expect(back.origin).toBe(new URL(env.PORTAL_URL).origin)
-    expect(back.pathname).toBe(`/conventions/${s.t.slug}/${s.slug}/shop/result/${placed.orderId}`)
+    expect(back.pathname).toBe(`/${s.t.slug}/${s.slug}/shop/result/${placed.orderId}`)
     expect(back.search).toBe('')
     expect(new URLSearchParams(back.hash.slice(1)).get('token')).toBe(placed.resultToken)
     // Starting an attempt pays nothing.

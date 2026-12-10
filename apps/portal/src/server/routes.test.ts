@@ -83,10 +83,18 @@ const missing = { status: 404, parts: ['Page not found'], path: null, image: nul
 
 describe('matchRoute', () => {
   it('finds the route of an address, with what the address holds', () => {
-    expect(matchRoute('/conventions/con-a/2027/shop')).toEqual({
-      path: '/conventions/:tenantSlug/:editionSlug/shop',
+    expect(matchRoute('/con-a/2027/shop')).toEqual({
+      path: '/:tenantSlug/:editionSlug/shop',
       params: { tenantSlug: 'con-a', editionSlug: '2027' },
     })
+  })
+
+  it("puts a fixed part above a convention's slug, as the portal's router does", () => {
+    expect(matchRoute('/order')?.path).toBe('/order')
+    expect(matchRoute('/privacy')?.path).toBe('/privacy')
+    expect(matchRoute('/auth/mfa')?.path).toBe('/auth/mfa')
+    expect(matchRoute(`/profiles/${PROFILE}`)?.path).toBe('/profiles/:profileId')
+    expect(matchRoute('/con-a')?.path).toBe('/:tenantSlug')
   })
 
   it('reads an address with or without a slash at its end, in any case', () => {
@@ -95,13 +103,17 @@ describe('matchRoute', () => {
   })
 
   it('decodes what an address holds', () => {
-    expect(matchRoute('/conventions/a%20b')?.params).toEqual({ tenantSlug: 'a b' })
+    expect(matchRoute('/a%20b')?.params).toEqual({ tenantSlug: 'a b' })
   })
 
   it('finds none for an address of no route, an empty part or a broken encoding', () => {
-    expect(matchRoute('/nowhere')).toBeNull()
-    expect(matchRoute('/conventions//2027')).toBeNull()
-    expect(matchRoute('/conventions/%E0%A4%A')).toBeNull()
+    expect(matchRoute('/nowhere/at/all')).toBeNull()
+    expect(matchRoute('//2027')).toBeNull()
+    expect(matchRoute('/%E0%A4%A')).toBeNull()
+  })
+
+  it('finds none for the former address of a shop under /conventions', () => {
+    expect(matchRoute('/conventions/con-a/2027/shop')).toBeNull()
   })
 })
 
@@ -157,8 +169,8 @@ describe('pageHead', () => {
     ['/auth/mfa', 'Two-factor authentication'],
     ['/account', 'Your account'],
     ['/account/profile', 'Your profile'],
-    ['/conventions/con-a/2027/shop/checkout', 'Checkout'],
-    [`/conventions/con-a/2027/shop/result/${ITEM}`, 'Your order'],
+    ['/con-a/2027/shop/checkout', 'Checkout'],
+    [`/con-a/2027/shop/result/${ITEM}`, 'Your order'],
     ['/order', 'Your order'],
   ])(
     'names %s, which shows a stranger nothing, and keeps it out of search engines',
@@ -179,13 +191,13 @@ describe('pageHead', () => {
   it("names a convention in its own language, with its logo as the page's picture", async () => {
     const { head, reads } = setup()
 
-    expect(await head('/conventions/con-a')).toEqual({
+    expect(await head('/con-a')).toEqual({
       status: 200,
       locale: 'en',
       application: 'OPOS',
       parts: ['Convention A'],
       description: BLURB,
-      path: '/conventions/con-a',
+      path: '/con-a',
       image: {
         url: `${API}/public/tenants/con-a/logo-files/${LOGO}/preview`,
         alt: 'Convention A',
@@ -201,27 +213,27 @@ describe('pageHead', () => {
       convention: vi.fn().mockResolvedValue({ ...convention, defaultLocale: 'de' }),
     })
 
-    expect((await head('/conventions/con-a')).locale).toBe('pl')
+    expect((await head('/con-a')).locale).toBe('pl')
   })
 
   it('shows no picture for a convention with no logo', async () => {
     const { head } = setup({ convention: vi.fn().mockResolvedValue({ ...convention, logo: null }) })
 
-    expect((await head('/conventions/con-a')).image).toBeNull()
+    expect((await head('/con-a')).image).toBeNull()
   })
 
   it("says when and where an edition takes place, in the convention's time zone", async () => {
     const { head, reads } = setup()
     const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
 
-    const answer = await head('/conventions/con-a/2027')
+    const answer = await head('/con-a/2027')
 
     expect(answer).toMatchObject({
       status: 200,
       locale: 'en',
       parts: ['Convention A 2027'],
       description: `${when} · Fair Hall, Street 1, Poznań`,
-      path: '/conventions/con-a/2027',
+      path: '/con-a/2027',
       noIndex: false,
     })
     expect(answer.description).toContain('12')
@@ -237,7 +249,7 @@ describe('pageHead', () => {
         .mockResolvedValue({ ...edition, venueName: null, venueAddress: null, venueCity: null }),
     })
 
-    expect((await head('/conventions/con-a/2027')).description).toBe(
+    expect((await head('/con-a/2027')).description).toBe(
       dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt),
     )
   })
@@ -246,11 +258,11 @@ describe('pageHead', () => {
     const { head } = setup()
     const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
 
-    expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
+    expect(await head('/con-a/2027/shop')).toMatchObject({
       locale: 'en',
       parts: ['Shop', 'Convention A 2027'],
       description: `${when} · Fair Hall, Street 1, Poznań`,
-      path: '/conventions/con-a/2027/shop',
+      path: '/con-a/2027/shop',
     })
   })
 
@@ -281,7 +293,7 @@ describe('pageHead', () => {
     it("shows the convention's own description and picture, large", async () => {
       const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
 
-      expect(await head('/conventions/con-a')).toMatchObject({
+      expect(await head('/con-a')).toMatchObject({
         description: 'Fantasy in Poznań',
         image: card(CARD, 'Convention A'),
       })
@@ -291,7 +303,7 @@ describe('pageHead', () => {
       const { head } = withPreviews({ description: 'Fantasy in Poznań', image: { fileId: CARD } })
       const when = dates('en', { dateStyle: 'medium' }, edition.startsAt, edition.endsAt)
 
-      expect(await head('/conventions/con-a/2027')).toMatchObject({
+      expect(await head('/con-a/2027')).toMatchObject({
         description: `${when} · Fair Hall, Street 1, Poznań`,
         image: card(CARD, 'Convention A 2027'),
       })
@@ -301,11 +313,11 @@ describe('pageHead', () => {
       const editionPreview = { description: 'Three days of games', image: { fileId: EDITION_CARD } }
       const { head } = withPreviews(nothing, editionPreview)
 
-      expect(await head('/conventions/con-a/2027')).toMatchObject({
+      expect(await head('/con-a/2027')).toMatchObject({
         description: 'Three days of games',
         image: card(EDITION_CARD, 'Convention A 2027'),
       })
-      expect(await head('/conventions/con-a/2027/shop')).toMatchObject({
+      expect(await head('/con-a/2027/shop')).toMatchObject({
         description: 'Three days of games',
         image: card(EDITION_CARD, 'Shop · Convention A 2027'),
       })
@@ -314,7 +326,7 @@ describe('pageHead', () => {
         description: 'Tickets are on sale',
         image: { fileId: SHOP_CARD },
       })
-      expect(await own.head('/conventions/con-a/2027/shop')).toMatchObject({
+      expect(await own.head('/con-a/2027/shop')).toMatchObject({
         description: 'Tickets are on sale',
         image: card(SHOP_CARD, 'Shop · Convention A 2027'),
       })
@@ -324,18 +336,14 @@ describe('pageHead', () => {
   it('knows neither the programme of an edition nor a programme item', async () => {
     const { head } = setup()
 
-    expect(await head('/conventions/con-a/2027/program')).toMatchObject(missing)
-    expect(await head(`/conventions/con-a/2027/program/${ITEM}`)).toMatchObject(missing)
+    expect(await head('/con-a/2027/program')).toMatchObject(missing)
+    expect(await head(`/con-a/2027/program/${ITEM}`)).toMatchObject(missing)
   })
 
   it.each([
-    ['a convention', '/conventions/nobody', { convention: vi.fn().mockResolvedValue(null) }],
-    ['an edition', '/conventions/con-a/1999', { edition: vi.fn().mockResolvedValue(null) }],
-    [
-      "an edition's shop",
-      '/conventions/con-a/1999/shop',
-      { edition: vi.fn().mockResolvedValue(null) },
-    ],
+    ['a convention', '/nobody', { convention: vi.fn().mockResolvedValue(null) }],
+    ['an edition', '/con-a/1999', { edition: vi.fn().mockResolvedValue(null) }],
+    ["an edition's shop", '/con-a/1999/shop', { edition: vi.fn().mockResolvedValue(null) }],
     ['a profile', `/profiles/${PROFILE}`, { profile: vi.fn().mockResolvedValue(null) }],
   ])('answers that %s the API does not find is not there', async (_what, pathname, changes) => {
     const { head } = setup(changes)
@@ -346,8 +354,23 @@ describe('pageHead', () => {
   it('answers that an address of no route is not there', async () => {
     const { head } = setup()
 
-    expect(await head('/nowhere')).toMatchObject({ ...missing, description: BLURB, locale: 'pl' })
+    expect(await head('/nowhere/at/all')).toMatchObject({
+      ...missing,
+      description: BLURB,
+      locale: 'pl',
+    })
   })
+
+  it.each(['/robots.txt', '/ab', '/Con-A', '/robots.txt/2027', '/con-a/Edition_1/shop'])(
+    'answers that %s, which no convention or edition can hold, is not there and asks the API nothing',
+    async (pathname) => {
+      const { head, reads } = setup()
+
+      expect(await head(pathname)).toMatchObject(missing)
+      expect(reads.convention).not.toHaveBeenCalled()
+      expect(reads.edition).not.toHaveBeenCalled()
+    },
+  )
 
   it('names a published profile by its public name, and keeps it out of search engines', async () => {
     const { head, reads } = setup()
@@ -390,12 +413,12 @@ describe('pageHead', () => {
   it("gives a page's address without the slash at its end", async () => {
     const { head } = setup()
 
-    expect((await head('/conventions/con-a/')).path).toBe('/conventions/con-a')
+    expect((await head('/con-a/')).path).toBe('/con-a')
   })
 
   it('fails when a read fails, so that the caller decides what a page gets instead', async () => {
     const { head } = setup({ convention: vi.fn().mockRejectedValue(new Error('down')) })
 
-    await expect(head('/conventions/con-a')).rejects.toThrow('down')
+    await expect(head('/con-a')).rejects.toThrow('down')
   })
 })

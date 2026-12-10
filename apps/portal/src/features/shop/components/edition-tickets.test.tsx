@@ -38,7 +38,7 @@ describe('EditionTickets', () => {
     expect(standard.getByText('All three days.')).toBeDefined()
     expect(standard.getByText('Includes: A badge with your name')).toBeDefined()
     expect(standard.getByRole('link', { name: 'Choose Standard' }).getAttribute('href')).toBe(
-      `/conventions/convention-a/2027/shop/checkout?ticketType=${ids.standard}`,
+      `/convention-a/2027/shop/checkout?ticketType=${ids.standard}`,
     )
   })
 
@@ -56,7 +56,7 @@ describe('EditionTickets', () => {
 
     expect(await screen.findByText('Every price is a gross amount.')).toBeDefined()
     expect(screen.getByRole('link', { name: 'Order merchandise' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop/checkout?ticketType=none',
+      '/convention-a/2027/shop/checkout?ticketType=none',
     )
   })
 

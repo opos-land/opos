@@ -23,7 +23,7 @@ const head = (changes: Partial<PageHead> = {}): PageHead => ({
   application: 'OPOS',
   parts: ['Shop', 'Convention A 2027'],
   description: 'Three days of games.',
-  path: '/conventions/a/2027/shop',
+  path: '/a/2027/shop',
   image: null,
   noIndex: false,
   ...changes,
@@ -92,10 +92,10 @@ describe('headTags', () => {
     const tags = headTags(head(), `${ORIGIN}/`)
 
     expect(tags).toContain(
-      '<link rel="canonical" href="https://opos.example/conventions/a/2027/shop" data-server-head>',
+      '<link rel="canonical" href="https://opos.example/a/2027/shop" data-server-head>',
     )
     expect(tags).toContain(
-      '<meta property="og:url" content="https://opos.example/conventions/a/2027/shop" data-server-head>',
+      '<meta property="og:url" content="https://opos.example/a/2027/shop" data-server-head>',
     )
   })
 

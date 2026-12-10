@@ -25,7 +25,7 @@ test('an org tests a shop through a test account, and opening it deletes the tes
   await tenants.closeShop(edition.id, 'We open in spring.')
   // One place alone: the test order holds it until the test ends.
   await tenants.setCapacity(catalog.ticketTypeId, 1)
-  const shop = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`)
+  const shop = portalUrl(`/${tenant.slug}/${edition.slug}/shop`)
 
   // The org connects the convention's test account, and starts a test of the edition's shop.
   await signInToPanel(page, head.email, head.password)

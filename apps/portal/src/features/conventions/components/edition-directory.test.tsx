@@ -135,13 +135,13 @@ describe('EditionDirectory', () => {
     view('coming')
 
     const link = await screen.findByRole('link', { name: 'Edition 2027' })
-    expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027')
+    expect(link.getAttribute('href')).toBe('/convention-a/2027')
     expect(screen.queryByRole('link', { name: 'Edition 2025' })).toBeNull()
 
     cleanup()
     view('past')
     expect((await screen.findByRole('link', { name: 'Edition 2025' })).getAttribute('href')).toBe(
-      '/conventions/convention-a/2025',
+      '/convention-a/2025',
     )
     expect(screen.queryByRole('link', { name: 'Edition 2027' })).toBeNull()
   })

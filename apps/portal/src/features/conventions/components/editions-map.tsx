@@ -5,6 +5,7 @@ import { isLocale } from '@opos/i18n'
 import { cn } from 'cn'
 import { MapPin as MapPinIcon } from 'lucide-react'
 import { lazy, Suspense, useId, useMemo, useState } from 'react'
+import { editionPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { linkClass, PrefetchLink } from '../../../shared/ui'
 import { prefetchEdition } from '../api/prefetch'
@@ -22,7 +23,7 @@ function PopupEdition({ edition }: { edition: ListedEdition }) {
   return (
     <li className="flex flex-col gap-0.5">
       <PrefetchLink
-        to={`/conventions/${edition.tenant.slug}/${edition.slug}`}
+        to={editionPath(edition.tenant.slug, edition.slug)}
         prefetch={(client) => prefetchEdition(client, edition.tenant.slug, edition.slug)}
         className={linkClass}
       >

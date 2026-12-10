@@ -209,16 +209,16 @@ convention sends up to 20 an hour.
 
 ## 6. URLs and domains
 
-| URL                                            | What is there                                                                                             | MVP |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --- |
-| `opos.land`                                    | the portal: the editions of every convention, coming and past                                             | yes |
-| `opos.land/conventions/<convention>`           | a convention's page: its active edition, its other editions, sign-up                                      | yes |
-| `opos.land/conventions/<convention>/<edition>` | an edition's page: when and where it takes place and the way there, its shop, its questions, its partners | yes |
-| `opos.land/profiles/<profile>`                 | a profile its account published                                                                           | yes |
-| `panel.opos.land`                              | the panel; the scanner at `/scanner`                                                                      | yes |
-| `api.opos.land`                                | the API; public documentation at `/docs`                                                                  | yes |
-| `<convention>.opos.land`, a custom domain      | the public convention website                                                                             | no  |
-| `admin.opos.land`                              | the admin application                                                                                     | yes |
+| URL                                       | What is there                                                                                             | MVP |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | --- |
+| `opos.land`                               | the portal: the editions of every convention, coming and past                                             | yes |
+| `opos.land/<convention>`                  | a convention's page: its active edition, its other editions, sign-up                                      | yes |
+| `opos.land/<convention>/<edition>`        | an edition's page: when and where it takes place and the way there, its shop, its questions, its partners | yes |
+| `opos.land/profiles/<profile>`            | a profile its account published                                                                           | yes |
+| `panel.opos.land`                         | the panel; the scanner at `/scanner`                                                                      | yes |
+| `api.opos.land`                           | the API; public documentation at `/docs`                                                                  | yes |
+| `<convention>.opos.land`, a custom domain | the public convention website                                                                             | no  |
+| `admin.opos.land`                         | the admin application                                                                                     | yes |
 
 **Publishing an edition lists it.** The portal's home page lists the published editions of every
 convention that is not suspended, to anyone: the coming ones, an edition under way among them, then
@@ -261,7 +261,9 @@ too ([0091](adr/0091-fill-the-head-of-the-portals-pages-on-a-server-beside-it.md
 
 **Only the admin sets a convention's URL and custom domain.** Changing the URL breaks every old
 link, and the part of it naming the convention, its slug, is never a word the platform uses itself,
-such as `panel` or `api`. The URL of a deleted convention is never given to another
+such as `panel`, `api` or `privacy`: a convention's pages sit at the root of the portal, beside the
+portal's own ([0160](adr/0160-address-a-conventions-pages-at-the-root-of-the-portal.md)). The URL
+of a deleted convention is never given to another
 ([0031](adr/0031-suspend-a-tenant-before-deleting-it.md)).
 
 ---

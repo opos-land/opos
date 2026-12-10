@@ -192,9 +192,7 @@ describe('EditionShopPage', () => {
     view()
 
     const link = await screen.findByRole('link', { name: /View the shop in the portal/ })
-    expect(link.getAttribute('href')).toBe(
-      'http://opos.localhost:5174/conventions/convention-a/2026/shop',
-    )
+    expect(link.getAttribute('href')).toBe('http://opos.localhost:5174/convention-a/2026/shop')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(
       screen.getByText(/Before the shop opens, only the organizers see its offer in the portal/),

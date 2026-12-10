@@ -301,7 +301,7 @@ describe('"Pay now"', () => {
     // No result token travels with "Pay now": the buyer returns to where their orders are.
     const back = new URL((await fake().started(attemptId))!.returnUrl)
     expect(back.origin).toBe(new URL(env.PORTAL_URL).origin)
-    expect(back.pathname).toBe(`/conventions/${d.t.slug}`)
+    expect(back.pathname).toBe(`/${d.t.slug}`)
     expect(back.search).toBe('')
     // The order itself is as it was.
     expect(await d.order(order.orderId)).toMatchObject({ status: 'awaiting-payment' })

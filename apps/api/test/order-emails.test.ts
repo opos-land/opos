@@ -313,7 +313,7 @@ describe('the other emails of an order', () => {
 
     const [mail] = await mailTo(to)
     expect(mail!.Subject).toBe(`Your order ${placed.number} for ${s.name} has expired`)
-    expect(mail!.Text).toMatch(new RegExp(`/conventions/${s.t.slug}/${s.slug}/shop`))
+    expect(mail!.Text).toMatch(new RegExp(`//[^/\\s]+/${s.t.slug}/${s.slug}/shop\\b`))
   })
 
   it('tell the buyer and the orgs of an order that needs review, each in their own language', async () => {

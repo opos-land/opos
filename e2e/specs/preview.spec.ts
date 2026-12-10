@@ -16,7 +16,7 @@ test('an org sees an unpublished edition with its notice, where a visitor finds 
   const org = await accounts.create()
   const membership = await tenants.addOrg(tenant.id, org.id)
   await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'read' })
-  const url = portalUrl(`/conventions/${tenant.slug}/${edition.slug}`)
+  const url = portalUrl(`/${tenant.slug}/${edition.slug}`)
 
   await page.goto(url)
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
@@ -29,7 +29,7 @@ test('an org sees an unpublished edition with its notice, where a visitor finds 
   )
 
   // The convention's page shows it as the active edition, marked.
-  await page.goto(portalUrl(`/conventions/${tenant.slug}`))
+  await page.goto(portalUrl(`/${tenant.slug}`))
   const active = page.getByRole('region', { name: `${edition.name} Not published` })
   await expect(active).toBeVisible()
   await expect(page.getByText('No edition of this convention is active.')).toBeHidden()
@@ -45,7 +45,7 @@ test('an org with the tickets walks the checkout of a closed shop and orders not
   const edition = await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
   await tenants.sellingShop(tenant.id, edition.id)
   await tenants.closeShop(edition.id, 'We open in spring.')
-  const shop = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`)
+  const shop = portalUrl(`/${tenant.slug}/${edition.slug}/shop`)
 
   // Anyone else reads the organizers' message.
   await page.goto(shop)
@@ -87,7 +87,7 @@ test('an org without the tickets sees the message of a closed shop', async ({
   await tenants.addEditionAccess(tenant.id, membership, edition.id, { editionPage: 'write' })
 
   await signInToPortal(page, org.email, org.password)
-  await page.goto(portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`))
+  await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop`))
   await expect(page.getByText('We open in spring.')).toBeVisible()
   await expect(page.getByRole('link', { name: /Choose/ })).toBeHidden()
   await expect(page.getByRole('status')).toBeHidden()
@@ -106,12 +106,12 @@ test("the panel leads to the edition's page and its shop in the portal", async (
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}`))
   await expect(page.getByRole('link', { name: 'View in the portal' })).toHaveAttribute(
     'href',
-    portalUrl(`/conventions/${tenant.slug}/${edition.slug}`),
+    portalUrl(`/${tenant.slug}/${edition.slug}`),
   )
 
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}/shop`))
   await expect(page.getByRole('link', { name: 'View the shop in the portal' })).toHaveAttribute(
     'href',
-    portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`),
+    portalUrl(`/${tenant.slug}/${edition.slug}/shop`),
   )
 })

@@ -47,14 +47,13 @@ export const router = createBrowserRouter([
       },
       { path: '/profiles/:profileId', element: <ProfilePage /> },
       { path: '/profiles/:profileId/report', element: <ReportProfilePage /> },
-      { path: '/conventions/:tenantSlug', element: <ConventionPage /> },
-      { path: '/conventions/:tenantSlug/:editionSlug', element: <EditionPage /> },
-      { path: '/conventions/:tenantSlug/:editionSlug/shop', element: <ShopPage /> },
-      { path: '/conventions/:tenantSlug/:editionSlug/shop/checkout', element: <CheckoutPage /> },
-      {
-        path: '/conventions/:tenantSlug/:editionSlug/shop/result/:orderId',
-        element: <ResultPage />,
-      },
+      // A convention's pages at the root: a fixed path above outranks a slug wherever it is
+      // declared, and a slug never takes one (RESERVED_TENANT_SLUGS of packages/db).
+      { path: '/:tenantSlug', element: <ConventionPage /> },
+      { path: '/:tenantSlug/:editionSlug', element: <EditionPage /> },
+      { path: '/:tenantSlug/:editionSlug/shop', element: <ShopPage /> },
+      { path: '/:tenantSlug/:editionSlug/shop/checkout', element: <CheckoutPage /> },
+      { path: '/:tenantSlug/:editionSlug/shop/result/:orderId', element: <ResultPage /> },
       // An order opened by the link from its email: the token comes after the `#`.
       { path: '/order', element: <OrderLinkPage /> },
       { path: '*', element: <NotFoundView /> },

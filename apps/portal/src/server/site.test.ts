@@ -44,7 +44,7 @@ describe('devDocument', () => {
   it('opens the portal with the plain head while the API is out of reach', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
-    const html = await devDocument(INDEX, '/conventions/con-a', options)
+    const html = await devDocument(INDEX, '/con-a', options)
 
     expect(html).toContain('<title>OPOS</title>')
     expect(error).toHaveBeenCalled()

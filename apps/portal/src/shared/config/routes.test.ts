@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { checkoutPath, conventionPath, editionPath, resultPath, shopPath } from './routes'
+
+describe("a convention's addresses", () => {
+  it('puts the convention at the root of the portal, its edition and its shop under it', () => {
+    expect(conventionPath('convention-a')).toBe('/convention-a')
+    expect(editionPath('convention-a', '2027')).toBe('/convention-a/2027')
+    expect(shopPath('convention-a', '2027')).toBe('/convention-a/2027/shop')
+  })
+
+  it("puts the shop's checkout, with what it starts from, and an order's result under the shop", () => {
+    expect(checkoutPath('convention-a', '2027', { ticketType: 'standard' })).toBe(
+      '/convention-a/2027/shop/checkout?ticketType=standard',
+    )
+    expect(checkoutPath('convention-a', '2027', { extends: 'order-1' })).toBe(
+      '/convention-a/2027/shop/checkout?extends=order-1',
+    )
+    expect(resultPath('convention-a', '2027', 'order-1')).toBe(
+      '/convention-a/2027/shop/result/order-1',
+    )
+  })
+})

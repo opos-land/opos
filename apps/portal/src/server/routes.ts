@@ -1,10 +1,12 @@
 import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import {
+  editionSlug as editionSlugFormat,
   LINK_PREVIEW_IMAGE,
   type PublicEditionPage,
   type PublicTenant,
   shownLinkPreview,
+  tenantSlug as tenantSlugFormat,
 } from '@opos/contract'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@opos/i18n'
 import { linkPreviewText, portalBlurb } from '@opos/i18n/link-previews'
@@ -171,10 +173,21 @@ function linkPreviewHead(
   return { ...head, parts: text.parts, description: shown.description ?? text.description, image }
 }
 
+/**
+ * Whether the parts of an address can be a convention's slug and its edition's. A convention's
+ * pages are at the root, so any other address of one or two parts reaches them, such as
+ * `/robots.txt`: one no slug can be is not there, with no read of the API and no place in the cache
+ * of reads.
+ */
+const slugs = (tenantSlug: string, editionSlug?: string) =>
+  tenantSlugFormat.safeParse(tenantSlug).success &&
+  (editionSlug === undefined || editionSlugFormat.safeParse(editionSlug).success)
+
 /** A page of an edition or its shop: named and described as the preview of its link is. */
 const editionPage =
   (page: 'edition' | 'shop'): Head<{ tenantSlug: string; editionSlug: string }> =>
   async ({ tenantSlug, editionSlug }, context, path) => {
+    if (!slugs(tenantSlug, editionSlug)) return notThere(context.translators)
     const [tenant, edition] = await Promise.all([
       context.reads.convention(tenantSlug),
       context.reads.edition(tenantSlug, editionSlug),
@@ -228,17 +241,18 @@ const ROUTES: readonly Route[] = [
     ...plainHead(translators, path),
     noIndex: true,
   })),
-  route('/conventions/:tenantSlug', async ({ tenantSlug }, context, path) => {
+  route('/:tenantSlug', async ({ tenantSlug }, context, path) => {
+    if (!slugs(tenantSlug)) return notThere(context.translators)
     const tenant = await context.reads.convention(tenantSlug)
     if (!tenant) return notThere(context.translators)
     return linkPreviewHead(context, path, tenantSlug, tenant, 'convention')
   }),
-  route('/conventions/:tenantSlug/:editionSlug', editionPage('edition')),
+  route('/:tenantSlug/:editionSlug', editionPage('edition')),
   // The shop is named with its edition here, which its page's tab is not: a preview that said
   // "Shop" alone would say nothing of whose shop it is
-  route('/conventions/:tenantSlug/:editionSlug/shop', editionPage('shop')),
-  route('/conventions/:tenantSlug/:editionSlug/shop/checkout', unlisted(msg`Checkout`)),
-  route('/conventions/:tenantSlug/:editionSlug/shop/result/:orderId', unlisted(msg`Your order`)),
+  route('/:tenantSlug/:editionSlug/shop', editionPage('shop')),
+  route('/:tenantSlug/:editionSlug/shop/checkout', unlisted(msg`Checkout`)),
+  route('/:tenantSlug/:editionSlug/shop/result/:orderId', unlisted(msg`Your order`)),
   route('/order', unlisted(msg`Your order`)),
 ]
 
@@ -269,13 +283,25 @@ function paramsOf(pattern: readonly string[], parts: readonly string[]) {
   return params
 }
 
+/** How many parts of a route are fixed. */
+const fixedParts = ({ segments }: Route) =>
+  segments.filter((segment) => !segment.startsWith(':')).length
+
+/**
+ * The route of an address: of those that match it, the one with the most fixed parts, as the
+ * portal's router ranks them, so that `/order` is never taken for a convention's slug; between
+ * equals, the first.
+ */
 function find(pathname: string) {
   const parts = segmentsOf(pathname)
+  let found: { route: Route; params: Record<string, string> } | null = null
   for (const candidate of ROUTES) {
     const params = paramsOf(candidate.segments, parts)
-    if (params) return { route: candidate, params }
+    if (params && (!found || fixedParts(candidate) > fixedParts(found.route))) {
+      found = { route: candidate, params }
+    }
   }
-  return null
+  return found
 }
 
 /**

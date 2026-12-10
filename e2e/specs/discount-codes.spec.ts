@@ -17,7 +17,7 @@ import {
 
 const PROVIDER_CONSENT = /terms of the fake payment provider/
 
-const shopOf = (s: Selling) => portalUrl(`/conventions/${s.tenant.slug}/${s.edition.slug}/shop`)
+const shopOf = (s: Selling) => portalUrl(`/${s.tenant.slug}/${s.edition.slug}/shop`)
 
 /** A visitor's checkout of the ticket type alone, up to the Summary. */
 async function toSummary(page: Page, s: Selling, email: string) {

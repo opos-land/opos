@@ -33,7 +33,7 @@ async function selling(
   const tenant = await tenants.create({ headEmail: head.email, defaultLocale: 'en' })
   const edition = await tenants.addEdition(tenant.id, { isActive: true, isPublished: true })
   const catalog = await tenants.sellingShop(tenant.id, edition.id, options)
-  const shop = portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop`)
+  const shop = portalUrl(`/${tenant.slug}/${edition.slug}/shop`)
   return { tenant, edition, catalog, shop }
 }
 
@@ -341,7 +341,7 @@ test(
     // A sign-out clears it: with nothing kept, the checkout leads back to the shop.
     await page.goto(portalUrl('/account'))
     await signOutOfPortal(page)
-    await page.goto(portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop/checkout`))
+    await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop/checkout`))
     await expect(page).toHaveURL(shop)
   },
 )
@@ -359,9 +359,7 @@ test(
     await expectAccessible(page)
 
     // A checkout cannot be started around the page either.
-    await page.goto(
-      portalUrl(`/conventions/${tenant.slug}/${edition.slug}/shop/checkout?ticketType=none`),
-    )
+    await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop/checkout?ticketType=none`))
     await expect(page).toHaveURL(shop)
   },
 )

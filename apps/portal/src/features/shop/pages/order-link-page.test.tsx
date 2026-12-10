@@ -81,6 +81,7 @@ describe('the page an order link opens', () => {
     // The edition's link stands in the folder, in the plate's own ink: the paper's would not be read.
     const edition = screen.getByRole('link', { name: 'Convention A 2027' })
     expect(edition.closest('header')).not.toBeNull()
+    expect(edition.getAttribute('href')).toBe('/convention-a/2027')
     expect(edition.className).toContain('text-plate-foreground')
     expect(edition.className).not.toContain('text-primary')
     expect(screen.getByText('Paid')).toBeDefined()

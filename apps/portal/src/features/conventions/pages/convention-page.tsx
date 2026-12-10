@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type PublicEdition } from '@opos/contract'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
+import { editionPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
@@ -55,7 +56,6 @@ export function ConventionPage() {
       ? hidden.find((edition) => edition.isActive)
       : undefined
   const time = useConventionTime(convention.data?.timezone ?? 'UTC')
-  const base = `/conventions/${tenantSlug}`
 
   if (convention.isPending) {
     return (
@@ -96,7 +96,7 @@ export function ConventionPage() {
           title={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <PrefetchLink
-                to={`${base}/${activeOne.slug}`}
+                to={editionPath(tenantSlug, activeOne.slug)}
                 prefetch={(client) => prefetchEdition(client, tenantSlug, activeOne.slug)}
                 className={linkClass}
               >
@@ -111,12 +111,7 @@ export function ConventionPage() {
             </span>
           }
         >
-          <EditionSummary
-            edition={activeOne}
-            tenantSlug={tenantSlug}
-            timeZone={timezone}
-            editionPath={`${base}/${activeOne.slug}`}
-          />
+          <EditionSummary edition={activeOne} tenantSlug={tenantSlug} timeZone={timezone} />
         </Section>
       ) : isNotFound(active.error) ? (
         <p>
@@ -133,7 +128,7 @@ export function ConventionPage() {
               <li key={edition.id} className="flex flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <PrefetchLink
-                    to={`${base}/${edition.slug}`}
+                    to={editionPath(tenantSlug, edition.slug)}
                     prefetch={(client) => prefetchEdition(client, tenantSlug, edition.slug)}
                     className={linkClass}
                   >

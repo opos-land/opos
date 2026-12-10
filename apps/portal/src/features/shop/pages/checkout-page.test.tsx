@@ -69,21 +69,15 @@ vi.mock('../../preview', async (original) => ({
 vi.mock('../model/leave', () => ({ leaveTo: api.leave }))
 vi.mock('../../../shared/lib/notify', () => ({ notifyFailure: api.notify }))
 
-const shop = '/conventions/convention-a/2027/shop'
+const shop = '/convention-a/2027/shop'
 
 const view = (search = `?ticketType=${ids.standard}`) =>
   renderWithProviders(
     <Routes>
-      <Route path="/conventions/:tenantSlug/:editionSlug/shop" element={<p>The shop</p>} />
+      <Route path="/:tenantSlug/:editionSlug/shop" element={<p>The shop</p>} />
       <Route path="/login" element={<p>The sign-in</p>} />
-      <Route
-        path="/conventions/:tenantSlug/:editionSlug/shop/checkout"
-        element={<CheckoutPage />}
-      />
-      <Route
-        path="/conventions/:tenantSlug/:editionSlug/shop/result/:orderId"
-        element={<p>The result</p>}
-      />
+      <Route path="/:tenantSlug/:editionSlug/shop/checkout" element={<CheckoutPage />} />
+      <Route path="/:tenantSlug/:editionSlug/shop/result/:orderId" element={<p>The result</p>} />
     </Routes>,
     { url: `${shop}/checkout${search}` },
   )

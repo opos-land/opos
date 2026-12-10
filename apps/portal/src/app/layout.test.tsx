@@ -57,7 +57,7 @@ describe('Layout', () => {
   })
 
   it('shows the logo in the header as the way home, named for the screen reader alone', () => {
-    view('/conventions/convention-a')
+    view('/convention-a')
 
     const home = within(screen.getByRole('banner')).getByRole('link', { name: 'OPOS' })
     expect(home.getAttribute('href')).toBe('/')
@@ -165,12 +165,10 @@ describe('Layout', () => {
 
   it('offers to finish signing in, not to sign in, to a session waiting for its code', () => {
     useSession.setState({ status: 'mfa-required', account: null })
-    view('/conventions/convention-a?day=2')
+    view('/convention-a?day=2')
 
     const link = screen.getByRole('link', { name: 'Finish signing in' })
-    expect(link.getAttribute('href')).toBe(
-      '/auth/mfa?redirect=%2Fconventions%2Fconvention-a%3Fday%3D2',
-    )
+    expect(link.getAttribute('href')).toBe('/auth/mfa?redirect=%2Fconvention-a%3Fday%3D2')
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Account' })).toBeNull()
   })

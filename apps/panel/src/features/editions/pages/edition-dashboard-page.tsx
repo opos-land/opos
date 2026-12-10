@@ -66,7 +66,7 @@ export function EditionDashboardPage() {
               </Trans>
             )}
           </p>
-          <PortalLink path={`/conventions/${tenant.slug}/${edition.slug}`}>
+          <PortalLink path={`/${tenant.slug}/${edition.slug}`}>
             <Trans>View in the portal</Trans>
           </PortalLink>
         </div>

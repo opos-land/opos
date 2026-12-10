@@ -94,7 +94,7 @@ for at in "$portal_at" "$guarded_at"; do
 done
 
 # A route of the application, not a file: the fallback to index.html and the headers at once
-headers=$(curl -fsS -D - -o /dev/null "http://$portal_at/conventions/any/edition")
+headers=$(curl -fsS -D - -o /dev/null "http://$portal_at/any/edition")
 expect() {
   if ! grep -qi "$1" <<<"$headers"; then
     echo "$headers" >&2

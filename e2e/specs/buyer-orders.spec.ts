@@ -21,8 +21,8 @@ test.use({ viewport: { width: 360, height: 800 } })
 
 const PROVIDER_CONSENT = /terms of the fake payment provider/
 
-const conventionPage = (s: Selling) => portalUrl(`/conventions/${s.tenant.slug}`)
-const shopPage = (s: Selling) => portalUrl(`/conventions/${s.tenant.slug}/${s.edition.slug}/shop`)
+const conventionPage = (s: Selling) => portalUrl(`/${s.tenant.slug}`)
+const shopPage = (s: Selling) => portalUrl(`/${s.tenant.slug}/${s.edition.slug}/shop`)
 const step = (page: Page, name: string) =>
   expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
 const next = (page: Page) => page.getByRole('button', { name: 'Next' }).click()

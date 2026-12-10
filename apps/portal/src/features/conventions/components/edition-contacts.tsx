@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
+import { editionPath } from '../../../shared/config/routes'
 import { linkClass, PrefetchLink, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
 import { prefetchEdition } from '../api/prefetch'
@@ -67,7 +68,7 @@ export function EditionContacts({
             {others.map((edition) => (
               <li key={edition.id}>
                 <PrefetchLink
-                  to={`/conventions/${tenantSlug}/${edition.slug}`}
+                  to={editionPath(tenantSlug, edition.slug)}
                   prefetch={(client) => prefetchEdition(client, tenantSlug, edition.slug)}
                   className="group flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1"
                 >

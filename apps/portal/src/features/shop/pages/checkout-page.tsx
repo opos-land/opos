@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { resultPath, shopPath } from '../../../shared/config/routes'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { useWideScreen } from '../../../shared/lib/media'
@@ -126,7 +127,7 @@ export function CheckoutPage() {
   const seen = usePreviewEdition(tenantSlug, editionSlug)
   const shown = useShownOffer(tenantSlug, editionSlug)
   const location = useLocation()
-  const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
+  const shop = shopPath(tenantSlug, editionSlug)
   const ticketType = params.get('ticketType')
   const extendsId = params.get('extends')
   // The account's own orders, among which "Buy more" finds the one it adds to.
@@ -253,7 +254,7 @@ function Checkout({
   const money = useMoney(offer.currency)
   const wide = useWideScreen()
   const formId = useId()
-  const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
+  const shop = shopPath(tenantSlug, editionSlug)
   const signedIn = account !== null
   /** The account the checkout is entered under and kept for: a visitor's is nobody's. */
   const accountId = account?.id ?? null
@@ -403,7 +404,7 @@ function Checkout({
     meta: { success: false, failure: false },
     onSuccess: ({ placed, redirectUrl }) => {
       if (redirectUrl) leaveTo(redirectUrl)
-      else void navigate(`${shop}/result/${placed.orderId}`, { replace: true })
+      else void navigate(resultPath(tenantSlug, editionSlug, placed.orderId), { replace: true })
     },
     onError: (error) => {
       const code = errorCode(error)
@@ -466,11 +467,11 @@ function Checkout({
   useEffect(() => {
     const shown = (event: PageTransitionEvent) => {
       if (!event.persisted || placedId.current === null) return
-      void navigate(`${shop}/result/${placedId.current}`, { replace: true })
+      void navigate(resultPath(tenantSlug, editionSlug, placedId.current), { replace: true })
     }
     window.addEventListener('pageshow', shown)
     return () => window.removeEventListener('pageshow', shown)
-  }, [navigate, shop])
+  }, [navigate, tenantSlug, editionSlug])
 
   // Nothing chosen and nothing kept: the listing is where a checkout starts.
   if (!draft) return <Navigate to={shop} replace />

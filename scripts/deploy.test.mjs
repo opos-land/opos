@@ -2592,6 +2592,33 @@ describe('waitingUnits', () => {
     )
   })
 
+  // A key added to a map output, such as a service key of the shared unit, is missing from the
+  // state of the unit applied before it
+  it('waits the unit reading a key a map output of its dependency gained', () => {
+    const tenant = '/repo/infra/live/dev/.terragrunt-stack'
+    const source = [
+      'dependency "shared" {',
+      '  config_path = "../shared"',
+      '}',
+      'inputs = {',
+      '  eso_access_key = dependency.shared.outputs.service_access_keys["external-secrets"]',
+      '  other          = local.map["missing"]',
+      '}',
+    ].join('\n')
+    const read = (path) =>
+      path === `${tenant}/cluster-tenant/terragrunt.autoinclude.hcl` ? source : undefined
+    const invalid = (line) =>
+      `  * ${tenant}/cluster-tenant/terragrunt.autoinclude.hcl:${line},20-84: Invalid index; The given key does not identify an element in this collection value.`
+    assert.deepEqual(
+      waitingUnits(invalid(5), { units: ['shared', 'cluster-tenant'], read }),
+      new Map([['cluster-tenant', ['shared']]]),
+    )
+    assert.deepEqual(
+      waitingUnits(invalid(6), { units: ['shared', 'cluster-tenant'], read }),
+      new Map(),
+    )
+  })
+
   it('waits the units reading a unit never applied, as Terragrunt names them', () => {
     const errors = `* resolving dependency "secrets" outputs: ${stack}/secrets/terragrunt.hcl is a dependency of ${stack}/mail/terragrunt.hcl but detected no outputs.`
     assert.deepEqual(waitingUnits(errors), new Map([['mail', ['secrets']]]))

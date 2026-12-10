@@ -327,8 +327,9 @@ const COLOUR = /\x1b\[[0-9;]*m/g
 /**
  * The units of a stack run that failed only because a unit they read is not applied yet, each with
  * those units, read from Terragrunt's errors: a unit never applied, which Terragrunt names with
- * each unit reading it, or one applied before an output another unit reads was added. Terragrunt
- * names only the unit reading that output, by its line; `read` gives that unit's generated files,
+ * each unit reading it, or one applied before an output another unit reads was added, or a key of
+ * a map output, such as a service key of the shared unit. Terragrunt names only the unit reading
+ * that output, by its line; `read` gives that unit's generated files,
  * so that it is told from a broken one, and those of the `units` that read a waiting unit.
  */
 export function waitingUnits(errors, { units = [], read = () => undefined } = {}) {
@@ -352,13 +353,15 @@ export function waitingUnits(errors, { units = [], read = () => undefined } = {}
       ),
     )
   const gained =
-    /(\S+)\/([^/\s]+)\/terragrunt\.autoinclude\.hcl:(\d+),\d+-\d+: Unsupported attribute; This object does not have an attribute named "(\w+)"/g
+    /(\S+)\/([^/\s]+)\/terragrunt\.autoinclude\.hcl:(\d+),\d+-\d+: (?:Unsupported attribute; This object does not have an attribute named "(\w+)"|Invalid index;)/g
   let stack
   for (const [, at, unit, line, output] of text.matchAll(gained)) {
     const source = generated(at, unit)
+    // An output the dependency gained, by its name, or a key one of its map outputs gained
+    const read = output ? `${output}\\b` : '\\w+\\['
     const name = source
       .split('\n')
-      [Number(line) - 1]?.match(new RegExp(`dependency\\.(\\w+)\\.outputs\\.${output}\\b`))?.[1]
+      [Number(line) - 1]?.match(new RegExp(`dependency\\.(\\w+)\\.outputs\\.${read}`))?.[1]
     const dir = name && dependencies(source).get(name)
     if (!dir) continue
     wait(unit, dir)

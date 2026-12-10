@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parse, stringify } from 'yaml'
 import { tunnelArgs } from './cluster-tunnel.mjs'
 import { operatorProfile, setting } from './deploy.mjs'
 
@@ -78,21 +79,30 @@ export const addOnsShared = (text) => setting(text, 'cluster', 'add_ons') === 's
 
 /**
  * `kubeconfig` with the server of every cluster it names at the tunnel's end on `port` of the
- * loopback: k3s writes its own address, which the server's certificate names beside the VM's.
- * Null for a text that names no server.
+ * loopback, which the server's certificate names beside the VM's address. It reads any YAML or
+ * JSON kubectl reads, such as OpenTofu's yamlencode, which quotes every key. Null for a text that
+ * is no YAML, or names no cluster or a cluster without a server.
  */
 export function throughTunnel(kubeconfig, port) {
-  const server = /^(\s*server:\s*)\S+[ \t]*$/gm
-  if (!server.test(kubeconfig)) return null
-  return kubeconfig.replace(server, `$1https://127.0.0.1:${port}`)
+  let config
+  try {
+    config = parse(kubeconfig)
+  } catch {
+    return null
+  }
+  const clusters = config?.clusters
+  if (!Array.isArray(clusters) || clusters.length === 0) return null
+  if (!clusters.every((entry) => typeof entry?.cluster?.server === 'string')) return null
+  for (const entry of clusters) entry.cluster.server = `https://127.0.0.1:${port}`
+  return stringify(config)
 }
 
 /**
  * The kubeconfig of `environment`'s cluster, the variables that run kubectl under the operator's
  * profile and, for a k3s cluster, the cluster whose tunnel kubectl goes through; null for a
  * Kapsule cluster. A Kapsule cluster's holds no secret: kubectl asks scw for a token on every call.
- * A k3s cluster's is the one k3s wrote, which an operator entered into Secret Manager in base64:
- * it holds the cluster's client key. A tool that does not start or fails throws a failure;
+ * A k3s cluster's is the one the cluster's managers gave OPOS, which an operator entered into
+ * Secret Manager in base64: it holds a key to the cluster. A tool that does not start or fails throws a failure;
  * `command` is the task that names mise in its message.
  */
 export function kubeconfigOf({ name, text }, { env, run, command }) {
@@ -124,7 +134,7 @@ export function kubeconfigOf({ name, text }, { env, run, command }) {
 
   if (cluster.kind === 'k3s') {
     const secret = cluster.kubeconfigSecret
-    const enter = `enter k3s's /etc/rancher/k3s/k3s.yaml in base64 on one line, with pnpm deploy:secret:set ${name} ${secret}`
+    const enter = `enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set ${name} ${secret}`
     const { data } = JSON.parse(
       scw(
         [
@@ -142,7 +152,7 @@ export function kubeconfigOf({ name, text }, { env, run, command }) {
         `${secret} holds no value: ${enter}`,
       ),
     )
-    // Secret Manager hands out the value in base64, and the value is k3s's file in base64
+    // Secret Manager hands out the value in base64, and the value is the kubeconfig in base64
     const entered = Buffer.from(Buffer.from(data, 'base64').toString(), 'base64').toString()
     const kubeconfig = throughTunnel(entered, cluster.tunnelPort)
     if (!kubeconfig) {

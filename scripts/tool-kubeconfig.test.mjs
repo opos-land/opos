@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { parse, stringify } from 'yaml'
 import { tunnelArgs } from './cluster-tunnel.mjs'
 import { clusterOf, main, runTool, throughTunnel } from './tool-kubeconfig.mjs'
 
@@ -238,9 +239,9 @@ describe('main, for a k3s cluster', () => {
       ],
     )
     assert.equal(calls[1].env.SCW_PROFILE, 'opos-land-dev')
-    assert.equal(
-      readFileSync(file(root), 'utf8'),
-      K3S_KUBECONFIG.replace('https://127.0.0.1:6443', 'https://127.0.0.1:16443'),
+    assert.deepEqual(
+      parse(readFileSync(file(root), 'utf8')),
+      parse(K3S_KUBECONFIG.replace('https://127.0.0.1:6443', 'https://127.0.0.1:16443')),
     )
     assert.equal(statSync(file(root)).mode & 0o777, 0o600)
     assert.deepEqual(out, [
@@ -257,17 +258,26 @@ describe('main, for a k3s cluster', () => {
     const { code, out, root } = kubeconfig(['dev'])
     assert.equal(code, 1)
     assert.deepEqual(out, [
-      "cluster-kubeconfig holds no value: enter k3s's /etc/rancher/k3s/k3s.yaml in base64 on one line, with pnpm deploy:secret:set dev cluster-kubeconfig",
+      "cluster-kubeconfig holds no value: enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set dev cluster-kubeconfig",
     ])
     assert.equal(existsSync(file(root)), false)
   })
 
   it('refuses a value that is no kubeconfig in base64', () => {
-    for (const entered of [K3S_KUBECONFIG, Buffer.from('apiVersion: v1\n').toString('base64')]) {
+    // The kubeconfig itself, not in base64; one with no server; the first line of one in base64
+    // over several lines, all a terminal's line holds
+    const lines = Buffer.from(K3S_KUBECONFIG)
+      .toString('base64')
+      .match(/.{1,76}/g)
+    for (const entered of [
+      K3S_KUBECONFIG,
+      Buffer.from('apiVersion: v1\n').toString('base64'),
+      lines[0],
+    ]) {
       const { code, out } = kubeconfig(['dev'], { state: { entered } })
       assert.equal(code, 1)
       assert.deepEqual(out, [
-        "cluster-kubeconfig holds no kubeconfig that names its server: enter k3s's /etc/rancher/k3s/k3s.yaml in base64 on one line, with pnpm deploy:secret:set dev cluster-kubeconfig",
+        "cluster-kubeconfig holds no kubeconfig that names its server: enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set dev cluster-kubeconfig",
       ])
     }
   })
@@ -331,16 +341,44 @@ describe('clusterOf', () => {
 })
 
 describe('throughTunnel', () => {
-  it("points every cluster's server at the tunnel's end and keeps the rest", () => {
-    const two = `${K3S_KUBECONFIG}clusters:\n- cluster:\n    server: https://10.0.0.1:6443\n`
-    assert.equal(
-      throughTunnel(two, '16443'),
-      two.replaceAll(/server: \S+/g, 'server: https://127.0.0.1:16443'),
-    )
+  const tunnelled = (config) => ({
+    ...config,
+    clusters: config.clusters.map((entry) => ({
+      ...entry,
+      cluster: { ...entry.cluster, server: 'https://127.0.0.1:16443' },
+    })),
   })
 
-  it('is null for a text that names no server', () => {
-    assert.equal(throughTunnel('apiVersion: v1\n', '16443'), null)
+  it("points every cluster's server at the tunnel's end and keeps the rest", () => {
+    const config = parse(K3S_KUBECONFIG)
+    config.clusters.push({ name: 'other', cluster: { server: 'https://10.0.0.1:6443' } })
+    const two = stringify(config)
+    assert.deepEqual(parse(throughTunnel(two, '16443')), tunnelled(config))
+  })
+
+  // OpenTofu's yamlencode quotes every key and value; kubectl reads JSON as well
+  it('reads a kubeconfig whose keys are quoted, or written in JSON', () => {
+    const config = parse(K3S_KUBECONFIG)
+    const quoted = K3S_KUBECONFIG.replaceAll(
+      /^(\s*-? ?)([\w-]+): ?(.*)$/gm,
+      (_, lead, key, value) => (value ? `${lead}"${key}": "${value}"` : `${lead}"${key}":`),
+    )
+    assert.match(quoted, /^ {4}"server": "https:\/\/127\.0\.0\.1:6443"$/m)
+    for (const text of [quoted, JSON.stringify(config)]) {
+      assert.deepEqual(parse(throughTunnel(text, '16443')), tunnelled(config))
+    }
+  })
+
+  it('is null for a text that names no server, or no YAML', () => {
+    for (const text of [
+      'apiVersion: v1\n',
+      'clusters: []\n',
+      'clusters:\n- name: default\n  cluster: {}\n',
+      'clusters: [\n',
+      '\u0000\u0001',
+    ]) {
+      assert.equal(throughTunnel(text, '16443'), null, JSON.stringify(text))
+    }
   })
 })
 

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
+import { parse } from 'yaml'
 import { main, opener } from './tool-argo.mjs'
 
 const CLUSTER_ID = '7c299572-981c-46b6-92d4-84ff185e8ebf'
@@ -251,7 +252,10 @@ describe('main', () => {
     const { code, calls, ssh, started, root, timeline } = await argo(['dev'])
     assert.equal(code, 0)
     const kubeconfig = join(root, 'infra/live/dev/.kubeconfig.yaml')
-    assert.equal(readFileSync(kubeconfig, 'utf8'), K3S_KUBECONFIG.replace(':6443', ':16443'))
+    assert.deepEqual(
+      parse(readFileSync(kubeconfig, 'utf8')),
+      parse(K3S_KUBECONFIG.replace(':6443', ':16443')),
+    )
     // Opened once the kubeconfig is written and before kubectl first runs, under the profile
     assert.deepEqual(
       calls.map((call) => call.args.slice(0, 2).join(' ')),

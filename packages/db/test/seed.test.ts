@@ -783,13 +783,14 @@ describe('db:seed shop', () => {
       const run = runSeed('local')
       expect(run.status, run.stderr).toBe(0)
       const a = await tenantId('convention-a')
+      const edition = await editionId(a, '2026')
       const charts = async () => [
         ...(await migrator<
           { id: string; size: number; sha256: string; content_type: string; width: number }[]
         >`
           select f.id, f.size, f.sha256, f.content_type, f.width
           from merchandise_size_charts c join uploaded_files f on f.id = c.file_id
-          where c.tenant_id = ${a} order by f.id
+          where c.edition_id = ${edition} order by f.id
         `),
       ]
       const kept = await charts()
@@ -936,7 +937,7 @@ describe('db:seed shop', () => {
     async () => {
       expect(runSeed('local').status).toBe(0)
       const b = await tenantId('convention-b')
-      const a = await tenantId('convention-a')
+      const edition = await editionId(await tenantId('convention-a'), '2026')
       const held = async () => [
         ...(await migrator<{ id: string; name: string; sha256: string }[]>`
           select f.id, f.name, f.sha256 from tenant_logos l
@@ -944,7 +945,7 @@ describe('db:seed shop', () => {
         `),
         ...(await migrator<{ id: string; name: string; sha256: string }[]>`
           select f.id, f.name, f.sha256 from add_on_pictures p
-          join uploaded_files f on f.id = p.file_id where p.tenant_id = ${a}
+          join uploaded_files f on f.id = p.file_id where p.edition_id = ${edition}
         `),
       ]
       const demo = await held()
@@ -1337,6 +1338,39 @@ describe('db:seed shop', () => {
       await migrator`update orders set holder_name = 'Demo Odrzucony' where id = ${order!.id}`
     }
   })
+
+  // What the orgs of an edition see before it is public, for someone to look at on dev
+  // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md).
+  it(
+    'gives convention A an unpublished edition whose closed shop has the demo catalog',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const a = await tenantId('convention-a')
+      const preview = await editionId(a, 'preview')
+      const open = await editionId(a, '2026')
+
+      const [edition] = await migrator<
+        { is_active: boolean; is_published: boolean; opened_at: Date | null }[]
+      >`
+        select e.is_active, e.is_published, s.opened_at
+        from editions e join edition_shops s on s.edition_id = e.id
+        where e.id = ${preview}
+      `
+      // Not active: the convention's active edition stays the one with the open shop.
+      expect(edition).toEqual({ is_active: false, is_published: false, opened_at: null })
+      const catalog = (edition: string) => migrator<{ name: string }[]>`
+        select name from ticket_types where edition_id = ${edition}
+        union all select name from add_ons where edition_id = ${edition}
+        union all select name from merchandise_items where edition_id = ${edition}
+        order by name
+      `
+      const offered = await catalog(preview)
+      expect(offered.length).toBeGreaterThan(0)
+      expect(offered).toEqual(await catalog(open))
+    },
+  )
 
   // An org may close the demo shop and test it (docs/specs/0023-test-a-shop-with-a-test-account.md,
   // S1); a run that opened it then would have to end the testing and delete its test orders (S2).

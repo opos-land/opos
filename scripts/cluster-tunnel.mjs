@@ -11,7 +11,7 @@ import { connect } from 'node:net'
 const failure = (message, exitCode = 1) => Object.assign(new Error(message), { exitCode })
 
 /** ssh's arguments for the tunnel of `cluster`, as tool-kubeconfig.mjs reads it from env.yaml. */
-export const tunnelArgs = ({ sshHost, apiAddress, tunnelPort }) => [
+export const tunnelArgs = ({ sshHost, sshPort, apiAddress, tunnelPort }) => [
   '-N',
   '-o',
   'ExitOnForwardFailure=yes',
@@ -21,6 +21,8 @@ export const tunnelArgs = ({ sshHost, apiAddress, tunnelPort }) => [
   'ServerAliveInterval=30',
   '-L',
   `127.0.0.1:${tunnelPort}:${apiAddress}`,
+  '-p',
+  sshPort,
   sshHost,
 ]
 

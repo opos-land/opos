@@ -15,7 +15,8 @@ locals {
   }
 }
 
-resource "kubernetes_namespace_v1" "this" {
+# The namespace is the cluster's managers', who make it and keep it; the unit reads it
+data "kubernetes_namespace_v1" "this" {
   metadata {
     name = var.namespace
   }
@@ -39,7 +40,7 @@ data "scaleway_secret_version" "token_ro" {
 resource "kubernetes_secret_v1" "tokens" {
   metadata {
     name      = "tokens"
-    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this.metadata[0].name
   }
 
   data = {
@@ -52,7 +53,7 @@ resource "kubernetes_secret_v1" "tokens" {
 resource "kubernetes_persistent_volume_claim_v1" "artifacts" {
   metadata {
     name      = "artifacts"
-    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this.metadata[0].name
   }
 
   spec {
@@ -70,7 +71,7 @@ resource "kubernetes_deployment_v1" "this" {
 
   metadata {
     name      = each.key
-    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this.metadata[0].name
   }
 
   spec {
@@ -187,7 +188,7 @@ resource "kubernetes_service_v1" "this" {
 
   metadata {
     name      = each.key
-    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this.metadata[0].name
   }
 
   spec {
@@ -204,7 +205,7 @@ resource "kubernetes_service_v1" "this" {
 resource "kubernetes_ingress_v1" "this" {
   metadata {
     name      = "cache"
-    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this.metadata[0].name
     annotations = {
       "cert-manager.io/cluster-issuer"                   = var.issuer
       "traefik.ingress.kubernetes.io/router.entrypoints" = "websecure"

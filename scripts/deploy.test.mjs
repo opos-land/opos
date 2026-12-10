@@ -1385,6 +1385,7 @@ describe('a k3s cluster', () => {
     '  name: opos-dev',
     '  kind: k3s',
     '  ssh_host: proxmox.example.org',
+    '  ssh_port: 2221',
     '  api_address: 10.10.10.2:6443',
     '  tunnel_port: 16443',
     '  kubeconfig_secret: cluster-kubeconfig',
@@ -1665,6 +1666,7 @@ describe('admin:grant and admin:revoke', () => {
       '  name: opos-dev',
       '  kind: k3s',
       '  ssh_host: proxmox.example.org',
+      '  ssh_port: 2221',
       '  api_address: 10.10.10.2:6443',
       '  tunnel_port: 16443',
       '  kubeconfig_secret: cluster-kubeconfig',
@@ -1690,7 +1692,7 @@ describe('admin:grant and admin:revoke', () => {
   })
 
   it('closes the tunnel and removes the kubeconfig when the grant fails', async () => {
-    const k3s = `cluster:\n  name: opos-dev\n  kind: k3s\n  ssh_host: h\n  api_address: a:6443\n  tunnel_port: 16443\n  kubeconfig_secret: cluster-kubeconfig\n`
+    const k3s = `cluster:\n  name: opos-dev\n  kind: k3s\n  ssh_host: h\n  ssh_port: 22\n  api_address: a:6443\n  tunnel_port: 16443\n  kubeconfig_secret: cluster-kubeconfig\n`
     const { tools, result } = admin(
       ['admin:grant', 'dev', 'ada@example.com'],
       {

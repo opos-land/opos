@@ -44,6 +44,7 @@ const KINDS = {
   kapsule: { region: 'region' },
   k3s: {
     sshHost: 'ssh_host',
+    sshPort: 'ssh_port',
     apiAddress: 'api_address',
     tunnelPort: 'tunnel_port',
     kubeconfigSecret: 'kubeconfig_secret',

@@ -6,6 +6,7 @@ import { nodeReach, nodeStart, openTunnel, tunnelArgs } from './cluster-tunnel.m
 
 const CLUSTER = {
   sshHost: 'proxmox.example.org',
+  sshPort: '2221',
   apiAddress: '10.10.10.2:6443',
   tunnelPort: '16443',
 }
@@ -26,7 +27,7 @@ function fakeSsh({ exitAfter, code = 255 } = {}) {
 }
 
 describe('tunnelArgs', () => {
-  it("forwards a port of this machine's loopback alone to the API server, through the host", () => {
+  it("forwards a port of this machine's loopback alone to the API server, through the host's SSH port", () => {
     assert.deepEqual(tunnelArgs(CLUSTER), [
       '-N',
       '-o',
@@ -37,6 +38,8 @@ describe('tunnelArgs', () => {
       'ServerAliveInterval=30',
       '-L',
       '127.0.0.1:16443:10.10.10.2:6443',
+      '-p',
+      '2221',
       'proxmox.example.org',
     ])
   })

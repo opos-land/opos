@@ -8,7 +8,7 @@ output "secret_store_credentials" {
 
 output "workloads_namespace" {
   description = "The namespace of OPOS's workloads"
-  value       = kubernetes_namespace_v1.opos.metadata[0].name
+  value       = data.kubernetes_namespace_v1.opos.metadata[0].name
 }
 
 output "argo_cd_namespace" {

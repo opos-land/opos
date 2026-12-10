@@ -6,13 +6,13 @@ Production's own backups and the monthly drill that proves them
 [spec 0020](../docs/specs/0020-production-deployment.md), B1–B5). The steps below run on an
 operator's machine, signed in with `mise run deploy:login production`, never by an agent.
 
-| Where                                | What                                                                                             |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| the cluster's `backup` CronJob       | an encrypted dump of `public`, `auth` and `drizzle` every six hours, `<time>-scheduled.dump.age` |
-| a release's first hook               | the same dump before the database steps, `<time>-release.dump.age`                               |
-| the cluster's `backup-files` CronJob | an encrypted archive of the bucket of uploaded files once a day, `<time>-files.tar.age`          |
-| `production-opos-land-backups`       | the bucket, in a project of its own, each dump and archive kept 90 days                          |
-| Dev's server                         | the `backups-pull` service's volume, a copy of each dump and archive kept 90 days                |
+| Where                                | What                                                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| the cluster's `backup` CronJob       | an encrypted dump of `public`, `auth` and `drizzle` every six hours, `<time>-scheduled.dump.age`   |
+| a release's first hook               | the same dump before the database steps, `<time>-release.dump.age`                                 |
+| the cluster's `backup-files` CronJob | an encrypted archive of the bucket of uploaded files once a day, `<time>-files.tar.age`            |
+| `production-opos-land-backups`       | the bucket, in a project of its own, each dump and archive kept 90 days                            |
+| Dev's server                         | the volume of the `pull` Deployment in Dev's cluster, a copy of each dump and archive kept 90 days |
 
 A dump and an archive are encrypted with [age](https://age-encryption.org) to the public key `backups.recipient` of
 `infra/live/production/env.yaml`. The identity that opens them is the secret `backups-identity`, kept
@@ -50,7 +50,8 @@ environments enters both of its halves into Dev's secrets; the public repository
    `mise run deploy:secret:get production backups-read-key`, then
    `mise run deploy:secret:set dev backups-read-key`.
 4. `mise run deploy:apply dev backups-pull`, with `backups_pull.enabled` true in
-   `infra/live/dev/env.yaml`. The service pulls every hour; its log says what it copied.
+   `infra/live/dev/env.yaml`. The `pull` Deployment of the namespace `backups` pulls every hour;
+   its log says what it copied.
 
 A new read key (production's `backups.key_version` raised) is entered the same way, steps 2 to 4.
 

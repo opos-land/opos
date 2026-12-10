@@ -8,18 +8,14 @@ variable "region" {
   type        = string
 }
 
-variable "coolify_project_uuid" {
-  description = "Dev's project in Coolify"
+variable "namespace" {
+  description = "The cluster's namespace of the pull, made here"
   type        = string
+  default     = "backups"
 }
 
-variable "environment" {
-  description = "The environment in Coolify's project that holds the pull, apart from what serves CI"
-  type        = string
-}
-
-variable "server_uuid" {
-  description = "The Coolify server"
+variable "volume_size" {
+  description = "The size of the volume that holds the copies, such as 50Gi"
   type        = string
 }
 

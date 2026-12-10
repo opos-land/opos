@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parse, parseAllDocuments } from 'yaml'
-import { IMAGES, main, releaseApplication } from './release-pin.mjs'
+import { ENVIRONMENTS, IMAGES, main, releaseApplication } from './release-pin.mjs'
 
 const COMMIT = '0123456789abcdef0123456789abcdef01234567'
 const ENV = {
+  ENVIRONMENT: 'production',
   COMMIT,
   REGISTRY: 'rg.fr-par.scw.cloud/opos-production',
   REPOSITORY: 'opos-land/opos',
@@ -31,6 +32,32 @@ describe('releaseApplication', () => {
     assert.deepEqual(source.kustomize.commonAnnotations, { 'opos.land/commit': COMMIT })
     assert.deepEqual(destination, { server: 'https://kubernetes.default.svc', namespace: 'opos' })
     assert.deepEqual(syncPolicy.automated, { prune: true, selfHeal: true })
+  })
+
+  it("deploys Dev's overlay from Dev's registry, and names the branch it releases", () => {
+    const text = releaseApplication({
+      ...ENV,
+      ENVIRONMENT: 'dev',
+      REGISTRY: 'rg.fr-par.scw.cloud/opos-dev',
+    })
+    const { source } = parse(text).spec
+    assert.equal(source.path, 'infra/k8s/overlays/dev')
+    assert.equal(
+      source.kustomize.images[0],
+      `opos-api=rg.fr-par.scw.cloud/opos-dev/opos-api:${COMMIT}`,
+    )
+    assert.match(text, new RegExp(`^# The release of dev: the commit ${COMMIT} of develop,`))
+    assert.match(releaseApplication(ENV), /^# The release of production: the commit \S+ of main,/)
+  })
+
+  it('names an environment only where an overlay of it stands', () => {
+    for (const name of Object.keys(ENVIRONMENTS)) {
+      const kustomization = new URL(
+        `../infra/k8s/overlays/${name}/kustomization.yaml`,
+        import.meta.url,
+      )
+      assert.ok(readFileSync(fileURLToPath(kustomization), 'utf8'), name)
+    }
   })
 
   // docs/adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md: the project
@@ -68,8 +95,11 @@ describe('releaseApplication', () => {
     assert.deepEqual([...IMAGES].sort(), [...images].sort())
   })
 
-  it('refuses a commit, a registry or a repository it cannot name', () => {
+  it('refuses an environment, a commit, a registry or a repository it cannot name', () => {
     for (const [name, value] of [
+      ['ENVIRONMENT', 'staging'],
+      ['ENVIRONMENT', 'constructor'],
+      ['ENVIRONMENT', undefined],
       ['COMMIT', 'main'],
       ['COMMIT', COMMIT.slice(1)],
       ['REGISTRY', 'docker.io/opos'],

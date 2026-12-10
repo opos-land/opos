@@ -1,31 +1,27 @@
-# The build cache of CI on the Coolify server: who may write is decided by which token a run can
-# read, and the tokens live in Secret Manager.
+# The build cache of CI in Dev's cluster
+# (docs/adr/0037-share-a-turborepo-remote-cache-that-only-develop-and-main-write.md): two instances
+# over one volume, in a namespace of their own. Only `cache` can write; `cache-ro` refuses a write
+# itself and mounts the volume read-only as well. Who may write is decided by which token a run can
+# read, and the tokens live in Secret Manager. The hosts' records are the records unit's.
+#
+# STORAGE_PATH sits under the home of the image's own user, where the volume is mounted.
+# TURBO_REMOTE_CACHE_SIGNATURE_KEY, at any value, makes the server keep each artifact's signature
+# beside it. It never checks one: the real key stays with the runs that sign and verify.
 
-resource "coolify_environment" "this" {
-  project_uuid = var.coolify_project_uuid
-  name         = var.environment
+locals {
+  instances = {
+    cache      = { host = var.host_rw, token = "TURBO_TOKEN_RW", read_only = false }
+    "cache-ro" = { host = var.host_ro, token = "TURBO_TOKEN_RO", read_only = true }
+  }
 }
 
-resource "coolify_service" "this" {
-  name             = "turbo-cache"
-  description      = "Turborepo remote cache for CI, managed by OpenTofu"
-  project_uuid     = var.coolify_project_uuid
-  environment_uuid = coolify_environment.this.uuid
-  server_uuid      = var.server_uuid
-
-  docker_compose_raw = templatefile("${path.module}/compose.yaml.tftpl", { image = var.image })
-
-  # The port tells Coolify's proxy where the container listens
-  urls = [
-    { name = "cache", url = "https://${var.host_rw}:3000" },
-    { name = "cache-ro", url = "https://${var.host_ro}:3000" },
-  ]
-
-  # Started below, once its tokens are set
-  instant_deploy = false
+resource "kubernetes_namespace_v1" "this" {
+  metadata {
+    name = var.namespace
+  }
 }
 
-# The values pass through this unit's encrypted state on their way to Coolify
+# The values pass through this unit's encrypted state on their way to the cluster
 data "scaleway_secret_version" "token_rw" {
   project_id  = var.project_id
   region      = var.region
@@ -40,64 +36,209 @@ data "scaleway_secret_version" "token_ro" {
   revision    = "latest_enabled"
 }
 
-# Coolify makes each variable the compose file names, empty, as it reads the file: the values are
-# written over them, which only the bulk call does. The values are lowercase letters and digits, which
-# Coolify reads as they stand.
-resource "coolify_envs_bulk" "tokens" {
-  resource_type = "service"
-  resource_uuid = coolify_service.this.uuid
-  variables = {
+resource "kubernetes_secret_v1" "tokens" {
+  metadata {
+    name      = "tokens"
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
+  }
+
+  data = {
     TURBO_TOKEN_RW = base64decode(data.scaleway_secret_version.token_rw.data)
     TURBO_TOKEN_RO = base64decode(data.scaleway_secret_version.token_ro.data)
   }
 }
 
-# Starts the service the first time and again whenever its compose file or a token changes
-resource "coolify_resource_action" "restart" {
-  resource_type = "service"
-  resource_uuid = coolify_service.this.uuid
-  action        = "restart"
-
-  triggers = {
-    config   = coolify_service.this.config_hash
-    token_rw = data.scaleway_secret_version.token_rw.created_at
-    token_ro = data.scaleway_secret_version.token_ro.created_at
+# On the node's own disk through k3s's local-path provisioner, which binds it once a pod uses it
+resource "kubernetes_persistent_volume_claim_v1" "artifacts" {
+  metadata {
+    name      = "artifacts"
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
   }
 
-  depends_on = [coolify_envs_bulk.tokens]
+  spec {
+    access_modes = ["ReadWriteOnce"]
+    resources {
+      requests = { storage = var.volume_size }
+    }
+  }
+
+  wait_until_bound = false
 }
 
-# The zone of the domain the project holds: read first, so that a record never lands in a zone the
-# API would make elsewhere
-data "scaleway_domain_zone" "this" {
-  project_id = var.project_id
-  domain     = var.zone
+resource "kubernetes_deployment_v1" "this" {
+  for_each = local.instances
+
+  metadata {
+    name      = each.key
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
+  }
+
+  spec {
+    replicas = 1
+
+    selector {
+      match_labels = { "app.kubernetes.io/name" = each.key }
+    }
+
+    # The volume is the node's: an instance is stopped before its next one starts
+    strategy {
+      type = "Recreate"
+    }
+
+    template {
+      metadata {
+        labels = { "app.kubernetes.io/name" = each.key }
+        # A new token restarts both
+        annotations = {
+          "opos.land/tokens" = sha256(join(",", [
+            data.scaleway_secret_version.token_rw.created_at,
+            data.scaleway_secret_version.token_ro.created_at,
+          ]))
+        }
+      }
+
+      spec {
+        container {
+          name  = each.key
+          image = var.image
+
+          port {
+            name           = "http"
+            container_port = 3000
+          }
+
+          env {
+            name  = "NODE_ENV"
+            value = "production"
+          }
+          env {
+            name  = "PORT"
+            value = "3000"
+          }
+          env {
+            name  = "STORAGE_PROVIDER"
+            value = "local"
+          }
+          env {
+            name  = "STORAGE_PATH"
+            value = "/home/app/artifacts"
+          }
+          env {
+            name  = "STORAGE_PATH_USE_TMP_FOLDER"
+            value = "false"
+          }
+          env {
+            name  = "TURBO_REMOTE_CACHE_SIGNATURE_KEY"
+            value = "stored-with-its-tag"
+          }
+          env {
+            name = "TURBO_TOKEN"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.tokens.metadata[0].name
+                key  = each.value.token
+              }
+            }
+          }
+          dynamic "env" {
+            for_each = each.value.read_only ? ["true"] : []
+            content {
+              name  = "READ_ONLY"
+              value = env.value
+            }
+          }
+
+          volume_mount {
+            name       = "artifacts"
+            mount_path = "/home/app"
+            read_only  = each.value.read_only
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/v8/artifacts/status"
+              port = "http"
+            }
+            period_seconds = 30
+          }
+
+          security_context {
+            allow_privilege_escalation = false
+            capabilities {
+              drop = ["ALL"]
+            }
+          }
+        }
+
+        volume {
+          name = "artifacts"
+          persistent_volume_claim {
+            claim_name = kubernetes_persistent_volume_claim_v1.artifacts.metadata[0].name
+            read_only  = each.value.read_only
+          }
+        }
+      }
+    }
+  }
 }
 
-# Straight at the server: Coolify's proxy answers Let's Encrypt's HTTP challenge on these names
-locals {
-  records = merge(
-    { for host in [var.host_rw, var.host_ro] : "${host}/A" => { host = host, type = "A", data = var.ipv4 } },
-    var.ipv6 == null ? {} : {
-      for host in [var.host_rw, var.host_ro] : "${host}/AAAA" => { host = host, type = "AAAA", data = var.ipv6 }
-    },
-  )
+resource "kubernetes_service_v1" "this" {
+  for_each = local.instances
+
+  metadata {
+    name      = each.key
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
+  }
+
+  spec {
+    selector = { "app.kubernetes.io/name" = each.key }
+    port {
+      name        = "http"
+      port        = 3000
+      target_port = "http"
+    }
+  }
 }
 
-resource "scaleway_domain_record" "this" {
-  for_each = local.records
+# Each host over https alone, with a certificate of the cluster-config unit's issuer
+resource "kubernetes_ingress_v1" "this" {
+  metadata {
+    name      = "cache"
+    namespace = kubernetes_namespace_v1.this.metadata[0].name
+    annotations = {
+      "cert-manager.io/cluster-issuer"                   = var.issuer
+      "traefik.ingress.kubernetes.io/router.entrypoints" = "websecure"
+      "traefik.ingress.kubernetes.io/router.tls"         = "true"
+    }
+  }
 
-  project_id = var.project_id
-  dns_zone   = data.scaleway_domain_zone.this.id
-  name       = trimsuffix(each.value.host, ".${var.zone}")
-  type       = each.value.type
-  data       = each.value.data
-  ttl        = 300
+  spec {
+    ingress_class_name = var.ingress_class
 
-  lifecycle {
-    precondition {
-      condition     = endswith(each.value.host, ".${var.zone}")
-      error_message = "A host of the cache lies in the zone."
+    tls {
+      secret_name = "cache-certificate"
+      hosts       = [for instance in local.instances : instance.host]
+    }
+
+    dynamic "rule" {
+      for_each = local.instances
+      content {
+        host = rule.value.host
+        http {
+          path {
+            path      = "/"
+            path_type = "Prefix"
+            backend {
+              service {
+                name = kubernetes_service_v1.this[rule.key].metadata[0].name
+                port {
+                  name = "http"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

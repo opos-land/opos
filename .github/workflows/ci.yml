@@ -308,9 +308,9 @@ jobs:
             e2e/playwright-report/
           retention-days: 7
 
-  # The images of a deployment, built as the server builds them, and what a build alone does not
+  # The images of a deployment, built as a release builds them, and what a build alone does not
   # show: the API finds its imports, the frontends serve their routes and ask for basic auth when
-  # given a password (infra/docker/check.sh). The deployed images are built on the server.
+  # given a password (infra/docker/check.sh). The deployed images are built by the release.
   images:
     needs: [static]
     if: ${{ !cancelled() && needs.static.result == 'success' }}
@@ -319,14 +319,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: infra/docker/check.sh
 
-  # Dev runs the head of develop once its checks passed, through a push signed for Coolify
-  # (_coolify-release.yml); release-dev.yml does the same by hand
+  # Dev runs the head of develop once its checks passed: its images in Dev's registry and its
+  # application in release/dev (_dev-release.yml); release-dev.yml does the same by hand
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [static, check, frontend, e2e, images, secrets]
-    # The called job reads the webhook secret of its environment only when the caller passes its
-    # secrets on
-    uses: ./.github/workflows/_coolify-release.yml
+    # The called pin job writes release/dev with its own token, which takes no right its caller does
+    # not grant; the called jobs read the registry's key of their environment only when the caller
+    # passes its secrets on
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_dev-release.yml
     secrets: inherit
 
   # Production's release, once the checks of a push to main passed, or skipped on a tree develop's

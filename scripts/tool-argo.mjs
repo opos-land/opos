@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // pnpm tool:argo <environment>: Argo CD's web view of an environment's cluster, which has no
-// address of its own and is reached by a port-forward alone (infra/README.md, Production). It
-// writes the cluster's kubeconfig as tool:kubeconfig does, prints the initial password of Argo
-// CD's admin, opens the tunnel and, once the tunnel is up, the default browser; Ctrl-C closes it.
+// address of its own and is reached by a port-forward alone (infra/README.md); never a cluster
+// whose Argo CD is shared with other tenants, which their managers open. It writes the
+// cluster's kubeconfig as tool:kubeconfig does, opens the SSH tunnel of a k3s cluster, prints the
+// initial password of Argo CD's admin, opens the port-forward and, once it is up, the default
+// browser; Ctrl-C closes both.
 
 import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
+import { openTunnel } from './cluster-tunnel.mjs'
+import { addOnsShared, environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const PORT = 8080
@@ -24,8 +27,8 @@ export function opener(url, { env, platform }) {
 
 /**
  * Opens Argo CD of the environment named in `args` and keeps its tunnel until it closes; the exit
- * status. `run` runs a tool to its end, `forward` starts the tunnel, `open` the browser; `print`
- * passes on what the tunnel prints.
+ * status. `run` runs a tool to its end, `forward` starts the tunnel, `sshTunnel` opens the SSH
+ * tunnel of a k3s cluster, `open` the browser; `print` passes on what the tunnel prints.
  */
 export async function main(
   args,
@@ -36,6 +39,7 @@ export async function main(
     /* node:coverage ignore next 2 */
     forward = (file, words, options) =>
       spawn(file, words, { ...options, stdio: ['ignore', 'pipe', 'inherit'] }),
+    sshTunnel = openTunnel,
     open = spawnSync,
     platform = process.platform,
     log = console.log,
@@ -53,7 +57,8 @@ export async function main(
       "Opens Argo CD's web view of an environment's cluster in the default browser, through a",
       `kubectl port-forward to ${URL}, and prints the initial password of its admin. The`,
       "cluster's kubeconfig is written to infra/live/<environment>/.kubeconfig.yaml, as",
-      'tool:kubeconfig writes it. Ctrl-C closes the tunnel.',
+      "tool:kubeconfig writes it, and a k3s cluster's API server is reached through an SSH",
+      'tunnel. Ctrl-C closes the tunnels.',
       '',
       'Run by an operator, under their own key; never by an agent. Sign in with',
       'pnpm deploy:login <environment> first.',
@@ -68,13 +73,22 @@ export async function main(
   }
 
   const { name } = environment
+  // Its admin is not OPOS's, nor is the address it is reached at
+  if (addOnsShared(environment.text)) {
+    error(
+      `${name}'s Argo CD is the cluster's, shared with its other tenants: open it as infra/README.md says, under the account the cluster's managers gave you`,
+    )
+    return 1
+  }
+  let ssh
   try {
-    const { kubeconfig, vars } = writeKubeconfig(environment, {
+    const { kubeconfig, vars, tunnel } = writeKubeconfig(environment, {
       root,
       env,
       run,
       command: 'tool:argo',
     })
+    if (tunnel) ssh = await sshTunnel(tunnel, { env: vars })
     const kubectl = ['--kubeconfig', kubeconfig, '--namespace', NAMESPACE]
 
     // Gone once someone set the admin's password and deleted the secret, as Argo CD advises
@@ -100,12 +114,12 @@ export async function main(
     log(`kubectl for its cluster: KUBECONFIG=${kubeconfig} kubectl ...`)
     log('Ctrl-C closes the tunnel.')
 
-    const tunnel = forward('kubectl', [...kubectl, 'port-forward', SERVICE, `${PORT}:80`], {
+    const forwarding = forward('kubectl', [...kubectl, 'port-forward', SERVICE, `${PORT}:80`], {
       env: vars,
     })
     let opened = false
-    tunnel.stdout.setEncoding('utf8')
-    tunnel.stdout.on('data', (chunk) => {
+    forwarding.stdout.setEncoding('utf8')
+    forwarding.stdout.on('data', (chunk) => {
       print(chunk)
       if (opened || !chunk.includes('Forwarding from')) return
       opened = true
@@ -115,8 +129,11 @@ export async function main(
       if (result.error)
         error(`tool:argo could not open a browser (${result.error.message}): open ${URL} yourself.`)
     })
-    return await new Promise((resolve) => tunnel.on('close', (code) => resolve(code ?? 1)))
+    const code = await new Promise((resolve) => forwarding.on('close', (status) => resolve(status)))
+    ssh?.close()
+    return code ?? 1
   } catch (stopped) {
+    ssh?.close()
     error(stopped.message)
     return stopped.exitCode ?? 1
   }

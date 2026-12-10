@@ -1,44 +1,27 @@
-# Dev's copy of production's backups on the Coolify server
+# Dev's copy of production's backups, in Dev's cluster
 # (docs/adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md,
-# docs/specs/0020-production-deployment.md, B2). Production holds no credential to this server: the
-# server reads the bucket with a key of production's that only reads it, whose access key and
-# secret key an operator of both environments enters into Dev's secrets: the public repository
-# holds neither. Until enabled is set in env.yaml, the unit makes nothing, so Dev's applies go on
-# before production exists.
+# docs/adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md,
+# docs/specs/0020-production-deployment.md, B2): every hour, each dump and archive of the uploaded
+# files the bucket holds that the volume does not, with a key of production's that only reads the
+# bucket, whose access key and secret key an operator of both environments enters into Dev's
+# secrets: the public repository holds neither. A copy is never changed and never removed because
+# the bucket removed it; it goes once it is older than the retention. Both are ciphertext, and no
+# key that opens them is in Dev's cluster. Production holds no credential to it. Until enabled is
+# set in env.yaml, the unit makes nothing, so Dev's applies go on before production exists.
 
 locals {
   enabled = var.enabled
 }
 
-resource "coolify_environment" "this" {
+resource "kubernetes_namespace_v1" "this" {
   count = local.enabled ? 1 : 0
 
-  project_uuid = var.coolify_project_uuid
-  name         = var.environment
+  metadata {
+    name = var.namespace
+  }
 }
 
-resource "coolify_service" "this" {
-  count = local.enabled ? 1 : 0
-
-  name             = "backups-pull"
-  description      = "Dev's copy of production's backups, managed by OpenTofu"
-  project_uuid     = var.coolify_project_uuid
-  environment_uuid = coolify_environment.this[0].uuid
-  server_uuid      = var.server_uuid
-
-  docker_compose_raw = templatefile("${path.module}/compose.yaml.tftpl", {
-    image          = var.image
-    bucket         = var.bucket
-    endpoint       = trimprefix(var.endpoint, "https://")
-    region         = var.bucket_region
-    retention_days = var.retention_days
-  })
-
-  # Started below, once its key is set
-  instant_deploy = false
-}
-
-# The values pass through this unit's encrypted state on its way to Coolify
+# The values pass through this unit's encrypted state on their way to the cluster
 data "scaleway_secret_version" "read_access_key" {
   count = local.enabled ? 1 : 0
 
@@ -57,30 +40,127 @@ data "scaleway_secret_version" "read_key" {
   revision    = "latest_enabled"
 }
 
-resource "coolify_envs_bulk" "key" {
+resource "kubernetes_secret_v1" "key" {
   count = local.enabled ? 1 : 0
 
-  resource_type = "service"
-  resource_uuid = coolify_service.this[0].uuid
-  variables = {
-    BACKUPS_ACCESS_KEY_ID     = base64decode(data.scaleway_secret_version.read_access_key[0].data)
-    BACKUPS_SECRET_ACCESS_KEY = base64decode(data.scaleway_secret_version.read_key[0].data)
+  metadata {
+    name      = "read-key"
+    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
+  }
+
+  data = {
+    RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID     = base64decode(data.scaleway_secret_version.read_access_key[0].data)
+    RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY = base64decode(data.scaleway_secret_version.read_key[0].data)
   }
 }
 
-# Starts the service the first time and again whenever its compose file or its key changes
-resource "coolify_resource_action" "restart" {
+# On the node's own disk through k3s's local-path provisioner, which binds it once the pod uses it
+resource "kubernetes_persistent_volume_claim_v1" "backups" {
   count = local.enabled ? 1 : 0
 
-  resource_type = "service"
-  resource_uuid = coolify_service.this[0].uuid
-  action        = "restart"
-
-  triggers = {
-    config = coolify_service.this[0].config_hash
-    access = data.scaleway_secret_version.read_access_key[0].created_at
-    key    = data.scaleway_secret_version.read_key[0].created_at
+  metadata {
+    name      = "backups"
+    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
   }
 
-  depends_on = [coolify_envs_bulk.key]
+  spec {
+    access_modes = ["ReadWriteOnce"]
+    resources {
+      requests = { storage = var.volume_size }
+    }
+  }
+
+  wait_until_bound = false
+}
+
+resource "kubernetes_deployment_v1" "pull" {
+  count = local.enabled ? 1 : 0
+
+  metadata {
+    name      = "pull"
+    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
+  }
+
+  spec {
+    replicas = 1
+
+    selector {
+      match_labels = { "app.kubernetes.io/name" = "backups-pull" }
+    }
+
+    # The volume is the node's: the pull is stopped before its next one starts
+    strategy {
+      type = "Recreate"
+    }
+
+    template {
+      metadata {
+        labels = { "app.kubernetes.io/name" = "backups-pull" }
+        # A new key restarts it
+        annotations = {
+          "opos.land/key" = sha256(join(",", [
+            data.scaleway_secret_version.read_access_key[0].created_at,
+            data.scaleway_secret_version.read_key[0].created_at,
+          ]))
+        }
+      }
+
+      spec {
+        container {
+          name    = "pull"
+          image   = var.image
+          command = ["/bin/sh", "-c"]
+          args = [<<-EOT
+            while :; do
+              rclone copy --immutable --no-update-modtime backups:${var.bucket} /backups || echo 'the pull failed; the next hour tries again'
+              find /backups -name '*.age' -mtime +${var.retention_days} -delete
+              sleep 3600
+            done
+          EOT
+          ]
+
+          env {
+            name  = "RCLONE_CONFIG_BACKUPS_TYPE"
+            value = "s3"
+          }
+          env {
+            name  = "RCLONE_CONFIG_BACKUPS_PROVIDER"
+            value = "Scaleway"
+          }
+          env {
+            name  = "RCLONE_CONFIG_BACKUPS_ENDPOINT"
+            value = trimprefix(var.endpoint, "https://")
+          }
+          env {
+            name  = "RCLONE_CONFIG_BACKUPS_REGION"
+            value = var.bucket_region
+          }
+          env_from {
+            secret_ref {
+              name = kubernetes_secret_v1.key[0].metadata[0].name
+            }
+          }
+
+          volume_mount {
+            name       = "backups"
+            mount_path = "/backups"
+          }
+
+          security_context {
+            allow_privilege_escalation = false
+            capabilities {
+              drop = ["ALL"]
+            }
+          }
+        }
+
+        volume {
+          name = "backups"
+          persistent_volume_claim {
+            claim_name = kubernetes_persistent_volume_claim_v1.backups[0].metadata[0].name
+          }
+        }
+      }
+    }
+  }
 }

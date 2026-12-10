@@ -117,7 +117,7 @@ the files and backups projects, and registers no domain at Scaleway.
 | `overlays/production/`         | the hosts, the replicas, the resources and the secrets of production                                                                                                       |
 | `release/production`, a branch | one file: the application of the released commit                                                                                                                           |
 
-The workloads' variables are those of [compose.yaml](../../infra/docker/compose.yaml), less Dev's
+The workloads' variables are those of [compose.yaml](https://github.com/opos-land/opos/blob/da035bf7aba62e12c5bdff014ed7897df1fa8c44/infra/docker/compose.yaml), less Dev's
 basic auth, seed and mail catcher.
 
 ### Workflows

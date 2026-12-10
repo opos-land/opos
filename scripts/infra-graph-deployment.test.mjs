@@ -489,41 +489,22 @@ describe('the deployment', () => {
     assert.deepEqual([deployment.nodes, deployment.links, deployment.server], [[], [], []])
   })
 
-  it('draws the deployment of this repository', async () => {
-    const { deployment } = await readStack(join(ROOT, 'infra/live/dev'), { root: ROOT })
-    const ids = deployment.nodes.map((node) => node.id)
-    for (const id of [
-      'internet',
-      'deployment:api',
-      'deployment:tools',
-      'deployment:imgproxy',
-      'deployment:portal',
-      'deployment:mail',
-      'cache:cache',
-      'cache:cache-ro',
-      'secrets',
-    ]) {
-      assert.ok(ids.includes(id), id)
+  // Dev and production run in a cluster, whose workloads this view does not draw: it reads their
+  // stacks without a warning and draws what their units reach
+  it('reads the stacks of this repository, which run no compose file', async () => {
+    for (const environment of ['dev', 'production']) {
+      const { deployment } = await readStack(join(ROOT, `infra/live/${environment}`), {
+        root: ROOT,
+      })
+      const ids = deployment.nodes.map((node) => node.id)
+      assert.ok(ids.includes('resource:cluster-config:kubernetes'), environment)
+      assert.ok(ids.includes('secrets'), environment)
+      assert.deepEqual(
+        ids.filter((id) => id.startsWith('deployment:') || id.startsWith('cache:')),
+        [],
+        environment,
+      )
+      assert.deepEqual(deployment.warnings, [], environment)
     }
-    const link = (from, to) =>
-      deployment.links.find((candidate) => candidate.from === from && candidate.to === to)
-    assert.ok(link('deployment:api', 'deployment:imgproxy'))
-    assert.ok(link('deployment:tools', 'deployment:api'))
-    assert.ok(link('internet', 'deployment:portal'))
-    const database = deployment.links.find(
-      (candidate) =>
-        candidate.from === 'deployment:api' &&
-        /^endpoint:aws-\d+-[a-z]+-[a-z]+-\d+\.pooler\.supabase\.com$/.test(candidate.to),
-    )
-    assert.ok(database.via.some((entry) => entry.name === 'DATABASE_URL'))
-    assert.ok(
-      deployment.links.some(
-        (candidate) =>
-          candidate.from === 'deployment:imgproxy' && candidate.to.startsWith('endpoint:s3.'),
-      ),
-    )
-    assert.ok(link('resource:supabase:supabase', 'deployment:api'))
-    assert.ok(link('resource:github:github', 'cache:cache'))
-    assert.deepEqual(deployment.warnings, [])
   })
 })

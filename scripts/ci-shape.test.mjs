@@ -7,8 +7,8 @@ import { REQUIRED } from './release-checks.mjs'
 // no YAML parser, so the checks are regular expressions over the file.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const ci = read('../.github/workflows/ci.yml')
-// The signed push to Coolify, which ci.yml and release-dev.yml call
-const coolifyRelease = read('../.github/workflows/_coolify-release.yml')
+// Dev's images and the write of release/dev, which ci.yml and release-dev.yml call
+const devRelease = read('../.github/workflows/_dev-release.yml')
 // Dev's release started by hand
 const releaseDev = read('../.github/workflows/release-dev.yml')
 // Production's images and the write of release/production, which ci.yml and release-production.yml call
@@ -55,23 +55,43 @@ function requiredChecks(rules) {
 
 test("every workflow reads the repository, and no job's own token writes it", () => {
   assert.deepEqual(Object.keys(workflows).sort(), [
-    '_coolify-release.yml',
+    '_dev-release.yml',
     '_production-release.yml',
     'ci.yml',
     'release-dev.yml',
     'release-production.yml',
   ])
+  // Dev's pin job writes release/dev with its own token, which its callers grant
+  // (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
+  const writers = {
+    '_dev-release.yml': ['pin'],
+    'ci.yml': ['release'],
+    'release-dev.yml': ['release'],
+  }
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
     assert.doesNotMatch(workflow, /id-token/, name)
     // Production's release writes release/production and its tags as the release App, whose token
     // it mints itself (docs/adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)
     // (the App's token takes its right from an input of the action, permission-contents)
-    assert.doesNotMatch(workflow, /^ +(?!permission-)[\w-]+: write$/m, name)
+    const granted = [...workflow.matchAll(/^ +(?!permission-)([\w-]+): write$/gm)]
+    assert.deepEqual(
+      granted.map((match) => match[1]),
+      (writers[name] ?? []).map(() => 'contents'),
+      name,
+    )
+    for (const writer of writers[name] ?? []) {
+      assert.match(
+        job(writer, workflow),
+        /^ {4}permissions:\n {6}contents: write\n {4}\S/m,
+        `${name} ${writer}`,
+      )
+    }
   }
-  // No job widens the reading right: the remote cache comes from the secrets of an environment,
-  // not a sign-in; and the jobs that call a release grant the called workflow nothing more
-  assert.doesNotMatch(coolifyRelease, /^ {4}permissions:/m)
+  // No other job widens the reading right: the remote cache comes from the secrets of an
+  // environment, not a sign-in; and the jobs that call a release grant the called workflow nothing
+  // more than its pin job takes
+  assert.doesNotMatch(job('images', devRelease), /^ {4}permissions:/m)
   assert.doesNotMatch(productionRelease, /^ {4}permissions:/m)
   for (const name of [
     'static',
@@ -80,7 +100,6 @@ test("every workflow reads the repository, and no job's own token writes it", ()
     'e2e',
     'images',
     'secrets',
-    'release',
     'release-production',
   ]) {
     assert.doesNotMatch(job(name), /^ {4}permissions:/m, name)
@@ -872,44 +891,104 @@ test('the BFF boundary check runs in a Claude Code hook and in lefthook pre-comm
   assert.match(read('../lefthook.yml'), /run: node scripts\/bff-boundary\.mjs \{staged_files\}/)
 })
 
-// Coolify's API answers only the addresses its allowlist names, which leaves out GitHub's runners;
-// its webhook does not, and takes only a push signed with the application's own secret
-// (docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)
-test('the release job sends Coolify a signed push and holds no token of its API', () => {
-  const release = job('release', coolifyRelease)
-  assert.match(release, /"\$COOLIFY_URL\/webhooks\/source\/github\/events\/manual"/)
-  assert.match(release, /X-GitHub-Event: push/)
-  assert.match(release, /X-Hub-Signature-256: sha256=\$signature/)
+// docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md
+test('the Dev release is a workflow only other workflows call, in the environment dev', () => {
+  assert.match(devRelease, /^on:\n {2}workflow_call:\n\n/m)
+  assert.doesNotMatch(devRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
+  for (const name of ['images', 'pin']) {
+    assert.match(job(name, devRelease), /^ {4}environment:\n {6}name: dev$/m, name)
+  }
+  // Only the head of develop is released; a newer push releases itself
+  const images = job('images', devRelease)
+  assert.match(images, /git\/ref\/heads\/develop/)
+  assert.match(images, /^ {6}release: \$\{\{ steps\.head\.outputs\.release \}\}$/m)
+  assert.match(images, /^ {6}COMMIT: \$\{\{ github\.sha \}\}$/m)
+  const pin = job('pin', devRelease)
+  assert.deepEqual(needs(pin), ['images'])
+  assert.match(pin, /^ {4}if: needs\.images\.outputs\.release == 'true'$/m)
+  assert.match(pin, /^ {6}COMMIT: \$\{\{ github\.sha \}\}$/m)
+})
+
+test('the Dev release signs in to the registry with the key on stdin, never in argv', () => {
+  const images = job('images', devRelease)
+  assert.match(images, /^ {10}REGISTRY_PASSWORD: \$\{\{ secrets\.REGISTRY_PASSWORD \}\}$/m)
+  assert.match(images, /printf '%s' "\$REGISTRY_PASSWORD" \| docker login .* --password-stdin/)
+  assert.equal((devRelease.match(/\$REGISTRY_PASSWORD/g) ?? []).length, 2)
+})
+
+/** The script of a workflow's step, found by its name. */
+const namedStep = (workflow, name) => {
+  const found = workflow.split(/^ {6}- /m).find((text) => text.startsWith(`name: ${name}`))
+  assert.ok(found, name)
+  return found
+}
+
+test('the Dev release builds the images as the production release does', () => {
+  const build = 'build and push the images of the commit'
+  // The same step but for its condition: the frontends bake each environment's own addresses
+  const body = (workflow) => namedStep(workflow, build).replace(/^ {8}if: .*\n/m, '')
+  assert.equal(body(job('images', devRelease)), body(job('release', productionRelease)))
+  assert.match(namedStep(devRelease, build), /^ {10}API_URL: \$\{\{ vars\.API_URL \}\}$/m)
+})
+
+test('the Dev release writes release/dev alone, from a job that builds nothing', () => {
+  const pin = job('pin', devRelease)
   assert.match(
-    release,
-    /^ {10}COOLIFY_WEBHOOK_SECRET: \$\{\{ secrets\.COOLIFY_WEBHOOK_SECRET \}\}$/m,
+    pin,
+    /ENVIRONMENT=dev node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/,
   )
-  assert.doesNotMatch(release, /api\/v1|COOLIFY_TOKEN|COOLIFY_APPLICATION|Authorization/)
+  const pushes = [...pin.matchAll(/git push (.*)$/gm)].map((match) => match[1])
+  assert.deepEqual(pushes, ['--quiet origin "HEAD:refs/heads/$RELEASE_BRANCH"'])
+  assert.match(pin, /git switch --quiet --orphan release/)
+  assert.match(pin, /^ {10}persist-credentials: false$/m)
+  assert.match(pin, /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+  // Nothing the pin job runs builds or installs the repository's code
+  assert.doesNotMatch(pin, /docker|pnpm|npm |npx|corepack|mise/)
+  // The one write runs alone, never cancelled
+  assert.match(pin, /^ {4}concurrency:\n {6}group: dev-release\n {6}cancel-in-progress: false$/m)
+  // The job that builds holds a token that only reads, and pushes nothing to the repository
+  assert.doesNotMatch(job('images', devRelease), /git push|: write$/m)
 })
 
-test('the release job pins the commit its checks passed and signs it without the secret in argv', () => {
-  const release = job('release', coolifyRelease)
-  assert.match(release, /^ {10}COMMIT: \$\{\{ github\.sha \}\}$/m)
-  assert.match(release, /after: \$commit/)
-  // The key comes from the environment, never a command line another process could read
-  assert.match(release, /os\.environ\["COOLIFY_WEBHOOK_SECRET"\]/)
-  assert.doesNotMatch(release, /-hmac|hexkey|\$COOLIFY_WEBHOOK_SECRET/)
+test('the Dev release ends once Dev names the commit, or a newer push takes over', () => {
+  const wait = namedStep(job('pin', devRelease), 'wait for dev to run the commit')
+  assert.match(wait, /grep -i '\^x-opos-commit:'/)
+  // Done once Dev runs the commit, or once a newer push to develop waits for its own
+  assert.match(
+    wait,
+    /^ {12}if \[ "\$running" = "\$COMMIT" \]; then\n {14}echo "Dev runs \$COMMIT"\n {14}exit 0\n {12}fi$/m,
+  )
+  assert.match(
+    wait,
+    /head=\$\(gh api "repos\/\$REPOSITORY\/git\/ref\/heads\/develop" --jq \.object\.sha\)/,
+  )
+  assert.match(
+    wait,
+    /^ {12}if \[ "\$head" != "\$COMMIT" \]; then\n {14}echo "::notice::.*"\n {14}exit 0\n {12}fi$/m,
+  )
+  // Failed once the deadline passed with another commit running
+  assert.match(
+    wait,
+    /^ {12}if \[ "\$SECONDS" -ge "\$deadline" \]; then\n {14}echo "::error::Dev's API names .*"\n {14}exit 1\n {12}fi$/m,
+  )
+  assert.equal((wait.match(/exit 0$/gm) ?? []).length, 2)
 })
 
-test('the release job fails on a failed pipe and on any reply but a queued deployment', () => {
-  const release = job('release', coolifyRelease)
-  // bash named as the shell runs with pipefail; the default shell does not
-  assert.match(release, /^ {8}shell: bash$/m)
-  assert.match(release, /select\(\.status == "success"\)/)
-  assert.match(release, /::error::Coolify queued no deployment/)
+test("production's release pins production's overlay", () => {
+  assert.match(
+    job('release', productionRelease),
+    /ENVIRONMENT=production node scripts\/release-pin\.mjs > "\$RUNNER_TEMP\/application\.yaml"/,
+  )
 })
 
-test('the signed push is a workflow only other workflows call, in the environment dev', () => {
-  assert.match(coolifyRelease, /^on:\n {2}workflow_call:\n\n/m)
-  assert.doesNotMatch(coolifyRelease, /workflow_dispatch|^ {2}push:|pull_request/m)
-  assert.match(job('release', coolifyRelease), /^ {4}environment:\n {6}name: dev$/m)
-  // Only the head of the branch is released; a newer push releases itself
-  assert.match(job('release', coolifyRelease), /git\/ref\/heads\/\$BRANCH/)
+test('a ruleset refuses a deletion of release/dev and a push that rewrites it', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-release-dev.json'))
+  assert.equal(rules.target, 'branch')
+  assert.equal(rules.enforcement, 'active')
+  assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/release/dev'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['deletion', 'non_fast_forward'])
+  assert.deepEqual(rules.bypass_actors, [])
 })
 
 /** The jobs a job waits for, as written in its `needs: [...]`. */
@@ -920,11 +999,12 @@ const needs = (text) => {
 }
 
 // A called workflow gets no secret its caller does not pass, the secrets of the environment its
-// job names included: without inherit the webhook secret arrives empty and Coolify refuses the push
+// jobs name included, and its token no right its caller does not grant: without them the registry's
+// key arrives empty and the pin job cannot write release/dev
 const CALLS_THE_RELEASE =
-  /^ {4}uses: \.\/\.github\/workflows\/_coolify-release\.yml\n {4}secrets: inherit$/m
+  /^ {4}permissions:\n {6}contents: write\n {4}uses: \.\/\.github\/workflows\/_dev-release\.yml\n {4}secrets: inherit$/m
 
-test('ci releases a push to develop once its checks passed, through the signed push', () => {
+test('ci releases a push to develop once its checks passed, through the Dev release', () => {
   const release = job('release')
   assert.match(
     release,
@@ -939,7 +1019,7 @@ test('ci releases a push to develop once its checks passed, through the signed p
     'static',
   ])
   assert.match(release, CALLS_THE_RELEASE)
-  assert.doesNotMatch(release, /steps:|COOLIFY_/)
+  assert.doesNotMatch(release, /steps:/)
 })
 
 test('release-dev runs only by hand, and only on develop', () => {
@@ -950,7 +1030,7 @@ test('release-dev runs only by hand, and only on develop', () => {
   }
 })
 
-// A release names a commit whose checks passed (docs/adr/0075-release-dev-from-ci-through-a-signed-webhook.md)
+// A release names a commit whose checks passed
 test("release-dev releases the head only once ci's checks of its push passed", () => {
   const checks = job('checks', releaseDev)
   // Reading the runs of the repository is the one permission beyond its contents
@@ -969,20 +1049,21 @@ test("release-dev releases the head only once ci's checks of its push passed", (
   const release = job('release', releaseDev)
   assert.deepEqual(needs(release), ['checks'])
   assert.match(release, CALLS_THE_RELEASE)
-  assert.doesNotMatch(release, /^ {4}permissions:/m)
 })
 
-test('OpenTofu gives the release job the webhook secret, and the application takes its pushes', () => {
+test('OpenTofu gives the Dev release its registry key, its registry and its branch', () => {
   const stack = read('../infra/live/dev/terragrunt.stack.hcl')
-  assert.match(stack, /secrets += \{ COOLIFY_WEBHOOK_SECRET = local\.deployment\.webhook_secret \}/)
-  assert.doesNotMatch(stack, /COOLIFY_TOKEN|COOLIFY_APPLICATION|release_token/)
+  assert.match(
+    stack,
+    /branches = \["develop"\]\n {8}secrets += \{ REGISTRY_PASSWORD = local\.registry\.push_secret \}\n/,
+  )
+  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+    assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
+    assert.match(devRelease, new RegExp(`vars\\.${name}\\b`), name)
+  }
   const env = read('../infra/live/dev/env.yaml')
-  assert.match(env, /^ {2}webhook_secret: release-webhook-secret$/m)
-  assert.match(env, /^ {4}release-webhook-secret: 1$/m)
-  assert.doesNotMatch(env, /coolify-release-token/)
-  const deployment = read('../infra/modules/deployment/main.tf')
-  assert.match(deployment, /manual_webhook_secret_github = local\.secret\.release_webhook_secret/)
-  assert.match(deployment, /is_auto_deploy_enabled += true/)
+  assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
+  assert.doesNotMatch(env + stack, /COOLIFY|coolify|webhook/)
 })
 
 // The organisation caps an API key's life at a year, so Scaleway gives every key an expiry it was
@@ -1017,12 +1098,12 @@ test('a unit puts off reading a generated secret it reads anew, or whose number 
   // A plan reads a secret the secrets unit has not written yet, or its version before a rotation,
   // unless a change planned beside the read puts it off
   const stack = read('../infra/live/dev/terragrunt.stack.hcl')
-  for (const unit of ['deployment', 'github']) {
+  for (const unit of ['github']) {
     const body = new RegExp(`^unit "${unit}" \\{\\n([\\s\\S]*?)^\\}$`, 'm').exec(stack)?.[1]
     assert.match(body ?? '', /^ {4}generated += local\.generated$/m, unit)
   }
   assert.match(stack, /^ {2}generated += try\(local\.env\.secrets\.generated, \{\}\)$/m)
-  for (const module of ['deployment', 'github-actions']) {
+  for (const module of ['github-actions']) {
     const main = read(`../infra/modules/${module}/main.tf`)
     assert.match(main, /if contains\(keys\(var\.generated\), name\)/, module)
     const data = /^data "scaleway_secret_version" "this" \{\n([\s\S]*?)^\}$/m.exec(main)?.[1]

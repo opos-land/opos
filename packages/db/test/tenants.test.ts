@@ -107,6 +107,17 @@ describe.each(Object.entries(pools))('as %s', (_, db) => {
       [{ slug: 'panel' }, 'tenant.slug-reserved'],
       // The panel's account page.
       [{ slug: 'account' }, 'tenant.slug-reserved'],
+      // The portal's pages beside a convention's at its root, the paths the frontends' server
+      // answers itself, and the portal's former prefix.
+      [{ slug: 'privacy' }, 'tenant.slug-reserved'],
+      [{ slug: 'terms' }, 'tenant.slug-reserved'],
+      [{ slug: 'for-organizers' }, 'tenant.slug-reserved'],
+      [{ slug: 'register' }, 'tenant.slug-reserved'],
+      [{ slug: 'profiles' }, 'tenant.slug-reserved'],
+      [{ slug: 'order' }, 'tenant.slug-reserved'],
+      [{ slug: 'assets' }, 'tenant.slug-reserved'],
+      [{ slug: 'healthz' }, 'tenant.slug-reserved'],
+      [{ slug: 'conventions' }, 'tenant.slug-reserved'],
       [{ name: '  ' }, 'tenant.name-empty'],
       [{ defaultLocale: 'cs' }, 'tenant.locale-invalid'],
       [{ timezone: 'Mars/Olympus' }, 'tenant.timezone-invalid'],

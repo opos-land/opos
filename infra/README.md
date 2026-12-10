@@ -166,8 +166,8 @@ The steps for Dev; another environment follows them with its own names.
    mise run deploy:apply dev --no-plan
    ```
 
-   The `files`, `registry` and `cluster-tenant` units stop if an administrator has not applied
-   `shared` since step 4, which writes `smtp-password`, `files-secret-key` and the keys of the
+   The `files`, `registry`, `cluster-tenant` and `github` units wait if an administrator has not
+   applied `shared` since step 4, or since a change of its keys, which writes `smtp-password`, `files-secret-key` and the keys of the
    registry and of External Secrets, and lets the operators keep the bucket: a round then plans
    nothing, and the apply stops there. `deploy:plan` alone mocks what is not applied yet, to
    preview the whole stack.

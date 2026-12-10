@@ -15,7 +15,7 @@ locals {
 
   environment_secrets = merge([
     for environment, settings in var.environments : {
-      for name, secret in settings.secrets : "${environment}/${name}" => {
+      for name, secret in merge(settings.secrets, lookup(var.environment_secrets, environment, {})) : "${environment}/${name}" => {
         environment = environment
         name        = name
         secret      = secret

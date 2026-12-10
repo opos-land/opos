@@ -40,6 +40,17 @@ variable "environment_variables" {
   }
 }
 
+variable "environment_secrets" {
+  description = "Further secrets of the environments above, by environment, by the name of the secret holding each value, such as one another unit makes"
+  type        = map(map(string))
+  default     = {}
+
+  validation {
+    condition     = alltrue([for environment in keys(var.environment_secrets) : contains(keys(var.environments), environment)])
+    error_message = "Further secrets go only to an environment of environments."
+  }
+}
+
 variable "secrets" {
   description = "The secrets of the repository, readable by every run of it but a fork's, by the name of the secret holding each value"
   type        = map(string)

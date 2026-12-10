@@ -25,7 +25,7 @@ export function PortalLinks({
             href={portalUrl(path)}
             target="_blank"
             rel="noreferrer"
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+            className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}
           >
             {label}
             <ExternalLink aria-hidden />

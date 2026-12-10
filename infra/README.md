@@ -144,11 +144,17 @@ The steps for Dev; another environment follows them with its own names.
      them; OPOS leaves Argo CD's `default` project alone.
    - The API server at `cluster.api_address`, reached through SSH on `cluster.ssh_port` of
      `cluster.ssh_host`, which admits only the users its managers let in, each with a key through
-     ssh-agent and a `User` for the host in `~/.ssh/config`.
+     ssh-agent and a `User` for the host in `~/.ssh/config`. The scripts' ssh asks nothing: check
+     the host's key once with the cluster's managers, as
+     `ssh -p <cluster.ssh_port> <cluster.ssh_host> true` asks it, before the first command.
    - Enter the kubeconfig the cluster's managers gave OPOS, a ServiceAccount's token for the
-     server `https://127.0.0.1:<cluster.tunnel_port>`, in base64 on one line
-     (`base64 -w0 <the file>`), with `mise run deploy:secret:set dev cluster-kubeconfig`. Enter it
-     again whenever they replace it.
+     server `https://127.0.0.1:<cluster.tunnel_port>`, in base64 on one line, piped in rather than
+     pasted: the prompt reads one line, and a paste of several leaves the rest to the shell.
+     Enter it again whenever they replace it.
+
+     ```sh
+     base64 -w0 <the file> | mise run deploy:secret:set dev cluster-kubeconfig
+     ```
 
    The deploy commands open the tunnel to the API themselves for the units that reach the
    cluster, and close it when they end.

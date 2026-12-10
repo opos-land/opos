@@ -134,7 +134,7 @@ export function kubeconfigOf({ name, text }, { env, run, command }) {
 
   if (cluster.kind === 'k3s') {
     const secret = cluster.kubeconfigSecret
-    const enter = `enter the kubeconfig the cluster's managers gave OPOS, in base64 on one line (base64 -w0 <the file>), with mise run deploy:secret:set ${name} ${secret}`
+    const enter = `pipe in the kubeconfig the cluster's managers gave OPOS, in base64 on one line: base64 -w0 <the file> | mise run deploy:secret:set ${name} ${secret}`
     const { data } = JSON.parse(
       scw(
         [

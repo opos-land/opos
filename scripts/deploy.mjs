@@ -393,7 +393,10 @@ export function withoutErrors(errors) {
     .join('\n')
 }
 
-/** Asks a question on the terminal; a hidden answer is not shown as it is typed. */
+/**
+ * Asks a question on the terminal, or reads the answer piped in; a hidden answer is not shown as
+ * it is typed.
+ */
 export function nodeAsk(
   question,
   { hidden = false, input = process.stdin, output = process.stderr } = {},
@@ -406,11 +409,19 @@ export function nodeAsk(
         if (text.includes(question)) output.write(question)
       }
     }
-    reader.question(question, (answer) => {
-      reader.close()
+    let answered = false
+    const answer = (text) => {
+      if (answered) return
+      answered = true
       if (hidden) output.write('\n')
-      resolve(answer)
+      resolve(text)
+    }
+    reader.question(question, (text) => {
+      answer(text)
+      reader.close()
     })
+    // A value piped in may end with the input, without a line break, as base64 -w0 writes it
+    reader.on('close', () => answer(reader.line))
   })
 }
 

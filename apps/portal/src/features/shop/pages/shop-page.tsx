@@ -98,6 +98,7 @@ export function ShopPage() {
             shopClosed={shown.preview && !data.open}
             testing={shown.preview && data.testing}
           />
+          {/* The choice of the moment names it here, where the checkout's notice does. */}
           {shown.preview && shown.offer.moments.length > 1 && convention.data && (
             <PreviewMoment
               at={params.get('at') ?? shown.offer.at}

@@ -33,6 +33,15 @@ describe('PreviewNotice', () => {
     )
   })
 
+  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  it('names the moment to come a shop is shown at, also with nothing else to say', () => {
+    show({ moment: 'Mar 1, 2027, 1:00 AM' })
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'The offer is shown as it stands on Mar 1, 2027, 1:00 AM.',
+    )
+  })
+
   it('says both on the shop of an unpublished edition', () => {
     show({ unpublished: true, shopClosed: true })
 

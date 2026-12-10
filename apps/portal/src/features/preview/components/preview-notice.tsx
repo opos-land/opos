@@ -21,7 +21,7 @@ export function PreviewNotice({
   /** The moment to come the offer is shown at, as the convention's date and hour. */
   moment?: string
 }) {
-  if (!unpublished && !shopClosed && !testing) return null
+  if (!unpublished && !shopClosed && !testing && !moment) return null
   return (
     <Alert role="status">
       <AlertDescription>

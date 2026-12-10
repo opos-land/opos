@@ -55,6 +55,7 @@ import {
 import { AddOnsStep } from '../components/add-ons-step'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
 import { useMoney } from '../hooks/use-money'
@@ -648,13 +649,7 @@ function Checkout({
               unpublished={unpublished}
               shopClosed={!shownOffer.open}
               testing={testing}
-              moment={
-                later &&
-                formatDateTime(new Date(later), locale, timeZone, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })
-              }
+              moment={later && formatMoment(later, locale, timeZone)}
             />
           )}
           {removed.length > 0 && (

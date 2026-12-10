@@ -129,21 +129,25 @@ The steps for Dev; another environment follows them with its own names.
 7. Have Dev's cluster from its managers. It is a k3s cluster in a VM on the Proxmox server, made
    and kept by the repository that manages it, with add-ons it shares with its other tenants; OPOS
    installs no chart there
-   ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). OPOS expects:
+   ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). It holds:
    - Traefik, with the IngressClass `traefik`, and the server forwarding TCP 80 and 443 of
-     `cluster.ipv4` to it; nothing else reaches the VM's port 6443.
+     `cluster.ipv4` to it, IPv4 alone; nothing else reaches the VM's port 6443.
    - cert-manager with the ClusterIssuer `letsencrypt`, External Secrets in the namespace
      `cluster.external_secrets_namespace` and Argo CD in `cluster.argo_cd_namespace`.
+   - OPOS's namespaces, `opos`, `turbo-cache` and `backups`, which its managers make and keep:
+     OPOS's units read them and never make or delete one. Their pods meet Pod Security's
+     `baseline`.
    - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
-   - The names OPOS writes left to it: the namespace `deployment.namespace` (`opos`), the ClusterSecretStore `scaleway`,
-     the Secret `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and
-     `release` and the Application `release`. OPOS leaves Argo CD's `default` project alone.
-   - Every operator signs in to `cluster.ssh_host` with a key through ssh-agent, and the server
-     reaches the API at the VM's address: write that address and its port into
-     `cluster.api_address` of `live/dev/env.yaml` (`10.0.0.2:6443`) and commit it.
-   - Enter the kubeconfig the cluster's managers gave OPOS, which may write those objects, in
-     base64 on one line (`base64 -w0 <the file>`), with
-     `mise run deploy:secret:set dev cluster-kubeconfig`. It holds a key to the cluster: enter it
+   - The names OPOS writes left to it: the ClusterSecretStore `scaleway`, the Secret
+     `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and `release` and
+     the Application `release`. The cluster's own rules admit them only as OPOS's units write
+     them; OPOS leaves Argo CD's `default` project alone.
+   - The API server at `cluster.api_address`, reached through SSH on `cluster.ssh_port` of
+     `cluster.ssh_host`, which admits only the users its managers let in, each with a key through
+     ssh-agent and a `User` for the host in `~/.ssh/config`.
+   - Enter the kubeconfig the cluster's managers gave OPOS, a ServiceAccount's token for the
+     server `https://127.0.0.1:<cluster.tunnel_port>`, in base64 on one line
+     (`base64 -w0 <the file>`), with `mise run deploy:secret:set dev cluster-kubeconfig`. Enter it
      again whenever they replace it.
 
    The deploy commands open the tunnel to the API themselves for the units that reach the
@@ -168,10 +172,9 @@ The steps for Dev; another environment follows them with its own names.
    nothing, and the apply stops there. `deploy:plan` alone mocks what is not applied yet, to
    preview the whole stack.
 
-   The rounds make the records, then OPOS's namespace and External Secrets' key in the cluster,
-   then its configuration, Argo CD's root application among it, then the remote cache and the copy
-   of the backups. The hosts'
-   certificates follow on their own once their records resolve.
+   The rounds make the records, then External Secrets' key in the cluster, then its
+   configuration, Argo CD's root application among it, then the remote cache and the copy of the
+   backups. The hosts' certificates follow on their own once their records resolve.
 
 9. An administrator of the repository applies the ruleset of `release/dev`,
    `protect-release-dev.json` ([The repository on GitHub](#the-repository-on-github)).
@@ -205,9 +208,10 @@ hook runs it, and signed out it runs on the local cache after a three-second war
 ## The deployment
 
 Dev runs as a tenant of a k3s cluster in a VM on the team's Proxmox server, whose add-ons and
-Argo CD its managers install and share with the cluster's other tenants; OPOS's units write only
-its namespace, its key and its configuration there. Argo CD deploys the workloads of [k8s](k8s) through the overlay `k8s/overlays/dev`
-from the commit `release/dev` names
+Argo CD its managers install and share with the cluster's other tenants, and whose namespaces they
+make; OPOS's units write only its key, its configuration and the workloads of the cache and the
+backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the overlay
+`k8s/overlays/dev` from the commit `release/dev` names
 ([0158](../docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md),
 [0159](../docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)).
 
@@ -240,7 +244,8 @@ from the commit `release/dev` names
   images of its commit with Dev's addresses, pushes them to Dev's registry and writes the commit
   into `release/dev`; Argo CD runs the database steps and rolls the release out. The job then waits
   up to 20 minutes for the API to name that commit, and fails when it does not; why a sync failed
-  is in the shared Argo CD, under the account the cluster's managers gave you. A rollback is a revert on `develop`.
+  is in the shared Argo CD, whose web view the repository that manages the cluster opens
+  (`mise run ui:argocd` there): OPOS's kubeconfig may not port-forward into it. A rollback is a revert on `develop`.
 - **The commit Dev runs.** Every answer of the API names the commit of its release in its
   `X-Opos-Commit` header: `curl -sI https://api.dev.opos.land/health | grep -i x-opos-commit`.
   The frontends name theirs past basic auth (`curl -sI -u opos:<password> https://dev.opos.land`).

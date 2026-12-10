@@ -1,10 +1,12 @@
 # What OPOS writes into a cluster it shares with other tenants, whose ingress controller,
 # cert-manager, External Secrets and Argo CD the repository that manages the cluster installs
-# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md): the namespace of OPOS's
-# workloads, and External Secrets' key, beside the operator it is read by. No chart: the
-# cluster-config unit writes the secret store, OPOS's Argo CD projects and its root application.
+# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md): External Secrets' key,
+# beside the operator it is read by. No chart: the cluster-config unit writes the secret store,
+# OPOS's Argo CD projects and its root application.
 
-resource "kubernetes_namespace_v1" "opos" {
+# The namespace of OPOS's workloads is the cluster's managers', who make it and keep it; the unit
+# reads it, so that a plan stops when it is missing
+data "kubernetes_namespace_v1" "opos" {
   metadata {
     name = var.workloads_namespace
   }

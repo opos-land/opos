@@ -9,7 +9,7 @@ variable "region" {
 }
 
 variable "namespace" {
-  description = "The cluster's namespace of the cache, made here"
+  description = "The cluster's namespace of the cache, which the cluster's managers make"
   type        = string
   default     = "turbo-cache"
 }

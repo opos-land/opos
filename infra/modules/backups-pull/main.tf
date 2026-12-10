@@ -13,7 +13,8 @@ locals {
   enabled = var.enabled
 }
 
-resource "kubernetes_namespace_v1" "this" {
+# The namespace is the cluster's managers', who make it and keep it; the unit reads it
+data "kubernetes_namespace_v1" "this" {
   count = local.enabled ? 1 : 0
 
   metadata {
@@ -45,7 +46,7 @@ resource "kubernetes_secret_v1" "key" {
 
   metadata {
     name      = "read-key"
-    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this[0].metadata[0].name
   }
 
   data = {
@@ -60,7 +61,7 @@ resource "kubernetes_persistent_volume_claim_v1" "backups" {
 
   metadata {
     name      = "backups"
-    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this[0].metadata[0].name
   }
 
   spec {
@@ -78,7 +79,7 @@ resource "kubernetes_deployment_v1" "pull" {
 
   metadata {
     name      = "pull"
-    namespace = kubernetes_namespace_v1.this[0].metadata[0].name
+    namespace = data.kubernetes_namespace_v1.this[0].metadata[0].name
   }
 
   spec {

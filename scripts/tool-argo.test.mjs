@@ -34,6 +34,7 @@ const DEV_YAML = [
   '  name: opos-dev',
   '  kind: k3s',
   '  ssh_host: proxmox.example.org',
+  '  ssh_port: 2221',
   '  api_address: 10.10.10.2:6443',
   '  tunnel_port: 16443',
   '  kubeconfig_secret: cluster-kubeconfig',

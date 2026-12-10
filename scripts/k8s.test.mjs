@@ -626,7 +626,7 @@ describe('the manifests of Dev', () => {
 
   // The cluster's add-ons and its Argo CD serve its other tenants too, installed by the repository
   // that manages the cluster (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)
-  it("install no chart in Dev's shared cluster, and write only OPOS's namespace and key there", () => {
+  it("install no chart in Dev's shared cluster, and write only External Secrets' key there", () => {
     assert.equal(devEnv.cluster.add_ons, 'shared')
     assert.equal(devEnv.cluster.charts, undefined)
     assert.doesNotMatch(devStack, /units\/cluster-addons"/)
@@ -638,12 +638,26 @@ describe('the manifests of Dev', () => {
     const module = read('infra/modules/cluster-tenant/main.tf')
     assert.doesNotMatch(module, /helm_release/)
     const made = [...module.matchAll(/^resource "(\w+)" "(\w+)"/gm)].map((match) => match[1])
-    assert.deepEqual(made.sort(), ['kubernetes_namespace_v1', 'kubernetes_secret_v1'])
+    assert.deepEqual(made, ['kubernetes_secret_v1'])
     assert.doesNotMatch(read('infra/units/cluster-tenant/terragrunt.hcl'), /generate "helm"/)
     // Its Argo CD's default project and its issuer are the cluster's own
     const config = devStack.match(/^unit "cluster-config" \{\n[\s\S]*?\n\}$/m)?.[0] ?? ''
     assert.match(config, /^ {4}argo_cd_shared += true$/m)
     assert.doesNotMatch(config, /acme_email/)
+  })
+
+  // The cluster's managers make OPOS's namespaces and keep them: the units read them alone
+  it("make none of the namespaces of Dev's shared cluster, and read each one", () => {
+    for (const module of ['cluster-tenant', 'turbo-cache', 'backups-pull']) {
+      const main = read(`infra/modules/${module}/main.tf`)
+      assert.doesNotMatch(main, /^resource "kubernetes_namespace_v1"/m, module)
+      assert.match(main, /^data "kubernetes_namespace_v1" "\w+" \{$/m, module)
+    }
+  })
+
+  it("reach Dev's cluster at the API address and through the SSH port its managers name", () => {
+    assert.match(String(devEnv.cluster.api_address), /^\d+\.\d+\.\d+\.\d+:6443$/)
+    assert.ok(Number.isInteger(devEnv.cluster.ssh_port), 'cluster.ssh_port')
   })
 })
 

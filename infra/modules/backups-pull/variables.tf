@@ -9,7 +9,7 @@ variable "region" {
 }
 
 variable "namespace" {
-  description = "The cluster's namespace of the pull, made here"
+  description = "The cluster's namespace of the pull, which the cluster's managers make"
   type        = string
   default     = "backups"
 }

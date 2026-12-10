@@ -86,7 +86,7 @@ describe('openTunnel', () => {
         assert.equal(error.exitCode, 1)
         assert.equal(
           error.message,
-          'ssh proxmox.example.org exited with 255 before the tunnel to 10.10.10.2:6443 opened: ssh proxmox.example.org must sign you in with a key, through ssh-agent, and reach 10.10.10.2:6443',
+          "ssh -p 2221 proxmox.example.org exited with 255 before the tunnel to 10.10.10.2:6443 opened: ssh must know the host's key, which ssh -p 2221 proxmox.example.org asks you to check once, sign you in with a key through ssh-agent, and reach 10.10.10.2:6443",
         )
         return true
       },
@@ -125,7 +125,7 @@ describe('openTunnel', () => {
         },
         sleep: async () => {},
       }),
-      /ssh proxmox\.example\.org exited with 255 before the tunnel/,
+      /ssh -p 2221 proxmox\.example\.org exited with 255 before the tunnel/,
     )
   })
 
@@ -141,7 +141,7 @@ describe('openTunnel', () => {
         },
         sleep: async () => {},
       }),
-      /ssh proxmox\.example\.org exited with a signal before the tunnel/,
+      /ssh -p 2221 proxmox\.example\.org exited with a signal before the tunnel/,
     )
   })
 

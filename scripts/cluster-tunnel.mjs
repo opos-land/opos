@@ -53,7 +53,7 @@ export async function openTunnel(
   cluster,
   { env, start = nodeStart, reach = nodeReach, sleep = nodeSleep, waitMs = 15000 },
 ) {
-  const { sshHost, apiAddress, tunnelPort } = cluster
+  const { sshHost, sshPort, apiAddress, tunnelPort } = cluster
   // What already answers there would take the cluster's traffic, its client key among it
   if (await reach(tunnelPort)) {
     throw failure(
@@ -69,7 +69,7 @@ export async function openTunnel(
     const answers = await reach(tunnelPort)
     if (exited !== undefined) {
       throw failure(
-        `ssh ${sshHost} exited with ${exited} before the tunnel to ${apiAddress} opened: ssh ${sshHost} must sign you in with a key, through ssh-agent, and reach ${apiAddress}`,
+        `ssh -p ${sshPort} ${sshHost} exited with ${exited} before the tunnel to ${apiAddress} opened: ssh must know the host's key, which ssh -p ${sshPort} ${sshHost} asks you to check once, sign you in with a key through ssh-agent, and reach ${apiAddress}`,
       )
     }
     if (answers) return { close: () => child.kill() }

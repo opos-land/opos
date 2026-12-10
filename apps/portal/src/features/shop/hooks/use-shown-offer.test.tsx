@@ -33,11 +33,15 @@ const notFound = () => new ORPCError('request.not-found', { status: 404 })
 const open = { open: true, ticketTypes: [{ name: 'Weekend' }] }
 const closed = { open: false, ticketTypes: [] }
 const catalog = { open: false, ticketTypes: [{ name: 'Weekend' }] }
-const org = (shop: boolean) => ({ id: 'e-2027', slug: '2027', reads: { page: true, shop } })
+const org = (shop: boolean, isPublished = true) => ({
+  id: 'e-2027',
+  slug: '2027',
+  isPublished,
+  reads: { page: true, shop },
+})
 
-const shown = () =>
-  renderHook(() => useShownOffer('convention-a', '2027'), { wrapper: createWrapper().wrapper })
-    .result
+const shown = (wrapper = createWrapper().wrapper) =>
+  renderHook(() => useShownOffer('convention-a', '2027'), { wrapper }).result
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -91,7 +95,7 @@ describe('useShownOffer', () => {
   it('is the shop of an unpublished edition for such an org, and not found for anyone else', async () => {
     api.offer.mockRejectedValue(notFound())
     api.preview.mockResolvedValue(open)
-    api.seen = { settled: true, edition: org(true) }
+    api.seen = { settled: true, edition: org(true, false) }
     const seen = shown()
     await waitFor(() =>
       expect(seen.current).toEqual({ status: 'ready', offer: open, preview: true }),
@@ -100,6 +104,41 @@ describe('useShownOffer', () => {
     api.seen = { settled: true, edition: undefined }
     const unseen = shown()
     await waitFor(() => expect(unseen.current).toEqual({ status: 'not-found' }))
+  })
+
+  // No one reads the shop of an unpublished edition: the public route can only answer 404.
+  it('asks no public shop of an edition its orgs see unpublished', async () => {
+    api.offer.mockRejectedValue(notFound())
+    api.seen = { settled: true, edition: org(true, false) }
+    const seen = shown()
+    await waitFor(() =>
+      expect(seen.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.seen = { settled: true, edition: org(false, false) }
+    const without = shown()
+    await waitFor(() => expect(without.current).toEqual({ status: 'not-found' }))
+    expect(api.offer).not.toHaveBeenCalled()
+  })
+
+  // A page and its tickets read the offer together; the tickets mount once the page shows the
+  // preview. Asking a shop not there again for each new reader put the page back to pending,
+  // which took the tickets away and brought them back, without end.
+  it('asks a shop not there once, however many readers it has', async () => {
+    api.offer.mockRejectedValue(notFound())
+    api.seen = { settled: true, edition: org(true) }
+    const { wrapper } = createWrapper()
+    const page = shown(wrapper)
+    await waitFor(() =>
+      expect(page.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    const tickets = shown(wrapper)
+
+    await waitFor(() =>
+      expect(tickets.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+    expect(api.offer).toHaveBeenCalledTimes(1)
   })
 
   it('waits for the account before it says a shop is closed or not there', async () => {
@@ -126,6 +165,23 @@ describe('useShownOffer', () => {
     await waitFor(() =>
       expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
     )
+  })
+
+  // A failure may pass, so a page opened again after one asks once more.
+  it('asks again for a shop that failed, once a new reader mounts', async () => {
+    const down = new ORPCError('internal', { status: 500 })
+    api.offer.mockRejectedValue(down)
+    const { wrapper } = createWrapper()
+    const first = shown(wrapper)
+    await waitFor(() => expect(first.current).toEqual({ status: 'error', error: down }))
+
+    api.offer.mockResolvedValue(open)
+    const again = shown(wrapper)
+
+    await waitFor(() =>
+      expect(again.current).toEqual({ status: 'ready', offer: open, preview: false }),
+    )
+    expect(api.offer).toHaveBeenCalledTimes(2)
   })
 
   it('tells an error that is no "not found"', async () => {

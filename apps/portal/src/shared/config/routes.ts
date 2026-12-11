@@ -22,9 +22,14 @@ export const conventionPath = (tenantSlug: string) => `/${tenantSlug}`
 export const editionPath = (tenantSlug: string, editionSlug: string) =>
   `${conventionPath(tenantSlug)}/${editionSlug}`
 
-/** An edition's shop, under the edition's page. */
-export const shopPath = (tenantSlug: string, editionSlug: string) =>
-  `${editionPath(tenantSlug, editionSlug)}/shop`
+/**
+ * An edition's shop, under the edition's page; a preview's at the moment `at` names
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export const shopPath = (tenantSlug: string, editionSlug: string, at?: string | null) => {
+  const path = `${editionPath(tenantSlug, editionSlug)}/shop`
+  return at ? `${path}?${new URLSearchParams({ at }).toString()}` : path
+}
 
 /**
  * The shop's checkout, started from a ticket type or as an addition to a paid order; a preview's

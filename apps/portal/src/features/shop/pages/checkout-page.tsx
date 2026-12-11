@@ -128,7 +128,8 @@ export function CheckoutPage() {
   const seen = usePreviewEdition(tenantSlug, editionSlug)
   const shown = useShownOffer(tenantSlug, editionSlug, params.get('at'))
   const location = useLocation()
-  const shop = shopPath(tenantSlug, editionSlug)
+  // A preview's way back leads to the shop at the moment it was chosen at.
+  const shop = shopPath(tenantSlug, editionSlug, params.get('at'))
   const ticketType = params.get('ticketType')
   const extendsId = params.get('extends')
   // The account's own orders, among which "Buy more" finds the one it adds to.
@@ -200,6 +201,7 @@ export function CheckoutPage() {
             ? shown.offer.at
             : undefined
         }
+        shop={shop}
         unpublished={unpublished}
         account={account}
         wanted={asked(ticketType)}
@@ -222,6 +224,7 @@ function Checkout({
   offer: shownOffer,
   preview,
   later,
+  shop,
   unpublished,
   account,
   wanted,
@@ -243,6 +246,8 @@ function Checkout({
    * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
    */
   later?: string
+  /** The shop's page, which a preview's is at the moment the checkout is priced at. */
+  shop: string
   /** Whether the edition is not published, which a preview says. */
   unpublished: boolean
   account: Account | null
@@ -269,7 +274,6 @@ function Checkout({
   const money = useMoney(offer.currency)
   const wide = useWideScreen()
   const formId = useId()
-  const shop = shopPath(tenantSlug, editionSlug)
   const signedIn = account !== null
   /** The account the checkout is entered under and kept for: a visitor's is nobody's. */
   const accountId = account?.id ?? null

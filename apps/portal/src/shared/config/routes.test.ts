@@ -8,6 +8,13 @@ describe("a convention's addresses", () => {
     expect(shopPath('convention-a', '2027')).toBe('/convention-a/2027/shop')
   })
 
+  it("puts the moment of a preview into the shop's address", () => {
+    expect(shopPath('convention-a', '2027', '2027-01-01T00:00:00.000Z')).toBe(
+      '/convention-a/2027/shop?at=2027-01-01T00%3A00%3A00.000Z',
+    )
+    expect(shopPath('convention-a', '2027', null)).toBe('/convention-a/2027/shop')
+  })
+
   it("puts the shop's checkout, with what it starts from and when, and an order's result under the shop", () => {
     expect(checkoutPath('convention-a', '2027', { ticketType: 'standard' })).toBe(
       '/convention-a/2027/shop/checkout?ticketType=standard',

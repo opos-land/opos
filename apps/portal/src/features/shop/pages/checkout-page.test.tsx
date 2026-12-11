@@ -5,7 +5,7 @@ import { MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
 import { focusManager } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import type * as preview from '../../preview'
@@ -1517,6 +1517,40 @@ describe('CheckoutPage before the shop is public', () => {
     expect(screen.getAllByRole('status')[0]!.textContent).toMatch(
       /The offer is shown as it stands on .*2027.*\.$/,
     )
+  })
+
+  it('leads back to the shop at the moment its address names', async () => {
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-03-01T00:00:00.000Z',
+      moments: ['2026-12-10T12:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    })
+    view(`?ticketType=${ids.standard}&at=2027-03-01T00%3A00%3A00.000Z`)
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByRole('link', { name: 'Back to the shop' }).getAttribute('href')).toBe(
+      `${shop}?at=2027-03-01T00%3A00%3A00.000Z`,
+    )
+  })
+
+  it('sends a ticket type the offer does not hold back to the shop at the same moment', async () => {
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-03-01T00:00:00.000Z',
+      moments: ['2026-12-10T12:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    })
+    const ShopAt = () => (
+      <p>{`The shop at ${new URLSearchParams(useLocation().search).get('at')}`}</p>
+    )
+    renderWithProviders(
+      <Routes>
+        <Route path="/:tenantSlug/:editionSlug/shop" element={<ShopAt />} />
+        <Route path="/:tenantSlug/:editionSlug/shop/checkout" element={<CheckoutPage />} />
+      </Routes>,
+      { url: `${shop}/checkout?ticketType=unknown&at=2027-03-01T00%3A00%3A00.000Z` },
+    )
+
+    expect(await screen.findByText('The shop at 2027-03-01T00:00:00.000Z')).toBeDefined()
   })
 
   it('offers no discount code, and asks the shop for no price', async () => {

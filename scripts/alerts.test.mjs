@@ -219,8 +219,19 @@ describe("production's alert rules", () => {
   // docs/specs/0020-production-deployment.md, B4: seven hours for the dumps, 25 for the archives
   it("tell when a backup is late, by the CronJobs' names in the manifests", () => {
     const late = branch('A backup is late')
-    assert.match(late, /cronjob="backup"\} > 7 \* 3600/)
-    assert.match(late, /cronjob="backup-files"\} > 25 \* 3600/)
+    // A CronJob that never succeeded has no time of its last success: it counts from its creation
+    for (const [cronJob, hours] of [
+      ['backup', 7],
+      ['backup-files', 25],
+    ]) {
+      const selector = `{job="kube-state-metrics", namespace="opos", cronjob="${cronJob}"}`
+      assert.ok(
+        late.includes(
+          `time() - (kube_cronjob_status_last_successful_time${selector} or kube_cronjob_created${selector}) > ${hours} * 3600`,
+        ),
+        cronJob,
+      )
+    }
     const cronJobs = parseAllDocuments(read('infra/k8s/base/backup.yaml'))
       .map((doc) => doc.toJSON())
       .filter((resource) => resource?.kind === 'CronJob')

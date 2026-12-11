@@ -644,6 +644,7 @@ export type StartedAttempt = z.infer<typeof startedAttemptSchema>
 
 export const checkoutContract = {
   quote: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/shop/quote',
@@ -655,6 +656,7 @@ export const checkoutContract = {
     )
     .output(quoteSchema),
   placeOrder: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/shop/orders',
@@ -665,6 +667,7 @@ export const checkoutContract = {
     .input(z.object({ params: z.object({ editionId: z.string() }), body: placeOrderSchema }))
     .output(placedOrderSchema),
   startPaymentAttempt: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/orders/{orderId}/payment-attempts',

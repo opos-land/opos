@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { waitForMail } from '../fixtures/mailpit'
-import { notification, panelUrl, portalUrl, signInToPanel, signInToPortal } from '../fixtures/ui'
+import { notification, panelUrl, portalUrl, signInToPanel } from '../fixtures/ui'
 
 // A shop tested through a test account (docs/specs/0023-test-a-shop-with-a-test-account.md,
 // e2e): an org connects a fake test account and starts a test, orders and pays in the portal as
@@ -49,8 +49,8 @@ test('an org tests a shop through a test account, and opening it deletes the tes
   await visitor.goto(shop)
   await expect(visitor.getByText('We open in spring.')).toBeVisible()
 
-  // The org orders in the portal as a buyer will, and pays at the fake provider.
-  await signInToPortal(page, head.email, head.password)
+  // The org orders in the portal as a buyer will, and pays at the fake provider. The session of
+  // the panel is the portal's too, so there is no second sign-in.
   await page.goto(shop)
   await expect(page.getByRole('status')).toContainText('The shop is in test mode.')
   await page.getByRole('link', { name: 'Choose Standard' }).click()

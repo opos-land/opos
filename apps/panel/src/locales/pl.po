@@ -1927,10 +1927,6 @@ msgstr "Jeśli adres e-mail {sentTo} należy do konta, wysłaliśmy na niego lin
 msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 msgstr "Jeśli wiadomość nie dotrze w ciągu kilku minut, ten adres e-mail może już mieć konto: zaloguj się albo poproś o link do ustawienia hasła."
 
-#: src/shared/ui/portal-link.tsx
-msgid "If the portal asks you to sign in, use the same account."
-msgstr "Jeśli portal poprosi o zalogowanie się, użyj tego samego konta."
-
 #: src/features/auth/pages/invitation-page.tsx
 msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
 msgstr "Jeśli adres e-mail został potwierdzony w innej przeglądarce albo ktoś inny zarejestrował go przed tobą, poproś o link, który pozwoli ustawić nowe hasło."

@@ -10,21 +10,25 @@ import {
   signOutOfPanel,
   signOutOfPortal,
 } from '../fixtures/ui'
+import { stack } from '../fixtures/stack'
 
-// The session of the panel and of the portal on the API's cookies: the refresh, two tabs
+// The session the panel and the portal share on the API's cookies: the refresh, two tabs
 // refreshing together, a sign-out that reaches the other tab, another account signing in after a
-// sign-out, and an outage during a refresh. They run in a real browser, with real cookies,
+// sign-out, an outage during a refresh, and one sign-in for both applications that opens no
+// route of the panel from a page of the portal. They run in a real browser, with real cookies,
 // navigator.locks and BroadcastChannel.
 
-const ACCESS_COOKIE = 'opos_panel_access'
-const PORTAL_ACCESS_COOKIE = 'opos_portal_access'
+const ACCESS_COOKIE = 'opos_access'
 
-const accessCookie = async (context: BrowserContext, name = ACCESS_COOKIE) =>
-  (await context.cookies()).find((cookie) => cookie.name === name)
+const accessCookie = async (context: BrowserContext) =>
+  (await context.cookies()).find((cookie) => cookie.name === ACCESS_COOKIE)
 
 /** What the access cookie's expiry does: the browser stops sending it. */
-const expireAccess = (context: BrowserContext, name = ACCESS_COOKIE) =>
-  context.clearCookies({ name })
+const expireAccess = (context: BrowserContext) => context.clearCookies({ name: ACCESS_COOKIE })
+
+// The portal's account page draws its heading while `GET /me` is out, so what shows a session is
+// its data.
+const signedIn = (page: Page, email: string) => page.getByText(`Signed in as ${email}`)
 
 const isRefresh = (response: Response) =>
   new URL(response.url()).pathname === '/auth/refresh' && response.request().method() === 'POST'
@@ -158,9 +162,6 @@ test.describe('the panel session', () => {
 })
 
 test.describe('the portal session', () => {
-  // The account's page draws its heading while `GET /me` is out, so what shows a session is its data.
-  const signedIn = (page: Page, email: string) => page.getByText(`Signed in as ${email}`)
-
   async function signedInAttendee({
     page,
     accounts,
@@ -179,8 +180,8 @@ test.describe('the portal session', () => {
     accounts,
   }) => {
     const attendee = await signedInAttendee({ page, accounts })
-    await expireAccess(page.context(), PORTAL_ACCESS_COOKIE)
-    expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeUndefined()
+    await expireAccess(page.context())
+    expect(await accessCookie(page.context())).toBeUndefined()
 
     const refreshed = page.waitForResponse(isRefresh)
     await page.goto(portalUrl('/account'))
@@ -188,7 +189,7 @@ test.describe('the portal session', () => {
     expect((await refreshed).ok()).toBe(true)
     await expect(signedIn(page, attendee.email)).toBeVisible()
     await expect(page).not.toHaveURL(/\/login/)
-    expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeDefined()
+    expect(await accessCookie(page.context())).toBeDefined()
   })
 
   test('two pages refreshing together both stay signed in', async ({ page, accounts }) => {
@@ -196,7 +197,7 @@ test.describe('the portal session', () => {
     const other = await page.context().newPage()
     await other.goto(portalUrl('/account'))
     await expect(signedIn(other, attendee.email)).toBeVisible()
-    await expireAccess(page.context(), PORTAL_ACCESS_COOKIE)
+    await expireAccess(page.context())
 
     await Promise.all([page.reload(), other.reload()])
 
@@ -204,7 +205,7 @@ test.describe('the portal session', () => {
       await expect(signedIn(tab, attendee.email)).toBeVisible()
       await expect(tab).not.toHaveURL(/\/login/)
     }
-    expect(await accessCookie(page.context(), PORTAL_ACCESS_COOKIE)).toBeDefined()
+    expect(await accessCookie(page.context())).toBeDefined()
   })
 
   test('signing out in one page takes the other off the account screens without a reload', async ({
@@ -233,7 +234,7 @@ test.describe('the portal session', () => {
         body: JSON.stringify({ code: 'server.unavailable' }),
       }),
     )
-    await expireAccess(page.context(), PORTAL_ACCESS_COOKIE)
+    await expireAccess(page.context())
 
     // Saving the interface language is a request the screen has not made yet, so it needs a session.
     await page.getByLabel('Interface language').selectOption('pl')
@@ -248,5 +249,147 @@ test.describe('the portal session', () => {
     await page.unroute('**/auth/refresh')
     await page.goto(portalUrl('/account'))
     await expect(signedIn(page, attendee.email)).toBeVisible()
+  })
+})
+
+// docs/ARCHITECTURE.md, Sessions and sign-in: one session for the portal and the panel, and the
+// portal's origin kept to the routes of the portal.
+test.describe('the session the portal and the panel share', () => {
+  test('an account signed in to the panel is signed in to the portal, with no form', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const { head } = await signedInHead({ page, accounts, tenants })
+
+    await page.goto(portalUrl('/account'))
+
+    await expect(signedIn(page, head.email)).toBeVisible()
+    await expect(page).not.toHaveURL(/\/login/)
+  })
+
+  test('an account signed in to the portal is signed in to the panel, with no form', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const head = await accounts.create()
+    const tenant = await tenants.create({ headEmail: head.email })
+    await signInToPortal(page, head.email, head.password)
+
+    await page.goto(panelUrl(`/${tenant.slug}/settings/team`))
+
+    await expect(page.getByRole('link', { name: 'Invite to the team' })).toBeVisible()
+    await expect(page).not.toHaveURL(/\/login/)
+  })
+
+  test('signing out of the portal signs the panel out, at its next request', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const { team } = await signedInHead({ page, accounts, tenants })
+    const portal = await page.context().newPage()
+    await portal.goto(portalUrl('/account'))
+
+    await signOutOfPortal(portal)
+    await page.goto(team)
+
+    await expect(page).toHaveURL(/\/login/)
+  })
+
+  // The two applications hold one refresh cookie and no lock in common, each origin its own: both
+  // may spend the same refresh token at once, and both stay signed in.
+  test('a tab of the panel and a tab of the portal refreshing together both stay signed in', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const { head, team } = await signedInHead({ page, accounts, tenants })
+    const portal = await page.context().newPage()
+    await portal.goto(portalUrl('/account'))
+    await expect(signedIn(portal, head.email)).toBeVisible()
+    await expireAccess(page.context())
+    // Neither refresh goes on until both are on their way, so both spend the same token.
+    let waiting = 0
+    let release = () => {}
+    const both = new Promise<void>((resolve) => (release = resolve))
+    await page.context().route('**/auth/refresh', async (route) => {
+      waiting += 1
+      if (waiting === 2) release()
+      await both
+      await route.continue()
+    })
+
+    await Promise.all([page.reload(), portal.reload()])
+
+    await expect(page.getByRole('link', { name: 'Invite to the team' })).toBeVisible()
+    await expect(signedIn(portal, head.email)).toBeVisible()
+    expect(waiting).toBe(2)
+    for (const tab of [page, portal]) await expect(tab).not.toHaveURL(/\/login/)
+    expect(await accessCookie(page.context())).toBeDefined()
+
+    // The session both ended with is one that still refreshes.
+    await expireAccess(page.context())
+    await page.goto(team)
+    await expect(page.getByRole('link', { name: 'Invite to the team' })).toBeVisible()
+  })
+
+  // A sign-in is recent to the portal only when it was made in the portal: the panel's, a moment
+  // ago, opens no change of the account's credentials to a page of the portal.
+  test('an org fresh from the panel confirms its password again before the portal turns two-factor authentication on', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const { head } = await signedInHead({ page, accounts, tenants })
+    await page.goto(portalUrl('/account'))
+    await expect(signedIn(page, head.email)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Turn on two-factor authentication' }).click()
+    // The API has answered: the portal asks for the password, and shows no factor yet.
+    await expect(page.getByLabel('Your password')).toBeVisible()
+    await expect(page.getByAltText('QR code for your authenticator app')).toHaveCount(0)
+    await page.getByLabel('Your password').fill(head.password)
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+
+    await expect(page.getByAltText('QR code for your authenticator app')).toBeVisible()
+  })
+
+  // What the browser itself sends decides: a page cannot change its own Origin. The API's refusal
+  // carries no CORS header, so the browser fails the request and the page reads nothing of it;
+  // the refusal itself is checked in apps/api/test/portal-origin.test.ts.
+  test('a page of the portal is refused a route of the panel, its head signed in', async ({
+    page,
+    accounts,
+    tenants,
+  }) => {
+    const { head, tenant } = await signedInHead({ page, accounts, tenants })
+    await page.goto(portalUrl('/account'))
+    await expect(signedIn(page, head.email)).toBeVisible()
+    const current = new URL('/tenants/current', stack.api).toString()
+    const own = new URL('/me/memberships', stack.api).toString()
+
+    const failed = page.waitForEvent(
+      'requestfailed',
+      (request) => request.url() === current && request.method() === 'GET',
+    )
+    const read = await page.evaluate(
+      ([url, slug]) =>
+        fetch(url!, { credentials: 'include', headers: { 'X-Tenant-Slug': slug! } }).then(
+          (response) => response.ok,
+          () => false,
+        ),
+      [current, tenant.slug],
+    )
+    // The same request to a route of the portal is answered: the session is there.
+    const readOwn = await page.evaluate(
+      (url) => fetch(url, { credentials: 'include' }).then((response) => response.ok),
+      own,
+    )
+
+    await failed
+    expect(read).toBe(false)
+    expect(readOwn).toBe(true)
   })
 })

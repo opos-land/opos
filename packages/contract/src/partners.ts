@@ -195,7 +195,7 @@ export const partnersContract = {
       })
       .input(partner),
     file: tenantRoute
-      .meta({ servesFile: true })
+      .meta({ servesFile: true, portal: true })
       .route({
         method: 'GET',
         path: '/editions/{editionId}/partner-files/{fileId}/{variant}',

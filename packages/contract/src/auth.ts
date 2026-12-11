@@ -74,6 +74,7 @@ const redirect = (description: string) =>
 
 export const authContract = {
   signUp: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/sign-up',
@@ -83,6 +84,7 @@ export const authContract = {
     })
     .input(z.object({ body: signUpSchema })),
   resend: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/resend',
@@ -91,6 +93,7 @@ export const authContract = {
     })
     .input(z.object({ body: emailBodySchema })),
   verify: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/verify',
@@ -99,6 +102,7 @@ export const authContract = {
     .input(z.object({ body: verifySchema }))
     .output(meSchema),
   signIn: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/sign-in',
@@ -125,19 +129,20 @@ export const authContract = {
       ...redirect('Redirects to a path of the application, or to its /login?error=<code>'),
     })
     .input(z.object({ query: googleCallbackQuerySchema })),
-  refresh: publicRoute.route({
+  refresh: publicRoute.meta({ portal: true }).route({
     method: 'POST',
     path: '/auth/refresh',
     successStatus: 204,
     summary: 'Rotate the session cookies with the refresh cookie',
   }),
-  signOut: publicRoute.route({
+  signOut: publicRoute.meta({ portal: true }).route({
     method: 'POST',
     path: '/auth/sign-out',
     successStatus: 204,
     summary: 'End this session only and clear its cookies',
   }),
   passwordForgot: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/password/forgot',
@@ -146,6 +151,7 @@ export const authContract = {
     })
     .input(z.object({ body: emailBodySchema })),
   password: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'PUT',
       path: '/auth/password',

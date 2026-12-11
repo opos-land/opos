@@ -18,6 +18,7 @@ import {
   cookieName,
   parseCookies,
   setSessionCookies,
+  setSignedInCookie,
 } from './session-cookies'
 import { GOOGLE_STORAGE_KEY, SupabaseAuthFactory } from './supabase-auth.factory'
 
@@ -262,6 +263,7 @@ export class GoogleAuthService {
       const account = await this.accounts.findForToken(data.session.user.id)
       if (!account) throw new Error('no account for the session')
       setSessionCookies(req.res, flow.app, data.session, this.env)
+      setSignedInCookie(req.res, flow.app, data.session.access_token, this.env)
       mfaPending = account.mfaEnabled && !isAal2(data.session.access_token)
     } catch (error) {
       // The code and the status only: the message of a refusal may quote what was sent.

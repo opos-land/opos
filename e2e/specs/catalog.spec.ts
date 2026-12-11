@@ -303,6 +303,7 @@ test('tiers that overlap are refused where they are typed, and by the API too', 
 // in between, and nothing waits for the shop to close.
 test('a price changed and an item hidden while the shop is open show in the shop at once', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -335,23 +336,24 @@ test('a price changed and an item hidden while the shop is open show in the shop
     row(page, 'Enamel pin').getByRole('button', { name: 'Show in the shop' }),
   ).toBeVisible()
 
-  // The shop shows the new price, and offers the hidden item no longer.
-  await page.goto(shop)
-  await expect(page.getByText('135.00')).toBeVisible()
-  await expect(page.getByText('120.00')).toBeHidden()
-  await page.getByRole('link', { name: 'Choose Standard' }).click()
-  // The panel's session is not the portal's: here the head buys as a visitor would.
-  await page.getByRole('button', { name: 'Continue without an account' }).click()
-  await page.getByLabel('Ticket holder’s name or nickname').fill('Ada')
-  await ageBandChoice(page, 'adult').check()
-  await page.getByLabel('Email address', { exact: true }).fill('buyer@example.test')
-  await page.getByLabel('Repeat the email address').fill('buyer@example.test')
-  await page.getByLabel('City you travel from').fill('Poznań')
-  await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByRole('heading', { name: 'Merch', level: 2 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'T-shirt' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Enamel pin' })).toBeHidden()
+  // The shop shows the new price, and offers the hidden item no longer. The head is signed in to
+  // the portal too, with the session of the panel, so a visitor buys, in a browser of their own.
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(shop)
+  await expect(visitor.getByText('135.00')).toBeVisible()
+  await expect(visitor.getByText('120.00')).toBeHidden()
+  await visitor.getByRole('link', { name: 'Choose Standard' }).click()
+  await visitor.getByRole('button', { name: 'Continue without an account' }).click()
+  await visitor.getByLabel('Ticket holder’s name or nickname').fill('Ada')
+  await ageBandChoice(visitor, 'adult').check()
+  await visitor.getByLabel('Email address', { exact: true }).fill('buyer@example.test')
+  await visitor.getByLabel('Repeat the email address').fill('buyer@example.test')
+  await visitor.getByLabel('City you travel from').fill('Poznań')
+  await visitor.getByRole('button', { name: 'Next' }).click()
+  await visitor.getByRole('button', { name: 'Next' }).click()
+  await expect(visitor.getByRole('heading', { name: 'Merch', level: 2 })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'T-shirt' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'Enamel pin' })).toBeHidden()
 })
 
 test('an org with tickets read access sees the catalog and can change nothing', async ({

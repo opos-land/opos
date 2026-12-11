@@ -61,6 +61,7 @@ const token = z.object({ body: z.strictObject({ token: orderLinkTokenSchema }) }
 
 export const orderLinksContract = {
   open: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/order-links/open',
@@ -70,6 +71,7 @@ export const orderLinksContract = {
     .input(token)
     .output(openedOrderLinkSchema),
   renew: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/order-links/renew',
@@ -133,6 +135,7 @@ export type MyOrder = z.infer<typeof myOrderSchema>
 
 export const myOrdersContract = {
   list: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/orders/mine',
@@ -141,6 +144,7 @@ export const myOrdersContract = {
     })
     .output(z.array(myOrderSchema)),
   resendConfirmation: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/orders/mine/{orderId}/resend-confirmation',

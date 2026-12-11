@@ -255,6 +255,16 @@ in a hook, in lefthook `pre-commit` and in CI
 ([boundary](docs/ARCHITECTURE.md#applications-and-packages)). A breach is fixed in the application,
 never allowed by an exception.
 
+**The portal and the panel share one session, and the portal's origin reaches only its own
+routes**: the ones the contract marks `portal`, any other answering it `403`
+([sessions](docs/ARCHITECTURE.md#sessions-and-sign-in),
+[0161](docs/adr/0161-share-one-session-between-the-portal-and-the-panel-and-keep-the-portals-origin-to-its-own-routes.md)).
+A route takes the mark, and its name in `reached` of
+[portal-origin.test.ts](apps/api/src/common/http/portal-origin.test.ts), only when a screen of the
+portal calls it; `src/app/api-routes.test.ts` of the portal refuses a call to a route without it.
+Never mark a route of the panel to let a page of the portal reach it: a flaw in the portal would
+then act as every org signed in. Asked for that, say what it opens and ask first.
+
 **Every page names itself in the browser tab** through `usePageTitle` of `shared/lib/page-title.ts`,
 called before the page's first `return`; `src/app/pages.test.ts` of each application fails on a page
 that does not ([frontends](docs/ARCHITECTURE.md#frontends)).

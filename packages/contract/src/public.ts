@@ -234,6 +234,7 @@ const order = z.object({
 
 export const publicContract = {
   tenant: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}',
@@ -242,6 +243,7 @@ export const publicContract = {
     .input(tenant)
     .output(publicTenantSchema),
   editionList: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/editions',
@@ -251,7 +253,7 @@ export const publicContract = {
     .input(z.object({ query: editionListQuerySchema }))
     .output(editionListSchema),
   logoFile: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/logo-files/{fileId}/{variant}',
@@ -272,7 +274,7 @@ export const publicContract = {
     .input(logoFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   documentVersion: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/document-versions/{versionId}',
@@ -283,7 +285,7 @@ export const publicContract = {
     .input(documentVersion)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   merchandiseFile: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/merchandise-files/{fileId}/{variant}',
@@ -294,7 +296,7 @@ export const publicContract = {
     .input(merchandiseFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   addOnFile: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/add-on-files/{fileId}/{variant}',
@@ -305,6 +307,7 @@ export const publicContract = {
     .input(merchandiseFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   partners: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}/partners',
@@ -314,7 +317,7 @@ export const publicContract = {
     .input(edition)
     .output(z.array(publicPartnerSectionSchema)),
   partnerFile: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/partner-files/{fileId}/{variant}',
@@ -325,6 +328,7 @@ export const publicContract = {
     .input(merchandiseFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   questions: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}/questions',
@@ -333,6 +337,7 @@ export const publicContract = {
     .input(edition)
     .output(z.array(publicQuestionSchema)),
   gettingThere: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}/getting-there',
@@ -342,6 +347,7 @@ export const publicContract = {
     .input(edition)
     .output(publicGettingThereSchema),
   shop: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}/shop',
@@ -351,6 +357,7 @@ export const publicContract = {
     .input(edition)
     .output(offerSchema),
   shopQuote: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/tenants/{slug}/editions/{editionSlug}/shop/quote',
@@ -360,6 +367,7 @@ export const publicContract = {
     .input(edition.extend({ body: quoteRequestSchema }))
     .output(quoteSchema),
   placeOrder: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/tenants/{slug}/editions/{editionSlug}/shop/orders',
@@ -370,6 +378,7 @@ export const publicContract = {
     .input(edition.extend({ body: placeVisitorOrderSchema }))
     .output(placedOrderSchema),
   orderResult: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/orders/{orderId}/result',
@@ -379,6 +388,7 @@ export const publicContract = {
     .input(order)
     .output(orderResultSchema),
   startPaymentAttempt: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/tenants/{slug}/orders/{orderId}/payment-attempts',
@@ -389,6 +399,7 @@ export const publicContract = {
     .input(order.extend({ headers: attemptHeaders }))
     .output(startedAttemptSchema),
   editions: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions',
@@ -397,6 +408,7 @@ export const publicContract = {
     .input(tenant)
     .output(z.array(publicEditionSchema)),
   activeEdition: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/active-edition',
@@ -405,6 +417,7 @@ export const publicContract = {
     .input(tenant)
     .output(publicEditionSchema),
   edition: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/tenants/{slug}/editions/{editionSlug}',
@@ -430,6 +443,7 @@ export const publicContract = {
     .input(programItem)
     .output(publicProgramItemSchema),
   profile: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/public/profiles/{profileId}',
@@ -439,7 +453,7 @@ export const publicContract = {
     .input(profile)
     .output(publicProfileSchema),
   avatarFile: publicRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/public/avatar-files/{fileId}/{variant}',
@@ -450,6 +464,7 @@ export const publicContract = {
     .input(avatarFile)
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
   reportProfile: publicRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/public/profiles/{profileId}/reports',

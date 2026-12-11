@@ -155,12 +155,16 @@ test('a changed email gives the new address the QR code, and ends the links sent
 
 test('a sale at the desk recorded as a manual order lowers what the shop sells', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
   const s = await selling(tenants, accounts)
   await tenants.setCapacity(s.catalog.ticketTypeId, 1)
-  await shopShows(page, s, 'on sale')
+  // The shop as a visitor reads it, in a browser of their own: the org's is signed in to the
+  // portal too.
+  const visitor = await (await newContext()).newPage()
+  await shopShows(visitor, s, 'on sale')
 
   await openOrders(page, s)
   await page.getByRole('link', { name: 'New manual order' }).click()
@@ -181,11 +185,12 @@ test('a sale at the desk recorded as a manual order lowers what the shop sells',
   expect(await tenants.orders(s.tenant.id)).toMatchObject([{ status: 'paid-manual', email: null }])
 
   // The one ticket there was is sold.
-  await shopShows(page, s, 'sold out')
+  await shopShows(visitor, s, 'sold out')
 })
 
 test('a paid order is canceled through the modal, and what it held returns', async ({
   page,
+  newContext,
   request,
   accounts,
   tenants,
@@ -195,7 +200,10 @@ test('a paid order is canceled through the modal, and what it held returns', asy
   const email = accounts.freshEmail('buyer')
   const order = await buy(request, s, { email })
   await pay(request, order)
-  await shopShows(page, s, 'sold out')
+  // The shop as a visitor reads it, in a browser of their own: the org's is signed in to the
+  // portal too.
+  const visitor = await (await newContext()).newPage()
+  await shopShows(visitor, s, 'sold out')
   // The buyer has the confirmation by now: one still waiting when its order is canceled is
   // withdrawn, and the cancellation is then the only email.
   await waitForMail(email, 1, 60_000)
@@ -214,7 +222,7 @@ test('a paid order is canceled through the modal, and what it held returns', asy
   // Canceled, it is corrected and canceled no more.
   await expect(page.getByRole('heading', { name: 'Cancel the order' })).toBeHidden()
 
-  await shopShows(page, s, 'on sale')
+  await shopShows(visitor, s, 'on sale')
   const mail = await waitForMail(email, 2, 60_000)
   expect(mail.Subject).toMatch(/was canceled$/)
 })

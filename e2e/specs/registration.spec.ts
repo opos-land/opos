@@ -9,7 +9,7 @@ import { portalUrl, signInToPortal, signOutOfPortal } from '../fixtures/ui'
 // Registration, confirmation and the session in the portal.
 
 const apiOrigin = new URL(stack.api).origin
-const SESSION_COOKIES = ['opos_portal_access', 'opos_portal_refresh']
+const SESSION_COOKIES = ['opos_access', 'opos_refresh']
 const CHOSEN_PASSWORD = 'e2e-chosen-password-456'
 
 /** A call of the portal to the API; a CORS preflight carries no cookies. */
@@ -172,7 +172,7 @@ test.describe('registration and the session in the portal', () => {
     )
     await page.reload()
     const headers = await (await me).allHeaders()
-    expect(headers.cookie).toContain('opos_portal_access=')
+    expect(headers.cookie).toContain('opos_access=')
     expect(headers.authorization).toBeUndefined()
     await expect(page.getByText(`Signed in as ${account.email}`)).toBeVisible()
 

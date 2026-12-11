@@ -28,6 +28,7 @@ const edition = z.object({ params: z.object({ editionId: z.string() }) })
 
 export const previewContract = {
   editions: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/preview/editions',
@@ -36,6 +37,7 @@ export const previewContract = {
     })
     .output(z.array(previewEditionSchema)),
   partners: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/preview/partners',
@@ -45,6 +47,7 @@ export const previewContract = {
     .input(edition)
     .output(z.array(publicPartnerSectionSchema)),
   questions: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/preview/questions',
@@ -54,6 +57,7 @@ export const previewContract = {
     .input(edition)
     .output(z.array(publicQuestionSchema)),
   gettingThere: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/preview/getting-there',
@@ -63,6 +67,7 @@ export const previewContract = {
     .input(edition)
     .output(publicGettingThereSchema),
   shop: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/preview/shop',

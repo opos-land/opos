@@ -92,9 +92,11 @@ export type ScheduleItem = z.infer<typeof scheduleItemSchema>
 
 export const meContract = {
   get: accountRoute
+    .meta({ portal: true })
     .route({ method: 'GET', path: '/me', summary: 'The signed-in account' })
     .output(meSchema),
   update: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'PATCH',
       path: '/me',
@@ -103,7 +105,7 @@ export const meContract = {
     })
     .input(z.object({ body: updateAccountSchema }))
     .output(accountSchema),
-  delete: accountRoute.route({
+  delete: accountRoute.meta({ portal: true }).route({
     method: 'DELETE',
     path: '/me',
     successStatus: 204,
@@ -111,6 +113,7 @@ export const meContract = {
       "Delete the signed-in account; needs a sign-in from the last 5 minutes and refuses a tenant's last head",
   }),
   memberships: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/me/memberships',

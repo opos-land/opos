@@ -38,14 +38,23 @@ const token = (
       aal,
       sub,
       session_id: sessionId,
+      // The password, and at aal2 the code given a minute after it.
+      amr: [
+        { method: 'password', timestamp: 1_900_000_000 },
+        ...(aal === 'aal2' ? [{ method: 'totp', timestamp: 1_900_000_060 }] : []),
+      ],
       exp: Math.floor(Date.now() / 1000) + endsIn,
     }),
   ).toString('base64url')}.`
 
-const request = (aal: 'aal1' | 'aal2' = 'aal1', access = token(aal)) => ({
+const request = (
+  aal: 'aal1' | 'aal2' = 'aal1',
+  access = token(aal),
+  origin = 'http://portal.test',
+) => ({
   headers: {
-    origin: 'http://portal.test',
-    cookie: `opos_portal_access=${access}; opos_portal_refresh=refresh-1`,
+    origin,
+    cookie: `opos_access=${access}; opos_refresh=refresh-1`,
   },
   res: { cookie: vi.fn(), clearCookie: vi.fn() },
 })
@@ -326,12 +335,12 @@ describe('MfaService.recover', () => {
     await failureOf(service.recover(req, body))
 
     expect(req.res.cookie).toHaveBeenCalledWith(
-      'opos_portal_access',
+      'opos_access',
       session.access_token,
       expect.anything(),
     )
     expect(req.res.cookie).toHaveBeenCalledWith(
-      'opos_portal_refresh',
+      'opos_refresh',
       session.refresh_token,
       expect.anything(),
     )
@@ -363,7 +372,13 @@ describe('MfaService.enable', () => {
     const stored = codes.replaceUnused.mock.calls[0]![0] as string[]
     expect(result.recoveryCodes).toHaveLength(10)
     expect(stored).toEqual(result.recoveryCodes.map(hashRecoveryCode))
-    expect(req.res.cookie).toHaveBeenCalledTimes(2)
+    // The pair at aal2, and the first code as the session's newest sign-in, made here.
+    expect(req.res.cookie).toHaveBeenCalledTimes(3)
+    expect(req.res.cookie).toHaveBeenCalledWith(
+      'opos_signed_in',
+      'portal.session-1.1900000060',
+      expect.anything(),
+    )
   })
 
   it('answers 404 for a factor the session does not list, storing nothing', async () => {
@@ -451,7 +466,7 @@ describe('MfaService.enable', () => {
       body: { code: 'mfa.already-enabled' },
     })
     expect(req.res.cookie).toHaveBeenCalledWith(
-      'opos_portal_access',
+      'opos_access',
       session.access_token,
       expect.anything(),
     )
@@ -590,7 +605,49 @@ describe('MfaService.verify', () => {
     await service.verify(req, { code: '123456' })
 
     expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId, code: '123456' })
-    expect(req.res.cookie).toHaveBeenCalledTimes(2)
+    // The pair of the session at aal2, and where this sign-in was made.
+    expect(req.res.cookie).toHaveBeenCalledTimes(3)
+    // The code is the newest sign-in of the session, made in the application that sent it.
+    expect(req.res.cookie).toHaveBeenCalledWith(
+      'opos_signed_in',
+      'portal.session-1.1900000060',
+      expect.anything(),
+    )
+  })
+
+  // Where the code was given is what the portal later asks: a code given in the panel must not
+  // read as a sign-in made in the portal.
+  it('records the code as a sign-in made in the panel when the panel sent it', async () => {
+    const { service } = setup()
+    const req = request('aal1', token('aal1'), 'http://panel.test')
+
+    await service.verify(req, { code: '123456' })
+
+    expect(req.res.cookie).toHaveBeenCalledWith(
+      'opos_signed_in',
+      'panel.session-1.1900000060',
+      expect.anything(),
+    )
+  })
+
+  it('records no sign-in when the code is wrong, whatever session the answer brings', async () => {
+    const { service, mfa, held } = setup()
+    mfa.challengeAndVerify.mockImplementationOnce(() => {
+      held.current = session
+      return Promise.resolve({
+        data: null,
+        error: new AuthApiError('Invalid TOTP code entered', 422, 'mfa_verification_failed'),
+      }) as never
+    })
+    const req = request()
+
+    await failureOf(service.verify(req, { code: '123456' }))
+
+    expect(req.res.cookie).not.toHaveBeenCalledWith(
+      'opos_signed_in',
+      expect.anything(),
+      expect.anything(),
+    )
   })
 
   it('writes the cookies of a refreshed session when the code is wrong', async () => {

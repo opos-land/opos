@@ -17,7 +17,12 @@ import { unwrap, type AuthRequest } from './auth.service'
 import { bindSession } from './bound-session'
 import { hashRecoveryCode, newRecoveryCodes } from './recovery-code'
 import { RecoveryCodesRepository, RecoveryCodeStoreError } from './recovery-codes.repository'
-import { clearSessionCookies, readSessionCookies, setSessionCookies } from './session-cookies'
+import {
+  clearSessionCookies,
+  readSessionCookies,
+  setSessionCookies,
+  setSignedInCookie,
+} from './session-cookies'
 import { SupabaseAuthFactory } from './supabase-auth.factory'
 
 /** The data of a Supabase Auth answer, which holds none only when it reported an error. */
@@ -26,6 +31,9 @@ function data<T>(result: { data: T | null; error: Error | null }): T {
   if (value === null) throw new ApiError(500, 'server.error', 'Supabase Auth answered with no data')
   return value
 }
+
+/** For `withSession`: the work takes a code, which is a sign-in of the session. */
+const SIGNS_IN = { signsIn: true }
 
 const alreadyEnabled = () =>
   new ApiError(409, 'mfa.already-enabled', 'Two-factor authentication is already on')
@@ -83,6 +91,7 @@ export class MfaService {
     req: AuthRequest,
     app: Application,
     work: (client: GoTrueClient, access: string) => Promise<T>,
+    { signsIn = false } = {},
   ): Promise<T> {
     const { access, refresh } = readSessionCookies(req, app, this.env)
     if (!access || !refresh) throw unauthenticated('No session cookies')
@@ -90,7 +99,11 @@ export class MfaService {
     try {
       await bindSession(client, access, refresh)
       const result = await work(client, access)
-      await this.keepSession(client, req, app, access)
+      const issued = await this.keepSession(client, req, app, access)
+      // A code the work took is the session's newest sign-in, made in the application that sent
+      // it: without the record the portal would take it for one made elsewhere, and with a stale
+      // one for its own.
+      if (signsIn && issued) setSignedInCookie(req.res, app, issued, this.env)
       return result
     } catch (error) {
       if (error instanceof RecoveryCodeStoreError) {
@@ -104,21 +117,26 @@ export class MfaService {
     }
   }
 
-  /** Writes the cookies of the client's session when it is not the one the request came with. */
+  /**
+   * Writes the cookies of the client's session when it is not the one the request came with, and
+   * answers the access token it wrote.
+   */
   private async keepSession(
     client: GoTrueClient,
     req: AuthRequest,
     app: Application,
     requestAccess: string,
-  ) {
+  ): Promise<string | undefined> {
     try {
       const { data } = await client.getSession()
       if (data.session && data.session.access_token !== requestAccess) {
         setSessionCookies(req.res, app, data.session, this.env)
+        return data.session.access_token
       }
     } catch {
       // The session could not be read back: the answer is the failure that was already on its way.
     }
+    return undefined
   }
 
   /**
@@ -202,18 +220,23 @@ export class MfaService {
     const app = this.application(req)
     await this.attempt()
     if (this.context.account().mfaEnabled) throw alreadyEnabled()
-    return this.withSession(req, app, async (client) => {
-      const { all } = data(await client.mfa.listFactors())
-      if (all.some((factor) => factor.status === 'verified')) throw alreadyEnabled()
-      if (!all.some((factor) => factor.id === body.factorId)) throw notFound('factor')
+    return this.withSession(
+      req,
+      app,
+      async (client) => {
+        const { all } = data(await client.mfa.listFactors())
+        if (all.some((factor) => factor.status === 'verified')) throw alreadyEnabled()
+        if (!all.some((factor) => factor.id === body.factorId)) throw notFound('factor')
 
-      const recoveryCodes = newRecoveryCodes()
-      const hashes = recoveryCodes.map(hashRecoveryCode)
-      if (!(await this.codes.replaceUnused(hashes))) throw alreadyEnabled()
-      data(await client.mfa.challengeAndVerify({ factorId: body.factorId, code: body.code }))
-      if (!(await this.codes.holdsUnused(hashes))) throw alreadyEnabled()
-      return { recoveryCodes }
-    })
+        const recoveryCodes = newRecoveryCodes()
+        const hashes = recoveryCodes.map(hashRecoveryCode)
+        if (!(await this.codes.replaceUnused(hashes))) throw alreadyEnabled()
+        data(await client.mfa.challengeAndVerify({ factorId: body.factorId, code: body.code }))
+        if (!(await this.codes.holdsUnused(hashes))) throw alreadyEnabled()
+        return { recoveryCodes }
+      },
+      SIGNS_IN,
+    )
   }
 
   /** Raises an `aal1` session to `aal2` with the account's own verified factor. */
@@ -221,13 +244,18 @@ export class MfaService {
     const app = this.application(req)
     await this.attempt()
     if (!this.context.account().mfaEnabled) throw notRequired()
-    await this.withSession(req, app, async (client, access) => {
-      if (isAal2(access)) throw notRequired()
-      const { all } = data(await client.mfa.listFactors())
-      const factor = all.find((candidate) => candidate.status === 'verified')
-      if (!factor) throw notRequired()
-      data(await client.mfa.challengeAndVerify({ factorId: factor.id, code: body.code }))
-    })
+    await this.withSession(
+      req,
+      app,
+      async (client, access) => {
+        if (isAal2(access)) throw notRequired()
+        const { all } = data(await client.mfa.listFactors())
+        const factor = all.find((candidate) => candidate.status === 'verified')
+        if (!factor) throw notRequired()
+        data(await client.mfa.challengeAndVerify({ factorId: factor.id, code: body.code }))
+      },
+      SIGNS_IN,
+    )
   }
 
   /**

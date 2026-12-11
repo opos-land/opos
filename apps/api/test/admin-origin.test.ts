@@ -96,9 +96,9 @@ describe("the admin application's origin", () => {
   )
 
   it.each(all.filter(([, procedure]) => !reaches(routeOf(procedure))))(
-    '%s is still served to the portal',
+    '%s is still served to the panel',
     async (_, procedure) => {
-      const res = await call(procedure, originOf('portal'))
+      const res = await call(procedure, originOf('panel'))
 
       expect((res.body as { code?: string }).code).not.toBe('request.origin-denied')
     },

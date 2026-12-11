@@ -75,6 +75,7 @@ test(
 
 test('a head sets the logo and the venue, and the portal shows both', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -115,8 +116,10 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   await venueForm.getByRole('button', { name: 'Save the venue' }).click()
   await expect(notification(page, 'success', 'The venue is saved.')).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  const found = await row(coming(page), edition.name)
+  // A visitor, in a browser of their own: the head's is signed in to the portal too.
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(portalUrl('/'))
+  const found = await row(coming(visitor), edition.name)
   await expect(found).toContainText('Gniezno')
   // Beside the name the picture says nothing of its own, so it has no role to find it by.
   const onCard = found.locator('img')
@@ -127,10 +130,10 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
     .toBeGreaterThan(0)
 
   await found.getByRole('link', { name: edition.name }).click()
-  await expect(venue(page).getByText('Old Brewery Hall')).toBeVisible()
-  await expect(venue(page).getByText('Gniezno')).toBeVisible()
+  await expect(venue(visitor).getByText('Old Brewery Hall')).toBeVisible()
+  await expect(venue(visitor).getByText('Gniezno')).toBeVisible()
   // The edition's folder shows it small, beside the convention's name.
-  const small = page.locator('[data-slot="folder"] img')
+  const small = visitor.locator('[data-slot="folder"] img')
   await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
   await expect
     .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
@@ -139,6 +142,7 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
 
 test('an edition is on the list only while it is published', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -150,9 +154,11 @@ test('an edition is on the list only while it is published', async ({
     isActive: true,
   })
 
-  await page.goto(portalUrl('/'))
-  await expect(coming(page).getByRole('listitem').first()).toBeVisible()
-  await expect(await row(coming(page), edition.name)).toHaveCount(0)
+  // A visitor, in a browser of their own: the head's will be signed in to the portal too.
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(portalUrl('/'))
+  await expect(coming(visitor).getByRole('listitem').first()).toBeVisible()
+  await expect(await row(coming(visitor), edition.name)).toHaveCount(0)
 
   await signInToPanel(page, head.email, head.password)
   await expect(page).toHaveURL(panelUrl(`/${tenant.slug}/editions/${edition.slug}`))
@@ -165,8 +171,8 @@ test('an edition is on the list only while it is published', async ({
     page.getByText('The edition is published: the portal shows it to everyone.'),
   ).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  await expect(await row(coming(page), edition.name)).toBeVisible()
+  await visitor.goto(portalUrl('/'))
+  await expect(await row(coming(visitor), edition.name)).toBeVisible()
 
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}/settings`))
   await page.getByRole('button', { name: 'Unpublish' }).click()
@@ -174,9 +180,9 @@ test('an edition is on the list only while it is published', async ({
     page.getByText('The edition is not published: the portal shows it to its organizers alone.'),
   ).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  await expect(coming(page).getByRole('listitem').first()).toBeVisible()
-  await expect(await row(coming(page), edition.name)).toHaveCount(0)
+  await visitor.goto(portalUrl('/'))
+  await expect(coming(visitor).getByRole('listitem').first()).toBeVisible()
+  await expect(await row(coming(visitor), edition.name)).toHaveCount(0)
 })
 
 test(

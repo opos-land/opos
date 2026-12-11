@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import request from 'supertest'
@@ -59,6 +59,7 @@ async function stubbedFetch(input: string | URL | Request, init?: RequestInit) {
         providers: ['google'],
         aal: issuedAal,
         amr: [{ method: 'oauth', timestamp: now }],
+        session_id: randomUUID(),
         expiresIn: '1h',
       }),
       refresh_token: 'google-refresh-token',
@@ -303,23 +304,24 @@ describe('GET /auth/google/callback', () => {
     expect(exchanges).toEqual([{ auth_code: code, code_verifier: readGoogleCookie(res).verifier }])
   })
 
-  it('sets the session cookies of the stored application and redirects to the stored path', async () => {
+  it('sets the session cookies and redirects to the stored path of the stored application', async () => {
     const { code, cookie } = await startedFlow('panel', '/invitation?token=abc')
 
     const res = await callback({ code }, cookie).expect(302)
 
     expect(res.headers.location).toBe(`${panel}/invitation?token=abc`)
-    expect(cookieNamed(res, 'opos_panel_access')).toContain('SameSite=Strict')
-    expect(cookieNamed(res, 'opos_panel_refresh')).toMatch(/Path=\/(;|$)/)
-    expect(cookieNamed(res, 'opos_portal_access')).toBeUndefined()
-    expect(cookieNamed(res, 'opos_portal_refresh')).toBeUndefined()
+    expect(cookieNamed(res, 'opos_access')).toContain('SameSite=Strict')
+    expect(cookieNamed(res, 'opos_refresh')).toMatch(/Path=\/(;|$)/)
+    expect(cookiesOf(res).filter((cookie) => /^opos_admin_/.test(cookie))).toEqual([])
+    // Where the sign-in was made: the application that started it.
+    expect(cookieNamed(res, 'opos_signed_in')).toMatch(/^opos_signed_in=panel\.[0-9a-f-]{36}\.\d+;/)
   })
 
   it('opens a session that GET /me answers with the account and its Google method', async () => {
     const { code, cookie } = await startedFlow('portal', '/account')
     const res = await callback({ code }, cookie).expect(302)
     expect(res.headers.location).toBe(`${portal}/account`)
-    const access = cookieNamed(res, 'opos_portal_access')!.split(';')[0]!
+    const access = cookieNamed(res, 'opos_access')!.split(';')[0]!
 
     const me = await request(server).get('/me').set('Origin', portal).set('Cookie', access)
 
@@ -357,9 +359,9 @@ describe('GET /auth/google/callback', () => {
       const res = await callback({ code }, cookie).expect(302)
 
       expect(res.headers.location).toBe(`${panel}/auth/mfa?redirect=%2Feditions%3Ftab%3D1`)
-      expect(cookieNamed(res, 'opos_panel_access')).toBeDefined()
-      expect(cookieNamed(res, 'opos_panel_refresh')).toBeDefined()
-      expect(cookieNamed(res, 'opos_portal_access')).toBeUndefined()
+      expect(cookieNamed(res, 'opos_access')).toBeDefined()
+      expect(cookieNamed(res, 'opos_refresh')).toBeDefined()
+      expect(cookiesOf(res).filter((cookie) => /^opos_admin_/.test(cookie))).toEqual([])
     })
 
     it('judges the path again before it goes into the redirect', async () => {
@@ -438,7 +440,7 @@ describe('GET /auth/google/callback', () => {
     const result = await callback({ code }, cookie).expect(302)
 
     expect(result.headers.location).toBe(`${portal}/login?error=auth.google-failed`)
-    expect(cookieNamed(result, 'opos_portal_access')).toBeUndefined()
+    expect(cookieNamed(result, 'opos_access')).toBeUndefined()
     expect(exchanges).toEqual([])
   })
 
@@ -472,7 +474,7 @@ describe('GET /auth/google/callback', () => {
     const res = await callback({ code }, cookie).expect(302)
 
     expect(res.headers.location).toBe(failedAt(panel))
-    expect(cookieNamed(res, 'opos_panel_access')).toBeUndefined()
+    expect(cookieNamed(res, 'opos_access')).toBeUndefined()
   })
 
   it('past 10 minutes signs nobody in and returns to the login of its own application', async () => {
@@ -574,7 +576,7 @@ describe('GET /auth/google/callback', () => {
     accountId = gone
 
     expect(res.headers.location).toBe(failedAt(panel))
-    expect(cookieNamed(res, 'opos_panel_access')).toBeUndefined()
+    expect(cookieNamed(res, 'opos_access')).toBeUndefined()
   })
 })
 

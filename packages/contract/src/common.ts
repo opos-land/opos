@@ -36,6 +36,12 @@ export interface ContractMeta {
    * `Authorization: Bearer` (docs/specs/0007-scanner.md).
    */
   scanner?: boolean
+  /**
+   * A route a screen of the portal calls. The portal's origin reaches no other: it shares its
+   * session with the panel, and a flaw in one of its pages must open nothing of the panel
+   * (docs/ARCHITECTURE.md, Sessions and sign-in).
+   */
+  portal?: boolean
 }
 
 type Operation = Exclude<NonNullable<Route['spec']>, (...args: never[]) => unknown>
@@ -79,7 +85,7 @@ export const publicRoute = base.$route({
   spec: (operation) => withErrors({ ...operation, security: [] }),
 })
 
-/** A route for a signed-in account: the session cookie of the portal or the panel. */
+/** A route for a signed-in account: the session cookie the portal and the panel share. */
 export const accountRoute = base.$route({ inputStructure: 'detailed', spec: withErrors })
 
 /** A route that acts inside one tenant, named by X-Tenant-Slug. */
@@ -104,6 +110,7 @@ export const scannerRoute = oc.$meta<ContractMeta>({ scanner: true }).$route({
  */
 export const adminRoute = oc.$meta<ContractMeta>({ admin: true }).$route({
   inputStructure: 'detailed',
-  // The admin application's own cookie, not the portal's or the panel's the document defaults to.
+  // The admin application's own cookie, not the one of the portal and the panel the document
+  // defaults to.
   spec: (operation) => withErrors({ ...operation, security: [{ adminSession: [] }] }),
 })

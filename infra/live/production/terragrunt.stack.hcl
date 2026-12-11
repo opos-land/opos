@@ -534,9 +534,11 @@ unit "shared" {
         secret          = local.env.external_secrets.key_secret
         version         = local.env.external_secrets.key_version
       }
+      # It reads back what it wrote, which rclone asks of an upload of unknown size, and deletes
+      # nothing (docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md)
       "backups-write" = {
         description     = "Writes the dumps of ${local.env.scaleway.project} into its backups bucket"
-        permission_sets = ["ObjectStorageObjectsWrite"]
+        permission_sets = ["ObjectStorageObjectsWrite", "ObjectStorageObjectsRead"]
         project_id      = local.backups.project_id
         secret          = local.backups.write_secret
         version         = local.backups.key_version

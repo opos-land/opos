@@ -3,6 +3,7 @@ import { ORPCError } from '@orpc/client'
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
+import type * as preview from '../../preview'
 import { useShownOffer } from './use-shown-offer'
 
 // The offer a page shows: the shop's, as anyone reads it, or for an org with tickets read access
@@ -21,17 +22,18 @@ vi.mock('../api/shop', () => ({
     queryFn: api.offer,
   }),
 }))
-vi.mock('../../preview', () => ({
-  usePreviewEdition: () => api.seen,
-  // The key as oRPC makes it: the procedure's path, then its input.
-  previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
-    queryKey: [
-      [slug, 'preview', 'shop'],
-      { type: 'query', input: { params: { editionId }, query: at === undefined ? {} : { at } } },
-    ],
-    queryFn: () => api.preview(at),
-  }),
-}))
+vi.mock('../../preview', async (original) => {
+  const actual = await original<typeof preview>()
+  return {
+    usePreviewEdition: () => api.seen,
+    // The key is the real one: the offer kept between two moments, and never between two
+    // editions, rests on what it holds.
+    previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+      queryKey: actual.previewOfferOptions(slug, editionId, at).queryKey,
+      queryFn: () => api.preview(at),
+    }),
+  }
+})
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
 const open = { open: true, ticketTypes: [{ name: 'Weekend' }] }

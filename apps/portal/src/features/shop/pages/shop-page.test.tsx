@@ -26,16 +26,20 @@ vi.mock('../api/shop', () => ({
   questionsOptions: () => ({ queryKey: ['questions'], queryFn: api.questions }),
 }))
 // Who sees what before the edition is public has tests of its own; the notice is shown as it is.
-vi.mock('../../preview', async (original) => ({
-  ...(await original<typeof preview>()),
-  usePreviewEdition: () => api.seen,
-  usePreviewParts: (_slug: string, _edition: unknown, enabled: boolean) =>
-    enabled ? api.previewParts : {},
-  previewOfferOptions: (_slug: string, _editionId: string, at?: string) => ({
-    queryKey: ['preview-offer', at],
-    queryFn: () => api.previewOffer(at) as unknown,
-  }),
-}))
+vi.mock('../../preview', async (original) => {
+  const actual = await original<typeof preview>()
+  return {
+    ...actual,
+    usePreviewEdition: () => api.seen,
+    usePreviewParts: (_slug: string, _edition: unknown, enabled: boolean) =>
+      enabled ? api.previewParts : {},
+    // The key is the real one, which the offer kept between two moments rests on.
+    previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+      queryKey: actual.previewOfferOptions(slug, editionId, at).queryKey,
+      queryFn: () => api.previewOffer(at) as unknown,
+    }),
+  }
+})
 
 /** The moments the preview names: now, then two coming ones. */
 const moments = ['2026-12-10T12:00:00.000Z', '2027-01-01T00:00:00.000Z', '2027-03-01T00:00:00.000Z']
@@ -358,6 +362,43 @@ describe('ShopPage', () => {
     expect(options.map((option) => option.value)).toEqual([moments[0], '2027-05-01T00:00:00.000Z'])
     expect(options[0]!.textContent).toBe('Now')
     expect(moment.value).toBe('2027-05-01T00:00:00.000Z')
+  })
+
+  it('offers no moment to choose while the offer stands from now on as it does now', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: moments[0],
+      moments: [moments[0]],
+    })
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view()
+
+    await screen.findByRole('heading', { name: 'Standard' })
+    expect(screen.queryByRole('combobox', { name: 'Show the offer as it stands on' })).toBeNull()
+  })
+
+  it('keeps the offer and the moment chosen shown while the offer at it is read', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockImplementation((at?: string) =>
+      at === moments[1]
+        ? new Promise(() => {})
+        : Promise.resolve(previewed({ open: false }, at ?? moments[2])),
+    )
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view('?at=2027-03-01T00%3A00%3A00.000Z')
+    const moment = await screen.findByRole<HTMLSelectElement>('combobox', {
+      name: 'Show the offer as it stands on',
+    })
+
+    await userEvent.setup().selectOptions(moment, moments[1]!)
+
+    await waitFor(() => expect(api.previewOffer).toHaveBeenCalledWith(moments[1]))
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', { name: 'Show the offer as it stands on' })
+        .value,
+    ).toBe(moments[1])
+    expect(screen.getByRole('heading', { name: 'Standard' })).toBeDefined()
   })
 
   it('shows an org without tickets read access what a visitor sees', async () => {

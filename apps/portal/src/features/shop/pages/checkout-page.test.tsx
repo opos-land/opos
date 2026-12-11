@@ -61,14 +61,18 @@ vi.mock('../api/shop', () => ({
   startPaymentAttempt: api.start,
 }))
 // Who sees what before the edition is public has tests of its own; the notice is shown as it is.
-vi.mock('../../preview', async (original) => ({
-  ...(await original<typeof preview>()),
-  usePreviewEdition: () => api.seen,
-  previewOfferOptions: (_slug: string, _editionId: string, at?: string) => ({
-    queryKey: ['preview-offer', at],
-    queryFn: () => api.previewOffer(at) as unknown,
-  }),
-}))
+vi.mock('../../preview', async (original) => {
+  const actual = await original<typeof preview>()
+  return {
+    ...actual,
+    usePreviewEdition: () => api.seen,
+    // The key is the real one, which the offer kept between two moments rests on.
+    previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+      queryKey: actual.previewOfferOptions(slug, editionId, at).queryKey,
+      queryFn: () => api.previewOffer(at) as unknown,
+    }),
+  }
+})
 /** The offer as its orgs see it before the shop is public: now, and the moments it changes at. */
 const previewed = (
   changes: Parameters<typeof offer>[0] = {},

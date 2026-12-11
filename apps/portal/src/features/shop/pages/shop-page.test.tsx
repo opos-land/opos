@@ -326,6 +326,40 @@ describe('ShopPage', () => {
     expect(api.previewOffer).toHaveBeenCalledWith(moments[2])
   })
 
+  it('shows the now its address kept from a while ago as now, as the API answers it', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue(previewed({ open: false }, moments[0]))
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view('?at=2026-12-10T11%3A59%3A00.000Z')
+
+    const moment = await screen.findByRole<HTMLSelectElement>('combobox', {
+      name: 'Show the offer as it stands on',
+    })
+    const options = within(moment).getAllByRole<HTMLOptionElement>('option')
+    expect(options.map((option) => option.value)).toEqual(moments)
+    expect(moment.value).toBe(moments[0])
+    expect(options.find((option) => option.selected)?.textContent).toBe('Now')
+  })
+
+  it('lets its orgs go back to now from a moment to come at which the offer no longer changes', async () => {
+    api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-05-01T00:00:00.000Z',
+      moments: [moments[0]],
+    })
+    api.seen = { settled: true, edition: seenEdition(true) }
+    view('?at=2027-05-01T00%3A00%3A00.000Z')
+
+    const moment = await screen.findByRole<HTMLSelectElement>('combobox', {
+      name: 'Show the offer as it stands on',
+    })
+    const options = within(moment).getAllByRole<HTMLOptionElement>('option')
+    expect(options.map((option) => option.value)).toEqual([moments[0], '2027-05-01T00:00:00.000Z'])
+    expect(options[0]!.textContent).toBe('Now')
+    expect(moment.value).toBe('2027-05-01T00:00:00.000Z')
+  })
+
   it('shows an org without tickets read access what a visitor sees', async () => {
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, salesClosedMessage: null }))
     api.seen = { settled: true, edition: seenEdition(true, false) }

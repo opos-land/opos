@@ -20,7 +20,7 @@ import {
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { conventionOptions, questionsOptions } from '../api/shop'
-import { PreviewMoment } from '../components/preview-moment'
+import { hasMomentToChoose, PreviewMoment } from '../components/preview-moment'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
 import { checkoutStart, useShownOffer } from '../hooks/use-shown-offer'
@@ -99,7 +99,7 @@ export function ShopPage() {
             testing={shown.preview && data.testing}
           />
           {/* The choice of the moment names it here, where the checkout's notice does. */}
-          {shown.preview && shown.offer.moments.length > 1 && convention.data && (
+          {shown.preview && hasMomentToChoose(shown.offer) && convention.data && (
             <PreviewMoment
               at={params.get('at') ?? shown.offer.at}
               moments={shown.offer.moments}

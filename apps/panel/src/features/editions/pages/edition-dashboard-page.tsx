@@ -18,7 +18,7 @@ import { useEditionBySlug } from '../hooks/use-editions'
 /**
  * The edition's dashboard: its dates, whether it is active and shown in the portal, the way to its
  * page there and, for an org with tickets read access, to its shop
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md), and how many of its orders wait
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md), and how many of its orders wait
  * for an org.
  */
 export function EditionDashboardPage() {

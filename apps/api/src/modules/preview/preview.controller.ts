@@ -81,7 +81,7 @@ export class PreviewController {
   /**
    * A shop in test mode offers its orgs what they order from, through the test account
    * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1); any other its preview, at the moment
-   * its org asks for (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+   * its org asks for (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
    */
   @Implement(contract.preview.shop)
   @RequireEdition('tickets', 'read')

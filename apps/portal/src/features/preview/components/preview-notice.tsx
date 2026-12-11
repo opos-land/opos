@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '../../../shared/ui'
  * shop not open, or both. A shop in test mode is told as one in which its organizers order, each
  * order a test order (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). A page anyone sees
  * says nothing. A shop shown at a moment to come names it
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export function PreviewNotice({
   unpublished = false,

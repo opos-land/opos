@@ -92,7 +92,7 @@ describe('useShownOffer', () => {
     )
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('is the catalog at the moment asked for, and at the one the API chooses without', async () => {
     api.offer.mockResolvedValue(closed)
     api.seen = { settled: true, edition: org(true) }

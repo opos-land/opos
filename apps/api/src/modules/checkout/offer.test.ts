@@ -126,7 +126,7 @@ describe('a ticket type as the shop offers it', () => {
   })
 })
 
-// docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md: the moments a preview is shown at.
+// docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md: the moments a preview is shown at.
 describe('the moments the offer changes at', () => {
   const now = at('2026-12-10T12:00:00.000Z')
   const moments = (types: TicketType[], preorderDeadline: Date | null = null) =>

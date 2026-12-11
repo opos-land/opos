@@ -284,7 +284,7 @@ describe('ShopPage', () => {
     )
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('lets its orgs choose among the moments the offer changes at, now first', async () => {
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
     api.previewOffer.mockImplementation((at?: string) =>

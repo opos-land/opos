@@ -61,7 +61,7 @@ export class OfferService {
    * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
    * seller and the provider stay unnamed until the shop opens. Without `at` it is made at the
    * first moment from `now` at which a ticket type is on sale, and it names the moments the offer
-   * changes at (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md); what has been sold
+   * changes at (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md); what has been sold
    * counts as it stands now.
    */
   async preview(

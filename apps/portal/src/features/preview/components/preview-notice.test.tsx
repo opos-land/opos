@@ -33,7 +33,7 @@ describe('PreviewNotice', () => {
     )
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('names the moment to come a shop is shown at, also with nothing else to say', () => {
     show({ moment: 'Mar 1, 2027, 1:00 AM' })
 

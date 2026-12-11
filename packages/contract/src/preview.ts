@@ -28,7 +28,7 @@ const edition = z.object({ params: z.object({ editionId: z.string() }) })
 
 /**
  * The shop's offer as its orgs see it before it opens, made at a moment they choose
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export const previewOfferSchema = offerSchema.extend({
   /** The moment the offer is made at: the ticket types and the merchandise as they stand then. */

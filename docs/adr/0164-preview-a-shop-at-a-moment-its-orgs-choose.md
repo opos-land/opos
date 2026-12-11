@@ -1,4 +1,4 @@
-# 0163. Preview a shop at a moment its orgs choose
+# 0164. Preview a shop at a moment its orgs choose
 
 - Status: Accepted
 - Date: 2026-12-10

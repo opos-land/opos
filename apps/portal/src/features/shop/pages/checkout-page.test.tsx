@@ -1503,7 +1503,7 @@ describe('CheckoutPage before the shop is public', () => {
     expect(api.place).not.toHaveBeenCalled()
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('is priced at the moment its address names, saying which', async () => {
     api.previewOffer.mockResolvedValue({
       ...offer({ open: false }),

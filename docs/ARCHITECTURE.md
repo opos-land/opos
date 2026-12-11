@@ -933,7 +933,7 @@ steps of [adding a feature](#adding-a-feature).
   shop is read through tenant routes of its own, each part behind the edition permission that
   holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
   made at the moment the org asks for among those it changes at
-  ([0163](adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller and the
+  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller and the
   provider only while it is open, and offers no discount code. No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, and the public routes read no session

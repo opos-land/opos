@@ -240,7 +240,7 @@ function Checkout({
   preview: boolean
   /**
    * The moment to come a preview is priced at, which it names
-   * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+   * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
    */
   later?: string
   /** Whether the edition is not published, which a preview says. */

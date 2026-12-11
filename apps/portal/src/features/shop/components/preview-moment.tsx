@@ -10,7 +10,7 @@ export const formatMoment = (moment: string, locale: Locale, timeZone: string) =
 /**
  * The moment the organizers' preview of a shop shows its offer at, chosen among the moments the
  * offer changes at: now first, then each coming one, as a date and an hour of the convention
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export function PreviewMoment({
   at,

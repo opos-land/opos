@@ -49,7 +49,7 @@ export type TimedTicketType = Pick<TicketType, 'saleStartsAt' | 'saleEndsAt' | '
  * The moments from `now` on at which the shop's offer changes, in their order, the first of them
  * `now`: each coming start and end of a shown ticket type's sale window and of a price tier inside
  * it, and the merchandise's pre-order deadline. Between two of them the offer stands as it does at
- * the earlier one (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * the earlier one (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export function offerMoments(
   types: readonly TimedTicketType[],

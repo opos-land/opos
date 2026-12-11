@@ -81,7 +81,7 @@ describe('EditionTickets', () => {
     expect(screen.queryByRole('link', { name: /^Choose/ })).toBeNull()
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('leads its orgs into the checkout at the moment the preview shows the shop at', async () => {
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
     api.previewOffer.mockResolvedValue({

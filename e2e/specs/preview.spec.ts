@@ -78,7 +78,7 @@ test('an org with the tickets walks the checkout of a closed shop and orders not
   expect(await tenants.orders(tenant.id)).toEqual([])
 })
 
-// docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+// docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
 test(
   'an org previews a shop at a moment to come and walks its checkout at its prices',
   { tag: '@mobile' },

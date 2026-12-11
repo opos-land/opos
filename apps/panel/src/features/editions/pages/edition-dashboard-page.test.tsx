@@ -104,7 +104,7 @@ describe('EditionDashboardPage', () => {
     expect(screen.queryByText(/sign in/i)).toBeNull()
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('leads an org with tickets read access to the shop in the portal too', () => {
     view()
     expect(screen.queryByRole('link', { name: /View the shop in the portal/ })).toBeNull()

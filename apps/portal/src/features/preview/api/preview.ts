@@ -26,7 +26,7 @@ export const previewGettingThereOptions = (slug: string, editionId: string) =>
 /**
  * The offer of an edition's shop with its catalog, the shop open or not, at the moment `at` names
  * or, without it, at the first one from now at which a ticket type is on sale
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export const previewOfferOptions = (slug: string, editionId: string, at?: string) =>
   tenantApi(slug).preview.shop.queryOptions({

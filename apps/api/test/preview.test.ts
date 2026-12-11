@@ -305,7 +305,7 @@ describe('the offer of a shop not yet open', () => {
     expect(offer.ticketTypes.map(({ name }) => name)).toEqual(['Weekend'])
   })
 
-  // docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   describe('at a moment', () => {
     /** An edition of the convention whose one ticket type goes on sale in 2098 at two prices. */
     async function later(c: Convention, capacity?: number) {

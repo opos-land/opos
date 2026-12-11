@@ -23,7 +23,7 @@ export type ShownOffer =
  * org with tickets read access, its catalog while the shop is not open or the edition not
  * published (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S5), at the moment
  * `at` names or the one the API chooses without it
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md). An open shop shows at once; a
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md). An open shop shows at once; a
  * closed one and one not there wait until it is known what the account sees. An edition the
  * account sees unpublished has no shop anyone reads, so only its preview is asked.
  */
@@ -71,7 +71,7 @@ export function useShownOffer(
 /**
  * What the checkout of a ticket type, `none` for merchandise alone, starts from. A preview's is
  * priced at the moment its offer is shown at, a test's now
- * (docs/adr/0163-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
  */
 export function checkoutStart(
   ticketType: string,

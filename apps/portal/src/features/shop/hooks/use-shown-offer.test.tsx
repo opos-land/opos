@@ -23,8 +23,12 @@ vi.mock('../api/shop', () => ({
 }))
 vi.mock('../../preview', () => ({
   usePreviewEdition: () => api.seen,
+  // The key as oRPC makes it: the procedure's path, then its input.
   previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
-    queryKey: ['preview-offer', slug, editionId, at],
+    queryKey: [
+      [slug, 'preview', 'shop'],
+      { type: 'query', input: { params: { editionId }, query: at === undefined ? {} : { at } } },
+    ],
     queryFn: () => api.preview(at),
   }),
 }))
@@ -103,6 +107,43 @@ describe('useShownOffer', () => {
     await waitFor(() => expect(chosen.current.status).toBe('ready'))
 
     expect(api.preview.mock.calls).toEqual([['2027-03-01T00:00:00.000Z'], [undefined]])
+  })
+
+  it('keeps the catalog shown while the one at another moment is read', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const { result, rerender } = renderHook(
+      ({ at }: { at?: string }) => useShownOffer('convention-a', '2027', at),
+      { wrapper: createWrapper().wrapper, initialProps: {} },
+    )
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.preview.mockReturnValue(new Promise(() => {}))
+    rerender({ at: '2027-03-01T00:00:00.000Z' })
+
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(2))
+    expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true })
+  })
+
+  it("never shows another edition's catalog while the edition's own is read", async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const { result, rerender } = renderHook(
+      ({ edition }: { edition: string }) => useShownOffer('convention-a', edition),
+      { wrapper: createWrapper().wrapper, initialProps: { edition: '2027' } },
+    )
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.preview.mockReturnValue(new Promise(() => {}))
+    api.seen = { settled: true, edition: { ...org(true), id: 'e-2026', slug: '2026' } }
+    rerender({ edition: '2026' })
+
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(2))
+    expect(result.current).toEqual({ status: 'pending' })
   })
 
   it('is the shop of an unpublished edition for such an org, and not found for anyone else', async () => {

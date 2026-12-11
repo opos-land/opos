@@ -1,5 +1,5 @@
 import { type Offer, type PreviewOffer } from '@opos/contract'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { partialMatchKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isNotFound } from '../../../shared/lib/errors'
 import { previewOfferOptions, usePreviewEdition } from '../../preview'
 import { offerOptions } from '../api/shop'
@@ -46,11 +46,16 @@ export function useShownOffer(
   })
   const notThere = unpublished || (shop.isError && isNotFound(shop.error))
   const needed = seen.edition?.reads.shop === true && (notThere || shop.data?.open === false)
+  const editionId = seen.edition?.id ?? ''
+  // The key of the edition's preview at no moment named, which its key at every moment matches.
+  const editionKey = previewOfferOptions(tenantSlug, editionId).queryKey
   const preview = useQuery({
-    ...previewOfferOptions(tenantSlug, seen.edition?.id ?? '', at ?? undefined),
+    ...previewOfferOptions(tenantSlug, editionId, at ?? undefined),
     enabled: needed,
-    // Another moment keeps the offer shown, and the choice of it, until it is read.
-    placeholderData: keepPreviousData,
+    // Another moment keeps the offer shown, and the choice of it, until it is read; another
+    // edition's offer never stands in for the edition's own.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && partialMatchKey(previousQuery.queryKey, editionKey) ? previous : undefined,
   })
 
   if (needed) {

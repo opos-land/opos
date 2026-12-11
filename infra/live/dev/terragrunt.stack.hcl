@@ -353,6 +353,7 @@ unit "github" {
           REGISTRY   = dependency.registry.outputs.endpoint
           API_URL    = local.url.api
           PORTAL_URL = local.url.portal
+          PANEL_URL  = local.url.panel
         }
       }
     }

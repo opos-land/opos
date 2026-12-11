@@ -283,6 +283,37 @@ test.describe('the session the portal and the panel share', () => {
     await expect(page).not.toHaveURL(/\/login/)
   })
 
+  // An account in the team of a convention finds the panel from the portal's header, on a phone
+  // too; an account in no team has nothing there, and is shown no way to it.
+  test(
+    "the portal's header leads an org to the panel, and shows no such link to an account in no team",
+    { tag: '@mobile' },
+    async ({ page, newContext, accounts, tenants }) => {
+      const head = await accounts.create()
+      const tenant = await tenants.create({ headEmail: head.email })
+      await signInToPortal(page, head.email, head.password)
+      await page.goto(portalUrl('/'))
+
+      await page.getByRole('banner').getByRole('link', { name: 'Organizer panel' }).click()
+
+      // The panel opens signed in: only a signed-in account is led on to its convention.
+      await expect(page).toHaveURL(new RegExp(`^${panelUrl(`/${tenant.slug}`)}(/|$)`))
+
+      const attendee = await accounts.create()
+      const other = await (await newContext()).newPage()
+      // The header knows the account is in no team once its memberships have answered.
+      const memberships = other.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/me/memberships',
+      )
+      await signInToPortal(other, attendee.email, attendee.password)
+      await memberships
+      await expect(other.getByRole('banner').getByRole('link', { name: 'Account' })).toBeVisible()
+      await expect(
+        other.getByRole('banner').getByRole('link', { name: 'Organizer panel' }),
+      ).toHaveCount(0)
+    },
+  )
+
   test('signing out of the portal signs the panel out, at its next request', async ({
     page,
     accounts,

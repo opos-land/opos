@@ -455,7 +455,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   see before it is public keeps the head of a page not there; the browser then reads the API's
   preview routes with the org's session and shows the page under a notice
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The panel is
-  built with the portal's URL beside the API's, to link an edition's page and its shop there.
+  built with the portal's URL beside the API's, to link an edition's page and its shop there, and
+  the portal with the panel's, to lead an account in the team of a convention to it.
   A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
   uses; `src/server/routes.router.test.ts` fails until it is. No module the browser runs imports

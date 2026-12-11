@@ -1153,6 +1153,10 @@ msgstr "Numer zamówienia: <0>{number}</0>"
 msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem e-mail."
 
+#: src/app/layout.tsx
+msgid "Organizer panel"
+msgstr "Panel organizatora"
+
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "Other"
@@ -1176,6 +1180,10 @@ msgstr "Opłacone"
 msgctxt "the status of an order"
 msgid "Paid"
 msgstr "Opłacone"
+
+#: src/app/layout.tsx
+msgid "Panel"
+msgstr "Panel"
 
 #: src/features/conventions/components/edition-partners.tsx
 msgid "Partners of the edition"

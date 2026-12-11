@@ -185,6 +185,7 @@ jobs:
         env:
           VITE_API_URL: https://opos-control.invalid
           VITE_PORTAL_URL: https://opos-control.invalid
+          VITE_PANEL_URL: https://opos-control.invalid
           SUPABASE_SECRET_KEY: opos-canary-secret-x
           TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           TURBO_API: ${{ vars.TURBO_API }}

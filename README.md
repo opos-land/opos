@@ -1,5 +1,9 @@
 # OPOS
 
+[![ci](https://github.com/opos-land/opos/actions/workflows/ci.yml/badge.svg?branch=develop&event=push)](https://github.com/opos-land/opos/actions/workflows/ci.yml?query=branch%3Adevelop+event%3Apush)
+[![dev](https://img.shields.io/github/deployments/opos-land/opos/dev?label=dev)](https://github.com/opos-land/opos/deployments/dev)
+[![production](https://img.shields.io/github/deployments/opos-land/opos/production?label=production)](https://github.com/opos-land/opos/deployments/production)
+
 A multitenant platform for running fantasy conventions: programme, tickets, attendee registrations
 and a public convention website. Free for conventions.
 

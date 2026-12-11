@@ -63,8 +63,10 @@ if [ "$reason" = files ]; then
     RCLONE_CONFIG_FILES_SECRET_ACCESS_KEY="$FILES_SECRET_ACCESS_KEY"
   # The archive goes into the backups bucket in parts as it is made, so neither one upload's 5 GB
   # nor scratch space for a copy of it bounds it: Scaleway takes 1000 parts, 62.5 GiB of 64 MiB
-  # each, two held at once. The backup's key writes alone: rclone checks no bucket and reads nothing
-  # back.
+  # each, two held at once. rclone checks no bucket, and reads the archive back once it is whole to
+  # learn what it stored, which an upload of unknown size asks whatever no_head says: the backup's
+  # key reads the objects it can write
+  # (docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md).
   export RCLONE_CONFIG_BACKUPS_TYPE=s3 \
     RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway \
     RCLONE_CONFIG_BACKUPS_ENDPOINT="$BACKUP_ENDPOINT" \
@@ -72,7 +74,6 @@ if [ "$reason" = files ]; then
     RCLONE_CONFIG_BACKUPS_ACCESS_KEY_ID="$BACKUP_ACCESS_KEY_ID" \
     RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY="$BACKUP_SECRET_ACCESS_KEY" \
     RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true \
-    RCLONE_CONFIG_BACKUPS_NO_HEAD=true \
     RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M \
     RCLONE_CONFIG_BACKUPS_UPLOAD_CONCURRENCY=2
   # The copy an upload keeps while imgproxy makes its image is no file

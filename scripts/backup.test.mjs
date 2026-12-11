@@ -250,7 +250,9 @@ describe('the archive of the uploaded files', () => {
     )
   })
 
-  it('uploads with the key of the backups bucket, through the environment, and reads nothing back', () => {
+  // rclone reads an upload of unknown size back to learn what it stored, whatever no_head says
+  // (docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md)
+  it('uploads with the key of the backups bucket, through the environment, and reads the archive back', () => {
     const { rcatEnv } = runFiles()
 
     assert.equal(
@@ -260,7 +262,6 @@ describe('the archive of the uploaded files', () => {
         'RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M',
         'RCLONE_CONFIG_BACKUPS_ENDPOINT=https://s3.fr-par.scw.cloud',
         'RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true',
-        'RCLONE_CONFIG_BACKUPS_NO_HEAD=true',
         'RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway',
         'RCLONE_CONFIG_BACKUPS_REGION=fr-par',
         `RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY=${SECRET}`,
@@ -305,6 +306,29 @@ describe('the archive of the uploaded files', () => {
 
     assert.notEqual(status, 0)
     assert.match(stderr, /upload/)
+  })
+})
+
+// docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md: the backup's key writes the
+// backups bucket and reads back what it wrote, which the job can open no more than anyone without
+// the identity; it deletes nothing and lists no bucket
+describe("the backup's key", () => {
+  const stack = readFileSync(
+    fileURLToPath(new URL('../infra/live/production/terragrunt.stack.hcl', import.meta.url)),
+    'utf8',
+  )
+  const permissions = (key) =>
+    JSON.parse(
+      new RegExp(`"${key}" = \\{[\\s\\S]*?\\n\\s+permission_sets += (\\[[^\\]]*\\])`).exec(
+        stack,
+      )?.[1] ?? 'null',
+    )
+
+  it('writes objects into the backups bucket and reads them back, and nothing more', () => {
+    assert.deepEqual(permissions('backups-write'), [
+      'ObjectStorageObjectsWrite',
+      'ObjectStorageObjectsRead',
+    ])
   })
 })
 

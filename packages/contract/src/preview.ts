@@ -88,7 +88,7 @@ export const previewContract = {
       method: 'GET',
       path: '/editions/{editionId}/preview/shop',
       summary:
-        "The offer of the edition's shop as it is or would be open, the edition published or not, at the moment `at` asks for or by default the first one from now at which a ticket type is on sale, with the moments the offer changes at: `open` says whether it is, and the seller and the provider are named only while it is; no discount code is entered; needs tickets>=read",
+        "The offer of the edition's shop as it is or would be open, the edition published or not, at the moment `at` asks for, now for one past, or by default the first one from now at which a ticket type is on sale, with the moments the offer changes at: `open` says whether it is, and the seller and the provider are named only while it is; no discount code is entered; needs tickets>=read",
     })
     .input(edition.extend({ query: z.strictObject({ at: timestamp.optional() }) }))
     .output(previewOfferSchema),

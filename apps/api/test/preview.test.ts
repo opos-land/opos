@@ -365,6 +365,21 @@ describe('the offer of a shop not yet open', () => {
       expect(priced(ended)).toEqual([])
     })
 
+    it('is now for one past, as the now an address kept from a while ago names', async () => {
+      const c = await convention()
+      const { edition } = await later(c)
+
+      const offer = await offerOf(c, c.t.head, edition, '?at=2020-01-01T00:00:00.000Z')
+
+      expect(offer.at).toBe(offer.moments[0])
+      expect(Math.abs(Date.parse(offer.at) - Date.now())).toBeLessThan(60_000)
+      expect(offer.moments.slice(1)).toEqual([
+        '2098-01-01T00:00:00.000Z',
+        '2098-06-01T00:00:00.000Z',
+        '2099-01-01T00:00:00.000Z',
+      ])
+    })
+
     it('counts what has been sold as it stands now, and names the pre-order deadline', async () => {
       const c = await convention()
       const { edition, ticketType } = await later(c, 1)

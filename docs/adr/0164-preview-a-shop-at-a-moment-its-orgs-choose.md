@@ -26,7 +26,8 @@ it stays as it is.
 - The org chooses among the moments the offer changes at: now, and each coming start and end of a
   sale window or a price tier of a ticket type that is not hidden, and the pre-order deadline.
 - Without a choice the preview shows the first of those moments at which a ticket type is on sale:
-  now, while one is.
+  now, while one is. A moment chosen that has passed since, as now is a while after it was chosen,
+  is shown as now.
 - The checkout of the preview is priced at the same moment, and still orders nothing. A shop in
   test mode is ordered from now, with no other moment, as are the orders of an open shop.
 - The edition's dashboard in the panel leads to the shop in the portal, for an org with tickets

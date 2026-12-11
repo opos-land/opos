@@ -6,6 +6,7 @@ import {
   offeredItem,
   offeredTicketType,
   offerMoments,
+  previewMoment,
   ticketTypeStanding,
 } from './offer'
 
@@ -211,6 +212,29 @@ describe('the moment a preview shows when its org chose none', () => {
     )
     expect(first([ticketType({ hidden: true })])).toBe('2026-12-10T12:00:00.000Z')
     expect(first([])).toBe('2026-12-10T12:00:00.000Z')
+  })
+})
+
+describe('the moment a preview shows', () => {
+  const shown = (asked?: string) => {
+    const types = [ticketType()]
+    const moments = offerMoments(types, null, at('2026-12-10T12:00:00.000Z'))
+    return previewMoment(types, moments, asked === undefined ? undefined : at(asked)).toISOString()
+  }
+
+  it('is the one its org asked for while it is to come, a moment the offer changes at or not', () => {
+    expect(shown('2027-03-01T00:00:00.000Z')).toBe('2027-03-01T00:00:00.000Z')
+    expect(shown('2027-02-14T09:30:00.000Z')).toBe('2027-02-14T09:30:00.000Z')
+  })
+
+  it('is now for a moment past, as the now an address kept from a while ago names', () => {
+    expect(shown('2026-12-10T11:59:59.999Z')).toBe('2026-12-10T12:00:00.000Z')
+    expect(shown('2026-01-01T00:00:00.000Z')).toBe('2026-12-10T12:00:00.000Z')
+    expect(shown('2026-12-10T12:00:00.000Z')).toBe('2026-12-10T12:00:00.000Z')
+  })
+
+  it('is the first at which a ticket type is on sale when its org asked for none', () => {
+    expect(shown()).toBe('2027-01-01T00:00:00.000Z')
   })
 })
 

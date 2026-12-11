@@ -239,8 +239,10 @@ share the sign-in, an org the panel opens an edition to sees it at its URLs befo
 published, each part under the permission that holds the part in the panel, and with the tickets
 permission walks its shop's checkout before the shop opens, ordering nothing; each such page says
 that only the organizers see it, and the convention's page lists the org's unpublished editions,
-marked. To everyone else, and to a search
-engine, the edition and the shop stay as they were, and the panel leads to both
+marked. The shop shows as it will stand at a moment the org chooses among those its offer changes
+at, by default the first at which a ticket type is on sale
+([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)). To everyone else, and to a
+search engine, the edition and the shop stay as they were, and the panel leads to both
 ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)).
 
 **A link says what it leads to.** Where a link to the portal is shared, and to a search engine, the

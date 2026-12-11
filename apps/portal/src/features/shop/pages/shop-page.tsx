@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { env } from '../../../shared/config/env'
 import { checkoutPath, editionPath } from '../../../shared/config/routes'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -19,10 +19,11 @@ import {
   plateLinkClass,
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
-import { questionsOptions } from '../api/shop'
+import { conventionOptions, questionsOptions } from '../api/shop'
+import { hasMomentToChoose, PreviewMoment } from '../components/preview-moment'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
-import { useShownOffer } from '../hooks/use-shown-offer'
+import { checkoutStart, useShownOffer } from '../hooks/use-shown-offer'
 import { documentVersionUrl } from '../model/files'
 
 /** How a payment method a provider's module lists is named; one the shop does not know, as it is. */
@@ -45,7 +46,9 @@ const PROVIDER_BRANDS: Partial<Record<NonNullable<Offer['provider']>['name'], st
 export function ShopPage() {
   const { t } = useLingui()
   const { tenantSlug = '', editionSlug = '' } = useParams()
-  const shown = useShownOffer(tenantSlug, editionSlug)
+  const [params, setParams] = useSearchParams()
+  const shown = useShownOffer(tenantSlug, editionSlug, params.get('at'))
+  const convention = useQuery(conventionOptions(tenantSlug))
   const questions = useQuery(questionsOptions(tenantSlug, editionSlug))
   // An org who sees the shop before its edition is published reads its questions as its orgs do.
   const seen = usePreviewEdition(tenantSlug, editionSlug)
@@ -73,7 +76,8 @@ export function ShopPage() {
   const selling = (data.open || shown.preview) && data.onSale
   const methods = data.provider?.methods.map(methodName).join(', ') ?? ''
   const provider = data.provider ? PROVIDER_BRANDS[data.provider.name] : undefined
-  const checkout = (ticketType: string) => checkoutPath(tenantSlug, editionSlug, { ticketType })
+  const checkout = (ticketType: string) =>
+    checkoutPath(tenantSlug, editionSlug, checkoutStart(ticketType, shown))
 
   const rowLink = cn(linkClass, 'inline-flex min-h-11 items-center')
 
@@ -94,6 +98,23 @@ export function ShopPage() {
             shopClosed={shown.preview && !data.open}
             testing={shown.preview && data.testing}
           />
+          {/* The choice of the moment names it here, where the checkout's notice does. */}
+          {shown.preview && hasMomentToChoose(shown.offer) && convention.data && (
+            <PreviewMoment
+              at={params.get('at') ?? shown.offer.at}
+              moments={shown.offer.moments}
+              timeZone={convention.data.timezone}
+              onChange={(chosen) =>
+                setParams(
+                  (current) => {
+                    current.set('at', chosen)
+                    return current
+                  },
+                  { replace: true },
+                )
+              }
+            />
+          )}
           {!selling && (
             <Alert>
               <AlertDescription>

@@ -6,23 +6,25 @@ import {
   NoPermissionView,
   PageHeader,
   PageSkeleton,
-  PortalLink,
+  PortalLinks,
   Section,
   TextSkeleton,
 } from '../../../shared/ui'
 import { OrdersInReview } from '../../orders'
-import { useCurrentTenant, useTenantTime } from '../../tenants'
+import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import { EditionStatus } from '../components/edition-status'
 import { useEditionBySlug } from '../hooks/use-editions'
 
 /**
  * The edition's dashboard: its dates, whether it is active and shown in the portal, the way to its
- * page there, and how many of its orders wait for an org.
+ * page there and, for an org with tickets read access, to its shop
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md), and how many of its orders wait
+ * for an org.
  */
 export function EditionDashboardPage() {
   const { t } = useLingui()
   const { editionSlug } = useParams()
-  const { tenant } = useCurrentTenant()
+  const { tenant, access } = useCurrentTenant()
   const time = useTenantTime()
   const { edition, isPending, isError, error } = useEditionBySlug(editionSlug)
   usePageTitle(edition?.name ?? tenant.name)
@@ -38,6 +40,7 @@ export function EditionDashboardPage() {
   }
   if (isError) return <ErrorMessage error={error} />
   if (!edition) return <NoPermissionView />
+  const page = `/${tenant.slug}/${edition.slug}`
 
   return (
     <>
@@ -66,9 +69,14 @@ export function EditionDashboardPage() {
               </Trans>
             )}
           </p>
-          <PortalLink path={`/${tenant.slug}/${edition.slug}`}>
-            <Trans>View in the portal</Trans>
-          </PortalLink>
+          <PortalLinks
+            links={[
+              { path: page, label: <Trans>View in the portal</Trans> },
+              ...(atLeast(access.edition(edition.id).tickets, 'read')
+                ? [{ path: `${page}/shop`, label: <Trans>View the shop in the portal</Trans> }]
+                : []),
+            ]}
+          />
         </div>
       </Section>
     </>

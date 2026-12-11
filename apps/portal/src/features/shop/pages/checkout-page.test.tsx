@@ -5,7 +5,7 @@ import { MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
 import { focusManager } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import type * as preview from '../../preview'
@@ -61,11 +61,24 @@ vi.mock('../api/shop', () => ({
   startPaymentAttempt: api.start,
 }))
 // Who sees what before the edition is public has tests of its own; the notice is shown as it is.
-vi.mock('../../preview', async (original) => ({
-  ...(await original<typeof preview>()),
-  usePreviewEdition: () => api.seen,
-  previewOfferOptions: () => ({ queryKey: ['preview-offer'], queryFn: api.previewOffer }),
-}))
+vi.mock('../../preview', async (original) => {
+  const actual = await original<typeof preview>()
+  return {
+    ...actual,
+    usePreviewEdition: () => api.seen,
+    // The key is the real one, which the offer kept between two moments rests on.
+    previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+      queryKey: actual.previewOfferOptions(slug, editionId, at).queryKey,
+      queryFn: () => api.previewOffer(at) as unknown,
+    }),
+  }
+})
+/** The offer as its orgs see it before the shop is public: now, and the moments it changes at. */
+const previewed = (
+  changes: Parameters<typeof offer>[0] = {},
+  moments = ['2026-12-10T12:00:00.000Z'],
+) => ({ ...offer(changes), at: moments[0] ?? '2026-12-10T12:00:00.000Z', moments })
+
 vi.mock('../model/leave', () => ({ leaveTo: api.leave }))
 vi.mock('../../../shared/lib/notify', () => ({ notifyFailure: api.notify }))
 
@@ -1466,7 +1479,7 @@ describe('CheckoutPage before the shop is public', () => {
   beforeEach(() => {
     useSession.setState({ status: 'ready', account: account as never })
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
-    api.previewOffer.mockResolvedValue(offer({ open: false }))
+    api.previewOffer.mockResolvedValue(previewed({ open: false }))
     api.seen = { settled: true, edition: org() }
   })
 
@@ -1494,8 +1507,58 @@ describe('CheckoutPage before the shop is public', () => {
     expect(api.place).not.toHaveBeenCalled()
   })
 
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
+  it('is priced at the moment its address names, saying which', async () => {
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-03-01T00:00:00.000Z',
+      moments: ['2026-12-10T12:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    })
+    view(`?ticketType=${ids.standard}&at=2027-03-01T00%3A00%3A00.000Z`)
+
+    await stepHeading('Ticket holder')
+    expect(api.previewOffer).toHaveBeenCalledWith('2027-03-01T00:00:00.000Z')
+    expect(screen.getAllByRole('status')[0]!.textContent).toMatch(
+      /The offer is shown as it stands on .*2027.*\.$/,
+    )
+  })
+
+  it('leads back to the shop at the moment its address names', async () => {
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-03-01T00:00:00.000Z',
+      moments: ['2026-12-10T12:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    })
+    view(`?ticketType=${ids.standard}&at=2027-03-01T00%3A00%3A00.000Z`)
+
+    await stepHeading('Ticket holder')
+    expect(screen.getByRole('link', { name: 'Back to the shop' }).getAttribute('href')).toBe(
+      `${shop}?at=2027-03-01T00%3A00%3A00.000Z`,
+    )
+  })
+
+  it('sends a ticket type the offer does not hold back to the shop at the same moment', async () => {
+    api.previewOffer.mockResolvedValue({
+      ...offer({ open: false }),
+      at: '2027-03-01T00:00:00.000Z',
+      moments: ['2026-12-10T12:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    })
+    const ShopAt = () => (
+      <p>{`The shop at ${new URLSearchParams(useLocation().search).get('at')}`}</p>
+    )
+    renderWithProviders(
+      <Routes>
+        <Route path="/:tenantSlug/:editionSlug/shop" element={<ShopAt />} />
+        <Route path="/:tenantSlug/:editionSlug/shop/checkout" element={<CheckoutPage />} />
+      </Routes>,
+      { url: `${shop}/checkout?ticketType=unknown&at=2027-03-01T00%3A00%3A00.000Z` },
+    )
+
+    expect(await screen.findByText('The shop at 2027-03-01T00:00:00.000Z')).toBeDefined()
+  })
+
   it('offers no discount code, and asks the shop for no price', async () => {
-    api.previewOffer.mockResolvedValue(offer({ open: false, discountCodesUsable: false }))
+    api.previewOffer.mockResolvedValue(previewed({ open: false, discountCodesUsable: false }))
     saveDraft('convention-a', '2027:preview', kept({ step: 'summary' }))
     view()
 
@@ -1546,7 +1609,7 @@ describe('CheckoutPage before the shop is public', () => {
   it('walks the checkout of an edition not published yet, saying so', async () => {
     api.edition.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
     api.offer.mockRejectedValue(new ORPCError('request.not-found', { status: 404 }))
-    api.previewOffer.mockResolvedValue(offer())
+    api.previewOffer.mockResolvedValue(previewed())
     api.seen = { settled: true, edition: org(false) }
     view()
 
@@ -1587,7 +1650,7 @@ describe('CheckoutPage of a shop in test mode', () => {
   beforeEach(() => {
     useSession.setState({ status: 'ready', account: account as never })
     api.offer.mockResolvedValue(offer({ open: false, onSale: false, ticketTypes: [] }))
-    api.previewOffer.mockResolvedValue(offer({ testing: true }))
+    api.previewOffer.mockResolvedValue(previewed({ testing: true }, []))
     api.seen = { settled: true, edition: org() }
   })
 

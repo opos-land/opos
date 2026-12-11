@@ -291,6 +291,31 @@ export class TenantFactory {
     return { ...catalog, shirtId: shirt!.id, shirtVariants: variants }
   }
 
+  /** Puts a ticket type on sale over the tiers given, its sale window from the first to the last. */
+  async scheduleSale(
+    ticketTypeId: string,
+    tiers: readonly { amountMinor: number; startsAt: Date; endsAt: Date }[],
+  ) {
+    await this.db.execute(sql`
+      delete from ticket_type_price_tiers where ticket_type_id = ${ticketTypeId}
+    `)
+    await this.db.execute(sql`
+      update ticket_types
+      set sale_starts_at = ${tiers[0]!.startsAt.toISOString()},
+        sale_ends_at = ${tiers.at(-1)!.endsAt.toISOString()}
+      where id = ${ticketTypeId}
+    `)
+    for (const tier of tiers) {
+      await this.db.execute(sql`
+        insert into ticket_type_price_tiers (tenant_id, edition_id, ticket_type_id, amount_minor,
+          starts_at, ends_at)
+        select tenant_id, edition_id, id, ${tier.amountMinor}, ${tier.startsAt.toISOString()},
+          ${tier.endsAt.toISOString()}
+        from ticket_types where id = ${ticketTypeId}
+      `)
+    }
+  }
+
   /** Closes the shop of an edition, with the message its page then shows. */
   async closeShop(editionId: string, message: string) {
     await this.db.execute(sql`

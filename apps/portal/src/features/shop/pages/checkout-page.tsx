@@ -55,6 +55,7 @@ import {
 import { AddOnsStep } from '../components/add-ons-step'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
 import { useMoney } from '../hooks/use-money'
@@ -125,9 +126,10 @@ export function CheckoutPage() {
   // The orgs of an edition walk its checkout before it is public, and order nothing
   // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S3-S4).
   const seen = usePreviewEdition(tenantSlug, editionSlug)
-  const shown = useShownOffer(tenantSlug, editionSlug)
+  const shown = useShownOffer(tenantSlug, editionSlug, params.get('at'))
   const location = useLocation()
-  const shop = shopPath(tenantSlug, editionSlug)
+  // A preview's way back leads to the shop at the moment it was chosen at.
+  const shop = shopPath(tenantSlug, editionSlug, params.get('at'))
   const ticketType = params.get('ticketType')
   const extendsId = params.get('extends')
   // The account's own orders, among which "Buy more" finds the one it adds to.
@@ -191,6 +193,15 @@ export function CheckoutPage() {
         timeZone={convention.data.timezone}
         offer={shown.offer}
         preview={shown.preview}
+        // A test is ordered from now; a preview names a moment to come it is priced at.
+        later={
+          shown.preview &&
+          shown.offer.moments.length > 0 &&
+          shown.offer.at !== shown.offer.moments[0]
+            ? shown.offer.at
+            : undefined
+        }
+        shop={shop}
         unpublished={unpublished}
         account={account}
         wanted={asked(ticketType)}
@@ -212,6 +223,8 @@ function Checkout({
   timeZone,
   offer: shownOffer,
   preview,
+  later,
+  shop,
   unpublished,
   account,
   wanted,
@@ -228,6 +241,13 @@ function Checkout({
    * test mode: its orgs then order in it, each order a test order.
    */
   preview: boolean
+  /**
+   * The moment to come a preview is priced at, which it names
+   * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+   */
+  later?: string
+  /** The shop's page, which a preview's is at the moment the checkout is priced at. */
+  shop: string
   /** Whether the edition is not published, which a preview says. */
   unpublished: boolean
   account: Account | null
@@ -254,7 +274,6 @@ function Checkout({
   const money = useMoney(offer.currency)
   const wide = useWideScreen()
   const formId = useId()
-  const shop = shopPath(tenantSlug, editionSlug)
   const signedIn = account !== null
   /** The account the checkout is entered under and kept for: a visitor's is nobody's. */
   const accountId = account?.id ?? null
@@ -634,6 +653,7 @@ function Checkout({
               unpublished={unpublished}
               shopClosed={!shownOffer.open}
               testing={testing}
+              moment={later && formatMoment(later, locale, timeZone)}
             />
           )}
           {removed.length > 0 && (

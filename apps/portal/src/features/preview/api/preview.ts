@@ -23,9 +23,15 @@ export const previewQuestionsOptions = (slug: string, editionId: string) =>
 export const previewGettingThereOptions = (slug: string, editionId: string) =>
   tenantApi(slug).preview.gettingThere.queryOptions({ input: { params: { editionId } } })
 
-/** The offer of an edition's shop with its catalog, the shop open or not. */
-export const previewOfferOptions = (slug: string, editionId: string) =>
-  tenantApi(slug).preview.shop.queryOptions({ input: { params: { editionId } } })
+/**
+ * The offer of an edition's shop with its catalog, the shop open or not, at the moment `at` names
+ * or, without it, at the first one from now at which a ticket type is on sale
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export const previewOfferOptions = (slug: string, editionId: string, at?: string) =>
+  tenantApi(slug).preview.shop.queryOptions({
+    input: { params: { editionId }, query: at === undefined ? {} : { at } },
+  })
 
 /** A picture an unpublished edition's page or checkout shows, as its orgs read it in the panel. */
 export interface PictureFile {

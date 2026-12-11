@@ -80,7 +80,8 @@ export class PreviewController {
 
   /**
    * A shop in test mode offers its orgs what they order from, through the test account
-   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1); any other its preview.
+   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1); any other its preview, at the moment
+   * its org asks for (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
    */
   @Implement(contract.preview.shop)
   @RequireEdition('tickets', 'read')
@@ -88,9 +89,17 @@ export class PreviewController {
     return implement(contract.preview.shop).handler(async ({ input }) => {
       const tenantId = this.context.tenant().id
       const { editionId } = input.params
-      return (await this.orders.testing(tenantId, editionId))
-        ? this.offers.test(tenantId, editionId)
-        : this.offers.preview(tenantId, editionId)
+      if (await this.orders.testing(tenantId, editionId)) {
+        // Its orgs order from it now: no other moment is shown.
+        const now = new Date()
+        return {
+          ...(await this.offers.test(tenantId, editionId, now)),
+          at: now.toISOString(),
+          moments: [],
+        }
+      }
+      const { at } = input.query
+      return this.offers.preview(tenantId, editionId, at === undefined ? undefined : new Date(at))
     })
   }
 }

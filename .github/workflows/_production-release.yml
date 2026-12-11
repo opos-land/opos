@@ -115,7 +115,8 @@ jobs:
             push "opos-$app" --target web --build-arg APP="$app" --build-arg VITE_API_URL="$API_URL" \
               --build-arg VITE_PORTAL_URL="$PORTAL_URL" --build-arg VITE_PANEL_URL="$PANEL_URL"
           done
-          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL"
+          push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL" \
+            --build-arg VITE_PANEL_URL="$PANEL_URL"
 
       - name: find the images of an earlier commit
         if: env.SKIP != 'true' && !inputs.build

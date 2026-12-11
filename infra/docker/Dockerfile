@@ -11,7 +11,8 @@
 #   docker build -f infra/docker/Dockerfile --target web \
 #     --build-arg APP=panel --build-arg VITE_API_URL=https://api.example.org .
 #   docker build -f infra/docker/Dockerfile --target head \
-#     --build-arg APP=portal --build-arg VITE_API_URL=https://api.example.org .
+#     --build-arg APP=portal --build-arg VITE_API_URL=https://api.example.org \
+#     --build-arg VITE_PANEL_URL=https://panel.example.org .
 #
 # Each image holds one part of the workspace, cut out by `turbo prune`, and runs as a user without
 # privileges. compose.yaml beside this file puts them together into one deployment.

@@ -30,9 +30,11 @@ build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
 for app in panel portal admin; do
   build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
-    --build-arg VITE_PORTAL_URL=https://opos-control.invalid -t "opos-$app:check"
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid \
+    --build-arg VITE_PANEL_URL=https://opos-control.invalid -t "opos-$app:check"
 done
-build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" -t opos-portal-head:check
+build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" \
+  --build-arg VITE_PANEL_URL=https://opos-control.invalid -t opos-portal-head:check
 
 # Without its environment the API stops at the validation, past every import of the bundle
 echo "Starting the api without its environment"

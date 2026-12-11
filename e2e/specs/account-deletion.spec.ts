@@ -23,7 +23,9 @@ test.describe('account deletion in the portal', () => {
       await expect(notification(page, 'success', 'Your account has been deleted.')).toBeVisible()
       // The 204 cleared the session cookies, and the portal shows nobody signed in.
       expect(
-        (await page.context().cookies()).filter((cookie) => cookie.name.startsWith('opos_portal_')),
+        (await page.context().cookies()).filter((cookie) =>
+          /^opos_(access|refresh)$/.test(cookie.name),
+        ),
       ).toEqual([])
       await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible()
       expect(await accountIds(db, [account.email])).toEqual([])

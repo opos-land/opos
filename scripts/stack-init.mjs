@@ -24,6 +24,7 @@ const ADDRESS_KEYS = [
   'ADMIN_URL',
   'VITE_API_URL',
   'VITE_PORTAL_URL',
+  'VITE_PANEL_URL',
 ]
 
 // The database URLs of each .env; a value already set is never overwritten, so an old one stays.

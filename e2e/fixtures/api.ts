@@ -28,9 +28,7 @@ export async function callApi(
   const response = await fetch(new URL(path, stack.api), {
     method,
     headers: {
-      ...(token
-        ? { cookie: `opos_panel_access=${token}`, origin: new URL(stack.panel).origin }
-        : {}),
+      ...(token ? { cookie: `opos_access=${token}`, origin: new URL(stack.panel).origin } : {}),
       ...(tenantSlug ? { 'x-tenant-slug': tenantSlug } : {}),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },

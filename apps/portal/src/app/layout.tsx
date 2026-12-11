@@ -5,8 +5,10 @@ import { AccountLocale } from '../features/account'
 import { MFA_PATH, MfaGate, mfaPath, mfaReturnFor } from '../features/auth'
 import { ConsentBanner, ConsentSettingsLink } from '../features/consent'
 import { LanguageSwitcher } from '../features/language'
+import { useOrganizer } from '../features/preview'
 import { AccountTheme, ThemeToggle } from '../features/theme'
 import { ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
+import { panelUrl } from '../shared/lib/panel'
 import { useSession } from '../shared/lib/session'
 import { buttonVariants, LinkSkeleton, Logo } from '../shared/ui'
 
@@ -18,7 +20,8 @@ const holdsToken = (hash: string) => new URLSearchParams(hash.replace(/^#/, ''))
 
 /**
  * The frame of every portal screen, laid out for a 360 px phone first: the platform's logo, the
- * way to the account or to sign-in and the theme toggle; the page; in the footer the way to what
+ * way to the panel for an account in the team of a convention, the way to the account or to
+ * sign-in and the theme toggle; the page; in the footer the way to what
  * OPOS gives a convention, the privacy settings, the terms, the privacy policy and a visitor's
  * choice of a language; and the consent banner while it asks. The header and the footer hold what
  * they show in the screen's column; the header stays at the top of the window as the page scrolls.
@@ -27,6 +30,7 @@ export function Layout() {
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   const location = useLocation()
+  const organizer = useOrganizer()
   // No account is signed in, and that is known: a session waiting for its code is none yet.
   const visitor = status !== 'loading' && !account
 
@@ -47,9 +51,23 @@ export function Layout() {
             {status === 'loading' ? (
               <LinkSkeleton />
             ) : account ? (
-              <Link to="/account" className={navLink}>
-                <Trans>Account</Trans>
-              </Link>
+              <>
+                {/* The panel shares the portal's sign-in: the link opens it signed in. */}
+                {/* A phone's header has room for a word; the name read out is the full one. */}
+                {organizer && (
+                  <a href={panelUrl()} className={navLink}>
+                    <span aria-hidden className="sm:hidden">
+                      <Trans>Panel</Trans>
+                    </span>
+                    <span className="sr-only sm:not-sr-only">
+                      <Trans>Organizer panel</Trans>
+                    </span>
+                  </a>
+                )}
+                <Link to="/account" className={navLink}>
+                  <Trans>Account</Trans>
+                </Link>
+              </>
             ) : status === 'mfa-required' ? (
               // A session that waits for its code is not signed in; the way on is the code screen.
               // On a link's page the token is unspent and its own button leads there.

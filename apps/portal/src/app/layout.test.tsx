@@ -21,6 +21,10 @@ vi.mock('../features/language', () => ({
   LanguageSwitcher: () => <select aria-label="Language" />,
 }))
 
+// Whether the account is in the team of a convention has tests of its own.
+const organizer = vi.hoisted(() => ({ is: false }))
+vi.mock('../features/preview', () => ({ useOrganizer: () => organizer.is }))
+
 const account = {
   id: 'a',
   email: 'a@x.test',
@@ -40,6 +44,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   useSession.setState({ status: 'ready', account: null })
+  organizer.is = false
 })
 
 afterEach(cleanup)
@@ -227,5 +232,48 @@ describe('Layout', () => {
     expect(screen.getByRole('link', { name: 'Account' }).getAttribute('href')).toBe('/account')
     expect(screen.queryByRole('link', { name: 'My schedule' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+  })
+
+  it('leads an account in the team of a convention to the panel, before its own account', () => {
+    useSession.setState({ status: 'ready', account })
+    organizer.is = true
+    view()
+
+    const header = screen.getByRole('banner')
+    const link = within(header).getByRole('link', { name: 'Organizer panel' })
+    // The panel the portal was built with, in the same tab: the two share the sign-in.
+    expect(link.getAttribute('href')).toBe('http://panel.opos.localhost:5173/')
+    expect(link.getAttribute('target')).toBeNull()
+    const links = within(header).getAllByRole('link')
+    expect(links).toHaveLength(3)
+    expect(links[1]).toBe(link)
+    expect(links[2]).toBe(within(header).getByRole('link', { name: 'Account' }))
+  })
+
+  it("names the panel in full where the header has room, and in a word on a phone's", () => {
+    useSession.setState({ status: 'ready', account })
+    organizer.is = true
+    view()
+
+    const link = screen.getByRole('link', { name: 'Organizer panel' })
+    // The word shows below `sm` and is not read out; the full name is always read out and shows
+    // from `sm`, as the steps of the checkout shorten theirs.
+    const short = within(link).getByText('Panel')
+    const full = within(link).getByText('Organizer panel')
+    expect(short.className.split(' ')).toEqual(['sm:hidden'])
+    expect(short.getAttribute('aria-hidden')).toBe('true')
+    expect(full.className.split(' ').sort()).toEqual(['sm:not-sr-only', 'sr-only'])
+    expect(link.getAttribute('aria-label')).toBeNull()
+  })
+
+  it('shows no way to the panel to an account in no team, nor to a visitor', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+    expect(screen.queryByRole('link', { name: 'Organizer panel' })).toBeNull()
+    cleanup()
+
+    useSession.setState({ status: 'ready', account: null })
+    view()
+    expect(screen.queryByRole('link', { name: 'Organizer panel' })).toBeNull()
   })
 })

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
@@ -78,13 +79,16 @@ const cookiesOf = (res: request.Response): string[] => {
 const cookieNamed = (res: request.Response, name: string) =>
   cookiesOf(res).find((cookie) => cookie.startsWith(`${name}=`))
 
-/** Both cookies of `application` expired by this response, and no other cookie touched. */
-const expectCleared = (res: request.Response, application: 'portal' | 'panel') => {
+/**
+ * Both cookies of the session the portal and the panel share expired by this response, and no
+ * other cookie touched.
+ */
+const expectCleared = (res: request.Response) => {
   expect(
     cookiesOf(res)
       .map((cookie) => cookie.split('=')[0])
       .sort(),
-  ).toEqual([`opos_${application}_access`, `opos_${application}_refresh`])
+  ).toEqual(['opos_access', 'opos_refresh'])
   for (const cookie of cookiesOf(res)) {
     expect(cookie).toMatch(/^[^=]+=;/)
     expect(cookie).toMatch(/Expires=Thu, 01 Jan 1970/)
@@ -577,7 +581,7 @@ describe('the mail routes and the mail rate limit', () => {
 })
 
 describe('verify', () => {
-  it('sets the pair of the calling application and answers the account', async () => {
+  it('sets the session cookies and where the sign-in was made, and answers the account', async () => {
     const address = newAddress()
     await post('/auth/sign-up', { email: address, publicName: 'Ola' }).expect(202)
     const { tokenHash, type } = await linkFor(address)
@@ -591,9 +595,11 @@ describe('verify', () => {
       signInMethods: ['password'],
     })
     deleteLater((res.body as { id: string }).id)
-    expect(cookieNamed(res, 'opos_portal_access')).toBeDefined()
-    expect(cookieNamed(res, 'opos_portal_refresh')).toBeDefined()
-    expect(cookieNamed(res, 'opos_panel_access')).toBeUndefined()
+    expect(
+      cookiesOf(res)
+        .map((cookie) => cookie.split('=')[0])
+        .sort(),
+    ).toEqual(['opos_access', 'opos_refresh', 'opos_signed_in'])
   })
 
   it('answers auth.otp_expired on a second use', async () => {
@@ -630,8 +636,8 @@ describe('sign-in', () => {
 
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ email, signInMethods: ['password'] })
-    const access = cookieNamed(res, 'opos_portal_access')!
-    const refresh = cookieNamed(res, 'opos_portal_refresh')!
+    const access = cookieNamed(res, 'opos_access')!
+    const refresh = cookieNamed(res, 'opos_refresh')!
     expect(access).toMatch(/; Path=\/;/)
     expect(refresh).toMatch(/; Path=\/;/)
     for (const cookie of [access, refresh]) {
@@ -655,9 +661,9 @@ describe('sign-in', () => {
         .send({ email, password: TEST_PASSWORD })
 
       expect(res.status).toBe(200)
-      expect(cookiesOf(res)).toHaveLength(2)
+      expect(cookiesOf(res)).toHaveLength(3)
       for (const cookie of cookiesOf(res)) {
-        expect(cookie).toMatch(/^__Host-opos_portal_(access|refresh)=/)
+        expect(cookie).toMatch(/^__Host-opos_(access|refresh|signed_in)=/)
         expect(cookie).toMatch(/; Secure/)
         expect(cookie).toMatch(/; Path=\/;/)
       }
@@ -666,7 +672,21 @@ describe('sign-in', () => {
     }
   })
 
-  it('sets only the panel pair for the panel Origin', async () => {
+  // The portal and the panel share one session (docs/ARCHITECTURE.md, Sessions and sign-in): a
+  // browser signed in to one is signed in to the other, and signed out of both at once.
+  it('signs a browser in to the portal and the panel at once', async () => {
+    const { email, id } = await confirmedAccount()
+    const browser = await signedInAgent('portal', email)
+
+    const inPanel = await browser.get('/me').set('Origin', panel)
+
+    expect(inPanel.status).toBe(200)
+    expect(inPanel.body).toMatchObject({ id, email })
+    expect((await browser.post('/auth/refresh').set('Origin', panel)).status).toBe(204)
+    expect((await browser.get('/me')).status).toBe(200)
+  })
+
+  it('sets the same pair for the panel Origin, and the panel as where the sign-in was made', async () => {
     const { email } = await confirmedAccount()
 
     const res = await post('/auth/sign-in', { email, password: TEST_PASSWORD }, panel)
@@ -676,7 +696,9 @@ describe('sign-in', () => {
       cookiesOf(res)
         .map((cookie) => cookie.split('=')[0])
         .sort(),
-    ).toEqual(['opos_panel_access', 'opos_panel_refresh'])
+    ).toEqual(['opos_access', 'opos_refresh', 'opos_signed_in'])
+    // Where, in which session and when: the record stands for this sign-in alone.
+    expect(valueOf(cookieNamed(res, 'opos_signed_in'))).toMatch(/^panel\.[0-9a-f-]{36}\.\d+$/)
   })
 
   it('returns no token anywhere in the body', async () => {
@@ -684,8 +706,8 @@ describe('sign-in', () => {
 
     const res = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
 
-    const access = valueOf(cookieNamed(res, 'opos_portal_access'))!
-    const refresh = valueOf(cookieNamed(res, 'opos_portal_refresh'))!
+    const access = valueOf(cookieNamed(res, 'opos_access'))!
+    const refresh = valueOf(cookieNamed(res, 'opos_refresh'))!
     const everything = JSON.stringify([res.body, res.text, { ...res.headers, 'set-cookie': [] }])
     expect(everything).not.toContain(access)
     expect(everything).not.toContain(refresh)
@@ -775,10 +797,11 @@ describe('Origin', () => {
 
     const noOrigin = await agent.get('/me').set('Origin', '')
     const foreign = await agent.get('/me').set('Origin', 'https://evil.example')
-    const otherApplication = await agent.get('/me').set('Origin', panel)
+    // The admin application reads a pair of its own, never the one the portal and the panel share.
+    const adminApplication = await agent.get('/me').set('Origin', originOf('admin'))
     const own = await agent.get('/me')
 
-    expect([noOrigin.status, foreign.status, otherApplication.status]).toEqual([401, 401, 401])
+    expect([noOrigin.status, foreign.status, adminApplication.status]).toEqual([401, 401, 401])
     expect(own.status).toBe(200)
   })
 
@@ -802,8 +825,8 @@ describe('refresh', () => {
     const agent = request.agent(server).set('Origin', portal)
     const signedIn = await agent.post('/auth/sign-in').send({ email, password: TEST_PASSWORD })
     const before = {
-      access: valueOf(cookieNamed(signedIn, 'opos_portal_access')),
-      refresh: valueOf(cookieNamed(signedIn, 'opos_portal_refresh')),
+      access: valueOf(cookieNamed(signedIn, 'opos_access')),
+      refresh: valueOf(cookieNamed(signedIn, 'opos_refresh')),
     }
 
     const res = await agent.post('/auth/refresh')
@@ -814,13 +837,13 @@ describe('refresh', () => {
       cookiesOf(res)
         .map((cookie) => cookie.split('=')[0])
         .sort(),
-    ).toEqual(['opos_portal_access', 'opos_portal_refresh'])
+    ).toEqual(['opos_access', 'opos_refresh'])
     expect(before.access).toBeTruthy()
     expect(before.refresh).toBeTruthy()
-    expect(valueOf(cookieNamed(res, 'opos_portal_refresh'))).toBeTruthy()
-    expect(valueOf(cookieNamed(res, 'opos_portal_refresh'))).not.toBe(before.refresh)
-    expect(valueOf(cookieNamed(res, 'opos_portal_access'))).toBeTruthy()
-    expect(valueOf(cookieNamed(res, 'opos_portal_access'))).not.toBe(before.access)
+    expect(valueOf(cookieNamed(res, 'opos_refresh'))).toBeTruthy()
+    expect(valueOf(cookieNamed(res, 'opos_refresh'))).not.toBe(before.refresh)
+    expect(valueOf(cookieNamed(res, 'opos_access'))).toBeTruthy()
+    expect(valueOf(cookieNamed(res, 'opos_access'))).not.toBe(before.access)
     expect((await agent.get('/me')).status).toBe(200)
   })
 
@@ -828,8 +851,8 @@ describe('refresh', () => {
     const { email } = await confirmedAccount()
     const first = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
     const cookie = [
-      `opos_portal_access=${valueOf(cookieNamed(first, 'opos_portal_access'))}`,
-      `opos_portal_refresh=${valueOf(cookieNamed(first, 'opos_portal_refresh'))}`,
+      `opos_access=${valueOf(cookieNamed(first, 'opos_access'))}`,
+      `opos_refresh=${valueOf(cookieNamed(first, 'opos_refresh'))}`,
     ].join('; ')
     await post('/auth/sign-out').set('Cookie', cookie).expect(204)
 
@@ -837,14 +860,14 @@ describe('refresh', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.invalid' })
-    for (const name of ['opos_portal_access', 'opos_portal_refresh']) {
+    for (const name of ['opos_access', 'opos_refresh']) {
       expect(cookieNamed(res, name)).toMatch(/^[^=]+=;/)
       expect(cookieNamed(res, name)).toMatch(/Expires=Thu, 01 Jan 1970/)
     }
   })
 
   it('answers 401 and clears the cookies for a refresh cookie that is no token', async () => {
-    const res = await post('/auth/refresh').set('Cookie', 'opos_portal_refresh=not-a-token')
+    const res = await post('/auth/refresh').set('Cookie', 'opos_refresh=not-a-token')
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.invalid' })
@@ -891,7 +914,7 @@ describe('refresh', () => {
         const res = await request(which().getHttpServer())
           .post('/auth/refresh')
           .set('Origin', portal)
-          .set('Cookie', 'opos_portal_refresh=some-token')
+          .set('Cookie', 'opos_refresh=some-token')
           .send({})
 
         expect(res.status).toBe(503)
@@ -915,7 +938,7 @@ describe('refresh', () => {
         const res = await request(which().getHttpServer())
           .post('/auth/sign-out')
           .set('Origin', portal)
-          .set('Cookie', 'opos_portal_refresh=some-token')
+          .set('Cookie', 'opos_refresh=some-token')
           .send({})
 
         expect(res.status).toBe(204)
@@ -946,28 +969,27 @@ describe('refresh', () => {
 })
 
 describe('sign-out', () => {
-  it('ends this session only: the other application stays signed in', async () => {
+  // The portal and the panel share one session (docs/ARCHITECTURE.md, Sessions and sign-in): a
+  // browser signed out of one is signed out of the other.
+  it('ends the session of this browser in the portal and the panel, and of no other browser', async () => {
     const { email } = await confirmedAccount()
-    const inPortal = await signedInAgent('portal', email)
-    const inPanel = await signedInAgent('panel', email)
+    const browser = await signedInAgent('portal', email)
+    const another = await signedInAgent('panel', email)
 
-    const res = await inPortal.post('/auth/sign-out')
+    const res = await browser.post('/auth/sign-out')
 
     expect(res.status).toBe(204)
-    expect(
-      cookiesOf(res)
-        .map((cookie) => cookie.split('=')[0])
-        .sort(),
-    ).toEqual(['opos_portal_access', 'opos_portal_refresh'])
-    expect((await inPortal.get('/me')).status).toBe(401)
-    expect((await inPanel.get('/me')).status).toBe(200)
-    expect((await inPanel.post('/auth/refresh')).status).toBe(204)
+    expectCleared(res)
+    expect((await browser.get('/me')).status).toBe(401)
+    expect((await browser.get('/me').set('Origin', panel)).status).toBe(401)
+    expect((await another.get('/me')).status).toBe(200)
+    expect((await another.post('/auth/refresh')).status).toBe(204)
   })
 
   it('revokes the refresh token it signed out', async () => {
     const { email } = await confirmedAccount()
     const first = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
-    const refresh = `opos_portal_refresh=${valueOf(cookieNamed(first, 'opos_portal_refresh'))}`
+    const refresh = `opos_refresh=${valueOf(cookieNamed(first, 'opos_refresh'))}`
 
     await post('/auth/sign-out').set('Cookie', refresh).expect(204)
 
@@ -977,7 +999,7 @@ describe('sign-out', () => {
 
   it('answers 204 without a session, and when the refresh fails', async () => {
     const none = await post('/auth/sign-out')
-    const dead = await post('/auth/sign-out').set('Cookie', 'opos_portal_refresh=not-a-token')
+    const dead = await post('/auth/sign-out').set('Cookie', 'opos_refresh=not-a-token')
 
     expect(none.status).toBe(204)
     expect(dead.status).toBe(204)
@@ -1001,7 +1023,7 @@ describe('password', () => {
     const res = await request(server)
       .put('/auth/password')
       .set('Origin', portal)
-      .set('Cookie', `opos_portal_access=${token}; opos_portal_refresh=x`)
+      .set('Cookie', `opos_access=${token}; opos_refresh=x`)
       .send({ password: 'another-pass-1' })
 
     expect(res.status).toBe(401)
@@ -1014,17 +1036,23 @@ describe('password', () => {
     const caller = await confirmedAccount()
     const victim = await confirmedAccount()
     const now = Math.floor(Date.now() / 1000)
+    const sessionId = randomUUID()
     const access = await mintToken({
       sub: caller.id,
       expiresIn: '60s',
       amr: [{ method: 'password', timestamp: now }],
+      session_id: sessionId,
     })
     const refresh = await refreshTokenOf(victim.email)
 
     const res = await request(server)
       .put('/auth/password')
       .set('Origin', portal)
-      .set('Cookie', `opos_portal_access=${access}; opos_portal_refresh=${refresh}`)
+      // Signed in at the portal a moment ago, so only the pair of two sessions stands in the way.
+      .set(
+        'Cookie',
+        `opos_access=${access}; opos_refresh=${refresh}; opos_signed_in=portal.${sessionId}.${now}`,
+      )
       .send({ password: 'another-pass-2' })
 
     expect(res.status).toBe(401)
@@ -1102,7 +1130,7 @@ describe('password', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.invalid' })
-    expectCleared(res, 'portal')
+    expectCleared(res)
   })
 
   it('refuses a password set before the confirmation as soon as verify answers', async () => {
@@ -1159,8 +1187,8 @@ describe('password', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.mfa-required' })
-    expect(cookieNamed(res, 'opos_portal_access')).toBeDefined()
-    expect(cookieNamed(res, 'opos_portal_refresh')).toBeDefined()
+    expect(cookieNamed(res, 'opos_access')).toBeDefined()
+    expect(cookieNamed(res, 'opos_refresh')).toBeDefined()
     const stays = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
     expect(stays.body).toMatchObject({ code: 'session.mfa-required' })
   })
@@ -1243,14 +1271,14 @@ describe('password', () => {
 })
 
 describe('DELETE /me', () => {
-  it('clears the cookies of the calling application only', async () => {
+  it('clears the cookies of the session and no other', async () => {
     const { email } = await confirmedAccount()
     const inPortal = await signedInAgent('portal', email)
 
     const res = await inPortal.delete('/me')
 
     expect(res.status).toBe(204)
-    expectCleared(res, 'portal')
+    expectCleared(res)
     expect((await inPortal.get('/me')).status).toBe(401)
     expect(await accountByEmail(email)).toBeUndefined()
   })
@@ -1285,7 +1313,7 @@ describe('credentials', () => {
 
     it('counts against the session for a valid cookie, from any address', async () => {
       const { email } = await confirmedAccount()
-      const cookie = `opos_portal_access=${await signIn(email)}`
+      const cookie = `opos_access=${await signIn(email)}`
 
       const statuses = []
       for (const ip of ['192.0.2.1', '192.0.2.2', '192.0.2.3', '192.0.2.4']) {
@@ -1304,14 +1332,14 @@ describe('credentials', () => {
         statuses.push(
           (
             await me({
-              cookie: `opos_portal_access=${forged}`,
+              cookie: `opos_access=${forged}`,
               'X-Forwarded-For': '192.0.2.50',
             })
           ).status,
         )
       }
       const real = await me({
-        cookie: `opos_portal_access=${await signIn(email)}`,
+        cookie: `opos_access=${await signIn(email)}`,
         'X-Forwarded-For': '192.0.2.51',
       })
 

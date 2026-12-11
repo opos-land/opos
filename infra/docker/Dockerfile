@@ -11,7 +11,8 @@
 #   docker build -f infra/docker/Dockerfile --target web \
 #     --build-arg APP=panel --build-arg VITE_API_URL=https://api.example.org .
 #   docker build -f infra/docker/Dockerfile --target head \
-#     --build-arg APP=portal --build-arg VITE_API_URL=https://api.example.org .
+#     --build-arg APP=portal --build-arg VITE_API_URL=https://api.example.org \
+#     --build-arg VITE_PANEL_URL=https://panel.example.org .
 #
 # Each image holds one part of the workspace, cut out by `turbo prune`, and runs as a user without
 # privileges. compose.yaml beside this file puts them together into one deployment.
@@ -131,15 +132,18 @@ RUN test -n "$APP" && pnpm turbo prune "@opos/$APP" --docker
 
 FROM base AS build-web
 ARG APP
-# Baked into the bundle: an environment has its own build. The panel also links the portal
+# Baked into the bundle: an environment has its own build. The panel also links the portal, and
+# the portal the panel
 ARG VITE_API_URL
 ARG VITE_PORTAL_URL
+ARG VITE_PANEL_URL
 COPY --from=prune-web /repo/out/json/ ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts
 COPY --from=prune-web /repo/out/full/ ./
 RUN test -n "$VITE_API_URL" && { test "$APP" != panel || test -n "$VITE_PORTAL_URL"; } && \
-    VITE_API_URL="$VITE_API_URL" VITE_PORTAL_URL="$VITE_PORTAL_URL" \
+    { test "$APP" != portal || test -n "$VITE_PANEL_URL"; } && \
+    VITE_API_URL="$VITE_API_URL" VITE_PORTAL_URL="$VITE_PORTAL_URL" VITE_PANEL_URL="$VITE_PANEL_URL" \
     pnpm turbo run build --filter="@opos/$APP"
 
 FROM ${CADDY_IMAGE} AS web

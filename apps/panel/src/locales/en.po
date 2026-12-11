@@ -1927,10 +1927,6 @@ msgstr "If an account uses {sentTo}, we sent it a link to set a new password. Th
 msgid "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 msgstr "If no message arrives within a few minutes, the email address may already have an account: sign in, or ask for a password link."
 
-#: src/shared/ui/portal-link.tsx
-msgid "If the portal asks you to sign in, use the same account."
-msgstr "If the portal asks you to sign in, use the same account."
-
 #: src/features/auth/pages/invitation-page.tsx
 msgid "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."
 msgstr "If you confirmed your email address in another browser, or someone else registered it before you, ask for a link that lets you set a new password."

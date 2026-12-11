@@ -45,6 +45,7 @@ const totalDue = (page: Page) =>
 
 test('an org makes a code, and a buyer who enters it sees the discount’s line and the new total', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -72,19 +73,22 @@ test('an org makes a code, and a buyer who enters it sees the discount’s line 
   await expect(row.getByRole('cell', { name: '0 of 10' })).toBeVisible()
   await expect(row.getByRole('cell', { name: 'Standard' })).toBeVisible()
 
+  // The org is signed in to the portal too, with the session of the panel: the buyer is a
+  // visitor, in a browser of their own.
+  const buyer = await (await newContext()).newPage()
   const email = accounts.freshEmail('buyer')
-  await toSummary(page, s, email)
-  await expect(totalDue(page)).toContainText('120.00')
-  await apply(page, 'early-25')
+  await toSummary(buyer, s, email)
+  await expect(totalDue(buyer)).toContainText('120.00')
+  await apply(buyer, 'early-25')
 
-  await expect(page.getByRole('rowheader', { name: 'Discount code EARLY-25' })).toBeVisible()
-  await expect(totalDue(page)).toContainText('90.00')
-  await expect(page.getByText('Code EARLY-25 is applied.')).toBeVisible()
-  await expectAccessible(page)
-  await page.getByRole('button', { name: 'Select all required' }).click()
-  await page.getByRole('checkbox', { name: PROVIDER_CONSENT }).click()
-  await page.getByRole('button', { name: 'Order and pay' }).click()
-  await expect(page.getByRole('heading', { name: 'Fake payment provider' })).toBeVisible()
+  await expect(buyer.getByRole('rowheader', { name: 'Discount code EARLY-25' })).toBeVisible()
+  await expect(totalDue(buyer)).toContainText('90.00')
+  await expect(buyer.getByText('Code EARLY-25 is applied.')).toBeVisible()
+  await expectAccessible(buyer)
+  await buyer.getByRole('button', { name: 'Select all required' }).click()
+  await buyer.getByRole('checkbox', { name: PROVIDER_CONSENT }).click()
+  await buyer.getByRole('button', { name: 'Order and pay' }).click()
+  await expect(buyer.getByRole('heading', { name: 'Fake payment provider' })).toBeVisible()
 
   // The order holds a use of the code from the moment it is placed.
   expect(await tenants.orders(s.tenant.id)).toMatchObject([

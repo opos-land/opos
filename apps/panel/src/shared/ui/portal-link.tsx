@@ -1,4 +1,3 @@
-import { Trans } from '@lingui/react/macro'
 import { cn } from 'cn'
 import { ExternalLink } from 'lucide-react'
 import { type ReactNode } from 'react'
@@ -6,10 +5,9 @@ import { portalUrl } from '../lib/portal'
 import { buttonVariants } from './button'
 
 /**
- * A page of the portal, opened in a new tab, with what the portal may ask first: a sign-in of its
- * own with the same account, since the panel's does not carry over
- * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, N1). `hint` says more of what
- * the page shows.
+ * A page of the portal, opened in a new tab. The portal shares the panel's sign-in, so the page
+ * opens signed in with the same account (docs/ARCHITECTURE.md, Sessions and sign-in). `hint` says
+ * more of what the page shows.
  */
 export function PortalLink({
   path,
@@ -31,10 +29,7 @@ export function PortalLink({
         {children}
         <ExternalLink aria-hidden />
       </a>
-      <p className="text-muted-foreground max-w-2xl text-sm">
-        {hint && <>{hint} </>}
-        <Trans>If the portal asks you to sign in, use the same account.</Trans>
-      </p>
+      {hint && <p className="text-muted-foreground max-w-2xl text-sm">{hint}</p>}
     </div>
   )
 }

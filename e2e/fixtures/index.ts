@@ -82,6 +82,8 @@ interface ScenarioFixtures {
   tenants: TenantFactory
   /** Fails the scenario whose pages request anything outside the applications and the API. */
   boundary: void
+  /** The requests of the scenario's pages, and the way to record those of one more browser. */
+  pageRequests: { requests: PageRequest[]; watch: (context: BrowserContext) => void }
 }
 
 interface WorkerFixtures {
@@ -101,41 +103,56 @@ export const test = base.extend<ScenarioOptions & ScenarioFixtures, WorkerFixtur
     { auto: true },
   ],
 
-  newContext: async ({ browser, visitorLocale }, use) => {
+  newContext: async ({ browser, visitorLocale, pageRequests }, use) => {
     const opened: BrowserContext[] = []
     await use(async (options) => {
       const context = await browser.newContext(options)
       opened.push(context)
+      // A second browser of the scenario keeps the boundary as the first does.
+      pageRequests.watch(context)
       await chooseVisitorLocale(context, visitorLocale)
       return context
     })
     await Promise.all(opened.map((context) => context.close()))
   },
 
+  // What every page of the scenario requests, in the scenario's own browser and in each one
+  // `newContext` opens, for `boundary` to judge.
+  // Playwright reads a fixture's dependencies from the first parameter's pattern.
+  // eslint-disable-next-line no-empty-pattern
+  pageRequests: async ({}, use) => {
+    const requests: PageRequest[] = []
+    await use({
+      requests,
+      watch: (context) => {
+        context.on('request', (request) => {
+          // A request of a service worker has no frame: it counts as one of no origin.
+          let frameOrigin: string | null = null
+          try {
+            const origin = new URL(request.frame().url()).origin
+            frameOrigin = origin === 'null' ? null : origin
+          } catch {
+            // no frame, or none with a URL
+          }
+          requests.push({
+            url: request.url(),
+            frameOrigin,
+            navigation: request.isNavigationRequest(),
+          })
+        })
+      },
+    })
+  },
+
   // The BFF boundary: the browser talks to the panel, the portal, the admin application and the
   // API alone. A request to Supabase or to anything else, from any page of the scenario, fails
   // it; so does a page of one application requesting another, unless it is a navigation.
   boundary: [
-    async ({ context }, use) => {
-      const requests: PageRequest[] = []
-      context.on('request', (request) => {
-        // A request of a service worker has no frame: it counts as one of no origin.
-        let frameOrigin: string | null = null
-        try {
-          const origin = new URL(request.frame().url()).origin
-          frameOrigin = origin === 'null' ? null : origin
-        } catch {
-          // no frame, or none with a URL
-        }
-        requests.push({
-          url: request.url(),
-          frameOrigin,
-          navigation: request.isNavigationRequest(),
-        })
-      })
+    async ({ context, pageRequests }, use) => {
+      pageRequests.watch(context)
       await use()
       expect(
-        requestsOutside(requests, {
+        requestsOutside(pageRequests.requests, {
           api: new URL(stack.api).origin,
           applications: [stack.panel, stack.portal, stack.admin].map((url) => new URL(url).origin),
           maps: {

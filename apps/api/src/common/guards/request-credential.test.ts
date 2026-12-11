@@ -8,21 +8,27 @@ const env = {
   API_URL: 'http://api.opos.localhost:3001',
 }
 const https = { ...env, API_URL: 'https://api.opos.land' }
+const withAdmin = { ...env, ADMIN_URL: 'https://admin.opos.land' }
 
 const req = (headers: Record<string, string>) => ({ headers })
 
 describe('credentialOf', () => {
-  it('reads the access cookie of the application the Origin names', () => {
-    const cookie = 'opos_portal_access=portal-token; opos_panel_access=panel-token'
+  // The portal and the panel share one session; the admin application keeps a pair of its own
+  // (docs/ARCHITECTURE.md, Sessions and sign-in).
+  it('reads one access cookie for the portal and the panel, and its own for the admin application', () => {
+    const cookie = 'opos_access=token; opos_admin_access=admin-token'
 
-    expect(credentialOf(req({ cookie, origin: 'https://opos.land' }), env)).toBe('portal-token')
-    expect(credentialOf(req({ cookie, origin: 'https://panel.opos.land' }), env)).toBe(
-      'panel-token',
+    expect(credentialOf(req({ cookie, origin: 'https://opos.land' }), withAdmin)).toBe('token')
+    expect(credentialOf(req({ cookie, origin: 'https://panel.opos.land' }), withAdmin)).toBe(
+      'token',
+    )
+    expect(credentialOf(req({ cookie, origin: 'https://admin.opos.land' }), withAdmin)).toBe(
+      'admin-token',
     )
   })
 
   it('ignores Authorization: Bearer, with the cookie or without', () => {
-    const cookie = 'opos_portal_access=from-cookie'
+    const cookie = 'opos_access=from-cookie'
     const authorization = 'Bearer from-header'
 
     expect(credentialOf(req({ cookie, origin: 'https://opos.land', authorization }), env)).toBe(
@@ -37,33 +43,35 @@ describe('credentialOf', () => {
     ['a foreign Origin', { origin: 'https://evil.example' }],
     ['a sibling subdomain', { origin: 'https://api.opos.land' }],
   ])('takes no session cookie with %s', (_, headers) => {
-    expect(credentialOf(req({ cookie: 'opos_portal_access=token', ...headers }), env)).toBe(
-      undefined,
-    )
+    expect(credentialOf(req({ cookie: 'opos_access=token', ...headers }), env)).toBe(undefined)
   })
 
   it('reads the __Host- access cookie over https, never a plain one of the same name', () => {
     const origin = 'https://opos.land'
 
-    expect(credentialOf(req({ cookie: 'opos_portal_access=tossed', origin }), https)).toBe(
-      undefined,
-    )
+    expect(credentialOf(req({ cookie: 'opos_access=tossed', origin }), https)).toBe(undefined)
     expect(
-      credentialOf(
-        req({ cookie: 'opos_portal_access=tossed; __Host-opos_portal_access=token', origin }),
-        https,
-      ),
+      credentialOf(req({ cookie: 'opos_access=tossed; __Host-opos_access=token', origin }), https),
     ).toBe('token')
   })
 
-  it('never reads the refresh cookie or the other application', () => {
+  it("never reads the refresh cookie or the admin application's pair", () => {
     expect(
       credentialOf(
         req({
-          cookie: 'opos_portal_refresh=r; opos_panel_access=other',
+          cookie: 'opos_refresh=r; opos_admin_access=other',
           origin: 'https://opos.land',
         }),
-        env,
+        withAdmin,
+      ),
+    ).toBe(undefined)
+  })
+
+  it('reads nothing of the shared pair for the admin application', () => {
+    expect(
+      credentialOf(
+        req({ cookie: 'opos_access=token', origin: 'https://admin.opos.land' }),
+        withAdmin,
       ),
     ).toBe(undefined)
   })

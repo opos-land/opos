@@ -89,17 +89,16 @@ describe('EditionDashboardPage', () => {
     expect(document.title).toBe('Edition 2026 · OPOS panel')
   })
 
-  // docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, N1.
-  it("leads to the edition's page in the portal, in a new tab, saying the portal asks a sign-in", () => {
+  // The portal shares the panel's sign-in (docs/ARCHITECTURE.md, Sessions and sign-in): the link
+  // opens the page signed in, and says nothing of a second sign-in.
+  it("leads to the edition's page in the portal, in a new tab, with no word of a sign-in", () => {
     view()
 
     const link = screen.getByRole('link', { name: /View in the portal/ })
     expect(link.getAttribute('href')).toBe('http://opos.localhost:5174/convention-a/2026')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noreferrer')
-    expect(
-      screen.getByText('If the portal asks you to sign in, use the same account.'),
-    ).toBeDefined()
+    expect(screen.queryByText(/sign in/i)).toBeNull()
   })
 
   it('says when the edition is not the active one', () => {

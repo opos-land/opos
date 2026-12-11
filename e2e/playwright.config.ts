@@ -16,6 +16,8 @@ const devServerEnv = {
   VITE_API_URL: stack.api,
   // The panel links an edition's page and its shop in the portal under test.
   VITE_PORTAL_URL: stack.portal,
+  // The portal's header leads an org to the panel under test.
+  VITE_PANEL_URL: stack.panel,
   OPOS_PANEL_PORT: portOf(stack.panel),
   OPOS_PORTAL_PORT: portOf(stack.portal),
   OPOS_ADMIN_PORT: portOf(stack.admin),

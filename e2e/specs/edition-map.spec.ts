@@ -23,6 +23,7 @@ async function setPoint(page: Page, button: string) {
 
 test("an org sets an edition's venue and a tram stop on its map, and a visitor finds them", async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -76,8 +77,9 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
   await expect(page.getByRole('heading', { name: 'Zabłocie', level: 1 })).toBeVisible()
 
   // A visitor finds both on the edition's page, chooses the stop and is led to the venue.
-  await page.goto(editionPage)
-  const part = page.getByRole('region', { name: 'Map', exact: true })
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(editionPage)
+  const part = visitor.getByRole('region', { name: 'Map', exact: true })
   await expect(part.getByText('Hala Zabłocie')).toBeVisible()
   const stop = part.getByRole('button', { name: /^Zabłocie Tram/ })
   await expect(stop).toContainText('4 min walk')
@@ -92,7 +94,7 @@ test("an org sets an edition's venue and a tram stop on its map, and a visitor f
     /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=-?\d/,
   )
   await expect(
-    page.getByRole('navigation', { name: 'On this page' }).getByRole('link', {
+    visitor.getByRole('navigation', { name: 'On this page' }).getByRole('link', {
       name: 'Map',
     }),
   ).toHaveAttribute('href', '#getting-there')

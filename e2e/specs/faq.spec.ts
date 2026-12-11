@@ -10,6 +10,7 @@ const menu = (page: Page, edition: string) => page.getByRole('navigation', { nam
 
 test("an org writes an edition's questions, and a visitor opens them on its page", async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -64,8 +65,9 @@ test("an org writes an edition's questions, and a visitor opens them on its page
   await expect(rows.nth(2).getByText('Hidden from the page')).toBeVisible()
 
   // A visitor opens the shown question on the edition's page; the hidden one is not there.
-  await page.goto(editionPage)
-  const faq = page.getByRole('region', { name: 'Frequently asked questions' })
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(editionPage)
+  const faq = visitor.getByRole('region', { name: 'Frequently asked questions' })
   await expect(faq.getByText('Is there a cloakroom?')).toHaveCount(0)
   await expect(faq.getByText('Show the QR code of your order at the gate.')).toBeHidden()
   await faq.getByText('How do I get in?').click()
@@ -74,6 +76,8 @@ test("an org writes an edition's questions, and a visitor opens them on its page
   await expect(rules).toHaveAttribute('href', 'https://rules.example')
   await expect(rules).toHaveAttribute('target', '_blank')
   await expect(
-    page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Questions' }),
+    visitor
+      .getByRole('navigation', { name: 'On this page' })
+      .getByRole('link', { name: 'Questions' }),
   ).toHaveAttribute('href', '#questions')
 })

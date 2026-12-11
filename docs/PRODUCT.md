@@ -234,11 +234,12 @@ logo, the edition's dates and venue with the way to it on a map, its tickets whi
 open, its documents and the convention's other editions, and leads to its shop while it is open.
 A convention with no logo shows none.
 
-**An edition's orgs see it before it is public.** Signed in to the portal, an org the panel opens
-an edition to sees it at its URLs before it is published, each part under the permission that
-holds the part in the panel, and with the tickets permission walks its shop's checkout before the
-shop opens, ordering nothing; each such page says that only the organizers see it, and the
-convention's page lists the org's unpublished editions, marked. To everyone else, and to a search
+**An edition's orgs see it before it is public.** Signed in to the panel or the portal, which
+share the sign-in, an org the panel opens an edition to sees it at its URLs before it is
+published, each part under the permission that holds the part in the panel, and with the tickets
+permission walks its shop's checkout before the shop opens, ordering nothing; each such page says
+that only the organizers see it, and the convention's page lists the org's unpublished editions,
+marked. To everyone else, and to a search
 engine, the edition and the shop stay as they were, and the panel leads to both
 ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)).
 

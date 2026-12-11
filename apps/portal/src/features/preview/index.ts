@@ -1,5 +1,6 @@
 export { previewOfferOptions } from './api/preview'
 export { PreviewNotice } from './components/preview-notice'
+export { useOrganizer } from './hooks/use-organizer'
 export { PictureSource, usePictureUrls } from './hooks/use-picture-urls'
 export { usePreviewEdition, usePreviewEditions } from './hooks/use-preview'
 export { usePreviewParts } from './hooks/use-preview-parts'

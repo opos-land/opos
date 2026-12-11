@@ -533,7 +533,7 @@ export const addOnRoutes = {
     })
     .input(addOn),
   file: tenantRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/add-on-files/{fileId}/{variant}',
@@ -737,7 +737,7 @@ export const merchandiseRoutes = {
     })
     .input(optionValue),
   file: tenantRoute
-    .meta({ servesFile: true })
+    .meta({ servesFile: true, portal: true })
     .route({
       method: 'GET',
       path: '/editions/{editionId}/merchandise-files/{fileId}/{variant}',

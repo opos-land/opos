@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { clearSessionCookies, readSessionCookies, setSessionCookies } from './session-cookies'
+import {
+  clearSessionCookies,
+  readSessionCookies,
+  readSignedIn,
+  setSessionCookies,
+  setSignedInCookie,
+} from './session-cookies'
 
 const session = {
   access_token: 'access.jwt.token',
@@ -56,12 +62,12 @@ describe('setSessionCookies', () => {
 
     expect(set).toEqual([
       {
-        name: 'opos_panel_access',
+        name: 'opos_access',
         value: 'access.jwt.token',
         options: { httpOnly: true, sameSite: 'strict', path: '/', maxAge: 900_000, secure: false },
       },
       {
-        name: 'opos_panel_refresh',
+        name: 'opos_refresh',
         value: 'refresh-token',
         options: {
           httpOnly: true,
@@ -75,12 +81,17 @@ describe('setSessionCookies', () => {
     expect(set.every(({ options }) => !('domain' in options))).toBe(true)
   })
 
-  it('names the portal pair for the portal', () => {
-    const { res, set } = recorder()
+  // Signed in to one, an account is signed in to the other (docs/ARCHITECTURE.md, Sessions and
+  // sign-in).
+  it('names one pair for the portal and the panel', () => {
+    const portal = recorder()
+    const panel = recorder()
 
-    setSessionCookies(res, 'portal', session, local, 1_900_000_000)
+    setSessionCookies(portal.res, 'portal', session, local, 1_900_000_000)
+    setSessionCookies(panel.res, 'panel', session, local, 1_900_000_000)
 
-    expect(set.map(({ name }) => name)).toEqual(['opos_portal_access', 'opos_portal_refresh'])
+    expect(portal.set.map(({ name }) => name)).toEqual(['opos_access', 'opos_refresh'])
+    expect(panel.set).toEqual(portal.set)
   })
 
   it('ends the access cookie with the token, by its exp', () => {
@@ -99,8 +110,8 @@ describe('setSessionCookies', () => {
     setSessionCookies(res, 'portal', session, https, 1_900_000_000)
 
     expect(set.map(({ name, options }) => [name, options.path, options.secure])).toEqual([
-      ['__Host-opos_portal_access', '/', true],
-      ['__Host-opos_portal_refresh', '/', true],
+      ['__Host-opos_access', '/', true],
+      ['__Host-opos_refresh', '/', true],
     ])
     expect(set.every(({ options }) => !('domain' in options))).toBe(true)
   })
@@ -125,11 +136,11 @@ describe('clearSessionCookies', () => {
 
     expect(cleared).toEqual([
       {
-        name: '__Host-opos_portal_access',
+        name: '__Host-opos_access',
         options: { httpOnly: true, sameSite: 'strict', path: '/', secure: true },
       },
       {
-        name: '__Host-opos_portal_refresh',
+        name: '__Host-opos_refresh',
         options: { httpOnly: true, sameSite: 'strict', path: '/', secure: true },
       },
     ])
@@ -139,42 +150,53 @@ describe('clearSessionCookies', () => {
 describe('readSessionCookies', () => {
   const req = (cookie?: string) => ({ headers: cookie ? { cookie } : {} })
 
-  it("reads the application's own pair and nothing of the other", () => {
+  it('reads one pair for the portal and the panel, and nothing of the admin application', () => {
     const cookie =
-      'opos_portal_access=p-a; opos_portal_refresh=p-r; opos_panel_access=n-a; opos_panel_refresh=n-r'
+      'opos_access=s-a; opos_refresh=s-r; opos_admin_access=a-a; opos_admin_refresh=a-r'
 
     expect(readSessionCookies(req(cookie), 'portal', local)).toEqual({
-      access: 'p-a',
-      refresh: 'p-r',
+      access: 's-a',
+      refresh: 's-r',
     })
     expect(readSessionCookies(req(cookie), 'panel', local)).toEqual({
-      access: 'n-a',
-      refresh: 'n-r',
+      access: 's-a',
+      refresh: 's-r',
     })
+    expect(readSessionCookies(req(cookie), 'admin', local)).toEqual({
+      access: 'a-a',
+      refresh: 'a-r',
+    })
+  })
+
+  // What each application's pair was named before: a browser may still send them, and none is a
+  // session.
+  it('reads nothing from the names a pair of the portal or the panel once had', () => {
+    const cookie = 'opos_portal_access=a; opos_portal_refresh=r; opos_panel_access=a'
+
+    expect(readSessionCookies(req(cookie), 'portal', local)).toEqual({})
+    expect(readSessionCookies(req(cookie), 'panel', local)).toEqual({})
   })
 
   it('leaves out what is missing', () => {
     expect(readSessionCookies(req(), 'portal', local)).toEqual({})
-    expect(readSessionCookies(req('opos_portal_refresh=r'), 'portal', local)).toEqual({
+    expect(readSessionCookies(req('opos_refresh=r'), 'portal', local)).toEqual({
       refresh: 'r',
     })
   })
 
   it('decodes a value and ignores unrelated and malformed cookies', () => {
-    expect(
-      readSessionCookies(req('x=%E0%A4%A; opos_portal_access=a%2Bb; y'), 'portal', local),
-    ).toEqual({
+    expect(readSessionCookies(req('x=%E0%A4%A; opos_access=a%2Bb; y'), 'portal', local)).toEqual({
       access: 'a+b',
     })
   })
 
   it('reads only the __Host- pair over https, never a cookie another host could set', () => {
-    const cookie = 'opos_portal_access=tossed; opos_portal_refresh=tossed'
+    const cookie = 'opos_access=tossed; opos_refresh=tossed'
 
     expect(readSessionCookies(req(cookie), 'portal', https)).toEqual({})
     expect(
       readSessionCookies(
-        req(`${cookie}; __Host-opos_portal_access=a; __Host-opos_portal_refresh=r`),
+        req(`${cookie}; __Host-opos_access=a; __Host-opos_refresh=r`),
         'portal',
         https,
       ),
@@ -185,11 +207,7 @@ describe('readSessionCookies', () => {
   // other host set, and which of the two a browser sends first is that host's to choose.
   it('takes no cookie of a name sent twice', () => {
     expect(
-      readSessionCookies(
-        req('opos_portal_access=one; opos_portal_refresh=r; opos_portal_access=two'),
-        'portal',
-        local,
-      ),
+      readSessionCookies(req('opos_access=one; opos_refresh=r; opos_access=two'), 'portal', local),
     ).toEqual({ refresh: 'r' })
   })
 
@@ -201,24 +219,149 @@ describe('readSessionCookies', () => {
       const blank = String.fromCharCode(Number.parseInt(code, 16))
       expect(
         readSessionCookies(
-          req(`${blank}__Host-opos_portal_access=planted; __Host-opos_portal_refresh=r`),
+          req(`${blank}__Host-opos_access=planted; __Host-opos_refresh=r`),
           'portal',
           https,
         ),
       ).toEqual({ refresh: 'r' })
       expect(
-        readSessionCookies(req(`__Host-opos_portal_access${blank}=planted`), 'portal', https),
+        readSessionCookies(req(`__Host-opos_access${blank}=planted`), 'portal', https),
       ).toEqual({})
     },
   )
 
   it('strips a space and a tab around a name and a value', () => {
     expect(
-      readSessionCookies(
-        req(' \topos_portal_access\t = a \t;opos_portal_refresh=r'),
-        'portal',
+      readSessionCookies(req(' \topos_access\t = a \t;opos_refresh=r'), 'portal', local),
+    ).toEqual({ access: 'a', refresh: 'r' })
+  })
+})
+
+// The portal and the panel share a session, and a sign-in is recent to the portal only when it
+// was made there (docs/ARCHITECTURE.md, Sessions and sign-in): the API keeps, in a cookie no page
+// can read or write, where the browser last signed in, in which session and when. Without the
+// session and the time, the record of one account's sign-in would stand for another's session.
+const issued = (claims: object) =>
+  `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(
+    JSON.stringify(claims),
+  ).toString('base64url')}.`
+
+const signedInToken = issued({
+  session_id: 'c0ffee00-0000-4000-8000-000000000001',
+  amr: [
+    { method: 'password', timestamp: 1_900_000_000 },
+    { method: 'totp', timestamp: 1_900_000_060 },
+  ],
+})
+const signedInValue = (app: string) => `${app}.c0ffee00-0000-4000-8000-000000000001.1900000060`
+
+describe('setSignedInCookie', () => {
+  it.each(['portal', 'panel'] as const)(
+    'names %s, the session and its newest sign-in, for as long as the session lasts',
+    (app) => {
+      const { res, set } = recorder()
+
+      setSignedInCookie(res, app, signedInToken, local)
+
+      expect(set).toEqual([
+        {
+          name: 'opos_signed_in',
+          value: signedInValue(app),
+          options: {
+            httpOnly: true,
+            sameSite: 'strict',
+            path: '/',
+            maxAge: 30 * 24 * 3600 * 1000,
+            secure: false,
+          },
+        },
+      ])
+    },
+  )
+
+  it('carries __Host- over https, on the path / with no Domain', () => {
+    const { res, set } = recorder()
+
+    setSignedInCookie(res, 'portal', signedInToken, https)
+
+    expect(set.map(({ name, options }) => [name, options.path, options.secure])).toEqual([
+      ['__Host-opos_signed_in', '/', true],
+    ])
+    expect(set.every(({ options }) => !('domain' in options))).toBe(true)
+  })
+
+  it('writes nothing for the admin application, whose session is its own', () => {
+    const { res, set } = recorder()
+
+    setSignedInCookie(res, 'admin', signedInToken, local)
+
+    expect(set).toEqual([])
+  })
+
+  it.each([
+    ['is no token', 'not-a-token'],
+    ['names no session', issued({ amr: [{ method: 'password', timestamp: 1 }] })],
+    ['records no sign-in', issued({ session_id: 'c0ffee00-0000-4000-8000-000000000001' })],
+    [
+      'names a session a cookie could not hold',
+      issued({ session_id: 'a.b; c', amr: [{ method: 'password', timestamp: 1 }] }),
+    ],
+  ])('writes nothing from a token that %s', (_, token) => {
+    const { res, set } = recorder()
+
+    setSignedInCookie(res, 'portal', token, local)
+
+    expect(set).toEqual([])
+  })
+})
+
+describe('readSignedIn', () => {
+  const req = (cookie?: string) => ({ headers: cookie ? { cookie } : {} })
+  const sessionId = 'c0ffee00-0000-4000-8000-000000000001'
+
+  it.each(['portal', 'panel'] as const)('reads a sign-in made in %s', (app) => {
+    expect(readSignedIn(req(`opos_access=a; opos_signed_in=${signedInValue(app)}`), local)).toEqual(
+      { app, sessionId, at: 1_900_000_060 },
+    )
+  })
+
+  it.each([
+    'admin',
+    'cms',
+    '',
+    'portal',
+    'Portal',
+    `admin.${sessionId}.1`,
+    `cms.${sessionId}.1`,
+    `portal.${sessionId}`,
+    `portal.${sessionId}.`,
+    `portal.${sessionId}.soon`,
+    `portal.${sessionId}.1.2`,
+    `portal..1`,
+  ])('reads nothing from %j', (value) => {
+    expect(readSignedIn(req(`opos_signed_in=${value}`), local)).toBeUndefined()
+  })
+
+  it('reads nothing where there is no such cookie, or two of them', () => {
+    expect(readSignedIn(req(), local)).toBeUndefined()
+    expect(readSignedIn(req('opos_access=a'), local)).toBeUndefined()
+    expect(
+      readSignedIn(
+        req(`opos_signed_in=${signedInValue('portal')}; opos_signed_in=${signedInValue('portal')}`),
         local,
       ),
-    ).toEqual({ access: 'a', refresh: 'r' })
+    ).toBeUndefined()
+  })
+
+  it('reads only the __Host- name over https, never a cookie another host could set', () => {
+    expect(readSignedIn(req(`opos_signed_in=${signedInValue('portal')}`), https)).toBeUndefined()
+    expect(
+      readSignedIn(
+        req(
+          `opos_signed_in=${signedInValue('panel')}; __Host-opos_signed_in=${signedInValue('portal')}`,
+        ),
+        https,
+      )?.app,
+    ).toBe('portal')
   })
 })

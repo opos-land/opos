@@ -42,6 +42,8 @@ export async function mintToken(
     providers?: string[]
     /** Supabase Auth's assurance level: `aal2` after the second factor. */
     aal?: 'aal1' | 'aal2'
+    /** The session the token belongs to, as Supabase Auth names it. */
+    session_id?: string
   } = {},
   key: CryptoKey | Uint8Array = signingKey,
 ) {
@@ -49,6 +51,7 @@ export async function mintToken(
     role: claims.role ?? 'authenticated',
     ...(claims.amr ? { amr: claims.amr } : {}),
     ...(claims.aal ? { aal: claims.aal } : {}),
+    ...(claims.session_id ? { session_id: claims.session_id } : {}),
     ...(claims.providers ? { app_metadata: { providers: claims.providers } } : {}),
     ...(claims.is_anonymous === undefined ? {} : { is_anonymous: claims.is_anonymous }),
   })
@@ -154,12 +157,12 @@ export const originOf = (app: Application) => {
 }
 
 /**
- * The headers the portal's browser sends for `token`: its access cookie and the portal's Origin.
- * The API reads no other credential.
+ * The headers the panel's browser sends for `token`: the access cookie and the panel's Origin,
+ * which reaches every route of the panel and the portal. The API reads no other credential.
  */
 export const sessionHeaders = (token: string) => ({
-  origin: originOf('portal'),
-  cookie: `opos_portal_access=${token}`,
+  origin: originOf('panel'),
+  cookie: `opos_access=${token}`,
 })
 
 /** The same for supertest's `.use()`. */

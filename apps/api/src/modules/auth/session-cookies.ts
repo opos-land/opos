@@ -1,5 +1,7 @@
 import { type Session } from '@supabase/auth-js'
-import { type Application } from '../../common/http/application'
+import { decodeJwt, type JWTPayload } from 'jose'
+import { lastSignInAt } from '../../common/guards/access-token'
+import { type Application, sessionCookieStem } from '../../common/http/application'
 import { type Env } from '../../config/env'
 
 const REFRESH_MAX_AGE_SECONDS = 30 * 24 * 3600
@@ -25,9 +27,10 @@ const isSecure = (env: Pick<Env, 'API_URL'>) => new URL(env.API_URL).protocol ==
 export const cookieName = (name: string, env: Pick<Env, 'API_URL'>) =>
   isSecure(env) ? `__Host-${name}` : name
 
+/** The pair of `app`: one for the portal and the panel, another for the admin application. */
 const names = (app: Application, env: Pick<Env, 'API_URL'>) => ({
-  access: cookieName(`opos_${app}_access`, env),
-  refresh: cookieName(`opos_${app}_refresh`, env),
+  access: cookieName(`${sessionCookieStem(app)}_access`, env),
+  refresh: cookieName(`${sessionCookieStem(app)}_refresh`, env),
 })
 
 type CookieOptions = {
@@ -57,8 +60,9 @@ const attributes = (env: Pick<Env, 'API_URL'>) => ({
 
 /**
  * Sets the session of `app`: the access token to its `exp`, the refresh token for 30
- * days, or 30 minutes in the admin application, on the API's own host with no `Domain`. Nothing
- * of another application's pair changes.
+ * days, or 30 minutes in the admin application, on the API's own host with no `Domain`. The
+ * portal and the panel share the pair; nothing of the admin application's changes with theirs,
+ * nor theirs with its.
  */
 export function setSessionCookies(
   res: CookieResponse,
@@ -77,6 +81,63 @@ export function setSessionCookies(
     ...attributes(env),
     maxAge: refreshMaxAge(app) * 1000,
   })
+}
+
+/**
+ * Where the browser last signed in to the session the portal and the panel share. The access
+ * token says when a sign-in was made and not where, and a sign-in is recent to the portal only
+ * when it was made in the portal (docs/ARCHITECTURE.md, Sessions and sign-in).
+ */
+const SIGNED_IN = 'opos_signed_in'
+
+/** A sign-in the browser made: in which application, in which session and when, in seconds. */
+export interface SignedIn {
+  app: 'portal' | 'panel'
+  sessionId: string
+  at: number
+}
+
+const SIGNED_IN_VALUE = /^(portal|panel)\.([\w-]+)\.(\d+)$/
+
+/**
+ * Records a sign-in just made in `app`: a password, a link of an email, Google or the code of a
+ * second factor, never a refresh. `accessToken` is the token Supabase Auth has just issued for
+ * it, read without checking the signature: the record names its session and the time of its
+ * newest sign-in, so that it stands for that sign-in alone and not for another session whose
+ * cookies reach the browser later. The cookie lasts as long as the refresh cookie and every
+ * later sign-in replaces it; no page reads or writes it. The admin application has a session of
+ * its own and takes none, and a token that names no session or no sign-in records nothing.
+ */
+export function setSignedInCookie(
+  res: CookieResponse,
+  app: Application,
+  accessToken: string,
+  env: Pick<Env, 'API_URL'>,
+): void {
+  if (app === 'admin') return
+  let payload: JWTPayload
+  try {
+    payload = decodeJwt(accessToken)
+  } catch {
+    return
+  }
+  const at = lastSignInAt(payload)
+  if (typeof payload.session_id !== 'string' || at === undefined) return
+  const value = `${app}.${payload.session_id}.${String(at)}`
+  if (!SIGNED_IN_VALUE.test(value)) return
+  res.cookie(cookieName(SIGNED_IN, env), value, {
+    ...attributes(env),
+    maxAge: REFRESH_MAX_AGE_SECONDS * 1000,
+  })
+}
+
+/** The sign-in the browser last made in the portal or the panel; none when unknown. */
+export function readSignedIn(req: CookieRequest, env: Pick<Env, 'API_URL'>): SignedIn | undefined {
+  const header = req.headers.cookie
+  if (typeof header !== 'string') return undefined
+  const match = SIGNED_IN_VALUE.exec(parseCookies(header).get(cookieName(SIGNED_IN, env)) ?? '')
+  if (!match) return undefined
+  return { app: match[1] as SignedIn['app'], sessionId: match[2]!, at: Number(match[3]) }
 }
 
 /** Clears the pair of `app` with the attributes it was set with. */
@@ -125,7 +186,7 @@ export function parseCookies(header: string): Map<string, string> {
   return cookies
 }
 
-/** The session cookies of `app` the request carries; the other application's are never read. */
+/** The session cookies of `app` the request carries; another pair is never read. */
 export function readSessionCookies(
   req: CookieRequest,
   app: Application,

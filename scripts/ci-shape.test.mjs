@@ -827,6 +827,7 @@ test('check builds both applications against the control address and scans them'
   const environment = steps.slice(build, steps.indexOf('- name: start the built api'))
   assert.match(environment, /VITE_API_URL: https:\/\/opos-control\.invalid/)
   assert.match(environment, /VITE_PORTAL_URL: https:\/\/opos-control\.invalid/)
+  assert.match(environment, /VITE_PANEL_URL: https:\/\/opos-control\.invalid/)
   assert.match(environment, /SUPABASE_SECRET_KEY: opos-canary-secret-x/)
   assert.ok(build < steps.indexOf('- run: node scripts/bff-boundary.mjs --dist'))
 })
@@ -835,6 +836,7 @@ test('the build task hashes the control address, the canary and the .env files, 
   const { tasks } = JSON.parse(read('../turbo.json'))
   assert.ok(tasks.build.env.includes('VITE_API_URL'))
   assert.ok(tasks.build.env.includes('VITE_PORTAL_URL'))
+  assert.ok(tasks.build.env.includes('VITE_PANEL_URL'))
   assert.ok(tasks.build.env.includes('SUPABASE_SECRET_KEY'))
   assert.ok(!(tasks.build.passThroughEnv ?? []).includes('SUPABASE_SECRET_KEY'))
   assert.ok(tasks.build.inputs.includes('$TURBO_DEFAULT$'))
@@ -1061,10 +1063,22 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.match(stack, /branches = \["develop"\]\n {8}variables = \{\n/)
   assert.match(stack, READS_THE_PUSH_KEY_OF_SHARED)
   assert.doesNotMatch(stack, /REGISTRY_PASSWORD = local\./)
-  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+  for (const name of [
+    'REGISTRY',
+    'API_URL',
+    'PORTAL_URL',
+    'PANEL_URL',
+    'RELEASE_BRANCH',
+    'RELEASE_PATH',
+  ]) {
     assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
     assert.match(devRelease, new RegExp(`vars\\.${name}\\b`), name)
   }
+  // The panel links the portal of Dev, and the portal its panel.
+  assert.match(devRelease, /--build-arg VITE_PORTAL_URL="\$PORTAL_URL"/)
+  assert.match(devRelease, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // The head image is cut from the portal's own build, which takes the panel's address too.
+  assert.match(devRelease, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|webhook/)
@@ -1155,6 +1169,11 @@ test('the production release builds every image of the release from the commit, 
   // The panel links an edition's page and its shop in production's portal.
   assert.match(release, /^ {10}PORTAL_URL: \$\{\{ vars\.PORTAL_URL \}\}$/m)
   assert.match(release, /--build-arg VITE_PORTAL_URL="\$PORTAL_URL"/)
+  // The portal leads an org to production's panel.
+  assert.match(release, /^ {10}PANEL_URL: \$\{\{ vars\.PANEL_URL \}\}$/m)
+  assert.match(release, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // The head image is cut from the portal's own build, which takes the panel's address too.
+  assert.match(release, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })
@@ -1310,13 +1329,21 @@ test('OpenTofu gives the production release its keys, its registry and its branc
   )
   assert.match(stack, READS_THE_PUSH_KEY_OF_SHARED)
   assert.doesNotMatch(stack, /REGISTRY_PASSWORD += local\./)
-  for (const name of ['REGISTRY', 'API_URL', 'PORTAL_URL', 'RELEASE_BRANCH', 'RELEASE_PATH']) {
+  for (const name of [
+    'REGISTRY',
+    'API_URL',
+    'PORTAL_URL',
+    'PANEL_URL',
+    'RELEASE_BRANCH',
+    'RELEASE_PATH',
+  ]) {
     assert.match(stack, new RegExp(`^ {10}${name} += `, 'm'), name)
   }
   for (const name of [
     'REGISTRY',
     'API_URL',
     'PORTAL_URL',
+    'PANEL_URL',
     'RELEASE_BRANCH',
     'RELEASE_PATH',
     'RELEASE_APP_CLIENT_ID',

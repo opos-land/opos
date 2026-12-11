@@ -15,6 +15,8 @@ const releaseDev = read('../.github/workflows/release-dev.yml')
 const productionRelease = read('../.github/workflows/_production-release.yml')
 // Production's release started by hand, or a rollback
 const releaseProduction = read('../.github/workflows/release-production.yml')
+// The JSON of the README's badges, written into the branch badges
+const badges = read('../.github/workflows/badges.yml')
 const workflows = Object.fromEntries(
   readdirSync(new URL('../.github/workflows/', import.meta.url))
     .filter((name) => /\.ya?ml$/.test(name))
@@ -57,14 +59,18 @@ test("every workflow reads the repository, and no job's own token writes it", ()
   assert.deepEqual(Object.keys(workflows).sort(), [
     '_dev-release.yml',
     '_production-release.yml',
+    'badges.yml',
     'ci.yml',
     'release-dev.yml',
     'release-production.yml',
   ])
   // Dev's pin job writes release/dev with its own token, which its callers grant
   // (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
+  // The badges job writes the branch badges with its own
+  // (docs/adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md)
   const writers = {
     '_dev-release.yml': ['pin'],
+    'badges.yml': ['badges'],
     'ci.yml': ['release'],
     'release-dev.yml': ['release'],
   }
@@ -988,6 +994,52 @@ test('a ruleset refuses a deletion of release/dev and a push that rewrites it', 
   assert.equal(rules.target, 'branch')
   assert.equal(rules.enforcement, 'active')
   assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/release/dev'])
+  const types = rules.rules.map((rule) => rule.type).sort()
+  assert.deepEqual(types, ['deletion', 'non_fast_forward'])
+  assert.deepEqual(rules.bypass_actors, [])
+})
+
+test('the badges follow a run of ci, of a release or a schedule, never a pull request', () => {
+  assert.match(
+    badges,
+    /^on:\n {2}workflow_run:\n {4}workflows: \[ci, release-dev, release-production\]\n {4}types: \[completed\]\n {2}schedule:\n {4}- cron: '\S+ \S+ \S+ \S+ \S+'\n {2}workflow_dispatch:\n/m,
+  )
+  const write = job('badges', badges)
+  assert.match(
+    write,
+    /^ {4}if: github\.event_name != 'workflow_run' \|\| github\.event\.workflow_run\.event != 'pull_request'$/m,
+  )
+  // A workflow it follows that is renamed would stop it silently
+  const names = Object.values(workflows).map((workflow) => /^name: (\S+)$/m.exec(workflow)?.[1])
+  for (const name of ['ci', 'release-dev', 'release-production'])
+    assert.ok(names.includes(name), name)
+  // The newest run writes what holds now, so a run waiting gives way to it
+  assert.match(write, /^ {4}concurrency:\n {6}group: badges\n {6}cancel-in-progress: true$/m)
+})
+
+test('the badges job writes the branch badges alone, with no secret and no environment', () => {
+  const write = job('badges', badges)
+  assert.doesNotMatch(badges, /secrets\./)
+  assert.doesNotMatch(write, /^ {4}environment:/m)
+  assert.match(write, /persist-credentials: false/)
+  const pushes = [...write.matchAll(/git push .*$/gm)].map((match) => match[0])
+  assert.deepEqual(pushes, ['git push --quiet origin HEAD:refs/heads/badges'])
+  // It reads the deployments and releases, never the code of the run that woke it
+  assert.doesNotMatch(write, /workflow_run\.head/)
+  // Dev is named by the pull request merged into develop that made its commit, production by the
+  // latest release, which a rollback moves to the one it runs
+  assert.match(write, /select\(\.base\.ref == "develop" and \.merged_at != null\)/)
+  assert.match(write, /repos\/\$REPOSITORY\/releases\/latest/)
+  assert.match(write, /node scripts\/badges\.mjs dev /)
+  assert.match(write, /node scripts\/badges\.mjs production /)
+})
+
+test('a ruleset refuses a deletion of badges and a push that rewrites it', () => {
+  const rules = JSON.parse(read('../.github/rulesets/protect-badges.json'))
+  assert.equal(rules.name, 'protect-badges')
+  assert.equal(rules.target, 'branch')
+  assert.equal(rules.enforcement, 'active')
+  assert.deepEqual(rules.conditions.ref_name.include, ['refs/heads/badges'])
   const types = rules.rules.map((rule) => rule.type).sort()
   assert.deepEqual(types, ['deletion', 'non_fast_forward'])
   assert.deepEqual(rules.bypass_actors, [])

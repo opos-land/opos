@@ -1,0 +1,91 @@
+name: badges
+
+# The README's badges of Dev and production: shields.io reads each from a JSON file of the branch
+# badges, which this workflow writes once a run of ci or of a release ends, and every quarter of an
+# hour for a release that waits for its approval. Each names the environment's release, production's
+# by the tag of its latest release and Dev's by the pull request of its commit, coloured by the state
+# of its latest deployment. The job reads GitHub's API and the scripts of the default branch, never
+# the code of the run that woke it, and its token writes the branch badges alone, which its ruleset
+# keeps from a deletion and a rewrite
+# (docs/adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md).
+on:
+  workflow_run:
+    workflows: [ci, release-dev, release-production]
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  badges:
+    # A pull request deploys nothing
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-latest
+    # The one right it takes: the push to the branch badges
+    permissions:
+      contents: write
+    concurrency:
+      group: badges
+      cancel-in-progress: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The repository is public: git reads it with no token, and pushes with the job's through gh
+          persist-credentials: false
+
+      - name: write the badges into badges
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          # The id and the commit of an environment's latest deployment, empty when it has none
+          latest() {
+            gh api "repos/$REPOSITORY/deployments?environment=$1&per_page=1" \
+              --jq '.[0] // {} | "\(.id // "") \(.sha // "")"'
+          }
+          # The state of a deployment, empty for none
+          state() {
+            if [ -n "$1" ]; then
+              gh api "repos/$REPOSITORY/deployments/$1/statuses?per_page=1" --jq '.[0].state // ""'
+            fi
+          }
+          read -r dev_id dev_commit < <(latest dev)
+          dev_state=$(state "$dev_id")
+          pull=''
+          if [ -n "$dev_commit" ]; then
+            pull=$(gh api "repos/$REPOSITORY/commits/$dev_commit/pulls" \
+              --jq '[.[] | select(.base.ref == "develop" and .merged_at != null) | .number][0] // ""')
+          fi
+          read -r production_id _ < <(latest production)
+          production_state=$(state "$production_id")
+          # The latest release is the one production runs: a rollback marks its earlier one latest
+          tag=$(gh api "repos/$REPOSITORY/releases/latest" --jq .tag_name)
+
+          mkdir -p "$RUNNER_TEMP/badges"
+          node scripts/badges.mjs dev "$dev_state" "$dev_commit" "$pull" > "$RUNNER_TEMP/badges/dev.json"
+          node scripts/badges.mjs production "$production_state" "$tag" > "$RUNNER_TEMP/badges/production.json"
+          cat "$RUNNER_TEMP"/badges/*.json
+
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # The branch holds the badges alone, with no history of develop
+          if git ls-remote --exit-code --heads origin badges >/dev/null; then
+            git fetch --quiet --depth 1 origin badges
+            git switch --quiet --discard-changes -C badges FETCH_HEAD
+          else
+            git switch --quiet --orphan badges
+          fi
+          cp "$RUNNER_TEMP"/badges/dev.json "$RUNNER_TEMP"/badges/production.json .
+          git add dev.json production.json
+          if git diff --cached --quiet; then
+            echo "::notice::the badges are unchanged"
+            exit 0
+          fi
+          git commit --quiet -m 'badges'
+          git push --quiet origin HEAD:refs/heads/badges

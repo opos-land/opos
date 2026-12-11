@@ -8,11 +8,11 @@ terraform {
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "3.5.0"
+      version = "3.6.0"
     }
     scaleway = {
       source  = "scaleway/scaleway"
-      version = "2.92.1"
+      version = "2.94.1"
     }
   }
 }

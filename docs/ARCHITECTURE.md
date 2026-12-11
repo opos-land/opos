@@ -797,10 +797,13 @@ secret is stopped before it enters a commit
   [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
-  repository's Actions runs too. One job's own token writes the repository: the job of Dev's
-  release that writes `release/dev` and builds nothing, under a ruleset that refuses a deletion
-  and a rewrite of the branch
-  ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)).
+  repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a
+  ruleset that refuses a deletion and a rewrite of it: the job of Dev's release that writes
+  `release/dev` and builds nothing
+  ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)), and
+  the job of `badges` that writes the README's badges into `badges` from GitHub's API alone,
+  running no code of the run that woke it
+  ([0163](adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md)).
   Production's release job writes `release/production` and makes the release's tag as the
   organisation's release App, the one actor their rulesets let past them, with a token it mints
   once the images are pushed

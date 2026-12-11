@@ -18,7 +18,7 @@
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
     "@fontsource-variable/source-serif-4": "catalog:",
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.10",
     "@lingui/core": "catalog:",
     "@lingui/react": "^6.12.0",
     "@opos/contract": "workspace:*",

@@ -371,7 +371,8 @@ small image with a place written into it, is no graphic and may be added.
 
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
-([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
+([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `packages/theme/src/theme.css`, one for the three
+applications ([0166](docs/adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
 design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
 plugin, which brings palettes of its own and fonts from Google Fonts, is off in
@@ -382,7 +383,7 @@ plugin, which brings palettes of its own and fonts from Google Fonts, is off in
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
 `npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
 moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
-changes through the tokens of `src/styles.css` first. The date fields alone are React Aria's,
+changes through the tokens of `theme.css` first. The date fields alone are React Aria's,
 `DateField` and `DateTimeField` of the panel's `shared/ui`: a date is never entered in the
 browser's own field, which `src/app/date-fields.test.ts` refuses
 ([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`

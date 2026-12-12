@@ -1,0 +1,32 @@
+{
+  "name": "@opos/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": {
+      "style": "./src/theme.css",
+      "default": "./src/theme.css"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@fontsource-variable/source-serif-4": "catalog:"
+  },
+  "devDependencies": {
+    "@opos/eslint-config": "workspace:*",
+    "@opos/tsconfig": "workspace:*",
+    "@tailwindcss/node": "^4.3.5",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tailwindcss": "^4.3.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

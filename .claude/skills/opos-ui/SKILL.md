@@ -60,11 +60,12 @@ compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row
 
 ## 3. Style through the tokens
 
-The look is held in the tokens of the application's `src/styles.css`. In a screen
+The look is held in the tokens of `packages/theme/src/theme.css`, which each application's
+`src/styles.css` imports. In a screen
 (`src/features/**`, `src/app/**`):
 
 - no arbitrary value (`text-[0.9375rem]`, `rounded-[7px]`, `gap-[0.3125rem]`, `min-[420px]`): a
-  size, a radius or a breakpoint the tokens lack becomes a token in `src/styles.css`, and a spacing
+  size, a radius or a breakpoint the tokens lack becomes a token in `theme.css`, and a spacing
   or a size takes the numeric scale (`gap-1.25`, `min-h-120`);
 - no palette colour (`bg-white`, `text-red-600`) and no `dark:` variant: a semantic token
   (`bg-background`, `text-muted-foreground`, `text-destructive`) or a new one defined in `:root`
@@ -75,8 +76,8 @@ The look is held in the tokens of the application's `src/styles.css`. In a scree
   (`variant="outline"`, `size="sm"`) before any class;
 - `flex` with `gap-*`, never `space-y-*`; `size-*` when width and height are equal.
 
-`src/shared/ui` may keep a class the tokens cannot say. The core tokens of `:root` and `.dark` are
-the same in the three applications: a change of one changes all three. The portal is mobile-first:
+`src/shared/ui` may keep a class the tokens cannot say. The theme is one for the three
+applications: a change of a token changes all three. The portal is mobile-first:
 360 px first, one column, no horizontal scrolling.
 
 ## 4. The compositions that carry a rule

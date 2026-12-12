@@ -23,6 +23,9 @@ import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -85,6 +88,26 @@ import {
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
 import { keepResultToken } from '../model/result-token'
+
+/**
+ * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
+ * orders). Announced as it appears, as when a discount code brings the total to zero.
+ */
+function AccountNeeded() {
+  return (
+    <Alert role="status">
+      <AlertTitle>
+        <Trans>A free order needs an account</Trans>
+      </AlertTitle>
+      <AlertDescription>
+        <Trans>
+          For security, the QR code of a free order is sent only to the confirmed email address of
+          an account. Sign in or create an account to place the order.
+        </Trans>
+      </AlertDescription>
+    </Alert>
+  )
+}
 
 /** The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. */
 function CheckoutSkeleton({ extending }: { extending: boolean }) {
@@ -581,6 +604,18 @@ function Checkout({
    * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
    */
   const needsAccount = !signedIn && totalMinor === 0
+  // Asked at the Summary in the place of the order, while nothing else stands in its way.
+  const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
+  const signIn = (
+    <Link to={loginPath(here)} className={cn(buttonVariants(), 'lg:h-12 lg:text-base')}>
+      <Trans>Sign in</Trans>
+    </Link>
+  )
+  const createAccount = (
+    <Link to={registerPath(here)} className={cn(buttonVariants({ variant: 'outline' }))}>
+      <Trans>Create an account</Trans>
+    </Link>
+  )
 
   /** The order is being placed, or is placed and the page is about to be left. */
   const placing = place.isPending || place.isSuccess
@@ -705,12 +740,10 @@ function Checkout({
                 <Button onClick={() => change({ asVisitor: true })}>
                   <Trans>Continue without an account</Trans>
                 </Button>
-                <Link to={loginPath(here)} className={buttonVariants({ variant: 'outline' })}>
+                <Link to={loginPath(here)} className={cn(buttonVariants({ variant: 'outline' }))}>
                   <Trans>Sign in</Trans>
                 </Link>
-                <Link to={registerPath(here)} className={buttonVariants({ variant: 'outline' })}>
-                  <Trans>Create an account</Trans>
-                </Link>
+                {createAccount}
               </div>
             </div>
           ) : (
@@ -797,23 +830,12 @@ function Checkout({
                     joins={draft.extending?.number}
                     change={change}
                   />
-                  {needsAccount && (
-                    // Announced as it appears, as when a discount code brings the total to zero.
-                    // The sign-in stands in the place of the order; both lead back to this
-                    // checkout, which the tab keeps for the account signed in to.
-                    <div role="status" className="flex flex-col items-start gap-3">
-                      <p>
-                        <Trans>
-                          An order with nothing to pay can be placed only from an account. Sign in
-                          or create one to place it.
-                        </Trans>
-                      </p>
-                      <Link
-                        to={registerPath(here)}
-                        className={buttonVariants({ variant: 'outline' })}
-                      >
-                        <Trans>Create an account</Trans>
-                      </Link>
+                  {needsAccount && !wide && (
+                    // On a phone it ends the summary, right above the bar whose sign-in stands
+                    // in the place of the order. A wide screen says it in the card of the order.
+                    <div className="flex flex-col items-start gap-3">
+                      <AccountNeeded />
+                      {createAccount}
                     </div>
                   )}
                   {nothingMore && tried.has('summary') && (
@@ -868,6 +890,7 @@ function Checkout({
             >
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>
+            {wide && askAccount && <AccountNeeded />}
             {!gate && (
               <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
                 {backStep && (
@@ -888,13 +911,16 @@ function Checkout({
                     <Trans>Next</Trans>
                   </Button>
                 ) : problem || emptyMerchOnly ? null : needsAccount ? (
-                  // The order this visitor cannot place is placed once they sign in.
-                  <Link
-                    to={loginPath(here)}
-                    className={cn(buttonVariants(), 'lg:h-12 lg:text-base')}
-                  >
-                    <Trans>Sign in</Trans>
-                  </Link>
+                  // The order this visitor cannot place is placed once they sign in. Both lead
+                  // back to this checkout, which the tab keeps for the account signed in to.
+                  wide ? (
+                    <div className="flex flex-col gap-2">
+                      {signIn}
+                      {createAccount}
+                    </div>
+                  ) : (
+                    signIn
+                  )
                 ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
                   <p className="text-muted-foreground text-sm lg:text-center">

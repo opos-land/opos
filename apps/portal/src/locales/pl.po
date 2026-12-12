@@ -93,6 +93,10 @@ msgstr "Dziecko wchodzi tylko w towarzystwie opiekuna."
 msgid "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
 msgstr "Konwent widzi zapisy na swoje edycje i złożone na nie zamówienia. Konwenty są od siebie odizolowane: żaden nie widzi danych innego."
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "A free order needs an account"
+msgstr "Bezpłatne zamówienie wymaga konta"
+
 #: src/features/profile/components/avatar-form.tsx
 msgid "A JPEG, PNG or WebP image of up to {MAX_AVATAR_MB} MB. It is shown as a square, cut from the middle."
 msgstr "Obraz JPEG, PNG lub WebP do {MAX_AVATAR_MB} MB. Pokazujemy go jako kwadrat wycięty ze środka."
@@ -237,10 +241,6 @@ msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój
 #: src/features/landing/pages/privacy-page.tsx
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku."
-
-#: src/features/shop/pages/checkout-page.tsx
-msgid "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
-msgstr "Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto, żeby złożyć to zamówienie."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -763,6 +763,10 @@ msgstr "Jedzenie"
 msgctxt "whom an order is for"
 msgid "For"
 msgstr "Dla kogo"
+
+#: src/features/shop/pages/checkout-page.tsx
+msgid "For security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order."
+msgstr "Ze względów bezpieczeństwa kod QR bezpłatnego zamówienia wysyłamy tylko na potwierdzony adres e-mail konta. Zaloguj się albo załóż konto, żeby złożyć zamówienie."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"

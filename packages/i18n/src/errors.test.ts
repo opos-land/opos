@@ -98,6 +98,10 @@ describe('errorMessage', () => {
     ],
     ['order.consent-missing', 'Zaakceptuj każdą wymaganą zgodę, żeby złożyć zamówienie.'],
     [
+      'order.account-required',
+      'Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
+    ],
+    [
       'order.consent-changed',
       'Dokument jednej ze zgód zmienił się, odkąd ta strona została otwarta. Przeczytaj go i zaakceptuj zgodę ponownie, żeby złożyć zamówienie.',
     ],

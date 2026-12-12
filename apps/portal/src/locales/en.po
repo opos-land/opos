@@ -238,6 +238,10 @@ msgstr "An avatar is public from the moment you upload it, whether or not your p
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
+msgstr "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
+
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
 msgstr "An organizer will get in touch with you. You do not need to pay again."

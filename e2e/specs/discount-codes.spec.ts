@@ -8,6 +8,7 @@ import {
   followFolderLink,
   notification,
   portalUrl,
+  signInThroughLink,
   signInToPanel,
 } from '../fixtures/ui'
 
@@ -97,8 +98,10 @@ test('an org makes a code, and a buyer who enters it sees the discount’s line 
 })
 
 // The two scenarios of the portal alone also run on a phone.
+// An order with nothing to pay is an account's alone (docs/PRODUCT.md, Checkout and orders): the
+// guest signs in from the Summary, and the code stays applied.
 test(
-  'a guest checks out with a 100% code and gets a QR code with no payment step',
+  'a guest with a 100% code signs in from the Summary and gets a QR code with no payment step',
   { tag: '@mobile' },
   async ({ page, accounts, tenants }) => {
     const s = await selling(tenants, accounts)
@@ -107,15 +110,22 @@ test(
       percent: 100,
       ticketTypeIds: [s.catalog.ticketTypeId],
     })
-    const email = accounts.freshEmail('guest')
+    const guest = await accounts.create()
+    const email = guest.email.toLowerCase()
 
-    await toSummary(page, s, email)
+    await toSummary(page, s, accounts.freshEmail('visitor'))
     await apply(page, 'GUEST-100')
 
     await expect(page.getByRole('rowheader', { name: 'Discount code GUEST-100' })).toBeVisible()
     await expect(totalDue(page)).toContainText('0.00')
-    // Nothing is paid, so the provider's own consent is not asked for.
+    // Nothing is paid, so the provider's own consent is not asked for, and a visitor places none.
     await expect(page.getByRole('checkbox', { name: PROVIDER_CONSENT })).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Order/ })).toBeHidden()
+    await expectAccessible(page)
+    await signInThroughLink(page.getByRole('main').getByRole('link', { name: 'Sign in' }), guest)
+
+    await expect(page.getByRole('heading', { name: 'Summary', level: 2 })).toBeVisible()
+    await expect(totalDue(page)).toContainText('0.00')
     await page.getByRole('button', { name: 'Select all required' }).click()
     await page.getByRole('button', { name: 'Order', exact: true }).click()
 

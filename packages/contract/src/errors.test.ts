@@ -78,6 +78,11 @@ describe('errorCodes', () => {
     },
   )
 
+  // docs/PRODUCT.md, Checkout and orders: an order with nothing to pay is an account's alone.
+  it('lists the code of a visitor’s order with nothing to pay', () => {
+    expect(errorCodes).toContain('order.account-required')
+  })
+
   // What an org does with an order (docs/specs/0006-order-management.md, Routes).
   it.each([
     'order.not-correctable',

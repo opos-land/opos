@@ -6,12 +6,17 @@ import { stack } from './stack'
 // Signing in through the UI, the way a person does, to the panel, the portal or the admin
 // application.
 
-async function signIn(page: Page, url: string, email: string, password: string) {
-  await page.goto(url)
+/** Fills the sign-in form the page shows and waits until it leaves `/login`. */
+async function submitSignIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).not.toHaveURL(/\/login/)
+}
+
+async function signIn(page: Page, url: string, email: string, password: string) {
+  await page.goto(url)
+  await submitSignIn(page, email, password)
 }
 
 export const panelUrl = (path = '/') => new URL(path, stack.panel).toString()
@@ -47,6 +52,18 @@ export const signInToPanel = (page: Page, email: string, password: string) =>
 /** Signs in on the portal's `/login` and waits until it leaves the page. */
 export const signInToPortal = (page: Page, email: string, password: string) =>
   signIn(page, portalUrl('/login'), email, password)
+
+/**
+ * Signs in through a link of a page that leads to the portal's `/login` and back, and waits until
+ * it leaves `/login`: the page it returns to is the scenario's to wait for.
+ */
+export async function signInThroughLink(
+  link: Locator,
+  account: { email: string; password: string },
+) {
+  await link.click()
+  await submitSignIn(link.page(), account.email, account.password)
+}
 
 /** Signs out of the portal from `/account`, which the page shows: this session ends, the others stay. */
 export async function signOutOfPortal(page: Page) {

@@ -5,6 +5,7 @@ import { MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
 import { focusManager } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -1008,7 +1009,8 @@ describe('CheckoutPage', () => {
     expect(api.place.mock.calls[0]![1]).toMatchObject({ guardianConsentAcknowledged: true })
   })
 
-  it('reads "Order" for a total of zero and goes to the result with no payment step', async () => {
+  it('reads "Order" for an account’s total of zero and goes to the result with no payment step', async () => {
+    useSession.setState({ status: 'ready', account: account as never })
     const free = offer()
     free.ticketTypes[0]!.priceMinor = 0
     free.ticketTypes[0]!.supporterPrices = []
@@ -1031,6 +1033,78 @@ describe('CheckoutPage', () => {
     expect(await screen.findByText('The result')).toBeDefined()
     expect(api.start).not.toHaveBeenCalled()
     expect(api.leave).not.toHaveBeenCalled()
+  })
+
+  // docs/PRODUCT.md, Checkout and orders: an order with nothing to pay is an account's alone.
+  it('asks a visitor whose order comes to nothing to pay to sign in or create an account, and places nothing', async () => {
+    const free = offer()
+    free.ticketTypes[0]!.priceMinor = 0
+    free.ticketTypes[0]!.supporterPrices = []
+    api.offer.mockResolvedValue(free)
+    saveDraft('convention-a', '2027', kept({ step: 'summary', consents: [termsAccepted] }))
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    // Announced as it appears, as when a discount code brings the total to zero.
+    const told = screen
+      .getAllByRole('status')
+      .find((status) => within(status).queryByText(/^An order with nothing to pay/))
+    expect(told?.textContent).toBe(
+      'An order with nothing to pay can be placed only from an account. Sign in or create one to place it.Create an account',
+    )
+    // Back to this checkout, which the tab keeps for the account the buyer signs in to. The
+    // sign-in stands in the place of the order.
+    const back = encodeURIComponent(`${shop}/checkout?ticketType=${ids.standard}`)
+    const order = screen.getByRole('complementary', { name: 'Your order' })
+    expect(within(order).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      `/login?redirect=${back}`,
+    )
+    const create = screen.getByRole('link', { name: 'Create an account' })
+    expect(create.getAttribute('href')).toBe(`/register?redirect=${back}`)
+    // Sent as the Summary is sent otherwise, the checkout places nothing either: a placing would
+    // have called the shop once the queue ran.
+    fireEvent.submit(create.closest('form')!)
+    await act(() => new Promise((ran) => setTimeout(ran, 0)))
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
+  it('asks a visitor to sign in once a discount code brings the total to zero', async () => {
+    const user = userEvent.setup()
+    api.quote.mockResolvedValue({
+      currency: 'PLN',
+      lines: [
+        {
+          kind: 'ticket',
+          ticketTypeId: ids.standard,
+          name: 'Standard',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 12000,
+          amountMinor: 12000,
+        },
+        {
+          kind: 'discount',
+          name: 'guest100',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: -12000,
+          amountMinor: -12000,
+        },
+      ],
+      totalMinor: 0,
+    })
+    saveDraft('convention-a', '2027', kept({ step: 'summary', consents: [termsAccepted] }))
+    view()
+    await stepHeading('Summary')
+    expect(screen.getByRole('button', { name: 'Order and pay' })).toBeDefined()
+
+    await user.type(screen.getByLabelText('Discount code'), 'GUEST100')
+    await user.click(screen.getByRole('button', { name: 'Apply the code' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    expect(api.place).not.toHaveBeenCalled()
   })
 
   it('returns the buyer to the step of what ran out, with it marked', async () => {

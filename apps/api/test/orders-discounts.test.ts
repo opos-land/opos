@@ -79,7 +79,7 @@ const placeAs = (
   d: OrderDesk,
   discountCode: string,
   expectedTotalMinor: number,
-  ip: string,
+  ip = from(),
 ) =>
   request(app.getHttpServer())
     .post(`/editions/${d.edition}/shop/orders`)
@@ -325,22 +325,47 @@ describe('an order placed with a discount code', () => {
     ])
   })
 
-  // Free entry: its holder checks out as any buyer and gets a QR code, with no payment step.
+  // Free entry: its holder checks out signed in and gets a QR code, with no payment step.
   it('is paid at once when a 100% code brings its total to zero', async () => {
     const d = await orderDesk(app)
+    const buyer = await member()
     await addDiscountCode(d.t.id, d.edition, {
       code: 'guest100',
       percent: 100,
       ticketTypeIds: [d.standard],
     })
 
-    const res = await placeWith(d, 'guest100', 0).expect(201)
+    const res = await placeAs(buyer, d, 'guest100', 0).expect(201)
 
     const placed = res.body as { orderId: string; status: string; totalMinor: number }
     expect(placed).toMatchObject({ status: 'paid', totalMinor: 0 })
     expect(await d.stored('order_qr_code_orders')).toMatchObject([{ order_id: placed.orderId }])
-    expect(await d.emails(placed.orderId)).toEqual([['order-confirmation', 'buyer@example.test']])
+    expect(await d.emails(placed.orderId)).toEqual([
+      ['order-confirmation', buyer.email.toLowerCase()],
+    ])
     expect(await d.stored('payment_attempts')).toEqual([])
+  })
+
+  // An order with nothing to pay is an account's alone: a visitor's code of 100% places nothing
+  // and takes no use of the code, which stays for its holder to use signed in.
+  it('is refused to a visitor when a 100% code brings its total to zero', async () => {
+    const d = await orderDesk(app)
+    await addDiscountCode(d.t.id, d.edition, {
+      code: 'guest100',
+      percent: 100,
+      usageLimit: 1,
+      ticketTypeIds: [d.standard],
+    })
+
+    const res = await placeWith(d, 'guest100', 0)
+
+    expect([res.status, (res.body as { code?: string }).code]).toEqual([
+      403,
+      'order.account-required',
+    ])
+    expect(await d.stored('orders')).toEqual([])
+    expect(await d.stored('order_emails')).toEqual([])
+    await placeAs(await member(), d, 'guest100', 0).expect(201)
   })
 
   it('pays for merchandise at its price beside a ticket a 100% code paid for', async () => {

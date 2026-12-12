@@ -5,7 +5,6 @@ import { type Mail, waitForMail } from '../fixtures/mailpit'
 import {
   ageBandChoice,
   expectAccessible,
-  notification,
   panelUrl,
   portalUrl,
   signInToPanel,
@@ -26,7 +25,15 @@ const shopPage = (s: Selling) => portalUrl(`/${s.tenant.slug}/${s.edition.slug}/
 const step = (page: Page, name: string) =>
   expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
 const next = (page: Page) => page.getByRole('button', { name: 'Next' }).click()
-const yourOrders = (page: Page) => page.getByRole('region', { name: 'Your orders' })
+const yourOrders = (page: Page) => page.getByRole('region', { name: 'My orders' })
+/** Opens the account's only order, or the first, from the convention's list of its orders. */
+async function openOrder(page: Page) {
+  await yourOrders(page)
+    .getByRole('link', { name: /^Order / })
+    .first()
+    .click()
+  await expect(page.getByRole('heading', { name: /^Order /, level: 1 })).toBeVisible()
+}
 
 /** The order link an email carries: the portal's address with the token after the `#`. */
 function orderLinkIn(mail: Mail) {
@@ -123,11 +130,13 @@ test(
     await orderTicket(page, s)
 
     await page.goto(conventionPage(s))
-    const orders = yourOrders(page)
-    await expect(orders.getByText('Awaiting payment')).toBeVisible()
-    await expect(orders.getByRole('button', { name: 'Resend QR code' })).toBeHidden()
+    await expect(yourOrders(page).getByText('Awaiting payment')).toBeVisible()
     await expectAccessible(page)
-    await orders.getByRole('button', { name: 'Pay now' }).click()
+    // The order's own page offers what can be done with it.
+    await openOrder(page)
+    await expect(page.getByRole('img')).toHaveCount(0)
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Pay now' }).click()
     await expect(page.getByRole('heading', { name: 'Fake payment provider' })).toBeVisible()
     await payAtProvider(page)
 
@@ -136,16 +145,14 @@ test(
     await expect(yourOrders(page).getByText('Paid', { exact: true })).toBeVisible({
       timeout: 20_000,
     })
-    await expect(yourOrders(page).getByRole('button', { name: 'Pay now' })).toBeHidden()
     expect(await tenants.orders(s.tenant.id)).toMatchObject([
       { status: 'paid', accountId: buyer.id },
     ])
 
-    // "Resend QR code" sends the confirmation again.
-    await yourOrders(page).getByRole('button', { name: 'Resend QR code' }).click()
-    await expect(
-      notification(page, 'success', 'We sent the QR code to the email address of the order.'),
-    ).toBeVisible()
+    // Paid, the order's page holds its QR code, and nothing more to pay.
+    await openOrder(page)
+    await expect(page.getByRole('img', { name: /^QR code of the order / })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pay now' })).toBeHidden()
   },
 )
 
@@ -162,7 +169,8 @@ test(
     await expect(page.getByRole('heading', { name: 'Paid', level: 1 })).toBeVisible()
 
     await page.goto(conventionPage(s))
-    await yourOrders(page).getByRole('link', { name: 'Buy more' }).click()
+    await openOrder(page)
+    await page.getByRole('link', { name: 'Buy more' }).click()
     // No ticket and no ticket holder's step: add-ons, merch, summary.
     await step(page, 'Add-ons')
     await expect(page.getByText(/More for the order \S+/)).toBeVisible()
@@ -191,6 +199,13 @@ test(
     expect(await tenants.qrCodesCarried(s.tenant.id)).toEqual({ codes: 1, orders: 2 })
     await page.goto(conventionPage(s))
     await expect(yourOrders(page).getByRole('listitem')).toHaveCount(2)
+    // Either order's page shows the one code, named by both
+    // (docs/specs/0025-account-orders-across-conventions.md, Q2).
+    await openOrder(page)
+    await expect(page.getByRole('img')).toHaveCount(1)
+    await expect(
+      page.getByRole('img', { name: /^QR code of the orders \S+ and \S+$/ }),
+    ).toBeVisible()
     const mail = await waitForMail(buyer.email, 2, 60_000)
     const code = /The QR code of the order \S+: ([A-Z2-7]{32})/.exec(mail.Text)![1]!
 

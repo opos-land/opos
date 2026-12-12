@@ -31,6 +31,16 @@ The core and the deployment belong to no module; the specs name the team as thei
 | the servers and the deployment                            | Jakub Neumann                       |
 | the administrator of the Scaleway organisation            | Jakub Neumann                       |
 
+## Vulnerability reports
+
+The reports [SECURITY.md](SECURITY.md) takes in are read and acknowledged within its 3 days, then
+carried into internal issues
+([0166](docs/adr/0166-take-vulnerability-reports-through-githubs-private-reporting-and-a-mail-address.md)).
+
+| Role                              | Held by             |
+| --------------------------------- | ------------------- |
+| reading and answering the reports | Adrian Wieprzkowicz |
+
 ## Admins
 
 The admins run the platform and set the rules of its administration

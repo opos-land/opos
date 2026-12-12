@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { QueryClient } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
@@ -41,6 +42,12 @@ const shop = (fields: object = {}) => ({
   open: false,
   openedAt: null,
   ageBands: null,
+  ageBandSettings: {
+    child: { blocked: false, message: null },
+    teen: { blocked: false, message: null },
+    adult: { blocked: false, message: null },
+    senior: { blocked: false, message: null },
+  },
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnlyEnabled: false,
@@ -68,6 +75,7 @@ const view = (client = new QueryClient({ defaultOptions: { queries: { retry: fal
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)
 const TEEN = 'A teen from the age of'
 const ADULT = 'An adult from the age of'
+const SENIOR = 'A senior from the age of'
 const FORM = 'Web address of the guardian consent form'
 
 beforeAll(() => {
@@ -167,22 +175,120 @@ describe("the ticket holders' data page", () => {
     })
   })
 
-  // docs/specs/0026-age-band-messages-and-blocks.md, A1: the page does not show the senior age
-  // yet, and saving the two ages leaves the one the edition set.
-  it('keeps the senior age of the edition when it saves the two ages', async () => {
+  // docs/specs/0026-age-band-messages-and-blocks.md, A1: the senior age is optional and above the
+  // adult age.
+  it('shows the senior age and saves a changed one with the two ages', async () => {
+    const user = userEvent.setup()
     readShop.mockResolvedValue(
       shop({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }),
     )
     view()
-    await waitFor(() => expect(field(TEEN).value).toBe('13'))
+    await waitFor(() => expect(field(SENIOR).value).toBe('65'))
 
-    fireEvent.change(field(ADULT), { target: { value: '17' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the age bands' }))
+    await user.clear(field(SENIOR))
+    await user.type(field(SENIOR), '60')
+    await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
 
     await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
     expect(updateShop.mock.calls[0]![0]).toMatchObject({
-      body: { ageBands: { teenFromAge: 13, adultFromAge: 17, seniorFromAge: 65 } },
+      body: { ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 60 } },
     })
+  })
+
+  it('refuses a senior age not above the adult age without calling the API', async () => {
+    const user = userEvent.setup()
+    view()
+    await screen.findByLabelText(TEEN)
+
+    await user.clear(field(TEEN))
+    await user.type(field(TEEN), '13')
+    await user.clear(field(ADULT))
+    await user.type(field(ADULT), '18')
+    await user.clear(field(SENIOR))
+    await user.type(field(SENIOR), '18')
+    await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
+
+    expect(await screen.findByText(/each higher than the one before/)).toBeDefined()
+    expect(updateShop).not.toHaveBeenCalled()
+  })
+
+  it('shows a message and a block for each band that exists, the senior band with its age', async () => {
+    const user = userEvent.setup()
+    readShop.mockResolvedValue(
+      shop({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null } }),
+    )
+    view()
+    await screen.findByLabelText('Message for a child')
+
+    expect(screen.getByLabelText('Message for a teen')).toBeDefined()
+    expect(screen.getByLabelText('Message for an adult')).toBeDefined()
+    expect(screen.queryByLabelText('Message for a senior')).toBeNull()
+
+    await user.clear(field(SENIOR))
+    await user.type(field(SENIOR), '65')
+
+    expect(screen.getByLabelText('Message for a senior')).toBeDefined()
+  })
+
+  it('shows no band before the ages are set', async () => {
+    view()
+    await screen.findByLabelText(TEEN)
+
+    expect(screen.queryByLabelText('Message for a child')).toBeNull()
+  })
+
+  it('saves the message and the block of a band, only for the bands changed', async () => {
+    const user = userEvent.setup()
+    readShop.mockResolvedValue(
+      shop({
+        ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+        ageBandSettings: {
+          child: { blocked: false, message: null },
+          teen: { blocked: false, message: 'Bring consent.' },
+          adult: { blocked: false, message: null },
+          senior: { blocked: false, message: null },
+        },
+      }),
+    )
+    view()
+    await waitFor(() => expect(field('Message for a teen').value).toBe('Bring consent.'))
+
+    await user.clear(field('Message for a child'))
+    await user.type(field('Message for a child'), ' Children enter free. ')
+    await user.click(screen.getAllByLabelText('Sell no ticket to this band')[0]!)
+    await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
+
+    await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
+    expect(updateShop.mock.calls[0]![0]).toEqual({
+      params: { editionId: 'edition-2026' },
+      body: { ageBandSettings: { child: { blocked: true, message: 'Children enter free.' } } },
+    })
+  })
+
+  it('refuses a blocked band with no message without calling the API', async () => {
+    const user = userEvent.setup()
+    readShop.mockResolvedValue(
+      shop({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null } }),
+    )
+    view()
+    await screen.findByLabelText('Message for a child')
+
+    await user.click(screen.getAllByLabelText('Sell no ticket to this band')[0]!)
+    await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
+
+    expect(await screen.findByText('A blocked band needs a message.')).toBeDefined()
+    expect(updateShop).not.toHaveBeenCalled()
+  })
+
+  it('cannot change a band for a member who may only read', async () => {
+    state.tickets = 'read'
+    readShop.mockResolvedValue(
+      shop({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null } }),
+    )
+    view()
+
+    const message = await screen.findByLabelText<HTMLTextAreaElement>('Message for a child')
+    expect(message.closest('fieldset')?.disabled).toBe(true)
   })
 
   it('clears the ages and the form when their fields are emptied', async () => {
@@ -206,8 +312,8 @@ describe("the ticket holders' data page", () => {
   })
 
   it.each([
-    ['an adult no older than a teen', '18', '18', '', /Enter both ages/],
-    ['one age alone', '13', '', '', /Enter both ages/],
+    ['an adult no older than a teen', '18', '18', '', /Enter the ages/],
+    ['one age alone', '13', '', '', /Enter the ages/],
     ['a form that is no link', '13', '18', 'consent.pdf', /starts with https/],
   ])('refuses %s beside its field, and saves nothing', async (_, teen, adult, form, message) => {
     view()

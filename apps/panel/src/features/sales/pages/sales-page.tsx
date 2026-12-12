@@ -326,6 +326,7 @@ function Dashboard({
             { key: 'child', name: <Trans>Child</Trans>, cells: [number(ageBands.child)] },
             { key: 'teen', name: <Trans>Teen</Trans>, cells: [number(ageBands.teen)] },
             { key: 'adult', name: <Trans>Adult</Trans>, cells: [number(ageBands.adult)] },
+            { key: 'senior', name: <Trans>Senior</Trans>, cells: [number(ageBands.senior)] },
           ]}
         />
       </Section>

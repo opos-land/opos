@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ageBandsBody } from './age-bands'
+import { type AgeBandSettings } from '@opos/contract'
+import { ageBandSettingsBody, ageBandsBody, shownBands } from './age-bands'
 
 describe('the ages that divide the age bands', () => {
   it('are two whole numbers, the second above the first', () => {
@@ -8,17 +9,21 @@ describe('the ages that divide the age bands', () => {
     })
   })
 
-  // docs/specs/0026-age-band-messages-and-blocks.md, A1: saving the two ages keeps the senior age
-  // the edition set, which these fields do not show.
-  it('keep the senior age the edition set, above the adult age', () => {
-    expect(ageBandsBody('13', '18', 65)).toEqual({
+  // docs/specs/0026-age-band-messages-and-blocks.md, A1: a third age above the adult age, or none.
+  it('may add a senior age above the adult age', () => {
+    expect(ageBandsBody('13', '18', '65')).toEqual({
       ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
     })
-    expect(ageBandsBody('13', '65', 65)).toBeNull()
+    expect(ageBandsBody('13', '65', '65')).toBeNull()
+  })
+
+  it('are refused with a senior age that is no whole number', () => {
+    expect(ageBandsBody('13', '18', '6.5')).toBeNull()
+    expect(ageBandsBody('13', '18', '151')).toBeNull()
   })
 
   it('leave no senior age with no ages', () => {
-    expect(ageBandsBody('', '', 65)).toEqual({ ageBands: null })
+    expect(ageBandsBody('', '', '65')).toEqual({ ageBands: null })
   })
 
   it('are none while both fields are empty', () => {
@@ -35,5 +40,65 @@ describe('the ages that divide the age bands', () => {
     ['words', 'thirteen', 'eighteen'],
   ])('are refused as %s', (_, teen, adult) => {
     expect(ageBandsBody(teen, adult)).toBeNull()
+  })
+})
+
+const none = { blocked: false, message: null }
+const held: AgeBandSettings = {
+  child: { blocked: true, message: 'No tickets for children.' },
+  teen: none,
+  adult: none,
+  senior: none,
+}
+const drafts = {
+  child: { blocked: true, message: 'No tickets for children.' },
+  teen: { blocked: false, message: '' },
+  adult: { blocked: false, message: '' },
+  senior: { blocked: false, message: '' },
+}
+
+describe('the bands whose settings the page shows', () => {
+  it('are none before the two ages are entered', () => {
+    expect(shownBands('', '18', '')).toEqual([])
+    expect(shownBands('13', ' ', '65')).toEqual([])
+  })
+
+  it('are the three bands with both ages, and the senior band with its age too', () => {
+    expect(shownBands('13', '18', '')).toEqual(['child', 'teen', 'adult'])
+    expect(shownBands('13', '18', '65')).toEqual(['child', 'teen', 'adult', 'senior'])
+  })
+})
+
+describe("the settings of the age bands' messages and blocks", () => {
+  it('send only the bands that changed, as the API keeps the others', () => {
+    expect(ageBandSettingsBody(held, drafts, ['child', 'teen', 'adult'])).toEqual({
+      body: {},
+      invalid: [],
+    })
+    expect(
+      ageBandSettingsBody(
+        held,
+        { ...drafts, teen: { blocked: false, message: ' Bring consent. ' } },
+        ['child', 'teen', 'adult'],
+      ),
+    ).toEqual({ body: { teen: { blocked: false, message: 'Bring consent.' } }, invalid: [] })
+  })
+
+  it('clear a band by sending it unblocked with no message', () => {
+    expect(
+      ageBandSettingsBody(held, { ...drafts, child: { blocked: false, message: '  ' } }, ['child']),
+    ).toEqual({ body: { child: { blocked: false, message: null } }, invalid: [] })
+  })
+
+  it('refuse a blocked band with no message', () => {
+    expect(
+      ageBandSettingsBody(held, { ...drafts, adult: { blocked: true, message: ' ' } }, ['adult']),
+    ).toEqual({ body: {}, invalid: ['adult'] })
+  })
+
+  it('leave a band the page does not show as it is', () => {
+    expect(
+      ageBandSettingsBody(held, { ...drafts, senior: { blocked: true, message: 'x' } }, ['child']),
+    ).toEqual({ body: {}, invalid: [] })
   })
 })

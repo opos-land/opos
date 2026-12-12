@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
@@ -35,7 +36,6 @@ import { EmailSent } from '../components/email-sent'
 import { OrderLines } from '../components/order-lines'
 import { OrderStatusBadge, TestOrderBadge } from '../components/order-status'
 import {
-  AGE_BAND_LABELS,
   ATTEMPT_STATUS_LABELS,
   EMAIL_KIND_LABELS,
   FAILURE_LABELS,

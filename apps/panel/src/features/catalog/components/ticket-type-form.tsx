@@ -10,6 +10,7 @@ import {
   type MerchandiseItem,
 } from '@opos/contract'
 import { type ReactNode, useState } from 'react'
+import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
 import {
   Button,
   CheckboxField,
@@ -45,6 +46,7 @@ const toggled = <T,>(list: readonly T[], entry: T, on: boolean) =>
  */
 export function TicketTypeForm({
   initial,
+  bandRules,
   addOns,
   items,
   disabled = false,
@@ -53,6 +55,11 @@ export function TicketTypeForm({
   onSubmit,
 }: {
   initial: TicketTypeFields
+  /**
+   * What the edition sets of the age bands: whether it has a senior age, which the senior band
+   * needs to be offered, and the bands it blocks, which no ticket type allows.
+   */
+  bandRules: { senior: boolean; blocked: readonly AgeBand[] }
   /** The add-ons and the merchandise items of the edition, which the ticket type may offer. */
   addOns: AddOn[]
   items: MerchandiseItem[]
@@ -70,12 +77,6 @@ export function TicketTypeForm({
   const wrong = (problem: TicketTypeProblem) => problems.includes(problem)
   const zone = time.timeZone
   const currency = money.currency
-  const bands: Record<AgeBand, string> = {
-    child: t`Child`,
-    teen: t`Teen`,
-    adult: t`Adult`,
-    senior: t`Senior`,
-  }
 
   return (
     <form
@@ -83,7 +84,11 @@ export function TicketTypeForm({
       className="flex max-w-2xl flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault()
-        const read = ticketTypeBody(fields, { parse: money.parse, fromInput: time.fromInput })
+        const allowed = fields.ageBands.filter((band) => !bandRules.blocked.includes(band))
+        const read = ticketTypeBody(
+          { ...fields, ageBands: allowed },
+          { parse: money.parse, fromInput: time.fromInput },
+        )
         setProblems('problems' in read ? read.problems : [])
         if ('body' in read) onSubmit(read.body)
       }}
@@ -196,15 +201,19 @@ export function TicketTypeForm({
         <legend className="mb-2 text-sm font-medium">
           <Trans>Age bands allowed</Trans>
         </legend>
-        {AGE_BANDS.map((band) => (
-          <CheckboxField
-            key={band}
-            label={bands[band]}
-            checked={fields.ageBands.includes(band)}
-            disabled={disabled}
-            onChange={(on) => set({ ageBands: toggled(fields.ageBands, band, on) })}
-          />
-        ))}
+        {AGE_BANDS.filter((band) => band !== 'senior' || bandRules.senior).map((band) => {
+          const blocked = bandRules.blocked.includes(band)
+          return (
+            <CheckboxField
+              key={band}
+              label={t(AGE_BAND_LABELS[band])}
+              hint={blocked ? t`The edition sells no ticket to this age band.` : undefined}
+              checked={fields.ageBands.includes(band) && !blocked}
+              disabled={disabled || blocked}
+              onChange={(on) => set({ ageBands: toggled(fields.ageBands, band, on) })}
+            />
+          )
+        })}
         {wrong('ageBands') && (
           <p className="text-destructive text-sm">
             <Trans>Allow at least one age band.</Trans>

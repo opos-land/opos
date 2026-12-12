@@ -3,7 +3,8 @@ import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { checkoutPath } from '../../../shared/config/routes'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { Alert, AlertDescription, AlertTitle, buttonVariants, linkClass } from '../../../shared/ui'
+import { bandTitle, blockedBands } from '../model/age-bands'
 import { useMoney } from '../hooks/use-money'
 import { checkoutStart, useShownOffer } from '../hooks/use-shown-offer'
 import { TicketState } from './ticket-state'
@@ -25,7 +26,7 @@ export function EditionTickets({
   /** The section's own address on the page. */
   id?: string
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const shown = useShownOffer(tenantSlug, editionSlug)
   const offer = shown.status === 'ready' ? shown.offer : undefined
   const money = useMoney(offer?.currency ?? 'PLN')
@@ -51,6 +52,17 @@ export function EditionTickets({
           </Trans>
         </p>
       </div>
+      {blockedBands(data).map((band) => {
+        return (
+          // A6: the band the edition sells no ticket to, said before the ticket types.
+          <Alert key={band} role="status">
+            <AlertTitle>{bandTitle(band, data.ageBands, i18n)}</AlertTitle>
+            <AlertDescription className="whitespace-pre-line">
+              {data.ageBandSettings[band].message}
+            </AlertDescription>
+          </Alert>
+        )
+      })}
       {data.onSale ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-5">
           {data.ticketTypes.map((type) => {

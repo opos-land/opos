@@ -12,6 +12,11 @@ msgstr ""
 msgid "{0, plural, one {# place left.} other {# places left.}}"
 msgstr "{0, plural, one {# place left.} other {# places left.}}"
 
+#. placeholder {0}: free.length
+#: src/features/shop/components/holder-step.tsx
+msgid "{0, plural, one {A free ticket type is sold for this age band: {freeNames}.} other {Free ticket types are sold for this age band: {freeNames}.}}"
+msgstr "{0, plural, one {A free ticket type is sold for this age band: {freeNames}.} other {Free ticket types are sold for this age band: {freeNames}.}}"
+
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
 msgid "{0} (optional)"
@@ -23,10 +28,15 @@ msgstr "{0} (optional)"
 msgid "{0} (required)"
 msgstr "{0} (required)"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "{adultFromAge} and over"
 msgstr "{adultFromAge} and over"
+
+#: src/features/shop/model/age-bands.ts
+msgctxt "age band"
+msgid "{adultFromAge} to {adultUntil}"
+msgstr "{adultFromAge} to {adultUntil}"
 
 #: src/features/conventions/components/editions-map.tsx
 msgid "{count, plural, one {# edition} other {# editions}}"
@@ -75,7 +85,12 @@ msgstr "{name}, {0}"
 msgid "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
 msgstr "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
+msgctxt "age band"
+msgid "{seniorFromAge} and over"
+msgstr "{seniorFromAge} and over"
+
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "{teenFromAge} to {teenUntil}"
 msgstr "{teenFromAge} to {teenUntil}"
@@ -189,7 +204,7 @@ msgstr "Add to the order"
 msgid "Add-ons"
 msgstr "Add-ons"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Adult"
 msgstr "Adult"
 
@@ -397,7 +412,7 @@ msgstr "Checking tickets at the gate with a phone, which needs no account signed
 msgid "Checkout"
 msgstr "Checkout"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Child"
 msgstr "Child"
 
@@ -918,6 +933,10 @@ msgstr "It is not public, your avatar was removed, and the profile cannot be pub
 #: src/features/shop/components/merch-step.tsx
 msgid "It ran out while you were ordering."
 msgstr "It ran out while you were ordering."
+
+#: src/features/shop/components/holder-step.tsx
+msgid "Keep {paidName}"
+msgstr "Keep {paidName}"
 
 #: src/features/account/components/delete-account.tsx
 msgid "Keep my account"
@@ -1549,7 +1568,7 @@ msgstr "Send the link"
 msgid "Send the report"
 msgstr "Send the report"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Senior"
 msgstr "Senior"
 
@@ -1643,11 +1662,15 @@ msgstr "Summary"
 msgid "Supporter price"
 msgstr "Supporter price"
 
+#: src/features/shop/components/holder-step.tsx
+msgid "Switch to {freeName}"
+msgstr "Switch to {freeName}"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "Take me there"
 msgstr "Take me there"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Teen"
 msgstr "Teen"
 
@@ -2042,7 +2065,7 @@ msgstr "Two-factor authentication is on."
 msgid "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
 msgstr "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "under {teenFromAge}"
 msgstr "under {teenFromAge}"

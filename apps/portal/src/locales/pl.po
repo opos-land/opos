@@ -12,6 +12,11 @@ msgstr ""
 msgid "{0, plural, one {# place left.} other {# places left.}}"
 msgstr "{0, plural, one {Zostało # miejsce.} few {Zostały # miejsca.} many {Zostało # miejsc.} other {Zostało # miejsca.}}"
 
+#. placeholder {0}: free.length
+#: src/features/shop/components/holder-step.tsx
+msgid "{0, plural, one {A free ticket type is sold for this age band: {freeNames}.} other {Free ticket types are sold for this age band: {freeNames}.}}"
+msgstr "{0, plural, one {Dla tego przedziału wiekowego sprzedawany jest bezpłatny rodzaj akredytacji: {freeNames}.} few {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.} many {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.} other {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.}}"
+
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
 msgid "{0} (optional)"
@@ -23,10 +28,15 @@ msgstr "{0} (opcjonalnie)"
 msgid "{0} (required)"
 msgstr "{0} (wymagane)"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "{adultFromAge} and over"
 msgstr "od {adultFromAge} lat"
+
+#: src/features/shop/model/age-bands.ts
+msgctxt "age band"
+msgid "{adultFromAge} to {adultUntil}"
+msgstr "od {adultFromAge} do {adultUntil} lat"
 
 #: src/features/conventions/components/editions-map.tsx
 msgid "{count, plural, one {# edition} other {# editions}}"
@@ -75,7 +85,12 @@ msgstr "{name}, {0}"
 msgid "{places, plural, one {The map shows # place. Each is also in the list above.} other {The map shows # places. Each is also in the list above.}}"
 msgstr "{places, plural, one {Mapa pokazuje # miejsce. Jest ono także na liście powyżej.} few {Mapa pokazuje # miejsca. Każde jest także na liście powyżej.} many {Mapa pokazuje # miejsc. Każde jest także na liście powyżej.} other {Mapa pokazuje # miejsca. Każde jest także na liście powyżej.}}"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
+msgctxt "age band"
+msgid "{seniorFromAge} and over"
+msgstr "od {seniorFromAge} lat"
+
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "{teenFromAge} to {teenUntil}"
 msgstr "od {teenFromAge} do {teenUntil} lat"
@@ -189,7 +204,7 @@ msgstr "Dodaj do zamówienia"
 msgid "Add-ons"
 msgstr "Dodatki"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Adult"
 msgstr "Dorosły"
 
@@ -397,7 +412,7 @@ msgstr "Sprawdzanie akredytacji przy wejściu telefonem, na którym nie trzeba s
 msgid "Checkout"
 msgstr "Składanie zamówienia"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Child"
 msgstr "Dziecko"
 
@@ -918,6 +933,10 @@ msgstr "Nie jest publiczny, twój awatar został usunięty, a profilu nie da si�
 #: src/features/shop/components/merch-step.tsx
 msgid "It ran out while you were ordering."
 msgstr "Skończyło się w trakcie składania zamówienia."
+
+#: src/features/shop/components/holder-step.tsx
+msgid "Keep {paidName}"
+msgstr "Zostaw {paidName}"
 
 #: src/features/account/components/delete-account.tsx
 msgid "Keep my account"
@@ -1549,7 +1568,7 @@ msgstr "Wyślij link"
 msgid "Send the report"
 msgstr "Wyślij zgłoszenie"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Senior"
 msgstr "Senior"
 
@@ -1643,11 +1662,15 @@ msgstr "Podsumowanie"
 msgid "Supporter price"
 msgstr "Cena wspierająca"
 
+#: src/features/shop/components/holder-step.tsx
+msgid "Switch to {freeName}"
+msgstr "Przełącz na {freeName}"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgid "Take me there"
 msgstr "Prowadź mnie"
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgid "Teen"
 msgstr "Nastolatek"
 
@@ -2042,7 +2065,7 @@ msgstr "Uwierzytelnianie dwuskładnikowe jest włączone."
 msgid "Two-factor authentication is on. You enter a code from your authenticator app each time you sign in."
 msgstr "Uwierzytelnianie dwuskładnikowe jest włączone. Przy każdym logowaniu podajesz kod z aplikacji uwierzytelniającej."
 
-#: src/features/shop/components/holder-step.tsx
+#: src/features/shop/model/age-bands.ts
 msgctxt "age band"
 msgid "under {teenFromAge}"
 msgstr "poniżej {teenFromAge, plural, one {# roku} other {# lat}}"

@@ -374,6 +374,8 @@ export const orderAccounts = pgTable(
   },
   (t) => [
     index('order_accounts_tenant_account_idx').on(t.tenantId, t.accountId),
+    // An account's orders across conventions are found by the account alone.
+    index('order_accounts_account_idx').on(t.accountId),
     foreignKey({
       name: 'order_accounts_order_fk',
       columns: [t.orderId, t.tenantId, t.editionId],

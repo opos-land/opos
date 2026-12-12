@@ -687,6 +687,20 @@
       "when": 1796939446305,
       "tag": "0097_reserve_portal_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797036008144,
+      "tag": "0098_account_orders_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797047348060,
+      "tag": "0099_order_accounts_account_index",
+      "breakpoints": true
     }
   ]
 }

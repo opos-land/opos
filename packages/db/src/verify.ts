@@ -86,6 +86,11 @@ export const globalReads = [
   'scanner_devices.token_hash',
   'order_links.tenant_id',
   'order_links.token_hash',
+  // The editions of an account's orders, bound by the session's account; nothing of the orders.
+  'order_accounts.account_id',
+  'order_accounts.tenant_id',
+  'order_accounts.edition_id',
+  'order_accounts.created_at',
   'edition_shops.tenant_id',
   'edition_shops.edition_id',
   'edition_shops.reminder_days_before',

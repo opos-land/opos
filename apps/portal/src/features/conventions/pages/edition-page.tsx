@@ -12,12 +12,14 @@ import {
   Page,
   pillClass,
   pillClosedClass,
+  PlateActionSkeleton,
   plateButtonClass,
   plateLinkClass,
+  plateOutlineButtonClass,
   Section,
 } from '../../../shared/ui'
 import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
-import { EditionTickets, useShownOffer } from '../../shop'
+import { EditionTickets, useMyTicketPath, useShownOffer } from '../../shop'
 import {
   conventionOptions,
   editionOptions,
@@ -29,11 +31,7 @@ import {
 import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
-import {
-  EditionActionSkeleton,
-  EditionPageSkeleton,
-  partTabsClass,
-} from '../components/edition-page-skeleton'
+import { EditionPageSkeleton, partTabsClass } from '../components/edition-page-skeleton'
 import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionBlock } from '../components/edition-block'
@@ -58,14 +56,15 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
 
 /**
  * One published edition, past or coming, or for its orgs one not published yet, with a notice
- * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md). Its folder names it, says in short when and where it
- * takes place, in the convention's time zone, leads to its shop while it is open, and keeps its
- * key dates on a card; pills under it lead to each part of the page. The parts: the edition in
- * short, its tickets while the shop is open, the way to its venue, the organizers' answers to the
- * questions visitors ask while the edition shows one, its documents and the convention's other
- * editions, and its partners. The convention's logo stands beside its name in the folder. What
- * the API holds nothing for yet stands as a placeholder. An edition with no venue set says nothing
- * of a place, and one with no venue, no travel option and no spot has no way there.
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md). Its folder names it, says in
+ * short when and where it takes place, in the convention's time zone, leads to its shop while it
+ * is open and an account that bought a ticket there to the ticket's order, and keeps its key dates
+ * on a card; pills under it lead to each part of the page. The parts: the edition in short, its
+ * tickets while the shop is open, the way to its venue, the organizers' answers to the questions
+ * visitors ask while the edition shows one, its documents and the convention's other editions,
+ * and its partners. The convention's logo stands beside its name in the folder. What the API
+ * holds nothing for yet stands as a placeholder. An edition with no venue set says nothing of a
+ * place, and one with no venue, no travel option and no spot has no way there.
  */
 export function EditionPage() {
   const { t } = useLingui()
@@ -89,6 +88,9 @@ export function EditionPage() {
   // The shop leads on while it is open, and for its orgs while they see it before it opens.
   const shopShown = shownOffer.status === 'ready' && (shownOffer.offer.open || shownOffer.preview)
   const shopClosed = shownOffer.status === 'ready' && shownOffer.preview && !shownOffer.offer.open
+  // An account that bought a ticket here goes straight to it, whether the shop is open or not
+  // (docs/specs/0025-account-orders-across-conventions.md, A13).
+  const myTicket = useMyTicketPath(tenantSlug, shown?.id)
   // A link to a part, such as the shop's to the questions, lands on it once it is drawn.
   useScrollToPart()
 
@@ -161,12 +163,21 @@ export function EditionPage() {
       actions={
         // The action's place is held while the offer is read, so the page below does not move.
         shownOffer.status === 'pending' ? (
-          <EditionActionSkeleton />
+          <PlateActionSkeleton />
         ) : (
-          shopShown && (
-            <Link to={shopPath(tenantSlug, editionSlug)} className={plateButtonClass}>
-              <Trans>Buy a ticket</Trans>
-            </Link>
+          (shopShown || myTicket) && (
+            <>
+              {shopShown && (
+                <Link to={shopPath(tenantSlug, editionSlug)} className={plateButtonClass}>
+                  <Trans>Buy a ticket</Trans>
+                </Link>
+              )}
+              {myTicket && (
+                <Link to={myTicket} className={plateOutlineButtonClass}>
+                  <Trans>My ticket</Trans>
+                </Link>
+              )}
+            </>
           )
         )
       }

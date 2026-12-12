@@ -1,5 +1,12 @@
 import { cn } from 'cn'
-import { Blocks, PageSkeleton, Skeleton, SKELETON_CLASSES, TextSkeleton } from '../../../shared/ui'
+import {
+  Blocks,
+  PageSkeleton,
+  PlateActionSkeleton,
+  Skeleton,
+  SKELETON_CLASSES,
+  TextSkeleton,
+} from '../../../shared/ui'
 import { EditionKeyDatesSkeleton } from './edition-key-dates'
 
 /** The row of the tabs under an edition's folder, which lead to the parts of its page. */
@@ -7,21 +14,6 @@ export const partTabsClass = '-mx-1 flex gap-2 overflow-x-auto px-1 py-1'
 
 /** Widths of the tabs' blocks, in a fixed cycle so that the wait looks the same twice. */
 const TAB_WIDTHS = ['w-20', 'w-24', 'w-16']
-
-/**
- * The place of the action that leads to the shop, as tall and as round as the plate's button, at
- * the width of "Buy a ticket". The page draws it too while the shop's offer is read.
- */
-export function EditionActionSkeleton() {
-  return (
-    <Blocks>
-      <Skeleton
-        data-slot="skeleton-action"
-        className="bg-plate-foreground/15 h-11 w-32 rounded-lg lg:h-12 lg:w-36"
-      />
-    </Blocks>
-  )
-}
 
 /**
  * The lead (the dates, then the place) as blocks in its own line. On a phone the real lead wraps
@@ -47,7 +39,8 @@ export function EditionPageSkeleton() {
     <PageSkeleton
       width="wide"
       lead={<EditionLeadSkeleton />}
-      actions={<EditionActionSkeleton />}
+      // The action that leads to the shop; the page draws it too while the shop's offer is read.
+      actions={<PlateActionSkeleton />}
       aside={<EditionKeyDatesSkeleton />}
       asideOnPhones
       tabs={

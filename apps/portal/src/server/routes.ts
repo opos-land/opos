@@ -216,6 +216,8 @@ const ROUTES: readonly Route[] = [
   route('/forgot-password', titled(msg`Reset your password`)),
   route('/account', unlisted(msg`Your account`)),
   route('/account/profile', unlisted(msg`Your profile`)),
+  route('/account/orders', unlisted(msg`My orders`)),
+  route('/account/orders/:tenantSlug/:orderId', unlisted(msg`Your order`)),
   // A published profile, by its public name; search engines are asked to leave it out, as the
   // page itself asks them (docs/specs/0016-public-profile.md, P10).
   route('/profiles/:profileId', async ({ profileId }, context, path) => {

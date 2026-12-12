@@ -209,30 +209,41 @@ export class TenantFactory {
       values (${at}, 'Enamel pin', 1500, 10, 1)
       returning id
     `)
-    await this.db.execute(sql`
+    const [pin] = await this.db.execute<{ id: string }>(sql`
       insert into merchandise_variants (tenant_id, edition_id, merchandise_item_id, stock)
       values (${at}, ${item!.id}, 200)
+      returning id
     `)
     await this.db.execute(sql`
       insert into edition_custom_fields (tenant_id, edition_id, label, is_required, position)
       values (${at}, 'City you travel from', true, 1)
     `)
-    return { ticketTypeId: ticketType!.id, addOnId: addOn!.id, itemId: item!.id }
+    return {
+      ticketTypeId: ticketType!.id,
+      addOnId: addOn!.id,
+      itemId: item!.id,
+      itemVariantId: pin!.id,
+    }
   }
 
   /**
    * An edition's shop that sells, as its rows alone: the convention's side set up with an account
    * of the fake provider, the two documents opening asks for, a required consent linking the
    * terms, the small catalog with its item offered with the ticket type, a T-shirt in two sizes,
-   * and the shop open. `ticketMinor` is the price of the ticket type.
+   * and the shop open. `ticketMinor` is the price of the ticket type. A convention set up already
+   * for another of its editions is given `setUp: false`.
    */
   async sellingShop(
     tenantId: string,
     editionId: string,
-    { ticketMinor = 12000, account = 'demo' }: { ticketMinor?: number; account?: string } = {},
+    {
+      ticketMinor = 12000,
+      account = 'demo',
+      setUp = true,
+    }: { ticketMinor?: number; account?: string; setUp?: boolean } = {},
   ) {
     const at = sql`${tenantId}, ${editionId}`
-    await this.setUpShop(tenantId, { credentials: { account } })
+    if (setUp) await this.setUpShop(tenantId, { credentials: { account } })
     const terms = await this.addDocument(tenantId, editionId, 'shop-terms', 'Shop terms')
     await this.addDocument(tenantId, editionId, 'privacy-policy', 'Privacy policy')
     await this.db.execute(sql`
@@ -387,6 +398,17 @@ export class TenantFactory {
       update orders set status = 'canceled', holds = false, canceled_at = now(),
         cancel_reason = 'Canceled for the scenario'
       where id = ${orderId}
+    `)
+  }
+
+  /**
+   * Attaches an order to an account, as placing it signed in does; one attached later counts as
+   * the account's later order.
+   */
+  async attachOrder(orderId: string, accountId: string) {
+    await this.db.execute(sql`
+      insert into order_accounts (tenant_id, edition_id, order_id, account_id)
+      select tenant_id, edition_id, id, ${accountId} from orders where id = ${orderId}
     `)
   }
 

@@ -1,18 +1,16 @@
 import { i18n } from '@lingui/core'
 import { type MyOrder } from '@opos/contract'
-import { ORPCError } from '@orpc/client'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderWithProviders } from '../../../../test/render'
+import { createWrapper, renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
+import { useMyTicketPath } from '../hooks/use-my-orders'
 import { MyOrders } from './my-orders'
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
-  resend: vi.fn(),
-  payNow: vi.fn(),
-  leave: vi.fn(),
-  failure: vi.fn(),
+  draw: vi.fn(),
 }))
 
 vi.mock('../api/shop', () => ({
@@ -20,11 +18,9 @@ vi.mock('../api/shop', () => ({
     queryKey: ['my-orders', slug],
     queryFn: () => api.list(slug) as Promise<MyOrder[]>,
   }),
-  resendConfirmation: api.resend,
-  payNow: api.payNow,
 }))
-vi.mock('../model/leave', () => ({ leaveTo: api.leave }))
-vi.mock('../../../shared/lib/notify', () => ({ notifyFailure: api.failure }))
+// Were a code drawn on the list, its picture would show.
+vi.mock('qrcode', () => ({ toDataURL: api.draw }))
 
 const MINUTE = 60_000
 const account = {
@@ -38,6 +34,23 @@ const account = {
   mfaEnabled: false,
 }
 
+const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+const line = (
+  kind: MyOrder['lines'][number]['kind'],
+  name: string,
+  amountMinor: number,
+  changes: Partial<MyOrder['lines'][number]> = {},
+): MyOrder['lines'][number] => ({
+  kind,
+  name,
+  variant: [],
+  quantity: 1,
+  amountMinor,
+  handedOutAt: null,
+  ...changes,
+})
+
 const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   id: `order-${number}`,
   number,
@@ -46,13 +59,14 @@ const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   placedAt: '2027-05-01T10:00:00.000Z',
   holdEndsAt: null,
   payable: false,
-  resendable: true,
   holderName: 'Ada Lovelace',
   edition: { id: 'edition-1', slug: '2027', name: 'Convention A 2027' },
-  lines: [{ kind: 'ticket', name: 'Standard', variant: [], quantity: 1, amountMinor: 12000 }],
+  lines: [line('ticket', 'Standard', 12000)],
   totalMinor: 12000,
   currency: 'PLN',
   bought: { ticketTypeId: 'standard', addOnIds: [], itemIds: [] },
+  qrCode: null,
+  pickupInformation: null,
   ...changes,
 })
 const awaiting = (number: string, minutesLeft: number) =>
@@ -61,7 +75,6 @@ const awaiting = (number: string, minutesLeft: number) =>
     holdEndsAt: new Date(Date.now() + minutesLeft * MINUTE).toISOString(),
     // The shop's own word on whether "Pay now" would start an attempt.
     payable: minutesLeft > 0,
-    resendable: false,
     bought: null,
   })
 
@@ -78,17 +91,14 @@ beforeEach(() => {
   useSession.setState({ status: 'ready', account })
   for (const mock of Object.values(api)) mock.mockReset()
   api.list.mockResolvedValue([])
-  api.resend.mockResolvedValue(undefined)
-  api.payNow.mockResolvedValue({ redirectUrl: 'https://provider.test/pay/7' })
+  api.draw.mockResolvedValue('data:image/png;base64,QRCODE')
 })
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-})
+afterEach(cleanup)
 
-// docs/specs/0009-buyer-self-service.md, U1-U4: a signed-in account sees, on a convention's
-// page, its orders in that convention with what it can do with each.
+// docs/specs/0009-buyer-self-service.md, U1, and docs/specs/0025-account-orders-across-conventions.md,
+// A9: a signed-in account sees, on a convention's page, a short list of its orders there, each
+// opening its own page.
 describe('the orders of an account on a convention’s page', () => {
   it('are asked for by nobody who is not signed in, and take no place when there are none', async () => {
     useSession.setState({ status: 'ready', account: null })
@@ -103,30 +113,58 @@ describe('the orders of an account on a convention’s page', () => {
     expect(buyer.container.textContent).toBe('')
   })
 
-  it('are listed in the order they come, each with its edition, its status and what it holds', async () => {
+  it('are listed in the order they come, each with its edition, its status and its total', async () => {
     api.list.mockResolvedValue([
       awaiting('NEWEST2222', 20),
       order('PAD2222222', {
         lines: [
-          { kind: 'ticket', name: 'Standard', variant: [], quantity: 1, amountMinor: 12000 },
-          { kind: 'merchandise', name: 'T-shirt', variant: ['M'], quantity: 2, amountMinor: 16000 },
+          line('ticket', 'Standard', 12000),
+          line('merchandise', 'T-shirt', 16000, { variant: ['M'], quantity: 2 }),
         ],
         totalMinor: 28000,
       }),
     ])
     view()
 
-    expect(await screen.findByRole('heading', { name: 'Your orders', level: 2 })).toBeDefined()
-    const numbers = screen
-      .getAllByRole('listitem')
-      .map((row) => row.getAttribute('aria-labelledby'))
-    expect(numbers).toHaveLength(2)
+    expect(await screen.findByRole('heading', { name: 'My orders', level: 2 })).toBeDefined()
+    const rows = screen.getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('NEWEST2222'),
+      expect.stringContaining('PAD2222222'),
+    ])
     const paid = await item('PAD2222222')
     expect(within(paid).getByText('Paid')).toBeDefined()
     expect(within(paid).getByText(/Convention A 2027/)).toBeDefined()
     expect(within(paid).getByText(/Ada Lovelace/)).toBeDefined()
-    expect(within(paid).getByRole('rowheader', { name: '2 × T-shirt (M)' })).toBeDefined()
+    expect(within(paid).getByText(/280/)).toBeDefined()
     expect(within(await item('NEWEST2222')).getByText('Awaiting payment')).toBeDefined()
+  })
+
+  // docs/specs/0025-account-orders-across-conventions.md, A9: a row of the list opens the order's
+  // own page, which holds the rest.
+  it('open each order on a page of its own, and hold nothing more of it', async () => {
+    api.list.mockResolvedValue([
+      order('PAD2222222', {
+        lines: [line('ticket', 'Standard', 12000), line('merchandise', 'Mug', 3000)],
+        qrCode: CODE,
+        pickupInformation: 'At the merchandise desk in hall A.',
+      }),
+      awaiting('HELD222222', 20),
+    ])
+    view()
+
+    for (const number of ['PAD2222222', 'HELD222222']) {
+      const row = await item(number)
+      const links = within(row).getAllByRole('link')
+      expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        [`Order ${number}`, `/account/orders/convention-a/order-${number}`],
+      ])
+      expect(within(row).queryByRole('button')).toBeNull()
+      expect(within(row).queryByRole('rowheader')).toBeNull()
+    }
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByText(CODE)).toBeNull()
+    expect(screen.queryByText(/merchandise desk/)).toBeNull()
   })
 
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.
@@ -136,6 +174,16 @@ describe('the orders of an account on a convention’s page', () => {
 
     expect(within(await item('TEST222222')).getByText('Test order')).toBeDefined()
     expect(within(await item('REAL222222')).queryByText('Test order')).toBeNull()
+  })
+
+  // The day an order was placed, in the convention's time zone: 23:30 in UTC is the next day in
+  // Warsaw.
+  it('tell the day each order was placed where the convention is', async () => {
+    api.list.mockResolvedValue([order('LATE222222', { placedAt: '2027-04-30T23:30:00.000Z' })])
+    view()
+
+    const row = within(await item('LATE222222')).getByText(/Convention A 2027/)
+    expect(row.textContent).toBe('Convention A 2027, placed May 1, 2027, for Ada Lovelace')
   })
 
   // Nobody has to be named: an order with no name says its edition and its day alone.
@@ -149,108 +197,88 @@ describe('the orders of an account on a convention’s page', () => {
     expect(nameless.textContent).toMatch(/^Convention A 2027, placed [^,]+(, \d{4})?$/)
   })
 
-  // U2: a paid order offers "Resend QR code" and "Buy more".
-  it('offer a paid order its QR code again, and more for the same ticket', async () => {
-    api.list.mockResolvedValue([order('PAD2222222')])
-    view()
-    const paid = await item('PAD2222222')
-
-    expect(within(paid).getByRole('link', { name: 'Buy more' }).getAttribute('href')).toBe(
-      '/convention-a/2027/shop/checkout?extends=order-PAD2222222',
-    )
-    expect(within(paid).queryByRole('button', { name: 'Pay now' })).toBeNull()
-    fireEvent.click(within(paid).getByRole('button', { name: 'Resend QR code' }))
-
-    await waitFor(() => expect(api.resend).toHaveBeenCalledWith('convention-a', 'order-PAD2222222'))
-  })
-
-  // An order an org moved to another email passed to another person: it stays in the list, and
-  // the account it stays on neither has its QR code sent nor adds to it.
-  it('offer neither for a paid order an org moved to another email, which is still listed', async () => {
-    api.list.mockResolvedValue([order('MQVED22222', { resendable: false, bought: null })])
-    view()
-    const moved = await item('MQVED22222')
-
-    expect(within(moved).getByText('Paid')).toBeDefined()
-    expect(within(moved).queryByRole('button', { name: 'Resend QR code' })).toBeNull()
-    expect(within(moved).queryByRole('link', { name: 'Buy more' })).toBeNull()
-  })
-
-  // The list was read before the org moved the order: the refusal is told as any failure, and
-  // the list read again no longer offers the order's QR code.
-  it('read the orders again when an order turns out moved to another email meanwhile', async () => {
-    api.list.mockResolvedValueOnce([order('MQVED22222')])
-    api.list.mockResolvedValue([order('MQVED22222', { resendable: false, bought: null })])
-    api.resend.mockRejectedValue(new ORPCError('order.passed-on', { status: 409 }))
-    view()
-
-    fireEvent.click(
-      within(await item('MQVED22222')).getByRole('button', { name: 'Resend QR code' }),
-    )
-
-    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2))
-    await waitFor(async () =>
-      expect(within(await item('MQVED22222')).queryByRole('button')).toBeNull(),
-    )
-  })
-
-  // U3: an unpaid order within its hold offers "Pay now"; after the hold nothing starts.
-  it('offer "Pay now" within the hold alone, and send the buyer to the provider', async () => {
-    api.list.mockResolvedValue([awaiting('HELD222222', 20), awaiting('LATE222222', -5)])
-    view()
-    const held = await item('HELD222222')
-    const late = await item('LATE222222')
-
-    expect(within(late).queryByRole('button', { name: 'Pay now' })).toBeNull()
-    expect(within(late).getByText(/The time to pay for this order has ended/)).toBeDefined()
-    expect(within(held).queryByRole('link', { name: 'Buy more' })).toBeNull()
-    expect(within(held).queryByRole('button', { name: 'Resend QR code' })).toBeNull()
-    fireEvent.click(within(held).getByRole('button', { name: 'Pay now' }))
-
-    await waitFor(() => expect(api.leave).toHaveBeenCalledWith('https://provider.test/pay/7'))
-    expect(api.payNow).toHaveBeenCalledWith('convention-a', 'edition-1', 'order-HELD222222')
-  })
-
-  // The shop says whether "Pay now" would start an attempt, by its own clock: the device's may
-  // be off by more than the hold.
-  it.each([
-    ['ahead', 60],
-    ['behind', -60],
-  ])('offer "Pay now" by the shop’s word, with the device’s clock an hour %s', async (_, skew) => {
-    const listed = [awaiting('HELD222222', 20), awaiting('LATE222222', -5)]
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + skew * MINUTE })
-    api.list.mockResolvedValue(listed)
-    view()
-
-    expect(within(await item('HELD222222')).getByRole('button', { name: 'Pay now' })).toBeDefined()
-    const late = await item('LATE222222')
-    expect(within(late).queryByRole('button', { name: 'Pay now' })).toBeNull()
-    expect(within(late).getByText(/The time to pay for this order has ended/)).toBeDefined()
-  })
-
-  it('read the orders again when an order turns out paid or expired meanwhile', async () => {
-    api.list.mockResolvedValue([awaiting('HELD222222', 20)])
-    api.payNow.mockRejectedValue(new ORPCError('order.already-paid', { status: 409 }))
-    view()
-
-    fireEvent.click(within(await item('HELD222222')).getByRole('button', { name: 'Pay now' }))
-
-    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2))
-    expect(api.leave).not.toHaveBeenCalled()
-    expect(api.failure).not.toHaveBeenCalled()
-  })
-
-  it('offer nothing for an order that expired or was canceled', async () => {
+  // docs/specs/0025-account-orders-across-conventions.md, Q5: the list says of an order whose
+  // every line was handed out that it was, which its page tells line by line.
+  it('say of an order whose every line was handed out that it was', async () => {
+    const handed = { handedOutAt: '2027-06-01T08:15:00.000Z' }
     api.list.mockResolvedValue([
-      order('GQNE222222', { status: 'expired', resendable: false, bought: null }),
-      order('CANCE22222', { status: 'canceled', resendable: false, bought: null }),
+      order('DONE222222', {
+        // What a discount code took off is never handed out, and waits for nothing.
+        lines: [
+          line('ticket', 'Standard', 12000, handed),
+          line('merchandise', 'Mug', 3000, handed),
+          line('discount', 'early10', -1200),
+        ],
+        qrCode: CODE,
+      }),
+      order('WAIT222222', {
+        lines: [line('ticket', 'Standard', 12000, handed), line('merchandise', 'Mug', 3000)],
+        qrCode: CODE,
+      }),
+      order('TEST222222', {
+        lines: [line('ticket', 'Standard', 12000, handed)],
+        qrCode: CODE,
+        test: true,
+      }),
     ])
     view()
 
-    for (const number of ['GQNE222222', 'CANCE22222']) {
-      const row = await item(number)
-      expect(within(row).queryByRole('button')).toBeNull()
-      expect(within(row).queryByRole('link')).toBeNull()
-    }
+    expect(within(await item('DONE222222')).getByText('Everything picked up')).toBeDefined()
+    expect(within(await item('WAIT222222')).queryByText('Everything picked up')).toBeNull()
+    expect(within(await item('TEST222222')).queryByText('Everything picked up')).toBeNull()
+  })
+})
+
+// docs/specs/0025-account-orders-across-conventions.md, A13: an edition's page leads the account
+// that bought a ticket there straight to the order that holds it.
+describe('the way to an account’s ticket in an edition', () => {
+  const pathOf = async (editionId: string | undefined) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(
+      () => useMyTicketPath('convention-a', editionId),
+      createWrapper({ client }),
+    )
+    // The answer settles once the orders are read: none before that tells nothing.
+    await waitFor(() =>
+      expect(client.getQueryState(['my-orders', 'convention-a'])?.status).toBe('success'),
+    )
+    return result.current
+  }
+  const other = { id: 'edition-2', slug: '2028', name: 'Convention A 2028' }
+
+  it('leads to the newest paid order of the edition that holds a ticket', async () => {
+    api.list.mockResolvedValue([
+      order('MORE222222', { qrCode: CODE, lines: [line('merchandise', 'Mug', 3000)] }),
+      order('OTHERED222', { qrCode: CODE, edition: other }),
+      order('NEWT222222', { qrCode: CODE }),
+      order('OLDT222222', { qrCode: CODE }),
+    ])
+
+    expect(await pathOf('edition-1')).toBe('/account/orders/convention-a/order-NEWT222222')
+    expect(await pathOf('edition-2')).toBe('/account/orders/convention-a/order-OTHERED222')
+  })
+
+  it('leads nowhere without a ticket the account still holds there', async () => {
+    api.list.mockResolvedValue([
+      awaiting('HELD222222', 20),
+      // Moved by an org to another email: it passed to another person with its code.
+      order('MQVED22222', { qrCode: null, bought: null }),
+      order('OTHERED222', { qrCode: CODE, edition: other }),
+    ])
+
+    expect(await pathOf('edition-1')).toBeUndefined()
+    expect(await pathOf(undefined)).toBeUndefined()
+  })
+
+  it('asks nothing for a visitor', async () => {
+    useSession.setState({ status: 'ready', account: null })
+    const { result } = renderHook(
+      () => useMyTicketPath('convention-a', 'edition-1'),
+      createWrapper(),
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(result.current).toBeUndefined()
+    expect(api.list).not.toHaveBeenCalled()
   })
 })

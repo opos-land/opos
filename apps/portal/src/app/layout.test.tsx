@@ -245,9 +245,40 @@ describe('Layout', () => {
     expect(link.getAttribute('href')).toBe('http://panel.opos.localhost:5173/')
     expect(link.getAttribute('target')).toBeNull()
     const links = within(header).getAllByRole('link')
-    expect(links).toHaveLength(3)
+    expect(links).toHaveLength(4)
     expect(links[1]).toBe(link)
-    expect(links[2]).toBe(within(header).getByRole('link', { name: 'Account' }))
+    expect(links[3]).toBe(within(header).getByRole('link', { name: 'Account' }))
+  })
+
+  // docs/specs/0025-account-orders-across-conventions.md, A1.
+  it('leads a signed-in account to its orders, right before its account', () => {
+    useSession.setState({ status: 'ready', account })
+    view()
+
+    const header = screen.getByRole('banner')
+    const link = within(header).getByRole('link', { name: 'My orders' })
+    expect(link.getAttribute('href')).toBe('/account/orders')
+    const links = within(header).getAllByRole('link')
+    expect(links.indexOf(link)).toBe(
+      links.indexOf(within(header).getByRole('link', { name: 'Account' })) - 1,
+    )
+    // As the panel's link: a word on a phone, not read out, and the full name read out always.
+    const short = within(link).getByText('Orders')
+    expect(short.className.split(' ')).toEqual(['sm:hidden'])
+    expect(short.getAttribute('aria-hidden')).toBe('true')
+    const full = within(link).getByText('My orders')
+    expect(full.className.split(' ').sort()).toEqual(['sm:not-sr-only', 'sr-only'])
+  })
+
+  it('shows no way to the orders to a visitor, nor while the account is being asked for', () => {
+    useSession.setState({ status: 'ready', account: null })
+    view()
+    expect(screen.queryByRole('link', { name: 'My orders' })).toBeNull()
+    cleanup()
+
+    useSession.setState({ status: 'loading', account: null })
+    view()
+    expect(screen.queryByRole('link', { name: 'My orders' })).toBeNull()
   })
 
   it("names the panel in full where the header has room, and in a word on a phone's", () => {

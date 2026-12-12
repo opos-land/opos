@@ -1713,13 +1713,14 @@ describe('CheckoutPage, adding to a paid order', () => {
     placedAt: '2027-05-01T10:00:00.000Z',
     holdEndsAt: null,
     payable: false,
-    resendable: true,
     holderName: 'Ada Lovelace',
     edition: { id: 'edition-1', slug: '2027', name: 'Convention A 2027' },
     lines: [],
     totalMinor: 12000,
     currency: 'PLN',
     bought: { ticketTypeId: ids.standard, addOnIds: [ids.room], itemIds: [ids.pin] },
+    qrCode: null,
+    pickupInformation: null,
     ...changes,
   })
   const more = () => view('?extends=order-first')

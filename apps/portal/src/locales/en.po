@@ -32,6 +32,10 @@ msgstr "{adultFromAge} and over"
 msgid "{count, plural, one {# edition} other {# editions}}"
 msgstr "{count, plural, one {# edition} other {# editions}}"
 
+#: src/features/shop/components/order-qr-code.tsx
+msgid "{count, plural, one {QR code of the order {number}} other {QR code of the orders {listed}}}"
+msgstr "{count, plural, one {QR code of the order {number}} other {QR code of the orders {listed}}}"
+
 #: src/features/shop/components/my-orders.tsx
 msgid "{editionName}, placed {placed}"
 msgstr "{editionName}, placed {placed}"
@@ -234,10 +238,6 @@ msgstr "An avatar is public from the moment you upload it, whether or not your p
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 
-#: src/features/landing/pages/landing-page.tsx
-msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
-msgstr "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
-
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
 msgstr "An organizer will get in touch with you. You do not need to pay again."
@@ -323,7 +323,7 @@ msgstr "Bus"
 msgid "Buy a ticket"
 msgstr "Buy a ticket"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "Buy more"
 msgstr "Buy more"
 
@@ -693,6 +693,10 @@ msgstr "Enter up to {max} characters."
 msgid "Enter your password."
 msgstr "Enter your password."
 
+#: src/features/shop/components/order-lines.tsx
+msgid "Entered {when}"
+msgstr "Entered {when}"
+
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "Entrance"
@@ -710,6 +714,10 @@ msgstr "Everyone sees you as <0>{shown}</0> on your profile."
 #: src/features/profile/components/avatar-form.tsx
 msgid "Everyone stops seeing it at once. To have it back, upload its file again."
 msgstr "Everyone stops seeing it at once. To have it back, upload its file again."
+
+#: src/features/shop/components/order-lines.tsx
+msgid "Everything picked up"
+msgstr "Everything picked up"
 
 #: src/features/shop/model/order-status.ts
 msgctxt "the status of an order"
@@ -747,6 +755,11 @@ msgctxt "a spot"
 msgid "Food"
 msgstr "Food"
 
+#: src/features/shop/components/order-body.tsx
+msgctxt "whom an order is for"
+msgid "For"
+msgstr "For"
+
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"
 msgstr "For your attendees"
@@ -767,6 +780,10 @@ msgstr "Frequently asked questions"
 #: src/features/conventions/components/edition-card.tsx
 msgid "From {price}"
 msgstr "From {price}"
+
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "From every convention, by edition, the latest first."
+msgstr "From every convention, by edition, the latest first."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Getting there"
@@ -989,6 +1006,18 @@ msgstr "Metro"
 msgid "More for the order {firstNumber}"
 msgstr "More for the order {firstNumber}"
 
+#: src/app/layout.tsx
+#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
+#: src/features/shop/pages/my-orders-page.tsx
+#: src/server/routes.ts
+msgid "My orders"
+msgstr "My orders"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "My ticket"
+msgstr "My ticket"
+
 #: src/features/auth/components/choose-password-form.tsx
 msgid "New password"
 msgstr "New password"
@@ -1040,6 +1069,10 @@ msgstr "Not paid yet"
 #: src/features/conventions/pages/convention-page.tsx
 msgid "Not published"
 msgstr "Not published"
+
+#: src/features/shop/components/order-lines.tsx
+msgid "Not used at the entrance yet"
+msgstr "Not used at the entrance yet"
 
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
@@ -1128,6 +1161,7 @@ msgid "Order"
 msgstr "Order"
 
 #: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 #: src/features/shop/pages/order-link-page.tsx
 msgid "Order {number}"
 msgstr "Order {number}"
@@ -1153,9 +1187,17 @@ msgstr "Order merchandise without a ticket and pick it up at the convention."
 msgid "Order number: <0>{number}</0>"
 msgstr "Order number: <0>{number}</0>"
 
+#: src/app/layout.tsx
+msgid "Orders"
+msgstr "Orders"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 msgstr "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
+
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "Orders you place while signed in, or pay for with your account’s email address, show up here."
+msgstr "Orders you place while signed in, or pay for with your account’s email address, show up here."
 
 #: src/app/layout.tsx
 msgid "Organizer panel"
@@ -1205,7 +1247,7 @@ msgstr "Past"
 msgid "Past editions"
 msgstr "Past editions"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "Pay now"
 msgstr "Pay now"
 
@@ -1247,11 +1289,16 @@ msgstr "Payments are handled by {provider}."
 msgid "Payments are handled by a fake provider that takes no money."
 msgstr "Payments are handled by a fake provider that takes no money."
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-lines.tsx
+msgid "Picked up {when}"
+msgstr "Picked up {when}"
+
+#: src/features/shop/components/order-body.tsx
 msgid "Picking up merchandise"
 msgstr "Picking up merchandise"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Placed"
 msgstr "Placed"
 
@@ -1314,10 +1361,6 @@ msgstr "Publish the profile"
 #: src/features/account/components/two-factor-card.tsx
 msgid "QR code for your authenticator app"
 msgstr "QR code for your authenticator app"
-
-#: src/features/shop/components/order-qr-code.tsx
-msgid "QR code of the order {number}"
-msgstr "QR code of the order {number}"
 
 #: src/features/shop/components/merch-step.tsx
 msgid "Quantity"
@@ -1404,10 +1447,6 @@ msgstr "Report this profile"
 #: src/features/landing/pages/terms-page.tsx
 msgid "Reports"
 msgstr "Reports"
-
-#: src/features/shop/components/my-orders.tsx
-msgid "Resend QR code"
-msgstr "Resend QR code"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
@@ -1575,7 +1614,8 @@ msgstr "Start a new order"
 msgid "Starts at {start}"
 msgstr "Starts at {start}"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -1748,7 +1788,7 @@ msgstr "The size chart of {0}, {1}"
 msgid "The system's theme"
 msgstr "The system's theme"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "The time to pay for this order has ended. Nothing was charged: start a new order in the shop."
 msgstr "The time to pay for this order has ended. Nothing was charged: start a new order in the shop."
 
@@ -1903,6 +1943,10 @@ msgstr "Tickets at hand"
 #: src/features/conventions/components/edition-card.tsx
 msgid "Tickets sold out"
 msgstr "Tickets sold out"
+
+#: src/features/shop/components/order-lines.tsx
+msgid "To pick up"
+msgstr "To pick up"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
@@ -2076,10 +2120,6 @@ msgstr "We sent a new link to {sentTo}."
 msgid "We sent the QR code of your order to your email address."
 msgstr "We sent the QR code of your order to your email address."
 
-#: src/features/shop/components/my-orders.tsx
-msgid "We sent the QR code to the email address of the order."
-msgstr "We sent the QR code to the email address of the order."
-
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "We will send you a link to set a new password."
@@ -2096,8 +2136,9 @@ msgstr "What should we know? (optional)"
 msgid "What the administrators may do"
 msgstr "What the administrators may do"
 
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 #: src/features/shop/components/order-lines.tsx
-#: src/features/shop/pages/order-link-page.tsx
 msgid "What the order holds"
 msgstr "What the order holds"
 
@@ -2204,6 +2245,10 @@ msgstr "You confirmed it is you again. Delete the account within 5 minutes."
 msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 msgstr "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "You have no orders yet."
+msgstr "You have no orders yet."
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "You picked another ticket type. Merchandise it does not offer is removed either way."
 msgstr "You picked another ticket type. Merchandise it does not offer is removed either way."
@@ -2277,9 +2322,9 @@ msgstr "Your name or nickname (optional)"
 msgid "Your order"
 msgstr "Your order"
 
-#: src/features/shop/components/my-orders.tsx
-msgid "Your orders"
-msgstr "Your orders"
+#: src/features/landing/pages/landing-page.tsx
+msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."
+msgstr "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."
 
 #: src/features/account/components/delete-account.tsx
 #: src/features/account/components/reauthenticate-form.tsx
@@ -2337,7 +2382,7 @@ msgstr "Your public name is shown wherever your account is named to everyone, an
 msgid "Your public name, your avatar and your profile"
 msgstr "Your public name, your avatar and your profile"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Your QR code"
 msgstr "Your QR code"
 

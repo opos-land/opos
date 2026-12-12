@@ -11,7 +11,14 @@ import {
 import { ConventionPage, EditionPage } from '../features/conventions'
 import { LandingPage, OrganizersPage, PrivacyPage, TermsPage } from '../features/landing'
 import { MyProfilePage, ProfilePage, ReportProfilePage } from '../features/profile'
-import { CheckoutPage, OrderLinkPage, ResultPage, ShopPage } from '../features/shop'
+import {
+  CheckoutPage,
+  MyOrderPage,
+  MyOrdersPage,
+  OrderLinkPage,
+  ResultPage,
+  ShopPage,
+} from '../features/shop'
 import { NotFoundView } from '../shared/ui'
 import { Layout } from './layout'
 
@@ -42,6 +49,22 @@ export const router = createBrowserRouter([
         element: (
           <RequireSession>
             <MyProfilePage />
+          </RequireSession>
+        ),
+      },
+      {
+        path: '/account/orders',
+        element: (
+          <RequireSession>
+            <MyOrdersPage />
+          </RequireSession>
+        ),
+      },
+      {
+        path: '/account/orders/:tenantSlug/:orderId',
+        element: (
+          <RequireSession>
+            <MyOrderPage />
           </RequireSession>
         ),
       },

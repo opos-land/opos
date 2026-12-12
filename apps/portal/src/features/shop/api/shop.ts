@@ -141,9 +141,11 @@ export const renewOrderLink = (token: string) =>
 /** The signed-in account's own orders in the convention, the newest first. */
 export const myOrdersOptions = (slug: string) => tenantApi(slug).myOrders.list.queryOptions()
 
-/** "Resend QR code": the confirmation of the account's own paid order again. */
-export const resendConfirmation = (slug: string, orderId: string) =>
-  tenantApi(slug).myOrders.resendConfirmation.call({ params: { orderId } })
+/**
+ * The published editions that hold an order of the account, in every convention, the latest
+ * order first: where its orders are, which each convention's list then reads.
+ */
+export const orderEditionsOptions = () => accountApi.me.orderEditions.queryOptions()
 
 /**
  * "Pay now": a new payment attempt for the account's own unpaid order. No result token travels

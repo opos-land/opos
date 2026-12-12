@@ -127,7 +127,10 @@ export class OrderLinksRepository {
     }
   }
 
-  /** The lines of the order under the names of what they sell, the ticket first. */
+  /**
+   * The lines of the order under the names of what they sell, the ticket first, with when each
+   * was handed out.
+   */
   async lines(tenantId: string, orderId: string): Promise<LinkedOrder['lines']> {
     const tx = this.context.tx()
     const rows = await tx
@@ -135,6 +138,7 @@ export class OrderLinksRepository {
         kind: orderLines.kind,
         quantity: orderLines.quantity,
         amountMinor: orderLines.amountMinor,
+        handedOutAt: orderLines.handedOutAt,
         variantId: orderLines.merchandiseVariantId,
         ticketType: ticketTypes.name,
         addOn: addOns.name,
@@ -186,6 +190,8 @@ export class OrderLinksRepository {
         .map(({ label }) => label),
       quantity: row.quantity,
       amountMinor: row.amountMinor,
+      // When, never by whom: the scanner and the org stay with the convention.
+      handedOutAt: row.handedOutAt?.toISOString() ?? null,
     }))
   }
 

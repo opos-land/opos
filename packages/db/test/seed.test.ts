@@ -1063,6 +1063,25 @@ describe('db:seed shop', () => {
       expect(more[0]!.qr_code_id).toBe(
         orders.find((order) => order.number === 'DEMPAD2222')!.qr_code_id,
       )
+      // The demo account's paid order had its entry and one item handed out, marked in the
+      // panel after it was paid, and another item still waits
+      // (docs/specs/0025-account-orders-across-conventions.md, Seed).
+      const handOuts = await migrator<{ name: string; handed_out: boolean; by: string | null }[]>`
+        select coalesce(t.name, a.name, m.name) as name, l.handed_out_at > o.paid_at as handed_out,
+          l.handed_out_by as by
+        from order_lines l join orders o on o.id = l.order_id
+        left join ticket_types t on t.id = l.ticket_type_id
+        left join add_ons a on a.id = l.add_on_id
+        left join merchandise_items m on m.id = l.merchandise_item_id
+        where o.edition_id = ${edition} and o.number = 'DEMPAD2222' order by 1
+      `
+      expect(handOuts).toEqual([
+        { name: 'Koszulka', handed_out: null, by: null },
+        { name: 'Przypinka', handed_out: true, by: null },
+        { name: 'Sala noclegowa', handed_out: null, by: null },
+        { name: 'Standardowy', handed_out: true, by: null },
+        { name: 'Warsztaty malowania figurek', handed_out: null, by: null },
+      ])
       // A manual order was recorded by an org: nobody's email, and one of each reason. A
       // complimentary one costs nothing.
       const manual = orders.filter((order) => order.status === 'paid-manual')
@@ -1487,28 +1506,57 @@ describe('db:seed shop', () => {
     ).toHaveLength(0)
   })
 
-  it('sets nothing of a shop for convention B', { timeout: 120_000 }, async () => {
-    const run = runSeed('local')
-    expect(run.status, run.stderr).toBe(0)
-    const b = await tenantId('convention-b')
+  // docs/specs/0025-account-orders-across-conventions.md, Seed: the demo account's orders span
+  // two editions of two conventions.
+  it(
+    'sells one ticket type in convention B, where the demo account has a paid order',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const b = await tenantId('convention-b')
 
-    for (const table of [
-      'shop_sellers',
-      'payment_provider_accounts',
-      'edition_shops',
-      'edition_documents',
-      'edition_consents',
-      'ticket_types',
-      'add_ons',
-      'merchandise_items',
-      'edition_custom_fields',
-    ]) {
-      const [row] = await migrator<{ count: number }[]>`
-        select count(*)::int as count from ${migrator(table)} where tenant_id = ${b}
+      for (const [table, count] of [
+        ['shop_sellers', 1],
+        // Its real account and its test account, as convention A has.
+        ['payment_provider_accounts', 2],
+        ['edition_shops', 1],
+        ['ticket_types', 1],
+        ['add_ons', 0],
+        ['merchandise_items', 0],
+        ['edition_custom_fields', 0],
+      ] as const) {
+        const [row] = await migrator<{ count: number }[]>`
+          select count(*)::int as count from ${migrator(table)} where tenant_id = ${b}
+        `
+        expect(row!.count, table).toBe(count)
+      }
+      const [shop] = await migrator<{ open: boolean }[]>`
+        select opened_at is not null as open from edition_shops where tenant_id = ${b}
       `
-      expect(row!.count, table).toBe(0)
-    }
-  })
+      expect(shop!.open).toBe(true)
+      expect(
+        await migrator`
+          select o.status, (select count(*)::int from order_qr_code_orders q
+            where q.order_id = o.id) as qr_codes
+          from orders o join order_accounts oa on oa.order_id = o.id
+          join accounts c on c.id = oa.account_id
+          where o.tenant_id = ${b} and c.email = 'attendee@example.com'
+        `,
+      ).toEqual([{ status: 'paid', qr_codes: 1 }])
+
+      const editions = await migrator<{ edition: string }[]>`
+        select distinct t.slug || '/' || e.slug as edition
+        from order_accounts oa join accounts c on c.id = oa.account_id
+        join editions e on e.id = oa.edition_id join tenants t on t.id = oa.tenant_id
+        where c.email = 'attendee@example.com' order by 1
+      `
+      expect(editions.map(({ edition }) => edition)).toEqual([
+        'convention-a/2026',
+        'convention-b/2026',
+      ])
+    },
+  )
 
   it(
     'keeps each version as a PDF in the bucket, where the API reads it, and puts back a lost one',

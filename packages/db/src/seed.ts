@@ -224,7 +224,7 @@ interface SeedCatalog {
   merchOnly: boolean
   salesClosedMessage: string
   /** Where and when merchandise is handed over, as the page of an order says it. */
-  pickupInformation: string
+  pickupInformation: string | null
   /** When the edition is open, as its reminder tells a buyer. */
   openingHours: string
   /** How many days before the edition its reminder goes out. */
@@ -261,6 +261,11 @@ interface SeedOrder {
   items?: { name: string; values?: string[]; quantity: number }[]
   /** The demo account the order is attached to. */
   account?: string
+  /**
+   * What was handed out of it at the edition, by the names of the catalog, marked in the panel a
+   * day after it was paid.
+   */
+  handedOut?: string[]
   attempts?: SeedAttempt[]
   /** The emails it sent, listed as sent: the seed sends nothing. */
   emails?: (typeof orderEmails.kind.enumValues)[number][]
@@ -629,6 +634,32 @@ const DEMO_CATALOG: SeedCatalog = {
   ],
 }
 
+// What the coming edition of convention B sells: one ticket type, and nothing to pick up.
+const B_CATALOG: SeedCatalog = {
+  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  guardianConsentFormUrl: 'https://convention-b.test/zgoda-opiekuna.pdf',
+  preorderEndsDaysBefore: 14,
+  merchOnly: false,
+  salesClosedMessage: 'Sprzedaż jest na razie zamknięta.',
+  pickupInformation: null,
+  openingHours: 'Konwent jest otwarty od 10:00 do 22:00.',
+  reminderDaysBefore: 3,
+  customFields: [],
+  addOns: [],
+  items: [],
+  ticketTypes: [
+    {
+      name: 'Jednodniowy',
+      shortDescription: 'Cały dzień konwentu.',
+      longDescription: 'Wstęp na każdy punkt programu.',
+      capacity: 300,
+      ageBands: ['child', 'teen', 'adult'],
+      tiers: [{ amountMinor: 6000, from: -90, until: 'end' }],
+      perks: ['Opaska na rękę'],
+    },
+  ],
+}
+
 // An order in each status (docs/specs/0004-checkout-and-orders.md, Seed): among them one with a
 // teen as its ticket holder, one of merchandise alone, one attached to a demo account, and a
 // payment an order no longer needed. Their numbers use no character mistaken for another.
@@ -656,6 +687,9 @@ const DEMO_ORDERS: SeedOrder[] = [
       { name: 'Przypinka', quantity: 2 },
     ],
     account: 'attendee@example.com',
+    // Its entry and the pins were handed out, the T-shirt waits to be picked up
+    // (docs/specs/0025-account-orders-across-conventions.md, Seed).
+    handedOut: ['Standardowy', 'Przypinka'],
     // Paid twice: the second payment was one the order no longer needed, and was refused.
     attempts: [{ status: 'paid' }, { status: 'refused' }],
     emails: ['order-confirmation', 'payment-not-needed'],
@@ -1098,6 +1132,14 @@ const TENANTS: SeedTenant[] = [
     defaultLocale: 'en',
     timezone: 'Europe/Prague',
     headEmail: 'head@convention-b.test',
+    // Ready to sell, as convention A, with an account of the fake provider of its own.
+    shop: {
+      sellerName: 'Stowarzyszenie Konwentu B',
+      sellerAddress: 'Vzorová 7, 110 00 Praha',
+      sellerRegistrationNumber: 'IČO 00000000',
+      contactEmail: 'shop@convention-b.test',
+      credentials: { account: 'demo-b' },
+    },
     editions: [
       {
         slug: '2026',
@@ -1116,6 +1158,34 @@ const TENANTS: SeedTenant[] = [
           { title: 'Kartografia fantasy' },
           { title: 'Panel zamykający' },
         ],
+        // Open, with one ticket type, and a paid order of the demo account, whose orders then
+        // span two conventions (docs/specs/0025-account-orders-across-conventions.md, Seed).
+        shop: {
+          open: true,
+          documents: [
+            demoDocument('shop-terms', 'Regulamin sklepu'),
+            demoDocument('privacy-policy', 'Polityka prywatności'),
+          ],
+          consents: [
+            { text: 'Akceptuję regulamin sklepu.', isRequired: true, document: 'shop-terms' },
+            { text: 'Znam politykę prywatności.', isRequired: true, document: 'privacy-policy' },
+          ],
+          catalog: B_CATALOG,
+          orders: [
+            {
+              number: 'DEMBPAD222',
+              status: 'paid',
+              email: 'attendee@example.com',
+              holderName: 'Jan Kowal',
+              ageBand: 'adult',
+              ticketType: 'Jednodniowy',
+              account: 'attendee@example.com',
+              attempts: [{ status: 'paid' }],
+              emails: ['order-confirmation'],
+              placedDaysAgo: 1,
+            },
+          ],
+        },
       },
     ],
     team: [{ email: 'multi@example.com', role: 'head' }],
@@ -2589,6 +2659,9 @@ async function seedOrder(
   }
   const placedAt = new Date(Date.now() - order.placedDaysAgo * DAY - HOUR)
   const settledAt = new Date(placedAt.getTime() + 5 * 60 * 1000)
+  // Marked in the panel, so by no scanner.
+  const handedOut = (name: string) =>
+    order.handedOut?.includes(name) ? { handedOutAt: new Date(settledAt.getTime() + DAY) } : {}
 
   const lines: (typeof orderLines.$inferInsert)[] = []
   const line = (given: Partial<typeof orderLines.$inferInsert> & { unitAmountMinor: number }) => {
@@ -2613,7 +2686,12 @@ async function seedOrder(
       .orderBy(ticketTypePriceTiers.startsAt)
       .limit(1)
     if (!type) throw new Error(`No demo ticket type ${order.ticketType}`)
-    line({ kind: 'ticket', ticketTypeId: type.id, unitAmountMinor: type.amountMinor })
+    line({
+      kind: 'ticket',
+      ticketTypeId: type.id,
+      unitAmountMinor: type.amountMinor,
+      ...handedOut(order.ticketType),
+    })
   }
   for (const name of order.addOns ?? []) {
     const [addOn] = await tx
@@ -2621,7 +2699,12 @@ async function seedOrder(
       .from(addOns)
       .where(and(eq(addOns.editionId, editionId), eq(addOns.name, name)))
     if (!addOn) throw new Error(`No demo add-on ${name}`)
-    line({ kind: 'add_on', addOnId: addOn.id, unitAmountMinor: addOn.amountMinor })
+    line({
+      kind: 'add_on',
+      addOnId: addOn.id,
+      unitAmountMinor: addOn.amountMinor,
+      ...handedOut(name),
+    })
   }
   for (const wanted of order.items ?? []) {
     const [item] = await tx
@@ -2657,6 +2740,7 @@ async function seedOrder(
       merchandiseVariantId: variant,
       quantity: wanted.quantity,
       unitAmountMinor: item.amountMinor,
+      ...handedOut(wanted.name),
     })
   }
   // A discount code lowers the lines it applies to together, as one line of the order.
@@ -2789,7 +2873,8 @@ async function seedOrder(
       .from(accounts)
       .where(eq(accounts.email, order.account))
     if (!account) throw new Error(`Seed account ${order.account} is missing`)
-    await tx.insert(orderAccounts).values({ ...of, accountId: account.id })
+    // Attached as it was placed, so that the account's orders come in the order they were placed.
+    await tx.insert(orderAccounts).values({ ...of, accountId: account.id, createdAt: placedAt })
   }
 
   // A paid order of the shop has one QR code, sealed for its own row. One whose email changed

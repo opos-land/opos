@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { Building2, CalendarDays, MapPin, Ticket } from 'lucide-react'
 import { editionPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
-import { PrefetchLink } from '../../../shared/ui'
+import { PrefetchLink, stretchedLinkClass } from '../../../shared/ui'
 import { prefetchEdition } from '../api/prefetch'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { underWay } from '../model/edition-groups'
@@ -107,7 +107,10 @@ export function EditionCard({
           <PrefetchLink
             to={path}
             prefetch={(client) => prefetchEdition(client, tenant.slug, edition.slug)}
-            className="leading-snug font-bold text-balance after:absolute after:inset-0 after:rounded-[0.875rem] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:text-lg"
+            className={cn(
+              'leading-snug font-bold text-balance after:rounded-[0.875rem] lg:text-lg',
+              stretchedLinkClass,
+            )}
           >
             {edition.name}
           </PrefetchLink>

@@ -86,6 +86,10 @@ describe('LandingPage', () => {
 
     expect(screen.getByRole('heading', { name: 'One account for every convention' })).toBeDefined()
     expect(screen.getAllByText('Tickets at hand').length).toBeGreaterThan(0)
+    // docs/specs/0025-account-orders-across-conventions.md: the account holds them all.
+    expect(
+      screen.getAllByText(/^Your orders from every convention wait in your account/).length,
+    ).toBeGreaterThan(0)
     expect(screen.getAllByText('A profile of your own').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/^Publish a public name, an avatar/).length).toBeGreaterThan(0)
     expect(screen.queryByText('Your own schedule')).toBeNull()

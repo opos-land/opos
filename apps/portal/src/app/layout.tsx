@@ -7,7 +7,7 @@ import { ConsentBanner, ConsentSettingsLink } from '../features/consent'
 import { LanguageSwitcher } from '../features/language'
 import { useOrganizer } from '../features/preview'
 import { AccountTheme, ThemeToggle } from '../features/theme'
-import { ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
+import { MY_ORDERS_PATH, ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
 import { panelUrl } from '../shared/lib/panel'
 import { useSession } from '../shared/lib/session'
 import { buttonVariants, LinkSkeleton, Logo } from '../shared/ui'
@@ -20,8 +20,8 @@ const holdsToken = (hash: string) => new URLSearchParams(hash.replace(/^#/, ''))
 
 /**
  * The frame of every portal screen, laid out for a 360 px phone first: the platform's logo, the
- * way to the panel for an account in the team of a convention, the way to the account or to
- * sign-in and the theme toggle; the page; in the footer the way to what
+ * way to the panel for an account in the team of a convention, the ways to the account's orders
+ * and to the account, or to sign-in, and the theme toggle; the page; in the footer the way to what
  * OPOS gives a convention, the privacy settings, the terms, the privacy policy and a visitor's
  * choice of a language; and the consent banner while it asks. The header and the footer hold what
  * they show in the screen's column; the header stays at the top of the window as the page scrolls.
@@ -64,6 +64,14 @@ export function Layout() {
                     </span>
                   </a>
                 )}
+                <Link to={MY_ORDERS_PATH} className={navLink}>
+                  <span aria-hidden className="sm:hidden">
+                    <Trans>Orders</Trans>
+                  </span>
+                  <span className="sr-only sm:not-sr-only">
+                    <Trans>My orders</Trans>
+                  </span>
+                </Link>
                 <Link to="/account" className={navLink}>
                   <Trans>Account</Trans>
                 </Link>

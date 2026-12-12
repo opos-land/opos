@@ -8,6 +8,7 @@ import {
   editionMemberships,
   editions,
   editionShops,
+  orderAccounts,
   orderEmails,
   orderLines,
   orderLinks,
@@ -378,6 +379,43 @@ export class GlobalDbService {
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
     }))
+  }
+
+  /**
+   * `GET /me/order-editions`: the published editions, of tenants not suspended, that hold an order
+   * attached to the signed-in account, each once, the latest attachment first
+   * (docs/specs/0025-account-orders-across-conventions.md). Of an attachment it reads the account,
+   * the tenant, the edition and when it was made, and of the edition and its tenant what anyone
+   * reads of them; nothing of an order, which its own tenant's transaction reads. The id comes
+   * from the request store, never from a caller.
+   */
+  async ownOrderEditions() {
+    const latest = sql<Date>`max(${orderAccounts.createdAt})`
+    return this.db
+      .select({
+        id: editions.id,
+        slug: editions.slug,
+        name: editions.name,
+        tenant: { slug: tenants.slug, name: tenants.name, timezone: tenants.timezone },
+      })
+      .from(orderAccounts)
+      .innerJoin(
+        editions,
+        and(
+          eq(editions.id, orderAccounts.editionId),
+          eq(editions.tenantId, orderAccounts.tenantId),
+        ),
+      )
+      .innerJoin(tenants, eq(tenants.id, orderAccounts.tenantId))
+      .where(
+        and(
+          eq(orderAccounts.accountId, this.context.account().id),
+          eq(editions.isPublished, true),
+          isNull(tenants.suspendedAt),
+        ),
+      )
+      .groupBy(editions.id, tenants.id)
+      .orderBy(desc(latest), asc(editions.id))
   }
 
   /**

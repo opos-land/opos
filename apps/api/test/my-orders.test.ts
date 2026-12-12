@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
   type MyOrder,
+  type OrderEdition,
   type OpenedOrderLink,
   type PlacedOrder,
   type Quote,
@@ -22,24 +24,30 @@ import {
   addDiscountCode,
   addEdition,
   addMerchandiseItem,
+  addOrder,
   addOrderLinkWithToken,
   addScanner,
+  attachOrder,
   closeTenantDb,
   deleteCreatedTenants,
   member,
   type Member,
   offerWith,
   openTransaction,
+  restore,
   setCatalogSettings,
   setColumn,
   setPublished,
   sleep,
   storedRows,
+  suspend,
+  tenantWithHead,
 } from './tenants'
 
 // What a signed-in account does with its orders in a convention
-// (docs/specs/0009-buyer-self-service.md, U1-U4 and B1-B6): it sees them, has the QR code of a
-// paid one sent again, pays one still unpaid and buys more for the same ticket.
+// (docs/specs/0009-buyer-self-service.md, U1-U4 and B1-B6, and
+// docs/specs/0025-account-orders-across-conventions.md): it sees them with the QR code of a paid
+// one and what was handed out of it, pays one still unpaid and buys more for the same ticket.
 
 let app: NestExpressApplication
 
@@ -167,7 +175,7 @@ describe("an account's orders in a convention", () => {
     })
   })
 
-  // O1: a test has no "Buy more"; its paid order is sent its QR code again as any.
+  // O1: a test has no "Buy more".
   it('offer no "Buy more" of a paid test order', async () => {
     const d = await orderDesk(app)
     const buyer = await member()
@@ -176,7 +184,7 @@ describe("an account's orders in a convention", () => {
 
     const [order] = await mine(d, buyer)
 
-    expect(order).toMatchObject({ id: paid.orderId, test: true, resendable: true, bought: null })
+    expect(order).toMatchObject({ id: paid.orderId, test: true, bought: null })
   })
 
   it('are read with a session alone, and are none for an account that bought nothing', async () => {
@@ -200,89 +208,299 @@ describe("an account's orders in a convention", () => {
   })
 })
 
-describe('"Resend QR code"', () => {
-  // docs/specs/0023-test-a-shop-with-a-test-account.md, O3: a test order has its QR code as any
-  // order, its edition published or not.
-  it('sends the confirmation of a paid test order again, its edition not published', async () => {
+// docs/specs/0025-account-orders-across-conventions.md: the editions of the account's orders in
+// every convention, found across tenants by the session's account; each convention's orders are
+// then read in its own tenant's transaction by the route above.
+describe("the editions of an account's orders across conventions", () => {
+  const editionsOf = async (who: Member) =>
+    (await request(app.getHttpServer()).get('/me/order-editions').use(session(who.token)))
+      .body as OrderEdition[]
+  /** A convention with a published edition, as rows alone. */
+  const convention = async () => {
+    const t = await tenantWithHead()
+    const edition = await addEdition(t.id, { isPublished: true, name: `Edition of ${t.slug}` })
+    return { t, edition }
+  }
+  /** A paid order of the account in the edition, as rows alone, attached at the moment given. */
+  const attached = async (
+    at: { t: { id: string }; edition: string },
+    who: Member,
+    when: string,
+    values: { test?: boolean } = {},
+  ) => {
+    const order = await addOrder(at.t.id, at.edition, {
+      status: 'paid',
+      email: who.email.toLowerCase(),
+      ...values,
+    })
+    await attachOrder(at.t.id, at.edition, order.id, who.id, when)
+    return order
+  }
+
+  it('are those of its own orders alone, each once, the latest first, with their conventions', async () => {
+    const [a, b, c] = [await convention(), await convention(), await convention()]
+    const [buyer, other] = [await member(), await member()]
+    // The edition of the latest attachment comes first, whatever its first one was.
+    const first = await attached(a, buyer, '2026-01-01T10:00:00Z')
+    await attached(b, buyer, '2026-02-01T10:00:00Z')
+    await attached(a, buyer, '2026-03-01T10:00:00Z')
+    await attached(c, other, '2026-04-01T10:00:00Z')
+
+    const editions = await editionsOf(buyer)
+
+    expect(editions).toEqual([
+      expect.objectContaining({
+        id: a.edition,
+        tenant: expect.objectContaining({ slug: a.t.slug }) as object,
+      }),
+      {
+        id: b.edition,
+        slug: expect.any(String) as string,
+        name: `Edition of ${b.t.slug}`,
+        tenant: { slug: b.t.slug, name: `Tenant ${b.t.slug}`, timezone: 'Europe/Warsaw' },
+      },
+    ])
+    // It answers where the orders are, and nothing of them.
+    expect(JSON.stringify(editions)).not.toContain(first.number)
+    expect(JSON.stringify(editions)).not.toContain('paid')
+    expect(await editionsOf(other)).toEqual([expect.objectContaining({ id: c.edition })])
+    expect(await editionsOf(await member())).toEqual([])
+  })
+
+  it('answer two editions of one convention apart', async () => {
+    const a = await convention()
+    const later = await addEdition(a.t.id, { isPublished: true })
+    const buyer = await member()
+    await attached(a, buyer, '2026-01-01T10:00:00Z')
+    await attached({ t: a.t, edition: later }, buyer, '2026-02-01T10:00:00Z')
+
+    expect((await editionsOf(buyer)).map((edition) => edition.id)).toEqual([later, a.edition])
+  })
+
+  it('leave out an edition not published, its test orders too, and a suspended convention until it is restored', async () => {
+    const [a, b] = [await convention(), await convention()]
+    const buyer = await member()
+    await attached(a, buyer, '2026-01-01T10:00:00Z')
+    await attached(a, buyer, '2026-01-02T10:00:00Z', { test: true })
+    await attached(b, buyer, '2026-02-01T10:00:00Z')
+
+    await setPublished(a.edition, false)
+    await suspend(b.t.id)
+    expect(await editionsOf(buyer)).toEqual([])
+
+    await restore(b.t.id)
+    expect((await editionsOf(buyer)).map((edition) => edition.id)).toEqual([b.edition])
+  })
+
+  it('keep an edition whose one order an org moved to another email', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    await d
+      .head('put', `/orders/${paid.orderId}/email`, { email: 'new-holder@example.test' })
+      .expect(200)
+
+    expect((await editionsOf(buyer)).map((edition) => edition.id)).toEqual([d.edition])
+  })
+
+  it('are read with a session alone', async () => {
+    const res = await request(app.getHttpServer()).get('/me/order-editions').expect(401)
+
+    expect(res.body).toMatchObject({ code: 'session.invalid' })
+  })
+})
+
+// docs/specs/0025-account-orders-across-conventions.md, Q1-Q8: a paid order the account still
+// holds shows its QR code, what was handed out of it and, while an item waits, where to pick it up.
+describe("the QR code and the hand-outs of an account's order", () => {
+  const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+  const ofOrder = async (d: OrderDesk, who: Member, orderId: string) =>
+    (await mine(d, who)).find((order) => order.id === orderId)!
+  const linesOf = async (d: OrderDesk, orderId: string) =>
+    (await d.stored('order_lines')).filter((line) => line.order_id === orderId)
+  /** The hash of the QR code the order carries now, by which a scan finds it. */
+  const carriedHash = async (d: OrderDesk, orderId: string) => {
+    const carried = (await d.stored('order_qr_code_orders')).find(
+      (row) => row.order_id === orderId,
+    )!
+    return (await d.stored('order_qr_codes')).find((row) => row.id === carried.qr_code_id)!
+      .code_hash
+  }
+  /** A paid order of the account with a ticket and two pins. */
+  const withPins = async () => {
+    const { d, pin } = await deskWithExtras()
+    const buyer = await member()
+    const order = await bought(d, buyer, {
+      cart: {
+        ticket: { ticketTypeId: d.standard },
+        items: [{ variantId: pin.variantId, quantity: 2 }],
+      },
+      expectedTotalMinor: 20000,
+    })
+    const lines = await linesOf(d, order.orderId)
+    const line = (kind: string) => String(lines.find((row) => row.kind === kind)!.id)
+    return { d, buyer, order, entry: line('ticket'), pins: line('merchandise') }
+  }
+
+  it('is the code a scan finds for a paid order, and none for an unpaid, a canceled or a moved one', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const paid = await bought(d, buyer)
+    const unpaid = await placed(d, buyer)
+    const canceled = await bought(d, buyer)
+    await d.head('post', `/orders/${canceled.orderId}/cancel`, { reason: 'Asked to' }).expect(200)
+
+    const qrCodes = Object.fromEntries(
+      (await mine(d, buyer)).map((order) => [order.id, order.qrCode]),
+    )
+
+    expect(sha256(qrCodes[paid.orderId]!)).toBe(await carriedHash(d, paid.orderId))
+    expect(qrCodes[unpaid.orderId]).toBeNull()
+    expect(qrCodes[canceled.orderId]).toBeNull()
+
+    // An order an org moved away has passed to another person, and so has its code.
+    await d
+      .head('put', `/orders/${paid.orderId}/email`, { email: 'new-holder@example.test' })
+      .expect(200)
+    expect((await ofOrder(d, buyer, paid.orderId)).qrCode).toBeNull()
+    // Moved back to the account, it shows the code the order carries now, never the one replaced.
+    await d.head('put', `/orders/${paid.orderId}/email`, { email: buyer.email }).expect(200)
+    const now = (await ofOrder(d, buyer, paid.orderId)).qrCode!
+    expect(sha256(now)).toBe(await carriedHash(d, paid.orderId))
+    expect(now).not.toBe(qrCodes[paid.orderId])
+  })
+
+  it('is the code a "Buy more" order shares with the order it extends', async () => {
+    const { d, pin } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const added = (
+      await more(d, buyer, first, { items: [{ variantId: pin.variantId, quantity: 1 }] }, 5000)
+    ).body as PlacedOrder
+    await d.pay(added)
+
+    const [one, two] = [
+      await ofOrder(d, buyer, first.orderId),
+      await ofOrder(d, buyer, added.orderId),
+    ]
+
+    expect(one.qrCode).toMatch(/^[A-Z2-7]{32}$/)
+    expect(two.qrCode).toBe(one.qrCode)
+  })
+
+  it('marks a test order’s code as the test’s and tells nothing handed out of it', async () => {
     const d = await orderDesk(app)
     const buyer = await member()
     const paid = await bought(d, buyer)
     await setColumn('orders', paid.orderId, 'test', true)
+    // A shop is tested before its edition is published: the test order still reaches its account
+    // with its code (docs/specs/0023-test-a-shop-with-a-test-account.md, O3).
     await setPublished(d.edition, false)
+    const [line] = await linesOf(d, paid.orderId)
+    // Nothing is handed out of a test order (O5), so nothing is told.
+    const refused = await d
+      .head('post', `/orders/${paid.orderId}/hand-outs`, { lineIds: [String(line!.id)] })
+      .expect(409)
+    expect(refused.body).toMatchObject({ code: 'order.test' })
 
-    await as(d, buyer, 'post', `/orders/mine/${paid.orderId}/resend-confirmation`).expect(204)
+    const order = await ofOrder(d, buyer, paid.orderId)
 
-    expect(await d.emails(paid.orderId)).toHaveLength(2)
+    expect(order).toMatchObject({ test: true, qrCode: expect.any(String) as string })
+    expect(order.lines.map((entry) => entry.handedOutAt)).toEqual([null])
   })
 
-  it('sends the confirmation of the account’s own paid order again, and of no other', async () => {
-    const d = await orderDesk(app)
-    const [buyer, other] = [await member(), await member()]
-    const paid = await bought(d, buyer)
-    const unpaid = await placed(d, buyer)
-    const resend = (who: Member, orderId: string) =>
-      as(d, who, 'post', `/orders/mine/${orderId}/resend-confirmation`)
+  it('tells when entry and each item were handed out, by a scanner or in the panel, and nothing of who', async () => {
+    const { d, buyer, order, entry, pins } = await withPins()
+    const scanner = await addScanner(d.t.id, d.edition, { name: 'Gate North' })
+    const code = (await ofOrder(d, buyer, order.orderId)).qrCode!
+    const asScanner = (path: string, body: object) =>
+      request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', `Bearer ${scanner.token}`)
+        .send(body)
 
-    await resend(buyer, paid.orderId).expect(204)
+    // The code the page shows is the one the scanner reads.
+    await asScanner('/scanner/scans', { code }).expect(200)
+    await asScanner('/scanner/hand-outs', {
+      code,
+      orderId: order.orderId,
+      lineIds: [entry],
+    }).expect(200)
+    const entered = await ofOrder(d, buyer, order.orderId)
 
-    expect(await d.emails(paid.orderId)).toEqual([
-      ['order-confirmation', buyer.email.toLowerCase()],
-      ['order-confirmation', buyer.email.toLowerCase()],
+    expect(entered.lines.map((line) => [line.kind, line.handedOutAt !== null])).toEqual([
+      ['ticket', true],
+      ['merchandise', false],
     ])
-    const refused = await resend(buyer, unpaid.orderId).expect(409)
-    expect(refused.body).toMatchObject({ code: 'order.not-paid' })
-    // Another account's order is not there, and neither is one that never was.
-    for (const res of [
-      await resend(other, paid.orderId),
-      await resend(buyer, '0198c1a0-0000-7000-8000-000000000001'),
-      await resend(buyer, 'no-order'),
-    ]) {
-      expect(res.status).toBe(404)
-      expect(res.body).toMatchObject({ code: 'request.not-found' })
-    }
-    expect(await d.emails(paid.orderId)).toHaveLength(2)
-    // An edition taken back answers as an unknown address, as the list of orders does.
-    await setPublished(d.edition, false)
-    await resend(buyer, paid.orderId).expect(404)
-    expect(await d.emails(paid.orderId)).toHaveLength(2)
+    await d.head('post', `/orders/${order.orderId}/hand-outs`, { lineIds: [pins] }).expect(200)
+    const whole = await ofOrder(d, buyer, order.orderId)
+    expect(whole.lines.every((line) => line.handedOutAt !== null)).toBe(true)
+    expect(JSON.stringify(whole)).not.toContain('Gate North')
+    expect(JSON.stringify(whole)).not.toContain(scanner.id)
+    expect(JSON.stringify(whole)).not.toContain(d.t.head.id)
+
+    // A mark taken back in the panel is no hand-out.
+    await d.head('delete', `/orders/${order.orderId}/lines/${pins}/hand-out`).expect(200)
+    const back = await ofOrder(d, buyer, order.orderId)
+    expect(back.lines.map((line) => line.handedOutAt !== null)).toEqual([true, false])
   })
 
-  // A changed email is the one way a ticket passes to another person
-  // (docs/specs/0006-order-management.md, C2 and C3): the order stays among those of the account
-  // it was on, which has nothing sent to its new holder from then on.
-  it('sends nothing of an order an org moved to another address, and the list says so', async () => {
+  it('tells nothing handed out of an order an org moved to another email', async () => {
+    const { d, buyer, order, entry } = await withPins()
+    await d.head('post', `/orders/${order.orderId}/hand-outs`, { lineIds: [entry] }).expect(200)
+    await setCatalogSettings(d.t.id, d.edition, { pickupInformation: 'At the desk in hall A.' })
+    expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBe(
+      'At the desk in hall A.',
+    )
+    await d
+      .head('put', `/orders/${order.orderId}/email`, { email: 'new-holder@example.test' })
+      .expect(200)
+
+    const moved = await ofOrder(d, buyer, order.orderId)
+
+    expect(moved.lines.map((line) => line.handedOutAt)).toEqual([null, null])
+    expect(moved.pickupInformation).toBeNull()
+  })
+
+  it('tells where to pick up an item while one waits, and no longer once all are picked up', async () => {
+    const { d, buyer, order, pins } = await withPins()
+    const plain = await bought(d, buyer)
+    await setCatalogSettings(d.t.id, d.edition, { pickupInformation: 'At the desk in hall A.' })
+
+    expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBe(
+      'At the desk in hall A.',
+    )
+    // An order with no merchandise has nothing to pick up.
+    expect((await ofOrder(d, buyer, plain.orderId)).pickupInformation).toBeNull()
+
+    await d.head('post', `/orders/${order.orderId}/hand-outs`, { lineIds: [pins] }).expect(200)
+    expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
+  })
+
+  it('tells no pick-up information of an edition that gives none, nor of a test order', async () => {
+    const { d, buyer, order } = await withPins()
+    expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
+
+    await setCatalogSettings(d.t.id, d.edition, { pickupInformation: 'At the desk in hall A.' })
+    await setColumn('orders', order.orderId, 'test', true)
+    expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
+  })
+})
+
+// docs/specs/0025-account-orders-across-conventions.md, A12: the order's page holds the QR code,
+// and the account has no way to have the order's confirmation sent again; its org still has.
+describe('the confirmation of an account’s order', () => {
+  it('is sent again at no account’s asking, and still at its org’s', async () => {
     const d = await orderDesk(app)
     const buyer = await member()
     const paid = await bought(d, buyer)
-    const unpaid = await placed(d, buyer)
-    const offered = async () =>
-      Object.fromEntries((await mine(d, buyer)).map((order) => [order.id, order.resendable]))
-    expect(await offered()).toEqual({ [paid.orderId]: true, [unpaid.orderId]: false })
-    await d
-      .head('put', `/orders/${paid.orderId}/email`, { email: 'new-holder@example.test' })
-      .expect(200)
-    const queued = await d.emails(paid.orderId)
 
-    // As often as an order's confirmation is sent again in an hour: a refusal spends no try.
-    for (let asked = 0; asked < ROUTE_RATE_LIMITS.confirmationResends.limit; asked += 1) {
-      const refused = await as(
-        d,
-        buyer,
-        'post',
-        `/orders/mine/${paid.orderId}/resend-confirmation`,
-      ).expect(409)
-      expect(refused.body).toMatchObject({ code: 'order.passed-on' })
-    }
-
-    expect(await d.emails(paid.orderId)).toEqual(queued)
-    // The order is still the account's to see, with no way to send its QR code.
-    expect(await offered()).toEqual({ [paid.orderId]: false, [unpaid.orderId]: false })
-    // The org of the edition still sends it to the address the order has now.
+    await as(d, buyer, 'post', `/orders/mine/${paid.orderId}/resend-confirmation`).expect(404)
+    expect(await d.emails(paid.orderId)).toHaveLength(1)
+    const [listed] = await mine(d, buyer)
+    expect(listed).not.toHaveProperty('resendable')
     await d.head('post', `/orders/${paid.orderId}/resend-confirmation`).expect(200)
-    expect(await d.emails(paid.orderId)).toContainEqual([
-      'order-confirmation',
-      'new-holder@example.test',
-    ])
+    expect(await d.emails(paid.orderId)).toHaveLength(2)
   })
 })
 

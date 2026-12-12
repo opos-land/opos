@@ -38,8 +38,8 @@ function AccountPoints({ onPlate = false }: { onPlate?: boolean }) {
         </dt>
         <dd className={text}>
           <Trans>
-            An order from a convention’s shop waits on the convention’s page once you sign in, and
-            in the confirmation email.
+            Your orders from every convention wait in your account, with their QR codes, and in the
+            confirmation email.
           </Trans>
         </dd>
       </div>

@@ -3,6 +3,14 @@ import { type ReactNode, useId } from 'react'
 
 export const linkClass = 'text-primary underline underline-offset-4'
 
+/**
+ * A link whose press stretches over the card that holds it, `relative`: the whole card opens what
+ * the link names, and the focus ring goes round the card. Its radius is the card's, given by the
+ * caller on `after:`.
+ */
+export const stretchedLinkClass =
+  'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2'
+
 /** A link on a page's plate, where the color of a link on the paper would not be read. */
 export const plateLinkClass =
   'text-plate-foreground underline underline-offset-4 focus-visible:outline-plate-foreground'

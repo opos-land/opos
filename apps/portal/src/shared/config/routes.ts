@@ -9,6 +9,13 @@ export const TERMS_PATH = '/terms'
 /** Where an account changes its profile. */
 export const MY_PROFILE_PATH = '/account/profile'
 
+/** The account's orders in every convention, by edition. */
+export const MY_ORDERS_PATH = '/account/orders'
+
+/** One order of the account, under its orders, by its convention and its identifier. */
+export const myOrderPath = (tenantSlug: string, orderId: string) =>
+  `${MY_ORDERS_PATH}/${tenantSlug}/${orderId}`
+
 /** The page of a published profile, by the identifier its address holds. */
 export const profilePath = (profileId: string) => `/profiles/${profileId}`
 

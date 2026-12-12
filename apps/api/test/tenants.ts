@@ -710,6 +710,23 @@ export async function addOrder(
 }
 
 /**
+ * Attaches an order to an account, as placing it signed in or paying it under the account's
+ * confirmed email does; at the moment given, or now.
+ */
+export async function attachOrder(
+  tenantId: string,
+  editionId: string,
+  orderId: string,
+  accountId: string,
+  createdAt?: string,
+) {
+  await db.execute(sql`
+    insert into order_accounts (tenant_id, edition_id, order_id, account_id, created_at)
+    values (${tenantId}, ${editionId}, ${orderId}, ${accountId}, ${createdAt ?? sql`now()`})
+  `)
+}
+
+/**
  * A scanner of an edition as its row alone, paired already: the phone holds `token`, of which
  * the row keeps the hash. Enabled by the tenant's first head unless a membership is given.
  */

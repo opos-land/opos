@@ -1,13 +1,25 @@
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { toDataURL } from 'qrcode'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 /**
- * The QR code of a paid order, drawn in the browser from its text: the picture a scanner reads,
- * and under it the code itself, which a desk types by hand when no camera reads it.
+ * The QR code of paid orders, drawn in the browser from its text: the picture a scanner reads,
+ * and under it the code itself, which a desk types by hand when no camera reads it. One code
+ * carries an order and those bought onto it with "Buy more"; `numbers` names them all, and a code
+ * that carries several is `captioned` with them.
  */
-export function OrderQrCode({ number, code }: { number: string; code: string }) {
-  const { t } = useLingui()
+export function OrderQrCode({
+  numbers,
+  code,
+  captioned = false,
+}: {
+  numbers: string[]
+  code: string
+  captioned?: boolean
+}) {
+  const { i18n } = useLingui()
+  const captionId = useId()
   const [picture, setPicture] = useState<string>()
   useEffect(() => {
     let shown = true
@@ -19,17 +31,37 @@ export function OrderQrCode({ number, code }: { number: string; code: string }) 
     }
   }, [code])
 
+  const [number] = numbers
+  const listed = new Intl.ListFormat(i18n.locale, { type: 'conjunction' }).format(numbers)
+  const count = numbers.length
+  const name = plural(count, {
+    one: `QR code of the order ${number}`,
+    other: `QR code of the orders ${listed}`,
+  })
+  const Frame = captioned ? 'figure' : 'div'
+
   return (
-    <div className="flex flex-col items-start gap-3">
-      {picture && (
+    <Frame
+      aria-labelledby={captioned ? captionId : undefined}
+      className="flex flex-col items-start gap-3"
+    >
+      {captioned && (
+        <figcaption id={captionId} className="font-medium">
+          {name}
+        </figcaption>
+      )}
+      {picture ? (
         <img
           src={picture}
-          alt={t`QR code of the order ${number}`}
+          alt={name}
           width={240}
           height={240}
           // A QR code is black on white whatever the theme: a scanner reads nothing else.
-          className="rounded-md bg-white"
+          className="size-60 rounded-md bg-white"
         />
+      ) : (
+        // Drawn a moment after the page: its place is kept, so nothing under it moves.
+        <div aria-hidden="true" data-slot="qr-place" className="size-60 rounded-md bg-white" />
       )}
       <p className="font-mono text-sm break-all">{code}</p>
       <p className="text-muted-foreground text-sm">
@@ -38,6 +70,6 @@ export function OrderQrCode({ number, code }: { number: string; code: string }) 
           use it, so keep it to yourself.
         </Trans>
       </p>
-    </div>
+    </Frame>
   )
 }

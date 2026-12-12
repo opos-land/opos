@@ -27,9 +27,30 @@ const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
     endsAt: '2027-06-03T18:00:00.000Z',
   },
   lines: [
-    { kind: 'ticket', name: 'Standard', variant: [], quantity: 1, amountMinor: 12000 },
-    { kind: 'merchandise', name: 'T-shirt', variant: ['M'], quantity: 2, amountMinor: 16000 },
-    { kind: 'discount', name: 'early10', variant: [], quantity: 1, amountMinor: -1200 },
+    {
+      kind: 'ticket',
+      name: 'Standard',
+      variant: [],
+      quantity: 1,
+      amountMinor: 12000,
+      handedOutAt: '2027-06-01T08:15:00.000Z',
+    },
+    {
+      kind: 'merchandise',
+      name: 'T-shirt',
+      variant: ['M'],
+      quantity: 2,
+      amountMinor: 16000,
+      handedOutAt: null,
+    },
+    {
+      kind: 'discount',
+      name: 'early10',
+      variant: [],
+      quantity: 1,
+      amountMinor: -1200,
+      handedOutAt: null,
+    },
   ],
   totalMinor: 26800,
   currency: 'PLN',
@@ -41,8 +62,12 @@ const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
 const view = (hash = `#${TOKEN}`) =>
   renderWithProviders(<OrderLinkPage />, { url: `/order${hash}`, path: '/order' })
 
-const section = async (name: string) =>
-  within((await screen.findByRole('heading', { name, level: 2 })).closest('section')!)
+// A section of the opened order: the wait draws the heading of its lines too, so the order's
+// title comes first.
+const section = async (name: string) => {
+  await screen.findByRole('heading', { level: 1 })
+  return within((await screen.findByRole('heading', { name, level: 2 })).closest('section')!)
+}
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -67,6 +92,19 @@ describe('the page an order link opens while the order is read', () => {
     // The edition in the lead comes with the data: a hidden block in the lead's line, which no
     // role reaches.
     expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+  })
+
+  // docs/adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md: the order's shape, as the account's
+  // own page of an order waits, without whom it is for, which a link never tells.
+  it('draws the shape of the order, its labels and the heading of its lines for real', () => {
+    api.open.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    expect(screen.getByText('Status').tagName).toBe('DT')
+    expect(screen.getByRole('heading', { name: 'What the order holds', level: 2 })).toBeDefined()
+    expect(container.querySelector('[data-slot=skeleton-qr]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=skeleton-holder]')).toBeNull()
+    expect(container.querySelector('[data-slot=skeleton-text]')).toBeNull()
   })
 })
 
@@ -94,8 +132,8 @@ describe('the page an order link opens', () => {
     expect(code.getByText(CODE)).toBeDefined()
 
     const lines = await section('What the order holds')
-    expect(lines.getByRole('rowheader', { name: 'Standard' })).toBeDefined()
-    expect(lines.getByRole('rowheader', { name: '2 × T-shirt (M)' })).toBeDefined()
+    expect(lines.getByRole('rowheader', { name: /^Standard/ })).toBeDefined()
+    expect(lines.getByRole('rowheader', { name: /^2 × T-shirt \(M\)/ })).toBeDefined()
     expect(lines.getByRole('rowheader', { name: 'Discount code EARLY10' })).toBeDefined()
     const total = lines.getByRole('rowheader', { name: 'Total' }).closest('tr')!
     expect(within(total).getByText(/268[.,]00/)).toBeDefined()
@@ -105,6 +143,30 @@ describe('the page an order link opens', () => {
     // Nothing on the page changes the order.
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  // docs/specs/0025-account-orders-across-conventions.md, Q9 with Q3 and Q6.
+  it('tells beside each line of a paid order what was handed out and when', async () => {
+    view()
+
+    const lines = await section('What the order holds')
+    const status = (name: RegExp) => lines.getByRole('rowheader', { name }).textContent
+    // In the convention's time zone: 08:15 in UTC is 10:15 in Warsaw.
+    expect(status(/^Standard/)).toMatch(/Entered .*10:15/)
+    expect(status(/^2 × T-shirt/)).toMatch(/To pick up$/)
+    expect(status(/^Discount code/)).toBe('Discount code EARLY10')
+  })
+
+  it('tells nothing handed out of a test order, nor of one that is not paid', async () => {
+    for (const changes of [{ test: true }, { status: 'canceled' as const, qrCode: null }]) {
+      api.open.mockResolvedValue({ state: 'valid', order: order(changes) })
+      view()
+
+      const lines = await section('What the order holds')
+      expect(lines.getByRole('rowheader', { name: 'Standard' })).toBeDefined()
+      expect(lines.queryByText(/To pick up|Picked up|Entered|Not used/)).toBeNull()
+      cleanup()
+    }
   })
 
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O3-O4.

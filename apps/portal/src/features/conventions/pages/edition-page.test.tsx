@@ -26,6 +26,9 @@ const api = vi.hoisted(() => ({
   /** The parts of the page an org reads of an unpublished edition. */
   previewParts: {},
   prefetchEdition: vi.fn(),
+  /** The page of the signed-in account's ticket in the edition, when it bought one there. */
+  myTicket: undefined as string | undefined,
+  myTicketAsked: vi.fn(),
 }))
 
 vi.mock('../api/prefetch', () => ({
@@ -53,6 +56,10 @@ vi.mock('../../shop', () => ({
             preview: api.shopPreview,
           },
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
+  useMyTicketPath: (slug: string, editionId: string | undefined) => {
+    api.myTicketAsked(slug, editionId)
+    return api.myTicket
+  },
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
 }))
 // What its orgs see before the edition is public has tests of its own: here it is what they say.
@@ -194,6 +201,8 @@ beforeEach(() => {
     logo,
   })
   api.edition.mockReset().mockResolvedValue(edition())
+  api.myTicket = undefined
+  api.myTicketAsked.mockReset()
   api.editions.mockReset().mockResolvedValue([
     edition(),
     edition({
@@ -375,6 +384,30 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Tickets' })).toBeNull()
     expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
+  })
+
+  // docs/specs/0025-account-orders-across-conventions.md, A13.
+  it('leads an account that bought a ticket here to it, beside the shop and without it', async () => {
+    api.myTicket = '/account/orders/convention-a/order-1'
+    view()
+
+    const mine = await screen.findByRole('link', { name: 'My ticket' })
+    expect(mine.getAttribute('href')).toBe('/account/orders/convention-a/order-1')
+    expect(api.myTicketAsked).toHaveBeenCalledWith('convention-a', 'e-2027')
+    const buy = screen.getByRole('link', { name: 'Buy a ticket' })
+    expect(buy.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    cleanup()
+    api.shopOpen = false
+    view()
+    expect(await screen.findByRole('link', { name: 'My ticket' })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+
+    cleanup()
+    api.myTicket = undefined
+    view()
+    await opened()
+    expect(screen.queryByRole('link', { name: 'My ticket' })).toBeNull()
   })
 
   it("keeps the place of the action in the folder while the shop's offer is read", async () => {

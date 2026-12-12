@@ -25,7 +25,7 @@ vi.mock('../api/conventions', () => ({
 // The account's own orders are the shop's: this page only gives them their place.
 vi.mock('../../shop', () => ({
   MyOrders: ({ tenantSlug, timeZone }: { tenantSlug: string; timeZone: string }) => (
-    <section aria-label="Your orders">
+    <section aria-label="My orders">
       {tenantSlug} in {timeZone}
     </section>
   ),
@@ -131,7 +131,7 @@ describe('ConventionPage', () => {
   it('gives the account’s orders in the convention their place, before its editions', async () => {
     view()
 
-    const orders = await screen.findByRole('region', { name: 'Your orders' })
+    const orders = await screen.findByRole('region', { name: 'My orders' })
     expect(orders.textContent).toBe('convention-a in Europe/Warsaw')
     const active = await screen.findByRole('region', { name: 'Edition 2027' })
     expect(orders.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -37,6 +37,7 @@ const reached = [
   'me.update',
   'me.delete',
   'me.memberships',
+  'me.orderEditions',
   'profile.get',
   'profile.update',
   'profile.putAvatar',
@@ -83,7 +84,6 @@ const reached = [
   'orderLinks.open',
   'orderLinks.renew',
   'myOrders.list',
-  'myOrders.resendConfirmation',
 ]
 
 const procedures = (router: AnyContractRouter, prefix = ''): [string, AnyContractProcedure][] =>
@@ -159,6 +159,7 @@ describe('restrictPortalOrigin', () => {
     ['GET', '/public/tenants/convention-a/editions/2026/shop'],
     ['POST', '/public/tenants/convention-a/editions/2026/shop/orders'],
     ['GET', '/orders/mine'],
+    ['GET', '/me/order-editions'],
     ['GET', '/preview/editions'],
     ['GET', `/editions/${id}/preview/shop`],
     ['POST', `/editions/${id}/shop/orders`],

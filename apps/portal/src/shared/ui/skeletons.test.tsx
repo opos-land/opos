@@ -6,7 +6,7 @@ import { renderWithProviders } from '../../../test/render'
 import { TextSkeleton } from './loading'
 import { Page } from './page'
 import { SKELETON_CLASSES } from './skeleton'
-import { FormSkeleton, LinkSkeleton, PageSkeleton } from './skeletons'
+import { FormSkeleton, LinkSkeleton, PageSkeleton, PlateActionSkeleton } from './skeletons'
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -15,6 +15,18 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const render = (ui: ReactElement) => renderWithProviders(ui)
+
+describe('PlateActionSkeleton', () => {
+  it('draws the plate’s button as a hidden block of its height, in the plate’s ink', () => {
+    const { container } = render(<PlateActionSkeleton />)
+
+    const block = container.querySelector('[data-slot=skeleton-action]')!
+    expect(block.className).toContain('h-11')
+    expect(block.className).toContain('bg-plate-foreground/15')
+    expect(block.closest('[aria-hidden=true]')).not.toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
 
 describe('FormSkeleton', () => {
   it('draws a form of the asked fields, with its button unless left out', () => {
@@ -185,6 +197,21 @@ describe('PageSkeleton', () => {
     )
     expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
     expect(container.querySelector('[data-slot=folder]')).not.toBeNull()
+  })
+
+  // What a page knows before its data is drawn for real (docs/adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md).
+  it('draws a way back the page knows for real, where the page draws it', () => {
+    const { container } = renderWithProviders(
+      <PageSkeleton back={<a href="/account/orders">Your orders</a>}>
+        <TextSkeleton />
+      </PageSkeleton>,
+    )
+    const back = screen.getByRole('link', { name: 'Your orders' })
+    expect(back.closest('[aria-hidden=true]')).toBeNull()
+    expect(back.parentElement?.tagName).toBe('P')
+    expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
+    const heading = container.querySelector('[data-slot=skeleton-heading]')!
+    expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('pulses its way back and heading blocks, which stop for reduced motion, on the plate', () => {

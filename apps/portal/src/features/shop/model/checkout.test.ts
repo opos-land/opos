@@ -662,13 +662,14 @@ describe('a checkout that adds to a paid order', () => {
     placedAt: '2027-05-01T10:00:00.000Z',
     holdEndsAt: null,
     payable: false,
-    resendable: true,
     holderName: 'Ada Lovelace',
     edition: { id: id(41), slug: '2027', name: 'Convention A 2027' },
     lines: [],
     totalMinor: 12000,
     currency: 'PLN',
     bought: { ticketTypeId: standard!, addOnIds: [room!], itemIds: [pin!] },
+    qrCode: null,
+    pickupInformation: null,
     ...changes,
   })
   const merchAlone = { ticketTypeId: null, addOnIds: [], itemIds: [pin!] }

@@ -1,29 +1,23 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type LinkedOrder } from '@opos/contract'
-import { formatDateTime, isLocale } from '@opos/i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { editionPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
-import { activeLocale } from '../../../shared/lib/i18n'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
   ErrorMessage,
   PageSkeleton,
-  TextSkeleton,
   Notice,
   Page,
   plateLinkClass,
-  Section,
 } from '../../../shared/ui'
 import { openOrderLink, renewOrderLink } from '../api/shop'
-import { OrderLines } from '../components/order-lines'
-import { OrderQrCode } from '../components/order-qr-code'
+import { OrderBody } from '../components/order-body'
+import { OrderBodySkeleton } from '../components/order-body-skeleton'
 import { tokenFromHash } from '../model/order-link'
-import { ORDER_STATUS_LABELS } from '../model/order-status'
-import { TestOrderNotice } from '../components/test-order-notice'
 
 /**
  * The page an order link opens (docs/specs/0009-buyer-self-service.md, K1-K4): one order, shown
@@ -63,7 +57,7 @@ export function OrderLinkPage() {
   if (opened.isPending) {
     return (
       <PageSkeleton lead back={false}>
-        <TextSkeleton />
+        <OrderBodySkeleton />
       </PageSkeleton>
     )
   }
@@ -73,12 +67,7 @@ export function OrderLinkPage() {
 
 /** The order itself, read-only. */
 function Opened({ order }: { order: LinkedOrder }) {
-  const { i18n } = useLingui()
-  const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const { number, convention, edition } = order
-  const placed = formatDateTime(new Date(order.placedAt), locale, convention.timezone, {
-    dateStyle: 'long',
-  })
 
   return (
     <Page
@@ -89,30 +78,7 @@ function Opened({ order }: { order: LinkedOrder }) {
         </Link>
       }
     >
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="text-muted-foreground">
-          <Trans>Status</Trans>
-        </dt>
-        <dd className="font-medium">{i18n._(ORDER_STATUS_LABELS[order.status])}</dd>
-        <dt className="text-muted-foreground">
-          <Trans>Placed</Trans>
-        </dt>
-        <dd>{placed}</dd>
-      </dl>
-      {order.test && <TestOrderNotice />}
-      {order.qrCode && (
-        <Section title={<Trans>Your QR code</Trans>}>
-          <OrderQrCode number={number} code={order.qrCode} />
-        </Section>
-      )}
-      <Section title={<Trans>What the order holds</Trans>}>
-        <OrderLines lines={order.lines} totalMinor={order.totalMinor} currency={order.currency} />
-      </Section>
-      {order.pickupInformation && (
-        <Section title={<Trans>Picking up merchandise</Trans>}>
-          <p className="whitespace-pre-line">{order.pickupInformation}</p>
-        </Section>
-      )}
+      <OrderBody order={order} timeZone={convention.timezone} />
     </Page>
   )
 }

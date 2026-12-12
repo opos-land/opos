@@ -1,111 +1,133 @@
-import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type MyOrder } from '@opos/contract'
+import { type MyOrder, type OrderEdition } from '@opos/contract'
 import { formatDateTime, isLocale } from '@opos/i18n'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { checkoutPath } from '../../../shared/config/routes'
-import { errorCode } from '../../../shared/lib/errors'
+import { editionPath, myOrderPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
-import { notifyFailure } from '../../../shared/lib/notify'
-import { useSession } from '../../../shared/lib/session'
-import { Badge, Button, buttonVariants, ErrorMessage, Section } from '../../../shared/ui'
-import { myOrdersOptions, payNow, resendConfirmation } from '../api/shop'
-import { leaveTo } from '../model/leave'
+import {
+  Badge,
+  ErrorMessage,
+  linkClass,
+  Loading,
+  Section,
+  stretchedLinkClass,
+} from '../../../shared/ui'
+import { useMoney } from '../hooks/use-money'
+import { useMyOrders } from '../hooks/use-my-orders'
 import { ORDER_STATUS_LABELS } from '../model/order-status'
-import { OrderLines } from './order-lines'
-
-/** How often the list asks again while an order of it awaits its payment. */
-const ASK_AGAIN_MS = 5000
+import { OrderRowsSkeleton } from './my-orders-skeleton'
+import { EverythingPickedUp, everythingHandedOut, showsHandOuts } from './order-lines'
 
 /**
  * The orders of the signed-in account in a convention, on the convention's page
- * (docs/specs/0009-buyer-self-service.md, U1-U4): each with its status and what it holds; a paid
- * one with "Resend QR code" and "Buy more" while its email is the account's, an unpaid one
- * within its hold with "Pay now". A visitor, and an account that bought nothing here, see
- * nothing of it.
+ * (docs/specs/0009-buyer-self-service.md, U1): a short row of each, which opens the order's own
+ * page (docs/specs/0025-account-orders-across-conventions.md, A9). A visitor, and an account that
+ * bought nothing here, see nothing of it.
  */
 export function MyOrders({ tenantSlug, timeZone }: { tenantSlug: string; timeZone: string }) {
-  const signedIn = useSession((state) => state.account !== null)
-  const orders = useQuery({
-    ...myOrdersOptions(tenantSlug),
-    enabled: signedIn,
-    // A buyer back from the provider sees "Paid" by itself once the payment is confirmed. An
-    // order is within its hold by the shop's word, never by the clock of this device.
-    refetchInterval: (query) =>
-      query.state.data?.some((order) => order.payable) ? ASK_AGAIN_MS : false,
-  })
+  const { signedIn, orders } = useMyOrders(tenantSlug)
 
   if (!signedIn) return null
   if (orders.isError) return <ErrorMessage error={orders.error} />
   if (!orders.data || orders.data.length === 0) return null
   return (
-    <Section title={<Trans>Your orders</Trans>}>
-      <ul className="flex flex-col gap-4">
-        {orders.data.map((order) => (
-          <OrderRow
-            key={order.id}
-            order={order}
-            tenantSlug={tenantSlug}
-            timeZone={timeZone}
-            // As the shop judged it when the list was last read, which it is again while an
-            // order awaits.
-            payable={order.payable}
-            onChanged={() => void orders.refetch()}
-          />
-        ))}
-      </ul>
+    <Section title={<Trans>My orders</Trans>}>
+      <OrderList orders={orders.data} tenantSlug={tenantSlug} timeZone={timeZone} />
     </Section>
   )
 }
 
+/**
+ * The account's orders in one edition, on the account's page of its orders
+ * (docs/specs/0025-account-orders-across-conventions.md, A2-A3): named by its edition, which it
+ * links, and its convention. They come from the convention's list, asked once whatever the number
+ * of its editions on the page; an edition none of whose orders it holds is left out.
+ */
+export function EditionOrders({ edition }: { edition: OrderEdition }) {
+  const { tenant } = edition
+  const { orders } = useMyOrders(tenant.slug)
+  const shown = orders.data?.filter((order) => order.edition.id === edition.id)
+
+  if (shown?.length === 0) return null
+  return (
+    <Section
+      title={
+        <Link to={editionPath(tenant.slug, edition.slug)} className={linkClass}>
+          {edition.name}
+        </Link>
+      }
+    >
+      <p className="text-muted-foreground">{tenant.name}</p>
+      {orders.isError ? (
+        <ErrorMessage error={orders.error} />
+      ) : shown ? (
+        <OrderList orders={shown} tenantSlug={tenant.slug} timeZone={tenant.timezone} />
+      ) : (
+        <Loading>
+          <OrderRowsSkeleton />
+        </Loading>
+      )}
+    </Section>
+  )
+}
+
+function OrderList({
+  orders,
+  tenantSlug,
+  timeZone,
+}: {
+  orders: MyOrder[]
+  tenantSlug: string
+  timeZone: string
+}) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {orders.map((order) => (
+        <OrderRow key={order.id} order={order} tenantSlug={tenantSlug} timeZone={timeZone} />
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * A short row of an order: its number, its status, its edition and day, whom it is for and its
+ * total, and whether everything of it was handed out. The number links the order's own page, which
+ * the whole row opens; what it holds, its QR code and what can be done with it are there.
+ */
 function OrderRow({
   order,
   tenantSlug,
   timeZone,
-  payable,
-  onChanged,
 }: {
   order: MyOrder
   tenantSlug: string
   timeZone: string
-  payable: boolean
-  onChanged: () => void
 }) {
   const { i18n } = useLingui()
   const headingId = useId()
+  const money = useMoney(order.currency)
   const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const { number, holderName } = order
   const editionName = order.edition.name
   const placed = formatDateTime(new Date(order.placedAt), locale, timeZone, { dateStyle: 'long' })
-
-  const resend = useMutation({
-    mutationFn: () => resendConfirmation(tenantSlug, order.id),
-    meta: { success: msg`We sent the QR code to the email address of the order.` },
-    // Moved to another email since the list was read: read again, it offers this no longer.
-    onError: (error) => {
-      if (errorCode(error) === 'order.passed-on') onChanged()
-    },
-  })
-  const pay = useMutation({
-    mutationFn: () => payNow(tenantSlug, order.edition.id, order.id),
-    // The buyer leaves for the provider, or the list says what became of the order.
-    meta: { success: false, failure: false },
-    onSuccess: ({ redirectUrl }) => leaveTo(redirectUrl),
-    onError: (error) => {
-      const code = errorCode(error)
-      // Paid or expired meanwhile: the status says so once the list is read again.
-      if (code === 'order.already-paid' || code === 'order.hold-ended') onChanged()
-      else notifyFailure(error)
-    },
-  })
+  // Nothing is handed out of a test order, nor told of an order without its QR code.
+  const whole = showsHandOuts(order) && everythingHandedOut(order.lines)
 
   return (
-    <li aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border p-4">
+    <li
+      aria-labelledby={headingId}
+      className="hover:bg-muted/50 relative flex flex-col gap-1 rounded-lg border p-4"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={headingId} className="font-medium">
-          <Trans>Order {number}</Trans>
+          <Link
+            to={myOrderPath(tenantSlug, order.id)}
+            className={cn('after:rounded-lg', stretchedLinkClass)}
+          >
+            <Trans>Order {number}</Trans>
+          </Link>
         </h3>
         <span className="flex flex-wrap items-baseline gap-2 text-sm font-medium">
           {/* docs/specs/0023-test-a-shop-with-a-test-account.md, O4. */}
@@ -129,41 +151,10 @@ function OrderRow({
           </Trans>
         )}
       </p>
-      <OrderLines lines={order.lines} totalMinor={order.totalMinor} currency={order.currency} />
-      {/* An order an org moved to another email passed to another person: it is listed still,
-          and the account it stays on neither has its QR code sent nor adds to it. */}
-      {(order.resendable || order.bought) && (
-        <div className="flex flex-wrap gap-3">
-          {order.resendable && (
-            <Button variant="outline" onClick={() => resend.mutate()} disabled={resend.isPending}>
-              <Trans>Resend QR code</Trans>
-            </Button>
-          )}
-          {order.bought && (
-            <Link
-              to={checkoutPath(tenantSlug, order.edition.slug, { extends: order.id })}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              <Trans>Buy more</Trans>
-            </Link>
-          )}
-        </div>
-      )}
-      {payable && (
-        <div>
-          <Button onClick={() => pay.mutate()} disabled={pay.isPending}>
-            <Trans>Pay now</Trans>
-          </Button>
-        </div>
-      )}
-      {order.status === 'awaiting-payment' && !payable && (
-        <p className="text-sm">
-          <Trans>
-            The time to pay for this order has ended. Nothing was charged: start a new order in the
-            shop.
-          </Trans>
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{money(order.totalMinor)}</span>
+        {whole && <EverythingPickedUp />}
+      </div>
     </li>
   )
 }

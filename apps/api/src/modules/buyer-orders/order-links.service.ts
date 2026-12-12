@@ -73,8 +73,10 @@ export class OrderLinks {
         await this.limiter.consume('orderLinkOpensOfLink', `link:${hashOf(token)}`)
         if (expired) return { state: 'expired' }
         const { id, tenantId, editionId } = order
-        // The code is shown while the order is paid: a canceled one is refused at the gate.
-        const sealed = order.status === 'paid' ? await this.links.qrCode(tenantId, id) : undefined
+        // The code and the hand-outs are shown while the order is paid: a canceled one is
+        // refused at the gate.
+        const paid = order.status === 'paid'
+        const lines = await this.links.lines(tenantId, id)
         return {
           state: 'valid',
           order: {
@@ -86,8 +88,8 @@ export class OrderLinks {
             edition: order.edition,
             totalMinor: order.totalMinor,
             currency: order.currency,
-            lines: await this.links.lines(tenantId, id),
-            qrCode: sealed ? open(this.key, sealed.code, orderQrCodeOf(tenantId, sealed.id)) : null,
+            lines: paid ? lines : lines.map((line) => ({ ...line, handedOutAt: null })),
+            qrCode: paid ? await this.qrCode(tenantId, id) : null,
             pickupInformation: await this.links.pickupInformation(tenantId, editionId),
           },
         }
@@ -96,6 +98,15 @@ export class OrderLinks {
     ).catch(suspendedAsNotFound('order link'))
     if (!opened) throw notFound('order link')
     return opened
+  }
+
+  /**
+   * The QR code the order carries now, opened from its seal, in the transaction of its tenant;
+   * null for an order that carries none. Its caller decides who may see it.
+   */
+  async qrCode(tenantId: string, orderId: string): Promise<string | null> {
+    const sealed = await this.links.qrCode(tenantId, orderId)
+    return sealed ? open(this.key, sealed.code, orderQrCodeOf(tenantId, sealed.id)) : null
   }
 
   /**

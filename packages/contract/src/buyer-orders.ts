@@ -18,6 +18,13 @@ const linkedLineSchema = z.object({
   variant: z.array(z.string()),
   quantity: z.number().int().positive(),
   amountMinor: z.number().int(),
+  /**
+   * When the line was handed out at the edition: entry for a ticket, the thing itself for an
+   * add-on or merchandise. Null while it was not, for a discount, and wherever the order shows no
+   * hand-out (docs/specs/0025-account-orders-across-conventions.md, Q3-Q6). Who handed it out is
+   * never told.
+   */
+  handedOutAt: timestamp.nullable(),
 })
 
 /**
@@ -112,12 +119,6 @@ export const myOrderSchema = z.object({
    * hold, by the shop's own clock. The list offers it by this, never by the clock of its device.
    */
   payable: z.boolean(),
-  /**
-   * Whether "Resend QR code" would send the confirmation now: the order is paid and its email
-   * is the account's. An order an org moved to another address has passed to another person,
-   * who alone is sent its QR code.
-   */
-  resendable: z.boolean(),
   /** The ticket holder, by whom a buyer tells their orders apart. */
   holderName: z.string(),
   edition: z.object({ id: z.uuid(), slug: z.string(), name: z.string() }),
@@ -129,6 +130,16 @@ export const myOrderSchema = z.object({
    * added to it.
    */
   bought: boughtSchema.nullable(),
+  /**
+   * The QR code the order carries, as text, while it is paid and its email is the account's: an
+   * order an org moved to another address has passed to another person with its code.
+   */
+  qrCode: z.string().nullable(),
+  /**
+   * Where and when the edition hands merchandise over, while an item of the order is still to
+   * pick up; null otherwise, and when the edition says nothing.
+   */
+  pickupInformation: z.string().nullable(),
 })
 
 export type MyOrder = z.infer<typeof myOrderSchema>
@@ -143,14 +154,4 @@ export const myOrdersContract = {
         "The signed-in account's own orders in the convention, the newest first; any signed-in account",
     })
     .output(z.array(myOrderSchema)),
-  resendConfirmation: tenantRoute
-    .meta({ portal: true })
-    .route({
-      method: 'POST',
-      path: '/orders/mine/{orderId}/resend-confirmation',
-      successStatus: 204,
-      summary:
-        "Send the confirmation of the account's own paid order again, with its QR code, to the order's email; refused with order.not-paid, and with order.passed-on for an order an org moved to another email; any signed-in account",
-    })
-    .input(z.object({ params: z.object({ orderId: z.string() }) })),
 }

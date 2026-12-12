@@ -189,6 +189,19 @@ describe('AccountPage profile', () => {
   })
 })
 
+// docs/specs/0025-account-orders-across-conventions.md, A1: the portal's header leads to the
+// orders, and the account's page leaves them to it.
+describe('AccountPage orders', () => {
+  it('holds no way to the orders of its own', async () => {
+    await openPage()
+
+    expect(screen.queryByRole('heading', { name: 'My orders' })).toBeNull()
+    for (const link of screen.queryAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toBe('/account/orders')
+    }
+  })
+})
+
 describe('AccountPage theme', () => {
   it('offers the interface theme, the system’s by default', async () => {
     await openPage()

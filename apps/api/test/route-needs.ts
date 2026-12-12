@@ -176,7 +176,6 @@ export const tenantRequirements: Record<string, Need> = {
   'checkout.startPaymentAttempt': anyAccount,
   // An account's own orders in the convention (docs/specs/0009-buyer-self-service.md).
   'myOrders.list': anyAccount,
-  'myOrders.resendConfirmation': anyAccount,
   'engagement.like': anyAccount,
   'engagement.unlike': anyAccount,
 }

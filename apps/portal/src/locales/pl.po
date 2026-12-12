@@ -32,6 +32,10 @@ msgstr "od {adultFromAge} lat"
 msgid "{count, plural, one {# edition} other {# editions}}"
 msgstr "{count, plural, one {# edycja} few {# edycje} many {# edycji} other {# edycji}}"
 
+#: src/features/shop/components/order-qr-code.tsx
+msgid "{count, plural, one {QR code of the order {number}} other {QR code of the orders {listed}}}"
+msgstr "{count, plural, one {Kod QR zamówienia {number}} few {Kod QR zamówień {listed}} many {Kod QR zamówień {listed}} other {Kod QR zamówień {listed}}}"
+
 #: src/features/shop/components/my-orders.tsx
 msgid "{editionName}, placed {placed}"
 msgstr "{editionName}, złożone {placed}"
@@ -234,10 +238,6 @@ msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku."
 
-#: src/features/landing/pages/landing-page.tsx
-msgid "An order from a convention’s shop waits on the convention’s page once you sign in, and in the confirmation email."
-msgstr "Zamówienie ze sklepu konwentu znajdziesz na stronie konwentu po zalogowaniu i w e-mailu z potwierdzeniem."
-
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
 msgstr "Organizator skontaktuje się z tobą. Nie musisz płacić ponownie."
@@ -323,7 +323,7 @@ msgstr "Autobus"
 msgid "Buy a ticket"
 msgstr "Kup akredytację"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "Buy more"
 msgstr "Dokup"
 
@@ -693,6 +693,10 @@ msgstr "Wpisz do {max} znaków."
 msgid "Enter your password."
 msgstr "Podaj hasło."
 
+#: src/features/shop/components/order-lines.tsx
+msgid "Entered {when}"
+msgstr "Wejście: {when}"
+
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
 msgid "Entrance"
@@ -710,6 +714,10 @@ msgstr "Wszyscy widzą cię na twoim profilu jako <0>{shown}</0>."
 #: src/features/profile/components/avatar-form.tsx
 msgid "Everyone stops seeing it at once. To have it back, upload its file again."
 msgstr "Od razu przestaje być widoczny dla wszystkich. Aby go odzyskać, wgraj jego plik ponownie."
+
+#: src/features/shop/components/order-lines.tsx
+msgid "Everything picked up"
+msgstr "Wszystko odebrane"
 
 #: src/features/shop/model/order-status.ts
 msgctxt "the status of an order"
@@ -747,6 +755,11 @@ msgctxt "a spot"
 msgid "Food"
 msgstr "Jedzenie"
 
+#: src/features/shop/components/order-body.tsx
+msgctxt "whom an order is for"
+msgid "For"
+msgstr "Dla kogo"
+
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"
 msgstr "Dla twoich uczestników"
@@ -767,6 +780,10 @@ msgstr "Najczęstsze pytania"
 #: src/features/conventions/components/edition-card.tsx
 msgid "From {price}"
 msgstr "Od {price}"
+
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "From every convention, by edition, the latest first."
+msgstr "Ze wszystkich konwentów, według edycji, od najnowszych."
 
 #: src/features/conventions/pages/edition-page.tsx
 msgid "Getting there"
@@ -989,6 +1006,18 @@ msgstr "Metro"
 msgid "More for the order {firstNumber}"
 msgstr "Dokupujesz do zamówienia {firstNumber}"
 
+#: src/app/layout.tsx
+#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
+#: src/features/shop/pages/my-orders-page.tsx
+#: src/server/routes.ts
+msgid "My orders"
+msgstr "Moje zamówienia"
+
+#: src/features/conventions/pages/edition-page.tsx
+msgid "My ticket"
+msgstr "Moja akredytacja"
+
 #: src/features/auth/components/choose-password-form.tsx
 msgid "New password"
 msgstr "Nowe hasło"
@@ -1040,6 +1069,10 @@ msgstr "Jeszcze nieopłacone"
 #: src/features/conventions/pages/convention-page.tsx
 msgid "Not published"
 msgstr "Nieopublikowana"
+
+#: src/features/shop/components/order-lines.tsx
+msgid "Not used at the entrance yet"
+msgstr "Jeszcze bez wejścia"
 
 #: src/features/shop/components/ticket-state.tsx
 msgid "Not yet on sale"
@@ -1128,6 +1161,7 @@ msgid "Order"
 msgstr "Zamawiam"
 
 #: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 #: src/features/shop/pages/order-link-page.tsx
 msgid "Order {number}"
 msgstr "Zamówienie {number}"
@@ -1153,9 +1187,17 @@ msgstr "Zamów gadżety bez akredytacji i odbierz je na konwencie."
 msgid "Order number: <0>{number}</0>"
 msgstr "Numer zamówienia: <0>{number}</0>"
 
+#: src/app/layout.tsx
+msgid "Orders"
+msgstr "Zamówienia"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem e-mail."
+
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "Orders you place while signed in, or pay for with your account’s email address, show up here."
+msgstr "Pojawią się tu zamówienia złożone po zalogowaniu albo na adres e-mail twojego konta."
 
 #: src/app/layout.tsx
 msgid "Organizer panel"
@@ -1205,7 +1247,7 @@ msgstr "Minione"
 msgid "Past editions"
 msgstr "Minione edycje"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "Pay now"
 msgstr "Zapłać teraz"
 
@@ -1247,11 +1289,16 @@ msgstr "Płatności obsługuje {provider}."
 msgid "Payments are handled by a fake provider that takes no money."
 msgstr "Płatności obsługuje testowy dostawca, który nie pobiera pieniędzy."
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-lines.tsx
+msgid "Picked up {when}"
+msgstr "Odebrano: {when}"
+
+#: src/features/shop/components/order-body.tsx
 msgid "Picking up merchandise"
 msgstr "Odbiór gadżetów"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Placed"
 msgstr "Złożone"
 
@@ -1314,10 +1361,6 @@ msgstr "Opublikuj profil"
 #: src/features/account/components/two-factor-card.tsx
 msgid "QR code for your authenticator app"
 msgstr "Kod QR dla aplikacji uwierzytelniającej"
-
-#: src/features/shop/components/order-qr-code.tsx
-msgid "QR code of the order {number}"
-msgstr "Kod QR zamówienia {number}"
 
 #: src/features/shop/components/merch-step.tsx
 msgid "Quantity"
@@ -1404,10 +1447,6 @@ msgstr "Zgłoś ten profil"
 #: src/features/landing/pages/terms-page.tsx
 msgid "Reports"
 msgstr "Zgłoszenia"
-
-#: src/features/shop/components/my-orders.tsx
-msgid "Resend QR code"
-msgstr "Wyślij kod QR ponownie"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/features/auth/pages/forgot-password-page.tsx
@@ -1575,7 +1614,8 @@ msgstr "Złóż nowe zamówienie"
 msgid "Starts at {start}"
 msgstr "Początek o {start}"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -1748,7 +1788,7 @@ msgstr "Tabela rozmiarów: {0}, {1}"
 msgid "The system's theme"
 msgstr "Motyw systemu"
 
-#: src/features/shop/components/my-orders.tsx
+#: src/features/shop/pages/my-order-page.tsx
 msgid "The time to pay for this order has ended. Nothing was charged: start a new order in the shop."
 msgstr "Czas na opłacenie tego zamówienia minął. Nie pobrano żadnych pieniędzy: złóż nowe zamówienie w sklepie."
 
@@ -1903,6 +1943,10 @@ msgstr "Akredytacje pod ręką"
 #: src/features/conventions/components/edition-card.tsx
 msgid "Tickets sold out"
 msgstr "Akredytacje wyprzedane"
+
+#: src/features/shop/components/order-lines.tsx
+msgid "To pick up"
+msgstr "Do odebrania"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
@@ -2076,10 +2120,6 @@ msgstr "Wysłaliśmy nowy link na {sentTo}."
 msgid "We sent the QR code of your order to your email address."
 msgstr "Kod QR zamówienia wysłaliśmy na twój adres e-mail."
 
-#: src/features/shop/components/my-orders.tsx
-msgid "We sent the QR code to the email address of the order."
-msgstr "Wysłaliśmy kod QR na adres e-mail zamówienia."
-
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "We will send you a link to set a new password."
 msgstr "Wyślemy ci link do ustawienia nowego hasła."
@@ -2096,8 +2136,9 @@ msgstr "Co powinniśmy wiedzieć? (opcjonalnie)"
 msgid "What the administrators may do"
 msgstr "Co mogą zrobić administratorzy"
 
+#: src/features/shop/components/order-body-skeleton.tsx
+#: src/features/shop/components/order-body.tsx
 #: src/features/shop/components/order-lines.tsx
-#: src/features/shop/pages/order-link-page.tsx
 msgid "What the order holds"
 msgstr "Co zawiera zamówienie"
 
@@ -2204,6 +2245,10 @@ msgstr "Ponownie potwierdzono, że to ty. Usuń konto w ciągu 5 minut."
 msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 msgstr "Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela."
 
+#: src/features/shop/pages/my-orders-page.tsx
+msgid "You have no orders yet."
+msgstr "Nie masz jeszcze zamówień."
+
 #: src/features/shop/pages/checkout-page.tsx
 msgid "You picked another ticket type. Merchandise it does not offer is removed either way."
 msgstr "Wybrano inny rodzaj akredytacji. Gadżety, których on nie obejmuje, i tak zostaną usunięte."
@@ -2277,9 +2322,9 @@ msgstr "Twoje imię i nazwisko albo pseudonim (opcjonalnie)"
 msgid "Your order"
 msgstr "Twoje zamówienie"
 
-#: src/features/shop/components/my-orders.tsx
-msgid "Your orders"
-msgstr "Twoje zamówienia"
+#: src/features/landing/pages/landing-page.tsx
+msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."
+msgstr "Zamówienia ze wszystkich konwentów znajdziesz na swoim koncie, razem z kodami QR, i w e-mailu z potwierdzeniem."
 
 #: src/features/account/components/delete-account.tsx
 #: src/features/account/components/reauthenticate-form.tsx
@@ -2337,7 +2382,7 @@ msgstr "Twoja nazwa publiczna pokazuje się wszędzie tam, gdzie twoje konto jes
 msgid "Your public name, your avatar and your profile"
 msgstr "Twoja nazwa publiczna, awatar i profil"
 
-#: src/features/shop/pages/order-link-page.tsx
+#: src/features/shop/components/order-body.tsx
 msgid "Your QR code"
 msgstr "Twój kod QR"
 

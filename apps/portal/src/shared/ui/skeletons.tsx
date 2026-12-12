@@ -43,8 +43,11 @@ export function PageSkeleton({
    * `true` for a lead that comes with the data, drawn as a block in its line.
    */
   lead?: ReactNode
-  /** Whether the loaded page has a way back, drawn as a block so that the page does not shift. */
-  back?: boolean
+  /**
+   * The way back: a link the page knows before its data, drawn for real as `Page` draws it, or
+   * whether the loaded page has one, drawn as a block so that the page does not shift.
+   */
+  back?: ReactNode
   width?: 'text' | 'wide'
   actions?: ReactNode
   aside?: ReactNode
@@ -63,10 +66,12 @@ export function PageSkeleton({
         tabs={tabs}
         head={
           <>
-            {back && (
+            {back === true ? (
               <Blocks>
                 <Skeleton data-slot="skeleton-back" className="bg-plate-foreground/15 h-5 w-24" />
               </Blocks>
+            ) : (
+              back && <p className="text-sm">{back}</p>
             )}
             {title ? (
               <h1 className={pageHeadingClass}>{title}</h1>
@@ -84,6 +89,21 @@ export function PageSkeleton({
         {children}
       </PageFrame>
     </Loading>
+  )
+}
+
+/**
+ * A button of a page's folder while what it does is read, as tall and as round as the plate's
+ * button, so the folder does not move when the button comes.
+ */
+export function PlateActionSkeleton() {
+  return (
+    <Blocks>
+      <Skeleton
+        data-slot="skeleton-action"
+        className="bg-plate-foreground/15 h-11 w-32 rounded-lg lg:h-12 lg:w-36"
+      />
+    </Blocks>
   )
 }
 

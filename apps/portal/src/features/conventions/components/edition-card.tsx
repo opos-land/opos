@@ -96,7 +96,7 @@ export function EditionCard({
               tenantSlug={tenant.slug}
               logo={tenant.logo}
               variant="large"
-              className="absolute inset-0 m-auto h-auto max-h-[64%] w-auto max-w-[70%] object-contain"
+              className="absolute inset-0 m-auto h-auto max-h-16/25 w-auto max-w-7/10 object-contain"
             />
           </span>
         )}

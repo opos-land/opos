@@ -708,7 +708,7 @@ function Checkout({
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
-        <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+        <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:flex-[999_1_32.5rem]">
           {preview && (
             <PreviewNotice
               unpublished={unpublished}
@@ -883,7 +883,7 @@ function Checkout({
         </div>
         <aside
           aria-label={t`Your order`}
-          className="sticky bottom-0 z-10 -mx-(--page-gutter) flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
+          className="sticky bottom-0 z-10 -mx-(--page-gutter) flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-95 lg:flex-[1_1_20rem]"
         >
           {wide && (
             <h2 className="index-tab">

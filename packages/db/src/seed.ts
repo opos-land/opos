@@ -467,6 +467,8 @@ const ACCOUNTS: SeedAccount[] = [
   },
   { email: 'mfa@example.com', firstName: 'Maria', lastName: 'Zielińska' },
   { email: 'multi@example.com', firstName: 'Olga', lastName: 'Duda' },
+  // The guest a code of 100% let in: an order with nothing to pay is an account's.
+  { email: 'guest@example.com', firstName: 'Halina', lastName: 'Gościńska' },
 ]
 
 // The demo of the public profile: one published with every field set and an avatar, which a
@@ -735,7 +737,8 @@ const DEMO_ORDERS: SeedOrder[] = [
     placedDaysAgo: 4,
   },
   // Orders that used a discount code (docs/specs/0008-discount-codes.md, Seed): a guest who came
-  // in for nothing, and the one buyer a code of one use was for.
+  // in for nothing, from an account as an order with nothing to pay is placed, and the one buyer
+  // a code of one use was for.
   {
     number: 'DEMGUEST22',
     status: 'paid',
@@ -744,6 +747,7 @@ const DEMO_ORDERS: SeedOrder[] = [
     ageBand: 'adult',
     ticketType: 'Standardowy',
     discountCode: 'guest100',
+    account: 'guest@example.com',
     emails: ['order-confirmation'],
     placedDaysAgo: 6,
   },
@@ -2628,6 +2632,28 @@ function demoEmailText(
   }
 }
 
+/**
+ * Attaches a demo order to the demo account it is for, as it was placed, so that the account's
+ * orders come in the order they were placed. An order attached already stays as it is.
+ */
+async function attachSeedOrder(
+  tx: Tx,
+  of: { tenantId: string; editionId: string; orderId: string },
+  email: string,
+  placedAt: Date,
+) {
+  // Read in this transaction: the seed's one connection is the transaction's.
+  const [account] = await tx
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(eq(accounts.email, email))
+  if (!account) throw new Error(`Seed account ${email} is missing`)
+  await tx
+    .insert(orderAccounts)
+    .values({ ...of, accountId: account.id, createdAt: placedAt })
+    .onConflictDoNothing()
+}
+
 async function seedOrder(
   tx: Tx,
   { conventionName, ...at }: { tenantId: string; editionId: string; conventionName: string },
@@ -2635,12 +2661,17 @@ async function seedOrder(
 ) {
   const { tenantId, editionId } = at
   const [existing] = await tx
-    .select({ id: orders.id })
+    .select({ id: orders.id, placedAt: orders.placedAt })
     .from(orders)
     .where(and(eq(orders.tenantId, tenantId), eq(orders.number, order.number)))
   if (existing) {
     // The order stays as the demo left it; its link is one the demo can always open.
     await seedOrderLink(tx, { ...at, orderId: existing.id }, order)
+    // One the demo has since put on an account, as an order with nothing to pay is, is attached
+    // to it; one attached before stays where it is.
+    if (order.account) {
+      await attachSeedOrder(tx, { ...at, orderId: existing.id }, order.account, existing.placedAt)
+    }
     // An email seeded before texts were kept says now what one of its kind says.
     for (const kind of order.emails ?? []) {
       await tx
@@ -2866,16 +2897,7 @@ async function seedOrder(
     }
   }
 
-  if (order.account) {
-    // Read in this transaction: the seed's one connection is the transaction's.
-    const [account] = await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(eq(accounts.email, order.account))
-    if (!account) throw new Error(`Seed account ${order.account} is missing`)
-    // Attached as it was placed, so that the account's orders come in the order they were placed.
-    await tx.insert(orderAccounts).values({ ...of, accountId: account.id, createdAt: placedAt })
-  }
+  if (order.account) await attachSeedOrder(tx, of, order.account, placedAt)
 
   // A paid order of the shop has one QR code, sealed for its own row. One whose email changed
   // had another before, kept as replaced.

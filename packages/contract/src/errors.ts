@@ -100,6 +100,7 @@ export const errorCodes = [
   'order.consent-changed',
   'order.email-refused',
   'order.too-many-unpaid',
+  'order.account-required',
   'order.hold-ended',
   'order.already-paid',
   'order.not-correctable',

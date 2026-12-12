@@ -1,11 +1,13 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { waitForMail } from '../fixtures/mailpit'
+import { PASSWORD } from '../fixtures/auth-admin'
+import { confirmLinkIn, waitForMail } from '../fixtures/mailpit'
 import { type TenantFactory } from '../fixtures/tenants'
 import {
   ageBandChoice,
   expectAccessible,
   portalUrl,
+  signInThroughLink,
   signInToPortal,
   signOutOfPortal,
 } from '../fixtures/ui'
@@ -288,15 +290,18 @@ test(
   },
 )
 
+// An order with nothing to pay is an account's alone (docs/PRODUCT.md, Checkout and orders): a
+// visitor who comes to one signs in from the Summary and places it with what they entered.
 test(
-  'a total of zero: "Order", and "Paid" with no payment step',
+  'a total of zero: a visitor signs in from the Summary, then "Order", and "Paid" with no payment step',
   { tag: '@mobile' },
   async ({ page, accounts, tenants }) => {
     const { tenant, shop } = await selling(tenants, accounts, { ticketMinor: 0 })
+    const buyer = await accounts.create()
 
     await page.goto(shop)
     await page.getByRole('link', { name: 'Choose Standard' }).click()
-    await fillHolder(page, accounts.freshEmail('buyer'))
+    await fillHolder(page, accounts.freshEmail('visitor'))
     await next(page)
     await next(page)
     await next(page)
@@ -305,10 +310,69 @@ test(
     // Nothing is paid, so the provider's own consent is not asked.
     await expect(page.getByRole('checkbox', { name: PROVIDER_CONSENT })).toBeHidden()
     await page.getByRole('button', { name: 'Select all required' }).click()
+    await expect(page.getByRole('button', { name: /^Order/ })).toBeHidden()
+    await expect(
+      page.getByText('An order with nothing to pay can be placed only from an account.', {
+        exact: false,
+      }),
+    ).toBeVisible()
+    await expectAccessible(page)
+
+    await signInThroughLink(page.getByRole('main').getByRole('link', { name: 'Sign in' }), buyer)
+
+    await step(page, 'Summary')
     await page.getByRole('button', { name: 'Order', exact: true }).click()
 
     await expect(page.getByRole('heading', { name: 'Paid', level: 1 })).toBeVisible()
-    expect(await tenants.orders(tenant.id)).toMatchObject([{ status: 'paid' }])
+    expect(await tenants.orders(tenant.id)).toMatchObject([
+      { status: 'paid', email: buyer.email.toLowerCase() },
+    ])
+  },
+)
+
+// A visitor with no account creates one from the Summary. Its confirmation opens in a tab of its
+// own, as a link from a mail app does, and leads back to the checkout of the same ticket type,
+// begun anew in that tab, where the order is placed from the account.
+test(
+  'a total of zero: a visitor creates an account from the Summary and orders from it',
+  { tag: '@mobile' },
+  async ({ page, accounts, tenants }) => {
+    const { tenant, shop } = await selling(tenants, accounts, { ticketMinor: 0 })
+    const email = accounts.freshEmail('newcomer')
+
+    await page.goto(shop)
+    await page.getByRole('link', { name: 'Choose Standard' }).click()
+    await fillHolder(page, email)
+    await next(page)
+    await next(page)
+    await next(page)
+    await step(page, 'Summary')
+    await page.getByRole('main').getByRole('link', { name: 'Create an account' }).click()
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+
+    const tab = await page.context().newPage()
+    await tab.goto(confirmLinkIn(await waitForMail(email)))
+    await tab.getByRole('button', { name: 'Continue' }).click()
+    await tab.getByLabel('New password').fill(PASSWORD)
+    await tab.getByLabel('Repeat the password').fill(PASSWORD)
+    await tab.getByRole('button', { name: 'Save the password' }).click()
+
+    // The tab kept nothing of the checkout of the other: it begins at its first step, with the
+    // account's email.
+    await step(tab, 'Ticket holder')
+    await expect(tab.getByText(email)).toBeVisible()
+    await tab.getByLabel('City you travel from').fill('Poznań')
+    await next(tab)
+    await next(tab)
+    await next(tab)
+    await step(tab, 'Summary')
+    await tab.getByRole('button', { name: 'Select all required' }).click()
+    await tab.getByRole('button', { name: 'Order', exact: true }).click()
+
+    await expect(tab.getByRole('heading', { name: 'Paid', level: 1 })).toBeVisible()
+    expect(await tenants.orders(tenant.id)).toMatchObject([{ status: 'paid', email }])
   },
 )
 

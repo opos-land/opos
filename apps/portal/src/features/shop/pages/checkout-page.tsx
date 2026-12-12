@@ -11,6 +11,7 @@ import { formatDateTime, isLocale } from '@opos/i18n'
 import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { ChevronLeft } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -575,6 +576,11 @@ function Checkout({
   // A buyer who is not signed in is offered, before the email is asked, to go on without an
   // account or to sign in or create one.
   const gate = current === 'holder' && !signedIn && !draft.asVisitor
+  /**
+   * An order with nothing to pay is placed only from an account (docs/PRODUCT.md, Checkout and
+   * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
+   */
+  const needsAccount = !signedIn && totalMinor === 0
 
   /** The order is being placed, or is placed and the page is about to be left. */
   const placing = place.isPending || place.isSuccess
@@ -604,7 +610,7 @@ function Checkout({
       }
       const missing = summaryIssues(offer, draft, totalMinor)
       if (missing.consents.length > 0 || missing.provider || missing.guardian) return
-      if ('problem' in quote) return
+      if ('problem' in quote || needsAccount) return
       // Never at a price the buyer has not seen: the code's is still being asked.
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
@@ -791,6 +797,25 @@ function Checkout({
                     joins={draft.extending?.number}
                     change={change}
                   />
+                  {needsAccount && (
+                    // Announced as it appears, as when a discount code brings the total to zero.
+                    // The sign-in stands in the place of the order; both lead back to this
+                    // checkout, which the tab keeps for the account signed in to.
+                    <div role="status" className="flex flex-col items-start gap-3">
+                      <p>
+                        <Trans>
+                          An order with nothing to pay can be placed only from an account. Sign in
+                          or create one to place it.
+                        </Trans>
+                      </p>
+                      <Link
+                        to={registerPath(here)}
+                        className={buttonVariants({ variant: 'outline' })}
+                      >
+                        <Trans>Create an account</Trans>
+                      </Link>
+                    </div>
+                  )}
                   {nothingMore && tried.has('summary') && (
                     <p className="text-destructive" role="alert">
                       <Trans>Choose at least one add-on or item to order.</Trans>
@@ -862,7 +887,15 @@ function Checkout({
                   <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : preview && !testing ? (
+                ) : problem || emptyMerchOnly ? null : needsAccount ? (
+                  // The order this visitor cannot place is placed once they sign in.
+                  <Link
+                    to={loginPath(here)}
+                    className={cn(buttonVariants(), 'lg:h-12 lg:text-base')}
+                  >
+                    <Trans>Sign in</Trans>
+                  </Link>
+                ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
                   <p className="text-muted-foreground text-sm lg:text-center">
                     <Trans>

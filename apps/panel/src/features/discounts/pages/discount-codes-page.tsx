@@ -99,8 +99,8 @@ export function DiscountCodesPage() {
         <p className="max-w-2xl text-sm">
           <Trans>
             A buyer enters a code at the Summary of the checkout, and it lowers the price of what
-            you chose for it. A code of 100% gives free entry: give one to a guest, who then checks
-            out like any buyer and gets a QR code.
+            you chose for it. A code of 100% gives free entry: give one to a guest, who then signs
+            in or creates an account to order and gets a QR code.
           </Trans>
         </p>
         {reading ? (

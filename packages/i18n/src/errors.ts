@@ -88,6 +88,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'order.consent-changed': msg`The document of one of the consents has changed since this page was opened. Read it and accept the consent again to place the order.`,
   'order.email-refused': msg`The payment provider cannot take this email address. Use a shorter one.`,
   'order.too-many-unpaid': msg`This email address already has orders waiting for payment. Pay one of them or wait until it expires.`,
+  'order.account-required': msg`An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again.`,
   'order.hold-ended': msg`The time to pay for this order has ended. Start a new order.`,
   'order.already-paid': msg`This order does not wait for a payment any more. Check its status.`,
   'order.not-correctable': msg`This order cannot be corrected this way: only a paid order is corrected, and a manual order has no email address.`,

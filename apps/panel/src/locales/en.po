@@ -110,8 +110,8 @@ msgid "100 makes what the code applies to free: an order with nothing left to pa
 msgstr "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
 
 #: src/features/discounts/pages/discount-codes-page.tsx
-msgid "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then checks out like any buyer and gets a QR code."
-msgstr "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then checks out like any buyer and gets a QR code."
+msgid "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code."
+msgstr "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code."
 
 #: src/features/scanner/model/labels.ts
 msgid "A child enters only with a guardian present."

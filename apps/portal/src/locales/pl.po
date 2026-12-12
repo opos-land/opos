@@ -238,6 +238,10 @@ msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku."
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
+msgstr "Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto, żeby złożyć to zamówienie."
+
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
 msgstr "Organizator skontaktuje się z tobą. Nie musisz płacić ponownie."

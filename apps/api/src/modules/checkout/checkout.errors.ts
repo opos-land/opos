@@ -77,6 +77,13 @@ export const emailRefused = () =>
 export const tooManyUnpaid = (limit: number) =>
   new ApiError(409, 'order.too-many-unpaid', 'Too many orders await payment', { limit })
 
+/**
+ * A visitor's order comes to nothing to pay: such an order is placed only by an account, whose
+ * address is confirmed (docs/PRODUCT.md, Checkout and orders).
+ */
+export const accountRequired = () =>
+  new ApiError(403, 'order.account-required', 'An order with nothing to pay needs an account')
+
 export const botCheckFailed = () => new ApiError(403, 'bot-check.failed', 'The bot check failed')
 
 /** A payment attempt starts only within the hold of its order. */

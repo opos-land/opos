@@ -1051,7 +1051,10 @@ describe('db:seed shop', () => {
       expect(first.filter((order) => order.age_band === null && order.tickets === 0)).toHaveLength(
         1,
       )
+      // The guest's order a code paid for in full is an account's, as every order with nothing
+      // to pay is (docs/PRODUCT.md, Checkout and orders).
       expect(first.map((order) => order.attached_to).filter(Boolean)).toEqual([
+        'guest@example.com',
         'attendee@example.com',
       ])
       // The demo account bought more for its paid order (docs/specs/0009-buyer-self-service.md,
@@ -1281,14 +1284,18 @@ describe('db:seed shop', () => {
         },
       ])
       // An order a code paid for in full costs nothing, and its discount line says what was taken off.
-      const [guest] = await migrator<{ total_minor: number; discount: number; status: string }[]>`
+      // Such an order is placed only from an account (docs/PRODUCT.md, Checkout and orders).
+      const [guest] = await migrator<
+        { total_minor: number; discount: number; status: string; attached: boolean }[]
+      >`
       select o.total_minor, o.status,
         (select l.amount_minor from order_lines l where l.order_id = o.id and l.kind = 'discount')
-          as discount
+          as discount,
+        exists (select 1 from order_accounts oa where oa.order_id = o.id) as attached
       from orders o join discount_codes c on c.id = o.discount_code_id
       where o.edition_id = ${edition} and c.code = 'guest100'
     `
-      expect(guest).toMatchObject({ total_minor: 0, status: 'paid' })
+      expect(guest).toMatchObject({ total_minor: 0, status: 'paid', attached: true })
       expect(guest!.discount).toBeLessThan(0)
     },
   )

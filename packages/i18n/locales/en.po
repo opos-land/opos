@@ -156,6 +156,10 @@ msgstr "An order has already accepted this, so it cannot be deleted. Hide it ins
 msgid "An order used this discount code, so it cannot be deleted. End it instead: buyers can no longer use it, and it stays on its orders."
 msgstr "An order used this discount code, so it cannot be deleted. End it instead: buyers can no longer use it, and it stays on its orders."
 
+#: src/errors.ts
+msgid "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
+msgstr "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
+
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."
 msgstr "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."

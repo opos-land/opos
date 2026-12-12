@@ -156,6 +156,10 @@ msgstr "To zostało już zaakceptowane w zamówieniu, więc nie można tego usun
 msgid "An order used this discount code, so it cannot be deleted. End it instead: buyers can no longer use it, and it stays on its orders."
 msgstr "Ten kod rabatowy został już użyty w zamówieniu, więc nie można go usunąć. Zamiast usuwać, zakończ go: kupujący nie użyją go więcej, a w zamówieniach pozostanie."
 
+#: src/errors.ts
+msgid "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
+msgstr "Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
+
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."
 msgstr "Organizator konwentu {conventionName} anulował twoje zamówienie {number}. Jego kod QR jest już nieważny."

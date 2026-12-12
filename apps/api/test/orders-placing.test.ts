@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadEnv } from '../src/config/env'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { createApp } from './app'
-import { deleteCreatedAccounts, session } from './auth'
+import { createAccount, deleteCreatedAccounts, session, signIn } from './auth'
 import {
   addAddOn,
   addConsent,
@@ -99,8 +99,19 @@ async function shop(ticketType: Parameters<typeof addTicketType>[2] = {}) {
     ...changes,
   })
   const place = (changes: Row = {}) => request(app.getHttpServer()).post(path).send(order(changes))
+  /** The same order as an account sends it: with no email, which is the account's own. */
+  const placeAs = (who: Member, changes: Row = {}) =>
+    request(app.getHttpServer())
+      .post(`/editions/${edition}/shop/orders`)
+      .use(session(who.token))
+      .set('X-Tenant-Slug', t.slug)
+      .send(
+        Object.fromEntries(
+          Object.entries(order(changes)).filter(([key]) => !key.startsWith('email')),
+        ),
+      )
   const orders = () => storedRows('orders', t.id)
-  return { t, edition, slug, path, standard, ready, order, place, orders }
+  return { t, edition, slug, path, standard, ready, order, place, placeAs, orders }
 }
 
 type Shop = Awaited<ReturnType<typeof shop>>
@@ -203,8 +214,11 @@ describe('a placed order', () => {
 
   it('with nothing to pay is paid at once: a QR code, its confirmation queued, no provider consent', async () => {
     const s = await shop({ amountMinor: 0 })
+    const buyer = await member()
 
-    const res = await s.place({ expectedTotalMinor: 0, providerConsentAccepted: false }).expect(201)
+    const res = await s
+      .placeAs(buyer, { expectedTotalMinor: 0, providerConsentAccepted: false })
+      .expect(201)
 
     expect(placed(res)).toMatchObject({ status: 'paid', totalMinor: 0 })
     const [order] = await s.orders()
@@ -231,9 +245,32 @@ describe('a placed order', () => {
       { order_id: order!.id, qr_code_id: codes[0]!.id },
     ])
     expect(await storedRows('order_emails', s.t.id)).toMatchObject([
-      { kind: 'order-confirmation', recipient: 'buyer@example.test', sent_at: null },
+      { kind: 'order-confirmation', recipient: buyer.email.toLowerCase(), sent_at: null },
     ])
     expect(await storedRows('payment_attempts', s.t.id)).toEqual([])
+  })
+
+  // docs/PRODUCT.md, Checkout and orders: an order with nothing to pay is placed only by an
+  // account, whose address is confirmed, so that nobody's address is sent orders by a stranger.
+  it('with nothing to pay is refused to a visitor, with nothing taken and nothing sent', async () => {
+    const s = await shop({ amountMinor: 0, capacity: 1 })
+
+    const res = await s.place({ expectedTotalMinor: 0, providerConsentAccepted: false })
+
+    expect([res.status, (res.body as Row).code]).toEqual([403, 'order.account-required'])
+    expect(await s.orders()).toEqual([])
+    expect(await storedRows('order_emails', s.t.id)).toEqual([])
+    // The last place of the ticket type is still there for an account.
+    await s.placeAs(await member(), { expectedTotalMinor: 0 }).expect(201)
+  })
+
+  it('with nothing to pay tells a visitor who saw another total the new one first', async () => {
+    const s = await shop({ amountMinor: 0 })
+
+    const res = await s.place().expect(409)
+
+    expect(res.body).toMatchObject({ code: 'order.total-changed', params: { totalMinor: 0 } })
+    expect(await s.orders()).toEqual([])
   })
 
   it('of merchandise alone has no ticket, no age band and no custom field', async () => {
@@ -474,8 +511,10 @@ describe('what the shop displays, broken through the API alone', () => {
   it('refuses an email the provider cannot take also when there is nothing to pay', async () => {
     const s = await shop({ amountMinor: 0 })
     const long = `${'a'.repeat(39)}@example.test`
+    const account = await createAccount({}, { email: long })
+    const buyer = { ...account, token: await signIn(long) }
 
-    const res = await s.place({ email: long, emailConfirmation: long, expectedTotalMinor: 0 })
+    const res = await s.placeAs(buyer, { expectedTotalMinor: 0 })
 
     expect(res.status).toBe(422)
     expect(res.body).toMatchObject({ code: 'order.email-refused' })
@@ -744,10 +783,11 @@ describe('a checkout sent again with its placement key', () => {
 
   it('with nothing to pay leaves one paid order, one QR code and one confirmation', async () => {
     const s = await shop({ amountMinor: 0 })
+    const buyer = await member()
     const free = { expectedTotalMinor: 0, placementKey: randomUUID() }
 
-    const first = placed(await s.place(free).expect(201))
-    const again = placed(await s.place(free).expect(201))
+    const first = placed(await s.placeAs(buyer, free).expect(201))
+    const again = placed(await s.placeAs(buyer, free).expect(201))
 
     expect(again).toEqual({ ...first, resultToken: expect.any(String) as string })
     expect(again).toMatchObject({ status: 'paid', totalMinor: 0 })
@@ -802,15 +842,31 @@ describe('a checkout sent again with its placement key', () => {
   // order took: the last place of the ticket type is not sold out to them.
   it('places one order when it is sent several times at the same moment', async () => {
     const s = await shop({ amountMinor: 0, capacity: 1 })
+    const buyer = await member()
     const free = { expectedTotalMinor: 0, placementKey: randomUUID() }
 
-    const answers = await Promise.all([s.place(free), s.place(free), s.place(free)])
+    const answers = await Promise.all([
+      s.placeAs(buyer, free),
+      s.placeAs(buyer, free),
+      s.placeAs(buyer, free),
+    ])
 
     expect(answers.map((res) => res.status)).toEqual([201, 201, 201])
     expect(new Set(answers.map((res) => placed(res).orderId)).size).toBe(1)
     expect(await s.orders()).toHaveLength(1)
     expect(await storedRows('order_qr_codes', s.t.id)).toHaveLength(1)
     expect(await storedRows('order_emails', s.t.id)).toHaveLength(1)
+  })
+
+  it('places one visitor’s order when it is sent several times at the same moment', async () => {
+    const s = await shop({ capacity: 1 })
+    const priced = { placementKey: randomUUID() }
+
+    const answers = await Promise.all([s.place(priced), s.place(priced), s.place(priced)])
+
+    expect(answers.map((res) => res.status)).toEqual([201, 201, 201])
+    expect(new Set(answers.map((res) => placed(res).orderId)).size).toBe(1)
+    expect(await s.orders()).toMatchObject([{ status: 'awaiting-payment' }])
   })
 
   it('is refused under another address than its order is under, and told nothing of that order', async () => {

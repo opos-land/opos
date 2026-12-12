@@ -384,9 +384,10 @@ convention's currency.
 
 **Checkout and orders.** A buyer orders in the edition's shop while the edition is published and
 its shop is open: a visitor under an email address typed twice, an account under its own, with no
-place in the convention's team. An order is one checkout with its payment: at most one ticket, for
-one ticket holder, with its add-ons and merchandise, or merchandise alone
-([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md)).
+place in the convention's team. An order with nothing to pay is placed only from an account
+([0165](adr/0165-place-an-order-with-nothing-to-pay-only-from-an-account.md)). An order is one
+checkout with its payment: at most one ticket, for one ticket holder, with its add-ons and
+merchandise, or merchandise alone ([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md)).
 
 | Rule                          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -417,7 +418,7 @@ with read access sees each code's uses against its limit
 | The field   | the Summary offers the field of a code only while a code of the edition could still lower an order: one not ended, inside its window and with a use left; it never says which, and a code the buyer entered before stays to be refused or changed ([0109](adr/0109-offer-the-field-of-a-discount-code-only-while-a-code-could-still-be-used.md)) |
 | A refusal   | a code that is unknown, outside its window, ended, used up or applies to nothing in the cart is refused alike: the buyer is told only that it cannot be used for the order ([0062](adr/0062-keep-a-discount-codes-terms-in-the-api-and-refuse-every-unusable-code-alike.md))                                                                     |
 | A use       | is held, released and taken again with its order's stock: it counts against the limit while the order holds. A code used up after the buyer entered it places no order; a payment after the hold whose use is gone needs review, until an org raises the limit or declines it                                                                    |
-| Free entry  | a 100% code for a ticket type: its holder checks out as any buyer, pays for merchandise at its price and gets a QR code; an order with nothing left to pay is paid at once. A person paid for outside the shop who should hold a QR code ahead of the edition gets one, not a manual order                                                       |
+| Free entry  | a 100% code for a ticket type: its holder checks out as any buyer, pays for merchandise at its price and gets a QR code; an order with nothing left to pay is placed from an account and paid at once. A person paid for outside the shop who should hold a QR code ahead of the edition gets one, not a manual order                            |
 | Ending      | an org ends a code and lets it run again; a code an order used is never deleted and stays on its orders, and a limit is never set below the uses orders hold                                                                                                                                                                                     |
 
 **Buyer self-service.** What a buyer does once the order is placed, without writing to the

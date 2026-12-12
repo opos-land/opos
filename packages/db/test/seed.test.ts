@@ -1180,9 +1180,9 @@ describe('db:seed shop', () => {
         select id, code, code_hash, replaced_at from order_qr_codes where edition_id = ${edition}
       `
       expect(codes.filter((code) => code.replaced_at !== null)).toHaveLength(1)
-      // One a paid order of the shop, those a discount code paid for among them, and one more
-      // that a changed email replaced.
-      expect(codes).toHaveLength(7)
+      // One a paid order of the shop, those a discount code paid for and the two of a senior
+      // among them, and one more that a changed email replaced.
+      expect(codes).toHaveLength(9)
       const key = sealingKey(env('PAYMENT_CREDENTIALS_KEY'))
       for (const code of codes) {
         const text = open(key, code.code, orderQrCodeOf(a, code.id))

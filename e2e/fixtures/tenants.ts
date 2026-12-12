@@ -179,13 +179,13 @@ export class TenantFactory {
    * A small catalog of an edition, as its rows alone: a ticket type with a price in force now, an
    * add-on it offers, a merchandise item sold as one variant, and a custom field.
    */
-  async addCatalog(tenantId: string, editionId: string) {
+  async addCatalog(tenantId: string, editionId: string, ticketName = 'Standard') {
     const at = sql`${tenantId}, ${editionId}`
     const [ticketType] = await this.db.execute<{ id: string }>(sql`
       insert into ticket_types (tenant_id, edition_id, name, sale_starts_at, sale_ends_at,
-        allows_child, allows_teen, allows_adult, position)
-      values (${at}, 'Standard', now() - interval '30 days', now() + interval '30 days', false,
-        true, true, 1)
+        allows_child, allows_teen, allows_adult, allows_senior, position)
+      values (${at}, ${ticketName}, now() - interval '30 days', now() + interval '30 days', false,
+        true, true, true, 1)
       returning id
     `)
     await this.db.execute(sql`
@@ -240,7 +240,8 @@ export class TenantFactory {
       ticketMinor = 12000,
       account = 'demo',
       setUp = true,
-    }: { ticketMinor?: number; account?: string; setUp?: boolean } = {},
+      ticketName,
+    }: { ticketMinor?: number; account?: string; setUp?: boolean; ticketName?: string } = {},
   ) {
     const at = sql`${tenantId}, ${editionId}`
     if (setUp) await this.setUpShop(tenantId, { credentials: { account } })
@@ -250,7 +251,7 @@ export class TenantFactory {
       insert into edition_consents (tenant_id, edition_id, document_id, text, is_required, position)
       values (${at}, ${terms}, 'I accept the shop terms.', true, 1)
     `)
-    const catalog = await this.addCatalog(tenantId, editionId)
+    const catalog = await this.addCatalog(tenantId, editionId, ticketName)
     await this.db.execute(sql`
       update ticket_type_price_tiers set amount_minor = ${ticketMinor}
       where ticket_type_id = ${catalog.ticketTypeId}
@@ -300,6 +301,75 @@ export class TenantFactory {
       on conflict (edition_id) do update set opened_at = now(), merch_only_enabled = true
     `)
     return { ...catalog, shirtId: shirt!.id, shirtVariants: variants }
+  }
+
+  /**
+   * A ticket type on sale now at a price, allowing the bands given and offering the merchandise
+   * items given, as its rows alone.
+   */
+  async addTicketType(
+    tenantId: string,
+    editionId: string,
+    input: {
+      name: string
+      priceMinor: number
+      bands: readonly ('child' | 'teen' | 'adult' | 'senior')[]
+      merchandiseItemIds?: readonly string[]
+      position?: number
+    },
+  ) {
+    const at = sql`${tenantId}, ${editionId}`
+    const allows = (band: string) => (input.bands as readonly string[]).includes(band)
+    const [ticketType] = await this.db.execute<{ id: string }>(sql`
+      insert into ticket_types (tenant_id, edition_id, name, sale_starts_at, sale_ends_at,
+        allows_child, allows_teen, allows_adult, allows_senior, position)
+      values (${at}, ${input.name}, now() - interval '30 days', now() + interval '30 days',
+        ${allows('child')}, ${allows('teen')}, ${allows('adult')}, ${allows('senior')},
+        ${input.position ?? 2})
+      returning id
+    `)
+    await this.db.execute(sql`
+      insert into ticket_type_price_tiers (tenant_id, edition_id, ticket_type_id, amount_minor,
+        starts_at, ends_at)
+      values (${at}, ${ticketType!.id}, ${input.priceMinor}, now() - interval '30 days',
+        now() + interval '30 days')
+    `)
+    for (const itemId of input.merchandiseItemIds ?? []) {
+      await this.db.execute(sql`
+        insert into ticket_type_merchandise_items (tenant_id, edition_id, ticket_type_id,
+          merchandise_item_id)
+        values (${at}, ${ticketType!.id}, ${itemId})
+      `)
+    }
+    return ticketType!.id
+  }
+
+  /**
+   * What an edition says of its age bands, as its rows: the ages that divide them, and for each
+   * band a message and whether the shop sells it no ticket. The edition's shop row exists.
+   */
+  async setAgeBands(
+    editionId: string,
+    input: {
+      ages: { teen: number; adult: number; senior?: number }
+      bands?: Partial<
+        Record<'child' | 'teen' | 'adult' | 'senior', { message: string; blocked?: boolean }>
+      >
+    },
+  ) {
+    await this.db.execute(sql`
+      update edition_shops
+      set teen_from_age = ${input.ages.teen}, adult_from_age = ${input.ages.adult},
+        senior_from_age = ${input.ages.senior ?? null}
+      where edition_id = ${editionId}
+    `)
+    for (const [band, setting] of Object.entries(input.bands ?? {})) {
+      await this.db.execute(sql`
+        insert into edition_age_bands (tenant_id, edition_id, band, blocked, message)
+        select tenant_id, id, ${band}::age_band, ${setting.blocked ?? false}, ${setting.message}
+        from editions where id = ${editionId}
+      `)
+    }
   }
 
   /** Puts a ticket type on sale over the tiers given, its sale window from the first to the last. */

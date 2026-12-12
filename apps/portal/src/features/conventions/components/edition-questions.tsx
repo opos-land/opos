@@ -1,8 +1,8 @@
 import { type PublicQuestion } from '@opos/contract'
 import { cn } from 'cn'
-import { ChevronDownIcon } from 'lucide-react'
 import { linkClass } from '../../../shared/ui'
 import { answerParagraphs } from '../model/answer'
+import { ExpandIcon } from '../../../shared/ui'
 
 /**
  * The questions of an edition's FAQ, in the organizers' order (docs/specs/0019-edition-faq.md,
@@ -23,11 +23,7 @@ export function EditionQuestions({ questions }: { questions: PublicQuestion[] })
             )}
           >
             <span className="min-w-0">{question.question}</span>
-            <ChevronDownIcon
-              aria-hidden="true"
-              className="text-muted-foreground size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
-              strokeWidth={2}
-            />
+            <ExpandIcon className="text-muted-foreground size-5 rotate-90 group-open:-rotate-90 motion-safe:transition-transform" />
           </summary>
           <div className="flex max-w-prose flex-col gap-3 pb-5">
             {answerParagraphs(question.answer).map((paragraph, at) => (

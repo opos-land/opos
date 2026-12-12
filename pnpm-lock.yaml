@@ -591,6 +591,9 @@ importers:
       '@lingui/react':
         specifier: ^6.12.0
         version: 6.12.0(@babel/core@7.29.16(supports-color@7.2.0))(react@19.3.1)
+      '@material-symbols/svg-400':
+        specifier: ^0.50.0
+        version: 0.50.0
       '@opos/contract':
         specifier: workspace:*
         version: link:../../packages/contract
@@ -2244,6 +2247,9 @@ packages:
 
   '@maplibre/vt-pbf@4.3.3':
     resolution: {integrity: sha512-dEe5XUd64RQbxNxy2OzIkJnwNDWjVmSXjCd0A7zLirm7QJ/WWbmtDFIkfsiM4yt1cplqzG6oSivRYeWx1SM1yg==}
+
+  '@material-symbols/svg-400@0.50.0':
+    resolution: {integrity: sha512-P0ELoXdhLrTo9jK789a334ejHxuwQwdfseR9V6vo3ogDBh5KTHw/GLLI/f5lngMZ/fyn2zQux6jGOEgnkV39Jw==}
 
   '@messageformat/date-skeleton@1.1.0':
     resolution: {integrity: sha512-rmGAfB1tIPER+gh3p/RgA+PVeRE/gxuQ2w4snFWPF5xtb5mbWR7Cbw7wCOftcUypbD6HVoxrVdyyghPm3WzP5A==}
@@ -7819,6 +7825,8 @@ snapshots:
       '@mapbox/point-geometry': 1.1.0
       '@types/geojson': 7946.0.16
       pbf: 5.2.1
+
+  '@material-symbols/svg-400@0.50.0': {}
 
   '@messageformat/date-skeleton@1.1.0': {}
 

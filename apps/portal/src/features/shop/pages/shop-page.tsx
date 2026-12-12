@@ -10,6 +10,7 @@ import {
   Alert,
   AlertDescription,
   buttonVariants,
+  secondaryActionClass,
   ErrorMessage,
   linkClass,
   FormSkeleton,
@@ -152,7 +153,7 @@ export function ShopPage() {
                       {onSale ? (
                         <Link
                           to={checkout(type.id)}
-                          className={cn(buttonVariants(), 'self-end lg:ml-auto lg:self-auto')}
+                          className={cn(secondaryActionClass, 'self-end lg:ml-auto lg:self-auto')}
                           aria-label={t`Choose ${type.name}`}
                         >
                           <Trans>Choose</Trans>

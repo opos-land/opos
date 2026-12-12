@@ -12,7 +12,6 @@ import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ChevronLeft } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { resultPath, shopPath } from '../../../shared/config/routes'
@@ -89,6 +88,7 @@ import {
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
 import { keepResultToken } from '../model/result-token'
+import { BackIcon } from '../../../shared/ui'
 
 /**
  * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
@@ -917,7 +917,7 @@ function Checkout({
                     className="px-0 max-lg:w-11 lg:px-4.5"
                     onClick={() => go(backStep)}
                   >
-                    <ChevronLeft aria-hidden className="size-5 lg:hidden" />
+                    <BackIcon aria-hidden className="size-5 lg:hidden" />
                     <span className="sr-only lg:not-sr-only">
                       <Trans>Back</Trans>
                     </span>

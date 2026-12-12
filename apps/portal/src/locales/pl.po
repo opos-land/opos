@@ -1722,10 +1722,6 @@ msgstr "Oferta jest pokazana według stanu na {moment}."
 msgid "The order expired"
 msgstr "Zamówienie wygasło"
 
-#: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ description of the edition will stand here."
-msgstr "Tu pojawi się opis edycji od organizatorów."
-
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."
 msgstr "Hasła się różnią."

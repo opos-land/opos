@@ -2,7 +2,6 @@ import { useLingui } from '@lingui/react/macro'
 import { type ListedEdition, type ListedTicketSales, SHOP_CURRENCY } from '@opos/contract'
 import { formatMoney, isLocale } from '@opos/i18n'
 import { cn } from 'cn'
-import { Building2, CalendarDays, MapPin, Ticket } from 'lucide-react'
 import { editionPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { PrefetchLink, stretchedLinkClass } from '../../../shared/ui'
@@ -11,6 +10,7 @@ import { useConventionTime } from '../hooks/use-convention-time'
 import { underWay } from '../model/edition-groups'
 import { conventionBeside } from '../model/listed-edition'
 import { ConventionLogo } from './convention-logo'
+import { BuildingIcon, DateIcon, LocationIcon, TicketIcon } from '../../../shared/ui'
 
 /**
  * Where the ticket sales of a coming edition stand: from what price a ticket sells now, or that
@@ -34,7 +34,7 @@ function TicketSales({ sales }: { sales: ListedTicketSales }) {
         sales.state === 'on-sale' && 'font-bold',
       )}
     >
-      <Ticket aria-hidden className="size-3 shrink-0" />
+      <TicketIcon aria-hidden className="size-3 shrink-0" />
       {text}
     </span>
   )
@@ -79,7 +79,7 @@ export function EditionCard({
           running && 'border-highlight bg-highlight text-highlight-foreground',
         )}
       >
-        <CalendarDays aria-hidden className="size-3 shrink-0" />
+        <DateIcon aria-hidden className="size-3 shrink-0" />
         {time.shortDates(startsAt, endsAt)}
       </span>
       <div className={cn(cardFrameClass, running && 'border-transparent bg-tint')}>
@@ -110,13 +110,13 @@ export function EditionCard({
           </PrefetchLink>
           {convention && (
             <span className="text-caption inline-flex items-center gap-1">
-              <Building2 aria-hidden className="size-3 shrink-0" />
+              <BuildingIcon aria-hidden className="size-3 shrink-0" />
               {convention}
             </span>
           )}
           {edition.venueCity && (
             <span className="text-caption inline-flex items-center gap-1">
-              <MapPin aria-hidden className="size-3 shrink-0" />
+              <LocationIcon aria-hidden className="size-3 shrink-0" />
               {edition.venueCity}
             </span>
           )}

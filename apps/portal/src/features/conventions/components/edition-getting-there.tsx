@@ -1,11 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type PublicEdition, type PublicGettingThere, type TravelOptionKind } from '@opos/contract'
 import { cn } from 'cn'
-import { Clock, Footprints, Navigation } from 'lucide-react'
 import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { linkClass, secondaryActionClass } from '../../../shared/ui'
 import { SPOT_KIND_VIEW, TRAVEL_OPTION_KIND_VIEW } from './place-kinds'
 import { PlaceMap, type PlaceMarkView } from './place-map'
+import { NavigateIcon, TimeIcon, WalkIcon } from '../../../shared/ui'
 
 type TravelOptionEntry = PublicGettingThere['travelOptions'][number]
 type SpotEntry = PublicGettingThere['spots'][number]
@@ -150,11 +150,11 @@ export function EditionGettingThere({
             <div className="flex flex-col items-start gap-2">
               <a
                 href={`https://www.google.com/maps/dir/?api=1&destination=${point.latitude},${point.longitude}`}
-                className={cn(buttonVariants(), 'h-11 w-full gap-2 px-5 sm:w-auto lg:w-full')}
+                className={cn(secondaryActionClass, 'w-full sm:w-auto lg:w-full')}
                 target="_blank"
                 rel="noreferrer"
               >
-                <Navigation aria-hidden="true" className="size-4" />
+                <NavigateIcon aria-hidden="true" className="size-4" />
                 <Trans>Take me there</Trans>
               </a>
               <a
@@ -312,7 +312,7 @@ function TravelOptionItem({
         </span>{' '}
         {minutes !== null && (
           <span className="text-muted-foreground col-start-2 row-start-1 flex items-center gap-1 self-start text-body whitespace-nowrap tabular-nums">
-            <Footprints aria-hidden="true" className="size-3.5" />
+            <WalkIcon aria-hidden="true" className="size-3.5" />
             <span aria-hidden="true">{t({ message: `${minutes} min`, context: 'a walk' })}</span>
             <span className="sr-only">
               <Trans>{minutes} min walk</Trans>
@@ -348,7 +348,7 @@ function SpotItem({
         <span className="text-muted-foreground col-span-full text-body">{i18n._(label)}</span>{' '}
         {spot.openingHours && (
           <span className="col-span-full flex items-center gap-1.5 text-body tabular-nums">
-            <Clock aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
+            <TimeIcon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
             {spot.openingHours}
           </span>
         )}{' '}

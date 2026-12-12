@@ -1722,10 +1722,6 @@ msgstr "The offer is shown as it stands on {moment}."
 msgid "The order expired"
 msgstr "The order expired"
 
-#: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ description of the edition will stand here."
-msgstr "The organizers’ description of the edition will stand here."
-
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."
 msgstr "The passwords differ."

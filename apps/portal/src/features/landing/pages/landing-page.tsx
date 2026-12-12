@@ -1,7 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
 import { cn } from 'cn'
-import { CircleArrowRight, Ticket, User, UserRound } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -21,7 +20,9 @@ import {
   SKELETON_CLASSES,
 } from '../../../shared/ui'
 import { EditionDirectory, EditionsOnMap } from '../../conventions'
+import { HERO_ARTWORK, HeroArtwork } from '../components/hero-artwork'
 import { PeriodTimeline } from '../components/period-timeline'
+import { ArrowRightIcon, PersonIcon, TicketIcon } from '../../../shared/ui'
 
 /** The card of an account's points, and of its blocks while the session is read. */
 const benefitsFrameClass = cn(heroAsideClass, 'bg-background shadow-raised rounded-lg border p-4')
@@ -42,7 +43,7 @@ function AccountBenefits() {
       <dl className="flex flex-col divide-y">
         <div className={benefitClass}>
           <dt className="text-subheading flex items-center gap-2">
-            <Ticket aria-hidden className="size-4 shrink-0" />
+            <TicketIcon aria-hidden className="size-4 shrink-0" />
             <Trans>Tickets at hand</Trans>
           </dt>
           <dd className="text-caption">
@@ -54,7 +55,7 @@ function AccountBenefits() {
         </div>
         <div className={benefitClass}>
           <dt className="text-subheading flex items-center gap-2">
-            <UserRound aria-hidden className="size-4 shrink-0" />
+            <PersonIcon aria-hidden className="size-4 shrink-0" />
             <Trans>A profile of your own</Trans>
           </dt>
           <dd className="text-caption">
@@ -133,45 +134,49 @@ export function LandingPage() {
 
   return (
     <div data-slot="page" className="flex flex-col">
-      <header data-slot="hero" className={heroClass}>
-        {/* The brief stands the card right beside the words, at the heading's own width. */}
-        <div className={cn(heroColumnClass, 'lg:w-112 lg:flex-none')}>
-          <h1 className={pageHeadingClass}>
-            <Trans>Fantasy conventions, in one place</Trans>
-          </h1>
-          {loading ? (
-            <LeadBlocks />
-          ) : (
-            visitor && (
-              <p className={heroLeadClass}>
-                <Trans>
-                  See what is coming, find a convention near you and buy a ticket. One account for
-                  every convention.
-                </Trans>
-              </p>
-            )
-          )}
-          {(loading || visitor) && (
-            <div className={heroActionsClass}>
-              {loading ? (
-                <ActionBlocks />
-              ) : (
-                <>
-                  <Link to="/register" className={callToActionClass}>
-                    <CircleArrowRight aria-hidden />
-                    <Trans>Create an account</Trans>
-                  </Link>
-                  <Link to="/login" className={secondaryActionClass}>
-                    <User aria-hidden />
-                    <Trans>Sign in</Trans>
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-        {loading ? <BenefitBlocks /> : visitor && <AccountBenefits />}
-      </header>
+      {/* The artwork at the sides stands behind the hero, from the window's edges. */}
+      <div className="relative isolate">
+        <HeroArtwork artwork={HERO_ARTWORK} />
+        <header data-slot="hero" className={heroClass}>
+          {/* The brief stands the card right beside the words, at the heading's own width. */}
+          <div className={cn(heroColumnClass, 'lg:w-112 lg:flex-none')}>
+            <h1 className={pageHeadingClass}>
+              <Trans>Fantasy conventions, in one place</Trans>
+            </h1>
+            {loading ? (
+              <LeadBlocks />
+            ) : (
+              visitor && (
+                <p className={heroLeadClass}>
+                  <Trans>
+                    See what is coming, find a convention near you and buy a ticket. One account for
+                    every convention.
+                  </Trans>
+                </p>
+              )
+            )}
+            {(loading || visitor) && (
+              <div className={heroActionsClass}>
+                {loading ? (
+                  <ActionBlocks />
+                ) : (
+                  <>
+                    <Link to="/register" className={callToActionClass}>
+                      <ArrowRightIcon aria-hidden />
+                      <Trans>Create an account</Trans>
+                    </Link>
+                    <Link to="/login" className={secondaryActionClass}>
+                      <PersonIcon aria-hidden />
+                      <Trans>Sign in</Trans>
+                    </Link>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          {loading ? <BenefitBlocks /> : visitor && <AccountBenefits />}
+        </header>
+      </div>
       {/* Named by what it holds: its visible heading only invites to explore. */}
       <section
         aria-label={t`Convention editions`}

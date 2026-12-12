@@ -1,8 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod } from '@opos/contract'
 import { cn } from 'cn'
-import { Archive, CalendarClock } from 'lucide-react'
 import { PageTab, PageTabs } from '../../../shared/ui'
+import { ArchiveIcon, UpcomingIcon } from '../../../shared/ui'
 
 /** A pill of the timeline: a fixed width, so the two stand as the ends of one line. */
 const pill = 'w-40'
@@ -35,12 +35,12 @@ export function PeriodTimeline({ period }: { period: EditionListPeriod }) {
         className="relative justify-center sm:h-12 sm:items-center sm:justify-between"
       >
         <PageTab to={{ search: '?editions=past' }} current={!coming} className={pill}>
-          <Archive aria-hidden className="size-4 shrink-0" />
+          <ArchiveIcon aria-hidden className="size-4 shrink-0" />
           <Trans>Past</Trans>
         </PageTab>
         <PageTab to={{ search: '' }} current={coming} className={pill}>
           <Trans>Coming</Trans>
-          <CalendarClock aria-hidden className="size-4 shrink-0" />
+          <UpcomingIcon aria-hidden className="size-4 shrink-0" />
         </PageTab>
       </PageTabs>
     </div>

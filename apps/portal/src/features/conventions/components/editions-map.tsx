@@ -3,7 +3,6 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { type EditionListPeriod, type ListedEdition } from '@opos/contract'
 import { isLocale } from '@opos/i18n'
 import { cn } from 'cn'
-import { MapPin as MapPinIcon } from 'lucide-react'
 import { lazy, Suspense, useId, useMemo, useState } from 'react'
 import { editionPath } from '../../../shared/config/routes'
 import { activeLocale } from '../../../shared/lib/i18n'
@@ -13,6 +12,7 @@ import { useConventionTime } from '../hooks/use-convention-time'
 import { type MapPin, mapPins } from '../model/map'
 import { useListedEditions } from './edition-directory'
 import { type MapPinView, type MapWords } from './maplibre-map'
+import { LocationIcon } from '../../../shared/ui'
 
 // MapLibre and its worker come only to a visitor whose list has something to put on the map.
 const MaplibreMap = lazy(() => import('./maplibre-map'))
@@ -54,15 +54,15 @@ function Row({
         aria-pressed={chosen}
         onClick={onChoose}
         className={cn(
-          'flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left',
-          chosen ? 'border-highlight bg-tint' : 'hover:bg-muted',
+          'flex w-full items-center justify-between gap-3 px-4 py-3 text-left',
+          chosen ? 'bg-tint' : 'hover:bg-muted',
         )}
       >
         <span className="flex min-w-0 flex-col gap-1">
           <span className="text-subheading">{edition.name}</span>
           {edition.venueCity && (
             <span className="text-caption inline-flex items-center gap-1">
-              <MapPinIcon aria-hidden className="size-3 shrink-0" />
+              <LocationIcon aria-hidden className="size-3 shrink-0" />
               {edition.venueCity}
             </span>
           )}
@@ -136,7 +136,7 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
 
   return (
     <section aria-labelledby={headingId} className="page-column pt-4 pb-8 lg:pb-18">
-      <div className="bg-card text-card-foreground flex flex-col gap-4 rounded-xl border p-4 sm:p-8">
+      <div className="bg-card text-card-foreground flex flex-col gap-4 rounded-xl p-4 sm:p-8">
         <div className="flex flex-col gap-2">
           <h2 id={headingId} className="text-title">
             <Trans>Conventions on the map</Trans>
@@ -146,7 +146,8 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
           </p>
         </div>
         <div className="flex flex-col items-stretch gap-4 lg:flex-row">
-          <ol className="hidden flex-col gap-2 lg:flex lg:w-72 lg:shrink-0">
+          {/* The list and the map open as index cards do, on their upper corners alone. */}
+          <ol className="hidden flex-col divide-y self-start overflow-hidden rounded-t-lg border lg:flex lg:w-72 lg:shrink-0">
             {pins
               .flatMap((pin) => pin.editions)
               .map((edition) => (
@@ -158,7 +159,7 @@ export function EditionsOnMap({ period }: { period: EditionListPeriod }) {
                 />
               ))}
           </ol>
-          <div className="relative isolate min-w-0 flex-1 overflow-hidden rounded-lg border">
+          <div className="relative isolate min-w-0 flex-1 overflow-hidden rounded-t-lg border">
             <Suspense fallback={<div className="opos-map aspect-4/3 w-full lg:min-h-120" />}>
               <MaplibreMap
                 pins={views}

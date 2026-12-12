@@ -1,7 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { conventionPath, shopPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
@@ -16,7 +15,6 @@ import {
   callToActionClass,
   linkClass,
   secondaryActionClass,
-  Section,
 } from '../../../shared/ui'
 import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { EditionTickets, useMyTicketPath, useShownOffer } from '../../shop'
@@ -32,27 +30,12 @@ import { ConventionLogo } from '../components/convention-logo'
 import { EditionContacts } from '../components/edition-contacts'
 import { EditionKeyDates } from '../components/edition-key-dates'
 import { EditionPageSkeleton, partTabsClass } from '../components/edition-page-skeleton'
-import { Placeholder } from '../components/edition-placeholders'
 import { EditionPartners } from '../components/edition-partners'
 import { EditionBlock } from '../components/edition-block'
 import { EditionGettingThere } from '../components/edition-getting-there'
 import { EditionQuestions } from '../components/edition-questions'
 import { useConventionTime } from '../hooks/use-convention-time'
 import { useScrollToPart } from '../hooks/use-scroll-to-part'
-
-/** The spacing and type of a card that is a whole part of the page. */
-const PART_CARD = 'gap-5 p-5 text-body lg:p-7'
-
-/** A part of the page that is one card, at its own address for the links under the hero. */
-function Part({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
-  return (
-    <div id={id} className="scroll-mt-6">
-      <Section title={title} className={PART_CARD}>
-        {children}
-      </Section>
-    </div>
-  )
-}
 
 /**
  * One published edition, past or coming, or for its orgs one not published yet, with a notice
@@ -206,47 +189,40 @@ export function EditionPage() {
     >
       <div className="flex flex-col gap-12 lg:gap-16">
         <PreviewNotice unpublished={unpublished} shopClosed={shopClosed} />
-        <Part id="about" title={<Trans>About the edition</Trans>}>
-          <div className="flex flex-col gap-6 lg:flex-row lg:flex-wrap lg:gap-x-14">
-            <Placeholder className="self-start lg:flex-[999_1_28rem]">
-              <Trans>The organizers’ description of the edition will stand here.</Trans>
-            </Placeholder>
-            <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-3.5 lg:flex-[1_1_18rem]">
-              <dt className="text-muted-foreground">
-                <Trans>When</Trans>
-              </dt>
-              <dd className="font-semibold first-letter:uppercase">
-                {time.days(startsAt, endsAt)}
-              </dd>
-              {venue.length > 0 && (
-                <>
-                  <dt className="text-muted-foreground">
-                    <Trans>Where</Trans>
-                  </dt>
-                  <dd>
-                    <address className="flex flex-col font-semibold not-italic">
-                      {venue.map((part) => (
-                        <span key={part}>{part}</span>
-                      ))}
-                    </address>
-                  </dd>
-                </>
-              )}
-              {ageBands && (
-                <>
-                  <dt className="text-muted-foreground">
-                    <Trans>Age</Trans>
-                  </dt>
-                  <dd className="font-semibold">
-                    <Trans>
-                      Teens from {teensFrom} to {teensTo} bring a guardian’s written consent.
-                    </Trans>
-                  </dd>
-                </>
-              )}
-            </dl>
-          </div>
-        </Part>
+        <EditionBlock id="about" title={<Trans>About the edition</Trans>}>
+          <dl className="grid max-w-xl min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-3.5">
+            <dt className="text-muted-foreground">
+              <Trans>When</Trans>
+            </dt>
+            <dd className="font-semibold first-letter:uppercase">{time.days(startsAt, endsAt)}</dd>
+            {venue.length > 0 && (
+              <>
+                <dt className="text-muted-foreground">
+                  <Trans>Where</Trans>
+                </dt>
+                <dd>
+                  <address className="flex flex-col font-semibold not-italic">
+                    {venue.map((part) => (
+                      <span key={part}>{part}</span>
+                    ))}
+                  </address>
+                </dd>
+              </>
+            )}
+            {ageBands && (
+              <>
+                <dt className="text-muted-foreground">
+                  <Trans>Age</Trans>
+                </dt>
+                <dd className="font-semibold">
+                  <Trans>
+                    Teens from {teensFrom} to {teensTo} bring a guardian’s written consent.
+                  </Trans>
+                </dd>
+              </>
+            )}
+          </dl>
+        </EditionBlock>
 
         {shopShown && (
           <EditionTickets tenantSlug={tenantSlug} editionSlug={editionSlug} id="tickets" />
@@ -262,16 +238,19 @@ export function EditionPage() {
               </Trans>
             }
           >
-            <Section level={3} title={<Trans>Getting there</Trans>} className={PART_CARD}>
+            <div className="flex flex-col gap-4">
+              <h3 className="text-heading">
+                <Trans>Getting there</Trans>
+              </h3>
               <EditionGettingThere edition={shown} gettingThere={way} />
-            </Section>
+            </div>
           </EditionBlock>
         )}
 
         {asked.length > 0 && (
-          <Part id="questions" title={<Trans>Frequently asked questions</Trans>}>
+          <EditionBlock id="questions" title={<Trans>Frequently asked questions</Trans>}>
             <EditionQuestions questions={asked} />
-          </Part>
+          </EditionBlock>
         )}
 
         <EditionContacts

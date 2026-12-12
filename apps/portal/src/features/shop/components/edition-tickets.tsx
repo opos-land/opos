@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { checkoutPath } from '../../../shared/config/routes'
-import { buttonVariants, linkClass } from '../../../shared/ui'
+import { linkClass, secondaryActionClass } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { checkoutStart, useShownOffer } from '../hooks/use-shown-offer'
 import { TicketState } from './ticket-state'
@@ -79,7 +79,7 @@ export function EditionTickets({
                     {onSale ? (
                       <Link
                         to={checkout(type.id)}
-                        className={buttonVariants()}
+                        className={secondaryActionClass}
                         aria-label={t`Choose ${type.name}`}
                       >
                         <Trans>Choose</Trans>

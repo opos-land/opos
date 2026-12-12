@@ -662,13 +662,29 @@ describe('EditionPage', () => {
     expect(nav.queryByRole('link', { name: 'Questions' })).toBeNull()
   })
 
-  // The parts the API holds nothing for yet stand as placeholders, marked as such, until it does.
-  it('holds a place for what the API cannot say yet, marked as a placeholder', async () => {
+  // A part the API holds nothing for yet is left out: no screen stands as a placeholder
+  // (docs/PRODUCT.md, Design and public image).
+  it('holds no place for what the API cannot say yet', async () => {
     view()
 
     await opened()
-    expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
-    expect(section('Map').querySelector('[data-placeholder]')).toBeNull()
+    expect(document.querySelector('[data-placeholder]')).toBeNull()
+    expect(
+      screen.queryByText('The organizers’ description of the edition will stand here.'),
+    ).toBeNull()
+  })
+
+  // The index card is a thing the page lists, such as a ticket type; a part of the page stands
+  // on the paper, under its heading.
+  it('draws its parts on the paper, not on cards', async () => {
+    api.edition.mockResolvedValue(edition({ venueNote: 'The car park fills up on Saturday.' }))
+    view()
+
+    await opened()
+    for (const name of ['About the edition', 'Map']) {
+      expect(section(name).querySelector('.index-card')).toBeNull()
+      expect(section(name).closest('.index-card')).toBeNull()
+    }
   })
 
   // The guests and the calls to take part come with the programme, which is rebuilt: until then

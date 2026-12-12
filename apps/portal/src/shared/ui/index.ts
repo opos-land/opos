@@ -1,4 +1,5 @@
 export * from './actions'
+export * from './icons'
 export * from './alert'
 export * from './alert-dialog'
 export * from './avatar'

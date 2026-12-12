@@ -311,11 +311,13 @@ test(
     await expect(page.getByRole('checkbox', { name: PROVIDER_CONSENT })).toBeHidden()
     await page.getByRole('button', { name: 'Select all required' }).click()
     await expect(page.getByRole('button', { name: /^Order/ })).toBeHidden()
-    await expect(
-      page.getByText('An order with nothing to pay can be placed only from an account.', {
-        exact: false,
-      }),
-    ).toBeVisible()
+    // Why, right above the sign-in: in the card of the order, or at the end of the summary on a
+    // phone, whose bar holds the sign-in.
+    const told = page.getByRole('status').filter({ hasText: 'A free order needs an account' })
+    await expect(told).toBeVisible()
+    await expect(told).toContainText(
+      'For security, the QR code of a free order is sent only to the confirmed email address of an account.',
+    )
     await expectAccessible(page)
 
     await signInThroughLink(page.getByRole('main').getByRole('link', { name: 'Sign in' }), buyer)

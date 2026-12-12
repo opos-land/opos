@@ -7,7 +7,7 @@ import { focusManager } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import type * as preview from '../../preview'
 import { useSession } from '../../../shared/lib/session'
@@ -177,6 +177,28 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+/** What a visitor whose order comes to nothing to pay reads about the account it needs. */
+const ACCOUNT_NEEDED =
+  'A free order needs an accountFor security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order.'
+
+/**
+ * A link drawn as an outline button shows the outline's border: its classes merged, as a button's
+ * are, the transparent border of every button gives way to it.
+ */
+const expectOutlined = (link: HTMLElement) => {
+  expect(link.classList.contains('border-input')).toBe(true)
+  expect(link.classList.contains('border-transparent')).toBe(false)
+}
+
+/** The one place that says so: a screen reader reads it once. */
+const accountNeeded = () => {
+  const told = screen
+    .queryAllByRole('status')
+    .filter((status) => status.textContent?.startsWith('A free order needs an account'))
+  expect(told).toHaveLength(1)
+  return told[0]!
+}
+
 describe('CheckoutPage', () => {
   it('names itself while it waits, with one status and none of the steps', () => {
     api.edition.mockReturnValue(new Promise(() => {}))
@@ -237,12 +259,12 @@ describe('CheckoutPage', () => {
 
     expect(screen.queryByLabelText('Email address')).toBeNull()
     const back = encodeURIComponent(`${shop}/checkout?ticketType=${ids.standard}`)
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
-      `/login?redirect=${back}`,
-    )
-    expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe(
-      `/register?redirect=${back}`,
-    )
+    const signIn = screen.getByRole('link', { name: 'Sign in' })
+    expect(signIn.getAttribute('href')).toBe(`/login?redirect=${back}`)
+    expectOutlined(signIn)
+    const create = screen.getByRole('link', { name: 'Create an account' })
+    expect(create.getAttribute('href')).toBe(`/register?redirect=${back}`)
+    expectOutlined(create)
 
     press('Continue without an account')
     expect(screen.getByLabelText('Email address')).toBeDefined()
@@ -1046,27 +1068,58 @@ describe('CheckoutPage', () => {
     await stepHeading('Summary')
 
     expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
-    // Announced as it appears, as when a discount code brings the total to zero.
-    const told = screen
-      .getAllByRole('status')
-      .find((status) => within(status).queryByText(/^An order with nothing to pay/))
-    expect(told?.textContent).toBe(
-      'An order with nothing to pay can be placed only from an account. Sign in or create one to place it.Create an account',
-    )
+    // Announced as it appears, as when a discount code brings the total to zero, with why. On a
+    // phone it ends the summary, right above the bar that holds the sign-in.
+    const order = screen.getByRole('complementary', { name: 'Your order' })
+    const told = accountNeeded()
+    expect(told.textContent).toBe(ACCOUNT_NEEDED)
+    expect(order.contains(told)).toBe(false)
     // Back to this checkout, which the tab keeps for the account the buyer signs in to. The
     // sign-in stands in the place of the order.
     const back = encodeURIComponent(`${shop}/checkout?ticketType=${ids.standard}`)
-    const order = screen.getByRole('complementary', { name: 'Your order' })
     expect(within(order).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
       `/login?redirect=${back}`,
     )
     const create = screen.getByRole('link', { name: 'Create an account' })
     expect(create.getAttribute('href')).toBe(`/register?redirect=${back}`)
+    expectOutlined(create)
+    expect(told.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Sent as the Summary is sent otherwise, the checkout places nothing either: a placing would
     // have called the shop once the queue ran.
     fireEvent.submit(create.closest('form')!)
     await act(() => new Promise((ran) => setTimeout(ran, 0)))
     expect(api.place).not.toHaveBeenCalled()
+  })
+
+  it('tells a visitor on a wide screen why right above the sign-in, in the card of the order', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    const free = offer()
+    free.ticketTypes[0]!.priceMinor = 0
+    free.ticketTypes[0]!.supporterPrices = []
+    api.offer.mockResolvedValue(free)
+    saveDraft('convention-a', '2027', kept({ step: 'summary', consents: [termsAccepted] }))
+    view()
+    await stepHeading('Summary')
+
+    // Read once, where the order is placed: the reason, then the sign-in and the new account.
+    const order = screen.getByRole('complementary', { name: 'Your order' })
+    const told = accountNeeded()
+    expect(told.textContent).toBe(ACCOUNT_NEEDED)
+    expect(order.contains(told)).toBe(true)
+    const signIn = within(order).getByRole('link', { name: 'Sign in' })
+    const create = within(order).getByRole('link', { name: 'Create an account' })
+    expect(told.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(signIn.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Create an account' })).toHaveLength(1)
+    expectOutlined(create)
   })
 
   it('asks a visitor to sign in once a discount code brings the total to zero', async () => {

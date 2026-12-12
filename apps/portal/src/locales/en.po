@@ -93,6 +93,10 @@ msgstr "A child enters only with a guardian present."
 msgid "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
 msgstr "A convention sees the sign-ups for its editions and the orders placed for them. Conventions are isolated from each other: none of them sees another one’s data."
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "A free order needs an account"
+msgstr "A free order needs an account"
+
 #: src/features/profile/components/avatar-form.tsx
 msgid "A JPEG, PNG or WebP image of up to {MAX_AVATAR_MB} MB. It is shown as a square, cut from the middle."
 msgstr "A JPEG, PNG or WebP image of up to {MAX_AVATAR_MB} MB. It is shown as a square, cut from the middle."
@@ -237,10 +241,6 @@ msgstr "An avatar is public from the moment you upload it, whether or not your p
 #: src/features/landing/pages/privacy-page.tsx
 msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
 msgstr "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
-
-#: src/features/shop/pages/checkout-page.tsx
-msgid "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
-msgstr "An order with nothing to pay can be placed only from an account. Sign in or create one to place it."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -763,6 +763,10 @@ msgstr "Food"
 msgctxt "whom an order is for"
 msgid "For"
 msgstr "For"
+
+#: src/features/shop/pages/checkout-page.tsx
+msgid "For security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order."
+msgstr "For security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "For your attendees"

@@ -562,6 +562,62 @@ describe('db:seed shop', () => {
     },
   )
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, Seed.
+  it(
+    'blocks the child band of convention A, sets a senior age and sells a free senior ticket',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const a = await tenantId('convention-a')
+      const edition = await editionId(a, '2026')
+
+      const [shop] = await migrator`
+        select senior_from_age from edition_shops where edition_id = ${edition}
+      `
+      expect(shop).toEqual({ senior_from_age: 65 })
+
+      const bands = await migrator`
+        select band, blocked, message is not null as has_message
+        from edition_age_bands where edition_id = ${edition} order by band
+      `
+      expect(bands).toEqual([
+        { band: 'child', blocked: true, has_message: true },
+        { band: 'teen', blocked: false, has_message: true },
+        { band: 'senior', blocked: false, has_message: true },
+      ])
+
+      // No ticket type allows the blocked band, and one is free and only for seniors.
+      expect(
+        await migrator`
+          select 1 from ticket_types where edition_id = ${edition} and allows_child
+        `,
+      ).toHaveLength(0)
+      const free = await migrator`
+        select t.allows_senior, t.allows_adult, t.allows_teen, p.amount_minor
+        from ticket_types t join ticket_type_price_tiers p on p.ticket_type_id = t.id
+        where t.edition_id = ${edition} and t.name = 'Bilet seniora'
+      `
+      expect(free).toEqual([
+        { allows_senior: true, allows_adult: false, allows_teen: false, amount_minor: 0 },
+      ])
+      expect(
+        await migrator`
+          select 1 from ticket_types
+          where edition_id = ${edition} and name = 'Standardowy' and allows_senior
+        `,
+      ).toHaveLength(1)
+
+      // Paid orders hold a senior as their ticket holder.
+      const orders = await migrator`
+        select number from orders
+        where edition_id = ${edition} and age_band = 'senior' and status = 'paid'
+        order by number
+      `
+      expect(orders.length).toBeGreaterThanOrEqual(2)
+    },
+  )
+
   it(
     'opens the shop of the coming edition, with its documents and consents',
     { timeout: 120_000 },
@@ -685,7 +741,8 @@ describe('db:seed shop', () => {
       const edition = await editionId(a, '2026')
 
       const types = await migrator`
-        select t.name, t.allows_child, t.allows_teen, t.allows_adult, t.discounts_excluded,
+        select t.name, t.allows_child, t.allows_teen, t.allows_adult, t.allows_senior,
+          t.discounts_excluded,
           (select count(*)::int from ticket_type_price_tiers p where p.ticket_type_id = t.id) as tiers,
           (select count(*)::int from ticket_type_supporter_prices s where s.ticket_type_id = t.id)
             as supporter_prices,
@@ -699,7 +756,10 @@ describe('db:seed shop', () => {
         // Two price tiers and supporter prices.
         expect.objectContaining({
           name: 'Standardowy',
-          allows_child: true,
+          allows_child: false,
+          allows_teen: true,
+          allows_adult: true,
+          allows_senior: true,
           discounts_excluded: false,
           tiers: 2,
           supporter_prices: 2,
@@ -712,8 +772,19 @@ describe('db:seed shop', () => {
           allows_child: false,
           allows_teen: false,
           allows_adult: true,
+          allows_senior: true,
           discounts_excluded: true,
           tiers: 1,
+        }),
+        // Free, for seniors only, which the shop offers a senior who chose a paid one.
+        expect.objectContaining({
+          name: 'Bilet seniora',
+          allows_child: false,
+          allows_teen: false,
+          allows_adult: false,
+          allows_senior: true,
+          tiers: 1,
+          items: 2,
         }),
       ])
       expect(types.every((type) => (type.perks as number) > 0)).toBe(true)
@@ -1029,6 +1100,8 @@ describe('db:seed shop', () => {
         'paid',
         'paid',
         'paid',
+        'paid',
+        'paid',
         'paid-manual',
         'paid-manual',
         'paid-manual',
@@ -1056,6 +1129,7 @@ describe('db:seed shop', () => {
       expect(first.map((order) => order.attached_to).filter(Boolean)).toEqual([
         'guest@example.com',
         'attendee@example.com',
+        'guest@example.com',
       ])
       // The demo account bought more for its paid order (docs/specs/0009-buyer-self-service.md,
       // Seed): an order of its own, with no ticket, on the QR code of the one it extends.

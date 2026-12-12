@@ -54,7 +54,7 @@ export const manualOrderReason = pgEnum('manual_order_reason', ['desk', 'invoice
 export const orderReviewCause = pgEnum('order_review_cause', ['amount', 'unavailable'])
 
 /** The age band of a ticket holder, by their age on the edition's first day. */
-export const ageBand = pgEnum('age_band', ['child', 'teen', 'adult'])
+export const ageBand = pgEnum('age_band', ['child', 'teen', 'adult', 'senior'])
 
 /** What a line of an order sells. A discount takes off; the discount codes spec adds its row. */
 export const orderLineKind = pgEnum('order_line_kind', [

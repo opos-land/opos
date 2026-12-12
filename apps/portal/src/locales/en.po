@@ -1549,6 +1549,10 @@ msgstr "Send the link"
 msgid "Send the report"
 msgstr "Send the report"
 
+#: src/features/shop/components/holder-step.tsx
+msgid "Senior"
+msgstr "Senior"
+
 #: src/features/shop/pages/shop-page.tsx
 msgid "Shop"
 msgstr "Shop"

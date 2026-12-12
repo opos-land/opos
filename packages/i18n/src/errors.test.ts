@@ -36,6 +36,37 @@ describe('errorMessage', () => {
     )
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md: what blocking an age band refuses.
+  it.each([
+    [
+      'catalog.age-band-blocked',
+      'Ten typ biletu pozwala na przedział wiekowy, któremu ta edycja nie sprzedaje biletów. Wyłącz ten przedział w typie biletu albo zdejmij blokadę.',
+    ],
+    [
+      'checkout.age-band-blocked',
+      'Ta edycja nie sprzedaje biletów wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu.',
+    ],
+  ])('says why %s refused, in Polish', async (code, rendered) => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    expect(i18n._(errorMessage(code))).toBe(rendered)
+  })
+
+  it('names the ticket types that still allow a band an org blocks', async () => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    const message = {
+      ...errorMessage('shop.age-band-allowed'),
+      values: { ticketTypes: 'Weekend, VIP' },
+    }
+
+    expect(i18n._(message)).toBe(
+      'Te typy biletów nadal pozwalają na ten przedział wiekowy: Weekend, VIP. Wyłącz go w nich, a potem zablokuj przedział.',
+    )
+  })
+
   it('maps a known code', async () => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

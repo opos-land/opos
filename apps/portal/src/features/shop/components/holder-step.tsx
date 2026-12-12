@@ -10,6 +10,7 @@ const AGE_BAND_NAMES: Record<AgeBand, MessageDescriptor> = {
   child: msg`Child`,
   teen: msg`Teen`,
   adult: msg`Adult`,
+  senior: msg`Senior`,
 }
 
 /** The years an age band covers, as the edition set them; none where it set none. */

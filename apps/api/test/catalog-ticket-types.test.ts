@@ -162,7 +162,7 @@ describe('a ticket type', () => {
     ['a blank name', { name: ' ' }],
     ['no age band', { ageBands: [] }],
     ['an age band twice', { ageBands: ['adult', 'adult'] }],
-    ['an age band OPOS does not know', { ageBands: ['senior'] }],
+    ['an age band OPOS does not know', { ageBands: ['elder'] }],
     ['a sale window that ends before it starts', { saleEndsAt: standard.saleStartsAt }],
     ['a sale window with no end', { saleEndsAt: undefined }],
     ['a capacity below zero', { capacity: -1 }],

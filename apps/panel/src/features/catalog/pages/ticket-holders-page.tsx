@@ -141,7 +141,7 @@ function AgeBands({
   })
 
   const save = () => {
-    const ages = ageBandsBody(teen, adult)
+    const ages = ageBandsBody(teen, adult, shop.ageBands?.seniorFromAge ?? null)
     const link = updateEditionShopSchema.safeParse({ guardianConsentFormUrl: form.trim() || null })
     setProblem(!ages ? 'ages' : !link.success ? 'form' : null)
     if (ages && link.success) {

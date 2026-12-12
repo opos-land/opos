@@ -70,7 +70,12 @@ export function TicketTypeForm({
   const wrong = (problem: TicketTypeProblem) => problems.includes(problem)
   const zone = time.timeZone
   const currency = money.currency
-  const bands: Record<AgeBand, string> = { child: t`Child`, teen: t`Teen`, adult: t`Adult` }
+  const bands: Record<AgeBand, string> = {
+    child: t`Child`,
+    teen: t`Teen`,
+    adult: t`Adult`,
+    senior: t`Senior`,
+  }
 
   return (
     <form

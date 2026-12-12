@@ -103,4 +103,5 @@ export const AGE_BAND_LABELS: Record<AgeBand, MessageDescriptor> = {
   child: msg`Child`,
   teen: msg`Teen`,
   adult: msg`Adult`,
+  senior: msg`Senior`,
 }

@@ -3688,6 +3688,11 @@ msgstr "Send a password link"
 msgid "Send the link"
 msgstr "Send the link"
 
+#: src/features/catalog/components/ticket-type-form.tsx
+#: src/features/orders/model/labels.ts
+msgid "Senior"
+msgstr "Senior"
+
 #: src/features/orders/pages/email-page.tsx
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/order-page.tsx

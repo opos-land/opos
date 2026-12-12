@@ -5,6 +5,7 @@ import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
+import { AgeBandSettingsRepository } from '../catalog/age-band-settings.repository'
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
@@ -29,6 +30,7 @@ export class OfferService {
     private readonly consents: ConsentsRepository,
     private readonly providers: PaymentProviders,
     private readonly discounts: DiscountsRepository,
+    private readonly ageBandSettings: AgeBandSettingsRepository,
   ) {}
 
   /**
@@ -130,6 +132,7 @@ export class OfferService {
         open: false,
         onSale: false,
         ageBands: null,
+        ageBandSettings: await this.ageBandSettings.of(editionId),
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
         merchOnly: false,
@@ -168,7 +171,12 @@ export class OfferService {
       ageBands:
         shop?.teenFromAge == null || shop.adultFromAge === null
           ? null
-          : { teenFromAge: shop.teenFromAge, adultFromAge: shop.adultFromAge },
+          : {
+              teenFromAge: shop.teenFromAge,
+              adultFromAge: shop.adultFromAge,
+              seniorFromAge: shop.seniorFromAge,
+            },
+      ageBandSettings: await this.ageBandSettings.of(editionId),
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,

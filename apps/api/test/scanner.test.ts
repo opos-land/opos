@@ -387,12 +387,15 @@ describe('a scan', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/@|email/)
   })
 
-  it.each(['child', 'teen'] as const)('says the ticket holder is a %s', async (ageBand) => {
-    const g = await gate()
-    const order = await g.paid({ ageBand })
+  it.each(['child', 'teen', 'senior'] as const)(
+    'says the ticket holder is a %s',
+    async (ageBand) => {
+      const g = await gate()
+      const order = await g.paid({ ageBand })
 
-    expect(result(await scan(g.token, order.code).expect(200)).orders[0]!.ageBand).toBe(ageBand)
-  })
+      expect(result(await scan(g.token, order.code).expect(200)).orders[0]!.ageBand).toBe(ageBand)
+    },
+  )
 
   it('shows no entry for an order of merchandise alone: its items', async () => {
     const g = await gate()

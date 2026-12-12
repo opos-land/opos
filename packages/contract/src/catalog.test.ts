@@ -51,11 +51,14 @@ describe('a ticket type', () => {
     tier(15000, '2027-03-01T00:00:00.000Z', '2027-05-01T00:00:00.000Z'),
   ]
 
-  it('allows some of the three age bands', () => {
-    expect([...AGE_BANDS]).toEqual(['child', 'teen', 'adult'])
+  it('allows some of the four age bands', () => {
+    expect([...AGE_BANDS]).toEqual(['child', 'teen', 'adult', 'senior'])
+    expect(
+      createTicketTypeSchema.parse({ ...standard, ageBands: ['adult', 'senior'] }).ageBands,
+    ).toEqual(['adult', 'senior'])
     refused(createTicketTypeSchema.safeParse({ ...standard, ageBands: [] }))
     refused(createTicketTypeSchema.safeParse({ ...standard, ageBands: ['adult', 'adult'] }))
-    refused(createTicketTypeSchema.safeParse({ ...standard, ageBands: ['senior'] }))
+    refused(createTicketTypeSchema.safeParse({ ...standard, ageBands: ['elder'] }))
   })
 
   it('is added with a name, a sale window that ends after it starts and its age bands', () => {

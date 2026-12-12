@@ -137,7 +137,7 @@ describe("the ticket holders' data page", () => {
     expect(updateShop.mock.calls[0]![0]).toEqual({
       params: { editionId: 'edition-2026' },
       body: {
-        ageBands: { teenFromAge: 13, adultFromAge: 18 },
+        ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null },
         guardianConsentFormUrl: 'https://convention.test/consent.pdf',
       },
     })
@@ -163,7 +163,25 @@ describe("the ticket holders' data page", () => {
     await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
     expect(updateShop.mock.calls[0]![0]).toEqual({
       params: { editionId: 'edition-2026' },
-      body: { ageBands: { teenFromAge: 13, adultFromAge: 18 } },
+      body: { ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null } },
+    })
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A1: the page does not show the senior age
+  // yet, and saving the two ages leaves the one the edition set.
+  it('keeps the senior age of the edition when it saves the two ages', async () => {
+    readShop.mockResolvedValue(
+      shop({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }),
+    )
+    view()
+    await waitFor(() => expect(field(TEEN).value).toBe('13'))
+
+    fireEvent.change(field(ADULT), { target: { value: '17' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save the age bands' }))
+
+    await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
+    expect(updateShop.mock.calls[0]![0]).toMatchObject({
+      body: { ageBands: { teenFromAge: 13, adultFromAge: 17, seniorFromAge: 65 } },
     })
   })
 

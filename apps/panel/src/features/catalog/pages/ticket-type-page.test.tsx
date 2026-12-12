@@ -132,7 +132,7 @@ describe('a new ticket type', () => {
     view()
 
     await screen.findByLabelText('Name')
-    expect(['Child', 'Teen', 'Adult'].map(ticked)).toEqual([true, true, true])
+    expect(['Child', 'Teen', 'Adult', 'Senior'].map(ticked)).toEqual([true, true, true, true])
     expect(field('Name').value).toBe('')
     expect(screen.queryByLabelText(/^Price/)).toBeNull()
   })
@@ -169,7 +169,7 @@ describe('a new ticket type', () => {
         capacity: 100,
         saleStartsAt: '2027-01-01T10:00:00.000Z',
         saleEndsAt: '2027-06-01T10:00:00.000Z',
-        ageBands: ['teen', 'adult'],
+        ageBands: ['teen', 'adult', 'senior'],
         discountsExcluded: true,
         shownOutsideSaleWindow: false,
         tiers: [
@@ -191,7 +191,7 @@ describe('a new ticket type', () => {
     view()
     await screen.findByLabelText('Name')
 
-    for (const name of ['Child', 'Teen', 'Adult']) fireEvent.click(box(name))
+    for (const name of ['Child', 'Teen', 'Adult', 'Senior']) fireEvent.click(box(name))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add the ticket type' }))
 
@@ -234,7 +234,7 @@ describe('a ticket type that exists', () => {
     await waitFor(() => expect(field('Name').value).toBe('Standard'))
     expect(shownDate('Sale starts')).toBe('01/01/2027, 08:00')
     expect(field('Capacity').value).toBe('800')
-    expect(['Child', 'Teen', 'Adult'].map(ticked)).toEqual([false, true, true])
+    expect(['Child', 'Teen', 'Adult', 'Senior'].map(ticked)).toEqual([false, true, true, false])
     expect(field(/^Price \(/).value).toBe('120.00')
     expect(field(/^Supporter price 1/).value).toBe('200.00')
     expect(field('Perk 1').value).toBe('A pin')

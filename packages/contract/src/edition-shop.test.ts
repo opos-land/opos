@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ageBandSettingsSchema,
   consentSchema,
   createConsentSchema,
   createDocumentSchema,
@@ -20,6 +21,13 @@ import { contract } from './index'
 
 const refused = (result: { success: boolean }) => expect(result.success).toBe(false)
 
+const noSettings = {
+  child: { blocked: false, message: null },
+  teen: { blocked: false, message: null },
+  adult: { blocked: false, message: null },
+  senior: { blocked: false, message: null },
+}
+
 describe('the shop of an edition', () => {
   it('asks for the provider account, the details of the seller and two documents to open', () => {
     expect([...SHOP_CONDITIONS]).toEqual([
@@ -35,6 +43,7 @@ describe('the shop of an edition', () => {
   // more of the convention's provider account and seller's details.
   it('answers each condition as a yes or a no, and nothing of what stands behind it', () => {
     expect(Object.keys(editionShopSchema.shape).sort()).toEqual([
+      'ageBandSettings',
       'ageBands',
       'conditions',
       'guardianConsentFormUrl',
@@ -64,6 +73,7 @@ describe('the shop of an edition', () => {
         testAccountReady: true,
         testOrders: 0,
         ageBands: null,
+        ageBandSettings: noSettings,
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
         merchOnlyEnabled: false,
@@ -100,6 +110,86 @@ describe('the shop of an edition', () => {
     refused(updateEditionShopSchema.safeParse({ ageBands: { teenFromAge: 18, adultFromAge: 18 } }))
     refused(updateEditionShopSchema.safeParse({ ageBands: { teenFromAge: 0, adultFromAge: 18 } }))
     refused(updateEditionShopSchema.safeParse({ ageBands: { teenFromAge: 13, adultFromAge: 151 } }))
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A1: a third age, above the adult's, makes the
+  // senior band.
+  it('takes a senior age above the adult age, at most 150, or none', () => {
+    const ages = { teenFromAge: 13, adultFromAge: 18 }
+
+    expect(updateEditionShopSchema.parse({ ageBands: { ...ages, seniorFromAge: 65 } })).toEqual({
+      ageBands: { ...ages, seniorFromAge: 65 },
+    })
+    expect(updateEditionShopSchema.parse({ ageBands: { ...ages, seniorFromAge: null } })).toEqual({
+      ageBands: { ...ages, seniorFromAge: null },
+    })
+    // Left out, it is none.
+    expect(
+      updateEditionShopSchema.parse({ ageBands: ages }).ageBands?.seniorFromAge ?? null,
+    ).toBeNull()
+    refused(updateEditionShopSchema.safeParse({ ageBands: { ...ages, seniorFromAge: 18 } }))
+    refused(updateEditionShopSchema.safeParse({ ageBands: { ...ages, seniorFromAge: 17 } }))
+    refused(updateEditionShopSchema.safeParse({ ageBands: { ...ages, seniorFromAge: 151 } }))
+    refused(updateEditionShopSchema.safeParse({ ageBands: { ...ages, seniorFromAge: 65.5 } }))
+    expect(
+      updateEditionShopSchema.parse({ ageBands: { ...ages, seniorFromAge: 150 } }).ageBands,
+    ).toMatchObject({ seniorFromAge: 150 })
+  })
+
+  // A3 and A4.
+  it('holds a setting for each of the four age bands, a band with nothing set unblocked', () => {
+    expect(Object.keys(ageBandSettingsSchema.shape)).toEqual(['child', 'teen', 'adult', 'senior'])
+    expect(ageBandSettingsSchema.safeParse(noSettings).success).toBe(true)
+    refused(ageBandSettingsSchema.safeParse({ child: noSettings.child }))
+    expect(Object.keys(editionShopSchema.shape.ageBandSettings.shape)).toEqual([
+      'child',
+      'teen',
+      'adult',
+      'senior',
+    ])
+  })
+
+  it('takes the settings of some bands, a message trimmed to 1000 characters, a blocked band with its message', () => {
+    const set = {
+      ageBandSettings: {
+        child: { blocked: true, message: ' Children enter free. ' },
+        senior: { blocked: false, message: null },
+      },
+    }
+
+    expect(updateEditionShopSchema.parse(set)).toEqual({
+      ageBandSettings: {
+        child: { blocked: true, message: 'Children enter free.' },
+        senior: { blocked: false, message: null },
+      },
+    })
+    expect(updateEditionShopSchema.parse({ ageBandSettings: {} })).toEqual({ ageBandSettings: {} })
+    refused(
+      updateEditionShopSchema.safeParse({
+        ageBandSettings: { child: { blocked: true, message: null } },
+      }),
+    )
+    refused(
+      updateEditionShopSchema.safeParse({
+        ageBandSettings: { child: { blocked: true, message: ' ' } },
+      }),
+    )
+    refused(
+      updateEditionShopSchema.safeParse({
+        ageBandSettings: { teen: { blocked: false, message: ' ' } },
+      }),
+    )
+    refused(
+      updateEditionShopSchema.safeParse({
+        ageBandSettings: { teen: { blocked: false, message: 'm'.repeat(1001) } },
+      }),
+    )
+    refused(
+      updateEditionShopSchema.safeParse({
+        ageBandSettings: { elder: { blocked: false, message: null } },
+      }),
+    )
+    refused(updateEditionShopSchema.safeParse({ ageBandSettings: { teen: { message: 'x' } } }))
   })
 
   it('takes the consent form as a page on the web, the deadline as a moment and a trimmed message', () => {

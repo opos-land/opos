@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { type ManualOrder, type Offer, priceCart } from '@opos/contract'
+import { checkAgeBand } from '../checkout/age-band'
 import { cartRefusal, invalidOrder } from '../checkout/checkout.errors'
 import { hashOf, secretToken } from '../checkout/codes'
 import { OfferService } from '../checkout/offer.service'
@@ -86,9 +87,7 @@ export class ManualOrders {
       }
       return
     }
-    if (input.ageBand === null || !ticketType.ageBands.includes(input.ageBand)) {
-      throw invalidOrder('ageBand', 'The ticket type does not allow the age band')
-    }
+    checkAgeBand(offer, ticketType, input.ageBand)
     const fields = new Set(offer.customFields.map((field) => field.id))
     const answered = new Set(input.customFieldAnswers.map((answer) => answer.fieldId))
     if (

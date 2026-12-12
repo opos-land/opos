@@ -1,21 +1,27 @@
 import { Controller } from '@nestjs/common'
-import { contract, type EditionShop, type UpdateEditionShop } from '@opos/contract'
+import { AGE_BANDS, contract, type EditionShop, type UpdateEditionShop } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { RequireEdition } from '../../common/decorators/require-edition.decorator'
+import { AgeBandSettingsRepository } from '../catalog/age-band-settings.repository'
+import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { reminderWindow } from '../reminders/reminder-window'
 import { type EditionShopSettings, EditionShopsRepository } from './edition-shops.repository'
 import { missingOf, ShopConditions } from './shop-conditions'
-import { shopNotReady, shopOpen, testAccountNotReady } from './shop.errors'
+import { ageBandAllowed, shopNotReady, shopOpen, testAccountNotReady } from './shop.errors'
 
-/** A change as the row takes it: the two ages apart, the deadline as a moment. */
-export function settingsOf(body: UpdateEditionShop): EditionShopSettings {
+/**
+ * A change as the row takes it: the ages apart, the deadline as a moment. What the edition says of
+ * each age band is the rows of another table, and is no part of it.
+ */
+export function settingsOf(body: Omit<UpdateEditionShop, 'ageBandSettings'>): EditionShopSettings {
   const { ageBands, merchPreorderDeadline, ...rest } = body
   return {
     ...rest,
     ...(ageBands !== undefined && {
       teenFromAge: ageBands?.teenFromAge ?? null,
       adultFromAge: ageBands?.adultFromAge ?? null,
+      seniorFromAge: ageBands?.seniorFromAge ?? null,
     }),
     ...(merchPreorderDeadline !== undefined && {
       merchPreorderDeadline:
@@ -36,7 +42,23 @@ export class EditionShopController {
     private readonly shops: EditionShopsRepository,
     private readonly conditions: ShopConditions,
     private readonly context: TenantContextService,
+    private readonly ageBands: AgeBandSettingsRepository,
+    private readonly ticketTypes: TicketTypesRepository,
   ) {}
+
+  /**
+   * No ticket type allows a blocked band, hidden ones included
+   * (docs/specs/0026-age-band-messages-and-blocks.md, A5): blocking one some allow is refused,
+   * naming them. A ticket type is changed under the tenant's write lock too, so none is changed
+   * between this check and the commit.
+   */
+  private async checkBlocks(editionId: string, settings: UpdateEditionShop['ageBandSettings']) {
+    for (const band of AGE_BANDS) {
+      if (!settings?.[band]?.blocked) continue
+      const allowing = await this.ticketTypes.allowing(editionId, band)
+      if (allowing.length > 0) throw ageBandAllowed(band, allowing)
+    }
+  }
 
   /** When the reminder goes out: 9:00 on its day in the convention's time zone; null for none. */
   private async reminderDueAt(editionId: string, daysBefore: number | null) {
@@ -57,7 +79,12 @@ export class EditionShopController {
       ageBands:
         shop.teenFromAge === null || shop.adultFromAge === null
           ? null
-          : { teenFromAge: shop.teenFromAge, adultFromAge: shop.adultFromAge },
+          : {
+              teenFromAge: shop.teenFromAge,
+              adultFromAge: shop.adultFromAge,
+              seniorFromAge: shop.seniorFromAge,
+            },
+      ageBandSettings: await this.ageBands.of(editionId),
       guardianConsentFormUrl: shop.guardianConsentFormUrl,
       merchPreorderDeadline: shop.merchPreorderDeadline?.toISOString() ?? null,
       merchOnlyEnabled: shop.merchOnlyEnabled,
@@ -84,7 +111,10 @@ export class EditionShopController {
   update() {
     return implement(contract.shop.edition.update).handler(async ({ input }) => {
       const { editionId } = input.params
-      await this.shops.set(editionId, settingsOf(input.body))
+      const { ageBandSettings = {}, ...settings } = input.body
+      await this.checkBlocks(editionId, ageBandSettings)
+      await this.shops.set(editionId, settingsOf(settings))
+      await this.ageBands.set(editionId, ageBandSettings)
       return this.shown(editionId)
     })
   }

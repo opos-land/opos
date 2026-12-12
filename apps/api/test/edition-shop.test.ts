@@ -134,6 +134,12 @@ const noSettings = {
   testAccountReady: false,
   testOrders: 0,
   ageBands: null,
+  ageBandSettings: {
+    child: { blocked: false, message: null },
+    teen: { blocked: false, message: null },
+    adult: { blocked: false, message: null },
+    senior: { blocked: false, message: null },
+  },
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnlyEnabled: false,
@@ -345,6 +351,7 @@ describe('the shop of an edition', () => {
     const opened = await c.as('post', '/shop/open', undefined, org).expect(200)
 
     expect(Object.keys(read.body as object).sort()).toEqual([
+      'ageBandSettings',
       'ageBands',
       'conditions',
       'guardianConsentFormUrl',

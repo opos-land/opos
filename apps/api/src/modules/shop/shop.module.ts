@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { CatalogModule } from '../catalog/catalog.module'
 import {
   ConnectProviderPreparation,
   ConnectTestProviderPreparation,
@@ -15,6 +16,8 @@ import { ShopConditions } from './shop-conditions'
 import { ShopController } from './shop.controller'
 
 @Module({
+  // The edition's age band settings and the ticket types that allow a band are the catalog's.
+  imports: [CatalogModule],
   controllers: [ShopController, EditionShopController, DocumentsController, ConsentsController],
   providers: [
     SellerRepository,

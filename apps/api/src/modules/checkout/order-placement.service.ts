@@ -25,6 +25,7 @@ import {
   tooManyUnpaid,
   totalChanged,
 } from './checkout.errors'
+import { checkAgeBand } from './age-band'
 import { hashOf, secretToken } from './codes'
 import { type StoredDiscount } from './discounts.repository'
 import { Discounts } from './discounts.service'
@@ -306,9 +307,7 @@ export class OrderPlacement {
       }
       return
     }
-    if (input.ageBand === null || !ticketType.ageBands.includes(input.ageBand)) {
-      throw invalidOrder('ageBand', 'The ticket type does not allow the age band')
-    }
+    checkAgeBand(offer, ticketType, input.ageBand)
     const fields = new Set(offer.customFields.map((field) => field.id))
     const answered = new Set(input.customFieldAnswers.map((answer) => answer.fieldId))
     if (

@@ -30,7 +30,7 @@ export function AccountAvatar({
   if (!avatar) {
     return (
       <Avatar className={cn(size, className)}>
-        <AvatarFallback className={variant === 'large' ? 'text-3xl' : undefined}>
+        <AvatarFallback className={variant === 'large' ? 'text-title' : undefined}>
           {publicInitials(i18n, name)}
         </AvatarFallback>
       </Avatar>

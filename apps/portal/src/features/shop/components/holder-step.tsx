@@ -75,7 +75,7 @@ export function HolderStep({
           .join(', ')
       : ''
 
-  const card = 'gap-5 p-4 text-[0.9375rem] lg:gap-6 lg:p-5'
+  const card = 'gap-5 p-4 text-body lg:gap-6 lg:p-5'
   const aboutType =
     type &&
     (type.longDescription !== '' ||
@@ -96,7 +96,7 @@ export function HolderStep({
             </ul>
           )}
           {type.discountsExcluded && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-body">
               <Trans>No discount code applies to this ticket type.</Trans>
             </p>
           )}

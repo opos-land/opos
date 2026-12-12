@@ -7,7 +7,8 @@
     "./theme.css": {
       "style": "./src/theme.css",
       "default": "./src/theme.css"
-    }
+    },
+    "./cn": "./src/cn.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -15,9 +16,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
-    "@fontsource-variable/source-serif-4": "catalog:"
+    "@fontsource-variable/source-serif-4": "catalog:",
+    "cn": "catalog:"
   },
   "devDependencies": {
     "@opos/eslint-config": "workspace:*",

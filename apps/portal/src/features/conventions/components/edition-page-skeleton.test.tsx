@@ -24,16 +24,16 @@ describe('EditionPageSkeleton', () => {
     const keyDates = screen.getByRole('heading', { level: 2, name: 'Key dates' })
     expect(keyDates.closest('[role=status],[aria-hidden=true]')).toBeNull()
     // Beside the heading on a wide screen and under it on a phone, as the page keeps its card.
-    const aside = keyDates.closest('[data-slot=folder] > div > *')
-    expect(aside?.className).toContain('basis-full')
+    const aside = keyDates.closest('[data-slot=hero] > *')
+    expect(aside?.className).toContain('w-full')
     expect(aside?.className).not.toContain('hidden')
   })
 
-  it('pictures the parts of the folder the page draws: the way back, the name, the lead and the action', () => {
+  it('pictures the parts of the hero the page draws: the way back, the name, the lead and the action', () => {
     const { container } = view()
 
     // The parts that come with the data are hidden blocks: no role reaches them.
-    const column = container.querySelector('[data-slot=folder] > div > div')!
+    const column = container.querySelector('[data-slot=hero] > div')!
     expect(column.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
     expect(column.querySelector('[data-slot=skeleton-heading]')).not.toBeNull()
     expect(column.querySelector('p [data-slot=skeleton-lead]')).not.toBeNull()
@@ -69,7 +69,7 @@ describe('EditionPageSkeleton', () => {
     expect(loaded.querySelector('dl > div')?.className).toBe(keyDateRowClass)
   })
 
-  it('pictures the tabs under the folder as a row of pills', () => {
+  it('pictures the tabs under the hero as a row of pills', () => {
     const { container } = view()
 
     // The tabs name the parts the data brings: a row of hidden blocks, which no role reaches.

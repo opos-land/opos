@@ -4,15 +4,16 @@
 @import '@opos/theme/theme.css';
 
 /*
- * A screen's column: 1200 px at most, between gutters that grow with the window. The header and
- * the footer run across the window and hold what they show in this column, as a page does its
- * folder and its content.
+ * A screen's column: the theme's column at most (`--container-column`), between gutters that
+ * grow with the window. The header and the footer run across the window and hold what they show in
+ * this column, as a page does its hero and its content.
  */
 @utility page-column {
+  --page-gutter: clamp(1rem, 4vw, 2.5rem);
   width: 100%;
-  max-width: 75rem;
+  max-width: calc(var(--container-column) + 2 * var(--page-gutter));
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  padding-inline: var(--page-gutter);
 }
 
 @layer base {

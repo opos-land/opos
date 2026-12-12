@@ -103,7 +103,7 @@ function HandOut({ line, timeZone }: { line: Line; timeZone: string }) {
   const { i18n } = useLingui()
   if (line.handedOutAt === null) {
     return line.kind === 'ticket' ? (
-      <span className="text-muted-foreground block text-xs">
+      <span className="text-muted-foreground block text-caption">
         <Trans>Not used at the entrance yet</Trans>
       </span>
     ) : (
@@ -117,7 +117,7 @@ function HandOut({ line, timeZone }: { line: Line; timeZone: string }) {
   const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const when = formatDateTime(new Date(line.handedOutAt), locale, timeZone)
   return (
-    <span className="text-muted-foreground flex items-center gap-1 text-xs">
+    <span className="text-muted-foreground flex items-center gap-1 text-caption">
       <CircleCheck aria-hidden className="size-3.5 shrink-0" />
       {line.kind === 'ticket' ? <Trans>Entered {when}</Trans> : <Trans>Picked up {when}</Trans>}
     </span>

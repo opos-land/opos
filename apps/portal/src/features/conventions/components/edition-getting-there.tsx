@@ -140,12 +140,7 @@ export function EditionGettingThere({
           {venue.length > 0 && (
             <address className="flex flex-col gap-0.5 not-italic">
               {venue.map((part, at) => (
-                <span
-                  key={part}
-                  className={
-                    at === 0 ? 'text-xl leading-tight font-extrabold text-balance' : undefined
-                  }
-                >
+                <span key={part} className={at === 0 ? 'text-section text-balance' : undefined}>
                   {part}
                 </span>
               ))}
@@ -164,7 +159,7 @@ export function EditionGettingThere({
               </a>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${point.latitude}&mlon=${point.longitude}#map=17/${point.latitude}/${point.longitude}`}
-                className={cn(linkClass, 'inline-flex min-h-11 items-center text-sm')}
+                className={cn(linkClass, 'inline-flex min-h-11 items-center text-body')}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -173,7 +168,7 @@ export function EditionGettingThere({
             </div>
           )}
           {venueNote && (
-            <p className="bg-secondary text-secondary-foreground rounded-lg px-4 py-3 text-sm leading-relaxed whitespace-pre-line">
+            <p className="bg-secondary text-secondary-foreground rounded-lg px-4 py-3 text-body whitespace-pre-line">
               {venueNote}
             </p>
           )}
@@ -205,7 +200,7 @@ export function EditionGettingThere({
 function Group({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-base font-extrabold">{title}</h3>
+      <h3 className="text-heading">{title}</h3>
       <ul className="-mx-2 flex flex-col gap-0.5">{children}</ul>
     </div>
   )
@@ -231,7 +226,7 @@ function MarkTile({
     <span
       aria-hidden="true"
       className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-[7px] border-2 transition-colors [&>svg]:size-4',
+        'grid size-8 shrink-0 place-items-center rounded-md border-2 transition-colors [&>svg]:size-4',
         !placed && 'text-muted-foreground border-foreground/25 border-dashed',
         placed &&
           !chosen &&
@@ -303,20 +298,20 @@ function TravelOptionItem({
         <Icon />
       </MarkTile>
       <span className={ENTRY_TEXT}>
-        <span className="leading-snug font-bold">{option.name}</span>{' '}
-        <span className="text-muted-foreground col-span-full flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+        <span className="text-subheading">{option.name}</span>{' '}
+        <span className="text-muted-foreground col-span-full flex flex-wrap items-center gap-x-1.5 gap-y-1 text-body">
           {i18n._(label)}
           {option.lines.map((line) => (
             <Fragment key={line}>
               {' '}
-              <span className="border-primary text-primary rounded-md border px-1.5 text-xs leading-5 font-bold tabular-nums">
+              <span className="border-primary text-primary rounded-md border px-1.5 text-caption leading-5 font-bold tabular-nums">
                 {line}
               </span>
             </Fragment>
           ))}
         </span>{' '}
         {minutes !== null && (
-          <span className="text-muted-foreground col-start-2 row-start-1 flex items-center gap-1 self-start leading-snug text-sm whitespace-nowrap tabular-nums">
+          <span className="text-muted-foreground col-start-2 row-start-1 flex items-center gap-1 self-start text-body whitespace-nowrap tabular-nums">
             <Footprints aria-hidden="true" className="size-3.5" />
             <span aria-hidden="true">{t({ message: `${minutes} min`, context: 'a walk' })}</span>
             <span className="sr-only">
@@ -325,7 +320,7 @@ function TravelOptionItem({
           </span>
         )}{' '}
         {option.description && (
-          <span className="col-span-full text-sm leading-relaxed">{option.description}</span>
+          <span className="col-span-full text-body">{option.description}</span>
         )}
       </span>
     </Entry>
@@ -349,18 +344,16 @@ function SpotItem({
         <Icon />
       </MarkTile>
       <span className={ENTRY_TEXT}>
-        <span className="leading-snug font-bold">{spot.name}</span>{' '}
-        <span className="text-muted-foreground col-span-full text-sm">{i18n._(label)}</span>{' '}
+        <span className="text-subheading">{spot.name}</span>{' '}
+        <span className="text-muted-foreground col-span-full text-body">{i18n._(label)}</span>{' '}
         {spot.openingHours && (
-          <span className="col-span-full flex items-center gap-1.5 text-sm tabular-nums">
+          <span className="col-span-full flex items-center gap-1.5 text-body tabular-nums">
             <Clock aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
             {spot.openingHours}
           </span>
         )}{' '}
         {spot.description && (
-          <span className="text-muted-foreground col-span-full text-sm leading-relaxed">
-            {spot.description}
-          </span>
+          <span className="text-muted-foreground col-span-full text-body">{spot.description}</span>
         )}
       </span>
     </Entry>

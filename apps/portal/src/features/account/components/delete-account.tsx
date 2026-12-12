@@ -202,7 +202,7 @@ export function DeleteAccount({
           {refusal === 'last-head' ? <LastHeadRefusal /> : <ErrorMessage error={error} />}
           {googleReturn === 'confirmed' ? (
             <>
-              <p className="text-sm">
+              <p className="text-body">
                 <Trans>You confirmed it is you again. Delete the account within 5 minutes.</Trans>
               </p>
               {footer(

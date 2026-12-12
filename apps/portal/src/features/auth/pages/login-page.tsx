@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { errorCodes } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
@@ -53,14 +54,14 @@ export function LoginPage() {
         returnTo={returnTo}
         onSignedIn={() => void navigate(returnTo, { replace: true })}
       />
-      <Link to="/forgot-password" className={`${linkClass} text-sm`}>
+      <Link to="/forgot-password" className={cn(linkClass, 'text-body')}>
         <Trans>Forgot your password?</Trans>
       </Link>
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-center text-body">
         <Trans>or</Trans>
       </p>
       <GoogleButton returnTo={returnTo} />
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           No account yet?{' '}
           <Link to={withRedirect('/register', returnTo)} className={linkClass}>

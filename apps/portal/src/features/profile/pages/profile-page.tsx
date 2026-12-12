@@ -82,7 +82,7 @@ export function ProfilePage() {
           <Trans>This profile holds nothing yet.</Trans>
         </p>
       )}
-      <p className="text-sm">
+      <p className="text-body">
         <Link to={`/profiles/${profileId}/report`} className={linkClass}>
           <Trans>Report this profile</Trans>
         </Link>

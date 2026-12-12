@@ -51,7 +51,7 @@ describe('ProfilePage while the profile is read', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     // The pronouns in the lead come with the data: a hidden block in the lead's line, which no
     // role reaches.
-    expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=hero] p [data-slot=skeleton-lead]')).not.toBeNull()
   })
 })
 

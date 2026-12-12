@@ -63,7 +63,7 @@ export function CheckCard({
           {children && (
             <span
               id={`${id}-more`}
-              className="flex flex-col items-start gap-1 text-[0.90625rem] leading-normal font-normal"
+              className="text-body flex flex-col items-start gap-1 font-normal"
             >
               {children}
             </span>

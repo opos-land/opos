@@ -110,26 +110,26 @@ function ItemCard({
 
   return (
     <li className="flex flex-col">
-      <p className={cn('index-tab text-[0.9375rem]', soldOut && 'text-muted-foreground')}>
+      <p className={cn('index-tab text-subheading', soldOut && 'text-muted-foreground')}>
         {money(item.amountMinor)}
       </p>
       <div className="index-card flex flex-col gap-3 p-4 lg:p-5">
-        <h3 className="text-[1.0625rem] leading-snug font-bold">{item.name}</h3>
+        <h3 className="text-heading">{item.name}</h3>
         {ordered && (
-          <p className="text-sm font-medium">
+          <p className="text-body font-medium">
             <Trans>Already ordered. You can order it again.</Trans>
           </p>
         )}
         {item.description && <p>{item.description}</p>}
         {pictures.length > 0 && <PictureGallery name={item.name} pictures={pictures} />}
         {item.pictures.length > 0 && item.picturesIllustrative && (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body">
             <Trans>The pictures are illustrative: the item may differ in details.</Trans>
           </p>
         )}
         {charts.map((value, at) => (
           <Dialog key={value.id}>
-            <DialogTrigger className={`${linkClass} self-start text-sm`}>
+            <DialogTrigger className={cn(linkClass, 'text-body self-start')}>
               {charts.length > 1 ? t`Size chart: ${value.label}` : t`Size chart`}
             </DialogTrigger>
             <DialogContent className="sm:max-w-2xl">
@@ -245,7 +245,7 @@ function ItemCard({
               return (
                 <li
                   key={line.variantId}
-                  className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-[0.625rem] py-0.5 pr-1 pl-3 font-semibold"
+                  className="bg-tint flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg py-0.5 pr-1 pl-3 font-semibold"
                 >
                   <span>
                     {line.quantity} × {name}

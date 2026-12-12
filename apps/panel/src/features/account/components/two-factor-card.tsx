@@ -59,7 +59,7 @@ function Enrolling({
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Scan the QR code with an authenticator app, or type the secret into it. Then enter the
           six-digit code the app shows.
@@ -70,7 +70,7 @@ function Enrolling({
         alt={t`QR code for your authenticator app`}
         className="size-48 max-w-full self-center bg-white"
       />
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Secret: <code className="font-mono break-all">{secret}</code>
         </Trans>
@@ -105,7 +105,7 @@ function Enrolling({
 function RecoveryCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Save these ten recovery codes somewhere safe. Each works once, in place of a code from the
           app, and using one turns two-factor authentication off. They are shown only now.
@@ -113,7 +113,7 @@ function RecoveryCodes({ codes, onSaved }: { codes: string[]; onSaved: () => voi
       </p>
       <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
         {codes.map((code) => (
-          <li key={code} className="rounded-lg border px-3 py-2 font-mono text-base break-all">
+          <li key={code} className="rounded-lg border px-3 py-2 font-mono text-body break-all">
             {code}
           </li>
         ))}
@@ -264,7 +264,7 @@ export function TwoFactorCard({
       )}
       {mfaEnabled ? (
         <>
-          <p className="text-sm">
+          <p className="text-body">
             <Trans>
               Two-factor authentication is on. You enter a code from your authenticator app each
               time you sign in.
@@ -286,7 +286,7 @@ export function TwoFactorCard({
         </>
       ) : (
         <>
-          <p className="text-sm">
+          <p className="text-body">
             <Trans>
               Two-factor authentication is off. Turn it on to be asked for a code from an
               authenticator app each time you sign in.

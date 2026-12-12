@@ -12,10 +12,10 @@ import {
   Page,
   pillClass,
   pillClosedClass,
-  PlateActionSkeleton,
-  plateButtonClass,
-  plateLinkClass,
-  plateOutlineButtonClass,
+  ActionSkeleton,
+  callToActionClass,
+  linkClass,
+  secondaryActionClass,
   Section,
 } from '../../../shared/ui'
 import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
@@ -41,9 +41,9 @@ import { useConventionTime } from '../hooks/use-convention-time'
 import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
 /** The spacing and type of a card that is a whole part of the page. */
-const PART_CARD = 'gap-5 p-5 text-base lg:p-7'
+const PART_CARD = 'gap-5 p-5 text-body lg:p-7'
 
-/** A part of the page that is one card, at its own address for the links under the folder. */
+/** A part of the page that is one card, at its own address for the links under the hero. */
 function Part({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <div id={id} className="scroll-mt-6">
@@ -56,13 +56,13 @@ function Part({ id, title, children }: { id: string; title: ReactNode; children:
 
 /**
  * One published edition, past or coming, or for its orgs one not published yet, with a notice
- * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md). Its folder names it, says in
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md). Its hero names it, says in
  * short when and where it takes place, in the convention's time zone, leads to its shop while it
  * is open and an account that bought a ticket there to the ticket's order, and keeps its key dates
  * on a card; pills under it lead to each part of the page. The parts: the edition in short, its
  * tickets while the shop is open, the way to its venue, the organizers' answers to the questions
  * visitors ask while the edition shows one, its documents and the convention's other editions,
- * and its partners. The convention's logo stands beside its name in the folder. What the API
+ * and its partners. The convention's logo stands beside its name in the hero. What the API
  * holds nothing for yet stands as a placeholder. An edition with no venue set says nothing of a
  * place, and one with no venue, no travel option and no spot has no way there.
  */
@@ -139,10 +139,10 @@ export function EditionPage() {
       back={
         <Link
           to={conventionPath(tenantSlug)}
-          className={cn(plateLinkClass, 'inline-flex items-center gap-2.5')}
+          className={cn(linkClass, 'inline-flex items-center gap-2.5')}
         >
           {convention.data.logo && (
-            <span className="bg-card grid shrink-0 place-items-center rounded-md p-1">
+            <span className="grid shrink-0 place-items-center">
               <ConventionLogo tenantSlug={tenantSlug} logo={convention.data.logo} variant="small" />
             </span>
           )}
@@ -163,17 +163,17 @@ export function EditionPage() {
       actions={
         // The action's place is held while the offer is read, so the page below does not move.
         shownOffer.status === 'pending' ? (
-          <PlateActionSkeleton />
+          <ActionSkeleton />
         ) : (
           (shopShown || myTicket) && (
             <>
               {shopShown && (
-                <Link to={shopPath(tenantSlug, editionSlug)} className={plateButtonClass}>
+                <Link to={shopPath(tenantSlug, editionSlug)} className={callToActionClass}>
                   <Trans>Buy a ticket</Trans>
                 </Link>
               )}
               {myTicket && (
-                <Link to={myTicket} className={plateOutlineButtonClass}>
+                <Link to={myTicket} className={secondaryActionClass}>
                   <Trans>My ticket</Trans>
                 </Link>
               )}
@@ -195,7 +195,7 @@ export function EditionPage() {
           <ul className={partTabsClass}>
             {parts.map((part) => (
               <li key={part.id} className="shrink-0">
-                <a href={`#${part.id}`} className={cn(pillClass, pillClosedClass, 'lg:px-5')}>
+                <a href={`#${part.id}`} className={cn(pillClass, pillClosedClass)}>
                   {part.label}
                 </a>
               </li>

@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Offer, type PricedLine } from '@opos/contract'
 import { useState } from 'react'
@@ -89,7 +90,7 @@ export function SummaryStep({
   const tick = (consent: Offer['consents'][number], ticked: boolean) =>
     change({ consents: withConsent(draft, consent, ticked) })
 
-  const card = 'gap-4 p-4 text-[0.9375rem] lg:p-5'
+  const card = 'gap-4 p-4 text-body lg:p-5'
   const showsCode = discount.applied || offer.discountCodesUsable || draft.discountCode !== ''
 
   return (
@@ -134,7 +135,7 @@ export function SummaryStep({
                   <th scope="row" className="pt-2.5 pr-2 pb-2 font-bold">
                     <Trans>Total due</Trans>
                   </th>
-                  <td className="pt-2.5 pb-2 text-right text-[1.0625rem] font-extrabold whitespace-nowrap tabular-nums">
+                  <td className="text-heading pt-2.5 pb-2 text-right whitespace-nowrap tabular-nums">
                     {money(totalMinor)}
                   </td>
                 </tr>
@@ -142,7 +143,7 @@ export function SummaryStep({
             </table>
           </div>
           {lines.some((line) => line.kind === 'merchandise') && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-body">
               <Trans>Merchandise is picked up at the convention. It is not shipped.</Trans>
             </p>
           )}
@@ -152,7 +153,7 @@ export function SummaryStep({
       {showsCode && (
         <Section level={3} title={t`Discount`} className={card}>
           {discount.applied ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm">
+            <p className="flex flex-wrap items-center gap-2 text-body">
               <Trans>Code {appliedCode} is applied.</Trans>
               <Button
                 type="button"
@@ -285,7 +286,7 @@ export function SummaryStep({
                     <a
                       key={link.url}
                       href={link.url}
-                      className={`${linkClass} mr-2`}
+                      className={cn(linkClass, 'mr-2')}
                       target="_blank"
                       rel="noreferrer"
                     >

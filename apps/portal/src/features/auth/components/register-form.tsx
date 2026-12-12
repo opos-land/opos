@@ -63,7 +63,7 @@ export function RegisterForm({
           <Input {...control} {...form.register('publicName')} autoComplete="nickname" />
         )}
       </FormField>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body">
         <Trans>
           By creating an account you accept the{' '}
           <Link to={TERMS_PATH} className={linkClass}>

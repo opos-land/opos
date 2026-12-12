@@ -10,7 +10,7 @@ export function Placeholder({ children, className }: { children: ReactNode; clas
     <p
       data-placeholder=""
       className={cn(
-        'border-input text-muted-foreground rounded-lg border border-dashed px-4 py-3 text-sm',
+        'border-input text-muted-foreground rounded-lg border border-dashed px-4 py-3 text-body',
         className,
       )}
     >

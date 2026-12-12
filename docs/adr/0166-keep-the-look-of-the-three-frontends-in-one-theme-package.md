@@ -25,6 +25,10 @@ have been the same edit in three files.
   themes. Each application's test keeps building every utility its sources name.
 - A new look replaces the values of `theme.css`; a screen never names a value the theme does not
   hold.
+- The type scale is a set of named steps (`text-display`, `text-body`, `text-label`, ...), each a
+  size, a line height and a weight. The package also exports a `cn` that merges those steps as
+  sizes, and each application's `tsconfig.json` resolves `cn` to it, so no import changes; the
+  package's test keeps its list of steps equal to the theme's.
 
 ## Alternatives
 
@@ -42,3 +46,5 @@ have been the same edit in three files.
 - `shadcn add` still writes into the application's `src/styles.css`; a token it adds belongs in
   `theme.css`.
 - The font packages are the theme's dependencies, no longer the applications'.
+- `cn` in the applications is the theme's, through a path of `tsconfig.json` that Vite and Vitest
+  follow: a reader who opens the `cn` package's own documentation will not see the extra steps.

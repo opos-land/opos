@@ -463,7 +463,7 @@ msgstr "Code {appliedCode} is applied."
 msgid "Code from the app"
 msgstr "Code from the app"
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Coming"
 msgstr "Coming"
 
@@ -511,6 +511,10 @@ msgstr "Continue with Google"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Continue without an account"
 msgstr "Continue without an account"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Convention editions"
+msgstr "Convention editions"
 
 #: src/features/conventions/components/editions-map.tsx
 msgid "Conventions on the map"
@@ -602,7 +606,7 @@ msgstr "Download the guardian consent form"
 msgid "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
 msgstr "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Editions"
 msgstr "Editions"
 
@@ -727,6 +731,10 @@ msgstr "Everything picked up"
 msgctxt "the status of an order"
 msgid "Expired"
 msgstr "Expired"
+
+#: src/features/landing/components/period-timeline.tsx
+msgid "Explore"
+msgstr "Explore"
 
 #: src/features/landing/pages/landing-page.tsx
 #: src/server/routes.ts
@@ -1247,7 +1255,7 @@ msgstr "Partners of the edition"
 msgid "Password"
 msgstr "Password"
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Past"
 msgstr "Past"
 

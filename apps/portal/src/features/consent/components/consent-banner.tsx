@@ -39,8 +39,8 @@ export function ConsentBanner() {
           aria-labelledby={headingId}
           className="bg-background fixed inset-x-0 bottom-0 z-40 border-t shadow-lg"
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 text-sm">
-            <h2 id={headingId} className="text-base font-semibold">
+          <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4 text-body">
+            <h2 id={headingId} className="text-heading">
               <Trans>Optional tools</Trans>
             </h2>
             <p>

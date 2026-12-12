@@ -38,10 +38,7 @@ export function EditionTickets({
   return (
     <section id={id} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <h2
-          id={headingId}
-          className="text-[1.625rem] leading-tight font-extrabold tracking-tight lg:text-3xl"
-        >
+        <h2 id={headingId} className="text-title">
           <Trans>Tickets</Trans>
         </h2>
         <p className="text-muted-foreground max-w-2xl">
@@ -60,7 +57,7 @@ export function EditionTickets({
               <li key={type.id} className="flex flex-col">
                 {type.priceMinor !== null && (
                   <p
-                    className={cn('index-tab text-[0.9375rem]', !onSale && 'text-muted-foreground')}
+                    className={cn('index-tab text-subheading', !onSale && 'text-muted-foreground')}
                   >
                     {money(type.priceMinor)}
                   </p>
@@ -68,13 +65,13 @@ export function EditionTickets({
                 <div
                   className={cn(
                     'index-card flex flex-1 flex-col gap-2 px-4.5 pt-4 pb-4.5',
-                    type.priceMinor === null && 'rounded-tl-[0.875rem]',
+                    type.priceMinor === null && 'rounded-tl-lg',
                   )}
                 >
-                  <h3 className="text-[1.0625rem] leading-snug font-extrabold">{type.name}</h3>
+                  <h3 className="text-heading">{type.name}</h3>
                   {type.shortDescription && <p>{type.shortDescription}</p>}
                   {type.perks.length > 0 && (
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground text-body">
                       <Trans>Includes: {perks}</Trans>
                     </p>
                   )}
@@ -99,12 +96,12 @@ export function EditionTickets({
           })}
         </ul>
       ) : (
-        <p className="index-card rounded-tl-[0.875rem] px-4.5 py-4">
+        <p className="index-card rounded-tl-lg px-4.5 py-4">
           {data.salesClosedMessage ?? <Trans>Sales are closed for now.</Trans>}
         </p>
       )}
       {data.onSale && (
-        <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-body">
           <span className="text-muted-foreground">
             <Trans>Every price is a gross amount.</Trans>
           </span>

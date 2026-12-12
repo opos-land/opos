@@ -87,6 +87,7 @@ const areas = [
   packageArea('contract', 'packages/contract'),
   packageArea('i18n', 'packages/i18n'),
   packageArea('eslint-config', 'packages/eslint-config'),
+  packageArea('theme', 'packages/theme'),
   packageArea('scripts', 'scripts'),
   packageArea('claude', '.claude'),
   // Code anywhere else waits for an area of its own, here and in AGENTS.md.

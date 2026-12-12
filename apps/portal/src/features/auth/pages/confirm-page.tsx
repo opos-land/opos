@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { verifySchema } from '@opos/contract'
 import { useState } from 'react'
@@ -107,7 +108,7 @@ function RedeemLink({
   }
   return (
     <AuthCard title={<ConfirmTitle link={link} />}>
-      <p className="text-sm">
+      <p className="text-body">
         {link.type === 'signup' ? (
           <Trans>
             Press the button to confirm your email address. Then you choose your password.
@@ -123,7 +124,7 @@ function RedeemLink({
       {error ? (
         <Link
           to={loginPath(returnTo)}
-          className={`${linkClass} inline-flex min-h-11 items-center text-sm`}
+          className={cn(linkClass, 'text-body inline-flex min-h-11 items-center')}
         >
           <Trans>Go to sign-in</Trans>
         </Link>
@@ -192,7 +193,7 @@ export function ConfirmPage() {
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
   return (
     <AuthCard title={<Trans>Confirmation link</Trans>}>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Open the link in the email we sent you to confirm your email address or reset your
           password.
@@ -200,7 +201,7 @@ export function ConfirmPage() {
       </p>
       <Link
         to={loginPath(returnTo)}
-        className={`${linkClass} inline-flex min-h-11 items-center text-sm`}
+        className={cn(linkClass, 'text-body inline-flex min-h-11 items-center')}
       >
         <Trans>Go to sign-in</Trans>
       </Link>

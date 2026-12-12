@@ -149,10 +149,9 @@ describe('theme.css', () => {
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],
-      ['plate-foreground', 'plate'],
       ['highlight-foreground', 'highlight'],
-      // What the plate names as chosen stands on it in the mustard.
-      ['highlight', 'plate'],
+      // A button in the mustard carries its label over the whole of its gradient.
+      ['highlight-foreground', 'highlight-deep'],
       // What an attendee chose sits on the tint: a liked item's title, its details, its mark.
       ['foreground', 'tint'],
       ['primary-text', 'tint'],

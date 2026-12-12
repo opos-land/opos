@@ -15,7 +15,7 @@ const view = () => renderWithProviders(<OrganizersPage />)
 const part = (name: string) => screen.getByRole('region', { name })
 
 describe('OrganizersPage', () => {
-  it('says what OPOS gives a convention, in its folder and in a card for each part', () => {
+  it('says what OPOS gives a convention, in its hero and in a card for each part', () => {
     view()
 
     const heading = screen.getByRole('heading', { name: 'Running a convention?', level: 1 })
@@ -52,8 +52,8 @@ describe('OrganizersPage', () => {
     expect(within(join).getByRole('link', { name: 'contact@opos.land' }).getAttribute('href')).toBe(
       'mailto:contact@opos.land',
     )
-    const folder = screen.getByRole('heading', { level: 1 }).closest('header')!
-    const write = within(folder).getByRole('link', { name: 'Write to us' })
+    const hero = screen.getByRole('heading', { level: 1 }).closest('header')!
+    const write = within(hero).getByRole('link', { name: 'Write to us' })
     expect(write.getAttribute('href')).toBe('mailto:contact@opos.land')
   })
 })

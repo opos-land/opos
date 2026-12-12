@@ -141,7 +141,7 @@ export function ConventionPage() {
                     </>
                   )}
                 </span>
-                <span className="text-muted-foreground text-sm">
+                <span className="text-muted-foreground text-body">
                   {time.dates(edition.startsAt, edition.endsAt)}
                 </span>
               </li>

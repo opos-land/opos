@@ -1,11 +1,14 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { compile } from '@tailwindcss/node'
+import { cn } from 'cn'
 import { describe, expect, it } from 'vitest'
 
 const src = import.meta.dirname
 const stylesheet = readFileSync(join(src, 'styles.css'), 'utf8')
+const theme = readFileSync(createRequire(import.meta.url).resolve('@opos/theme/theme.css'), 'utf8')
 
 /** The application's source files, tests and type declarations aside. */
 const sources = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
@@ -14,7 +17,7 @@ const sources = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
 
 /** A utility that takes a color or a radius from the theme. */
 const themed =
-  /^-?(bg|text|border(-[xytrblse])?|outline|ring|ring-offset|divide|fill|stroke|decoration|caret|shadow|rounded(-[a-z]{1,2})?)-[a-z]/
+  /^-?(bg|text|border(-[xytrblse])?|outline|ring|ring-offset|divide|fill|stroke|decoration|caret|shadow|from|via|to|rounded(-[a-z]{1,2})?)-[a-z]/
 
 /**
  * The utility of a class: its last segment, without variants or the important mark. A piece of
@@ -60,5 +63,35 @@ describe('styles.css', () => {
       if (css === before) unknown.push(`${utility} (${path})`)
     }
     expect(unknown).toEqual([])
+  })
+
+  // tsconfig.json resolves `cn` to the theme's, which merges a step of the type scale as a size.
+  it("merges the theme's type scale as sizes, beside the color of the text", () => {
+    expect(cn('text-sm text-primary-foreground', 'text-label')).toBe(
+      'text-primary-foreground text-label',
+    )
+  })
+
+  // The mustard is a fill, never text: dark enough to be read is `text-mark`
+  // (packages/theme/src/theme.css).
+  it('reads no text in the mustard', () => {
+    const read = (path: string) => readFileSync(join(src, path), 'utf8')
+    const mustard = sources.filter((path) => /\btext-highlight(?!-)/.test(read(path)))
+    expect(mustard).toEqual([])
+  })
+
+  // The look is the theme's (docs/adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md):
+  // a token set here would escape the theme's own checks, such as its contrast.
+  it('sets no token of the look of its own', () => {
+    expect(stylesheet).not.toMatch(/^((:root|\.dark)\s*\{|@theme\b)/m)
+  })
+
+  // A variable no stylesheet declares makes its declaration invalid, with nothing to say so.
+  it('reads only variables the theme or the stylesheet itself declares', () => {
+    const declared = new Set(
+      [...`${theme}\n${stylesheet}`.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name),
+    )
+    const read = [...stylesheet.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name)
+    expect(read.filter((name) => !declared.has(name))).toEqual([])
   })
 })

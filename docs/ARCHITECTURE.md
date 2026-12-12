@@ -476,7 +476,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   styled through them, and what that design looks like is the code's to hold and the team's to
   change. Their fonts are packages served from the application's own origin
   ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md),
-  [0166](adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md)); the theme's test
+  [0166](adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
+  is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
+  application to the theme's own, which merges those steps as sizes. The theme's test
   fails on a font family a token names that the theme does not load with the Polish letters and on
   a text token under 4.5:1 against its surface in either theme, and each application's
   `src/styles.test.ts` on a class Tailwind cannot build. No image a generative model made enters the product or the repository

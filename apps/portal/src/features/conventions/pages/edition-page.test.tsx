@@ -250,7 +250,7 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    // The folder's card of key dates stands from the first frame, under its fixed title.
+    // The hero's card of key dates stands from the first frame, under its fixed title.
     expect(screen.getByRole('heading', { level: 2, name: 'Key dates' })).toBeTruthy()
   })
 
@@ -275,20 +275,20 @@ describe('EditionPage', () => {
   it('opens on the dates and the place in short', async () => {
     view()
 
-    const plate = (await opened()).closest('header')!
-    // Both stand in the folder, which opens the page: no tab stands over it.
-    const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
-    expect(plate.firstElementChild).toBe(folder)
-    expect(within(folder).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
-    expect(within(folder).getByText('Congress Hall, Poznań')).toBeDefined()
+    const header = (await opened()).closest('header')!
+    // Both stand in the hero, which opens the page: no tab stands over it.
+    const hero = header.querySelector<HTMLElement>('[data-slot="hero"]')!
+    expect(header.firstElementChild).toBe(hero)
+    expect(within(hero).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
+    expect(within(hero).getByText('Congress Hall, Poznań')).toBeDefined()
   })
 
-  it("keeps the key dates on a card in the folder, with their hours in the convention's zone", async () => {
+  it("keeps the key dates on a card in the hero, with their hours in the convention's zone", async () => {
     api.offer = offer({ merchPreorderDeadline: '2027-05-20T21:59:00.000Z' })
     view()
 
-    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
-    const dates = within(folder).getByRole('heading', { name: 'Key dates' }).closest('section')!
+    const hero = (await opened()).closest<HTMLElement>('[data-slot="hero"]')!
+    const dates = within(hero).getByRole('heading', { name: 'Key dates' }).closest('section')!
     expect(
       [...dates.querySelectorAll('dt')].map((term) => [
         term.textContent,
@@ -301,7 +301,7 @@ describe('EditionPage', () => {
     ])
   })
 
-  it('leads under the folder to each part of the page', async () => {
+  it('leads under the hero to each part of the page', async () => {
     view()
 
     await screen.findByRole('heading', { name: 'Frequently asked questions', level: 2 })
@@ -355,7 +355,7 @@ describe('EditionPage', () => {
     expect(screen.queryByText('Where')).toBeNull()
     expect(document.getElementById('getting-there')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Map' })).toBeNull()
-    // The folder names the dates alone.
+    // The hero names the dates alone.
     expect(heading.closest('header')!.textContent).not.toContain('·')
   })
 
@@ -410,14 +410,14 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('link', { name: 'My ticket' })).toBeNull()
   })
 
-  it("keeps the place of the action in the folder while the shop's offer is read", async () => {
+  it("keeps the place of the action in the hero while the shop's offer is read", async () => {
     api.offerPending = true
     view()
 
     await opened()
     expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
-    // The block is silent and inert, so no role sees it: it is told by its slot, in the plate.
-    expect(document.querySelector('[data-slot=folder] [data-slot=skeleton-action]')).not.toBeNull()
+    // The block is silent and inert, so no role sees it: it is told by its slot, in the hero.
+    expect(document.querySelector('[data-slot=hero] [data-slot=skeleton-action]')).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
 
@@ -565,11 +565,11 @@ describe('EditionPage', () => {
     expect(document.getElementById('getting-there')).toBeNull()
   })
 
-  it("shows the convention's logo in the folder, small, in the link to the convention's page", async () => {
+  it("shows the convention's logo in the hero, small, in the link to the convention's page", async () => {
     view()
 
-    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
-    const link = within(folder).getByRole('link', { name: 'Convention A' })
+    const hero = (await opened()).closest<HTMLElement>('[data-slot="hero"]')!
+    const link = within(hero).getByRole('link', { name: 'Convention A' })
     const image = within(link).getByRole('presentation')
     expect(image.getAttribute('src')).toMatch(
       /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/small$/,

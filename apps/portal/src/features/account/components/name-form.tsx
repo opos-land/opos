@@ -55,7 +55,7 @@ export function NameForm({ account }: { account: Account }) {
             <Input {...control} {...form.register('publicName')} autoComplete="nickname" />
           )}
         </FormField>
-        <p className="text-sm">
+        <p className="text-body">
           <Trans>
             Everyone sees you as <strong>{shown}</strong> on your profile.
           </Trans>

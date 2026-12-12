@@ -71,7 +71,12 @@ The look is held in the tokens of `packages/theme/src/theme.css`, which each app
   (`bg-background`, `text-muted-foreground`, `text-destructive`) or a new one defined in `:root`
   and `.dark`;
 - no font, palette or radius of the screen's own;
-- class names joined with `cn()`, never a template literal;
+- class names joined with `cn()`, never a template literal; `cn` is the theme's, which knows the
+  steps of the type scale;
+- type through the steps of the type scale (`text-display`, `text-title`, `text-section`,
+  `text-heading`, `text-month`, `text-subheading`, `text-body`, `text-label`, `text-caption`), each
+  a size, a line height and a weight; a new step goes into `theme.css` and the list of
+  `packages/theme/src/cn.ts`;
 - `className` for layout; a component's colours and typography come from its variants
   (`variant="outline"`, `size="sm"`) before any class;
 - `flex` with `gap-*`, never `space-y-*`; `size-*` when width and height are equal.
@@ -92,6 +97,7 @@ applications: a change of a token changes all three. The portal is mobile-first:
 | a read loading                                  | `Loading` around a shape of `skeletons.tsx`, or of the feature for its own content; what the page knows before its data, such as its title, drawn for real                         | nothing: the reviewer                        |
 | a read failing or refused                       | `ErrorMessage`, `UnavailableView`, `NotFoundView`, `NoPermissionView` (panel)                                                                                                      | nothing: the reviewer                        |
 | a date or a time entered                        | `DateField` or `DateTimeField` of the panel's `shared/ui`, never the browser's own field                                                                                           | `src/app/date-fields.test.ts` (panel)        |
+| type in a screen                                | a step of the type scale (`text-title`, `text-body`, ...), never a size of its own or Tailwind's                                                                                   | `src/app/type-scale.test.ts` (portal)        |
 | text a user reads                               | a Lingui macro, its `pl` translation in the same commit                                                                                                                            | `pnpm i18n:check`, the `i18n-reviewer` agent |
 | a route of the portal                           | its head in `apps/portal/src/server/routes.ts`                                                                                                                                     | `src/server/routes.router.test.ts`           |
 | a script, an iframe or a file of another origin | nothing outside the consent feature of the portal                                                                                                                                  | `src/app/third-party.test.ts`                |

@@ -129,7 +129,7 @@ function OrderRow({
             <Trans>Order {number}</Trans>
           </Link>
         </h3>
-        <span className="flex flex-wrap items-baseline gap-2 text-sm font-medium">
+        <span className="flex flex-wrap items-baseline gap-2 text-body font-medium">
           {/* docs/specs/0023-test-a-shop-with-a-test-account.md, O4. */}
           {order.test && (
             <Badge variant="outline" className="border-dashed">
@@ -139,7 +139,7 @@ function OrderRow({
           {i18n._(ORDER_STATUS_LABELS[order.status])}
         </span>
       </div>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body">
         {/* Nobody has to be named: an order with no name says its edition and its day alone. */}
         {holderName === '' ? (
           <Trans>

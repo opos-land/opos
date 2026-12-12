@@ -99,7 +99,7 @@ export const glossary = {
   ageBand: msg({
     message: 'age band',
     context: 'glossary',
-    comment: 'Glossary term: age band (child, teen or adult)',
+    comment: 'Glossary term: age band (child, teen, adult or senior)',
   }),
   guardianConsent: msg({
     message: 'guardian consent',

@@ -109,6 +109,10 @@ msgstr "{uses}, no limit"
 msgid "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
 msgstr "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A blocked band needs a message."
+msgstr "A blocked band needs a message."
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgid "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code."
 msgstr "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code."
@@ -209,6 +213,10 @@ msgstr "A sandbox account takes no real money, and connects only where none is t
 msgid "A scanner is a phone that reads buyers’ QR codes at the gate and at the desk, with no account signed in. It reads the orders of this edition alone."
 msgstr "A scanner is a phone that reads buyers’ QR codes at the gate and at the desk, with no account signed in. It reads the orders of this edition alone."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A senior from the age of"
+msgstr "A senior from the age of"
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
 msgstr "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
@@ -226,8 +234,12 @@ msgid "A teen from the age of"
 msgstr "A teen from the age of"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
-msgstr "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+#~ msgid "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+#~ msgstr "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A ticket holder is a child, a teen, an adult or, when you set a senior age, a senior by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+msgstr "A ticket holder is a child, a teen, an adult or, when you set a senior age, a senior by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
 
 #: src/features/catalog/components/axes-editor.tsx
 msgid "A value left empty is removed as well."
@@ -438,9 +450,8 @@ msgstr "Address"
 msgid "Address of the seller"
 msgstr "Address of the seller"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Adult"
 msgstr "Adult"
 
@@ -770,9 +781,8 @@ msgstr "Change the point"
 msgid "Change the venue’s point"
 msgstr "Change the venue’s point"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Child"
 msgstr "Child"
 
@@ -1545,8 +1555,8 @@ msgid "Enter an email address, or leave the field empty."
 msgstr "Enter an email address, or leave the field empty."
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
-msgstr "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
+#~ msgid "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
+#~ msgstr "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
 
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Enter each supporter price as an amount above zero, each once."
@@ -1571,6 +1581,10 @@ msgstr "Enter one of your recovery codes."
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Enter opening hours of up to 100 characters, on one line."
 msgstr "Enter opening hours of up to 100 characters, on one line."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Enter the ages as whole numbers, each higher than the one before, or leave the first two empty."
+msgstr "Enter the ages as whole numbers, each higher than the one before, or leave the first two empty."
 
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Enter the code from your authenticator app to finish signing in."
@@ -2264,6 +2278,22 @@ msgstr "Merchandise to produce"
 msgid "Merchant ID"
 msgstr "Merchant ID"
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a child"
+msgstr "Message for a child"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a senior"
+msgstr "Message for a senior"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a teen"
+msgstr "Message for a teen"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for an adult"
+msgstr "Message for an adult"
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Message of a closed shop"
 msgstr "Message of a closed shop"
@@ -2782,6 +2812,10 @@ msgstr "Optional: the buyer can order without answering"
 #: src/features/partners/components/partner-form.tsx
 msgid "Optional. The logo leads there in a new tab."
 msgstr "Optional. The logo leads there in a new tab."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Optional. Without it every ticket holder from the adult age is an adult."
+msgstr "Optional. Without it every ticket holder from the adult age is an adult."
 
 #: src/features/auth/pages/login-page.tsx
 msgid "or"
@@ -3671,6 +3705,10 @@ msgstr "Section"
 msgid "See the orders"
 msgstr "See the orders"
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Sell no ticket to this band"
+msgstr "Sell no ticket to this band"
+
 #: src/features/shop/components/seller-section.tsx
 msgid "Seller’s details"
 msgstr "Seller’s details"
@@ -3687,6 +3725,11 @@ msgstr "Send a password link"
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "Send the link"
 msgstr "Send the link"
+
+#: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
+msgid "Senior"
+msgstr "Senior"
 
 #: src/features/orders/pages/email-page.tsx
 #: src/features/orders/pages/emails-page.tsx
@@ -3791,6 +3834,10 @@ msgstr "Shown beside the name in the shop, up to 300 characters."
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
 msgstr "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Shown in the checkout once this age band is chosen, up to 1000 characters."
+msgstr "Shown in the checkout once this age band is chosen, up to 1000 characters."
 
 #: src/features/faq/pages/question-page.tsx
 msgctxt "a question"
@@ -3988,9 +4035,8 @@ msgstr "Taken off what the code applies to together, at most its price."
 msgid "Team"
 msgstr "Team"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Teen"
 msgstr "Teen"
 
@@ -4282,6 +4328,10 @@ msgstr "The edition is saved."
 #: src/features/editions/components/edition-form.tsx
 msgid "The edition must end after it starts."
 msgstr "The edition must end after it starts."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "The edition sells no ticket to this age band."
+msgstr "The edition sells no ticket to this age band."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "The edition sells nothing yet. Add a ticket type first."
@@ -4781,6 +4831,10 @@ msgstr "The shop says beside the pictures that the item may look different."
 #: src/features/catalog/components/add-on-form.tsx
 msgid "The shop shows how many places are left only once fewer than this many remain. Leave it empty to never show them."
 msgstr "The shop shows how many places are left only once fewer than this many remain. Leave it empty to never show them."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "The shop shows the message instead, and no order is taken for the band. A band a ticket type still allows cannot be blocked."
+msgstr "The shop shows the message instead, and no order is taken for the band. A band a ticket type still allows cannot be blocked."
 
 #: src/features/shop/pages/consent-page.tsx
 msgid "The shop stops asking for it: “{text}”."

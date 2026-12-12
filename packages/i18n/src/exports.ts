@@ -69,6 +69,7 @@ export const exportNames = {
     child: msg({ message: 'Child', context: 'export value' }),
     teen: msg({ message: 'Teen', context: 'export value' }),
     adult: msg({ message: 'Adult', context: 'export value' }),
+    senior: msg({ message: 'Senior', context: 'export value' }),
   },
   attemptStatus: {
     started: msg({ message: 'Started', context: 'export value: a payment attempt' }),

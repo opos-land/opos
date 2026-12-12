@@ -376,7 +376,7 @@ describe('the offer of a shop', () => {
     const offer = await s.offer()
 
     expect(offer).toMatchObject({
-      ageBands: { teenFromAge: 13, adultFromAge: 18 },
+      ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null },
       guardianConsentFormUrl: 'https://convention.test/consent.pdf',
       customFields: [{ id: city, label: 'City', isRequired: true }],
       consents: [

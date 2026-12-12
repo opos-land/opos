@@ -8,6 +8,7 @@ export interface StoredEditionShop {
   openedAt: Date | null
   teenFromAge: number | null
   adultFromAge: number | null
+  seniorFromAge: number | null
   guardianConsentFormUrl: string | null
   merchPreorderDeadline: Date | null
   merchOnlyEnabled: boolean
@@ -28,6 +29,7 @@ const columns = {
   testingSince: editionShops.testingSince,
   teenFromAge: editionShops.teenFromAge,
   adultFromAge: editionShops.adultFromAge,
+  seniorFromAge: editionShops.seniorFromAge,
   guardianConsentFormUrl: editionShops.guardianConsentFormUrl,
   merchPreorderDeadline: editionShops.merchPreorderDeadline,
   merchOnlyEnabled: editionShops.merchOnlyEnabled,
@@ -44,6 +46,7 @@ const UNSET: StoredEditionShop = {
   testingSince: null,
   teenFromAge: null,
   adultFromAge: null,
+  seniorFromAge: null,
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnlyEnabled: false,

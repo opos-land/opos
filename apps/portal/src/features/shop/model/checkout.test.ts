@@ -46,7 +46,13 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',
-  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null },
+  ageBandSettings: {
+    child: { blocked: false, message: null },
+    teen: { blocked: false, message: null },
+    adult: { blocked: false, message: null },
+    senior: { blocked: false, message: null },
+  },
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnly: true,
@@ -292,6 +298,37 @@ describe('the ticket holder step', () => {
 
   it('refuses an age band the ticket type does not allow', () => {
     expect(holderIssues(offer(), filled({ ageBand: 'child' }), null)).toEqual({
+      ageBand: 'not-allowed',
+    })
+  })
+
+  // A blocked band is stopped before the ticket type is looked at (A7); a merch-only order asks no band.
+  it('refuses a band the edition blocks, whatever the ticket type allows', () => {
+    const blocked = offer({
+      ageBandSettings: {
+        ...offer().ageBandSettings,
+        adult: { blocked: true, message: 'Adults pay at the door.' },
+      },
+    })
+    expect(holderIssues(blocked, filled({ ageBand: 'adult' }), null)).toEqual({
+      ageBand: 'blocked',
+    })
+    expect(holderIssues(blocked, { ...emptyDraft(null), email: 'a@b.test' }, 'a@b.test')).toEqual(
+      {},
+    )
+  })
+
+  it('takes a senior only where the edition sets a senior age', () => {
+    const seniors = (seniorFromAge: number | null) =>
+      offer({
+        ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge },
+        ticketTypes: offer().ticketTypes.map((type) => ({
+          ...type,
+          ageBands: [...type.ageBands, 'senior' as const],
+        })),
+      })
+    expect(holderIssues(seniors(65), filled({ ageBand: 'senior' }), null)).toEqual({})
+    expect(holderIssues(seniors(null), filled({ ageBand: 'senior' }), null)).toEqual({
       ageBand: 'not-allowed',
     })
   })

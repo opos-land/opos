@@ -66,7 +66,7 @@ const sales = (changes: object = {}) => ({
     { day: '2027-03-02', paidMinor: 25000, manualMinor: 0, tickets: 2 },
     { day: '2027-03-04', paidMinor: 3000, manualMinor: 7000, tickets: 1 },
   ],
-  ageBands: { child: 0, teen: 1, adult: 2 },
+  ageBands: { child: 0, teen: 1, adult: 2, senior: 3 },
   customFields: [
     {
       id: 'city',
@@ -185,6 +185,7 @@ describe('the sales page', () => {
     const bands = await section('Ticket holders by age band')
     expect(row(bands, 'Teen').getByText('1')).toBeDefined()
     expect(row(bands, 'Adult').getByText('2')).toBeDefined()
+    expect(row(bands, 'Senior').getByText('3')).toBeDefined()
   })
 
   // D5: the answers to a custom field, with how many orders gave each.

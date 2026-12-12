@@ -4,6 +4,7 @@ import { type AgeBand, MANUAL_REASONS, type ManualReason } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
@@ -28,9 +29,10 @@ import {
   useMoney,
 } from '../../catalog'
 import { useEditionBySlug } from '../../editions'
+import { editionShopOptions } from '../../shop'
 import { atLeast, useCurrentTenant } from '../../tenants'
 import { createManualOrderOptions, ordersKey } from '../api/orders'
-import { AGE_BAND_LABELS, MANUAL_REASON_LABELS } from '../model/labels'
+import { MANUAL_REASON_LABELS } from '../model/labels'
 import {
   EMPTY_MANUAL_ORDER,
   manualOrderBody,
@@ -59,6 +61,7 @@ export function ManualOrderPage() {
   const addOns = useQuery({ ...addOnsOptions(api, editionId), enabled: canWrite })
   const items = useQuery({ ...merchandiseOptions(api, editionId), enabled: canWrite })
   const fields = useQuery({ ...customFieldsOptions(api, editionId), enabled: canWrite })
+  const shop = useQuery({ ...editionShopOptions(api, editionId), enabled: canWrite })
   const [draft, setDraft] = useState<ManualOrderDraft>(EMPTY_MANUAL_ORDER)
   // The moment the screen was opened: the API prices again when the order is recorded.
   const [now] = useState(() => new Date())
@@ -85,7 +88,7 @@ export function ManualOrderPage() {
   if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canWrite) return <NoPermissionView />
-  const loading = [ticketTypes, addOns, items, fields].find((query) => !query.isSuccess)
+  const loading = [ticketTypes, addOns, items, fields, shop].find((query) => !query.isSuccess)
   if (loading) {
     return loading.isError ? <ErrorMessage error={loading.error} /> : waiting
   }
@@ -98,7 +101,12 @@ export function ManualOrderPage() {
   const offer = offeredTo(catalog, draft.ticketTypeId, now)
   const { lines, totalMinor } = manualOrderLines(catalog, draft, now)
   const asked = (fields.data ?? []).filter((field) => !field.hidden)
-  const bands = offer.ticketType?.ageBands ?? []
+  // A band the edition blocks is never offered, and the senior band only with a senior age.
+  const bands = (offer.ticketType?.ageBands ?? []).filter(
+    (band) =>
+      !shop.data?.ageBandSettings[band].blocked &&
+      (band !== 'senior' || shop.data?.ageBands?.seniorFromAge != null),
+  )
   const ready = lines.length > 0 && (!offer.ticketType || draft.ageBand !== '')
   const submit = (event: FormEvent) => {
     event.preventDefault()

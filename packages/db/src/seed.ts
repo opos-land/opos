@@ -23,6 +23,7 @@ import {
   editionMemberships,
   editions,
   editionQuestions,
+  editionAgeBands,
   editionShops,
   editionSpots,
   editionTravelOptions,
@@ -156,7 +157,7 @@ interface SeedConsent {
   document?: DocumentKind
 }
 
-type AgeBand = 'child' | 'teen' | 'adult'
+type AgeBand = 'child' | 'teen' | 'adult' | 'senior'
 
 /** A moment of a demo catalog, in whole days from the run: before it when below zero. */
 type Days = number
@@ -217,7 +218,9 @@ interface SeedMerchandise {
 
 /** What a demo edition sells (docs/specs/0003-catalog.md). */
 interface SeedCatalog {
-  ageBands: { teenFromAge: number; adultFromAge: number }
+  ageBands: { teenFromAge: number; adultFromAge: number; seniorFromAge: number }
+  /** What the edition says of a band, and whether it sells it nothing (docs/specs/0026). */
+  ageBandSettings: Partial<Record<AgeBand, { blocked: boolean; message: string }>>
   guardianConsentFormUrl: string
   /** How many days before the edition starts its merchandise stops selling without a limit. */
   preorderEndsDaysBefore: number
@@ -541,7 +544,24 @@ const SIZES = ['S', 'M', 'L', 'XL']
 // What the coming edition of convention A sells. The T-shirt has a variant out of stock
 // (women's XL) and one that does not exist (men's S).
 const DEMO_CATALOG: SeedCatalog = {
-  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+  // The child band is blocked, a teen and a senior are told how they get in
+  // (docs/specs/0026-age-band-messages-and-blocks.md, Seed).
+  ageBandSettings: {
+    child: {
+      blocked: true,
+      message: 'Dzieci poniżej 13 lat wchodzą za darmo pod opieką rodzica: nie kupuj im biletu.',
+    },
+    teen: {
+      blocked: false,
+      message: 'Nastolatek wchodzi z pisemną zgodą opiekuna, którą pokazuje przy wejściu.',
+    },
+    senior: {
+      blocked: false,
+      message:
+        'Seniorzy od 65 lat mogą wziąć darmowy „Bilet seniora” albo kupić dowolny inny bilet.',
+    },
+  },
   guardianConsentFormUrl: 'https://convention-a.test/guardian-consent.pdf',
   preorderEndsDaysBefore: 21,
   merchOnly: true,
@@ -607,7 +627,7 @@ const DEMO_CATALOG: SeedCatalog = {
       shortDescription: 'Wszystkie trzy dni konwentu.',
       longDescription: 'Wstęp na każdy punkt programu, do sali gier i na stoiska wystawców.',
       capacity: 800,
-      ageBands: ['child', 'teen', 'adult'],
+      ageBands: ['teen', 'adult', 'senior'],
       tiers: [
         { amountMinor: 12000, from: -90, until: 14 },
         { amountMinor: 15000, from: 14, until: 'end' },
@@ -622,7 +642,7 @@ const DEMO_CATALOG: SeedCatalog = {
       shortDescription: 'Wszystkie trzy dni i twoje imię wśród wspierających.',
       longDescription: 'Wszystko, co daje standardowy, oraz bonusy dla wspierających.',
       capacity: 100,
-      ageBands: ['adult'],
+      ageBands: ['adult', 'senior'],
       discountsExcluded: true,
       tiers: [{ amountMinor: 40000, from: -90, until: 'end' }],
       perks: [
@@ -633,12 +653,23 @@ const DEMO_CATALOG: SeedCatalog = {
       addOns: ['Sala noclegowa'],
       items: ['Koszulka', 'Przypinka'],
     },
+    // The free ticket a senior is offered at checkout (docs/specs/0026, A8).
+    {
+      name: 'Bilet seniora',
+      shortDescription: 'Wszystkie trzy dni konwentu, dla osób od 65 lat.',
+      longDescription: 'Bezpłatny wstęp na każdy punkt programu dla seniorów.',
+      ageBands: ['senior'],
+      tiers: [{ amountMinor: 0, from: -90, until: 'end' }],
+      perks: ['Identyfikator z twoim imieniem'],
+      items: ['Koszulka', 'Przypinka'],
+    },
   ],
 }
 
 // What the coming edition of convention B sells: one ticket type, and nothing to pick up.
 const B_CATALOG: SeedCatalog = {
-  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+  ageBandSettings: {},
   guardianConsentFormUrl: 'https://convention-b.test/zgoda-opiekuna.pdf',
   preorderEndsDaysBefore: 14,
   merchOnly: false,
@@ -655,7 +686,7 @@ const B_CATALOG: SeedCatalog = {
       shortDescription: 'Cały dzień konwentu.',
       longDescription: 'Wstęp na każdy punkt programu.',
       capacity: 300,
-      ageBands: ['child', 'teen', 'adult'],
+      ageBands: ['child', 'teen', 'adult', 'senior'],
       tiers: [{ amountMinor: 6000, from: -90, until: 'end' }],
       perks: ['Opaska na rękę'],
     },
@@ -724,6 +755,33 @@ const DEMO_ORDERS: SeedOrder[] = [
     emails: ['order-confirmation'],
     link: 'expired',
     placedDaysAgo: 5,
+  },
+  // A senior, who bought the ticket of the band like any adult would, and one who was given the
+  // free one, placed from an account as an order with nothing to pay is
+  // (docs/specs/0026-age-band-messages-and-blocks.md, Seed).
+  {
+    number: 'DEMSENR222',
+    status: 'paid',
+    email: 'senior@example.com',
+    holderName: 'Demo Senior',
+    ageBand: 'senior',
+    ticketType: 'Standardowy',
+    attempts: [{ status: 'paid' }],
+    emails: ['order-confirmation'],
+    placedDaysAgo: 3,
+  },
+  {
+    number: 'DEMSENF222',
+    status: 'paid',
+    email: 'guest@example.com',
+    holderName: 'Demo Seniorka',
+    ageBand: 'senior',
+    ticketType: 'Bilet seniora',
+    items: [{ name: 'Przypinka', quantity: 1 }],
+    account: 'guest@example.com',
+    attempts: [{ status: 'paid' }],
+    emails: ['order-confirmation'],
+    placedDaysAgo: 2,
   },
   {
     number: 'DEMMERCH22',
@@ -2322,6 +2380,30 @@ async function seedCatalog(
     })
     .where(eq(editionShops.editionId, editionId))
 
+  // A band with something set has a row; one the catalog no longer sets loses it.
+  const setBands = Object.keys(catalog.ageBandSettings) as AgeBand[]
+  await tx
+    .delete(editionAgeBands)
+    .where(
+      and(
+        eq(editionAgeBands.editionId, editionId),
+        setBands.length > 0 ? notInArray(editionAgeBands.band, setBands) : undefined,
+      ),
+    )
+  for (const band of setBands) {
+    const values = {
+      blocked: catalog.ageBandSettings[band]!.blocked,
+      message: catalog.ageBandSettings[band]!.message,
+    }
+    await tx
+      .insert(editionAgeBands)
+      .values({ ...at, band, ...values })
+      .onConflictDoUpdate({
+        target: [editionAgeBands.editionId, editionAgeBands.band],
+        set: values,
+      })
+  }
+
   for (const [index, field] of catalog.customFields.entries()) {
     const values = { isRequired: field.isRequired, position: index + 1, hiddenAt: null }
     const [existing] = await tx
@@ -2435,6 +2517,7 @@ async function seedCatalog(
       allowsChild: type.ageBands.includes('child'),
       allowsTeen: type.ageBands.includes('teen'),
       allowsAdult: type.ageBands.includes('adult'),
+      allowsSenior: type.ageBands.includes('senior'),
       discountsExcluded: type.discountsExcluded ?? false,
       shownOutsideSaleWindow: true,
       position: index + 1,

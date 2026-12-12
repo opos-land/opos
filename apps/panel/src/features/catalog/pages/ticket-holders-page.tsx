@@ -1,16 +1,25 @@
+import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type CustomField, type EditionShop, updateEditionShopSchema } from '@opos/contract'
+import {
+  type AgeBand,
+  type AgeBandSetting,
+  type CustomField,
+  type EditionShop,
+  updateEditionShopSchema,
+} from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
 import { changedFrom } from '../../../shared/lib/changes'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Badge,
   Button,
   buttonVariants,
+  CheckboxField,
   ErrorMessage,
   FieldSet,
   FormField,
@@ -30,6 +39,7 @@ import {
   TableHeader,
   TableRow,
   TableSkeleton,
+  Textarea,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
 import { editionShopOptions, updateEditionShopOptions } from '../../shop'
@@ -37,7 +47,7 @@ import { atLeast, useCurrentTenant } from '../../tenants'
 import { catalogKey, customFieldsOptions, updateCustomFieldOptions } from '../api/catalog'
 import { ListActions } from '../components/list-actions'
 import { SensitiveDataNotice } from '../components/sensitive-data-notice'
-import { ageBandsBody } from '../model/age-bands'
+import { ageBandSettingsBody, ageBandsBody, type BandDraft, shownBands } from '../model/age-bands'
 
 /**
  * What an edition asks of a ticket holder (`/editions/:editionSlug/ticket-holders`): the ages that
@@ -83,7 +93,11 @@ export function TicketHoldersPage() {
         ) : (
           <AgeBands
             // What the edition holds by now fills the form anew.
-            key={JSON.stringify([shop.data.ageBands, shop.data.guardianConsentFormUrl])}
+            key={JSON.stringify([
+              shop.data.ageBands,
+              shop.data.ageBandSettings,
+              shop.data.guardianConsentFormUrl,
+            ])}
             shop={shop.data}
             editionId={edition.id}
             canWrite={canWrite}
@@ -116,7 +130,20 @@ export function TicketHoldersPage() {
   )
 }
 
-/** The two ages that divide child, teen and adult, and the guardian consent form's address. */
+/** The label of the message field of each band, which names the band for assistive technology. */
+const BAND_MESSAGE_LABELS: Record<AgeBand, MessageDescriptor> = {
+  child: msg`Message for a child`,
+  teen: msg`Message for a teen`,
+  adult: msg`Message for an adult`,
+  senior: msg`Message for a senior`,
+}
+
+const NO_BAND: BandDraft = { blocked: false, message: '' }
+
+/**
+ * The ages that divide the age bands, the message and the block of each band, and the guardian
+ * consent form's address (docs/specs/0026-age-band-messages-and-blocks.md).
+ */
 function AgeBands({
   shop,
   editionId,
@@ -131,22 +158,46 @@ function AgeBands({
   const queryClient = useQueryClient()
   const [teen, setTeen] = useState(shop.ageBands ? String(shop.ageBands.teenFromAge) : '')
   const [adult, setAdult] = useState(shop.ageBands ? String(shop.ageBands.adultFromAge) : '')
+  const [senior, setSenior] = useState(
+    shop.ageBands?.seniorFromAge != null ? String(shop.ageBands.seniorFromAge) : '',
+  )
   const [form, setForm] = useState(shop.guardianConsentFormUrl ?? '')
+  const [bands, setBands] = useState<Record<AgeBand, BandDraft>>(() => ({
+    child: draftOf(shop.ageBandSettings?.child),
+    teen: draftOf(shop.ageBandSettings?.teen),
+    adult: draftOf(shop.ageBandSettings?.adult),
+    senior: draftOf(shop.ageBandSettings?.senior),
+  }))
   const [problem, setProblem] = useState<'ages' | 'form' | null>(null)
+  const [unfinished, setUnfinished] = useState<AgeBand[]>([])
   const update = useMutation({
     ...updateEditionShopOptions(api),
     meta: { success: msg`The age bands are saved.` },
     onSuccess: (saved) =>
       queryClient.setQueryData(editionShopOptions(api, editionId).queryKey, saved),
   })
+  const shown = shownBands(teen, adult, senior)
+  const change = (band: AgeBand, changes: Partial<BandDraft>) =>
+    setBands((held) => ({ ...held, [band]: { ...held[band], ...changes } }))
 
   const save = () => {
-    const ages = ageBandsBody(teen, adult)
+    const ages = ageBandsBody(teen, adult, senior)
     const link = updateEditionShopSchema.safeParse({ guardianConsentFormUrl: form.trim() || null })
+    const settings = shop.ageBandSettings
+      ? ageBandSettingsBody(shop.ageBandSettings, bands, shown)
+      : { body: {}, invalid: [] }
     setProblem(!ages ? 'ages' : !link.success ? 'form' : null)
-    if (ages && link.success) {
+    setUnfinished(settings.invalid)
+    if (ages && link.success && settings.invalid.length === 0) {
       // Only what was changed here: the rest stays as someone else may have set it meanwhile.
-      update.mutate({ params: { editionId }, body: changedFrom(shop, { ...ages, ...link.data }) })
+      update.mutate({
+        params: { editionId },
+        body: changedFrom(shop, {
+          ...ages,
+          ...link.data,
+          ...(Object.keys(settings.body).length > 0 && { ageBandSettings: settings.body }),
+        }),
+      })
     }
   }
 
@@ -161,9 +212,9 @@ function AgeBands({
     >
       <p className="text-sm">
         <Trans>
-          A ticket holder is a child, a teen or an adult by their age on the first day of the
-          edition. A child enters with a guardian present, a teen with a guardian’s written consent
-          brought on paper.
+          A ticket holder is a child, a teen, an adult or, when you set a senior age, a senior by
+          their age on the first day of the edition. A child enters with a guardian present, a teen
+          with a guardian’s written consent brought on paper.
         </Trans>
       </p>
       <FieldSet disabled={!canWrite}>
@@ -172,7 +223,7 @@ function AgeBands({
           hint={t`Anyone younger is a child.`}
           error={
             problem === 'ages' &&
-            t`Enter both ages as whole numbers, the second higher than the first, or leave both empty.`
+            t`Enter the ages as whole numbers, each higher than the one before, or leave the first two empty.`
           }
         >
           {(control) => (
@@ -196,6 +247,20 @@ function AgeBands({
           )}
         </FormField>
         <FormField
+          label={t`A senior from the age of`}
+          hint={t`Optional. Without it every ticket holder from the adult age is an adult.`}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              inputMode="numeric"
+              value={senior}
+              aria-invalid={problem === 'ages' ? true : undefined}
+              onChange={(event) => setSenior(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormField
           label={t`Web address of the guardian consent form`}
           hint={t`A form for a teen’s guardian to print and sign, linked from the checkout. Leave it empty for none.`}
           error={problem === 'form' && t`Enter a web address that starts with https:// or http://.`}
@@ -210,6 +275,33 @@ function AgeBands({
           )}
         </FormField>
       </FieldSet>
+      {shown.map((band) => (
+        <FieldSet key={band} disabled={!canWrite}>
+          <legend className="mb-2 text-sm font-medium">{t(AGE_BAND_LABELS[band])}</legend>
+          <FormField
+            label={t(BAND_MESSAGE_LABELS[band])}
+            hint={t`Shown in the checkout once this age band is chosen, up to 1000 characters.`}
+            error={unfinished.includes(band) && t`A blocked band needs a message.`}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                rows={3}
+                maxLength={1000}
+                value={bands[band].message}
+                onChange={(event) => change(band, { message: event.target.value })}
+              />
+            )}
+          </FormField>
+          <CheckboxField
+            label={t`Sell no ticket to this band`}
+            hint={t`The shop shows the message instead, and no order is taken for the band. A band a ticket type still allows cannot be blocked.`}
+            checked={bands[band].blocked}
+            disabled={!canWrite}
+            onChange={(blocked) => change(band, { blocked })}
+          />
+        </FieldSet>
+      ))}
       {canWrite && (
         <div>
           <Button type="submit" disabled={update.isPending}>
@@ -220,6 +312,9 @@ function AgeBands({
     </form>
   )
 }
+
+const draftOf = (setting: AgeBandSetting | undefined): BandDraft =>
+  setting ? { blocked: setting.blocked, message: setting.message ?? '' } : NO_BAND
 
 /** The custom fields as a table in the order the checkout asks them, a row a field. */
 function CustomFields({

@@ -9,6 +9,7 @@ import {
   priceCart,
 } from '@opos/contract'
 import { z } from 'zod'
+import { choosableBands, isBlocked } from './age-bands'
 
 // An unfinished checkout (docs/specs/0004-checkout-and-orders.md, C1-C19): what the buyer chose
 // and typed, kept in the tab until the order is placed. It lives in the buyer's browser alone and
@@ -157,7 +158,9 @@ export const ticketTypeOf = (offer: Offer, draft: Pick<Draft, 'ticketTypeId'>) =
  * are adults, or none where the ticket type is not sold to them and the buyer has to choose.
  */
 const startingAgeBand = (offer: Offer, ticketTypeId: string | null): Draft['ageBand'] =>
-  ticketTypeOf(offer, { ticketTypeId })?.ageBands.includes('adult') ? 'adult' : null
+  ticketTypeOf(offer, { ticketTypeId })?.ageBands.includes('adult') && !isBlocked(offer, 'adult')
+    ? 'adult'
+    : null
 
 /** What decides the offer of a checkout: its ticket type, or the order it adds to. */
 type Offered = Pick<Draft, 'ticketTypeId'> & Partial<Pick<Draft, 'extending'>>
@@ -316,7 +319,8 @@ export function fitToOffer(
 }
 
 /** What is wrong with a field of the first step. */
-export type FieldIssue = 'required' | 'invalid' | 'mismatch' | 'too-long' | 'not-allowed'
+export type FieldIssue =
+  'required' | 'invalid' | 'mismatch' | 'too-long' | 'not-allowed' | 'blocked'
 
 /**
  * The email of a visitor's order as the shop takes it: its own rule, so the first step refuses
@@ -331,7 +335,8 @@ export const answerField = (fieldId: string) => `answer:${fieldId}`
  * The fields of the first step that do not hold, each with what is wrong. `accountEmail` is the
  * signed-in buyer's, null for a visitor: an account's email is not asked, but one the provider's
  * module cannot take cannot pay through it, and the buyer is stopped before the order is placed.
- * An order of merchandise alone asks no age band and no custom field. The name is never one of
+ * A band the edition blocks is refused before the ticket type is looked at (A7). An order of
+ * merchandise alone asks no age band and no custom field. The name is never one of
  * them: nobody has to be named.
  */
 export function holderIssues(
@@ -344,7 +349,13 @@ export function holderIssues(
   const type = ticketTypeOf(offer, draft)
   if (draft.ticketTypeId !== null) {
     if (draft.ageBand === null) issues.ageBand = 'required'
-    else if (type && !type.ageBands.includes(draft.ageBand)) issues.ageBand = 'not-allowed'
+    else if (isBlocked(offer, draft.ageBand)) issues.ageBand = 'blocked'
+    else if (
+      !choosableBands(offer).includes(draft.ageBand) ||
+      (type && !type.ageBands.includes(draft.ageBand))
+    ) {
+      issues.ageBand = 'not-allowed'
+    }
   }
   if (signedIn && offer.provider && accountEmail.length > offer.provider.maxEmailLength) {
     issues.accountEmail = 'too-long'

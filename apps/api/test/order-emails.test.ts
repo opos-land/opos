@@ -278,6 +278,24 @@ describe('the confirmation of a paid order', () => {
     expect(mail!.Text).not.toContain('Sign in')
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, A2: a senior has no guardian rule.
+  it('tells the buyer of a senior’s ticket nothing of a guardian', async () => {
+    const s = await shop('en')
+    const to = buyer()
+    await setCatalogSettings(s.t.id, s.edition, {
+      guardianConsentFormUrl: 'https://convention.test/consent.pdf',
+      teenFromAge: 13,
+      adultFromAge: 18,
+      seniorFromAge: 65,
+    })
+    await s.pay(await s.place(to, { ageBand: 'senior' }))
+
+    await send(s)
+
+    const [mail] = await mailTo(to)
+    expect(mail!.Text).not.toMatch(/guardian/i)
+  })
+
   it('tells the buyer of a teen’s ticket of the guardian consent, with the edition’s form', async () => {
     const s = await shop('en')
     const to = buyer()

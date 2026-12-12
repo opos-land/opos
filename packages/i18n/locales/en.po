@@ -104,7 +104,7 @@ msgctxt "export value"
 msgid "Adult"
 msgstr "Adult"
 
-#. Glossary term: age band (child, teen or adult)
+#. Glossary term: age band (child, teen, adult or senior)
 #: src/glossary.ts
 msgctxt "glossary"
 msgid "age band"
@@ -873,6 +873,11 @@ msgstr "See your order"
 msgid "Seller"
 msgstr "Seller"
 
+#: src/exports.ts
+msgctxt "export value"
+msgid "Senior"
+msgstr "Senior"
+
 #: src/emails.ts
 msgid "Set a new password"
 msgstr "Set a new password"
@@ -1186,6 +1191,10 @@ msgid "There is no room for more files. Remove the ones you no longer need."
 msgstr "There is no room for more files. Remove the ones you no longer need."
 
 #: src/errors.ts
+msgid "These ticket types still allow this age band: {ticketTypes}. Turn it off in them, then block the age band."
+msgstr "These ticket types still allow this age band: {ticketTypes}. Turn it off in them, then block the age band."
+
+#: src/errors.ts
 msgid "This account belongs to an administrator. The administrator role has to be taken away first."
 msgstr "This account belongs to an administrator. The administrator role has to be taken away first."
 
@@ -1272,6 +1281,10 @@ msgstr "This edition has reached the limit of documents: {limit}."
 #: src/errors.ts
 msgid "This edition has reached the limit of programme items: {limit}."
 msgstr "This edition has reached the limit of programme items: {limit}."
+
+#: src/errors.ts
+msgid "This edition sells no tickets to the age band you chose. Read the convention's message."
+msgstr "This edition sells no tickets to the age band you chose. Read the convention's message."
 
 #: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
@@ -1384,6 +1397,10 @@ msgstr "This scanner was revoked or its access has ended, so it gets no new pair
 #: src/errors.ts
 msgid "This shop is not selling right now."
 msgstr "This shop is not selling right now."
+
+#: src/errors.ts
+msgid "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
+msgstr "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
 
 #: src/errors.ts
 msgid "This was already handed out."

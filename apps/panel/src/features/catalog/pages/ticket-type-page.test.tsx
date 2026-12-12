@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -11,6 +12,7 @@ const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const readTypes = vi.hoisted(() => vi.fn())
 const readAddOns = vi.hoisted(() => vi.fn())
 const readItems = vi.hoisted(() => vi.fn())
+const readShop = vi.hoisted(() => vi.fn())
 const createType = vi.hoisted(() => vi.fn())
 const updateType = vi.hoisted(() => vi.fn())
 const removeType = vi.hoisted(() => vi.fn())
@@ -33,6 +35,9 @@ vi.mock('../../editions', () => ({
     error: null,
     edition: { id: 'edition-2026', slug: '2026', name: 'Edition 2026' },
   }),
+}))
+vi.mock('../../shop', () => ({
+  editionShopOptions: () => ({ queryKey: ['shop', 'edition'], queryFn: readShop }),
 }))
 vi.mock('../api/catalog', () => ({
   ticketTypesOptions: () => ({ queryKey: ['catalog', 'ticket-types'], queryFn: readTypes }),
@@ -70,6 +75,13 @@ const standard = {
   addOnIds: ['room'],
   merchandiseItemIds: [],
 }
+
+const unset = { blocked: false, message: null }
+const shop = (settings: object = {}, seniorFromAge: number | null = 65) => ({
+  ageBands:
+    seniorFromAge === undefined ? null : { teenFromAge: 13, adultFromAge: 18, seniorFromAge },
+  ageBandSettings: { child: unset, teen: unset, adult: unset, senior: unset, ...settings },
+})
 
 const view = (path = 'new') =>
   renderWithProviders(
@@ -109,6 +121,7 @@ beforeEach(() => {
     { id: 'workshop', name: 'Workshop' },
   ])
   readItems.mockResolvedValue([{ id: 'shirt', name: 'T-shirt' }])
+  readShop.mockResolvedValue(shop())
   createType.mockResolvedValue({ ...standard, id: 'type-9', name: 'Supporter' })
   updateType.mockResolvedValue(standard)
   removeType.mockResolvedValue(undefined)
@@ -132,9 +145,54 @@ describe('a new ticket type', () => {
     view()
 
     await screen.findByLabelText('Name')
-    expect(['Child', 'Teen', 'Adult'].map(ticked)).toEqual([true, true, true])
+    expect(['Child', 'Teen', 'Adult', 'Senior'].map(ticked)).toEqual([true, true, true, true])
     expect(field('Name').value).toBe('')
     expect(screen.queryByLabelText(/^Price/)).toBeNull()
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A1 and A5.
+  it('offers the senior band only when the edition sets a senior age', async () => {
+    readShop.mockResolvedValue(shop({}, null))
+
+    view()
+
+    await screen.findByLabelText('Name')
+    expect(screen.queryByRole('checkbox', { name: 'Senior' })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Adult' })).toBeDefined()
+  })
+
+  it('shows a blocked band unticked and disabled, says it is blocked and allows it nowhere', async () => {
+    readShop.mockResolvedValue(shop({ child: { blocked: true, message: 'Children enter free.' } }))
+
+    view()
+
+    await screen.findByLabelText('Name')
+    expect(box('Child').matches('[disabled], [aria-disabled="true"], [data-disabled]')).toBe(true)
+    expect(ticked('Child')).toBe(false)
+    expect(screen.getByText(/The edition sells no ticket to this age band/)).toBeDefined()
+    expect(['Teen', 'Adult', 'Senior'].map(ticked)).toEqual([true, true, true])
+  })
+
+  it('is added without a blocked band', async () => {
+    const user = userEvent.setup()
+    readShop.mockResolvedValue(shop({ child: { blocked: true, message: 'Children enter free.' } }))
+    view()
+    await screen.findByLabelText('Name')
+
+    await user.type(field('Name'), 'Supporter')
+    pasteDate('Sale starts', '2027-01-01T10:00')
+    pasteDate('Sale ends', '2027-06-01T10:00')
+    await user.click(screen.getByRole('button', { name: 'Add a price tier' }))
+    await user.clear(field(/^Price \(/))
+    await user.type(field(/^Price \(/), '0')
+    pasteDate('From', '2027-01-01T10:00')
+    pasteDate('Until', '2027-06-01T10:00')
+    await user.click(screen.getByRole('button', { name: 'Add the ticket type' }))
+
+    await waitFor(() => expect(createType).toHaveBeenCalledTimes(1))
+    expect(createType.mock.calls[0]![0]).toMatchObject({
+      body: { ageBands: ['teen', 'adult', 'senior'] },
+    })
   })
 
   it('is added with its sale window, a tier, a supporter price, a perk and what it offers', async () => {
@@ -169,7 +227,7 @@ describe('a new ticket type', () => {
         capacity: 100,
         saleStartsAt: '2027-01-01T10:00:00.000Z',
         saleEndsAt: '2027-06-01T10:00:00.000Z',
-        ageBands: ['teen', 'adult'],
+        ageBands: ['teen', 'adult', 'senior'],
         discountsExcluded: true,
         shownOutsideSaleWindow: false,
         tiers: [
@@ -191,7 +249,7 @@ describe('a new ticket type', () => {
     view()
     await screen.findByLabelText('Name')
 
-    for (const name of ['Child', 'Teen', 'Adult']) fireEvent.click(box(name))
+    for (const name of ['Child', 'Teen', 'Adult', 'Senior']) fireEvent.click(box(name))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add the ticket type' }))
 
@@ -234,7 +292,7 @@ describe('a ticket type that exists', () => {
     await waitFor(() => expect(field('Name').value).toBe('Standard'))
     expect(shownDate('Sale starts')).toBe('01/01/2027, 08:00')
     expect(field('Capacity').value).toBe('800')
-    expect(['Child', 'Teen', 'Adult'].map(ticked)).toEqual([false, true, true])
+    expect(['Child', 'Teen', 'Adult', 'Senior'].map(ticked)).toEqual([false, true, true, false])
     expect(field(/^Price \(/).value).toBe('120.00')
     expect(field(/^Supporter price 1/).value).toBe('200.00')
     expect(field('Perk 1').value).toBe('A pin')

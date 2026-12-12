@@ -1,8 +1,9 @@
 import { Controller } from '@nestjs/common'
-import { contract, tiersOverlap as overlapping } from '@opos/contract'
+import { type AgeBand, contract, tiersOverlap as overlapping } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { RequireEdition } from '../../common/decorators/require-edition.decorator'
-import { invalidField, tiersOverlap } from './catalog.errors'
+import { AgeBandSettingsRepository } from './age-band-settings.repository'
+import { ageBandBlocked, invalidField, tiersOverlap } from './catalog.errors'
 import { HoldsRepository } from './holds.repository'
 import { TicketTypesRepository } from './ticket-types.repository'
 
@@ -17,7 +18,20 @@ export class TicketTypesController {
   constructor(
     private readonly ticketTypes: TicketTypesRepository,
     private readonly holds: HoldsRepository,
+    private readonly ageBands: AgeBandSettingsRepository,
   ) {}
+
+  /**
+   * No ticket type allows an age band its edition blocks
+   * (docs/specs/0026-age-band-messages-and-blocks.md, A5). Blocking a band takes the same lock, the
+   * tenant's write lock, so a band is never blocked and allowed at once.
+   */
+  private async checkBands(editionId: string, allowed: readonly AgeBand[] | undefined) {
+    if (!allowed) return
+    const blocked = await this.ageBands.blocked(editionId)
+    const refused = blocked.filter((band) => allowed.includes(band))
+    if (refused.length > 0) throw ageBandBlocked(refused)
+  }
 
   @Implement(contract.catalog.ticketTypes.list)
   @RequireEdition('tickets', 'read')
@@ -33,6 +47,7 @@ export class TicketTypesController {
     return implement(contract.catalog.ticketTypes.create).handler(async ({ input }) => {
       const { editionId } = input.params
       if (overlapping(input.body.tiers ?? [])) throw tiersOverlap()
+      await this.checkBands(editionId, input.body.ageBands)
       await this.ticketTypes.checkOffers(editionId, input.body)
       return this.ticketTypes.create(editionId, input.body)
     })
@@ -53,6 +68,7 @@ export class TicketTypesController {
         throw invalidField('saleEndsAt', 'The sale window ends after it starts')
       }
       if (tiers && overlapping(tiers)) throw tiersOverlap()
+      await this.checkBands(editionId, input.body.ageBands)
       await this.ticketTypes.checkOffers(editionId, input.body)
       if (input.body.capacity !== undefined) {
         await this.holds.fits('ticket-type', editionId, stored.id, input.body.capacity)

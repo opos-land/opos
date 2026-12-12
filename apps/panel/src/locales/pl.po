@@ -109,6 +109,10 @@ msgstr "{uses}, bez limitu"
 msgid "100 makes what the code applies to free: an order with nothing left to pay is paid at once."
 msgstr "100 sprawia, że to, czego dotyczy kod, jest bezpłatne: zamówienie, w którym nie zostaje nic do zapłaty, jest od razu opłacone."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A blocked band needs a message."
+msgstr "Zablokowany przedział wymaga komunikatu."
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgid "A buyer enters a code at the Summary of the checkout, and it lowers the price of what you chose for it. A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code."
 msgstr "Kupujący wpisuje kod w podsumowaniu zamówienia, a kod obniża cenę tego, czego dotyczy. Kod 100% daje bezpłatny wstęp: przekaż go gościowi, który loguje się albo zakłada konto, żeby złożyć zamówienie, i dostaje kod QR."
@@ -209,6 +213,10 @@ msgstr "Konto sandbox nie pobiera prawdziwych pieniędzy i da się je podłączy
 msgid "A scanner is a phone that reads buyers’ QR codes at the gate and at the desk, with no account signed in. It reads the orders of this edition alone."
 msgstr "Skaner to telefon, który odczytuje kody QR kupujących przy wejściu i w punkcie wydawania gadżetów, bez zalogowanego konta. Odczytuje tylko zamówienia tej edycji."
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "A senior from the age of"
+msgstr "Senior od wieku"
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
 msgstr "Tabela rozmiarów należy do wartości, na przykład do kroju. Dodaj tabele do wartości jednej osi: sklep pokazuje tabelę tej wartości, którą wybrał kupujący."
@@ -226,8 +234,8 @@ msgid "A teen from the age of"
 msgstr "Nastolatek: od ilu lat"
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "A ticket holder is a child, a teen or an adult by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
-msgstr "Posiadacz akredytacji jest dzieckiem, nastolatkiem albo dorosłym według wieku w pierwszym dniu edycji. Dziecko wchodzi w towarzystwie opiekuna, nastolatek z pisemną zgodą opiekuna przyniesioną na papierze."
+msgid "A ticket holder is a child, a teen, an adult or, when you set a senior age, a senior by their age on the first day of the edition. A child enters with a guardian present, a teen with a guardian’s written consent brought on paper."
+msgstr "Posiadacz akredytacji jest dzieckiem, nastolatkiem, dorosłym albo, gdy ustawisz wiek seniora, seniorem według wieku w pierwszym dniu edycji. Dziecko wchodzi w towarzystwie opiekuna, nastolatek z pisemną zgodą opiekuna przyniesioną na papierze."
 
 #: src/features/catalog/components/axes-editor.tsx
 msgid "A value left empty is removed as well."
@@ -438,9 +446,8 @@ msgstr "Adres"
 msgid "Address of the seller"
 msgstr "Adres sprzedawcy"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Adult"
 msgstr "Dorosły"
 
@@ -770,9 +777,8 @@ msgstr "Zmień położenie"
 msgid "Change the venue’s point"
 msgstr "Zmień położenie miejsca"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Child"
 msgstr "Dziecko"
 
@@ -1544,10 +1550,6 @@ msgstr "Wpisz odpowiedź o długości do 2000 znaków."
 msgid "Enter an email address, or leave the field empty."
 msgstr "Podaj adres e-mail albo zostaw pole puste."
 
-#: src/features/catalog/pages/ticket-holders-page.tsx
-msgid "Enter both ages as whole numbers, the second higher than the first, or leave both empty."
-msgstr "Podaj obie granice wieku jako liczby całkowite, drugą wyższą od pierwszej, albo zostaw oba pola puste."
-
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Enter each supporter price as an amount above zero, each once."
 msgstr "Podaj każdą cenę wspierającą jako kwotę większą od zera, każdą tylko raz."
@@ -1571,6 +1573,10 @@ msgstr "Wpisz jeden ze swoich kodów odzyskiwania."
 #: src/features/edition-map/components/spot-form.tsx
 msgid "Enter opening hours of up to 100 characters, on one line."
 msgstr "Podaj godziny otwarcia o długości do 100 znaków, w jednym wierszu."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Enter the ages as whole numbers, each higher than the one before, or leave the first two empty."
+msgstr "Podaj granice wieku jako liczby całkowite, każdą wyższą od poprzedniej, albo zostaw dwa pierwsze pola puste."
 
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Enter the code from your authenticator app to finish signing in."
@@ -2264,6 +2270,22 @@ msgstr "Gadżety do produkcji"
 msgid "Merchant ID"
 msgstr "ID sprzedawcy"
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a child"
+msgstr "Komunikat dla dziecka"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a senior"
+msgstr "Komunikat dla seniora"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for a teen"
+msgstr "Komunikat dla nastolatka"
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Message for an adult"
+msgstr "Komunikat dla dorosłego"
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Message of a closed shop"
 msgstr "Komunikat zamkniętego sklepu"
@@ -2782,6 +2804,10 @@ msgstr "Opcjonalna: kupujący może złożyć zamówienie bez odpowiedzi"
 #: src/features/partners/components/partner-form.tsx
 msgid "Optional. The logo leads there in a new tab."
 msgstr "Opcjonalny. Logo otworzy tę stronę w nowej karcie."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Optional. Without it every ticket holder from the adult age is an adult."
+msgstr "Opcjonalne. Bez niego każdy posiadacz akredytacji od wieku dorosłego jest dorosłym."
 
 #: src/features/auth/pages/login-page.tsx
 msgid "or"
@@ -3671,6 +3697,10 @@ msgstr "Sekcja"
 msgid "See the orders"
 msgstr "Zobacz zamówienia"
 
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Sell no ticket to this band"
+msgstr "Nie sprzedawaj akredytacji temu przedziałowi wiekowemu"
+
 #: src/features/shop/components/seller-section.tsx
 msgid "Seller’s details"
 msgstr "Dane sprzedawcy"
@@ -3687,6 +3717,11 @@ msgstr "Wyślij link do ustawienia hasła"
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "Send the link"
 msgstr "Wyślij link"
+
+#: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
+msgid "Senior"
+msgstr "Senior"
 
 #: src/features/orders/pages/email-page.tsx
 #: src/features/orders/pages/emails-page.tsx
@@ -3791,6 +3826,10 @@ msgstr "Wyświetlany w sklepie obok nazwy, do 300 znaków."
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
 msgstr "Wyświetlany zamiast produktów, gdy sklep jest zamknięty albo nic nie jest w sprzedaży; do 1000 znaków. Zostaw pole puste, a sklep pokaże własną krótką informację."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "Shown in the checkout once this age band is chosen, up to 1000 characters."
+msgstr "Pokazywany w zamówieniu po wybraniu tego przedziału wiekowego, do 1000 znaków."
 
 #: src/features/faq/pages/question-page.tsx
 msgctxt "a question"
@@ -3988,9 +4027,8 @@ msgstr "Odejmowana łącznie od tego, czego dotyczy kod, najwyżej do jego ceny.
 msgid "Team"
 msgstr "Zespół"
 
-#: src/features/catalog/components/ticket-type-form.tsx
-#: src/features/orders/model/labels.ts
 #: src/features/sales/pages/sales-page.tsx
+#: src/shared/lib/age-bands.ts
 msgid "Teen"
 msgstr "Nastolatek"
 
@@ -4282,6 +4320,10 @@ msgstr "Edycja została zapisana."
 #: src/features/editions/components/edition-form.tsx
 msgid "The edition must end after it starts."
 msgstr "Edycja musi kończyć się po swoim początku."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "The edition sells no ticket to this age band."
+msgstr "Edycja nie sprzedaje akredytacji temu przedziałowi wiekowemu."
 
 #: src/features/discounts/components/discount-code-form.tsx
 msgid "The edition sells nothing yet. Add a ticket type first."
@@ -4781,6 +4823,10 @@ msgstr "Sklep informuje obok zdjęć, że gadżet może wyglądać inaczej."
 #: src/features/catalog/components/add-on-form.tsx
 msgid "The shop shows how many places are left only once fewer than this many remain. Leave it empty to never show them."
 msgstr "Sklep pokazuje liczbę wolnych miejsc dopiero wtedy, gdy zostanie ich mniej niż wpisana tu liczba. Zostaw pole puste, żeby nigdy jej nie pokazywać."
+
+#: src/features/catalog/pages/ticket-holders-page.tsx
+msgid "The shop shows the message instead, and no order is taken for the band. A band a ticket type still allows cannot be blocked."
+msgstr "Sklep pokazuje wtedy komunikat i nie przyjmuje zamówień dla tego przedziału wiekowego. Nie można zablokować przedziału wiekowego, który nadal dopuszcza jakiś rodzaj akredytacji."
 
 #: src/features/shop/pages/consent-page.tsx
 msgid "The shop stops asking for it: “{text}”."

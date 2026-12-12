@@ -324,6 +324,157 @@ describe('CheckoutPage', () => {
     ).toBe('https://convention.test/consent.pdf')
   })
 
+  describe('the age band messages and blocks of the edition', () => {
+    const settings = (changes: Partial<ReturnType<typeof offer>['ageBandSettings']>) => ({
+      ...offer().ageBandSettings,
+      ...changes,
+    })
+    /** An edition with a senior age, whose paid ticket type also sells to seniors. */
+    const withSeniors = (changes: Partial<ReturnType<typeof offer>> = {}) => {
+      const base = offer()
+      return offer({
+        ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+        ticketTypes: [
+          { ...base.ticketTypes[0]!, ageBands: ['child', 'teen', 'adult', 'senior'] },
+          ...base.ticketTypes.slice(1),
+          {
+            ...base.ticketTypes[0]!,
+            id: 'free-senior',
+            name: 'Senior pass',
+            priceMinor: 0,
+            supporterPrices: [],
+            perks: [],
+            ageBands: ['senior'],
+            addOnIds: [],
+            merchandiseItemIds: [ids.shirt],
+          },
+        ],
+        ...changes,
+      })
+    }
+
+    it('offers the senior band, with its years, only where the edition sets its age', async () => {
+      api.offer.mockResolvedValue(withSeniors())
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+
+      expect(
+        within(group('Age band'))
+          .getAllByRole('radio')
+          .map((radio) => radio.closest('label')!.textContent),
+      ).toEqual(['Childunder 13', 'Teen13 to 17', 'Adult18 to 64', 'Senior65 and over'])
+    })
+
+    it('shows the message of the band chosen, a teen’s beside the guardian notice', async () => {
+      api.offer.mockResolvedValue(
+        withSeniors({
+          ageBandSettings: settings({ teen: { blocked: false, message: 'Teens bring a form.' } }),
+        }),
+      )
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+
+      expect(screen.queryByText('Teens bring a form.')).toBeNull()
+      choose('Age band', /^Teen/)
+      expect(screen.getByText('Teens bring a form.')).toBeDefined()
+      expect(screen.getByText(/guardian’s consent on paper/)).toBeDefined()
+      choose('Age band', ADULT)
+      expect(screen.queryByText('Teens bring a form.')).toBeNull()
+    })
+
+    it('stops a blocked band with its message in place of the rest of the step', async () => {
+      api.offer.mockResolvedValue(
+        withSeniors({
+          ageBandSettings: settings({ child: { blocked: true, message: 'Children enter free.' } }),
+        }),
+      )
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+
+      choose('Age band', /^Child/)
+      expect(screen.getByText('Children enter free.')).toBeDefined()
+      expect(screen.queryByLabelText('Email address')).toBeNull()
+      expect(screen.queryByLabelText('City you travel from')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(true)
+
+      choose('Age band', ADULT)
+      expect(screen.queryByText('Children enter free.')).toBeNull()
+      expect(screen.getByLabelText('Email address')).toBeDefined()
+    })
+
+    it('never stops an order of merchandise alone for a blocked band', async () => {
+      api.offer.mockResolvedValue(
+        withSeniors({
+          ageBandSettings: settings({ child: { blocked: true, message: 'Children enter free.' } }),
+        }),
+      )
+      saveDraft('convention-a', '2027', kept({ ticketTypeId: null, ageBand: 'child' }))
+      view('?ticketType=none')
+      await stepHeading('Buyer')
+
+      expect(screen.queryByText('Children enter free.')).toBeNull()
+      expect(screen.getByLabelText('Email address')).toBeDefined()
+      type('Email address', 'ada@example.test')
+      type('Repeat the email address', 'ada@example.test')
+      expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(false)
+    })
+
+    it('does not start on the adult band when the edition blocks it', async () => {
+      api.offer.mockResolvedValue(
+        withSeniors({
+          ageBandSettings: settings({ adult: { blocked: true, message: 'No adults.' } }),
+        }),
+      )
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+
+      expect(within(group('Age band')).getAllByRole('radio').some(checked)).toBe(false)
+    })
+
+    it('offers the free ticket type, and switching keeps what was entered', async () => {
+      api.offer.mockResolvedValue(withSeniors())
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+      type('Ticket holder’s name or nickname (optional)', 'Ada')
+      expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
+
+      choose('Age band', /^Senior/)
+      press('Switch to Senior pass')
+
+      expect(screen.getByRole('heading', { name: 'Senior pass', level: 3 })).toBeDefined()
+      expect(
+        screen.getByLabelText<HTMLInputElement>('Ticket holder’s name or nickname (optional)')
+          .value,
+      ).toBe('Ada')
+      expect(checked(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))).toBe(true)
+      expect(loadDraft('convention-a', '2027')).toMatchObject({
+        ticketTypeId: 'free-senior',
+        holderName: 'Ada',
+        ageBand: 'senior',
+      })
+      // On the free ticket type there is nothing cheaper to offer.
+      expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
+    })
+
+    it('lets the buyer keep the paid ticket type', async () => {
+      api.offer.mockResolvedValue(withSeniors())
+      view()
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+      choose('Age band', /^Senior/)
+
+      press('Keep Standard')
+
+      expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
+      expect(loadDraft('convention-a', '2027')).toMatchObject({ ticketTypeId: ids.standard })
+    })
+  })
+
   // A signed-in buyer's email is the account's, and the name is filled in from the account.
   it('asks a signed-in buyer no email and fills in the name from the account', async () => {
     useSession.setState({ status: 'ready', account: account as never })

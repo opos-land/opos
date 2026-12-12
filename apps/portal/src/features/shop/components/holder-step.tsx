@@ -1,28 +1,28 @@
-import { type MessageDescriptor } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type AgeBand, type Offer } from '@opos/contract'
-import { ChoiceGroup, FormField, Input, linkClass, Notice, Section } from '../../../shared/ui'
+import { type Offer } from '@opos/contract'
+import { useState } from 'react'
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  ChoiceGroup,
+  FormField,
+  Input,
+  linkClass,
+  Notice,
+  Section,
+} from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
+import {
+  AGE_BAND_NAMES,
+  bandMessage,
+  bandYears,
+  choosableBands,
+  freeTicketTypes,
+  isBlocked,
+} from '../model/age-bands'
 import { answerField, type Draft, type FieldIssue, ticketTypeOf } from '../model/checkout'
-
-const AGE_BAND_NAMES: Record<AgeBand, MessageDescriptor> = {
-  child: msg`Child`,
-  teen: msg`Teen`,
-  adult: msg`Adult`,
-}
-
-/** The years an age band covers, as the edition set them; none where it set none. */
-function bandYears(band: AgeBand, bands: Offer['ageBands']): MessageDescriptor | undefined {
-  if (!bands) return undefined
-  const { teenFromAge, adultFromAge } = bands
-  const teenUntil = adultFromAge - 1
-  if (band === 'child') return msg({ context: 'age band', message: `under ${teenFromAge}` })
-  if (band === 'teen') {
-    return msg({ context: 'age band', message: `${teenFromAge} to ${teenUntil}` })
-  }
-  return msg({ context: 'age band', message: `${adultFromAge} and over` })
-}
 
 /** What is wrong with a field, as its own message. */
 function useIssueText() {
@@ -34,6 +34,8 @@ function useIssueText() {
     if (issue === 'too-long') {
       return t`The payment provider cannot take an email address this long. Use a shorter one.`
     }
+    // The blocked band's message stands in the step, which says it better than a field's error.
+    if (issue === 'blocked') return undefined
     if (issue === 'not-allowed') return t`This ticket type is not sold for this age band.`
     return field === 'email' ? t`Enter a valid email address.` : t`This value is not valid.`
   }
@@ -52,6 +54,7 @@ export function HolderStep({
   issues,
   accountEmail,
   change,
+  switchTicketType,
 }: {
   offer: Offer
   draft: Draft
@@ -60,12 +63,22 @@ export function HolderStep({
   /** The signed-in buyer's email, which is the account's and cannot be changed. */
   accountEmail: string | null
   change: (changes: Partial<Draft>) => void
+  /** Takes another ticket type, keeping what was entered, as the shop's listing does. */
+  switchTicketType: (ticketTypeId: string) => void
 }) {
   const { t, i18n } = useLingui()
   const money = useMoney(offer.currency)
   const issueText = useIssueText()
   const type = ticketTypeOf(offer, draft)
   const merchOnly = draft.ticketTypeId === null
+  const blocked = !merchOnly && isBlocked(offer, draft.ageBand)
+  const message = merchOnly ? null : bandMessage(offer, draft.ageBand)
+  // The buyer who keeps the paid ticket type is not asked again for the same band.
+  const [kept, setKept] = useState<string | null>(null)
+  const free = merchOnly || blocked ? [] : freeTicketTypes(offer, draft)
+  const freeNames = free.map((other) => other.name).join(', ')
+  const paidName = type?.name
+  const offered = free.length > 0 && kept !== `${draft.ticketTypeId}:${draft.ageBand}`
   // The ticket types that sell for the age band chosen, when this one does not.
   const allowing =
     issues.ageBand === 'not-allowed' && draft.ageBand
@@ -165,7 +178,7 @@ export function HolderStep({
             name="ageBand"
             value={draft.ageBand}
             onChange={(band) => change({ ageBand: band, guardianAcknowledged: false })}
-            choices={(['child', 'teen', 'adult'] as const).map((band) => {
+            choices={choosableBands(offer).map((band) => {
               const years = bandYears(band, offer.ageBands)
               return {
                 value: band,
@@ -175,12 +188,17 @@ export function HolderStep({
             })}
           />
         )}
-        {!merchOnly && draft.ageBand === 'child' && (
+        {blocked && message && (
+          <Alert variant="destructive">
+            <AlertTitle className="whitespace-pre-line">{message}</AlertTitle>
+          </Alert>
+        )}
+        {!blocked && !merchOnly && draft.ageBand === 'child' && (
           <Notice>
             <Trans>A child enters only with a guardian present.</Trans>
           </Notice>
         )}
-        {!merchOnly && draft.ageBand === 'teen' && (
+        {!blocked && !merchOnly && draft.ageBand === 'teen' && (
           <Notice>
             <Trans>A teen brings the guardian’s consent on paper to the convention.</Trans>{' '}
             {offer.guardianConsentFormUrl && (
@@ -195,64 +213,102 @@ export function HolderStep({
             )}
           </Notice>
         )}
-      </Section>
-
-      <Section level={3} title={t`Contact`} className={card}>
-        {accountEmail !== null ? (
-          <>
-            <p>
-              <Trans>
-                The QR code will be sent to your account’s email address:{' '}
-                <strong>{accountEmail}</strong>
-              </Trans>
-            </p>
-            {offer.provider && accountEmail.length > offer.provider.maxEmailLength && (
-              <p className="text-destructive" role="alert">
-                <Trans>
-                  The payment provider cannot take an email address as long as your account’s, so
-                  this account cannot pay here. Sign out and order with a shorter email address.
-                </Trans>
+        {!blocked && message && (
+          <Notice>
+            <span className="whitespace-pre-line">{message}</span>
+          </Notice>
+        )}
+        {offered && type && (
+          // A8: the ticket type on sale at no price for the band chosen, which the buyer takes
+          // with what was entered or leaves.
+          <Notice>
+            <div className="flex flex-col gap-3">
+              <p>
+                {plural(free.length, {
+                  one: `A free ticket type is sold for this age band: ${freeNames}.`,
+                  other: `Free ticket types are sold for this age band: ${freeNames}.`,
+                })}
               </p>
-            )}
-          </>
-        ) : (
-          <>
-            <FormField
-              label={<Trans>Email address</Trans>}
-              hint={<Trans>The QR code of your order will be sent to this email address.</Trans>}
-              error={issueText(issues.email, 'email')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  value={draft.email}
-                  onChange={(event) => change({ email: event.target.value })}
-                />
-              )}
-            </FormField>
-            <FormField
-              label={<Trans>Repeat the email address</Trans>}
-              error={issueText(issues.emailConfirmation, 'confirmation')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="email"
-                  name="emailConfirmation"
-                  autoComplete="email"
-                  value={draft.emailConfirmation}
-                  onChange={(event) => change({ emailConfirmation: event.target.value })}
-                />
-              )}
-            </FormField>
-          </>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                {free.map((other) => {
+                  const freeName = other.name
+                  return (
+                    <Button key={other.id} type="button" onClick={() => switchTicketType(other.id)}>
+                      <Trans>Switch to {freeName}</Trans>
+                    </Button>
+                  )
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setKept(`${draft.ticketTypeId}:${draft.ageBand}`)}
+                >
+                  <Trans>Keep {paidName}</Trans>
+                </Button>
+              </div>
+            </div>
+          </Notice>
         )}
       </Section>
 
-      {!merchOnly && offer.customFields.length > 0 && (
+      {!blocked && (
+        <Section level={3} title={t`Contact`} className={card}>
+          {accountEmail !== null ? (
+            <>
+              <p>
+                <Trans>
+                  The QR code will be sent to your account’s email address:{' '}
+                  <strong>{accountEmail}</strong>
+                </Trans>
+              </p>
+              {offer.provider && accountEmail.length > offer.provider.maxEmailLength && (
+                <p className="text-destructive" role="alert">
+                  <Trans>
+                    The payment provider cannot take an email address as long as your account’s, so
+                    this account cannot pay here. Sign out and order with a shorter email address.
+                  </Trans>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <FormField
+                label={<Trans>Email address</Trans>}
+                hint={<Trans>The QR code of your order will be sent to this email address.</Trans>}
+                error={issueText(issues.email, 'email')}
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    value={draft.email}
+                    onChange={(event) => change({ email: event.target.value })}
+                  />
+                )}
+              </FormField>
+              <FormField
+                label={<Trans>Repeat the email address</Trans>}
+                error={issueText(issues.emailConfirmation, 'confirmation')}
+              >
+                {(control) => (
+                  <Input
+                    {...control}
+                    type="email"
+                    name="emailConfirmation"
+                    autoComplete="email"
+                    value={draft.emailConfirmation}
+                    onChange={(event) => change({ emailConfirmation: event.target.value })}
+                  />
+                )}
+              </FormField>
+            </>
+          )}
+        </Section>
+      )}
+
+      {!blocked && !merchOnly && offer.customFields.length > 0 && (
         <Section level={3} title={t`Questions from the convention`} className={card}>
           {offer.customFields.map((field) => (
             <FormField

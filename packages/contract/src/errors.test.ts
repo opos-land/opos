@@ -66,6 +66,14 @@ describe('errorCodes', () => {
     expect(errorCodes).toContain(code)
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, A5 and A7.
+  it.each(['shop.age-band-allowed', 'catalog.age-band-blocked', 'checkout.age-band-blocked'])(
+    'lists %s of a blocked age band',
+    (code) => {
+      expect(errorCodes).toContain(code)
+    },
+  )
+
   it('lists the code of a list of variants built on a reading the item has moved on from', () => {
     expect(errorCodes).toContain('catalog.variants-changed')
   })

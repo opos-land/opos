@@ -1,7 +1,6 @@
 import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import {
-  type AgeBand,
   type FailureReason,
   type ManualReason,
   type OrderDetail,
@@ -97,10 +96,3 @@ export const INFORMATION_LABELS: Record<string, MessageDescriptor> = {
 
 /** The information that is an amount, in the minor unit of the shop's currency. */
 export const INFORMATION_AMOUNTS: readonly string[] = ['commissionMinor']
-
-/** The age band of a ticket holder. */
-export const AGE_BAND_LABELS: Record<AgeBand, MessageDescriptor> = {
-  child: msg`Child`,
-  teen: msg`Teen`,
-  adult: msg`Adult`,
-}

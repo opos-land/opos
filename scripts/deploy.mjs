@@ -143,6 +143,12 @@ const HELP = {
       "Grants the admin role to the account with this email, which has confirmed it, signs in with a password and has two-factor authentication on: runs pnpm db:admin:grant in a Job of the released tools image in the environment's cluster, prints its log and deletes it.",
     who: OPERATOR,
   },
+  'secret:check': {
+    synopsis: '<environment>',
+    about:
+      "Checks what External Secrets may read in the environment's cluster: every ExternalSecret of OPOS's namespace syncs again, and Scaleway refuses a probe, a throwaway secret no workload uses, which it makes and deletes. An apply of shared runs it by itself.",
+    who: OPERATOR,
+  },
   'admin:revoke': {
     synopsis: '<environment> <email>',
     about:
@@ -865,6 +871,11 @@ export async function deploy({
     'admin:grant': () => adminRole('grant'),
     'admin:revoke': () => adminRole('revoke'),
 
+    async 'secret:check'() {
+      if (rest.length !== 1) throw misuse()
+      await checkSecrets(rest[0])
+    },
+
     plan: () => stack('plan'),
     apply: () => stack('apply'),
 
@@ -1316,25 +1327,205 @@ export async function deploy({
     const settings = environment(name)
     const path = relative(root, settings.path)
     if (!clusterOf(settings.text, path)) throw failure(`${path} names no cluster`, 2)
-    const {
-      kubeconfig: text,
-      vars,
-      tunnel: through,
-    } = kubeconfigOf(settings, {
-      env,
-      run,
-      command: `deploy:admin:${action}`,
-    })
+    const reached = reachCluster(settings, `deploy:admin:${action}`)
+    await inCluster(reached, ({ kubeconfig, vars }) =>
+      runAdminJob(action, email, { name, kubeconfig, vars }),
+    )
+  }
+
+  /**
+   * The kubeconfig of the environment's cluster, the variables kubectl runs under and the cluster
+   * a k3s cluster's tunnel goes through: a failure stops before anything is written.
+   */
+  const reachCluster = (settings, task) => ({
+    settings,
+    ...kubeconfigOf(settings, { env, run, command: task }),
+  })
+
+  /**
+   * Runs `work` with the cluster `reachCluster` found reachable: its kubeconfig written beside the
+   * environment's settings, where tool:kubeconfig writes it, and a k3s cluster's, which holds its
+   * client key, removed again and its API server reached through the SSH tunnel for the length of
+   * `work`.
+   */
+  async function inCluster({ settings, kubeconfig: text, vars, tunnel: through }, work) {
     const kubeconfig = join(settings.live, '.kubeconfig.yaml')
     fs.write(kubeconfig, text, { mode: 0o600 })
     let ssh
     try {
       if (through) ssh = await tunnel(through, { env: vars })
-      await runAdminJob(action, email, { name, kubeconfig, vars })
+      return await work({ kubeconfig, vars })
     } finally {
       ssh?.close()
       if (through) fs.remove(kubeconfig)
     }
+  }
+
+  // What External Secrets may read in the environment's cluster (infra/README.md, Secrets). The
+  // shared unit lets its key read the values the workloads use alone, by a condition of an IAM
+  // rule, and Scaleway checks only a condition's syntax: a rule that matches nothing or too much
+  // applies without an error. So every ExternalSecret of OPOS's namespace must sync after a request,
+  // which shows the key still reads each value the workloads use, and a probe, a throwaway secret
+  // off their list, must be refused, as External Secrets' log tells: its status keeps a provider's
+  // error to itself. After an apply of shared, a cluster or a release that does not exist yet is
+  // said and left unchecked.
+  async function checkSecrets(name, { afterApply = false } = {}) {
+    const settings = environment(name)
+    const path = relative(root, settings.path)
+    if (!clusterOf(settings.text, path)) {
+      if (afterApply) return
+      throw failure(`${path} names no cluster`, 2)
+    }
+    const notYet = (error) => {
+      if (!afterApply) throw error
+      log(
+        `Not checked what External Secrets may read: ${error.message}. Check it once a release runs: pnpm deploy:secret:check ${name}`,
+      )
+    }
+    let reached
+    try {
+      reached = reachCluster(settings, 'deploy:secret:check')
+    } catch (error) {
+      return notYet(error)
+    }
+    await inCluster(reached, async ({ kubeconfig, vars }) => {
+      const kubectl = (namespace, words, input) =>
+        run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', namespace, ...words], {
+          env: vars,
+          input,
+        })
+      const read = (namespace, words) => {
+        const result = kubectl(namespace, [...words, '--output', 'json'])
+        if (result.status !== 0) throw failure(`kubectl ${words.join(' ')} failed`, result.status)
+        return JSON.parse(result.stdout)
+      }
+      // The namespace of infra/k8s, and External Secrets' own: OPOS's in production, the cluster's
+      // in Dev, as env.yaml names it
+      const opos = 'opos'
+      const controller = settings.get('cluster', 'external_secrets_namespace') || 'external-secrets'
+      const PROBE = 'eso-scope-probe'
+
+      const names = read(opos, ['get', 'externalsecret'])
+        .items.map(({ metadata }) => metadata.name)
+        .filter((one) => one !== PROBE)
+      if (names.length === 0) {
+        return notYet(failure(`no ExternalSecret in the namespace ${opos}: a release makes them`))
+      }
+
+      // A sync moves an ExternalSecret's refresh time, in whole seconds, and only a sync that read
+      // every value: each must pass the second of the request
+      const asked = Math.floor(now() / 1000) * 1000
+      await sleep(1000)
+      trace(`+ kubectl annotate externalsecret --all force-sync in ${name}'s cluster`)
+      const force = kubectl(opos, [
+        'annotate',
+        'externalsecret',
+        '--all',
+        `force-sync=${Math.floor(now() / 1000)}`,
+        '--overwrite',
+      ])
+      if (force.status !== 0) throw failure('kubectl annotate failed', force.status)
+      const SYNC = 120
+      let behind = names
+      for (let polls = 0; polls <= SYNC / 5 && behind.length > 0; polls++) {
+        if (polls > 0) await sleep(5000)
+        const items = read(opos, ['get', 'externalsecret']).items
+        behind = names.filter((one) => {
+          const refreshed = items.find(({ metadata }) => metadata.name === one)?.status?.refreshTime
+          return !(Date.parse(refreshed ?? '') > asked)
+        })
+      }
+      if (behind.length > 0) {
+        throw failure(
+          `External Secrets did not sync ${behind.join(', ')} within ${SYNC} s of the request: kubectl -n ${opos} describe externalsecret ${behind[0]}`,
+        )
+      }
+      log(
+        `External Secrets synced the ${names.length} ExternalSecrets of ${opos} after the request`,
+      )
+
+      const tool = scw(vars)
+      const remove = (id) =>
+        tool.change(['secret', 'secret', 'delete', `secret-id=${id}`, `region=${settings.region}`])
+      // A run stopped midway leaves its probe behind
+      const left = secretId(settings, tool, PROBE)
+      if (left) remove(left)
+      const { id } = tool.change([
+        'secret',
+        'secret',
+        'create',
+        `name=${PROBE}`,
+        'path=/',
+        `project-id=${settings.projectId}`,
+        `region=${settings.region}`,
+      ])
+      try {
+        const stored = await tool.store(id, settings.region, 'probe', { disablePrevious: false })
+        if (!stored.ok) throw failure(`Secret Manager refused the probe's value: ${stored.status}`)
+        const since = new Date(Math.floor(now() / 1000) * 1000).toISOString()
+        const external = {
+          apiVersion: 'external-secrets.io/v1',
+          kind: 'ExternalSecret',
+          metadata: { name: PROBE },
+          spec: {
+            refreshInterval: '0s',
+            secretStoreRef: { kind: 'ClusterSecretStore', name: 'scaleway' },
+            target: { name: PROBE },
+            data: [
+              {
+                secretKey: 'value',
+                remoteRef: { key: `name:${PROBE}`, version: 'latest_enabled' },
+              },
+            ],
+          },
+        }
+        trace(`+ kubectl apply ExternalSecret ${PROBE} in ${name}'s cluster`)
+        const applied = kubectl(opos, ['apply', '--filename', '-'], JSON.stringify(external))
+        if (applied.status !== 0) throw failure('kubectl apply failed', applied.status)
+
+        const WAIT = 60
+        let refused = false
+        for (let polls = 0; polls <= WAIT / 2 && !refused; polls++) {
+          if (polls > 0) await sleep(2000)
+          const ready = (
+            read(opos, ['get', 'externalsecret', PROBE]).status?.conditions ?? []
+          ).find(({ type }) => type === 'Ready')
+          if (ready?.status === 'True') {
+            throw failure(
+              `External Secrets read ${PROBE}, which no workload uses: the rule of the shared unit lets the cluster read more than the workloads' values`,
+            )
+          }
+          const logs = kubectl(controller, [
+            'logs',
+            '--selector',
+            'app.kubernetes.io/name=external-secrets',
+            '--tail=-1',
+            `--since-time=${since}`,
+          ])
+          if (logs.status !== 0) {
+            throw failure(`kubectl logs of External Secrets in ${controller} failed`, logs.status)
+          }
+          const said = logs.stdout.split('\n').filter((line) => line.includes(PROBE))
+          if (said.some((line) => line.includes('insufficient permissions'))) refused = true
+          else if (said.some((line) => /no secret for this name|not found/.test(line))) {
+            throw failure(
+              `External Secrets found no ${PROBE}: its store reads another project or region than ${settings.projectId} in ${settings.region}, so nothing is proven`,
+            )
+          }
+        }
+        if (!refused) {
+          throw failure(
+            `Scaleway did not refuse ${PROBE} within ${WAIT} s: kubectl -n ${opos} describe externalsecret ${PROBE}, and the log of External Secrets in ${controller}`,
+          )
+        }
+        log(
+          `Scaleway refused External Secrets ${PROBE}, a value no workload uses: the cluster reads the workloads' values alone`,
+        )
+      } finally {
+        kubectl(opos, ['delete', 'externalsecret', PROBE, '--ignore-not-found', '--wait=false'])
+        remove(id)
+      }
+    })
   }
 
   /** The Job of adminRole, in the cluster `kubeconfig` reaches. */
@@ -1465,7 +1656,7 @@ export async function deploy({
       ...operator(settings),
       TG_NO_DEPENDENCY_FETCH_OUTPUT_FROM_STATE: 'true',
     }
-    return withCluster(settings, unit, async () => {
+    await withCluster(settings, unit, async () => {
       const filter = unit ?? '!shared'
       if (!unit || unit === 'supabase') await trySupabaseToken(settings, vars)
       // Grafana's provider of the cockpit unit signs in to Cockpit's Grafana with the operator's own
@@ -1647,6 +1838,8 @@ export async function deploy({
         waiting = later
       }
     })
+    // The shared unit makes External Secrets' key and its rule
+    if (mode === 'apply' && unit === 'shared') await checkSecrets(name, { afterApply: true })
   }
 
   if (!Object.hasOwn(commands, command ?? ''))

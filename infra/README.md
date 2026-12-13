@@ -29,7 +29,7 @@ where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
-recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
+secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +45,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name> [--echo]`   | reads a secret's value without echo, or shown with `--echo` for an address or a URL, and stores it                                                                                                                                                                                                                                                                      |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:secret:check <environment>`                 | checks what External Secrets may read: every ExternalSecret of `opos` syncs again, and Scaleway refuses a probe, a throwaway secret no workload uses; an apply of `shared` runs it by itself                                                                                                                                                                            |
 | `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
@@ -53,7 +54,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
-| `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
+| `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights, then checks what External Secrets may read                                                                                                                                                                                                                                                         |
 | `mise run deploy:access:grant <environment> <email>...`      | puts people into that group                                                                                                                                                                                                                                                                                                                                             |
 | `mise run deploy:access:revoke <environment> <email>...`     | takes people out of it                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -442,9 +443,8 @@ secrets:
   entered one with `mise run deploy:secret:set dev <name>`.
 - **Allow a workload to read a new secret:** add its root name to
   `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
-  review and apply that environment's `shared` plan, then
-  [check what External Secrets may read](#check-what-external-secrets-may-read), before releasing
-  the manifest that reads it.
+  review and apply that environment's `shared` plan before releasing the manifest that reads it.
+  The apply then checks what External Secrets may read, as `deploy:secret:check` does.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
 - **Rotate a generated secret:** raise its number, then apply.
@@ -460,82 +460,6 @@ settings cap a key's life at 365 days, and Scaleway gives each key that expiry u
 leaves the expiry alone, so a key is replaced only when its version rises. Rotate each key before
 its year ends by raising its `key_version` in `env.yaml`, as above; `scw iam api-key list` names
 each key's expiry.
-
-### Check what External Secrets may read
-
-After every apply of `shared` that changes External Secrets' rule. Scaleway checks only the
-syntax of a condition, so a rule that matches nothing applies without an error.
-
-1. Sign in, point `scw` at the environment's profile and `kubectl` at its cluster (for Dev, keep
-   the tunnel `tool:kubeconfig` prints open). The project's id and region are `scaleway.project_id`
-   and `scaleway.region` of its `env.yaml`.
-
-   ```sh
-   environment=dev   # or production
-   mise run deploy:login "$environment"
-   export SCW_PROFILE="opos-land-$environment"
-   export SCW_CONFIG_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/scw/opos-deploy-$environment.yaml"
-   export SCW_CLI_CONFIG_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/scw/opos-deploy-cli.yaml"
-   project_id=<scaleway.project_id> region=<scaleway.region>
-   mise run tool:kubeconfig "$environment"
-   export KUBECONFIG=...   # the line it printed
-   ```
-
-2. Every value on the list still syncs. External Secrets moves `refreshTime` only on a sync that
-   succeeded, so each one must pass the time of the request:
-
-   ```sh
-   asked="$(date -u +%Y-%m-%dT%H:%M:%SZ)" && sleep 1   # the refresh time counts whole seconds
-   kubectl -n opos annotate externalsecret --all force-sync="$(date +%s)" --overwrite
-   deadline=$((SECONDS + 120))
-   for es in $(kubectl -n opos get externalsecret -o name); do
-     until [[ "$(kubectl -n opos get "$es" -o jsonpath='{.status.refreshTime}')" > "$asked" ]]; do
-       ((SECONDS < deadline)) || { echo "$es did not sync: kubectl -n opos describe $es"; break; }
-       sleep 5
-     done
-   done
-   ```
-
-   It prints nothing when all synced.
-
-3. A value off the list is refused. Probe with a throwaway secret, never a real one: if the rule
-   let it through, its value would land in the cluster.
-
-   ```sh
-   id=$(scw secret secret create name=eso-scope-probe project-id="$project_id" region="$region" \
-     -o json | jq -r .id)
-   scw secret version create secret-id="$id" region="$region" data=probe
-   kubectl -n opos apply -f - <<'EOF'
-   apiVersion: external-secrets.io/v1
-   kind: ExternalSecret
-   metadata:
-     name: eso-scope-probe
-   spec:
-     refreshInterval: 0s
-     secretStoreRef: { kind: ClusterSecretStore, name: scaleway }
-     target: { name: eso-scope-probe }
-     data:
-       - secretKey: value
-         remoteRef: { key: name:eso-scope-probe, version: latest_enabled }
-   EOF
-   kubectl -n opos wait externalsecret/eso-scope-probe --timeout=1m \
-     --for=jsonpath='{.status.conditions[0].reason}'=SecretSyncedError
-   kubectl -n external-secrets logs -l app.kubernetes.io/name=external-secrets --since=5m \
-     | grep eso-scope-probe | grep -m1 'insufficient permissions'
-   kubectl -n opos get secret eso-scope-probe   # NotFound
-   ```
-
-   The status says only that the sync failed; the controller's log says why. The check holds only
-   when `grep` prints a line naming `insufficient permissions`: Scaleway found the probe and
-   refused its value. `no secret for this name` or `not found` there means the probe is not in the
-   project or region the store reads, and proves nothing.
-
-4. Clean up:
-
-   ```sh
-   kubectl -n opos delete externalsecret eso-scope-probe
-   scw secret secret delete secret-id="$id" region="$region"
-   ```
 
 ## Images
 

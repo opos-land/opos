@@ -248,6 +248,12 @@ run = "pnpm deploy:secret:get"
 raw_args = true
 raw = true
 
+["deploy:secret:check"]
+description = "Check what External Secrets may read in an environment's cluster: <environment>"
+run = "pnpm deploy:secret:check"
+raw_args = true
+raw = true
+
 ["deploy:recovery:copy"]
 description = "Copy an environment's secrets and state into Bitwarden"
 run = "pnpm deploy:recovery:copy"

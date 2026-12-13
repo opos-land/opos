@@ -7,7 +7,6 @@ import { describe, it } from 'node:test'
 import { parse } from 'yaml'
 import {
   deploy,
-  listSetting,
   newPassphrase,
   nodeAsk,
   nodeFs,
@@ -1799,32 +1798,6 @@ describe('admin:grant and admin:revoke', () => {
   })
 })
 
-describe('listSetting', () => {
-  const TEXT = [
-    'external_secrets:',
-    '  key_secret: external-secrets-key',
-    '  workload_secret_names:',
-    '    - api-key',
-    '    - db-password',
-    '  key_version: 1',
-    '    - not-in-the-list',
-    'next:',
-    '    - nor-this',
-  ].join('\n')
-
-  it('reads the items of a list inside a block, up to its next key', () => {
-    assert.deepEqual(listSetting(TEXT, 'external_secrets', 'workload_secret_names'), [
-      'api-key',
-      'db-password',
-    ])
-  })
-
-  it('is empty for a list or a block env.yaml does not hold', () => {
-    assert.deepEqual(listSetting(TEXT, 'external_secrets', 'other'), [])
-    assert.deepEqual(listSetting(TEXT, 'missing', 'workload_secret_names'), [])
-  })
-})
-
 describe('secret:check', () => {
   const ESO = [
     'external_secrets:',
@@ -1927,15 +1900,27 @@ describe('secret:check', () => {
     )
   })
 
-  it('names the secrets that hold no value, and those allowed that do not exist', async () => {
+  it('reads the list of the workloads as YAML, with a comment or quotes', async () => {
+    const files = {
+      [SETTINGS]: `${ENV_YAML}\n${ESO.replace('- api-key', "- 'api-key' # the API's").replace('- db-password', '- "db-password"')}\n${KAPSULE}`,
+      [STACK]: STACK_HCL,
+    }
+    const { out } = await check({}, files).result
+    assert.match(out, /reads the 2 values the workloads use, and is refused the 2 other secrets/)
+  })
+
+  it('stops for a secret the workloads use that does not exist or holds no value', async () => {
     const { result } = check({
-      secrets: SECRETS.filter(({ id }) => id !== 's-db'),
-      access: { 's-api': 404 },
+      secrets: [
+        ...SECRETS.filter(({ id }) => id !== 's-db'),
+        { id: 's-old', name: 'old', path: '/' },
+      ],
+      access: { 's-api': 404, 's-old': 404 },
     })
-    const { out } = await result
-    assert.match(out, /reads the 0 values the workloads use, and is refused the 2 other secrets/)
-    assert.match(out, /Not checked, as they hold no value: \/api-key/)
-    assert.match(out, /Allowed to the workloads, but no such secret in opos-land-dev: db-password/)
+    await assert.rejects(
+      result,
+      /The workloads use what is not there: \/api-key holds no value, db-password is no secret of opos-land-dev/,
+    )
   })
 
   it('stops when Secret Manager answers otherwise or cannot be reached', async () => {
@@ -2092,10 +2077,22 @@ describe('secret:check after an apply of shared', () => {
     assert.match(out, /External Secrets synced the 2 ExternalSecrets of opos/)
   })
 
-  it('checks the rule, and says what it did not check, before the cluster or a release exists', async () => {
+  it('says what the workloads use that is not there yet, as a first setup applies shared before the secrets', async () => {
+    const { result } = apply({ secrets: [{ id: 's-cf', name: 'cloudflare-api-token', path: '/' }] })
+    const { out } = await result
+    assert.match(
+      out,
+      /Not checked, as the workloads use what is not there yet: api-key is no secret of opos-land-dev/,
+    )
+    assert.match(out, /External Secrets synced/)
+  })
+
+  it('checks the rule, and says what it did not check, before the cluster, its add-ons or a release exists', async () => {
+    const list = `kubectl --kubeconfig ${LIVE}/.kubeconfig.yaml --namespace opos get externalsecret`
     for (const [state, reason] of [
       [{ clusters: [] }, /no cluster opos-dev in nl-ams: apply the cluster unit of dev first/],
       [{ externalSecrets: [] }, /no ExternalSecret in the namespace opos: a release makes them/],
+      [{ status: { [list]: 1 } }, /kubectl get externalsecret failed/],
     ]) {
       const { result } = apply(state)
       const { out } = await result

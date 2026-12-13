@@ -22,6 +22,7 @@ import { dirname, join, relative } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { parse } from 'yaml'
 import { openTunnel } from './cluster-tunnel.mjs'
 import { addOnsShared, clusterOf, kubeconfigOf } from './tool-kubeconfig.mjs'
 
@@ -218,20 +219,6 @@ export function setting(text, block, key) {
     if (match) return match[1] ?? ''
   }
   return ''
-}
-
-/** The items of a list one level inside a top-level block of env.yaml; empty when it has none. */
-export function listSetting(text, block, key) {
-  const { lines, inside } = blockLines(text, block)
-  const start = inside.find((index) => new RegExp(`^ {2}${key}:\\s*$`).test(lines[index]))
-  if (start === undefined) return []
-  const items = []
-  for (const index of inside.filter((one) => one > start)) {
-    const item = /^ {4}- ([\w-]+)\s*$/.exec(lines[index])
-    if (item) items.push(item[1])
-    else if (/^ {2}\S/.test(lines[index])) break
-  }
-  return items
 }
 
 /** `text` with the key of a block given `value`, the rest of env.yaml as it was. */
@@ -1394,7 +1381,10 @@ export async function deploy({
     const vars = operator(settings)
     const tool = scw(vars)
     const keySecret = settings.get('external_secrets', 'key_secret')
-    const allowed = listSetting(settings.text, 'external_secrets', 'workload_secret_names')
+    // Read as Terragrunt's yamldecode reads it, comments and quotes included
+    const allowed = (parse(settings.text)?.external_secrets?.workload_secret_names ?? []).map(
+      String,
+    )
     if (!keySecret) throw failure(`${path} names no external_secrets.key_secret`, 2)
 
     const where = [`project-id=${settings.projectId}`, `region=${settings.region}`]
@@ -1415,6 +1405,7 @@ export async function deploy({
       (one) => !secrets.some((secret) => secret.path === '/' && secret.name === one),
     )
     const empty = []
+    const absent = missing.map((one) => `${one} is no secret of ${settings.project}`)
     const unread = []
     const read = []
     let readable = 0
@@ -1430,8 +1421,10 @@ export async function deploy({
       }
       // The body of an answer of 200 holds the value: it is never read
       const shown = `${secret.path === '/' ? '' : secret.path}/${secret.name}`
-      if (response.status === 404) empty.push(shown)
-      else if (response.status === 200) {
+      if (response.status === 404) {
+        if (workload) absent.unshift(`${shown} holds no value`)
+        else empty.push(shown)
+      } else if (response.status === 200) {
         if (workload) readable++
         else read.push(shown)
       } else if (response.status === 403) {
@@ -1455,10 +1448,10 @@ export async function deploy({
       `External Secrets' key reads the ${readable} values the workloads use, and is refused the ${refused} other secrets of ${settings.project}`,
     )
     if (empty.length > 0) log(`Not checked, as they hold no value: ${empty.join(', ')}`)
-    if (missing.length > 0) {
-      log(
-        `Allowed to the workloads, but no such secret in ${settings.project}: ${missing.join(', ')}`,
-      )
+    // A first setup applies shared before the secrets exist
+    if (absent.length > 0) {
+      if (!afterApply) throw failure(`The workloads use what is not there: ${absent.join(', ')}`)
+      log(`Not checked, as the workloads use what is not there yet: ${absent.join(', ')}`)
     }
 
     const notYet = (error) => {
@@ -1488,7 +1481,13 @@ export async function deploy({
         if (result.status !== 0) throw failure('kubectl get externalsecret failed', result.status)
         return JSON.parse(result.stdout).items
       }
-      const names = list().map(({ metadata }) => metadata.name)
+      let names
+      try {
+        names = list().map(({ metadata }) => metadata.name)
+      } catch (error) {
+        // A cluster whose add-ons are not applied yet knows no ExternalSecret
+        return notYet(error)
+      }
       if (names.length === 0) {
         return notYet(failure(`no ExternalSecret in the namespace ${opos}: a release makes them`))
       }

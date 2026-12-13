@@ -31,8 +31,19 @@ describe('the favicon', () => {
     const logo = read('apps/panel/src/shared/ui/logo.tsx').toString('utf8')
     const mark = logo.slice(logo.indexOf('export function LogoMark'))
     const svg = read('apps/panel/public/favicon.svg').toString('utf8')
-    const drawing = (text) => text.match(/\sd="([^"]+)"/)?.[1]
-    assert.ok(drawing(mark))
-    assert.equal(drawing(svg), drawing(mark))
+    const drawings = (text) => [...text.matchAll(/\sd="([^"]+)"/g)].map((match) => match[1])
+    // The solid opossum, then the hollow one the designer draws for a dark ground
+    assert.equal(drawings(mark).length, 2)
+    assert.deepEqual(drawings(svg), drawings(mark))
+  })
+
+  it('shows the hollow opossum where the browser prefers the dark, and the solid one elsewhere', () => {
+    const svg = read('apps/panel/public/favicon.svg').toString('utf8')
+    const [solid, hollow] = [...svg.matchAll(/<path class="(\w+)"/g)].map((match) => match[1])
+    const [light, dark] = svg.split('@media (prefers-color-scheme: dark)')
+    assert.ok(solid && hollow && dark)
+    assert.match(light, new RegExp(`\\.${hollow} \\{ display: none \\}`))
+    assert.match(dark, new RegExp(`\\.${solid} \\{ display: none \\}`))
+    assert.match(dark, new RegExp(`\\.${hollow} \\{ display: inline \\}`))
   })
 })

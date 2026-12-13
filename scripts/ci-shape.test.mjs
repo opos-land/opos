@@ -220,22 +220,24 @@ test('snyk runs on the release pull request alone, from mise, and no ruleset wai
     snyk,
     /^ {4}if: github\.event_name == 'pull_request' && github\.base_ref == 'main' && github\.head_ref == 'develop'$/m,
   )
-  assert.doesNotMatch(snyk, /^ {4}(needs|permissions|environment):/m)
-  // The job's own list is the workflow's without the Snyk CLI
+  assert.doesNotMatch(snyk, /^ {4}(needs|environment):/m)
+  // It reads the earlier runs of the job, for the head the last one that passed scanned
+  assert.match(snyk, /^ {4}permissions:\n {6}actions: read\n {6}contents: read\n {4}\S/m)
+  assert.match(snyk, /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
+  // The job's own list is the workflow's without the Snyk CLI and kustomize, which renders the
+  // overlays it scans
   const workflowList = /^env:\n {2}MISE_DISABLE_TOOLS: (\S+)$/m.exec(ci)[1].split(',')
   const jobList = /^ {6}MISE_DISABLE_TOOLS: (\S+)$/m.exec(snyk)
   assert.ok(jobList, 'the snyk job sets its own list of disabled tools')
   assert.deepEqual(
     jobList[1].split(',').sort(),
-    workflowList.filter((name) => name !== 'aqua:snyk/cli').sort(),
+    workflowList
+      .filter((name) => !['aqua:snyk/cli', 'aqua:kubernetes-sigs/kustomize'].includes(name))
+      .sort(),
   )
   assert.ok(workflowList.includes('aqua:snyk/cli'))
-  // The IaC files the push changed: on an opened pull request what it brings into main, on a new
-  // head what that head brings since the previous one
-  assert.deepEqual(runBlocks(snyk), [
-    'node scripts/snyk.mjs --since "${BEFORE:-origin/main}" --base origin/main',
-  ])
-  assert.match(snyk, /^ {10}BEFORE: \$\{\{ github\.event\.before \}\}$/m)
+  // The IaC changed since the head of the last run whose snyk job passed, or since main
+  assert.deepEqual(runBlocks(snyk), ['node scripts/snyk.mjs --base origin/main'])
   assert.match(snyk, /^ {10}SNYK_TOKEN: \$\{\{ secrets\.SNYK_TOKEN \}\}$/m)
   assert.match(snyk, /^ {10}fetch-depth: 0$/m)
   assert.doesNotMatch(ci, /snyk\/actions/)

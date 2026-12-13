@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
-import { changedPaths, codeCounts, iacCounts, iacPaths, main, runSnyk } from './snyk.mjs'
+import {
+  changedPaths,
+  codeCounts,
+  iacCounts,
+  lastPassedHead,
+  main,
+  overlayNames,
+  renderOverlay,
+  runSnyk,
+  terraformPaths,
+} from './snyk.mjs'
 
 const fixtures = []
 after(() => {
@@ -19,24 +37,18 @@ function temporary() {
 
 const sarif = (...results) => ({ runs: [{ results }] })
 
-test('the IaC files are the Terraform and the Kubernetes manifests of infra/', () => {
+test('the Terraform files are those of infra/, and a manifest of infra/k8s is rendered instead', () => {
   assert.deepEqual(
-    iacPaths([
+    terraformPaths([
       'infra/modules/cluster/main.tf',
-      'infra/k8s/base/api/deployment.yaml',
-      'infra/k8s/base/kustomization.yml',
+      'infra/modules/café/main.tf',
+      'infra/k8s/base/api.yaml',
       'infra/live/dev/env.yaml',
       'infra/live/dev/terragrunt.stack.hcl',
       'infra/local/compose.yaml',
-      'infra/docker/Dockerfile',
       'apps/api/src/main.ts',
-      'pnpm-workspace.yaml',
     ]),
-    [
-      'infra/modules/cluster/main.tf',
-      'infra/k8s/base/api/deployment.yaml',
-      'infra/k8s/base/kustomization.yml',
-    ],
+    ['infra/modules/cluster/main.tf', 'infra/modules/café/main.tf'],
   )
 })
 
@@ -81,183 +93,304 @@ test("Snyk IaC's findings are counted by severity, for one file or several", () 
   })
 })
 
-/** A run of main with Snyk and git faked: `results` maps a Snyk command to its exit and JSON. */
-function run(argv, { changed = [], results = {}, env = { SNYK_TOKEN: 'token' } } = {}) {
+/** The runs of ci.yml for develop's pull request, newest first, each with its snyk job's end. */
+function actions(runs) {
+  return async (path) => {
+    if (path.includes('/workflows/ci.yml/runs?')) {
+      return { workflow_runs: runs.map(({ id, head }) => ({ id, head_sha: head })) }
+    }
+    const id = Number(/\/runs\/(\d+)\/jobs/.exec(path)[1])
+    const { snyk } = runs.find((run) => run.id === id)
+    return {
+      jobs: [
+        { name: 'static', conclusion: 'success' },
+        ...(snyk ? [{ name: 'snyk', conclusion: snyk }] : []),
+      ],
+    }
+  }
+}
+
+const ENV = { SNYK_TOKEN: 'token', GITHUB_REPOSITORY: 'opos-land/opos', GITHUB_RUN_ID: '9' }
+
+/**
+ * A run of main with Snyk, git, GitHub and kustomize faked: `results` maps a Snyk command to its
+ * exit and JSON, `runs` are the earlier runs of the pull request.
+ */
+async function run({
+  argv = ['--base', 'origin/main'],
+  changed = [],
+  results = {},
+  runs = [],
+  env = ENV,
+  overlays = ['dev', 'production'],
+  render,
+} = {}) {
   const lines = []
   const calls = []
-  const code = main(argv, {
+  const code = await main(argv, {
     env,
     log: (line) => lines.push(line),
+    api: actions(runs),
     diff: (ref) => {
       calls.push(['diff', ref])
+      if (typeof changed === 'function') return changed(ref)
       return changed
     },
-    snyk: (args, format) => {
-      calls.push([...args, format])
+    overlays: () => overlays,
+    render:
+      render ??
+      ((overlay, dir) => {
+        calls.push(['render', overlay])
+        return `k8s-${overlay}.yaml`
+      }),
+    snyk: (args, format, options) => {
+      calls.push([...args, format, options?.cwd ? 'rendered' : 'tree'])
       return results[args[0]] ?? { status: 0, json: args[0] === 'code' ? sarif() : [] }
     },
   })
-  return { code, lines, calls }
+  return { code, lines, calls, log: lines.join('\n') }
 }
 
-test('Snyk Code scans the whole tree and reports to Snyk, and the log holds only counts', () => {
-  const { code, lines, calls } = run(['--since', 'origin/main'], {
+const scans = (calls, kind) => calls.filter((args) => args[0] === kind)
+
+test('Snyk Code scans the whole tree and reports to Snyk, and the log holds only counts', async () => {
+  const { code, log, calls } = await run({
     results: { code: { status: 1, json: sarif({ level: 'warning', message: 'secret detail' }) } },
   })
   assert.equal(code, 0)
-  const scan = calls.find((args) => args[0] === 'code')
+  const [scan] = scans(calls, 'code')
   assert.deepEqual(scan.slice(0, 3), ['code', 'test', '.'])
   assert.ok(scan.includes('--report'))
-  assert.equal(scan.at(-1), 'sarif')
   assert.ok(scan.some((arg) => /^--project-name=\S+$/.test(arg)))
-  assert.ok(!lines.join('\n').includes('secret detail'))
-  assert.match(lines.join('\n'), /Snyk Code: 0 high, 1 medium, 0 low/)
+  assert.deepEqual(scan.slice(-2), ['sarif', 'tree'])
+  assert.ok(!log.includes('secret detail'))
+  assert.match(log, /Snyk Code: 0 high, 1 medium, 0 low/)
 })
 
-test('Snyk IaC scans only the IaC files changed since the ref, one at a time', () => {
-  const { calls, lines } = run(['--since', 'abc123'], {
-    changed: ['infra/modules/a/main.tf', 'docs/README.md', 'infra/k8s/base/b.yaml'],
+test('the IaC files are those changed since the head of the last run whose snyk job passed', async () => {
+  const { calls, log } = await run({
+    runs: [
+      { id: 9, head: 'current', snyk: 'success' },
+      { id: 8, head: 'cancelled', snyk: 'cancelled' },
+      { id: 7, head: 'failed', snyk: 'failure' },
+      { id: 6, head: 'before-snyk' },
+      { id: 5, head: 'passed', snyk: 'success' },
+      { id: 4, head: 'older', snyk: 'success' },
+    ],
   })
-  assert.deepEqual(calls[0], ['diff', 'abc123'])
-  const scans = calls.filter((args) => args[0] === 'iac')
-  assert.deepEqual(
-    scans.map((args) => args[2]),
-    ['infra/modules/a/main.tf', 'infra/k8s/base/b.yaml'],
-  )
-  for (const args of scans) {
-    assert.ok(args.includes('--report'))
-    assert.equal(args.at(-1), 'json')
-  }
+  assert.deepEqual(scans(calls, 'diff'), [['diff', 'passed']])
+  assert.match(log, /since passed, the head of the last run whose snyk job passed/)
+})
+
+test('with no run of the snyk job passed, or GitHub not answering, the IaC files are those since the base', async () => {
+  const none = await run({ runs: [{ id: 3, head: 'failed', snyk: 'failure' }] })
+  assert.deepEqual(scans(none.calls, 'diff'), [['diff', 'origin/main']])
+  assert.match(none.log, /since origin\/main: no run of the snyk job passed/)
+  const lines = []
+  const calls = []
+  await main(['--base', 'origin/main'], {
+    env: ENV,
+    log: (line) => lines.push(line),
+    api: async () => {
+      throw new Error('HTTP 502')
+    },
+    diff: (ref) => {
+      calls.push(ref)
+      return []
+    },
+    overlays: () => [],
+    snyk: () => ({ status: 0, json: sarif() }),
+  })
+  assert.deepEqual(calls, ['origin/main'])
   assert.match(
     lines.join('\n'),
-    /Snyk IaC: 2 of 2 changed files, 0 critical, 0 high, 0 medium, 0 low/,
+    /::warning::Cannot read the earlier runs of the snyk job: HTTP 502/,
   )
 })
 
-test('a file Snyk does not read as IaC is passed over', () => {
-  const { code, lines } = run(['--since', 'x'], {
-    changed: ['infra/k8s/base/kustomization.yaml'],
+test('a head git cannot diff against falls back to the base, and failing that stops', async () => {
+  const fallback = await run({
+    runs: [{ id: 5, head: 'gone', snyk: 'success' }],
+    changed: (ref) => {
+      if (ref === 'gone') throw new Error('bad revision')
+      return ['infra/modules/a/main.tf']
+    },
+  })
+  assert.equal(fallback.code, 0)
+  assert.deepEqual(scans(fallback.calls, 'diff'), [
+    ['diff', 'gone'],
+    ['diff', 'origin/main'],
+  ])
+  assert.match(fallback.log, /Cannot diff against gone; diffing against origin\/main/)
+  assert.equal(scans(fallback.calls, 'iac').length, 1)
+  const neither = await run({
+    changed: () => {
+      throw new Error('bad revision')
+    },
+  })
+  assert.equal(neither.code, 2)
+  assert.equal(scans(neither.calls, 'code').length, 0)
+  assert.match(neither.log, /Cannot diff against origin\/main/)
+})
+
+test('each changed Terraform file is scanned in the tree, and nothing when none changed', async () => {
+  const { calls, log } = await run({
+    changed: ['infra/modules/a/main.tf', 'docs/README.md', 'infra/modules/b/main.tf'],
+  })
+  const iac = scans(calls, 'iac')
+  assert.deepEqual(
+    iac.map((args) => args[2]),
+    ['infra/modules/a/main.tf', 'infra/modules/b/main.tf'],
+  )
+  for (const args of iac) {
+    assert.ok(args.includes('--report'))
+    assert.deepEqual(args.slice(-2), ['json', 'tree'])
+  }
+  assert.equal(scans(calls, 'render').length, 0)
+  assert.match(log, /Snyk IaC: 2 files, 0 critical, 0 high, 0 medium, 0 low/)
+  const none = await run({ changed: ['apps/api/x.ts'] })
+  assert.equal(scans(none.calls, 'iac').length, 0)
+  assert.match(none.log, /Snyk IaC: no IaC file changed/)
+})
+
+test('a change under infra/k8s scans what every overlay renders, not the files themselves', async () => {
+  const { calls, log } = await run({
+    changed: ['infra/k8s/base/api.yaml', 'infra/k8s/overlays/dev/kustomization.yaml'],
+  })
+  assert.deepEqual(scans(calls, 'render'), [
+    ['render', 'dev'],
+    ['render', 'production'],
+  ])
+  assert.deepEqual(
+    scans(calls, 'iac').map((args) => [args[2], args.at(-1)]),
+    [
+      ['k8s-dev.yaml', 'rendered'],
+      ['k8s-production.yaml', 'rendered'],
+    ],
+  )
+  assert.match(log, /Snyk IaC: 2 files, /)
+})
+
+test('an overlay kustomize cannot render fails the run', async () => {
+  const { code, log } = await run({
+    changed: ['infra/k8s/base/api.yaml'],
+    render: () => {
+      throw new Error('accumulating resources')
+    },
+  })
+  assert.equal(code, 2)
+  assert.match(log, /kustomize could not render the overlay dev/)
+})
+
+test('a file Snyk does not read as IaC is named in a warning, not counted', async () => {
+  const { code, log } = await run({
+    changed: ['infra/modules/a/main.tf'],
     results: { iac: { status: 3 } },
   })
   assert.equal(code, 0)
-  assert.match(lines.join('\n'), /Snyk IaC: 0 of 1 changed files/)
+  assert.match(log, /::warning::Snyk IaC did not read infra\/modules\/a\/main\.tf/)
+  assert.match(log, /Snyk IaC: 0 files, /)
 })
 
-test('an IaC scan Snyk could not finish fails the run', () => {
-  const { code, lines } = run(['--since', 'x'], {
-    changed: ['infra/modules/a/main.tf'],
-    results: { iac: { status: 2 } },
-  })
-  assert.equal(code, 2)
-  assert.match(
-    lines.join('\n'),
-    /Snyk IaC could not finish on infra\/modules\/a\/main.tf \(exit 2\)/,
-  )
-})
-
-test('no IaC file changed runs no IaC scan', () => {
-  const { code, calls, lines } = run(['--since', 'origin/main'], { changed: ['apps/api/x.ts'] })
-  assert.equal(code, 0)
-  assert.ok(!calls.some((args) => args[0] === 'iac'))
-  assert.match(lines.join('\n'), /Snyk IaC: no IaC file changed/)
-})
-
-test('a high finding of either scan fails the run', () => {
-  assert.equal(
-    run(['--since', 'x'], { results: { code: { status: 1, json: sarif({ level: 'error' }) } } })
-      .code,
-    1,
-  )
-  assert.equal(
-    run(['--since', 'x'], {
-      changed: ['infra/modules/a/main.tf'],
-      results: {
-        iac: { status: 1, json: { infrastructureAsCodeIssues: [{ severity: 'critical' }] } },
-      },
-    }).code,
-    1,
-  )
-})
-
-test('a scan Snyk could not finish fails the run without its output', () => {
-  const { code, lines } = run(['--since', 'x'], { results: { code: { status: 2 } } })
-  assert.equal(code, 2)
-  assert.match(lines.join('\n'), /Snyk Code could not finish \(exit 2\)/)
-  // A scan that exits well but writes no findings did not finish either
-  assert.equal(run(['--since', 'x'], { results: { code: { status: 0 } } }).code, 2)
-  assert.equal(
-    run(['--since', 'x'], { changed: ['infra/a.tf'], results: { iac: { status: 1 } } }).code,
-    2,
-  )
-})
-
-test('only a high or critical finding fails the run, and a scan that did not finish outranks it', () => {
+test('only a high or critical finding fails the run, and a scan that did not finish outranks it', async () => {
   const iac = (...severities) => ({
     status: 1,
     json: { infrastructureAsCodeIssues: severities.map((severity) => ({ severity })) },
   })
   const changed = ['infra/modules/a/main.tf']
-  assert.equal(run(['--since', 'x'], { changed, results: { iac: iac('high') } }).code, 1)
-  assert.equal(run(['--since', 'x'], { changed, results: { iac: iac('medium', 'low') } }).code, 0)
   assert.equal(
-    run(['--since', 'x'], {
-      results: { code: { status: 1, json: sarif({ level: 'warning' }, { level: 'note' }) } },
-    }).code,
+    (await run({ results: { code: { status: 1, json: sarif({ level: 'error' }) } } })).code,
+    1,
+  )
+  assert.equal((await run({ changed, results: { iac: iac('critical') } })).code, 1)
+  assert.equal((await run({ changed, results: { iac: iac('high') } })).code, 1)
+  assert.equal((await run({ changed, results: { iac: iac('medium', 'low') } })).code, 0)
+  assert.equal(
+    (
+      await run({
+        results: { code: { status: 1, json: sarif({ level: 'warning' }, { level: 'note' }) } },
+      })
+    ).code,
     0,
   )
   // A high finding of Snyk Code still lets Snyk IaC scan, and its failure decides the exit
-  const both = run(['--since', 'x'], {
+  const both = await run({
     changed,
     results: { code: { status: 1, json: sarif({ level: 'error' }) }, iac: { status: 2 } },
   })
-  assert.ok(both.calls.some((args) => args[0] === 'iac'))
+  assert.equal(scans(both.calls, 'iac').length, 1)
   assert.equal(both.code, 2)
+  assert.match(both.log, /Snyk IaC could not finish on infra\/modules\/a\/main\.tf \(exit 2\)/)
 })
 
-test('the base is diffed only when the ref since cannot be', () => {
-  const { calls } = run(['--since', 'abc', '--base', 'origin/main'])
-  assert.deepEqual(
-    calls.filter(([kind]) => kind === 'diff'),
-    [['diff', 'abc']],
-  )
+test('a scan Snyk could not finish fails the run without its output', async () => {
+  const failed = await run({ results: { code: { status: 2 } } })
+  assert.equal(failed.code, 2)
+  assert.match(failed.log, /Snyk Code could not finish \(exit 2\)/)
+  // A scan that exits well but writes no findings did not finish either
+  assert.equal((await run({ results: { code: { status: 0 } } })).code, 2)
+  assert.equal((await run({ changed: ['infra/a.tf'], results: { iac: { status: 1 } } })).code, 2)
 })
 
-test('a missing token or a missing ref stops before any scan', () => {
-  const noToken = run(['--since', 'x'], { env: {} })
-  assert.equal(noToken.code, 2)
-  assert.equal(noToken.calls.length, 0)
-  assert.match(noToken.lines.join('\n'), /SNYK_TOKEN/)
-  const noRef = run([])
-  assert.equal(noRef.code, 64)
-  assert.equal(noRef.calls.length, 0)
-})
-
-test('a ref git cannot diff against falls back to the base, and failing that stops', () => {
-  const scans = (refs) => {
-    const lines = []
-    const scanned = []
-    const code = main(['--since', 'gone', '--base', 'origin/main'], {
-      env: { SNYK_TOKEN: 'token' },
-      log: (line) => lines.push(line),
-      diff: (ref) => {
-        if (!refs[ref]) throw new Error('bad revision')
-        return refs[ref]
-      },
-      snyk: (args) => {
-        if (args[0] === 'iac') scanned.push(args[2])
-        return { status: 0, json: args[0] === 'code' ? sarif() : [] }
-      },
-    })
-    return { code, lines, scanned }
+test('a missing token, repository or base stops before any scan', async () => {
+  for (const [options, code, message] of [
+    [{ env: {} }, 2, /SNYK_TOKEN/],
+    [{ env: { SNYK_TOKEN: 'token' } }, 64, /GITHUB_REPOSITORY/],
+    [{ argv: [] }, 64, /Usage/],
+  ]) {
+    const result = await run(options)
+    assert.equal(result.code, code)
+    assert.equal(result.calls.length, 0)
+    assert.match(result.log, message)
   }
-  const fallback = scans({ 'origin/main': ['infra/modules/a/main.tf'] })
-  assert.equal(fallback.code, 0)
-  assert.deepEqual(fallback.scanned, ['infra/modules/a/main.tf'])
-  assert.match(fallback.lines.join('\n'), /Cannot diff against gone; diffing against origin\/main/)
-  const neither = scans({})
-  assert.equal(neither.code, 2)
-  assert.deepEqual(neither.scanned, [])
-  assert.match(neither.lines.join('\n'), /Cannot diff against origin\/main/)
+})
+
+test('the earlier runs are those of develop pull requests into ci.yml, the current one left out', async () => {
+  const paths = []
+  const api = async (path) => {
+    paths.push(path)
+    return path.includes('/jobs')
+      ? { jobs: [{ name: 'snyk', conclusion: 'success' }] }
+      : {
+          workflow_runs: [
+            { id: 9, head_sha: 'current' },
+            { id: 8, head_sha: 'previous' },
+          ],
+        }
+  }
+  assert.equal(await lastPassedHead(api, 'opos-land/opos', '9'), 'previous')
+  assert.match(
+    paths[0],
+    /^repos\/opos-land\/opos\/actions\/workflows\/ci\.yml\/runs\?event=pull_request&branch=develop&/,
+  )
+  assert.deepEqual(paths.slice(1), [
+    'repos/opos-land/opos/actions/runs/8/jobs?filter=latest&per_page=100',
+  ])
+  assert.equal(await lastPassedHead(async () => ({ workflow_runs: [] }), 'r/r', '1'), undefined)
+})
+
+test('the overlays are the directories of infra/k8s/overlays, and each renders into a file of its own', () => {
+  const root = temporary()
+  for (const overlay of ['production', 'dev']) {
+    mkdirSync(join(root, 'infra/k8s/overlays', overlay), { recursive: true })
+  }
+  writeFileSync(join(root, 'infra/k8s/overlays/README.md'), 'not an overlay\n')
+  assert.deepEqual(overlayNames(root), ['dev', 'production'])
+
+  // A stand-in for kustomize: prints what it was asked to build
+  const bin = join(root, 'kustomize')
+  writeFileSync(bin, '#!/bin/sh\necho "built $1 $2 in $(pwd)"\n')
+  chmodSync(bin, 0o755)
+  const out = temporary()
+  assert.equal(renderOverlay('dev', out, { bin, root }), 'k8s-dev.yaml')
+  assert.equal(
+    readFileSync(join(out, 'k8s-dev.yaml'), 'utf8'),
+    `built build infra/k8s/overlays/dev in ${root}\n`,
+  )
+  const broken = join(root, 'broken')
+  writeFileSync(broken, '#!/bin/sh\necho "a secret in a manifest" >&2\nexit 1\n')
+  chmodSync(broken, 0o755)
+  assert.throws(() => renderOverlay('dev', out, { bin: broken, root }))
 })
 
 test('the changed paths are those since HEAD left the ref, a rename as its new path, no deletion', () => {
@@ -285,6 +418,8 @@ test('the changed paths are those since HEAD left the ref, a rename as its new p
   git('mv', 'infra/modules/old/main.tf', 'infra/modules/new/main.tf')
   git('rm', '-q', 'infra/modules/gone/main.tf')
   write('infra/k8s/b.yaml')
+  // Git quotes a path outside ASCII in its lines of names, and the NUL-separated form does not
+  write('infra/modules/café/main.tf')
   git('add', '.')
   git('commit', '-q', '-m', 'b')
   // main moves on after develop left it: what it brings is not develop's change
@@ -296,11 +431,13 @@ test('the changed paths are those since HEAD left the ref, a rename as its new p
 
   assert.deepEqual(changedPaths(before, root).sort(), [
     'infra/k8s/b.yaml',
+    'infra/modules/café/main.tf',
     'infra/modules/new/main.tf',
   ])
   assert.deepEqual(changedPaths('main', root).sort(), [
     'infra/k8s/b.yaml',
     'infra/modules/a/main.tf',
+    'infra/modules/café/main.tf',
     'infra/modules/new/main.tf',
   ])
   assert.throws(() => changedPaths('0'.repeat(40), root))

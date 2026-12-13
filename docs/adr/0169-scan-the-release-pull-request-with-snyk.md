@@ -23,8 +23,9 @@ published ([0153](0153-keep-issues-about-unfixed-weaknesses-in-a-private-reposit
 
 - A job `snyk` of CI runs on the pull request from `develop` into `main` alone, on every push to
   it. It runs Snyk Code over the whole tree, and Snyk IaC over what changed in `infra/` since the
-  head of the last run whose `snyk` job passed, or since `main` when none did: a change a cancelled
-  or failed run held is scanned again until a run passes.
+  head of the last run before it whose `snyk` job passed, or since `main` when none did: a change a
+  cancelled or failed run held is scanned again until a run passes, and a file Snyk declines to
+  read fails the job like a scan that could not finish.
 - Snyk IaC reads each changed Terraform file. A change under `infra/k8s` scans what each overlay
   renders through kustomize, one file per overlay, since an overlay changes resources its base
   files do not show.

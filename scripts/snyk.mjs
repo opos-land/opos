@@ -55,15 +55,17 @@ export function iacCounts(json) {
 }
 
 /**
- * The head of the newest earlier run of ci.yml on a pull request from develop whose snyk job
- * passed in its latest attempt; undefined when none of the last 30 did.
+ * The head of the newest run of ci.yml on a pull request from develop, started before the run
+ * `runId`, whose snyk job passed in its latest attempt; undefined when none of the last 30 did. A
+ * later run never counts: a rerun of an earlier one would take it as its start, and leave out the
+ * change the earlier run failed on. Outside a workflow every run counts.
  */
 export async function lastPassedHead(api, repository, runId) {
   const { workflow_runs: runs } = await api(
     `repos/${repository}/actions/workflows/ci.yml/runs?event=pull_request&branch=develop&per_page=30`,
   )
   for (const run of runs) {
-    if (String(run.id) === String(runId)) continue
+    if (runId && run.id >= Number(runId)) continue
     const { jobs } = await api(
       `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
     )
@@ -221,24 +223,20 @@ export async function main(
       log('Snyk IaC: no IaC file changed')
     } else {
       const iacFound = { critical: 0, high: 0, medium: 0, low: 0 }
-      let read = 0
       for (const { file, cwd } of scans) {
         const args = ['iac', 'test', file, '--report', `--target-name=${PROJECT}`]
         const result = snyk(args, 'json', cwd ? { cwd } : undefined)
-        if (result.status === 3) {
-          log(`::warning::Snyk IaC did not read ${file}`)
-          continue
-        }
+        // A file Snyk declines (exit 3) is unscanned too: the job fails, and no later run starts
+        // after it
         if (![0, 1].includes(result.status) || !result.json) {
           log(`Snyk IaC could not finish on ${file} (exit ${result.status})`)
           return 2
         }
-        read++
         for (const [severity, count] of Object.entries(iacCounts(result.json))) {
           iacFound[severity] += count
         }
       }
-      log(`Snyk IaC: ${read} files, ${summary(iacFound)}`)
+      log(`Snyk IaC: ${scans.length} files, ${summary(iacFound)}`)
       failed ||= iacFound.critical + iacFound.high > 0
     }
   } finally {

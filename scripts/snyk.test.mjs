@@ -182,6 +182,19 @@ test('the IaC files are those changed since the head of the last run whose snyk 
   assert.match(log, /since passed, the head of the last run whose snyk job passed/)
 })
 
+test('a rerun of an earlier run takes no later run as its start, which never scanned its change', async () => {
+  const { calls } = await run({
+    env: { ...ENV, GITHUB_RUN_ID: '7' },
+    runs: [
+      { id: 9, head: 'later-fix', snyk: 'success' },
+      { id: 8, head: 'later', snyk: 'success' },
+      { id: 7, head: 'rerun', snyk: 'failure' },
+      { id: 6, head: 'earlier', snyk: 'success' },
+    ],
+  })
+  assert.deepEqual(scans(calls, 'diff'), [['diff', 'earlier']])
+})
+
 test('with no run of the snyk job passed, or GitHub not answering, the IaC files are those since the base', async () => {
   const none = await run({ runs: [{ id: 3, head: 'failed', snyk: 'failure' }] })
   assert.deepEqual(scans(none.calls, 'diff'), [['diff', 'origin/main']])
@@ -282,14 +295,13 @@ test('an overlay kustomize cannot render fails the run', async () => {
   assert.match(log, /kustomize could not render the overlay dev/)
 })
 
-test('a file Snyk does not read as IaC is named in a warning, not counted', async () => {
+test('a file Snyk does not read as IaC fails the run, so no later run starts after it', async () => {
   const { code, log } = await run({
     changed: ['infra/modules/a/main.tf'],
     results: { iac: { status: 3 } },
   })
-  assert.equal(code, 0)
-  assert.match(log, /::warning::Snyk IaC did not read infra\/modules\/a\/main\.tf/)
-  assert.match(log, /Snyk IaC: 0 files, /)
+  assert.equal(code, 2)
+  assert.match(log, /Snyk IaC could not finish on infra\/modules\/a\/main\.tf \(exit 3\)/)
 })
 
 test('only a high or critical finding fails the run, and a scan that did not finish outranks it', async () => {
@@ -367,6 +379,8 @@ test('the earlier runs are those of develop pull requests into ci.yml, the curre
     'repos/opos-land/opos/actions/runs/8/jobs?filter=latest&per_page=100',
   ])
   assert.equal(await lastPassedHead(async () => ({ workflow_runs: [] }), 'r/r', '1'), undefined)
+  // Outside a workflow every run counts
+  assert.equal(await lastPassedHead(api, 'opos-land/opos', undefined), 'current')
 })
 
 test('the overlays are the directories of infra/k8s/overlays, and each renders into a file of its own', () => {

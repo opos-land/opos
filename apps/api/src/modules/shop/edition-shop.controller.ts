@@ -48,9 +48,9 @@ export class EditionShopController {
 
   /**
    * No ticket type allows a blocked band, hidden ones included
-   * (docs/specs/0026-age-band-messages-and-blocks.md, A5): blocking one some allow is refused,
-   * naming them. A ticket type is changed under the tenant's write lock too, so none is changed
-   * between this check and the commit.
+   * (docs/specs/0026-age-band-messages-and-blocks.md, A5; docs/ARCHITECTURE.md, Invariants):
+   * blocking one some allow is refused, naming them. A ticket type is changed under the tenant's
+   * write lock too, so none is changed between this check and the commit.
    */
   private async checkBlocks(editionId: string, settings: UpdateEditionShop['ageBandSettings']) {
     for (const band of AGE_BANDS) {

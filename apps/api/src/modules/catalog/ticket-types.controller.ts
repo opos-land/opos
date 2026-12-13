@@ -23,8 +23,9 @@ export class TicketTypesController {
 
   /**
    * No ticket type allows an age band its edition blocks
-   * (docs/specs/0026-age-band-messages-and-blocks.md, A5). Blocking a band takes the same lock, the
-   * tenant's write lock, so a band is never blocked and allowed at once.
+   * (docs/specs/0026-age-band-messages-and-blocks.md, A5; docs/ARCHITECTURE.md, Invariants).
+   * Blocking a band takes the same lock, the tenant's write lock, so a band is never blocked and
+   * allowed at once.
    */
   private async checkBands(editionId: string, allowed: readonly AgeBand[] | undefined) {
     if (!allowed) return

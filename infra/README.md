@@ -136,7 +136,7 @@ The steps for Dev; another environment follows them with its own names.
      `cluster.external_secrets_namespace` and Argo CD in `cluster.argo_cd_namespace`.
    - OPOS's namespaces, `opos`, `turbo-cache` and `backups`, which its managers make and keep:
      OPOS's units read them and never make or delete one. Their pods meet Pod Security's
-     `baseline`.
+     `restricted` level, which the managers enforce on all three.
    - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
    - The names OPOS writes left to it: the ClusterSecretStore `scaleway`, the Secret
      `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and `release` and

@@ -99,6 +99,17 @@ resource "kubernetes_deployment_v1" "this" {
       }
 
       spec {
+        # The image's own user, app, which owns what the volume holds: a number, so that the kubelet
+        # can check it is not root
+        security_context {
+          run_as_non_root = true
+          run_as_user     = 1001
+          run_as_group    = 1001
+          seccomp_profile {
+            type = "RuntimeDefault"
+          }
+        }
+
         container {
           name  = each.key
           image = var.image

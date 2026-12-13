@@ -1445,11 +1445,29 @@ export async function deploy({
       )
 
       const tool = scw(vars)
-      const remove = (id) =>
-        tool.change(['secret', 'secret', 'delete', `secret-id=${id}`, `region=${settings.region}`])
-      // A run stopped midway leaves its probe behind
-      const left = secretId(settings, tool, PROBE)
-      if (left) remove(left)
+      // Whether scw deleted the probe's secret; it prints no JSON for a deletion
+      const remove = (id) => {
+        const words = ['secret', 'secret', 'delete', `secret-id=${id}`, `region=${settings.region}`]
+        trace(`+ scw ${words.join(' ')}`)
+        return run('scw', words, { env: vars }).status === 0
+      }
+      // A run stopped midway leaves its probe behind: its secret, by its exact name, as scw's
+      // filter may match a part of it, and its ExternalSecret, whose status would be read again
+      const left = tool
+        .read([
+          'secret',
+          'secret',
+          'list',
+          `name=${PROBE}`,
+          `project-id=${settings.projectId}`,
+          `region=${settings.region}`,
+        ])
+        .filter((secret) => secret.name === PROBE)
+      for (const { id } of left) {
+        if (!remove(id)) throw failure(`scw could not delete the probe ${id} a run left behind`)
+      }
+      const gone = kubectl(opos, ['delete', 'externalsecret', PROBE, '--ignore-not-found'])
+      if (gone.status !== 0) throw failure('kubectl delete failed', gone.status)
       const { id } = tool.change([
         'secret',
         'secret',
@@ -1459,6 +1477,7 @@ export async function deploy({
         `project-id=${settings.projectId}`,
         `region=${settings.region}`,
       ])
+      let outcome
       try {
         const stored = await tool.store(id, settings.region, 'probe', { disablePrevious: false })
         if (!stored.ok) throw failure(`Secret Manager refused the probe's value: ${stored.status}`)
@@ -1507,7 +1526,7 @@ export async function deploy({
           }
           const said = logs.stdout.split('\n').filter((line) => line.includes(PROBE))
           if (said.some((line) => line.includes('insufficient permissions'))) refused = true
-          else if (said.some((line) => /no secret for this name|not found/.test(line))) {
+          else if (said.some((line) => line.includes('no secret for this name'))) {
             throw failure(
               `External Secrets found no ${PROBE}: its store reads another project or region than ${settings.projectId} in ${settings.region}, so nothing is proven`,
             )
@@ -1521,9 +1540,18 @@ export async function deploy({
         log(
           `Scaleway refused External Secrets ${PROBE}, a value no workload uses: the cluster reads the workloads' values alone`,
         )
+      } catch (error) {
+        outcome = error
+        throw error
       } finally {
+        // The ExternalSecret first, so that External Secrets stops asking for the secret
         kubectl(opos, ['delete', 'externalsecret', PROBE, '--ignore-not-found', '--wait=false'])
-        remove(id)
+        if (!remove(id)) {
+          const stays = `the probe stays in Secret Manager: scw secret secret delete secret-id=${id} region=${settings.region}`
+          // A failure of the check is the one to tell; the probe left behind is said beside it
+          if (outcome) trace(stays)
+          else throw failure(stays)
+        }
       }
     })
   }

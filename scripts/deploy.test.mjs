@@ -7,6 +7,7 @@ import { describe, it } from 'node:test'
 import { parse } from 'yaml'
 import {
   deploy,
+  listSetting,
   newPassphrase,
   nodeAsk,
   nodeFs,
@@ -139,14 +140,16 @@ function fakeTools(state = {}) {
     logs: 'Granted the admin role to account a1b2.\n',
     vault: [],
     objects: {},
-    // OPOS's ExternalSecrets, each synced after a request unless `stale` names it, and how the
-    // store answers the probe of secret:check: refused, read, missing or silent
+    // OPOS's ExternalSecrets, each synced after a request unless `stale` names it
     externalSecrets: [
       { name: 'api', refreshTime: '2026-11-20T11:00:00Z' },
       { name: 'database-steps', refreshTime: '2026-11-20T11:00:00Z' },
     ],
     stale: [],
-    probe: 'refused',
+    // External Secrets' key as Secret Manager holds it, and what Secret Manager answers it for
+    // each secret, by id: a secret not named refuses it
+    esoKey: 'eso-secret',
+    access: {},
     ...state,
   }
   world.buckets = new Set(world.buckets)
@@ -180,23 +183,15 @@ function fakeTools(state = {}) {
       case 'object bucket update':
         return ok({})
       case 'secret secret list':
-        // `partialNames`: a filter that matches a part of the name, as scw's may
+        // Without a name, every secret of the project
         return ok(
-          world.secrets.filter((secret) =>
-            world.partialNames
-              ? secret.name.includes(value('name'))
-              : secret.name === value('name'),
+          world.secrets.filter(
+            (secret) => value('name') === undefined || secret.name === value('name'),
           ),
         )
-      case 'secret secret create': {
-        const id = value('name') === 'eso-scope-probe' ? 'probe-id' : 'passphrase-id'
-        world.secrets.push({ id, name: value('name') })
-        return ok({ id })
-      }
-      case 'secret secret delete':
-        world.secrets = world.secrets.filter(({ id }) => id !== value('secret-id'))
-        // scw prints a sentence, no JSON, for a deletion
-        return { status: 0, stdout: '✅ Secret has been successfully deleted.\n' }
+      case 'secret secret create':
+        world.secrets.push({ id: 'passphrase-id', name: value('name') })
+        return ok({ id: 'passphrase-id' })
       case 'secret version list':
         return ok(Array.from({ length: world.versions }, () => ({})))
       case 'secret version create':
@@ -212,6 +207,9 @@ function fakeTools(state = {}) {
           if (world.k3sKubeconfig === undefined) return { status: 1, stdout: '' }
           const entered = Buffer.from(world.k3sKubeconfig).toString('base64')
           return ok({ data: Buffer.from(entered).toString('base64') })
+        }
+        if (value('secret-name') === 'external-secrets-key') {
+          return ok(world.esoKey ? { data: Buffer.from(world.esoKey).toString('base64') } : {})
         }
         return ok(world.passphrase ? { data: world.passphrase } : {})
       case 'account project list':
@@ -313,7 +311,7 @@ function fakeTools(state = {}) {
     if (file === 'gh')
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
     if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
-    if (file === 'kubectl') return kubectl(args.slice(4), options.input, args[3])
+    if (file === 'kubectl') return kubectl(args.slice(4), options.input)
     if (file === 'bw') return bw(args, options.input)
     if (file === 'curl') return curl(args)
     throw new Error(`unexpected ${line}`)
@@ -398,9 +396,9 @@ function fakeTools(state = {}) {
 
   // The cluster's namespace: the Job of the database steps, and each Job made from it, whose
   // conditions come from `world.conditions` in turn, one each time it is read
-  function kubectl(args, input, namespace) {
+  function kubectl(args, input) {
     const line = args.join(' ')
-    const externalSecrets = externalSecretsOf(line, input, namespace)
+    const externalSecrets = externalSecretsOf(line)
     if (externalSecrets) return externalSecrets
     if (line === 'get job database-steps --output json') {
       return world.databaseSteps
@@ -418,8 +416,8 @@ function fakeTools(state = {}) {
     if (/^delete job\.batch\/\S+ --wait=false$/.test(line)) return { status: 0, stdout: '' }
     throw new Error(`unexpected kubectl ${line}`)
   }
-  // OPOS's ExternalSecrets, the probe of secret:check and the log of External Secrets' controller
-  function externalSecretsOf(line, input, namespace) {
+  // OPOS's ExternalSecrets
+  function externalSecretsOf(line) {
     const items = () =>
       world.externalSecrets.map(({ name, refreshTime }) => ({
         metadata: { name },
@@ -438,52 +436,6 @@ function fakeTools(state = {}) {
       world.pending = world.syncAfter ?? 0
       return ok({})
     }
-    if (line === 'apply --filename -') {
-      world.applied = JSON.parse(input)
-      return ok({})
-    }
-    if (line === 'get externalsecret eso-scope-probe --output json') {
-      if (world.probe === 'silent') return ok({ status: {} })
-      const read = world.probe === 'read'
-      return ok({
-        status: {
-          conditions: [
-            {
-              type: 'Ready',
-              status: read ? 'True' : 'False',
-              reason: read ? 'SecretSynced' : 'SecretSyncedError',
-            },
-          ],
-        },
-      })
-    }
-    if (line.startsWith('logs --selector app.kubernetes.io/name=external-secrets')) {
-      world.logsRead = { line, namespace }
-      // The controller logs the refusal once `refusedAfter` reads went by without it
-      const logged = (world.refusedAfter ?? 0) === 0
-      if (!logged) world.refusedAfter--
-      const error = logged
-        ? {
-            refused: 'scaleway-sdk-go: insufficient permissions: read secret_manager',
-            missing: 'no secret for this name',
-          }[world.probe]
-        : undefined
-      // `otherRefused`: another ExternalSecret refused, which proves nothing of the probe
-      const other = world.otherRefused
-        ? '{"msg":"Reconciler error","ExternalSecret":{"name":"api"},"error":"scaleway-sdk-go: insufficient permissions"}'
-        : '{"msg":"reconciled secret","ExternalSecret":{"name":"api"}}'
-      return {
-        status: 0,
-        stdout: error
-          ? `${other}\n{"msg":"Reconciler error","ExternalSecret":{"name":"eso-scope-probe"},"error":"key: name:eso-scope-probe, err: ${error}"}\n`
-          : `${other}\n`,
-      }
-    }
-    if (
-      line === 'delete externalsecret eso-scope-probe --ignore-not-found --wait=false' ||
-      line === 'delete externalsecret eso-scope-probe --ignore-not-found'
-    )
-      return ok({})
     return null
   }
 
@@ -492,7 +444,13 @@ function fakeTools(state = {}) {
   const request = async (url, options = {}) => {
     requests.push({ url, ...options, body: options.body && JSON.parse(options.body) })
     const answering = Object.keys(world.http).find((prefix) => url.startsWith(prefix))
-    const status = answering ? world.http[answering] : 200
+    // A read of a secret's value with External Secrets' key, answered by `access`
+    const read = /\/secrets\/([^/]+)\/versions\/latest_enabled\/access$/.exec(url)
+    const status = answering
+      ? world.http[answering]
+      : read && options.headers?.['X-Auth-Token'] === world.esoKey
+        ? (world.access[read[1]] ?? 403)
+        : 200
     if (status === 'unreachable') throw new TypeError('fetch failed')
     if (status === 200 && options.method === 'POST' && url.endsWith('/versions')) world.versions++
     return { ok: status === 200, status, json: async () => ({}) }
@@ -1841,85 +1799,167 @@ describe('admin:grant and admin:revoke', () => {
   })
 })
 
+describe('listSetting', () => {
+  const TEXT = [
+    'external_secrets:',
+    '  key_secret: external-secrets-key',
+    '  workload_secret_names:',
+    '    - api-key',
+    '    - db-password',
+    '  key_version: 1',
+    '    - not-in-the-list',
+    'next:',
+    '    - nor-this',
+  ].join('\n')
+
+  it('reads the items of a list inside a block, up to its next key', () => {
+    assert.deepEqual(listSetting(TEXT, 'external_secrets', 'workload_secret_names'), [
+      'api-key',
+      'db-password',
+    ])
+  })
+
+  it('is empty for a list or a block env.yaml does not hold', () => {
+    assert.deepEqual(listSetting(TEXT, 'external_secrets', 'other'), [])
+    assert.deepEqual(listSetting(TEXT, 'missing', 'workload_secret_names'), [])
+  })
+})
+
 describe('secret:check', () => {
-  const WITH_CLUSTER = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n`
+  const ESO = [
+    'external_secrets:',
+    '  key_secret: external-secrets-key',
+    '  key_version: 1',
+    '  workload_secret_names:',
+    '    - api-key',
+    '    - db-password',
+    '',
+  ].join('\n')
+  const KAPSULE = 'cluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n'
+  const WITH_CLUSTER = `${ENV_YAML}\n${ESO}\n${KAPSULE}`
   const KUBECONFIG_PATH = `${LIVE}/.kubeconfig.yaml`
-  const check = (state, files = { [SETTINGS]: WITH_CLUSTER, [STACK]: STACK_HCL }, args) => {
-    const tools = fakeTools(state)
-    return { tools, result: call(args ?? ['secret:check', 'dev'], { tools, files }) }
+  const SECRETS = [
+    { id: 's-api', name: 'api-key', path: '/' },
+    { id: 's-db', name: 'db-password', path: '/' },
+    { id: 's-cf', name: 'cloudflare-api-token', path: '/' },
+    { id: 's-eso', name: 'external-secrets-key', path: '/' },
+  ]
+  // What the rule lets External Secrets' key read when it is right
+  const RIGHT = { 's-api': 200, 's-db': 200 }
+  const check = (state = {}, files, args) => {
+    const tools = fakeTools({ secrets: SECRETS, access: RIGHT, ...state })
+    return {
+      tools,
+      result: call(args ?? ['secret:check', 'dev'], {
+        tools,
+        files: files ?? { [SETTINGS]: WITH_CLUSTER, [STACK]: STACK_HCL },
+      }),
+    }
   }
   const kubectlLines = (calls) =>
     calls
       .filter((entry) => entry.file === 'kubectl')
       .map(({ args }) => {
-        assert.deepEqual(args.slice(0, 2), ['--kubeconfig', KUBECONFIG_PATH])
-        return `${args[3]}: ${args.slice(4).join(' ')}`
+        assert.deepEqual(args.slice(0, 4), ['--kubeconfig', KUBECONFIG_PATH, '--namespace', 'opos'])
+        return args.slice(4).join(' ')
       })
-  /** The calls that read or change OPOS's ExternalSecrets, the probe and its secret, in order. */
-  const steps = (calls) =>
-    calls
-      .filter(
-        ({ file, args }) =>
-          file === 'kubectl' || (file === 'scw' && args.slice(0, 2).join(' ') === 'secret secret'),
-      )
-      .map(({ file, args }) =>
-        file === 'kubectl' ? `${args[3]}: ${args.slice(4).join(' ')}` : `scw ${args.join(' ')}`,
-      )
-  const PROBE_DELETED =
-    'opos: delete externalsecret eso-scope-probe --ignore-not-found --wait=false'
-  const SECRET_DELETED = 'scw secret secret delete secret-id=probe-id region=fr-par'
+  const reads = (tools) =>
+    tools.requests.filter(({ url }) => url.endsWith('/versions/latest_enabled/access'))
 
-  it('waits for every ExternalSecret to sync after the request, then has Scaleway refuse a probe off the list, and deletes it', async () => {
+  it("reads every secret of the project with External Secrets' key, then waits for every ExternalSecret to sync", async () => {
     const { tools, result } = check()
-    const { out, slept } = await result
-    assert.deepEqual(steps(tools.calls), [
-      'opos: get externalsecret --output json',
-      `opos: annotate externalsecret --all force-sync=${NOW / 1000} --overwrite`,
-      'opos: get externalsecret --output json',
-      `scw secret secret list name=eso-scope-probe project-id=${PROJECT_ID} region=fr-par -o json`,
-      'opos: delete externalsecret eso-scope-probe --ignore-not-found',
-      `scw secret secret create name=eso-scope-probe path=/ project-id=${PROJECT_ID} region=fr-par -o json`,
-      'opos: apply --filename -',
-      'opos: get externalsecret eso-scope-probe --output json',
-      'external-secrets: logs --selector app.kubernetes.io/name=external-secrets --tail=-1 --since-time=2026-11-20T12:00:00.000Z',
-      // The ExternalSecret before its secret, so that External Secrets stops asking for it
-      PROBE_DELETED,
-      SECRET_DELETED,
+    const { out, slept, traced } = await result
+    const where = `project-id=${PROJECT_ID} region=fr-par`
+    assert.deepEqual(
+      lines(tools.calls, 'scw').filter((line) => line.startsWith('secret')),
+      [
+        `secret version access-by-path secret-path=/ secret-name=external-secrets-key revision=latest_enabled ${where} -o json`,
+        `secret secret list ${where} -o json`,
+      ],
+    )
+    assert.deepEqual(
+      reads(tools).map(({ url, headers }) => [url, headers['X-Auth-Token']]),
+      SECRETS.map(({ id }) => [
+        `https://api.scaleway.com/secret-manager/v1beta1/regions/fr-par/secrets/${id}/versions/latest_enabled/access`,
+        'eso-secret',
+      ]),
+    )
+    // The key is read under the operator's own profile, and never printed
+    for (const entry of tools.calls.filter(({ file }) => file === 'scw'))
+      assert.equal(entry.env.SCW_PROFILE, 'opos-land-dev')
+    assert.ok(![out, ...traced].join('\n').includes('eso-secret'))
+    assert.match(
+      out,
+      /External Secrets' key reads the 2 values the workloads use, and is refused the 2 other secrets of opos-land-dev/,
+    )
+    assert.deepEqual(kubectlLines(tools.calls), [
+      'get externalsecret --output json',
+      `annotate externalsecret --all force-sync=${NOW / 1000} --overwrite`,
+      'get externalsecret --output json',
     ])
     // The refresh time counts whole seconds: a second passes before the request
     assert.deepEqual(slept, [1000])
-    assert.deepEqual(tools.world.secrets, [])
-    // A throwaway value, in a version of the probe alone
-    assert.deepEqual(
-      tools.requests.map(({ method, url, body }) => [method, url, body.data]),
-      [
-        [
-          'POST',
-          'https://api.scaleway.com/secret-manager/v1beta1/regions/fr-par/secrets/probe-id/versions',
-          Buffer.from('probe').toString('base64'),
-        ],
-      ],
-    )
-    assert.deepEqual(tools.world.applied, {
-      apiVersion: 'external-secrets.io/v1',
-      kind: 'ExternalSecret',
-      metadata: { name: 'eso-scope-probe' },
-      spec: {
-        refreshInterval: '0s',
-        secretStoreRef: { kind: 'ClusterSecretStore', name: 'scaleway' },
-        target: { name: 'eso-scope-probe' },
-        data: [
-          {
-            secretKey: 'value',
-            remoteRef: { key: 'name:eso-scope-probe', version: 'latest_enabled' },
-          },
-        ],
-      },
-    })
-    for (const entry of tools.calls.filter(({ file }) => file === 'kubectl'))
-      assert.equal(entry.env.SCW_PROFILE, 'opos-land-dev')
     assert.match(out, /External Secrets synced the 2 ExternalSecrets of opos after the request/)
-    assert.match(out, /Scaleway refused External Secrets eso-scope-probe, a value no workload uses/)
+  })
+
+  it('stops when the key reads a secret no workload uses, before the cluster', async () => {
+    const { tools, result } = check({ access: { ...RIGHT, 's-cf': 200 } })
+    await assert.rejects(
+      result,
+      /External Secrets' key reads what no workload uses: \/cloudflare-api-token\. The rule of the shared unit lets the cluster read more than external_secrets\.workload_secret_names/,
+    )
+    assert.ok(!tools.calls.some(({ file }) => file === 'kubectl'))
+  })
+
+  it("takes a secret of a workload's name in a folder for another secret", async () => {
+    const { result } = check({
+      secrets: [...SECRETS, { id: 's-folder', name: 'api-key', path: '/ops' }],
+      access: { ...RIGHT, 's-folder': 200 },
+    })
+    await assert.rejects(result, /reads what no workload uses: \/ops\/api-key\./)
+  })
+
+  it('stops when the key is refused a secret a workload uses', async () => {
+    const { result } = check({ access: { 's-api': 200 } })
+    await assert.rejects(
+      result,
+      /External Secrets' key may not read what the workloads use: \/db-password\. The rule of the shared unit misses them: pnpm deploy:apply dev shared/,
+    )
+  })
+
+  it('names the secrets that hold no value, and those allowed that do not exist', async () => {
+    const { result } = check({
+      secrets: SECRETS.filter(({ id }) => id !== 's-db'),
+      access: { 's-api': 404 },
+    })
+    const { out } = await result
+    assert.match(out, /reads the 0 values the workloads use, and is refused the 2 other secrets/)
+    assert.match(out, /Not checked, as they hold no value: \/api-key/)
+    assert.match(out, /Allowed to the workloads, but no such secret in opos-land-dev: db-password/)
+  })
+
+  it('stops when Secret Manager answers otherwise or cannot be reached', async () => {
+    const access = 'https://api.scaleway.com/secret-manager/v1beta1/regions/fr-par/secrets/s-api'
+    for (const [status, message] of [
+      [500, /Secret Manager answered 500 for \/api-key/],
+      ['unreachable', /Secret Manager could not be reached: fetch failed/],
+    ]) {
+      const { result } = check({ http: { [access]: status } })
+      await assert.rejects(result, message)
+    }
+  })
+
+  it('stops when Secret Manager holds no key of External Secrets, or env.yaml names none', async () => {
+    await assert.rejects(
+      check({ esoKey: '' }).result,
+      /external-secrets-key holds no key: pnpm deploy:apply dev shared/,
+    )
+    const { result } = check({}, { [SETTINGS]: `${ENV_YAML}\n${KAPSULE}`, [STACK]: STACK_HCL })
+    await assert.rejects(
+      result,
+      (error) =>
+        /names no external_secrets\.key_secret/.test(error.message) && error.exitCode === 2,
+    )
   })
 
   it('reads the ExternalSecrets again every 5 s until each synced', async () => {
@@ -1928,7 +1968,7 @@ describe('secret:check', () => {
     assert.deepEqual(slept, [1000, 5000, 5000])
   })
 
-  it('names the ExternalSecrets that did not sync within 120 s, and makes no probe', async () => {
+  it('names the ExternalSecrets that did not sync within 120 s, and the unit a new key waits for', async () => {
     const { tools, result } = check({
       externalSecrets: [
         { name: 'api', refreshTime: '2026-11-20T11:00:00Z' },
@@ -1939,184 +1979,38 @@ describe('secret:check', () => {
     })
     await assert.rejects(
       result,
-      /External Secrets did not sync database-steps within 120 s of the request: kubectl -n opos describe externalsecret database-steps/,
+      /External Secrets did not sync database-steps within 120 s of the request: kubectl -n opos describe externalsecret database-steps\. When shared replaced External Secrets' key \(external_secrets\.key_version\), the cluster holds the old one until cluster-addons is applied: pnpm deploy:apply dev cluster-addons, then pnpm deploy:secret:check dev/,
     )
-    assert.deepEqual(tools.calls.filter(({ file }) => file === 'kubectl').length, 2 + 25)
-    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('secret secret create')))
+    // A read at the start, then every 5 s for 120 s
+    assert.equal(kubectlLines(tools.calls).length, 2 + 25)
   })
 
   it('takes a refresh in the second of the request for one before it', async () => {
-    const tools = fakeTools({
+    const { result } = check({
       externalSecrets: [{ name: 'api', refreshTime: '2026-11-20T12:00:00Z' }],
       stale: ['api'],
-    })
-    const result = call(['secret:check', 'dev'], {
-      tools,
-      files: { [SETTINGS]: WITH_CLUSTER, [STACK]: STACK_HCL },
     })
     await assert.rejects(result, /External Secrets did not sync api within 120 s/)
   })
 
-  it('counts neither a probe ExternalSecret a stopped run left behind, which never syncs, nor waits for it', async () => {
-    const { result } = check({
-      externalSecrets: [
-        { name: 'api', refreshTime: '2026-11-20T11:00:00Z' },
-        { name: 'database-steps', refreshTime: '2026-11-20T11:00:00Z' },
-        { name: 'eso-scope-probe' },
-      ],
-    })
-    const { out } = await result
-    assert.match(out, /synced the 2 ExternalSecrets of opos/)
-  })
-
-  it("reads External Secrets' log again every 2 s until it names the refusal", async () => {
-    const { result } = check({ refusedAfter: 2 })
-    const { slept } = await result
-    assert.deepEqual(slept, [1000, 2000, 2000])
-  })
-
-  it('stops when External Secrets read the probe, and deletes it', async () => {
-    const { tools, result } = check({ probe: 'read' })
-    await assert.rejects(
-      result,
-      /External Secrets read eso-scope-probe, which no workload uses: the rule of the shared unit lets the cluster read more than the workloads' values/,
-    )
-    assert.deepEqual(steps(tools.calls).slice(-2), [PROBE_DELETED, SECRET_DELETED])
-  })
-
-  it('stops when the store found no probe, which proves nothing, and deletes it', async () => {
-    const { tools, result } = check({ probe: 'missing' })
-    await assert.rejects(
-      result,
-      new RegExp(
-        `External Secrets found no eso-scope-probe: its store reads another project or region than ${PROJECT_ID} in fr-par`,
-      ),
-    )
-    assert.deepEqual(steps(tools.calls).slice(-2), [PROBE_DELETED, SECRET_DELETED])
-  })
-
-  it('stops when Scaleway does not refuse the probe within 60 s, and deletes it', async () => {
-    const { tools, result } = check({ probe: 'silent' })
-    await assert.rejects(
-      result,
-      /Scaleway did not refuse eso-scope-probe within 60 s: kubectl -n opos describe externalsecret eso-scope-probe, and the log of External Secrets in external-secrets/,
-    )
-    assert.deepEqual(steps(tools.calls).slice(-2), [PROBE_DELETED, SECRET_DELETED])
-    // A read every 2 s for 60 s, and one at the start
-    const reads = steps(tools.calls).filter((line) =>
-      line.includes('get externalsecret eso-scope-probe'),
-    )
-    assert.equal(reads.length, 31)
-  })
-
-  it('takes no refusal of another ExternalSecret for the refusal of the probe', async () => {
-    const { result } = check({ probe: 'silent', otherRefused: true })
-    await assert.rejects(result, /Scaleway did not refuse eso-scope-probe within 60 s/)
-  })
-
-  it('stops when kubectl or Secret Manager fails, with its status, and deletes the probe it made', async () => {
-    const at = (namespace, words) =>
-      `kubectl --kubeconfig ${KUBECONFIG_PATH} --namespace ${namespace} ${words}`
-    for (const [state, message, exitCode, probed] of [
-      [
-        { status: { [at('opos', 'get externalsecret --output')]: 4 } },
-        /kubectl get externalsecret failed/,
-        4,
-        false,
-      ],
-      [{ status: { [at('opos', 'annotate')]: 4 } }, /kubectl annotate failed/, 4, false],
-      [
-        { status: { [at('opos', 'delete externalsecret eso-scope-probe --ignore-not-found')]: 4 } },
-        /kubectl delete failed/,
-        4,
-        false,
-      ],
-      [{ status: { [at('opos', 'apply')]: 4 } }, /kubectl apply failed/, 4, true],
-      [
-        { status: { [at('opos', 'get externalsecret eso-scope-probe')]: 4 } },
-        /kubectl get externalsecret eso-scope-probe failed/,
-        4,
-        true,
-      ],
-      [
-        { status: { [at('external-secrets', 'logs')]: 4 } },
-        /kubectl logs of External Secrets in external-secrets failed/,
-        4,
-        true,
-      ],
-      [
-        { http: { 'https://api.scaleway.com/secret-manager': 500 } },
-        /Secret Manager refused the probe's value: 500/,
-        1,
-        true,
-      ],
+  it('stops when kubectl fails, with its status', async () => {
+    const at = (words) => `kubectl --kubeconfig ${KUBECONFIG_PATH} --namespace opos ${words}`
+    for (const [prefix, message] of [
+      [at('get externalsecret'), /kubectl get externalsecret failed/],
+      [at('annotate'), /kubectl annotate failed/],
     ]) {
-      const { tools, result } = check(state)
-      await assert.rejects(
-        result,
-        (error) => message.test(error.message) && error.exitCode === exitCode,
-      )
-      const made = lines(tools.calls, 'scw').some((line) => line.startsWith('secret secret create'))
-      assert.equal(made, probed, message.source)
-      if (probed) {
-        assert.deepEqual(steps(tools.calls).slice(-2), [PROBE_DELETED, SECRET_DELETED])
-      }
-      assert.deepEqual(tools.world.secrets, [], message.source)
+      const { result } = check({ status: { [prefix]: 4 } })
+      await assert.rejects(result, (error) => message.test(error.message) && error.exitCode === 4)
     }
   })
 
-  it('fails a check that passed when the probe cannot be deleted, naming it', async () => {
-    const { result } = check({ status: { 'scw secret secret delete': 1 } })
+  it('stops when no release made an ExternalSecret yet, or the cluster does not exist', async () => {
     await assert.rejects(
-      result,
-      /the probe stays in Secret Manager: scw secret secret delete secret-id=probe-id region=fr-par/,
+      check({ externalSecrets: [] }).result,
+      /no ExternalSecret in the namespace opos: a release makes them/,
     )
-  })
-
-  it('tells the failure of the check before a probe it cannot delete', async () => {
-    const { result } = check({ probe: 'read', status: { 'scw secret secret delete': 1 } })
-    const error = await result.catch((caught) => caught)
-    assert.match(error.message, /External Secrets read eso-scope-probe/)
-  })
-
-  it('deletes a probe a stopped run left behind before making its own, and no other secret', async () => {
-    const { tools, result } = check({
-      partialNames: true,
-      secrets: [
-        { id: 'left-id', name: 'eso-scope-probe' },
-        { id: 'other-id', name: 'eso-scope-probe-of-another' },
-      ],
-    })
-    await result
-    const changes = steps(tools.calls).filter((line) => /create|delete/.test(line))
-    assert.deepEqual(changes, [
-      'scw secret secret delete secret-id=left-id region=fr-par',
-      'opos: delete externalsecret eso-scope-probe --ignore-not-found',
-      `scw secret secret create name=eso-scope-probe path=/ project-id=${PROJECT_ID} region=fr-par -o json`,
-      PROBE_DELETED,
-      SECRET_DELETED,
-    ])
-    assert.deepEqual(tools.world.secrets, [{ id: 'other-id', name: 'eso-scope-probe-of-another' }])
-  })
-
-  it('stops when it cannot delete a probe a stopped run left behind', async () => {
-    const { tools, result } = check({
-      secrets: [{ id: 'left-id', name: 'eso-scope-probe' }],
-      status: { 'scw secret secret delete': 1 },
-    })
-    await assert.rejects(result, /scw could not delete the probe left-id a run left behind/)
-    assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('secret secret create')))
-  })
-
-  it('stops when no release made an ExternalSecret yet', async () => {
-    const { result } = check({ externalSecrets: [] })
-    await assert.rejects(result, /no ExternalSecret in the namespace opos: a release makes them/)
-  })
-
-  it('stops when the environment has no cluster of that name yet', async () => {
-    const { result } = check({ clusters: [] })
     await assert.rejects(
-      result,
+      check({ clusters: [] }).result,
       /no cluster opos-dev in nl-ams: apply the cluster unit of dev first/,
     )
   })
@@ -2135,7 +2029,7 @@ describe('secret:check', () => {
     }
   })
 
-  it("reads a k3s cluster through its tunnel, and External Secrets' log in the namespace env.yaml names", async () => {
+  it('reaches a k3s cluster through its tunnel, and names the tenancy unit a new key waits for', async () => {
     const k3s = [
       'cluster:',
       '  name: opos-dev',
@@ -2145,29 +2039,38 @@ describe('secret:check', () => {
       '  api_address: 10.10.10.2:6443',
       '  tunnel_port: 16443',
       '  kubeconfig_secret: cluster-kubeconfig',
-      '  external_secrets_namespace: shared-eso',
+      '  add_ons: shared',
       '',
     ].join('\n')
-    const { tools, result } = check(
-      {
-        k3sKubeconfig:
-          'apiVersion: v1\nclusters:\n- cluster:\n    server: https://127.0.0.1:6443\n',
-      },
-      { [SETTINGS]: `${ENV_YAML}\n${k3s}`, [STACK]: STACK_HCL },
-    )
+    const files = () => ({ [SETTINGS]: `${ENV_YAML}\n${ESO}\n${k3s}`, [STACK]: STACK_HCL })
+    const k3sKubeconfig =
+      'apiVersion: v1\nclusters:\n- cluster:\n    server: https://127.0.0.1:6443\n'
+    const { tools, result } = check({ k3sKubeconfig }, files())
     const { removed } = await result
-    assert.equal(tools.world.logsRead.namespace, 'shared-eso')
     const order = tools.calls.map(({ file, args }) => `${file} ${args[0]}`)
     assert.ok(order.indexOf('tunnel open') < order.indexOf('kubectl --kubeconfig'))
     assert.equal(order.at(-1), 'tunnel close')
     assert.deepEqual(removed, [KUBECONFIG_PATH])
+    await assert.rejects(
+      check({ k3sKubeconfig, stale: ['api'] }, files()).result,
+      /until cluster-tenant is applied: pnpm deploy:apply dev cluster-tenant/,
+    )
   })
 })
 
 describe('secret:check after an apply of shared', () => {
-  const WITH_CLUSTER = `${ENV_YAML}\ncluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n`
+  const ESO =
+    'external_secrets:\n  key_secret: external-secrets-key\n  workload_secret_names:\n    - api-key\n'
+  const WITH_CLUSTER = `${ENV_YAML}\n${ESO}\ncluster:\n  name: opos-dev\n  kind: kapsule\n  region: nl-ams\n`
   const run = (args, state, settings = WITH_CLUSTER) => {
-    const tools = fakeTools(state)
+    const tools = fakeTools({
+      secrets: [
+        { id: 's-api', name: 'api-key', path: '/' },
+        { id: 's-cf', name: 'cloudflare-api-token', path: '/' },
+      ],
+      access: { 's-api': 200 },
+      ...state,
+    })
     return {
       tools,
       result: call(args, {
@@ -2178,33 +2081,37 @@ describe('secret:check after an apply of shared', () => {
     }
   }
   const apply = (state, settings, unit = 'shared') => run(['apply', 'dev', unit], state, settings)
-  const checked = (tools) => tools.calls.some(({ file }) => file === 'kubectl')
+  const checked = (tools) => tools.requests.some(({ url }) => url.endsWith('/access'))
 
   it('checks what External Secrets may read once shared is applied', async () => {
     const { tools, result } = apply()
     const { out } = await result
     const order = tools.calls.map(({ file }) => file)
     assert.ok(order.lastIndexOf('terragrunt') < order.indexOf('kubectl'))
-    assert.match(out, /Scaleway refused External Secrets eso-scope-probe/)
+    assert.match(out, /External Secrets' key reads the 1 values the workloads use/)
+    assert.match(out, /External Secrets synced the 2 ExternalSecrets of opos/)
   })
 
-  it('says what it did not check when the cluster or a release does not exist yet', async () => {
+  it('checks the rule, and says what it did not check, before the cluster or a release exists', async () => {
     for (const [state, reason] of [
       [{ clusters: [] }, /no cluster opos-dev in nl-ams: apply the cluster unit of dev first/],
       [{ externalSecrets: [] }, /no ExternalSecret in the namespace opos: a release makes them/],
     ]) {
-      const { tools, result } = apply(state)
+      const { result } = apply(state)
       const { out } = await result
-      assert.match(out, /Not checked what External Secrets may read: /)
+      assert.match(out, /External Secrets' key reads the 1 values the workloads use/)
+      assert.match(out, /Not checked that External Secrets syncs in the cluster: /)
       assert.match(out, reason)
       assert.match(out, /Check it once a release runs: pnpm deploy:secret:check dev/)
-      assert.ok(!lines(tools.calls, 'scw').some((line) => line.startsWith('secret secret create')))
     }
   })
 
-  it('fails the apply when the check fails', async () => {
-    const { result } = apply({ probe: 'read' })
-    await assert.rejects(result, /External Secrets read eso-scope-probe/)
+  it('fails the apply when the rule lets the key read more', async () => {
+    const { result } = apply({ access: { 's-api': 200, 's-cf': 200 } })
+    await assert.rejects(
+      result,
+      /External Secrets' key reads what no workload uses: \/cloudflare-api-token/,
+    )
   })
 
   it('checks nothing after another unit, every unit, a plan or an apply that failed, or without a cluster', async () => {

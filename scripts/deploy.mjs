@@ -23,7 +23,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { openTunnel } from './cluster-tunnel.mjs'
-import { clusterOf, kubeconfigOf } from './tool-kubeconfig.mjs'
+import { addOnsShared, clusterOf, kubeconfigOf } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -146,7 +146,7 @@ const HELP = {
   'secret:check': {
     synopsis: '<environment>',
     about:
-      "Checks what External Secrets may read in the environment's cluster: every ExternalSecret of OPOS's namespace syncs again, and Scaleway refuses a probe, a throwaway secret no workload uses, which it makes and deletes. An apply of shared runs it by itself.",
+      "Checks what External Secrets may read: its key reads each secret of the environment's project the workloads use and is refused every other, and once a release runs, every ExternalSecret of OPOS's namespace syncs again. An apply of shared runs it by itself.",
     who: OPERATOR,
   },
   'admin:revoke': {
@@ -218,6 +218,20 @@ export function setting(text, block, key) {
     if (match) return match[1] ?? ''
   }
   return ''
+}
+
+/** The items of a list one level inside a top-level block of env.yaml; empty when it has none. */
+export function listSetting(text, block, key) {
+  const { lines, inside } = blockLines(text, block)
+  const start = inside.find((index) => new RegExp(`^ {2}${key}:\\s*$`).test(lines[index]))
+  if (start === undefined) return []
+  const items = []
+  for (const index of inside.filter((one) => one > start)) {
+    const item = /^ {4}- ([\w-]+)\s*$/.exec(lines[index])
+    if (item) items.push(item[1])
+    else if (/^ {2}\S/.test(lines[index])) break
+  }
+  return items
 }
 
 /** `text` with the key of a block given `value`, the rest of env.yaml as it was. */
@@ -1361,25 +1375,96 @@ export async function deploy({
     }
   }
 
-  // What External Secrets may read in the environment's cluster (infra/README.md, Secrets). The
-  // shared unit lets its key read the values the workloads use alone, by a condition of an IAM
-  // rule, and Scaleway checks only a condition's syntax: a rule that matches nothing or too much
-  // applies without an error. So every ExternalSecret of OPOS's namespace must sync after a request,
-  // which shows the key still reads each value the workloads use, and a probe, a throwaway secret
-  // off their list, must be refused, as External Secrets' log tells: its status keeps a provider's
-  // error to itself. After an apply of shared, a cluster or a release that does not exist yet is
-  // said and left unchecked.
+  // What External Secrets may read (infra/README.md, Secrets). The shared unit lets its key read the
+  // values the workloads use alone, by a condition of an IAM rule, and Scaleway checks only a
+  // condition's syntax: a rule that matches nothing or too much applies without an error. So the
+  // key itself, as Secret Manager holds it, reads every secret of the environment's project: each
+  // env.yaml allows the workloads must answer, every other must be refused, and the values read are
+  // dropped unseen. Then, once a release made them, every ExternalSecret of OPOS's namespace must
+  // sync after a request, which shows the cluster's store reads with that key. After an apply of
+  // shared, a cluster or a release that does not exist yet is said and left unchecked.
   async function checkSecrets(name, { afterApply = false } = {}) {
     const settings = environment(name)
     const path = relative(root, settings.path)
-    if (!clusterOf(settings.text, path)) {
+    const cluster = clusterOf(settings.text, path)
+    if (!cluster) {
       if (afterApply) return
       throw failure(`${path} names no cluster`, 2)
     }
+    const vars = operator(settings)
+    const tool = scw(vars)
+    const keySecret = settings.get('external_secrets', 'key_secret')
+    const allowed = listSetting(settings.text, 'external_secrets', 'workload_secret_names')
+    if (!keySecret) throw failure(`${path} names no external_secrets.key_secret`, 2)
+
+    const where = [`project-id=${settings.projectId}`, `region=${settings.region}`]
+    const { data } = tool.read([
+      'secret',
+      'version',
+      'access-by-path',
+      'secret-path=/',
+      `secret-name=${keySecret}`,
+      'revision=latest_enabled',
+      ...where,
+    ])
+    if (!data) throw failure(`${keySecret} holds no key: pnpm deploy:apply ${name} shared`)
+    const key = Buffer.from(data, 'base64').toString()
+
+    const secrets = tool.read(['secret', 'secret', 'list', ...where])
+    const missing = allowed.filter(
+      (one) => !secrets.some((secret) => secret.path === '/' && secret.name === one),
+    )
+    const empty = []
+    const unread = []
+    const read = []
+    let readable = 0
+    let refused = 0
+    for (const secret of secrets) {
+      const workload = secret.path === '/' && allowed.includes(secret.name)
+      const url = `https://api.scaleway.com/secret-manager/v1beta1/regions/${settings.region}/secrets/${secret.id}/versions/latest_enabled/access`
+      let response
+      try {
+        response = await request(url, { headers: { 'X-Auth-Token': key } })
+      } catch (error) {
+        throw failure(`Secret Manager could not be reached: ${error.message}`)
+      }
+      // The body of an answer of 200 holds the value: it is never read
+      const shown = `${secret.path === '/' ? '' : secret.path}/${secret.name}`
+      if (response.status === 404) empty.push(shown)
+      else if (response.status === 200) {
+        if (workload) readable++
+        else read.push(shown)
+      } else if (response.status === 403) {
+        if (workload) unread.push(shown)
+        else refused++
+      } else {
+        throw failure(`Secret Manager answered ${response.status} for ${shown}`)
+      }
+    }
+    if (read.length > 0) {
+      throw failure(
+        `External Secrets' key reads what no workload uses: ${read.join(', ')}. The rule of the shared unit lets the cluster read more than external_secrets.workload_secret_names`,
+      )
+    }
+    if (unread.length > 0) {
+      throw failure(
+        `External Secrets' key may not read what the workloads use: ${unread.join(', ')}. The rule of the shared unit misses them: pnpm deploy:apply ${name} shared`,
+      )
+    }
+    log(
+      `External Secrets' key reads the ${readable} values the workloads use, and is refused the ${refused} other secrets of ${settings.project}`,
+    )
+    if (empty.length > 0) log(`Not checked, as they hold no value: ${empty.join(', ')}`)
+    if (missing.length > 0) {
+      log(
+        `Allowed to the workloads, but no such secret in ${settings.project}: ${missing.join(', ')}`,
+      )
+    }
+
     const notYet = (error) => {
       if (!afterApply) throw error
       log(
-        `Not checked what External Secrets may read: ${error.message}. Check it once a release runs: pnpm deploy:secret:check ${name}`,
+        `Not checked that External Secrets syncs in the cluster: ${error.message}. Check it once a release runs: pnpm deploy:secret:check ${name}`,
       )
     }
     let reached
@@ -1388,26 +1473,22 @@ export async function deploy({
     } catch (error) {
       return notYet(error)
     }
-    await inCluster(reached, async ({ kubeconfig, vars }) => {
-      const kubectl = (namespace, words, input) =>
-        run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', namespace, ...words], {
-          env: vars,
-          input,
-        })
-      const read = (namespace, words) => {
-        const result = kubectl(namespace, [...words, '--output', 'json'])
-        if (result.status !== 0) throw failure(`kubectl ${words.join(' ')} failed`, result.status)
-        return JSON.parse(result.stdout)
-      }
-      // The namespace of infra/k8s, and External Secrets' own: OPOS's in production, the cluster's
-      // in Dev, as env.yaml names it
+    // The unit that writes External Secrets' key into the cluster: OPOS's add-ons, or its tenancy
+    // of a cluster whose add-ons another repository installs
+    const keyUnit = addOnsShared(settings.text) ? 'cluster-tenant' : 'cluster-addons'
+    await inCluster(reached, async ({ kubeconfig, vars: kubeVars }) => {
+      // The namespace of infra/k8s
       const opos = 'opos'
-      const controller = settings.get('cluster', 'external_secrets_namespace') || 'external-secrets'
-      const PROBE = 'eso-scope-probe'
-
-      const names = read(opos, ['get', 'externalsecret'])
-        .items.map(({ metadata }) => metadata.name)
-        .filter((one) => one !== PROBE)
+      const kubectl = (words) =>
+        run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', opos, ...words], {
+          env: kubeVars,
+        })
+      const list = () => {
+        const result = kubectl(['get', 'externalsecret', '--output', 'json'])
+        if (result.status !== 0) throw failure('kubectl get externalsecret failed', result.status)
+        return JSON.parse(result.stdout).items
+      }
+      const names = list().map(({ metadata }) => metadata.name)
       if (names.length === 0) {
         return notYet(failure(`no ExternalSecret in the namespace ${opos}: a release makes them`))
       }
@@ -1417,7 +1498,7 @@ export async function deploy({
       const asked = Math.floor(now() / 1000) * 1000
       await sleep(1000)
       trace(`+ kubectl annotate externalsecret --all force-sync in ${name}'s cluster`)
-      const force = kubectl(opos, [
+      const force = kubectl([
         'annotate',
         'externalsecret',
         '--all',
@@ -1429,7 +1510,7 @@ export async function deploy({
       let behind = names
       for (let polls = 0; polls <= SYNC / 5 && behind.length > 0; polls++) {
         if (polls > 0) await sleep(5000)
-        const items = read(opos, ['get', 'externalsecret']).items
+        const items = list()
         behind = names.filter((one) => {
           const refreshed = items.find(({ metadata }) => metadata.name === one)?.status?.refreshTime
           return !(Date.parse(refreshed ?? '') > asked)
@@ -1437,122 +1518,12 @@ export async function deploy({
       }
       if (behind.length > 0) {
         throw failure(
-          `External Secrets did not sync ${behind.join(', ')} within ${SYNC} s of the request: kubectl -n ${opos} describe externalsecret ${behind[0]}`,
+          `External Secrets did not sync ${behind.join(', ')} within ${SYNC} s of the request: kubectl -n ${opos} describe externalsecret ${behind[0]}. When shared replaced External Secrets' key (external_secrets.key_version), the cluster holds the old one until ${keyUnit} is applied: pnpm deploy:apply ${name} ${keyUnit}, then pnpm deploy:secret:check ${name}`,
         )
       }
       log(
         `External Secrets synced the ${names.length} ExternalSecrets of ${opos} after the request`,
       )
-
-      const tool = scw(vars)
-      // Whether scw deleted the probe's secret; it prints no JSON for a deletion
-      const remove = (id) => {
-        const words = ['secret', 'secret', 'delete', `secret-id=${id}`, `region=${settings.region}`]
-        trace(`+ scw ${words.join(' ')}`)
-        return run('scw', words, { env: vars }).status === 0
-      }
-      // A run stopped midway leaves its probe behind: its secret, by its exact name, as scw's
-      // filter may match a part of it, and its ExternalSecret, whose status would be read again
-      const left = tool
-        .read([
-          'secret',
-          'secret',
-          'list',
-          `name=${PROBE}`,
-          `project-id=${settings.projectId}`,
-          `region=${settings.region}`,
-        ])
-        .filter((secret) => secret.name === PROBE)
-      for (const { id } of left) {
-        if (!remove(id)) throw failure(`scw could not delete the probe ${id} a run left behind`)
-      }
-      const gone = kubectl(opos, ['delete', 'externalsecret', PROBE, '--ignore-not-found'])
-      if (gone.status !== 0) throw failure('kubectl delete failed', gone.status)
-      const { id } = tool.change([
-        'secret',
-        'secret',
-        'create',
-        `name=${PROBE}`,
-        'path=/',
-        `project-id=${settings.projectId}`,
-        `region=${settings.region}`,
-      ])
-      let outcome
-      try {
-        const stored = await tool.store(id, settings.region, 'probe', { disablePrevious: false })
-        if (!stored.ok) throw failure(`Secret Manager refused the probe's value: ${stored.status}`)
-        const since = new Date(Math.floor(now() / 1000) * 1000).toISOString()
-        const external = {
-          apiVersion: 'external-secrets.io/v1',
-          kind: 'ExternalSecret',
-          metadata: { name: PROBE },
-          spec: {
-            refreshInterval: '0s',
-            secretStoreRef: { kind: 'ClusterSecretStore', name: 'scaleway' },
-            target: { name: PROBE },
-            data: [
-              {
-                secretKey: 'value',
-                remoteRef: { key: `name:${PROBE}`, version: 'latest_enabled' },
-              },
-            ],
-          },
-        }
-        trace(`+ kubectl apply ExternalSecret ${PROBE} in ${name}'s cluster`)
-        const applied = kubectl(opos, ['apply', '--filename', '-'], JSON.stringify(external))
-        if (applied.status !== 0) throw failure('kubectl apply failed', applied.status)
-
-        const WAIT = 60
-        let refused = false
-        for (let polls = 0; polls <= WAIT / 2 && !refused; polls++) {
-          if (polls > 0) await sleep(2000)
-          const ready = (
-            read(opos, ['get', 'externalsecret', PROBE]).status?.conditions ?? []
-          ).find(({ type }) => type === 'Ready')
-          if (ready?.status === 'True') {
-            throw failure(
-              `External Secrets read ${PROBE}, which no workload uses: the rule of the shared unit lets the cluster read more than the workloads' values`,
-            )
-          }
-          const logs = kubectl(controller, [
-            'logs',
-            '--selector',
-            'app.kubernetes.io/name=external-secrets',
-            '--tail=-1',
-            `--since-time=${since}`,
-          ])
-          if (logs.status !== 0) {
-            throw failure(`kubectl logs of External Secrets in ${controller} failed`, logs.status)
-          }
-          const said = logs.stdout.split('\n').filter((line) => line.includes(PROBE))
-          if (said.some((line) => line.includes('insufficient permissions'))) refused = true
-          else if (said.some((line) => line.includes('no secret for this name'))) {
-            throw failure(
-              `External Secrets found no ${PROBE}: its store reads another project or region than ${settings.projectId} in ${settings.region}, so nothing is proven`,
-            )
-          }
-        }
-        if (!refused) {
-          throw failure(
-            `Scaleway did not refuse ${PROBE} within ${WAIT} s: kubectl -n ${opos} describe externalsecret ${PROBE}, and the log of External Secrets in ${controller}`,
-          )
-        }
-        log(
-          `Scaleway refused External Secrets ${PROBE}, a value no workload uses: the cluster reads the workloads' values alone`,
-        )
-      } catch (error) {
-        outcome = error
-        throw error
-      } finally {
-        // The ExternalSecret first, so that External Secrets stops asking for the secret
-        kubectl(opos, ['delete', 'externalsecret', PROBE, '--ignore-not-found', '--wait=false'])
-        if (!remove(id)) {
-          const stays = `the probe stays in Secret Manager: scw secret secret delete secret-id=${id} region=${settings.region}`
-          // A failure of the check is the one to tell; the probe left behind is said beside it
-          if (outcome) trace(stays)
-          else throw failure(stays)
-        }
-      }
     })
   }
 

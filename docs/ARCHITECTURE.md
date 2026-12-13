@@ -650,9 +650,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   runs in OPOS's namespace of a cluster is what `infra/k8s` describes at the commit its release
   branch names, `release/dev` or `release/production`, and Argo CD alone applies it, but for the Job of
   `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
-  database steps and is deleted once it ends, and the probe of `deploy:secret:check`, an
-  ExternalSecret of a throwaway value the store must be refused, deleted once it is; production's
-  add-ons are the units', Dev's the
+  database steps and is deleted once it ends; production's add-ons are the units', Dev's the
   cluster's
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   Each application Argo CD applies names a project of the cluster-config unit that bounds it: the

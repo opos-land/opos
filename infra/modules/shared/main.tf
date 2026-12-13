@@ -159,6 +159,18 @@ resource "scaleway_iam_policy" "service" {
     project_ids          = [coalesce(each.value.project_id, var.project_id)]
     permission_set_names = each.value.permission_sets
   }
+
+  # The Scaleway provider in External Secrets lists secrets and resolves revisions by metadata.
+  # Grant payload access separately, against exact root paths. A missing list grants no access.
+  dynamic "rule" {
+    for_each = length(each.value.secret_value_names) == 0 ? [] : [each.value.secret_value_names]
+
+    content {
+      project_ids          = [coalesce(each.value.project_id, var.project_id)]
+      permission_set_names = ["SecretManagerSecretAccess"]
+      condition            = "resource.name in ${jsonencode([for name in sort(tolist(rule.value)) : "/${name}"])}"
+    }
+  }
 }
 
 resource "scaleway_secret" "service" {

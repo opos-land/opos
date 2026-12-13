@@ -60,11 +60,19 @@ variable "operator_permission_sets" {
 variable "service_keys" {
   description = "The keys of the running services beyond the API's, by name: their rights, in the environment's project unless another is named, and the secret that holds each"
   type = map(object({
-    description     = string
-    permission_sets = list(string)
-    project_id      = optional(string)
-    secret          = string
-    version         = number
+    description        = string
+    permission_sets    = list(string)
+    project_id         = optional(string)
+    secret             = string
+    secret_value_names = optional(set(string), [])
+    version            = number
   }))
   default = {}
+
+  validation {
+    condition = alltrue([
+      for service in values(var.service_keys) : !contains(service.permission_sets, "SecretManagerSecretAccess")
+    ])
+    error_message = "Use secret_value_names to grant access to specific secret values."
+  }
 }

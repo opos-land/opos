@@ -78,12 +78,19 @@ the API hands Google's ID token to Supabase Auth, which takes the client id as i
 
 To replace the secret, add a new one to the client, enter it and apply the `supabase` unit. The API
 reads the secret when its pods start, from the `api` secret that External Secrets refreshes every
-hour, so a rollout alone proves nothing; with `kubectl` by hand
-([README](README.md#commands), `tool:kubeconfig`), sync the secret and replace the pods:
+hour, so a rollout alone proves nothing. With `kubectl` by hand ([README](README.md#commands),
+`tool:kubeconfig`), make it refresh, wait for a refresh later than the request, check that the
+secret holds the new value without printing it, and only then replace the pods:
 
 ```sh
+asked="$(date -u +%Y-%m-%dT%H:%M:%SZ)" && sleep 1   # the refresh time counts whole seconds
 kubectl -n opos annotate externalsecret api force-sync="$(date +%s)" --overwrite
-kubectl -n opos get externalsecret api   # SecretSynced, refreshed after the annotation
+until [[ "$(kubectl -n opos get externalsecret api -o jsonpath='{.status.refreshTime}')" > "$asked" ]]; do
+  sleep 5
+done
+# The two hashes match: the first of the secret, the second of the new value, typed unseen
+kubectl -n opos get secret api -o jsonpath='{.data.GOOGLE_CLIENT_SECRET}' | base64 -d | sha256sum
+read -rs new && printf %s "$new" | sha256sum && unset new
 kubectl -n opos rollout restart deployment/api
 kubectl -n opos rollout status deployment/api
 ```

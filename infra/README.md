@@ -418,6 +418,12 @@ changed one replaces the ruleset of its name, whose id
 `gh api repos/opos-land/opos/rulesets --jq '.[] | "\(.id) \(.name)"'` lists:
 `gh api --method PUT repos/opos-land/opos/rulesets/<id> --input .github/rulesets/<name>.json`.
 
+Private vulnerability reporting, the first channel of [SECURITY.md](../SECURITY.md), is turned on
+the same way:
+`gh api --method PUT repos/opos-land/opos/private-vulnerability-reporting`; `security@opos.land`,
+its second, is an address of the zone's inbound mail, which OpenTofu does not hold either
+([0166](../docs/adr/0166-take-vulnerability-reports-through-githubs-private-reporting-and-a-mail-address.md)).
+
 ## Secrets
 
 Every value is one secret in the project's Secret Manager. `env.yaml` names them:

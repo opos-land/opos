@@ -1,4 +1,4 @@
-# 0166. Add a fixed senior band and let an edition block a band
+# 0167. Add a fixed senior band and let an edition block a band
 
 - Status: Accepted
 - Date: 2026-12-12

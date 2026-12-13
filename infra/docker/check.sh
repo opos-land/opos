@@ -221,6 +221,12 @@ if [ "$status" != 404 ]; then
   exit 1
 fi
 
+# Where to report a vulnerability, a file of the build in plain text as RFC 9116 asks
+headers=$(curl -fsS -D - -o /dev/null "http://$served_at/.well-known/security.txt")
+expect "content-type: text/plain; charset=utf-8"
+page=$(curl -fsS "http://$served_at/.well-known/security.txt")
+holds 'Contact: mailto:security@opos.land'
+
 # Without that server the portal opens all the same, from its plain document and under its headers
 docker stop "$head" >/dev/null
 headers=$(curl -fsS -D - -o /dev/null "http://$served_at/privacy")

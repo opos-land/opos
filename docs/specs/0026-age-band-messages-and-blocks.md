@@ -2,7 +2,7 @@
 
 - Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
-- Decisions: [0166](../adr/0166-add-a-fixed-senior-band-and-let-an-edition-block-a-band.md)
+- Decisions: [0167](../adr/0167-add-a-fixed-senior-band-and-let-an-edition-block-a-band.md)
 
 ## Goal
 

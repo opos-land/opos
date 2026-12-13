@@ -1,4 +1,5 @@
 import { Trans } from '@lingui/react/macro'
+import { cn } from 'cn'
 import { linkClass } from '../../../shared/ui'
 import heroLeft from '../assets/hero-left.webp'
 import heroRight from '../assets/hero-right.webp'
@@ -23,17 +24,12 @@ export const HERO_ARTWORK: Artwork = {
 
 /**
  * The artwork at each side of the home page's hero, as the designer's brief stands it: behind
- * the column, from the window's edge, fading into the paper towards the words, with the credit its
- * licence asks for in the hero's corner. The artwork is decoration alone, and a window too narrow
- * to leave it room beside the column shows neither it nor its credit.
+ * the column, from the window's edge, fading into the paper towards the words, each with the credit
+ * its licence asks for at its own lower corner. The artwork is decoration alone, and a window too
+ * narrow to leave it room beside the column shows neither it nor its credit.
  */
 export function HeroArtwork({ artwork }: { artwork: Artwork }) {
   if (!artwork.left && !artwork.right) return null
-  const authors = [
-    ...new Set(
-      [artwork.left?.author, artwork.right?.author].filter((author) => author !== undefined),
-    ),
-  ]
   return (
     <>
       <div
@@ -67,21 +63,28 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
           </>
         )}
       </div>
-      <p className="bg-background/85 text-muted-foreground absolute top-64 right-3 hidden gap-2 rounded-sm px-1.5 py-0.5 text-caption xl:flex">
-        {authors.map((author) => (
-          <a
-            key={author}
-            href="https://www.magnific.com"
-            className={linkClass}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Trans comment="The credit the licence of Magnific asks for: keep it in English, word for word">
-              designed by {author} - Magnific.com
-            </Trans>
-          </a>
-        ))}
-      </p>
+      {artwork.left && <ArtworkCredit side="left" author={artwork.left.author} />}
+      {artwork.right && <ArtworkCredit side="right" author={artwork.right.author} />}
     </>
+  )
+}
+
+/** The credit of one artwork, in the words the free licence of Magnific asks for, beside it. */
+function ArtworkCredit({ side, author }: { side: 'left' | 'right'; author: string }) {
+  return (
+    <p
+      data-slot="artwork-credit"
+      data-side={side}
+      className={cn(
+        'bg-background/85 text-muted-foreground absolute top-64 hidden rounded-sm px-1.5 py-0.5 text-caption xl:block',
+        side === 'left' ? 'left-3' : 'right-3',
+      )}
+    >
+      <a href="https://www.magnific.com" className={linkClass} target="_blank" rel="noreferrer">
+        <Trans comment="The credit the licence of Magnific asks for: keep it in English, word for word">
+          designed by {author} - Magnific.com
+        </Trans>
+      </a>
+    </p>
   )
 }

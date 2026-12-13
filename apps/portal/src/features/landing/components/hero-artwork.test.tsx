@@ -29,26 +29,39 @@ describe('HeroArtwork', () => {
     expect(art.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
   })
 
-  it('credits the author of each artwork as its licence words it, linked to Magnific', () => {
+  it('credits each artwork beside it, in the words its licence asks for, linked to Magnific', () => {
     renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
 
-    const links = screen.getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual([
+    const credits = [...document.querySelectorAll('[data-slot=artwork-credit]')]
+    expect(credits.map((credit) => credit.getAttribute('data-side'))).toEqual(['left', 'right'])
+    expect(credits.map((credit) => credit.textContent)).toEqual([
       'designed by liuzishan - Magnific.com',
       'designed by upklyak - Magnific.com',
     ])
+    const links = screen.getAllByRole('link')
     expect(links.every((link) => link.getAttribute('href') === 'https://www.magnific.com')).toBe(
       true,
     )
-    // Shown with the artwork alone.
-    expect(links[0]!.closest('p')!.className).toMatch(/\bhidden\b.*\bxl:flex\b/)
+    // Each at its artwork's corner, and shown with the artwork alone.
+    expect(credits[0]!.className).toMatch(/\bleft-3\b/)
+    expect(credits[1]!.className).toMatch(/\bright-3\b/)
+    expect(credits.every((credit) => /\bhidden\b.*\bxl:block\b/.test(credit.className))).toBe(true)
   })
 
-  it('credits an author once for two of their artworks', () => {
+  it('credits an author beside each of their artworks', () => {
     renderWithProviders(
       <HeroArtwork artwork={{ left, right: { ...right, author: 'liuzishan' } }} />,
     )
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('credits only the side that has an artwork', () => {
+    renderWithProviders(<HeroArtwork artwork={{ right }} />)
+    expect(
+      [...document.querySelectorAll('[data-slot=artwork-credit]')].map((credit) =>
+        credit.getAttribute('data-side'),
+      ),
+    ).toEqual(['right'])
   })
 
   it('draws nothing of a side with no artwork', () => {
@@ -65,7 +78,7 @@ describe('HeroArtwork', () => {
   it('stands the artwork of this feature’s assets at both sides of the hero', () => {
     expect(HERO_ARTWORK.left?.src).toMatch(/assets\/hero-left\.webp$/)
     expect(HERO_ARTWORK.right?.src).toMatch(/assets\/hero-right\.webp$/)
-    // Both are liuzishan's, credited once.
+    // Both are liuzishan's.
     expect([HERO_ARTWORK.left?.author, HERO_ARTWORK.right?.author]).toEqual([
       'liuzishan',
       'liuzishan',

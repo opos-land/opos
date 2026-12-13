@@ -9,8 +9,8 @@ use, share or offer for download.
 ## Artwork
 
 Both images are from Magnific (magnific.com, Freepik Company, S.L.U.) under its Free License with
-attribution, credited in the portal as "designed by liuzishan - Magnific.com", linked to
-<https://www.magnific.com>. They are cut and scaled to their place and saved as WebP; the right one
+attribution, each credited beside it in the portal as "designed by liuzishan - Magnific.com",
+linked to <https://www.magnific.com>. They are cut and scaled to their place and saved as WebP; the right one
 is mirrored.
 
 | File                                                      | Work                                                                                                                                                                                       | Author    |

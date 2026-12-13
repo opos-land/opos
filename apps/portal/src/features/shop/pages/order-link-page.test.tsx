@@ -4,6 +4,7 @@ import { ORPCError } from '@orpc/client'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { linkClass } from '../../../shared/ui'
 import { OrderLinkPage } from './order-link-page'
 
 const api = vi.hoisted(() => ({ open: vi.fn(), renew: vi.fn(), draw: vi.fn() }))
@@ -91,7 +92,7 @@ describe('the page an order link opens while the order is read', () => {
     expect(screen.queryByRole('link')).toBeNull()
     // The edition in the lead comes with the data: a hidden block in the lead's line, which no
     // role reaches.
-    expect(container.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=hero] p [data-slot=skeleton-lead]')).not.toBeNull()
   })
 
   // docs/adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md: the order's shape, as the account's
@@ -116,12 +117,11 @@ describe('the page an order link opens', () => {
 
     expect(await screen.findByRole('heading', { name: 'Order ABCDEFGHJK', level: 1 })).toBeDefined()
     expect(api.open).toHaveBeenCalledWith(TOKEN)
-    // The edition's link stands in the folder, in the plate's own ink: the paper's would not be read.
+    // The edition's link stands in the hero, on the paper: a link as any other of the page.
     const edition = screen.getByRole('link', { name: 'Convention A 2027' })
     expect(edition.closest('header')).not.toBeNull()
     expect(edition.getAttribute('href')).toBe('/convention-a/2027')
-    expect(edition.className).toContain('text-plate-foreground')
-    expect(edition.className).not.toContain('text-primary')
+    expect(edition.className).toBe(linkClass)
     expect(screen.getByText('Paid')).toBeDefined()
 
     const code = await section('Your QR code')

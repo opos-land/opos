@@ -12,7 +12,6 @@ import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ChevronLeft } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { resultPath, shopPath } from '../../../shared/config/routes'
@@ -34,6 +33,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Blocks,
   Button,
   buttonVariants,
   ErrorMessage,
@@ -42,8 +42,8 @@ import {
   PageSkeleton,
   NotFoundView,
   Notice,
-  plateLinkClass,
   Page,
+  Skeleton,
 } from '../../../shared/ui'
 import { loginPath, registerPath } from '../../auth'
 import { PictureSource, PreviewNotice, usePreviewEdition } from '../../preview'
@@ -89,6 +89,7 @@ import {
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
 import { keepResultToken } from '../model/result-token'
+import { BackIcon } from '../../../shared/ui'
 
 /**
  * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
@@ -110,10 +111,29 @@ function AccountNeeded() {
   )
 }
 
-/** The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. */
+/**
+ * The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. The
+ * hero keeps the places of what is ordered and of the steps under it, which come with the data.
+ */
 function CheckoutSkeleton({ extending }: { extending: boolean }) {
   return (
-    <PageSkeleton title={extending ? undefined : <Trans>Checkout</Trans>} width="wide">
+    <PageSkeleton
+      title={extending ? undefined : <Trans>Checkout</Trans>}
+      width="wide"
+      extra={
+        <Blocks>
+          <Skeleton data-slot="skeleton-extra" className="h-5 w-40" />
+        </Blocks>
+      }
+      tabs={
+        <Blocks>
+          <div data-slot="skeleton-steps" className="flex flex-wrap gap-1.5 lg:gap-2">
+            <Skeleton className="h-8 w-44 rounded-full" />
+            <Skeleton className="h-8 w-12 rounded-full lg:w-36" />
+          </div>
+        </Blocks>
+      }
+    >
       <FormSkeleton fields={3} />
     </PageSkeleton>
   )
@@ -619,7 +639,7 @@ function Checkout({
   // Asked at the Summary in the place of the order, while nothing else stands in its way.
   const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
   const signIn = (
-    <Link to={loginPath(here)} className={cn(buttonVariants(), 'lg:h-12 lg:text-base')}>
+    <Link to={loginPath(here)} className={buttonVariants()}>
       <Trans>Sign in</Trans>
     </Link>
   )
@@ -681,13 +701,13 @@ function Checkout({
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>
       }
       back={
-        <Link to={shop} className={plateLinkClass}>
+        <Link to={shop} className={linkClass}>
           <Trans>Back to the shop</Trans>
         </Link>
       }
       extra={
         // What is being ordered, in the color of a choice.
-        <p className="text-highlight font-bold lg:text-lg">
+        <p className="text-heading text-mark">
           {type ? (
             type.name
           ) : draft.extending ? (
@@ -700,7 +720,7 @@ function Checkout({
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
-        <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+        <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:flex-[999_1_32.5rem]">
           {preview && (
             <PreviewNotice
               unpublished={unpublished}
@@ -736,7 +756,7 @@ function Checkout({
             </p>
           )}
 
-          <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+          <h2 ref={heading} tabIndex={-1} className="text-section outline-none">
             {i18n._(stepName(current, merchOnly))}
           </h2>
 
@@ -878,16 +898,16 @@ function Checkout({
         </div>
         <aside
           aria-label={t`Your order`}
-          className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
+          className="sticky bottom-0 z-10 -mx-(--page-gutter) flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-95 lg:flex-[1_1_20rem]"
         >
           {wide && (
             <h2 className="index-tab">
               <Trans>Your order</Trans>
             </h2>
           )}
-          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
+          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-(--page-gutter) py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
             {wide && current !== 'summary' && lines.length > 0 && (
-              <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
+              <ul className="flex flex-col gap-2 border-b pb-4 text-body">
                 {lines.map((line, at) => (
                   // The lines of a cart come in one order, whatever is chosen.
                   <li key={at} className="flex justify-between gap-3">
@@ -899,10 +919,7 @@ function Checkout({
                 ))}
               </ul>
             )}
-            <p
-              aria-live="polite"
-              className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
-            >
+            <p aria-live="polite" className="text-heading min-w-0 flex-1 tabular-nums">
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>
             {wide && askAccount && <AccountNeeded />}
@@ -915,7 +932,7 @@ function Checkout({
                     className="px-0 max-lg:w-11 lg:px-4.5"
                     onClick={() => go(backStep)}
                   >
-                    <ChevronLeft aria-hidden className="size-5 lg:hidden" />
+                    <BackIcon aria-hidden className="size-5 lg:hidden" />
                     <span className="sr-only lg:not-sr-only">
                       <Trans>Back</Trans>
                     </span>
@@ -925,7 +942,6 @@ function Checkout({
                   <Button
                     type="submit"
                     form={formId}
-                    className="lg:h-12 lg:text-base"
                     disabled={current === 'holder' && bandBlocked}
                   >
                     <Trans>Next</Trans>
@@ -943,7 +959,7 @@ function Checkout({
                   )
                 ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
-                  <p className="text-muted-foreground text-sm lg:text-center">
+                  <p className="text-muted-foreground text-body lg:text-center">
                     <Trans>
                       Buyers place their order here once the shop is open to them. Nothing can be
                       ordered now.
@@ -951,12 +967,7 @@ function Checkout({
                   </p>
                 ) : (
                   // Nothing to place while a part of the order cannot be had: the page says which.
-                  <Button
-                    type="submit"
-                    form={formId}
-                    className="lg:h-12 lg:text-base"
-                    disabled={placing || discount.pending}
-                  >
+                  <Button type="submit" form={formId} disabled={placing || discount.pending}>
                     {totalMinor > 0 ? (
                       <Trans>Order and pay</Trans>
                     ) : (

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -13,6 +14,15 @@ const code = files.filter((file) => /\.tsx?$/.test(file) && !/\.(test|d)\.tsx?$/
 const stylesheets = files.filter((file) => file.endsWith('.css'))
 
 const read = (file: string) => readFileSync(join(SRC, file), 'utf8')
+
+/** The look's stylesheet, which every stylesheet of the application imports, and the fonts it imports. */
+const THEME = createRequire(join(APP, 'package.json')).resolve('@opos/theme/theme.css')
+const themeSheets = [
+  THEME,
+  ...[...readFileSync(THEME, 'utf8').matchAll(/@import\s+['"]([^'"./][^'"]*)['"]/g)].map(
+    ([, specifier]) => createRequire(THEME).resolve(specifier!),
+  ),
+]
 
 const CREATES = /createElement\(\s*['"`](script|iframe|embed|object)\b/i
 const RENDERS = /<(script|iframe|embed|object)\b/i
@@ -42,5 +52,12 @@ describe('third-party code', () => {
   it('is not imported by a stylesheet, a font included', () => {
     expect(stylesheets.length).toBeGreaterThan(0)
     expect(stylesheets.filter((file) => FOREIGN_IMPORT.test(read(file)))).toEqual([])
+  })
+
+  it('is not imported by the theme’s stylesheet nor by the fonts it imports', () => {
+    expect(themeSheets.length).toBeGreaterThan(1)
+    expect(themeSheets.filter((sheet) => FOREIGN_IMPORT.test(readFileSync(sheet, 'utf8')))).toEqual(
+      [],
+    )
   })
 })

@@ -178,7 +178,7 @@ describe('the page of an account’s order', () => {
     expect(screen.getByRole('link', { name: 'My orders' }).getAttribute('href')).toBe(
       '/account/orders',
     )
-    expect(document.querySelector('[data-slot=folder] [data-slot=skeleton-action]')).not.toBeNull()
+    expect(document.querySelector('[data-slot=hero] [data-slot=skeleton-action]')).not.toBeNull()
     expect(document.querySelector('[data-slot=skeleton-qr]')).not.toBeNull()
     expect(document.querySelector('[data-slot=skeleton-text]')).toBeNull()
     // The labels of its details and the heading of its lines are known, and drawn for real.

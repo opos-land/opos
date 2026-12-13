@@ -12,10 +12,10 @@ import {
   NotFoundView,
   Page,
   PageSkeleton,
-  PlateActionSkeleton,
-  plateButtonClass,
-  plateLinkClass,
-  plateOutlineButtonClass,
+  ActionSkeleton,
+  callToActionClass,
+  linkClass,
+  secondaryActionClass,
 } from '../../../shared/ui'
 import { conventionOptions, payNow } from '../api/shop'
 import { useMyOrders } from '../hooks/use-my-orders'
@@ -43,7 +43,7 @@ export function MyOrderPage() {
   if (!orders.data || !convention.data) {
     return (
       // The way back is known before the order; the order's number, edition and action are not.
-      <PageSkeleton lead back={<BackToOrders />} actions={<PlateActionSkeleton />}>
+      <PageSkeleton lead back={<BackToOrders />} actions={<ActionSkeleton />}>
         <OrderBodySkeleton holder />
       </PageSkeleton>
     )
@@ -67,7 +67,7 @@ export function MyOrderPage() {
 /** The way back from an order to the account's orders. */
 function BackToOrders() {
   return (
-    <Link to={MY_ORDERS_PATH} className={plateLinkClass}>
+    <Link to={MY_ORDERS_PATH} className={linkClass}>
       <Trans>My orders</Trans>
     </Link>
   )
@@ -108,14 +108,14 @@ function OrderDetails({
   const actions = (order.payable || order.bought) && (
     <>
       {order.payable && (
-        <Button className={plateButtonClass} onClick={() => pay.mutate()} disabled={pay.isPending}>
+        <Button className={callToActionClass} onClick={() => pay.mutate()} disabled={pay.isPending}>
           <Trans>Pay now</Trans>
         </Button>
       )}
       {order.bought && (
         <Link
           to={checkoutPath(tenantSlug, edition.slug, { extends: order.id })}
-          className={plateOutlineButtonClass}
+          className={secondaryActionClass}
         >
           <Trans>Buy more</Trans>
         </Link>
@@ -128,7 +128,7 @@ function OrderDetails({
       title={<Trans>Order {number}</Trans>}
       back={<BackToOrders />}
       lead={
-        <Link to={editionPath(tenantSlug, edition.slug)} className={plateLinkClass}>
+        <Link to={editionPath(tenantSlug, edition.slug)} className={linkClass}>
           {edition.name}
         </Link>
       }

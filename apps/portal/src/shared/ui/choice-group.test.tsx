@@ -43,6 +43,24 @@ describe('ChoiceGroup', () => {
     expect(onChange).toHaveBeenCalledWith('child')
   })
 
+  it('titles each choice in the type scale’s subheading, with the step’s own weight', () => {
+    render(
+      <ChoiceGroup
+        legend="Age band"
+        name="ageBand"
+        value="adult"
+        onChange={vi.fn()}
+        choices={choices}
+      />,
+    )
+
+    const title = screen.getByText('Child')
+    expect(title.className).toContain('text-subheading')
+    // The field title's medium weight would win over the step's bold, through `--tw-font-weight`.
+    expect(title.className).not.toContain('font-medium')
+    expect(title.className).toContain('font-bold')
+  })
+
   it('marks every choice invalid and reads the error with each one', () => {
     render(
       <ChoiceGroup

@@ -30,10 +30,8 @@ function GroupHeading({ group }: { group: EditionGroup }) {
   const { name, year } = time.month(group.key)
   return (
     <>
-      {name}{' '}
-      <span className="lg:text-muted-foreground lg:text-[0.9375rem] lg:font-semibold lg:tracking-normal">
-        {year}
-      </span>
+      <span className="text-month">{name}</span>{' '}
+      <span className="text-caption text-muted-foreground">{year}</span>
     </>
   )
 }
@@ -51,7 +49,7 @@ export function EditionDirectory({ period }: { period: EditionListPeriod }) {
   return (
     <section
       aria-label={period === 'coming' ? t`Coming editions` : t`Past editions`}
-      className="flex flex-col gap-6.5 lg:gap-8"
+      className="flex flex-col gap-8"
     >
       {list.isPending ? (
         <Loading>
@@ -74,7 +72,7 @@ export function EditionDirectory({ period }: { period: EditionListPeriod }) {
       {list.hasNextPage && (
         <Button
           variant="outline"
-          className="self-start"
+          className="self-center"
           disabled={list.isFetchingNextPage}
           onClick={() => void list.fetchNextPage()}
         >
@@ -91,15 +89,12 @@ function Groups({ groups, now, past }: { groups: EditionGroup[]; now: Date; past
     <>
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`editions-${group.key}`} className={groupClass}>
-          <h2
+          <h3
             id={`editions-${group.key}`}
-            className={cn(
-              'text-[1.0625rem] leading-snug font-bold lg:flex lg:flex-col lg:text-2xl lg:leading-[1.15] lg:font-extrabold lg:tracking-[-0.01em]',
-              groupHeadingWidthClass,
-            )}
+            className={cn('text-month text-center', groupHeadingWidthClass)}
           >
             <GroupHeading group={group} />
-          </h2>
+          </h3>
           <ul className={entryListClass}>
             {group.editions.map((edition) => (
               <EditionCard key={edition.id} edition={edition} now={now} past={past} />

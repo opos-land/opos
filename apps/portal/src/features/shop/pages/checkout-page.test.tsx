@@ -209,6 +209,19 @@ describe('CheckoutPage', () => {
     expect(screen.queryByRole('navigation', { name: 'Steps of the order' })).toBeNull()
   })
 
+  // The hero keeps the places of what is ordered and of the steps, so it does not grow when they come.
+  it('holds the places of what is ordered and of the steps while it waits', () => {
+    api.edition.mockReturnValue(new Promise(() => {}))
+    const { container } = view()
+
+    const hero = container.querySelector('[data-slot=hero]')!
+    expect(hero.querySelector('[data-slot=skeleton-extra]')).not.toBeNull()
+    const steps = container.querySelector('[data-slot=skeleton-steps]')!
+    expect(hero.contains(steps)).toBe(false)
+    expect(steps.closest('header')).not.toBeNull()
+    expect(steps.querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(1)
+  })
+
   it('shows the steps with the current one marked, the ticket type and the running total', async () => {
     view()
 
@@ -226,16 +239,17 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
   })
 
-  it('names the ticket type in its folder, with the way back to the shop, and goes back to a step that is done from the steps under it', async () => {
+  it('names the ticket type in its hero, with the way back to the shop, and goes back to a step that is done from the steps under it', async () => {
     view()
 
     await stepHeading('Ticket holder')
-    const plate = screen.getByRole('heading', { level: 1 }).closest('header')!
-    expect(within(plate).getByRole('link', { name: 'Back to the shop' })).toBeDefined()
-    const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
-    expect(plate.firstElementChild).toBe(folder)
-    expect(within(folder).getByText('Standard')).toBeDefined()
-    const steps = within(plate).getByRole('navigation', { name: 'Steps of the order' })
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!
+    expect(within(header).getByRole('link', { name: 'Back to the shop' })).toBeDefined()
+    const hero = header.querySelector<HTMLElement>('[data-slot="hero"]')!
+    expect(header.firstElementChild).toBe(hero)
+    // What is being ordered is named in the mustard dark enough to be read on the paper.
+    expect(within(hero).getByText('Standard').className).toContain('text-mark')
+    const steps = within(header).getByRole('navigation', { name: 'Steps of the order' })
     // No step is done yet: there is none to go back to.
     expect(within(steps).queryByRole('button')).toBeNull()
 

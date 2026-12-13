@@ -19,10 +19,7 @@ export function EditionBlock({
   return (
     <section id={id} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <h2
-          id={headingId}
-          className="text-[1.625rem] leading-tight font-extrabold tracking-tight lg:text-3xl"
-        >
+        <h2 id={headingId} className="text-title">
           {title}
         </h2>
         {lead && <p className="text-muted-foreground max-w-2xl">{lead}</p>}

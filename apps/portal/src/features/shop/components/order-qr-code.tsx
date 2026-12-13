@@ -63,8 +63,8 @@ export function OrderQrCode({
         // Drawn a moment after the page: its place is kept, so nothing under it moves.
         <div aria-hidden="true" data-slot="qr-place" className="size-60 rounded-md bg-white" />
       )}
-      <p className="font-mono text-sm break-all">{code}</p>
-      <p className="text-muted-foreground text-sm">
+      <p className="font-mono text-body break-all">{code}</p>
+      <p className="text-muted-foreground text-body">
         <Trans>
           Show this code at the entrance and when you pick up your merchandise. Whoever holds it can
           use it, so keep it to yourself.

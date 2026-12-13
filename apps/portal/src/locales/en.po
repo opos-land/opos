@@ -478,7 +478,7 @@ msgstr "Code {appliedCode} is applied."
 msgid "Code from the app"
 msgstr "Code from the app"
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Coming"
 msgstr "Coming"
 
@@ -526,6 +526,10 @@ msgstr "Continue with Google"
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Continue without an account"
 msgstr "Continue without an account"
+
+#: src/features/landing/pages/landing-page.tsx
+msgid "Convention editions"
+msgstr "Convention editions"
 
 #: src/features/conventions/components/editions-map.tsx
 msgid "Conventions on the map"
@@ -584,6 +588,11 @@ msgstr "Deleting your account"
 msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 
+#. The credit the licence of Magnific asks for: keep it in English, word for word
+#: src/features/landing/components/hero-artwork.tsx
+msgid "designed by {author} - Magnific.com"
+msgstr "designed by {author} - Magnific.com"
+
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
 msgstr "Discount"
@@ -617,7 +626,7 @@ msgstr "Download the guardian consent form"
 msgid "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
 msgstr "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Editions"
 msgstr "Editions"
 
@@ -742,6 +751,10 @@ msgstr "Everything picked up"
 msgctxt "the status of an order"
 msgid "Expired"
 msgstr "Expired"
+
+#: src/features/landing/components/period-timeline.tsx
+msgid "Explore"
+msgstr "Explore"
 
 #: src/features/landing/pages/landing-page.tsx
 #: src/server/routes.ts
@@ -1270,7 +1283,7 @@ msgstr "Partners of the edition"
 msgid "Password"
 msgstr "Password"
 
-#: src/features/landing/pages/landing-page.tsx
+#: src/features/landing/components/period-timeline.tsx
 msgid "Past"
 msgstr "Past"
 
@@ -1748,10 +1761,6 @@ msgstr "The offer is shown as it stands on {moment}."
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "The order expired"
-
-#: src/features/conventions/pages/edition-page.tsx
-msgid "The organizers’ description of the edition will stand here."
-msgstr "The organizers’ description of the edition will stand here."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."

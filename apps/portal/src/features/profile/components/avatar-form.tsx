@@ -73,13 +73,13 @@ export function AvatarForm({ profile, name }: { profile: MyProfile; name: Public
   return (
     <div className="flex flex-col gap-4">
       <AccountAvatar avatar={profile.avatar} name={name} alt={t`Your avatar`} />
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           An avatar is public from the moment you upload it, whether or not your profile is
           published.
         </Trans>
       </p>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Upload a picture of yourself, or one you have the right to show:{' '}
           <Link to={TERMS_PATH} className={linkClass}>

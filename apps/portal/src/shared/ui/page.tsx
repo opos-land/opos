@@ -11,21 +11,28 @@ export const linkClass = 'text-primary underline underline-offset-4'
 export const stretchedLinkClass =
   'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2'
 
-/** A link on a page's plate, where the color of a link on the paper would not be read. */
-export const plateLinkClass =
-  'text-plate-foreground underline underline-offset-4 focus-visible:outline-plate-foreground'
-
-const pageFolderRowClass =
-  'page-column flex flex-wrap items-end gap-x-16 gap-y-10 pt-8.5 pb-8.5 lg:pt-14 lg:pb-14'
-const pageHeadingColumnClass = 'flex min-w-0 flex-[1_1_27.5rem] flex-col gap-3 lg:gap-4'
-export const pageHeadingClass =
-  'max-w-[18em] text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1.05] lg:tracking-[-0.025em]'
-const pageBodyClass = 'page-column pt-5.5 pb-8 lg:pt-10 lg:pb-18'
+/**
+ * The hero that opens every page, the home page's as well: on the paper, in the column, its words
+ * beside the aside on a wide screen and over it on a phone.
+ */
+export const heroClass =
+  'page-column flex flex-col gap-6 pt-8 pb-8 lg:flex-row lg:gap-4 lg:pt-10 lg:pb-9.25'
+/** The heading of a page, in its hero. */
+export const pageHeadingClass = 'text-title sm:text-display text-balance'
+/** The lead under it. */
+export const heroLeadClass = 'text-body max-w-xl'
+/** The row of the hero's actions. */
+export const heroActionsClass = 'flex flex-wrap gap-3 pt-1'
+/** The aside beside the heading, such as a card; a phone stands it under the heading. */
+export const heroAsideClass = 'w-full self-start lg:w-74.5 lg:shrink-0'
+/** The column of the heading, its lead and actions. */
+export const heroColumnClass = 'flex min-w-0 flex-col gap-3 lg:flex-1'
+const pageBodyClass = 'page-column pt-4 pb-8 lg:pb-18'
 
 /**
- * The frame of a screen, shared by `Page` and the skeleton that stands for it: the folder plate
- * with the heading column (`head`, then the lead, what else the page puts there and its actions),
- * the aside, the tabs under the folder and the body at the asked width, then what runs across the
+ * The frame of a screen, shared by `Page` and the skeleton that stands for it: the hero with the
+ * heading column (`head`, then the lead, what else the page puts there and its actions) and the
+ * aside, the tabs under the hero and the body at the asked width, then what runs across the
  * window.
  */
 export function PageFrame({
@@ -55,27 +62,18 @@ export function PageFrame({
   return (
     <section data-slot="page" className="flex flex-col">
       <header className="flex flex-col">
-        <div data-slot="folder" className="bg-plate text-plate-foreground">
-          <div className={pageFolderRowClass}>
-            <div className={pageHeadingColumnClass}>
-              {head}
-              {lead && <p className="text-plate-foreground/85 max-w-xl lg:text-lg">{lead}</p>}
-              {extra}
-              {actions && <div className="flex flex-wrap gap-3 pt-2">{actions}</div>}
-            </div>
-            {aside && (
-              <div
-                className={cn(
-                  'flex-[0_1_23.75rem]',
-                  asideOnPhones ? 'min-w-0 basis-full sm:basis-auto' : 'hidden lg:block',
-                )}
-              >
-                {aside}
-              </div>
-            )}
+        <div data-slot="hero" className={heroClass}>
+          <div className={heroColumnClass}>
+            {head}
+            {lead && <p className={heroLeadClass}>{lead}</p>}
+            {extra}
+            {actions && <div className={heroActionsClass}>{actions}</div>}
           </div>
+          {aside && (
+            <div className={cn(heroAsideClass, !asideOnPhones && 'hidden lg:block')}>{aside}</div>
+          )}
         </div>
-        {tabs && <div className="page-column pt-4 lg:pt-6">{tabs}</div>}
+        {tabs && <div className="page-column">{tabs}</div>}
       </header>
       <div className={pageBodyClass}>
         <div
@@ -91,14 +89,13 @@ export function PageFrame({
 }
 
 /**
- * One screen of the portal. It opens right at the top on a folder, a plate that runs across the
- * window with square corners and holds its words in the screen's column: the way back, the
- * heading, an optional lead, what else the page puts there and the page's own actions; a wide
- * screen has room beside the heading for an aside, which a phone leaves out unless the page keeps
- * it there, under the heading. Nothing stands above
- * the folder. Tabs that switch what is below stand right under it. The content follows in the
- * screen's column: at a width for reading, or the whole column for a page that asks. What a page
- * puts below runs across the window, and holds its own column.
+ * One screen of the portal. It opens right at the top on its hero, on the paper and in the
+ * screen's column as the home page's: the way back, the heading, an optional lead, what else the
+ * page puts there and the page's own actions; a wide screen has room beside the heading for an
+ * aside, which a phone leaves out unless the page keeps it there, under the heading. Nothing
+ * stands above the hero. Tabs that switch what is below stand right under it. The content follows
+ * in the screen's column: at a width for reading, or the whole column for a page that asks. What
+ * a page puts below runs across the window, and holds its own column.
  */
 export function Page({
   title,
@@ -122,7 +119,7 @@ export function Page({
       {...frame}
       head={
         <>
-          {back && <p className="text-sm">{back}</p>}
+          {back && <p className="text-body">{back}</p>}
           <h1 className={pageHeadingClass}>{title}</h1>
         </>
       }

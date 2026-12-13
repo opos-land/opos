@@ -31,6 +31,7 @@ graph LR
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
+| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
 | imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
@@ -479,13 +480,17 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Lingui macros and the classes the design needs where the tokens cannot say it; an application's
   own compositions of them sit beside them. The date fields alone are React Aria's, styled through
   the same tokens ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The look is the team's own design, held in the tokens
-  of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
-  design looks like is the code's to hold and the team's to change. Their fonts are packages
-  served from the application's own origin
-  ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md));
-  `src/styles.test.ts` fails on a class Tailwind cannot build, a font family a token names that the
-  stylesheet does not load with the Polish letters, and a text token under 4.5:1 against its surface
-  in either theme. No image a generative model made enters the product or the repository
+  of `packages/theme/src/theme.css` under shadcn/ui's names, one look for the three applications,
+  which each `src/styles.css` imports before what the application lays out on it; a screen is
+  styled through them, and what that design looks like is the code's to hold and the team's to
+  change. Their fonts are packages served from the application's own origin
+  ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md),
+  [0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
+  is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
+  application to the theme's own, which merges those steps as sizes. The theme's test
+  fails on a font family a token names that the theme does not load with the Polish letters and on
+  a text token under 4.5:1 against its surface in either theme, and each application's
+  `src/styles.test.ts` on a class Tailwind cannot build. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and

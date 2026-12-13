@@ -6,14 +6,7 @@ import { Link, useLocation } from 'react-router'
 import { editionPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import {
-  Button,
-  ErrorMessage,
-  PageSkeleton,
-  Notice,
-  Page,
-  plateLinkClass,
-} from '../../../shared/ui'
+import { Button, ErrorMessage, PageSkeleton, Notice, Page, linkClass } from '../../../shared/ui'
 import { openOrderLink, renewOrderLink } from '../api/shop'
 import { OrderBody } from '../components/order-body'
 import { OrderBodySkeleton } from '../components/order-body-skeleton'
@@ -73,7 +66,7 @@ function Opened({ order }: { order: LinkedOrder }) {
     <Page
       title={<Trans>Order {number}</Trans>}
       lead={
-        <Link to={editionPath(convention.slug, edition.slug)} className={plateLinkClass}>
+        <Link to={editionPath(convention.slug, edition.slug)} className={linkClass}>
           {edition.name}
         </Link>
       }

@@ -5,8 +5,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../test/render'
 import { TextSkeleton } from './loading'
 import { Page } from './page'
+import { callToActionClass } from './actions'
 import { SKELETON_CLASSES } from './skeleton'
-import { FormSkeleton, LinkSkeleton, PageSkeleton, PlateActionSkeleton } from './skeletons'
+import { ActionSkeleton, FormSkeleton, LinkSkeleton, PageSkeleton } from './skeletons'
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -16,13 +17,14 @@ afterEach(cleanup)
 
 const render = (ui: ReactElement) => renderWithProviders(ui)
 
-describe('PlateActionSkeleton', () => {
-  it('draws the plate’s button as a hidden block of its height, in the plate’s ink', () => {
-    const { container } = render(<PlateActionSkeleton />)
+describe('ActionSkeleton', () => {
+  it('draws the hero’s button as a hidden block of its height', () => {
+    const { container } = render(<ActionSkeleton />)
 
     const block = container.querySelector('[data-slot=skeleton-action]')!
-    expect(block.className).toContain('h-11')
-    expect(block.className).toContain('bg-plate-foreground/15')
+    // As tall as the hero's button it stands for.
+    expect(block.className).toContain('h-10')
+    expect(callToActionClass).toContain('h-10')
     expect(block.closest('[aria-hidden=true]')).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
@@ -60,26 +62,25 @@ describe('PageSkeleton', () => {
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
-  it('draws the folder plate of Page, and its content in the column of the asked width', () => {
+  it('draws the hero of Page, and its content in the column of the asked width', () => {
     const { container } = render(
       <PageSkeleton title="Your orders" width="wide">
         <TextSkeleton />
       </PageSkeleton>,
     )
-    expect(container.querySelector('[data-slot=folder]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=hero]')).not.toBeNull()
     expect(
       container.querySelector('[data-width=wide]')?.querySelector('[data-slot=skeleton-text]'),
     ).not.toBeNull()
     expect(container.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
   })
 
-  it('stands in the frame of Page: the same plate, folder row, heading column and body', () => {
+  it('stands in the frame of Page: the same hero, heading column and body', () => {
     const frame = (root: HTMLElement) =>
       [
         '[data-slot=page]',
-        '[data-slot=folder]',
-        '[data-slot=folder] > div',
-        '[data-slot=folder] > div > div',
+        '[data-slot=hero]',
+        '[data-slot=hero] > div',
         '[data-width]',
         '[data-width]',
       ].map((selector) => root.querySelector(selector)!.className)
@@ -101,8 +102,8 @@ describe('PageSkeleton', () => {
     expect(skeleton).toEqual(page)
   })
 
-  it('draws a known lead as Page draws it: real text on the plate, outside the status', () => {
-    const lead = (root: HTMLElement) => root.querySelector('[data-slot=folder] p')!
+  it('draws a known lead as Page draws it: real text in the hero, outside the status', () => {
+    const lead = (root: HTMLElement) => root.querySelector('[data-slot=hero] p')!
     const page = lead(
       render(
         <Page title="Your orders" lead="Everything you bought.">
@@ -128,7 +129,7 @@ describe('PageSkeleton', () => {
   })
 
   it('draws a lead that comes with the data as a block in the line Page draws the lead in', () => {
-    const lead = (root: HTMLElement) => root.querySelector('[data-slot=folder] p')
+    const lead = (root: HTMLElement) => root.querySelector('[data-slot=hero] p')
     const pageClass = lead(
       render(
         <Page title="Order 1" lead="Convention A 2027">
@@ -154,8 +155,8 @@ describe('PageSkeleton', () => {
 
   it('stands the actions, the aside and the tabs where Page stands them', () => {
     const parts = (root: HTMLElement) => {
-      const column = root.querySelector('[data-slot=folder] > div > div')!
-      const aside = root.querySelector('[data-slot=folder] > div')!.lastElementChild!
+      const column = root.querySelector('[data-slot=hero] > div')!
+      const aside = root.querySelector('[data-slot=hero]')!.lastElementChild!
       const tabs = root.querySelector('header')!.lastElementChild!
       return [column.lastElementChild!.className, aside.className, tabs.className]
     }
@@ -196,7 +197,7 @@ describe('PageSkeleton', () => {
       </PageSkeleton>,
     )
     expect(container.querySelector('[data-slot=skeleton-back]')).toBeNull()
-    expect(container.querySelector('[data-slot=folder]')).not.toBeNull()
+    expect(container.querySelector('[data-slot=hero]')).not.toBeNull()
   })
 
   // What a page knows before its data is drawn for real (docs/adr/0156-show-a-wait-as-a-skeleton-of-what-comes.md).
@@ -214,14 +215,12 @@ describe('PageSkeleton', () => {
     expect(back.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('pulses its way back and heading blocks, which stop for reduced motion, on the plate', () => {
+  it('pulses its way back and heading blocks, which stop for reduced motion', () => {
     const { container } = render(<PageSkeleton />)
     for (const slot of ['skeleton-back', 'skeleton-heading']) {
       const classes = container.querySelector(`[data-slot=${slot}]`)?.className ?? ''
       expect(classes).toContain('animate-pulse')
       expect(classes).toContain('motion-reduce:animate-none')
-      expect(classes).toContain('bg-plate-foreground/15')
-      expect(classes).not.toContain('bg-muted')
     }
   })
 

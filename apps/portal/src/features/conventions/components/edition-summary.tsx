@@ -33,14 +33,14 @@ export function EditionSummary({
     <div className="flex flex-col gap-4">
       <dl className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <dt className="text-muted-foreground text-sm">
+          <dt className="text-muted-foreground text-body">
             <Trans>When</Trans>
           </dt>
           <dd>{time.dates(edition.startsAt, edition.endsAt)}</dd>
         </div>
         {venue.length > 0 && (
           <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground text-sm">
+            <dt className="text-muted-foreground text-body">
               <Trans>Where</Trans>
             </dt>
             <dd>

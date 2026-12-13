@@ -75,7 +75,7 @@ export function ChoosePasswordForm({
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-3">
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Your email address {email} is confirmed. Choose the password you will sign in with.
         </Trans>

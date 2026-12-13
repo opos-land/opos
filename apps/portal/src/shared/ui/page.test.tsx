@@ -1,24 +1,25 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { Page, Section } from './page'
+import { heroClass, Page, pageHeadingClass, Section } from './page'
 
 afterEach(cleanup)
 
 describe('Page', () => {
-  it('opens on a folder with the heading and the lead, above the content', () => {
+  it('opens on a hero with the heading and the lead, above the content', () => {
     render(
       <Page title="Programme" lead="Convention A 2027">
         <p>The content</p>
       </Page>,
     )
 
-    const plate = screen.getByRole('heading', { name: 'Programme', level: 1 }).closest('header')!
-    expect(within(plate).getByText('Convention A 2027')).toBeDefined()
-    expect(within(plate).queryByText('The content')).toBeNull()
+    const header = screen.getByRole('heading', { name: 'Programme', level: 1 }).closest('header')!
+    expect(within(header).getByText('Convention A 2027')).toBeDefined()
+    expect(within(header).queryByText('The content')).toBeNull()
     expect(screen.getByText('The content')).toBeDefined()
   })
 
-  it('opens right at the top on a folder across the window with square corners, its words in the column', () => {
+  // Every page opens as the home page does: its words on the paper, in the column.
+  it('opens right at the top on the hero the home page draws, on the paper', () => {
     render(
       <Page title="Programme" lead="Convention A 2027">
         <p>The content</p>
@@ -26,15 +27,16 @@ describe('Page', () => {
     )
 
     const heading = screen.getByRole('heading', { name: 'Programme', level: 1 })
-    const folder = heading.closest<HTMLElement>('[data-slot="folder"]')!
+    const hero = heading.closest<HTMLElement>('[data-slot="hero"]')!
     // Nothing stands above it, a tab neither.
-    expect(folder.parentElement!.firstElementChild).toBe(folder)
-    expect(folder.closest('.page-column')).toBeNull()
-    expect(folder.className).not.toMatch(/rounded/)
-    expect(heading.closest('.page-column')).not.toBeNull()
+    expect(hero.parentElement!.firstElementChild).toBe(hero)
+    expect(hero.className).toBe(heroClass)
+    expect(hero.classList.contains('page-column')).toBe(true)
+    expect(hero.className).not.toMatch(/\bbg-/)
+    expect(heading.className).toBe(pageHeadingClass)
   })
 
-  it('carries the way back and the actions in the folder, and the tabs right under it', () => {
+  it('carries the way back and the actions in the hero, and the tabs right under it', () => {
     render(
       <Page
         title="Programme"
@@ -46,23 +48,23 @@ describe('Page', () => {
       </Page>,
     )
 
-    const plate = screen.getByRole('heading', { name: 'Programme', level: 1 }).closest('header')!
-    expect(within(plate).getByRole('link', { name: 'Back' })).toBeDefined()
-    expect(within(plate).getByRole('link', { name: 'Shop' })).toBeDefined()
-    // What switches the content below stands between the folder and that content.
-    const tabs = within(plate).getByRole('navigation', { name: 'Days' })
-    const folder = plate.querySelector('[data-slot="folder"]')!
-    expect(folder.contains(tabs)).toBe(false)
-    expect(folder.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(folder as HTMLElement).getByRole('link', { name: 'Shop' })).toBeDefined()
+    const header = screen.getByRole('heading', { name: 'Programme', level: 1 }).closest('header')!
+    expect(within(header).getByRole('link', { name: 'Back' })).toBeDefined()
+    expect(within(header).getByRole('link', { name: 'Shop' })).toBeDefined()
+    // What switches the content below stands between the hero and that content.
+    const tabs = within(header).getByRole('navigation', { name: 'Days' })
+    const hero = header.querySelector('[data-slot="hero"]')!
+    expect(hero.contains(tabs)).toBe(false)
+    expect(hero.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(hero as HTMLElement).getByRole('link', { name: 'Shop' })).toBeDefined()
     // The way back is read before the heading it leads away from.
     expect(
-      plate.querySelector('a')!.compareDocumentPosition(plate.querySelector('h1')!) &
+      header.querySelector('a')!.compareDocumentPosition(header.querySelector('h1')!) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 
-  it('carries more of its own in the folder, between the lead and the actions', () => {
+  it('carries more of its own in the hero, between the lead and the actions', () => {
     render(
       <Page
         title="Home"
@@ -74,12 +76,12 @@ describe('Page', () => {
       </Page>,
     )
 
-    const plate = screen.getByRole('heading', { name: 'Home', level: 1 }).closest('header')!
-    const list = within(plate).getByRole('list', { name: 'Next items' })
+    const header = screen.getByRole('heading', { name: 'Home', level: 1 }).closest('header')!
+    const list = within(header).getByRole('list', { name: 'Next items' })
     const following = (a: Element, b: Element) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(following(within(plate).getByText('The next in your schedule'), list)).toBe(true)
-    expect(following(list, within(plate).getByRole('link', { name: 'See the schedule' }))).toBe(
+    expect(following(within(header).getByText('The next in your schedule'), list)).toBe(true)
+    expect(following(list, within(header).getByRole('link', { name: 'See the schedule' }))).toBe(
       true,
     )
   })

@@ -114,7 +114,7 @@ function RedeemLink({
   }
   return (
     <AuthLayout title={<ConfirmTitle link={link} />}>
-      <p className="text-sm">
+      <p className="text-body">
         {link.type === 'signup' ? (
           <Trans>
             Press the button to confirm your email address. Then you choose your password.
@@ -128,7 +128,7 @@ function RedeemLink({
         <Trans>Continue</Trans>
       </Button>
       {error ? (
-        <Link to={loginPath(returnTo)} className="text-primary text-sm underline">
+        <Link to={loginPath(returnTo)} className="text-primary text-body underline">
           <Trans>Go to sign-in</Trans>
         </Link>
       ) : null}
@@ -203,13 +203,13 @@ export function ConfirmPage() {
   if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
   return (
     <AuthLayout title={<Trans>Confirmation link</Trans>}>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Open the link in the email we sent you to confirm your email address or reset your
           password.
         </Trans>
       </p>
-      <Link to={loginPath(returnTo)} className="text-primary text-sm underline">
+      <Link to={loginPath(returnTo)} className="text-primary text-body underline">
         <Trans>Go to sign-in</Trans>
       </Link>
     </AuthLayout>

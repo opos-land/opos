@@ -1,11 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type LinkedOrder } from '@opos/contract'
 import { formatDateTime, isLocale } from '@opos/i18n'
-import { CircleCheck } from 'lucide-react'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { Badge } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { lineName } from './summary-step'
+import { DoneIcon } from '../../../shared/ui'
 
 type Line = LinkedOrder['lines'][number]
 
@@ -30,7 +30,7 @@ export const showsHandOuts = (order: Pick<LinkedOrder, 'qrCode' | 'test'>) =>
 export function EverythingPickedUp() {
   return (
     <Badge variant="secondary">
-      <CircleCheck data-icon="inline-start" aria-hidden />
+      <DoneIcon data-icon="inline-start" aria-hidden />
       <Trans>Everything picked up</Trans>
     </Badge>
   )
@@ -103,7 +103,7 @@ function HandOut({ line, timeZone }: { line: Line; timeZone: string }) {
   const { i18n } = useLingui()
   if (line.handedOutAt === null) {
     return line.kind === 'ticket' ? (
-      <span className="text-muted-foreground block text-xs">
+      <span className="text-muted-foreground block text-caption">
         <Trans>Not used at the entrance yet</Trans>
       </span>
     ) : (
@@ -117,8 +117,8 @@ function HandOut({ line, timeZone }: { line: Line; timeZone: string }) {
   const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const when = formatDateTime(new Date(line.handedOutAt), locale, timeZone)
   return (
-    <span className="text-muted-foreground flex items-center gap-1 text-xs">
-      <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+    <span className="text-muted-foreground flex items-center gap-1 text-caption">
+      <DoneIcon aria-hidden className="size-3.5 shrink-0" />
       {line.kind === 'ticket' ? <Trans>Entered {when}</Trans> : <Trans>Picked up {when}</Trans>}
     </span>
   )

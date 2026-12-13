@@ -17,6 +17,7 @@ and a public convention website. Free for conventions.
 Source available, not open source. Licensed under the
 [PolyForm Internal Use License 1.0.0](LICENSE.md): you may use and modify the software for the
 internal business operations of your organization. Distributing the software or modified versions
-of it is not permitted.
+of it is not permitted. The third-party works [NOTICE.md](NOTICE.md) lists, such as the portal's
+artwork, are not covered by it and stay under their own licences.
 
 Copyright 2026 Adrian Wieprzkowicz

@@ -7,10 +7,9 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // (docs/specs/0014-edition-list-and-edition-page.md). The list holds the editions of every
 // convention, the seed's and the other scenarios' among them: a scenario looks for its own rows.
 
-// The home page shows one part of the list at a time, under the tabs of its folder.
+// The home page shows one part of the list at a time, under the pills of its timeline.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
-/** The venue in full on an edition's page; its folder names the place in short as well. */
 /** The venue as the edition's page says in short what it is about. */
 const venue = (page: Page) => page.locator('#about address')
 const openPart = (page: Page, tab: 'Coming' | 'Past') =>
@@ -132,8 +131,8 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   await found.getByRole('link', { name: edition.name }).click()
   await expect(venue(visitor).getByText('Old Brewery Hall')).toBeVisible()
   await expect(venue(visitor).getByText('Gniezno')).toBeVisible()
-  // The edition's folder shows it small, beside the convention's name.
-  const small = visitor.locator('[data-slot="folder"] img')
+  // The edition's hero shows it small, beside the convention's name.
+  const small = visitor.locator('[data-slot="hero"] img')
   await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
   await expect
     .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))

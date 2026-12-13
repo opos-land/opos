@@ -53,8 +53,8 @@ The read is bound to the listed edition and its convention, and to nothing else:
   `page = 'edition'`, and the convention's row on `tenant_id = editions.tenant_id`, both left
   joins, so that an edition with no picture is listed as today.
 - It keeps the list's own filter: a published edition of a tenant that is not suspended. An
-  unpublished edition is not listed, so its own picture is read by no one (C4), as I5 of 0024
-  already says; the convention page's picture is anyone's (I5).
+  unpublished edition is not listed, so the list's read does not read its own picture (C4); the
+  convention page's picture is anyone's (I5).
 - It selects, of each row, the file it points at, and of the file its width and height, as the
   logo already is: no other column of either table and no other row.
 
@@ -70,8 +70,8 @@ lands.
 
 ## Tests
 
-- The list answers an edition's own picture, else its convention page's, else none (C1, C2), and an
-  unpublished edition's picture to no one (C4).
+- The list answers an edition's own picture, else its convention page's, else none (C1, C2), and
+  nothing of an unpublished edition, which it does not list (C4).
 - The card shows the picture it is given, hidden from a screen reader, and the logo on the tint
   without one (C2, C3).
 - An e2e scenario: an org sets the edition page's picture in the panel, and the home page's card

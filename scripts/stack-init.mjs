@@ -17,6 +17,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // Each directory holds a .env.example and gets a .env.
 const ENV_DIRS = ['supabase', 'apps/api', 'packages/db', 'apps/panel', 'apps/portal', 'apps/admin']
 
+/** The personal Google client, which supabase/.env and apps/api/.env hold alike. */
+const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET']
+
 const ADDRESS_KEYS = [
   'API_URL',
   'PANEL_URL',
@@ -197,6 +200,14 @@ export async function initStack({
       'SEND_EMAIL_HOOK_SECRET differs between supabase/.env and apps/api/.env; make them equal',
     )
   }
+  // A personal Google client: the API runs the sign-in, and Supabase Auth takes its id as the
+  // audience of the ID token, so the two hold one client
+  for (const key of GOOGLE_KEYS) {
+    const held = ['supabase', 'apps/api'].map((dir) => known(dir, key))
+    if (held.every(isSet) && held[0] !== held[1]) {
+      throw new Error(`${key} differs between supabase/.env and apps/api/.env; make them equal`)
+    }
+  }
   for (const dir of ENV_DIRS) {
     const wanted = parseEnv(templates.get(dir))
     for (const key of ADDRESS_KEYS) {
@@ -265,8 +276,16 @@ export async function initStack({
     ),
     S3_SECRET_ACCESS_KEY: pick(['apps/api', 'packages/db'], 'S3_SECRET_ACCESS_KEY', hex),
   }
-  fill('supabase', { SEND_EMAIL_HOOK_SECRET: hookSecret })
+  // The personal Google client one file holds is the other's; none is drawn
+  const google = Object.fromEntries(
+    GOOGLE_KEYS.flatMap((key) => {
+      const value = ['supabase', 'apps/api'].map((dir) => known(dir, key)).find(isSet)
+      return value === undefined ? [] : [[key, value]]
+    }),
+  )
+  fill('supabase', { SEND_EMAIL_HOOK_SECRET: hookSecret, ...google })
   fill('apps/api', {
+    ...google,
     SEND_EMAIL_HOOK_SECRET: hookSecret,
     INVITE_SECRET: pick(['apps/api'], 'INVITE_SECRET', hex),
     PAYMENT_CREDENTIALS_KEY: paymentKey,

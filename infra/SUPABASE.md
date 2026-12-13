@@ -53,7 +53,9 @@ mise run deploy:secret:set dev supabase-access-token
 
 Google sign-in uses the team's Google Cloud project, which every environment shares. It is set up
 by hand: Google has no API that makes an OAuth client for signing in with Google, so no unit
-manages it.
+manages it. The API runs the sign-in: Google returns the visitor to the API's own callback, and
+the API hands Google's ID token to Supabase Auth, which takes the client id as its audience
+([0168](../docs/adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)).
 
 1. Once for every environment, in Google Auth Platform:
    - Branding: the app name `OPOS`, a support address and the authorized domain `opos.land`.
@@ -62,20 +64,29 @@ manages it.
    - Data access: no scope beyond `openid`, `email` and `profile`, which need no verification.
 
 2. Clients: make Dev's own client, of the type Web application, named `opos-dev`, with one
-   authorized redirect URI, the callback of Dev's Supabase project:
-   `https://<supabase.ref>.supabase.co/auth/v1/callback`. Google returns the visitor to Supabase
-   Auth, which sends them on to the API's `/auth/google/callback`. The client needs no JavaScript
-   origin. Copy its secret as it is made: Google shows it only then.
+   authorized redirect URI, the callback of Dev's API:
+   `https://api.dev.opos.land/auth/google/callback`; production's takes
+   `https://api.opos.land/auth/google/callback`. The client needs no JavaScript origin. Copy its
+   secret as it is made: Google shows it only then.
 
-3. Enter the client:
+3. Enter the client, which the `supabase` unit and the API's secret both read:
 
    ```sh
    mise run deploy:secret:set dev google-client-id
    mise run deploy:secret:set dev google-client-secret
    ```
 
-To replace the secret, add a new one to the client, enter it, apply the `supabase` unit, and only
-then disable the old one.
+To replace the secret, add a new one to the client, enter it, apply the `supabase` unit, wait for
+the API's next rollout, at which it reads the new value through External Secrets, and only then
+disable the old one.
+
+A client made before the API ran the sign-in names Supabase's callback,
+`https://<supabase.ref>.supabase.co/auth/v1/callback`: add the API's callback to it before the
+release that moves the sign-in into the API, and remove Supabase's after it.
+
+Locally a personal client takes `http://localhost:3001/auth/google/callback`, since Google takes a
+plain `http` redirect URI on `localhost` alone, with `GOOGLE_REDIRECT_URI` of `apps/api/.env`
+naming it; its id and secret go into `supabase/.env` and `apps/api/.env`.
 
 ## Changes
 

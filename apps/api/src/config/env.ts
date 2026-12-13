@@ -3,6 +3,10 @@ import { z } from 'zod'
 
 /** A variable a template leaves empty counts as unset. */
 const optionalUrl = z.preprocess((value) => (value === '' ? undefined : value), z.url().optional())
+const optionalString = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().optional(),
+)
 
 /** A key or a salt of imgproxy: hex, of at least 16 bytes, read into its bytes. */
 const hexKey = z
@@ -50,6 +54,13 @@ const envSchema = z
     SUPABASE_SECRET_KEY: z.string().min(1),
     // GoTrue's hook secret format: a Standard Webhooks `whsec_` key behind the `v1,` version.
     SEND_EMAIL_HOOK_SECRET: z.string().regex(/^v1,whsec_[A-Za-z0-9+/]+={0,2}$/),
+    // The Google client the API runs Google sign-in with: required on a deployment, a personal
+    // one or none locally (docs/ARCHITECTURE.md, Sessions and sign-in).
+    GOOGLE_CLIENT_ID: optionalString,
+    GOOGLE_CLIENT_SECRET: optionalString,
+    // Where Google returns to in place of the API's own callback: only on local, for a personal
+    // client, since Google takes a plain http redirect URI on localhost alone.
+    GOOGLE_REDIRECT_URI: optionalUrl,
     // Signs organizer invitations; never the same as SUPABASE_SECRET_KEY.
     INVITE_SECRET: z.string().min(32),
     // Seals the credentials of a convention's payment provider account
@@ -102,6 +113,28 @@ const envSchema = z
   .refine((env) => env.PRZELEWY24_SANDBOX_URL === undefined || env.OPOS_ENV === 'local', {
     message: 'PRZELEWY24_SANDBOX_URL is allowed only when OPOS_ENV is local',
     path: ['PRZELEWY24_SANDBOX_URL'],
+  })
+  .refine((env) => env.GOOGLE_REDIRECT_URI === undefined || env.OPOS_ENV === 'local', {
+    message: 'GOOGLE_REDIRECT_URI is allowed only when OPOS_ENV is local',
+    path: ['GOOGLE_REDIRECT_URI'],
+  })
+  .superRefine((env, context) => {
+    for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const) {
+      if (env[key] !== undefined) continue
+      if (env.OPOS_ENV !== 'local') {
+        context.addIssue({
+          code: 'custom',
+          message: `${key} is required on OPOS_ENV ${env.OPOS_ENV}`,
+          path: [key],
+        })
+      } else if (env.GOOGLE_CLIENT_ID !== undefined || env.GOOGLE_CLIENT_SECRET !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set together',
+          path: [key],
+        })
+      }
+    }
   })
   .refine((env) => env.DATABASE_ADMIN_URL === undefined || env.ADMIN_URL !== undefined, {
     message: 'ADMIN_URL is required with DATABASE_ADMIN_URL',

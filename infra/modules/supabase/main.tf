@@ -23,11 +23,11 @@ locals {
     uri_allow_list = join(",", [
       "${var.portal_url}/auth/confirm",
       "${var.panel_url}/auth/confirm",
-      "${var.api_url}/auth/google/callback",
     ])
     hook_send_email_uri = "${var.api_url}/hooks/send-email"
     # The generated value is lowercase letters and digits, which base64 reads as it stands
-    hook_send_email_secrets   = "v1,whsec_${local.secret.send_email_hook_secret}"
+    hook_send_email_secrets = "v1,whsec_${local.secret.send_email_hook_secret}"
+    # The audience of the ID token the API hands over after running Google sign-in itself
     external_google_client_id = local.secret.google_client_id
     external_google_secret    = local.secret.google_client_secret
   })

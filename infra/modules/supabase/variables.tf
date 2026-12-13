@@ -29,7 +29,7 @@ variable "panel_url" {
 }
 
 variable "api_url" {
-  description = "The API's address, where Supabase Auth calls the send-email hook and Google returns"
+  description = "The API's address, where Supabase Auth calls the send-email hook"
   type        = string
 }
 

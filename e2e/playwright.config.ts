@@ -1,3 +1,4 @@
+import { release } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 import { API_DIR, apiEnv, portOf, stack } from './fixtures/stack'
@@ -26,6 +27,9 @@ const devServerEnv = {
 export default defineConfig({
   testDir: 'specs',
   fullyParallel: true,
+  // On WSL four workers at most: Playwright takes half the cores, and each worker's browser shares
+  // the VM with the stack and the dev servers, whose clock steps under load.
+  workers: /microsoft/i.test(release()) ? 4 : undefined,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   timeout: 60_000,

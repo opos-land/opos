@@ -4,7 +4,7 @@ import { type AgeBand, MANUAL_REASONS, type ManualReason } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
+import { AGE_BAND_LABELS, bandRules, offeredBands } from '../../../shared/lib/age-bands'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   Button,
@@ -102,11 +102,7 @@ export function ManualOrderPage() {
   const { lines, totalMinor } = manualOrderLines(catalog, draft, now)
   const asked = (fields.data ?? []).filter((field) => !field.hidden)
   // A band the edition blocks is never offered, and the senior band only with a senior age.
-  const bands = (offer.ticketType?.ageBands ?? []).filter(
-    (band) =>
-      !shop.data?.ageBandSettings[band].blocked &&
-      (band !== 'senior' || shop.data?.ageBands?.seniorFromAge != null),
-  )
+  const bands = offeredBands(bandRules(shop.data), offer.ticketType?.ageBands ?? [])
   const ready = lines.length > 0 && (!offer.ticketType || draft.ageBand !== '')
   const submit = (event: FormEvent) => {
     event.preventDefault()

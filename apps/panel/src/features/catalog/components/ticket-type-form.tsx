@@ -1,8 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
-  AGE_BANDS,
   type AddOn,
-  type AgeBand,
   type CreateTicketType,
   MAX_PERKS,
   MAX_PRICE_TIERS,
@@ -10,7 +8,12 @@ import {
   type MerchandiseItem,
 } from '@opos/contract'
 import { type ReactNode, useState } from 'react'
-import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
+import {
+  AGE_BAND_LABELS,
+  type BandRules,
+  existingBands,
+  offeredBands,
+} from '../../../shared/lib/age-bands'
 import {
   Button,
   CheckboxField,
@@ -59,7 +62,7 @@ export function TicketTypeForm({
    * What the edition sets of the age bands: whether it has a senior age, which the senior band
    * needs to be offered, and the bands it blocks, which no ticket type allows.
    */
-  bandRules: { senior: boolean; blocked: readonly AgeBand[] }
+  bandRules: BandRules
   /** The add-ons and the merchandise items of the edition, which the ticket type may offer. */
   addOns: AddOn[]
   items: MerchandiseItem[]
@@ -88,6 +91,7 @@ export function TicketTypeForm({
         const read = ticketTypeBody(
           { ...fields, ageBands: allowed },
           { parse: money.parse, fromInput: time.fromInput },
+          offeredBands(bandRules),
         )
         setProblems('problems' in read ? read.problems : [])
         if ('body' in read) onSubmit(read.body)
@@ -201,7 +205,7 @@ export function TicketTypeForm({
         <legend className="mb-2 text-sm font-medium">
           <Trans>Age bands allowed</Trans>
         </legend>
-        {AGE_BANDS.filter((band) => band !== 'senior' || bandRules.senior).map((band) => {
+        {existingBands(bandRules).map((band) => {
           const blocked = bandRules.blocked.includes(band)
           return (
             <CheckboxField

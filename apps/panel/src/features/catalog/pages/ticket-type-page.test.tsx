@@ -323,6 +323,23 @@ describe('a ticket type that exists', () => {
     })
   })
 
+  // A ticket type made before the senior band allows it where it allows an adult; the form hides
+  // the band while the edition has no senior age, and it counts for nothing there.
+  it('is not saved with only the senior band left while the edition has no senior age', async () => {
+    const user = userEvent.setup()
+    readTypes.mockResolvedValue([{ ...standard, ageBands: ['child', 'teen', 'adult', 'senior'] }])
+    readShop.mockResolvedValue(shop({}, null))
+    view('type-1')
+    await waitFor(() => expect(field('Name').value).toBe('Standard'))
+    expect(screen.queryByRole('checkbox', { name: 'Senior' })).toBeNull()
+
+    for (const name of ['Child', 'Teen', 'Adult']) await user.click(box(name))
+    await user.click(screen.getByRole('button', { name: 'Save the ticket type' }))
+
+    expect(await screen.findByText('Allow at least one age band.')).toBeDefined()
+    expect(updateType).not.toHaveBeenCalled()
+  })
+
   it('is deleted only once the modal that names it is confirmed', async () => {
     view('type-1')
 

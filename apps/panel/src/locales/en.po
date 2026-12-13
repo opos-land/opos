@@ -450,7 +450,6 @@ msgstr "Address"
 msgid "Address of the seller"
 msgstr "Address of the seller"
 
-#: src/features/sales/pages/sales-page.tsx
 #: src/shared/lib/age-bands.ts
 msgid "Adult"
 msgstr "Adult"
@@ -781,7 +780,6 @@ msgstr "Change the point"
 msgid "Change the venue’s point"
 msgstr "Change the venue’s point"
 
-#: src/features/sales/pages/sales-page.tsx
 #: src/shared/lib/age-bands.ts
 msgid "Child"
 msgstr "Child"
@@ -3726,7 +3724,6 @@ msgstr "Send a password link"
 msgid "Send the link"
 msgstr "Send the link"
 
-#: src/features/sales/pages/sales-page.tsx
 #: src/shared/lib/age-bands.ts
 msgid "Senior"
 msgstr "Senior"
@@ -4035,7 +4032,6 @@ msgstr "Taken off what the code applies to together, at most its price."
 msgid "Team"
 msgstr "Team"
 
-#: src/features/sales/pages/sales-page.tsx
 #: src/shared/lib/age-bands.ts
 msgid "Teen"
 msgstr "Teen"

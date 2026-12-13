@@ -1,8 +1,9 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { AGE_BANDS, type AgeBand, type TicketType } from '@opos/contract'
+import { type TicketType } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
+import { bandRules as rulesOf, offeredBands } from '../../../shared/lib/age-bands'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
@@ -113,13 +114,9 @@ export function TicketTypePage() {
   if (failed) return <ErrorMessage error={failed} />
   if (!isNew && !type) return <NotFoundView />
 
-  const blocked = AGE_BANDS.filter((band) => shop.data?.ageBandSettings[band].blocked)
-  const bandRules = { senior: shop.data?.ageBands?.seniorFromAge != null, blocked }
-  // A new ticket type allows each band the edition lets it: a blocked band or a senior band the
-  // edition has no age for is left out.
-  const newBands: AgeBand[] = AGE_BANDS.filter(
-    (band) => !blocked.includes(band) && (band !== 'senior' || bandRules.senior),
-  )
+  const bandRules = rulesOf(shop.data)
+  // A new ticket type allows each band the edition offers.
+  const newBands = offeredBands(bandRules)
 
   if (!type) {
     return (

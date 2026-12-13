@@ -314,6 +314,9 @@ unit "github" {
 
     secrets = {
       TURBO_REMOTE_CACHE_SIGNATURE_KEY = local.cache.signature_key_secret
+      # The snyk job's token: a personal one of the Snyk account, which the free plan cannot issue
+      # through an API (docs/adr/0170-scan-the-release-pull-request-with-snyk.md)
+      SNYK_TOKEN = "snyk-token"
     }
 
     generated = local.generated

@@ -37,11 +37,36 @@ spec proposes that the card shows the same picture, so the orgs upload nothing n
 
 ## Tenant isolation and permissions
 
-The list of editions is read across tenants, as every published edition is listed to anyone. The
-picture it adds is one the API already serves to anyone (I5 of 0024), of a published edition. The
-read that answers it is not `listedTicketSales`, which no change of this spec touches
+The list of editions is read across tenants, as every published edition is listed to anyone, by
+`listedEditions` of the API's `GlobalDbService`, as `opos_app_global`, which reads past row
+security. The picture adds two tenant tables to that read, both under row security that keeps
+each row to its tenant everywhere else:
+
+- `edition_link_preview_images`: the row of the listed edition whose `page` is `edition`, the
+  edition page's own picture. The row of its shop never reaches the card.
+- `tenant_link_preview_images`: the row of the listed edition's convention, the convention page's
+  picture, which C1 shows in place of the edition's own.
+
+The read is bound to the listed edition and its convention, and to nothing else:
+
+- It joins the edition's row on `edition_id = editions.id`, `tenant_id = editions.tenant_id` and
+  `page = 'edition'`, and the convention's row on `tenant_id = editions.tenant_id`, both left
+  joins, so that an edition with no picture is listed as today.
+- It keeps the list's own filter: a published edition of a tenant that is not suspended. An
+  unpublished edition is not listed, so its own picture is read by no one (C4), as I5 of 0024
+  already says; the convention page's picture is anyone's (I5).
+- It selects, of each row, the file it points at, and of the file its width and height, as the
+  logo already is: no other column of either table and no other row.
+
+Today `opos_app_global` reads only `file_id` of the two tables, for the sweep of files. The read
+needs, in the feature's migration and in `globalReads` of `packages/db/src/verify.ts`:
+`select (tenant_id, edition_id, page)` on `edition_link_preview_images` and `select (tenant_id)`
+on `tenant_link_preview_images`. No grant to write either table changes.
+
+The read is not `listedTicketSales`, which no change of this spec touches
 ([0112](../adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)). The
-`tenant-isolation-reviewer` checks what the list's own read selects across tenants before the code.
+`tenant-isolation-reviewer` checks the migration's grants and the list's read before the code
+lands.
 
 ## Tests
 

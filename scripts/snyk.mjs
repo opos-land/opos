@@ -5,7 +5,7 @@
 // passes. A change under infra/k8s scans what every overlay renders, since an overlay changes
 // resources its base files do not show. The findings go to Snyk's web UI through --report; the
 // log of this public repository holds only their counts, since an unfixed weakness is not
-// published (docs/adr/0169-scan-the-release-pull-request-with-snyk.md).
+// published (docs/adr/0170-scan-the-release-pull-request-with-snyk.md).
 //
 //   --base <ref>  what to diff against when no run of the snyk job passed: the pull request's base
 //                 commit, which a rerun keeps where main may have moved past the change

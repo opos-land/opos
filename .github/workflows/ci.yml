@@ -370,7 +370,7 @@ jobs:
   # Code scan and per IaC file. A change under infra/k8s scans what each overlay renders. The
   # findings go to Snyk's web UI and the log holds their counts; a high one fails the job, which no
   # ruleset requires, so Snyk being down or out of tests holds no release
-  # (docs/adr/0169-scan-the-release-pull-request-with-snyk.md)
+  # (docs/adr/0170-scan-the-release-pull-request-with-snyk.md)
   snyk:
     if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'develop'
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-# 0169. Scan the release pull request with Snyk
+# 0170. Scan the release pull request with Snyk
 
 - Status: Accepted
 - Date: 2026-12-13

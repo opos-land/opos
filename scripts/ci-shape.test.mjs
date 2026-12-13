@@ -212,7 +212,7 @@ test('gitleaks comes from mise, in the secrets job alone and before both scans',
 })
 
 // Snyk's free plan counts a test per Snyk Code scan and per IaC file, and the log of the public
-// repository holds counts alone (docs/adr/0169-scan-the-release-pull-request-with-snyk.md)
+// repository holds counts alone (docs/adr/0170-scan-the-release-pull-request-with-snyk.md)
 test('snyk runs on the release pull request alone, from mise, and no ruleset waits for it', () => {
   assert.match(read('../mise.toml'), /^"aqua:snyk\/cli" = "\d+\.\d+\.\d+"$/m)
   const snyk = job('snyk')

@@ -812,7 +812,7 @@ secret is stopped before it enters a commit
   or since the PR's base, and over what each overlay renders once anything under `infra/k8s`
   changed, within the monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the
   log, public like the repository, holds only their counts. A high or critical finding fails the job, which no ruleset
-  requires ([0169](adr/0169-scan-the-release-pull-request-with-snyk.md)).
+  requires ([0170](adr/0170-scan-the-release-pull-request-with-snyk.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),

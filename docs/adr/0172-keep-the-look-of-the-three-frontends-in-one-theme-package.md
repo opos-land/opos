@@ -22,7 +22,8 @@ have been the same edit in three files.
   top of it, such as the portal's column and the maps, reading the theme's tokens.
 - The package's own test holds what any look keeps: shadcn/ui's token names, every font family
   loaded with the Polish letters, and 4.5:1 for every pair of tokens that carries text, in both
-  themes. Each application's test keeps building every utility its sources name.
+  themes. Each application's test keeps building every utility its sources name that takes a
+  color, a radius or a shadow from the theme, so that a token the theme drops fails there.
 - A new look replaces the values of `theme.css`; a screen never names a value the theme does not
   hold.
 - The type scale is a set of named steps (`text-display`, `text-body`, `text-label`, ...), each a

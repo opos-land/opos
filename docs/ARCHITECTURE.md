@@ -291,10 +291,20 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   and hands the ID token to Supabase Auth's `id_token` grant, which issues the session
   ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)). A
   deployment does not start without the Google client.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4288801eb73ad52de6e1b851ccb869cbaf343722b64133fc27a014e91839ddc1 -->
+
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
-  `iss = <SUPABASE_URL>/auth/v1`, `exp`, a uuid `sub`, no `is_anonymous` and an `accounts` row. The
-  session travels only in the cookies: a token in `Authorization` is no session. Keys out of reach
-  answer `503`, never `401`: an outage signs nobody out.
+  `iss = <SUPABASE_URL>/auth/v1`, `exp`, a uuid `sub`, no `is_anonymous` and an `accounts` row.
+  Protected requests also check that Supabase Auth still accepts the session. Sign-out clears the
+  cookies after Supabase Auth ends the session or confirms it is gone. Keys or Auth out of reach
+  answer `503` so the browser keeps the session and can retry
+  ([0169](adr/0169-check-that-a-session-still-exists-on-protected-requests.md)). The session travels
+  only in the cookies: a token in `Authorization` is no session.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 - A request that changes state with a session cookie needs the `Origin` of an application (`403`
   `request.origin-denied`) and a JSON body (`415`): with `SameSite=Strict`, the CSRF protection.
   CORS names the applications, never `*`.

@@ -311,28 +311,30 @@ export class AuthService {
   }
 
   /**
-   * Ends this session only. With the refresh cookie alone, refreshes first for the access token
-   * `signOut` needs. The cookies go whatever Supabase Auth answers: the person is signed out here.
+   * Ends this session only. The cookies go once Auth ends the session or finds it gone.
+   * Keep the credentials on an outage so the browser can retry ending the same session.
    */
   async signOut(req: AuthRequest): Promise<void> {
     const app = this.application(req)
     const { access, refresh } = readSessionCookies(req, app, this.env)
     try {
       const client = this.auth.forRequest()
-      let token = access
-      if (!token && refresh) {
-        token = unwrap(await client.refreshSession({ refresh_token: refresh })).session
-          ?.access_token
+      let needsRefresh = !access
+      if (access) {
+        const { error } = await client.admin.signOut(access, 'local')
+        if (error && error.code !== 'bad_jwt') throw error
+        needsRefresh = Boolean(error)
       }
-      if (token) unwrap(await client.admin.signOut(token, 'local'))
+      if (needsRefresh && refresh) {
+        const { session } = unwrap(await client.refreshSession({ refresh_token: refresh }))
+        if (!session) throw new ApiError(500, 'server.error', 'Supabase Auth issued no session')
+        unwrap(await client.admin.signOut(session.access_token, 'local'))
+      }
     } catch (error) {
       const refusal = refreshRefusal(error)
-      if (refusal.code !== 'session.invalid') {
-        this.logger.warn(`Sign-out did not reach Supabase Auth: ${refusal.logLine}`)
-      }
-    } finally {
-      clearSessionCookies(req.res, app, this.env)
+      if (refusal.code !== 'session.invalid') throw refusal
     }
+    clearSessionCookies(req.res, app, this.env)
   }
 
   /**

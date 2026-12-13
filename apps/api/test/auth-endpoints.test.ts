@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
+import { decodeJwt } from 'jose'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { authUrl, loadEnv } from '../src/config/env'
@@ -932,7 +932,7 @@ describe('refresh', () => {
     it.each([
       ['answers a 5xx', () => broken, 'HTTP 502'],
       ['cannot be reached', () => unreachable, 'fetch failed'],
-    ])('names the reason once when a sign-out finds Supabase Auth %s', async (_, which, reason) => {
+    ])('keeps the cookies when a sign-out finds Supabase Auth %s', async (_, which, reason) => {
       const warned = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
       try {
         const res = await request(which().getHttpServer())
@@ -941,7 +941,9 @@ describe('refresh', () => {
           .set('Cookie', 'opos_refresh=some-token')
           .send({})
 
-        expect(res.status).toBe(204)
+        expect(res.status).toBe(503)
+        expect(res.body).toMatchObject({ code: 'server.unavailable' })
+        expect(cookiesOf(res)).toEqual([])
         expect(warned).toHaveBeenCalledTimes(1)
         expect(warned.mock.calls[0]?.[0]).toContain(reason)
         expect(JSON.stringify(warned.mock.calls)).not.toContain('some-token')
@@ -986,18 +988,28 @@ describe('sign-out', () => {
     expect((await another.post('/auth/refresh')).status).toBe(204)
   })
 
-  it('revokes the refresh token it signed out', async () => {
-    const { email } = await confirmedAccount()
-    const first = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
-    const refresh = `opos_refresh=${valueOf(cookieNamed(first, 'opos_refresh'))}`
+  it.each(['missing', 'expired'])(
+    'revokes the session when the access token is %s',
+    async (access) => {
+      const { id, email } = await confirmedAccount()
+      const first = await post('/auth/sign-in', { email, password: TEST_PASSWORD })
+      const refresh = `opos_refresh=${valueOf(cookieNamed(first, 'opos_refresh'))}`
+      let cookies = refresh
+      if (access === 'expired') {
+        const { session_id: sessionId } = decodeJwt(valueOf(cookieNamed(first, 'opos_access'))!)
+        if (typeof sessionId !== 'string') throw new Error('Expected a session id')
+        const expired = await mintToken({ sub: id, session_id: sessionId, expiresIn: '-1m' })
+        cookies = `${refresh}; opos_access=${expired}`
+      }
 
-    await post('/auth/sign-out').set('Cookie', refresh).expect(204)
+      await post('/auth/sign-out').set('Cookie', cookies).expect(204)
 
-    const res = await post('/auth/refresh').set('Cookie', refresh)
-    expect(res.status).toBe(401)
-  })
+      const res = await post('/auth/refresh').set('Cookie', refresh)
+      expect(res.status).toBe(401)
+    },
+  )
 
-  it('answers 204 without a session, and when the refresh fails', async () => {
+  it('answers 204 without a session, and for a dead refresh token', async () => {
     const none = await post('/auth/sign-out')
     const dead = await post('/auth/sign-out').set('Cookie', 'opos_refresh=not-a-token')
 
@@ -1036,7 +1048,8 @@ describe('password', () => {
     const caller = await confirmedAccount()
     const victim = await confirmedAccount()
     const now = Math.floor(Date.now() / 1000)
-    const sessionId = randomUUID()
+    const { session_id: sessionId } = decodeJwt(await signIn(caller.email))
+    if (typeof sessionId !== 'string') throw new Error('Expected a session id')
     const access = await mintToken({
       sub: caller.id,
       expiresIn: '60s',
@@ -1057,6 +1070,7 @@ describe('password', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject({ code: 'session.invalid' })
+    expectCleared(res)
     await post('/auth/sign-in', { email: victim.email, password: TEST_PASSWORD }).expect(200)
   })
 

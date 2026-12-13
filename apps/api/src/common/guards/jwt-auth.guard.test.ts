@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { type ExecutionContext, SetMetadata } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
+import { AuthApiError, AuthSessionMissingError } from '@supabase/auth-js'
 import { describe, expect, it, vi } from 'vitest'
 import { type AccountsRepository } from '../../modules/accounts/accounts.repository'
+import { type SupabaseAuthFactory } from '../../modules/auth/supabase-auth.factory'
 import { ALLOW_MFA_PENDING, AllowMfaPending } from '../decorators/allow-mfa-pending.decorator'
 import { type TenantContextService } from '../als/tenant-context.service'
 import { ApiError } from '../errors/api-error'
@@ -27,16 +29,26 @@ function guard(check: TokenCheck, found: unknown = account) {
   }
   const accounts = { findForToken: vi.fn(() => Promise.resolve(found)) }
   const context = { setAccount: vi.fn() }
+  const getUser = vi
+    .fn<
+      (token: string) => Promise<{
+        data: { user: { id: string } | null }
+        error: AuthApiError | AuthSessionMissingError | null
+      }>
+    >()
+    .mockResolvedValue({ data: { user: { id: account.id } }, error: null })
   return {
     verifier,
     accounts,
     context,
+    getUser,
     subject: new JwtAuthGuard(
       verifier,
       accounts as unknown as AccountsRepository,
       context as unknown as TenantContextService,
       env,
       new Reflector(),
+      { forRequest: () => ({ getUser }) } as unknown as SupabaseAuthFactory,
     ),
   }
 }
@@ -82,10 +94,11 @@ describe('JwtAuthGuard', () => {
       amr: [{ method: 'password', timestamp: 1_900_000_000 }],
       app_metadata: { providers: ['email', 'google'] },
     }
-    const { subject, accounts, context } = guard({ status: 'valid', payload })
+    const { subject, accounts, context, getUser } = guard({ status: 'valid', payload })
 
     expect(await subject.canActivate(signedIn())).toBe(true)
 
+    expect(getUser).toHaveBeenCalledWith('abc')
     expect(accounts.findForToken).toHaveBeenCalledWith(account.id)
     expect(context.setAccount).toHaveBeenCalledWith(
       account,
@@ -94,6 +107,29 @@ describe('JwtAuthGuard', () => {
       false,
     )
   })
+
+  it.each([
+    [new AuthSessionMissingError(), 'session.invalid', ['opos_access', 'opos_refresh']],
+    [new AuthApiError('HTTP 502', 599, 'no_auth_answer'), 'server.unavailable', []],
+  ])(
+    'withholds authority when Supabase refuses to confirm the session (%s)',
+    async (error, code, cleared) => {
+      const { subject, getUser, context } = guard({
+        status: 'valid',
+        payload: { sub: account.id, session_id: randomUUID() },
+      })
+      getUser.mockResolvedValue({ data: { user: null }, error })
+
+      const clearCookie = vi.fn<(name: string) => void>()
+      const req = execution({
+        headers: { cookie: 'opos_access=abc', origin: 'https://opos.land' },
+        res: { clearCookie },
+      })
+      await expect(subject.canActivate(req)).rejects.toMatchObject({ code })
+      expect(context.setAccount).not.toHaveBeenCalled()
+      expect(clearCookie.mock.calls.map(([name]) => name)).toEqual(cleared)
+    },
+  )
 
   // The portal shares its session with the panel, and its pages are the weaker of the two: a
   // sign-in is recent to the portal only when it was made in the portal, so that an org fresh

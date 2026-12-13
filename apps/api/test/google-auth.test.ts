@@ -1,12 +1,13 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
+import { decodeJwt } from 'jose'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { authUrl, loadEnv } from '../src/config/env'
 import { createApp } from './app'
-import { createAccount, deleteCreatedAccounts, mintToken, originOf } from './auth'
+import { createAccount, deleteCreatedAccounts, mintToken, originOf, signIn } from './auth'
 import { addVerifiedFactor, closeTenantDb } from './tenants'
 
 // Google sign-in against the real API, with stubs standing in for Google's token endpoint and
@@ -35,6 +36,7 @@ const callbackUrl = `${env.API_URL.replace(/\/+$/, '')}/auth/google/callback`
 let app: NestExpressApplication
 let server: ReturnType<NestExpressApplication['getHttpServer']>
 let accountId: string
+let sessionId: string
 /** The level of the token the grant issues: a sign-in with Google gives `aal1`. */
 let issuedAal: 'aal1' | 'aal2' = 'aal1'
 
@@ -118,7 +120,7 @@ async function idTokenGrant(body: Record<string, unknown>): Promise<Response> {
       providers: ['google'],
       aal: issuedAal,
       amr: [{ method: 'oauth', timestamp: now }],
-      session_id: randomUUID(),
+      session_id: sessionId,
       expiresIn: '1h',
     }),
     refresh_token: 'google-refresh-token',
@@ -162,7 +164,11 @@ beforeAll(async () => {
   app = await createApp(CLIENT)
   await app.listen(0, '127.0.0.1')
   server = app.getHttpServer()
-  accountId = (await createAccount({ first_name: 'Anna' })).id
+  const account = await createAccount({ first_name: 'Anna' })
+  accountId = account.id
+  const { session_id: id } = decodeJwt(await signIn(account.email))
+  if (typeof id !== 'string') throw new Error('Expected a session id')
+  sessionId = id
   vi.stubGlobal('fetch', vi.fn(stubbedFetch))
 })
 

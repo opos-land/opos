@@ -1,9 +1,17 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
+import { isAuthSessionMissingError } from '@supabase/auth-js'
 import { type JWTPayload } from 'jose'
 import { ENV } from '../../config/env'
 import { AccountsRepository } from '../../modules/accounts/accounts.repository'
-import { readSignedIn } from '../../modules/auth/session-cookies'
+import { toApiError } from '../../modules/auth/auth-refusal'
+import {
+  clearSessionCookies,
+  type CookieRequest,
+  type CookieResponse,
+  readSignedIn,
+} from '../../modules/auth/session-cookies'
+import { SupabaseAuthFactory } from '../../modules/auth/supabase-auth.factory'
 import { TenantContextService } from '../als/tenant-context.service'
 import { ALLOW_MFA_PENDING } from '../decorators/allow-mfa-pending.decorator'
 import { applicationFromOrigin } from '../http/application'
@@ -17,8 +25,8 @@ import {
 import { type CredentialEnv, credentialOf, verifyOnce } from './request-credential'
 
 /**
- * Verifies the Supabase Auth access token, from the application's access cookie
- * alone, and puts its account into the request store. The JWT holds no tenant; `locale` and the names come from `accounts`, not the token.
+ * Verifies the access cookie and checks that Supabase Auth still has its session before
+ * putting the account into the request store. The JWT holds no tenant.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,12 +36,11 @@ export class JwtAuthGuard implements CanActivate {
     private readonly context: TenantContextService,
     @Inject(ENV) private readonly env: CredentialEnv,
     private readonly reflector: Reflector,
+    private readonly auth: SupabaseAuthFactory,
   ) {}
 
   async canActivate(ctx: ExecutionContext) {
-    const req = ctx
-      .switchToHttp()
-      .getRequest<{ headers: Record<string, string | string[] | undefined> }>()
+    const req = ctx.switchToHttp().getRequest<CookieRequest & { res: CookieResponse }>()
     const token = credentialOf(req, this.env)
     if (!token) throw unauthenticated('Missing session')
 
@@ -42,6 +49,18 @@ export class JwtAuthGuard implements CanActivate {
     if (check.status === 'invalid') {
       throw unauthenticated('Invalid or expired token, or no account id in it')
     }
+
+    // A refresh response may arrive after sign-out cleared its cookies. A valid signature
+    // and expiry do not show that the session still exists.
+    const { data, error } = await this.auth.forRequest().getUser(token)
+    if (error) {
+      if (isAuthSessionMissingError(error) || error.code === 'session_not_found') {
+        const app = applicationFromOrigin(req.headers.origin, this.env)
+        if (app) clearSessionCookies(req.res, app, this.env)
+      }
+      throw toApiError(error)
+    }
+    if (data.user?.id !== check.payload.sub) throw unauthenticated('No user for this session')
 
     const account = await this.accounts.findForToken(check.payload.sub)
     if (!account) throw unauthenticated('No account for this token')

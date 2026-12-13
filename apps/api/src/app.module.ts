@@ -126,6 +126,7 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         RouteRateLimiter,
       ],
       exports: [
+        AuthModule,
         ENV,
         ACCESS_TOKEN_VERIFIER,
         TenantContextService,

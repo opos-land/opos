@@ -313,11 +313,9 @@ describe('POST /auth/mfa/enable', () => {
   })
 
   it('an access token from before enable loses access at once', async () => {
-    const { agent, email } = await newPerson()
-    const before = await request(server)
-      .post('/auth/sign-in')
-      .set('Origin', portal)
-      .send({ email, password: TEST_PASSWORD })
+    const { email } = await createAccount()
+    const { agent, res: before } = await passwordBrowser(email)
+    // Keep the pre-enable token of the same session; enabling may end other sessions.
     const token = accessOf(before)!
     await request(server).get('/me').use(session(token)).expect(200)
 

@@ -1,7 +1,5 @@
 # 0169. Limit External Secrets to workload values
 
-<!-- coderabbit-ai-generated:v1 -->
-
 - Status: Accepted
 - Date: 2026-12-13
 

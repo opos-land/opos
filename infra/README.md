@@ -440,17 +440,21 @@ secrets:
 
 - **Add a secret:** add its name, then `mise run deploy:apply dev secrets`. Enter the value of an
   entered one with `mise run deploy:secret:set dev <name>`.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:9adbb2a1637f85b19804af06c98cf229620146590d1e98e471fdfc6045f41d09 -->
-
 - **Allow a workload to read a new secret:** add its root name to
   `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
   review and apply that environment's `shared` plan before releasing the manifest that reads it.
+- **Check what External Secrets may read** after an apply of `shared` that changes its rule.
+  Scaleway checks only a condition's syntax, so a rule that matches nothing still applies. With
+  `kubectl` by hand, `kubectl annotate externalsecret -n opos --all force-sync=$(date +%s)
+  --overwrite`, then `kubectl get externalsecret -n opos` shows each `SecretSynced`. Then make a
+  secret `eso-scope-probe` outside the list, with a throwaway value
+  (`scw secret secret create name=eso-scope-probe`, then
+  `scw secret version create secret-id=<its id> data=probe`), and an `ExternalSecret` in `opos`
+  that reads `name:eso-scope-probe` through the store `scaleway`: it shows `SecretSyncedError`.
+  Delete both. Never probe with a real secret: if the rule let it through, its value would land in
+  the cluster.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
-
-<!-- /coderabbit-ai-generated:v1 -->
 - **Rotate a generated secret:** raise its number, then apply.
 
 An apply carries a new value to GitHub's secrets; a cluster's workloads read theirs through
@@ -472,10 +476,6 @@ manifests of [k8s](k8s) put them together into a deployment. Run
 `mise run infra:images` after a change to `docker/`, to the dependencies or to the packages of the
 workspace. `docker/supabase-ca.crt` is Supabase's root CA, which every database connection verifies
 against; it expires in April 2031. The Content-Security-Policy is checked in a browser, by the smoke test of a deployment.
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:1f145330ff34278323e4c4ae718f830bfe21d91d4c60d23ebb627ab9d502f978 -->
 
 ## State
 
@@ -504,5 +504,3 @@ key derived from the secret `tofu-state-passphrase`.
 - **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
   keep the old one as its `fallback`; apply every unit, then drop the old one
   ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).
-
-<!-- /coderabbit-ai-generated:v1 -->

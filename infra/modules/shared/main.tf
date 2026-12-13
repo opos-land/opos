@@ -162,6 +162,9 @@ resource "scaleway_iam_policy" "service" {
 
   # The Scaleway provider in External Secrets lists secrets and resolves revisions by metadata.
   # Grant payload access separately, against exact root paths. A missing list grants no access.
+  # By name, not by id as Scaleway advises: renaming a secret takes the operators' full access,
+  # which reads every value anyway, and ids would need the secrets before this unit, which an
+  # administrator applies first.
   dynamic "rule" {
     for_each = length(each.value.secret_value_names) == 0 ? [] : [each.value.secret_value_names]
 

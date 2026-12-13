@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { accountClient } from './api'
 import { isMfaRequired, isSessionInvalid } from './errors'
 import {
@@ -56,7 +57,39 @@ async function load(announce: boolean) {
  */
 export function startSession() {
   followOtherTabs()
+  followPageLifecycle()
   return load(true)
+}
+
+let followingPage = false
+
+/** The portal can change the shared cookies without a message reaching this origin. */
+function followPageLifecycle() {
+  if (followingPage) return
+  followingPage = true
+
+  // Cover the page before the browser can freeze it for a history restore.
+  const pause = () => {
+    if (!useSession.getState().pageInactive) {
+      flushSync(() => useSession.setState({ pageInactive: true }))
+    }
+  }
+  const resume = () => {
+    if (document.visibilityState !== 'visible' || !useSession.getState().pageInactive) return
+    // Enter loading before lifting the cover. The existing account stays available to cache
+    // cleanup, which clears private data if the API reports a sign-out or a different account.
+    void load(true)
+    useSession.setState({ pageInactive: false })
+  }
+  const visibilityChanged = () => {
+    if (document.visibilityState === 'hidden') pause()
+    else resume()
+  }
+  document.addEventListener('visibilitychange', visibilityChanged)
+  // A page may be frozen and restored from history without a fresh application start.
+  window.addEventListener('pagehide', pause)
+  window.addEventListener('pageshow', resume)
+  if (document.visibilityState === 'hidden') useSession.setState({ pageInactive: true })
 }
 
 let following = false

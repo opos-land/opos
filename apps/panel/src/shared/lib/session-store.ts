@@ -8,11 +8,17 @@ export interface SessionState {
    * account with two-factor authentication, which is not signed in until the code screen is done.
    */
   status: 'loading' | 'ready' | 'unavailable' | 'mfa-required'
+  /** A backgrounded page keeps its protected views covered until a new session check starts. */
+  pageInactive: boolean
   /** The signed-in account; known only from the API's answers. */
   account: Account | null
 }
 
-export const useSession = create<SessionState>(() => ({ status: 'loading', account: null }))
+export const useSession = create<SessionState>(() => ({
+  status: 'loading',
+  account: null,
+  pageInactive: false,
+}))
 
 /** What the other tabs of the panel are told on an account change. */
 export const SESSION_CHANNEL = 'opos-panel-session'

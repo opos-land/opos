@@ -189,16 +189,23 @@ function ToastList() {
   ))
 }
 
-function Toaster({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) {
+function Toaster({
+  children,
+  toastManager = toast,
+  showNotifications = true,
+  ...props
+}: ToastPrimitive.Provider.Props & { showNotifications?: boolean }) {
   const { t } = useLingui()
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}
-      <ToastPortal>
-        <ToastViewport aria-label={t`Notifications`}>
-          <ToastList />
-        </ToastViewport>
-      </ToastPortal>
+      {showNotifications && (
+        <ToastPortal>
+          <ToastViewport aria-label={t`Notifications`}>
+            <ToastList />
+          </ToastViewport>
+        </ToastPortal>
+      )}
     </ToastProvider>
   )
 }

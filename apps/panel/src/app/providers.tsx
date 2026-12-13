@@ -49,10 +49,14 @@ export function Providers({ children }: { children: ReactNode }) {
     toast.close()
   })
 
+  const showNotifications = useSession(
+    (state) => !state.pageInactive && (!state.account || state.status === 'ready'),
+  )
+
   return (
     <I18nProvider i18n={i18n}>
       {/* The notifications of the writes' outcomes (query-client.ts). */}
-      <Toaster>
+      <Toaster showNotifications={showNotifications}>
         <QueryClientProvider client={queryClient}>
           <AccountChangeCleanup onChange={onAccountChange} />
           <SignedOutLocale />

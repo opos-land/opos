@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react'
+import { Activity, type ReactNode, useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { startSession, useSession } from '../../../shared/lib/session'
 import { ShellSkeleton, UnavailableView } from '../../../shared/ui'
@@ -14,19 +14,38 @@ import { isAnotherAccount, rememberShownAccount } from '../model/shown-account'
  * showed before: another account, signed in here or in another tab, starts from `/`.
  */
 export function RequireSession({ children }: { children: ReactNode }) {
+  const pageInactive = useSession((state) => state.pageInactive)
   const status = useSession((state) => state.status)
   const account = useSession((state) => state.account)
   const location = useLocation()
   const anotherAccount = account !== null && isAnotherAccount(account.id)
 
   useEffect(() => {
-    if (account) rememberShownAccount(account.id)
-  }, [account])
+    if (!pageInactive && status === 'ready' && account) rememberShownAccount(account.id)
+  }, [account, pageInactive, status])
 
-  if (status === 'loading') return <ShellSkeleton />
-  if (status === 'unavailable') return <UnavailableView onRetry={() => void startSession()} />
-  if (status === 'mfa-required') return <Navigate to={mfaPath(mfaReturnFor(location))} replace />
-  if (!account) return <Navigate to={loginPath(location.pathname + location.search)} replace />
-  if (anotherAccount && location.pathname !== '/') return <Navigate to="/" replace />
-  return children
+  const checking = pageInactive || status === 'loading'
+  if (!checking && status === 'mfa-required') {
+    return <Navigate to={mfaPath(mfaReturnFor(location))} replace />
+  }
+  const unavailable = status === 'unavailable'
+  if (!checking && !unavailable) {
+    if (!account) return <Navigate to={loginPath(location.pathname + location.search)} replace />
+    if (anotherAccount && location.pathname !== '/') return <Navigate to="/" replace />
+  }
+
+  return (
+    <>
+      {account && (!anotherAccount || location.pathname === '/') && (
+        <Activity key={account.id} mode={checking || unavailable ? 'hidden' : 'visible'}>
+          {children}
+        </Activity>
+      )}
+      {checking ? (
+        <ShellSkeleton />
+      ) : unavailable ? (
+        <UnavailableView onRetry={() => void startSession()} />
+      ) : null}
+    </>
+  )
 }

@@ -25,7 +25,13 @@ function client(tenantSlug?: string): ApiClient {
   })
   const link = new OpenAPILink(contract, {
     url: env.VITE_API_URL,
-    fetch: (request) => apiFetch(request),
+    // GET /me decides whether protected views can be shown. Always ask the API.
+    fetch: (request, _init, _options, path) =>
+      apiFetch(
+        path[0] === 'me' && path[1] === 'get'
+          ? new Request(request, { cache: 'no-store' })
+          : request,
+      ),
     customErrorResponseBodyDecoder: (body, response) => decodeApiError(body, response.status),
   })
   return createORPCClient<ApiClient>(link)

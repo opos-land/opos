@@ -25,8 +25,10 @@ export const HERO_ARTWORK: Artwork = {
 /**
  * The artwork at each side of the home page's hero, as the designer's brief stands it: behind
  * the column, from the window's edge, fading into the paper towards the words, each with the credit
- * its licence asks for at its own lower corner. The artwork is decoration alone, and a window too
- * narrow to leave it room beside the column shows neither it nor its credit.
+ * its licence asks for at its own lower corner. It is as tall as the hero, so that a shorter hero,
+ * such as an account's, crops it rather than lays it over what follows. The artwork is decoration
+ * alone, and a window too narrow to leave it room beside the column shows neither it nor its
+ * credit.
  */
 export function HeroArtwork({ artwork }: { artwork: Artwork }) {
   if (!artwork.left && !artwork.right) return null
@@ -34,7 +36,7 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-70 overflow-hidden xl:block"
+        className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden xl:block"
       >
         {artwork.left && (
           <>
@@ -80,7 +82,7 @@ function ArtworkCredit({ side, author }: { side: 'left' | 'right'; author: strin
       data-slot="artwork-credit"
       data-side={side}
       className={cn(
-        'bg-background/85 text-muted-foreground absolute top-64 hidden rounded-sm px-1.5 py-0.5 text-caption xl:block',
+        'bg-background/85 text-muted-foreground absolute bottom-1 hidden rounded-sm px-1.5 py-0.5 text-caption xl:block',
         side === 'left' ? 'left-3' : 'right-3',
       )}
     >

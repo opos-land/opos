@@ -23,6 +23,10 @@ describe('HeroArtwork', () => {
     const art = container.querySelector('[aria-hidden=true]')!
     // Beside the column only where the window has room for it.
     expect(art.className).toMatch(/\bhidden\b.*\bxl:block\b/)
+    // As tall as the hero and no taller: a hero of a heading alone, as an account sees it, does
+    // not lay the artwork over what follows it.
+    expect(art.className.split(' ')).toContain('inset-0')
+    expect(art.className).not.toMatch(/\bh-\d/)
     const images = [...art.querySelectorAll('img')]
     expect(images.map((image) => image.getAttribute('src'))).toEqual(['/left.webp', '/right.webp'])
     expect(images.every((image) => image.getAttribute('alt') === '')).toBe(true)
@@ -47,6 +51,7 @@ describe('HeroArtwork', () => {
     // Each at its artwork's corner, and shown with the artwork alone.
     expect(credits[0]!.className).toMatch(/\bleft-3\b/)
     expect(credits[1]!.className).toMatch(/\bright-3\b/)
+    expect(credits.every((credit) => credit.className.split(' ').includes('bottom-1'))).toBe(true)
     expect(credits.every((credit) => /\bhidden\b.*\bxl:block\b/.test(credit.className))).toBe(true)
   })
 

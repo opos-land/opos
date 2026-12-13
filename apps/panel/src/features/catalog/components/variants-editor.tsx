@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type MerchandiseItem } from '@opos/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { notifySuccess } from '../../../shared/lib/notify'
 import {
   Button,
@@ -21,24 +21,33 @@ import {
   knownVariants,
   stockWrites,
   type VariantRow,
-  variantRows,
+  variantGrid,
   variantsPlan,
 } from '../model/merchandise'
+
+const PAGE_SIZE = 25
 
 const SAVED = { success: msg`The variants and their stock are saved.` }
 
 /**
- * The variants of an item and the stock of each: every combination of its axes as a row, ticked
- * while it exists. Saving sets which variants exist, then the stock of each one whose number was
+ * The variants of an item and the stock of each: the combinations of its axes, shown one page at a
+ * time and ticked while they exist. Saving sets which variants exist, then the stock of each one whose number was
  * changed here; the outcome is told once, when all of it is done. The save names the variants the
  * rows were filled with: where someone changed them since, the API refuses it, the refusal is told
  * as every failed write is, and the rows are filled anew with the variants as they are.
  */
 export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canWrite: boolean }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { api } = useCurrentTenant()
   const queryClient = useQueryClient()
-  const [rows, setRows] = useState<VariantRow[]>(() => variantRows(item))
+  const grid = useMemo(() => variantGrid(item), [item])
+  const [draft, setDraft] = useState(() => grid.stored)
+  const [offset, setOffset] = useState(0)
+  const end = Math.min(offset + PAGE_SIZE, grid.count)
+  const rows = Array.from({ length: end - offset }, (_, at) => {
+    const index = offset + at
+    return draft.get(index) ?? grid.rowAt(index)
+  })
   const [problem, setProblem] = useState<'stock' | 'limit' | null>(null)
   const [pending, setPending] = useState(false)
   const params = { editionId: item.editionId, itemId: item.id }
@@ -47,12 +56,22 @@ export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canW
   const putStock = useMutation({ ...putStockOptions(api), meta: { success: false } })
   const bare = item.axes.length === 0
   const change = (index: number, changes: Partial<VariantRow>) =>
-    setRows(rows.map((row, at) => (at === index ? { ...row, ...changes } : row)))
+    setDraft((current) =>
+      new Map(current).set(index, { ...(current.get(index) ?? grid.rowAt(index)), ...changes }),
+    )
 
   const save = async () => {
-    const plan = variantsPlan(rows)
+    // Include stored variants and edits on every page: the API replaces the whole list.
+    const ordered = [...draft].sort(([left], [right]) => left - right)
+    const plan = variantsPlan(ordered.map(([, row]) => row))
     setProblem('problem' in plan ? plan.problem : null)
-    if ('problem' in plan) return
+    if ('problem' in plan) {
+      if (plan.problem === 'stock') {
+        const invalid = ordered.find(([, row]) => row === plan.row)
+        if (invalid) setOffset(Math.floor(invalid[0] / PAGE_SIZE) * PAGE_SIZE)
+      }
+      return
+    }
     setPending(true)
     try {
       // An item without axes keeps its one variant: only its stock is set.
@@ -111,7 +130,8 @@ export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canW
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row, index) => {
+          {rows.map((row, at) => {
+            const index = offset + at
             const name = bare ? t`The item itself` : row.labels.join(' · ')
             const off = !canWrite || !row.exists
             return (
@@ -162,6 +182,25 @@ export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canW
           })}
         </TableBody>
       </Table>
+      {grid.count > PAGE_SIZE && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Button
+            variant="outline"
+            disabled={offset === 0}
+            onClick={() => setOffset(offset - PAGE_SIZE)}
+          >
+            <Trans>Previous page</Trans>
+          </Button>
+          <Button variant="outline" disabled={end === grid.count} onClick={() => setOffset(end)}>
+            <Trans>Next page</Trans>
+          </Button>
+          <p aria-live="polite">
+            <Trans>
+              Combinations {i18n.number(offset + 1)}–{i18n.number(end)} of {i18n.number(grid.count)}
+            </Trans>
+          </p>
+        </div>
+      )}
       {problem === 'stock' && (
         <p className="text-destructive text-sm">
           <Trans>

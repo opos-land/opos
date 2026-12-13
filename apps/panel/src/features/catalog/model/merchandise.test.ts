@@ -12,7 +12,7 @@ import {
   knownVariants,
   stockWrites,
   takenByAxes,
-  variantRows,
+  variantGrid,
   variantsKey,
   variantsPlan,
 } from './merchandise'
@@ -42,7 +42,31 @@ const variant = (id: string, valueIds: string[], stock: number | null = 0, hidde
   hidden,
 })
 
+const variantRows = (item: MerchandiseItem) => {
+  const { count, rowAt } = variantGrid(item)
+  return Array.from({ length: count }, (_, index) => rowAt(index))
+}
+
 describe('the variants of an item, as their editor lists them', () => {
+  it('can address the final combination directly and keep the key proportional to the inputs', () => {
+    const axes = Array.from({ length: 3 }, (_, axis) => ({
+      id: `axis-${axis}`,
+      name: `Axis ${axis}`,
+      values: Array.from({ length: 30 }, (_, index) => value(`${axis}-${index}`, `Value ${index}`)),
+    }))
+    const item = { ...shirt([variant('last', ['2-29', '0-29', '1-29'], 12)]), axes }
+    const grid = variantGrid(item)
+
+    expect(grid.count).toBe(27000)
+    expect(grid.rowAt(26999)).toMatchObject({
+      valueIds: ['0-29', '1-29', '2-29'],
+      exists: true,
+      stock: '12',
+    })
+    expect([...grid.stored.keys()]).toEqual([26999])
+    expect(variantsKey(item).length).toBeLessThan(5000)
+  })
+
   it('are every combination of one value of each axis, in the order of the axes', () => {
     const rows = variantRows(shirt())
 
@@ -116,7 +140,7 @@ describe('what saving the variants asks for', () => {
   ])('refuses %s', (_, stock) => {
     const edited = rows().map((row) => (row.exists ? { ...row, stock } : row))
 
-    expect(variantsPlan(edited)).toEqual({ problem: 'stock' })
+    expect(variantsPlan(edited)).toEqual({ problem: 'stock', row: edited[0] })
   })
 
   it('refuses more variants than an item holds', () => {

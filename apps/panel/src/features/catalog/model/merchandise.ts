@@ -25,32 +25,50 @@ export interface VariantRow {
   hidden: boolean
 }
 
-/**
- * Every combination of one value of each axis of the item, in the order of the axes, with what
- * the item holds of it; an item without axes has its one variant.
- */
-export function variantRows(item: MerchandiseItem): VariantRow[] {
-  const stored = new Map(item.variants.map((variant) => [keyOf(variant.valueIds), variant]))
-  const combinations = item.axes.reduce<{ valueIds: string[]; labels: string[] }[]>(
-    (rows, axis) =>
-      rows.flatMap((row) =>
-        axis.values.map((value) => ({
-          valueIds: [...row.valueIds, value.id],
-          labels: [...row.labels, value.label],
-        })),
-      ),
-    [{ valueIds: [], labels: [] }],
-  )
-  return combinations.map((combination) => {
-    const own = stored.get(keyOf(combination.valueIds))
-    return {
-      ...combination,
-      exists: own !== undefined,
-      stock: own ? (own.stock === null ? '' : String(own.stock)) : '0',
-      unlimited: own?.stock === null,
-      hidden: own?.hidden ?? false,
+/** Index combinations in axis order, with the last axis changing fastest. */
+export function variantGrid(item: MerchandiseItem) {
+  const stored = new Map<number, VariantRow>()
+  const axes = item.axes.map((axis) => axis.values)
+  const count = axes.reduce((total, values) => total * values.length, 1)
+
+  const rowAt = (index: number, variant?: MerchandiseItem['variants'][number]): VariantRow => {
+    const saved = stored.get(index)
+    if (saved) return saved
+    const valueIds: string[] = []
+    const labels: string[] = []
+    let ordinal = index
+    for (let axis = axes.length - 1; axis >= 0; axis--) {
+      const values = axes[axis]!
+      const value = values[ordinal % values.length]!
+      valueIds[axis] = value.id
+      labels[axis] = value.label
+      ordinal = Math.floor(ordinal / values.length)
     }
-  })
+    return {
+      valueIds,
+      labels,
+      exists: variant !== undefined,
+      stock: variant ? (variant.stock === null ? '' : String(variant.stock)) : '0',
+      unlimited: variant?.stock === null,
+      hidden: variant?.hidden ?? false,
+    }
+  }
+
+  for (const variant of item.variants) {
+    if (variant.valueIds.length !== axes.length) continue
+    let index = 0
+    for (const values of axes) {
+      const position = values.findIndex((value) => variant.valueIds.includes(value.id))
+      if (position < 0) {
+        index = -1
+        break
+      }
+      index = index * values.length + position
+    }
+    if (index >= 0) stored.set(index, rowAt(index, variant))
+  }
+
+  return { count, stored, rowAt: (index: number) => rowAt(index) }
 }
 
 /**
@@ -62,7 +80,8 @@ export function variantsPlan(
   rows: readonly VariantRow[],
 ):
   | { variants: PutVariants['variants']; stocks: { valueIds: string[]; stock: number | null }[] }
-  | { problem: 'stock' | 'limit' } {
+  | { problem: 'stock'; row: VariantRow }
+  | { problem: 'limit' } {
   const wanted = rows.filter((row) => row.exists)
   if (wanted.length > MAX_ITEM_VARIANTS) return { problem: 'limit' }
   const stocks = wanted.map((row) => ({
@@ -70,7 +89,8 @@ export function variantsPlan(
     stock: row.unlimited ? null : wholeNumber(row.stock),
     unlimited: row.unlimited,
   }))
-  if (stocks.some((row) => !row.unlimited && row.stock === null)) return { problem: 'stock' }
+  const invalid = stocks.findIndex((row) => !row.unlimited && row.stock === null)
+  if (invalid >= 0) return { problem: 'stock', row: wanted[invalid]! }
   return {
     variants: wanted.map((row) => ({ valueIds: row.valueIds, hidden: row.hidden })),
     stocks: stocks.map(({ valueIds, stock }) => ({ valueIds, stock })),
@@ -131,11 +151,17 @@ export const axesFields = (item: MerchandiseItem): AxisFields[] =>
 export const axesKey = (item: MerchandiseItem) => JSON.stringify([item.id, axesFields(item)])
 
 /**
- * What fills the editor of the variants anew once it changes: the item and its rows, which hold
- * the values of the axes, the variants that exist, their stock and whether each is hidden. A size
- * chart is no part of it.
+ * What fills the editor of the variants anew once it changes: the item, the ordered axis values and the
+ * stored variants with their stock and visibility.
  */
-export const variantsKey = (item: MerchandiseItem) => JSON.stringify([item.id, variantRows(item)])
+export const variantsKey = (item: MerchandiseItem) =>
+  JSON.stringify([
+    item.id,
+    item.axes.map((axis) => axis.values.map(({ id, label }) => [id, label])),
+    item.variants
+      .map(({ id, valueIds, stock, hidden }) => ({ id, values: keyOf(valueIds), stock, hidden }))
+      .sort((left, right) => left.id.localeCompare(right.id)),
+  ])
 
 const distinct = (texts: readonly string[]) =>
   new Set(texts.map((text) => text.toLowerCase())).size === texts.length

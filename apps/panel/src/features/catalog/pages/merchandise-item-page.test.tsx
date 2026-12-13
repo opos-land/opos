@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -374,6 +375,74 @@ describe('the axes of an item', () => {
 })
 
 describe('the variants of an item', () => {
+  const pagedShirt = {
+    ...shirt,
+    axes: [
+      shirt.axes[0]!,
+      {
+        id: 'size',
+        name: 'Size',
+        values: Array.from({ length: 30 }, (_, index) => value(`size-${index}`, `Size ${index}`)),
+      },
+    ],
+    variants: [
+      variant('first', ['size-0', 'w'], 12),
+      variant('middle', ['m', 'size-1'], 5),
+      variant('last', ['m', 'size-29'], 8),
+    ],
+  }
+
+  it('bounds the number of controls shown to a reader', async () => {
+    state.tickets = 'read'
+    readItems.mockResolvedValue([pagedShirt])
+    view('shirt')
+
+    await screen.findByRole('checkbox', { name: "Women's · Size 0: exists" })
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(26)
+    expect(screen.queryByRole('checkbox', { name: "Men's · Size 29: exists" })).toBeNull()
+    expect(box("Women's · Size 0: exists").matches('[aria-disabled="true"], :disabled')).toBe(true)
+  })
+
+  it('keeps edits across pages and saves the full list, including unvisited variants', async () => {
+    readItems.mockResolvedValue([pagedShirt])
+    putVariants.mockResolvedValue(pagedShirt)
+    view('shirt')
+    const user = userEvent.setup()
+    const first = await screen.findByRole('textbox', { name: "Women's · Size 0: stock" })
+    await user.clear(first)
+    await user.type(first, 'bad')
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await user.click(box("Men's · Size 1: exists"))
+    const save = screen.getByRole('button', { name: 'Save the variants and their stock' })
+    await user.click(save)
+
+    expect(screen.getByText(/Enter the stock of every variant that exists/)).toBeDefined()
+    expect(putVariants).not.toHaveBeenCalled()
+    const invalid = field("Women's · Size 0: stock")
+    expect(invalid.value).toBe('bad')
+    await user.clear(invalid)
+    await user.type(invalid, '17')
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await user.click(save)
+
+    await waitFor(() => expect(putStock).toHaveBeenCalledTimes(1))
+    expect(putVariants.mock.calls[0]![0]).toEqual({
+      params: { editionId: 'edition-2026', itemId: 'shirt' },
+      body: {
+        variants: [
+          { valueIds: ['w', 'size-0'], hidden: false },
+          { valueIds: ['m', 'size-29'], hidden: false },
+        ],
+        known: pagedShirt.variants.map(({ id, hidden }) => ({ id, hidden })),
+      },
+    })
+    expect(putStock.mock.calls[0]![0]).toEqual({
+      params: { editionId: 'edition-2026', itemId: 'shirt', variantId: 'first' },
+      body: { stock: 17 },
+    })
+  })
+
   it('lists every combination, ticked while it exists, with its stock', async () => {
     view('shirt')
 

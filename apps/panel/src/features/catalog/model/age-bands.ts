@@ -29,12 +29,13 @@ export function ageBandsBody(
 }
 
 /**
- * The bands that exist by the ages entered, in the order of their ages: none before the first two
- * ages, and the senior band only with its own age.
+ * The bands that exist by the ages entered, in the order of their ages: a child, a teen and an
+ * adult always, as the shop has them before any age divides them, and the senior band only with
+ * its own age and the two it is saved with.
  */
 export function shownBands(teen: string, adult: string, senior: string): AgeBand[] {
-  if (!teen.trim() || !adult.trim()) return []
-  return senior.trim() ? ['child', 'teen', 'adult', 'senior'] : ['child', 'teen', 'adult']
+  const withSenior = teen.trim() !== '' && adult.trim() !== '' && senior.trim() !== ''
+  return withSenior ? ['child', 'teen', 'adult', 'senior'] : ['child', 'teen', 'adult']
 }
 
 /** What the page holds of one band while it is edited. */

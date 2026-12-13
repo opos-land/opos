@@ -77,6 +77,9 @@ const TEEN = 'A teen from the age of'
 const ADULT = 'An adult from the age of'
 const SENIOR = 'A senior from the age of'
 const FORM = 'Web address of the guardian consent form'
+const BLOCK = 'Sell no ticket to this band'
+/** The fieldset of one age band, named by its legend. */
+const band = (name: string) => within(screen.getByRole('group', { name }))
 
 beforeAll(() => {
   i18n.load('en', {})
@@ -230,11 +233,70 @@ describe("the ticket holders' data page", () => {
     expect(screen.getByLabelText('Message for a senior')).toBeDefined()
   })
 
-  it('shows no band before the ages are set', async () => {
+  // As in the shop, the three bands exist before any age divides them: a block set before the ages
+  // were cleared stays in force there, and is lifted here.
+  it('shows the child, teen and adult bands before the ages are set, and lifts a block', async () => {
+    const user = userEvent.setup()
+    readShop.mockResolvedValue(
+      shop({
+        ageBandSettings: {
+          child: { blocked: true, message: 'Children enter free.' },
+          teen: { blocked: false, message: null },
+          adult: { blocked: false, message: null },
+          senior: { blocked: false, message: null },
+        },
+      }),
+    )
     view()
-    await screen.findByLabelText(TEEN)
+    await screen.findByLabelText('Message for a child')
+    const box = band('Child').getByRole('checkbox', { name: BLOCK })
 
-    expect(screen.queryByLabelText('Message for a child')).toBeNull()
+    expect(band('Teen').getByLabelText('Message for a teen')).toBeDefined()
+    expect(band('Adult').getByLabelText('Message for an adult')).toBeDefined()
+    expect(screen.queryByRole('group', { name: 'Senior' })).toBeNull()
+    expect(box.getAttribute('aria-checked')).toBe('true')
+
+    await user.click(band('Child').getByRole('checkbox', { name: BLOCK }))
+    await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
+
+    await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
+    expect(updateShop.mock.calls[0]![0]).toEqual({
+      params: { editionId: 'edition-2026' },
+      body: { ageBandSettings: { child: { blocked: false, message: 'Children enter free.' } } },
+    })
+  })
+
+  // The form is filled anew from what the edition holds: a stale one would unblock a band another
+  // member has just blocked.
+  it('fills the bands anew when another member blocks one meanwhile', async () => {
+    const { client } = view()
+    await screen.findByLabelText('Message for a child')
+    expect(band('Child').getByRole('checkbox', { name: BLOCK }).getAttribute('aria-checked')).toBe(
+      'false',
+    )
+
+    act(() => {
+      client.setQueryData(
+        ['shop', 'edition'],
+        shop({
+          ageBandSettings: {
+            child: { blocked: true, message: 'Children enter free.' },
+            teen: { blocked: false, message: null },
+            adult: { blocked: false, message: null },
+            senior: { blocked: false, message: null },
+          },
+        }),
+      )
+    })
+
+    await waitFor(() =>
+      expect(
+        band('Child').getByRole('checkbox', { name: BLOCK }).getAttribute('aria-checked'),
+      ).toBe('true'),
+    )
+    expect(band('Child').getByLabelText<HTMLTextAreaElement>('Message for a child').value).toBe(
+      'Children enter free.',
+    )
   })
 
   it('saves the message and the block of a band, only for the bands changed', async () => {
@@ -253,9 +315,9 @@ describe("the ticket holders' data page", () => {
     view()
     await waitFor(() => expect(field('Message for a teen').value).toBe('Bring consent.'))
 
-    await user.clear(field('Message for a child'))
-    await user.type(field('Message for a child'), ' Children enter free. ')
-    await user.click(screen.getAllByLabelText('Sell no ticket to this band')[0]!)
+    await user.clear(band('Child').getByLabelText('Message for a child'))
+    await user.type(band('Child').getByLabelText('Message for a child'), ' Children enter free. ')
+    await user.click(band('Child').getByRole('checkbox', { name: BLOCK }))
     await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
 
     await waitFor(() => expect(updateShop).toHaveBeenCalledTimes(1))
@@ -273,7 +335,7 @@ describe("the ticket holders' data page", () => {
     view()
     await screen.findByLabelText('Message for a child')
 
-    await user.click(screen.getAllByLabelText('Sell no ticket to this band')[0]!)
+    await user.click(band('Child').getByRole('checkbox', { name: BLOCK }))
     await user.click(screen.getByRole('button', { name: 'Save the age bands' }))
 
     expect(await screen.findByText('A blocked band needs a message.')).toBeDefined()
@@ -287,8 +349,11 @@ describe("the ticket holders' data page", () => {
     )
     view()
 
-    const message = await screen.findByLabelText<HTMLTextAreaElement>('Message for a child')
-    expect(message.closest('fieldset')?.disabled).toBe(true)
+    await screen.findByLabelText('Message for a child')
+    expect(band('Child').getByLabelText('Message for a child').matches(':disabled')).toBe(true)
+    expect(band('Child').getByRole('checkbox', { name: BLOCK }).getAttribute('aria-disabled')).toBe(
+      'true',
+    )
   })
 
   it('clears the ages and the form when their fields are emptied', async () => {

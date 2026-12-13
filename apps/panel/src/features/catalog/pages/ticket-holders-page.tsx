@@ -86,7 +86,7 @@ export function TicketHoldersPage() {
       <Section title={<Trans>Age bands</Trans>}>
         {shop.isPending ? (
           <Loading>
-            <FormSkeleton fields={3} action={canWrite} />
+            <FormSkeleton fields={7} action={canWrite} />
           </Loading>
         ) : shop.isError ? (
           <ErrorMessage error={shop.error} />

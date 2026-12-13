@@ -58,14 +58,18 @@ const drafts = {
 }
 
 describe('the bands whose settings the page shows', () => {
-  it('are none before the two ages are entered', () => {
-    expect(shownBands('', '18', '')).toEqual([])
-    expect(shownBands('13', ' ', '65')).toEqual([])
+  // As in the shop, a child, a teen and an adult exist before any age divides them: a band
+  // blocked before the ages were cleared can still be unblocked.
+  it('are the three bands before the ages are entered', () => {
+    expect(shownBands('', '', '')).toEqual(['child', 'teen', 'adult'])
+    expect(shownBands('', '18', '')).toEqual(['child', 'teen', 'adult'])
+    expect(shownBands('13', '18', '')).toEqual(['child', 'teen', 'adult'])
   })
 
-  it('are the three bands with both ages, and the senior band with its age too', () => {
-    expect(shownBands('13', '18', '')).toEqual(['child', 'teen', 'adult'])
+  it('add the senior band with its age, which is saved only with the two ages', () => {
     expect(shownBands('13', '18', '65')).toEqual(['child', 'teen', 'adult', 'senior'])
+    expect(shownBands('', '', '65')).toEqual(['child', 'teen', 'adult'])
+    expect(shownBands('13', ' ', '65')).toEqual(['child', 'teen', 'adult'])
   })
 })
 

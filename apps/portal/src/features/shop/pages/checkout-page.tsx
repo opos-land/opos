@@ -967,12 +967,7 @@ function Checkout({
                   </p>
                 ) : (
                   // Nothing to place while a part of the order cannot be had: the page says which.
-                  <Button
-                    type="submit"
-                    form={formId}
-
-                    disabled={placing || discount.pending}
-                  >
+                  <Button type="submit" form={formId} disabled={placing || discount.pending}>
                     {totalMinor > 0 ? (
                       <Trans>Order and pay</Trans>
                     ) : (

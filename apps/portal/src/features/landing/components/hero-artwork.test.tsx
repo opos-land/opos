@@ -26,6 +26,8 @@ describe('HeroArtwork', () => {
     const images = [...art.querySelectorAll('img')]
     expect(images.map((image) => image.getAttribute('src'))).toEqual(['/left.webp', '/right.webp'])
     expect(images.every((image) => image.getAttribute('alt') === '')).toBe(true)
+    // A narrow window, which shows none of it, does not download it either.
+    expect(images.every((image) => image.getAttribute('loading') === 'lazy')).toBe(true)
     expect(art.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
   })
 

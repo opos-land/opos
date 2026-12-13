@@ -134,9 +134,9 @@ export function LandingPage() {
 
   return (
     <div data-slot="page" className="flex flex-col">
-      {/* The artwork at the sides stands behind the hero, from the window's edges. */}
+      {/* The artwork at the sides stands behind the hero, from the window's edges; it comes
+          after the hero, so that its credits are read and reached after the hero's words. */}
       <div className="relative isolate">
-        <HeroArtwork artwork={HERO_ARTWORK} />
         <header data-slot="hero" className={heroClass}>
           {/* The brief stands the card right beside the words, at the heading's own width. */}
           <div className={cn(heroColumnClass, 'lg:w-112 lg:flex-none')}>
@@ -176,6 +176,7 @@ export function LandingPage() {
           </div>
           {loading ? <BenefitBlocks /> : visitor && <AccountBenefits />}
         </header>
+        <HeroArtwork artwork={HERO_ARTWORK} />
       </div>
       {/* Named by what it holds: its visible heading only invites to explore. */}
       <section

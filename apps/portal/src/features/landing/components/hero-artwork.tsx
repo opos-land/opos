@@ -41,6 +41,8 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
             <img
               src={artwork.left.src}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="absolute top-0 left-0 h-76.75 w-93.25 object-cover"
             />
             <div
@@ -54,6 +56,8 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
             <img
               src={artwork.right.src}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="absolute top-0 -right-9.75 h-77 w-106 object-cover"
             />
             <div

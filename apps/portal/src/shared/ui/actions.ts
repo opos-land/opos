@@ -14,11 +14,11 @@ export const callToActionClass = cn(
   'border-highlight from-highlight-deep to-highlight text-highlight-foreground bg-linear-[3.75deg] from-[-45.64%] to-[50.63%] hover:brightness-95',
 )
 
-/** Another action beside it, outlined in the ink. */
+/** Another action beside it, outlined in the muted ink in both themes. */
 export const secondaryActionClass = cn(
   buttonVariants({ variant: 'outline' }),
   action,
-  'border-muted-foreground bg-transparent dark:bg-transparent',
+  'border-muted-foreground bg-transparent dark:border-muted-foreground dark:bg-transparent',
 )
 
 /** The size and type of an action of the header: 32 px high. */
@@ -31,5 +31,5 @@ export const barLinkClass = cn(buttonVariants({ variant: 'ghost' }), barAction)
 export const barActionClass = cn(
   buttonVariants({ variant: 'outline' }),
   barAction,
-  'border-input/50 bg-transparent dark:bg-transparent',
+  'border-input/50 bg-transparent dark:border-input/50 dark:bg-transparent',
 )

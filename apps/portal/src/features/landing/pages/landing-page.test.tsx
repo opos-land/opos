@@ -77,6 +77,17 @@ describe('LandingPage', () => {
     ).toBeDefined()
   })
 
+  it('reads the credits of the hero’s artwork after the hero, not before its heading', () => {
+    view()
+
+    const credits = screen.getAllByRole('link', { name: /^designed by .* - Magnific\.com$/ })
+    expect(credits).toHaveLength(2)
+    for (const credit of credits) {
+      expect(hero().compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(hero().contains(credit)).toBe(false)
+    }
+  })
+
   it('shows its content and keeps registration and sign-in when the API cannot be asked', () => {
     useSession.setState({ status: 'unavailable', account: null })
     view()

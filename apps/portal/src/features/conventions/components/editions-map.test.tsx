@@ -139,6 +139,8 @@ describe('EditionsOnMap', () => {
     await screen.findByTestId('map')
     const praha = screen.getByRole('button', { name: /Edition c/ })
     expect(praha.getAttribute('aria-pressed')).toBe('false')
+    // The list clips what overflows its rounded corners, so a row draws its focus inside itself.
+    expect(praha.className).toContain('focus-visible:-outline-offset-2')
     await userEvent.click(praha)
 
     expect(praha.getAttribute('aria-pressed')).toBe('true')

@@ -45,9 +45,9 @@ import { useScrollToPart } from '../hooks/use-scroll-to-part'
  * on a card; pills under it lead to each part of the page. The parts: the edition in short, its
  * tickets while the shop is open, the way to its venue, the organizers' answers to the questions
  * visitors ask while the edition shows one, its documents and the convention's other editions,
- * and its partners. The convention's logo stands beside its name in the hero. What the API
- * holds nothing for yet stands as a placeholder. An edition with no venue set says nothing of a
- * place, and one with no venue, no travel option and no spot has no way there.
+ * and its partners. The convention's logo stands beside its name in the hero. A part the API holds
+ * nothing for is left out. An edition with no venue set says nothing of a place, and one with no
+ * venue, no travel option and no spot has no way there.
  */
 export function EditionPage() {
   const { t } = useLingui()

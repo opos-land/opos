@@ -54,7 +54,7 @@ function Row({
         aria-pressed={chosen}
         onClick={onChoose}
         className={cn(
-          'flex w-full items-center justify-between gap-3 px-4 py-3 text-left',
+          'flex w-full items-center justify-between gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2',
           chosen ? 'bg-tint' : 'hover:bg-muted',
         )}
       >

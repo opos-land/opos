@@ -14,6 +14,7 @@ graph LR
     panel["apps/panel"] -->|cookie| api
     admin["apps/admin"] -->|cookie| api
     api -->|secret key| auth["Supabase Auth"]
+    api -->|client secret| google["Google"]
     api --> pg[("Postgres")]
     auth --> pg
     api -->|bucket key| s3[("S3 bucket")]
@@ -283,6 +284,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
+- **The API runs Google sign-in** and no browser meets a Supabase address: Google returns to the
+  API's own callback, the only redirect URI of each environment's Google client. The flow's PKCE
+  verifier, `state` and `nonce` wait in a cookie of the API; the callback refuses a `state` that
+  is not the cookie's before it asks anyone, exchanges the code at Google with the client secret,
+  and hands the ID token to Supabase Auth's `id_token` grant, which issues the session
+  ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)). A
+  deployment does not start without the Google client.
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
   `iss = <SUPABASE_URL>/auth/v1`, `exp`, a uuid `sub`, no `is_anonymous` and an `accounts` row. The
   session travels only in the cookies: a token in `Authorization` is no session. Keys out of reach

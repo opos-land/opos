@@ -8,10 +8,13 @@ import {
   googleCookieValue,
   parseGoogleCookie,
   returnPath,
+  statesMatch,
 } from './google-auth.service'
 
 const env = { PORTAL_URL: 'https://opos.land', PANEL_URL: 'https://panel.opos.land' }
 const VERIFIER = 'v'.repeat(64)
+const STATE = 's'.repeat(43)
+const NONCE = 'n'.repeat(43)
 
 describe('returnPath', () => {
   it.each([
@@ -49,14 +52,26 @@ describe('returnPath', () => {
 
 describe('parseGoogleCookie', () => {
   const now = 1_000_000
-  const valid = { verifier: VERIFIER, app: 'panel', path: '/invitation', expiresAt: now + 1 }
+  const valid = {
+    verifier: VERIFIER,
+    state: STATE,
+    nonce: NONCE,
+    app: 'panel',
+    path: '/invitation',
+    expiresAt: now + 1,
+  }
   const cookie = (value: unknown) => JSON.stringify(value)
 
   it('reads what googleCookieValue wrote', () => {
-    const value = googleCookieValue({ verifier: VERIFIER, app: 'portal', path: '/a' }, now)
+    const value = googleCookieValue(
+      { verifier: VERIFIER, state: STATE, nonce: NONCE, app: 'portal', path: '/a' },
+      now,
+    )
 
     expect(parseGoogleCookie(value)).toEqual({
       verifier: VERIFIER,
+      state: STATE,
+      nonce: NONCE,
       app: 'portal',
       path: '/a',
       expiresAt: now + GOOGLE_FLOW_MS,
@@ -85,42 +100,62 @@ describe('parseGoogleCookie', () => {
     ['an empty verifier', cookie({ ...valid, verifier: '' })],
     ['a verifier with a slash', cookie({ ...valid, verifier: `${VERIFIER}/recovery` })],
     ['a verifier that is no string', cookie({ ...valid, verifier: 5 })],
+    ['no state', cookie({ ...valid, state: undefined })],
+    ['a short state', cookie({ ...valid, state: 's'.repeat(42) })],
+    ['a state with a space', cookie({ ...valid, state: `${STATE} x` })],
+    ['no nonce', cookie({ ...valid, nonce: undefined })],
+    ['a nonce that is no string', cookie({ ...valid, nonce: 7 })],
+    ['a nonce with a quote', cookie({ ...valid, nonce: `${NONCE}"` })],
     ['another application', cookie({ ...valid, app: 'cms' })],
     ['a path that is no string', cookie({ ...valid, path: 5 })],
     ['an expiry that is no number', cookie({ ...valid, expiresAt: '9999999' })],
     [
       'an expiry that is not finite',
-      '{"verifier":"' + VERIFIER + '","app":"panel","path":"/","expiresAt":1e999}',
+      cookie({ ...valid, expiresAt: 0 }).replace('"expiresAt":0', '"expiresAt":1e999'),
     ],
   ])('refuses %s', (_, value) => {
     expect(parseGoogleCookie(value)).toBeNull()
   })
 })
 
+describe('statesMatch', () => {
+  it('takes the state of the flow', () => {
+    expect(statesMatch(STATE, STATE)).toBe(true)
+  })
+
+  it.each([
+    ['another state', 'S'.repeat(43)],
+    ['a longer state', `${STATE}s`],
+    ['a shorter state', STATE.slice(1)],
+    ['an empty state', ''],
+    ['no state', undefined],
+    ['a list of states', [STATE]],
+  ])('refuses %s', (_, given) => {
+    expect(statesMatch(STATE, given)).toBe(false)
+  })
+})
+
 describe('failureCode', () => {
-  it('passes on over_request_rate_limit, the one code a Google redirect shares with the contract', () => {
+  it('passes on over_request_rate_limit, the one refusal of the grant the contract shares', () => {
     expect(failureCode('over_request_rate_limit')).toBe('auth.over_request_rate_limit')
   })
 
   it.each([
-    'otp_expired',
-    'invalid_credentials',
-    'email_not_confirmed',
-    'weak_password',
-    'same_password',
-    'email_address_invalid',
-    'over_email_send_rate_limit',
-    'google-failed',
-    'unexpected_failure',
-    'user_already_exists',
-    'email_exists',
+    'access_denied',
+    'invalid_grant',
     'signup_disabled',
+    'user_banned',
+    'provider_disabled',
+    'provider_email_needs_verification',
+    'email_exists',
+    'unexpected_failure',
+    'google-failed',
     '../../x',
     '<script>',
     '',
     undefined,
-    ['otp_expired'],
-  ])('answers auth.google-failed to %j, which a Google redirect does not carry', (code) => {
+    ['over_request_rate_limit'],
+  ])('answers auth.google-failed to %j', (code) => {
     expect(failureCode(code)).toBe('auth.google-failed')
   })
 })

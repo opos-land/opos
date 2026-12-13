@@ -23,7 +23,7 @@ export class GoogleAuthController {
 
   @Get('callback')
   async callback(
-    @Query() query: { code?: unknown; error?: unknown; error_code?: unknown },
+    @Query() query: { code?: unknown; state?: unknown; error?: unknown },
     @Res() res: Redirecting,
     @Req() req: GoogleRequest,
   ) {

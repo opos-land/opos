@@ -609,7 +609,9 @@ interface language.
 - The admin application: conventions with their first heads, their URLs, suspension and
   deletion ([0029](adr/0029-ship-four-web-applications.md)); organizer invitations by email
 - Polish and English; language and time zone per convention
-- Sign-in by email or Google, confirmation and reset by email, two-factor authentication
+- Sign-in by email or Google, with only our own domain on Google's screens
+  ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)),
+  confirmation and reset by email, two-factor authentication
 - The list of every convention's published editions on the portal's home page; an edition's page
   with its venue, the convention's logo, the edition's partners
   ([0117](adr/0117-show-an-editions-partners-before-the-cms.md)), its questions
@@ -641,7 +643,7 @@ interface language.
 - Push notifications; professional email templates
 - Localized portal paths; content translations with a language switcher on the public website
 - Czech, Slovak, German; other currencies, payment methods and providers; more sign-in providers
-- Our own domain during Google sign-in; changing an email address, confirmed by both email addresses
+- Changing an email address, confirmed by both email addresses
 - Searching and filtering the list of editions, rooms, block schedule
 - A speaker's programme items on its profile, an avatar beside a speaker in the programme, a
   URL the account chooses for its profile, searching the profiles

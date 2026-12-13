@@ -47,7 +47,6 @@ site_url = "env(SITE_URL)"
 additional_redirect_urls = [
   "env(PORTAL_CONFIRM_URL)",
   "env(PANEL_CONFIRM_URL)",
-  "env(GOOGLE_CALLBACK_URL)",
 ]
 jwt_expiry = 900
 # The local ES256 key, which `pnpm stack:init` creates and git never sees.
@@ -80,7 +79,8 @@ enabled = true
 uri = "env(SEND_EMAIL_HOOK_URI)"
 secrets = "env(SEND_EMAIL_HOOK_SECRET)"
 
-# Empty unless someone works on Google sign-in.
+# The API runs Google sign-in and hands over Google's ID token, whose audience is this client id:
+# the same client as in apps/api/.env, empty unless someone works on Google sign-in.
 [auth.external.google]
 enabled = true
 client_id = "env(GOOGLE_CLIENT_ID)"

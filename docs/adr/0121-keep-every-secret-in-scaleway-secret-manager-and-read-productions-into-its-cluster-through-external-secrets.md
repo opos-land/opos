@@ -1,6 +1,6 @@
 # 0121. Keep every secret in Scaleway Secret Manager and read production's into its cluster through External Secrets
 
-- Status: Accepted
+- Status: Superseded by [0169](0169-limit-external-secrets-to-workload-values.md)
 - Date: 2026-11-30
 
 ## Context

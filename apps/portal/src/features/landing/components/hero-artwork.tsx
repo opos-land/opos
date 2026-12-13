@@ -1,54 +1,87 @@
+import { Trans } from '@lingui/react/macro'
+import { linkClass } from '../../../shared/ui'
 import heroLeft from '../assets/hero-left.webp'
 import heroRight from '../assets/hero-right.webp'
 
-/** The artwork at the sides of the home page's hero: the address of each, as an import gives it. */
-export type Artwork = { left?: string; right?: string }
+/** An artwork of the hero: its address, as an import gives it, and the author its licence credits. */
+export type ArtworkImage = { src: string; author: string }
+
+/** The artwork at the sides of the home page's hero. */
+export type Artwork = { left?: ArtworkImage; right?: ArtworkImage }
 
 /**
- * The designer's artwork for the hero, under a licence
- * (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md),
- * cut to its place at twice its size. No other image stands in for it.
+ * The hero's artwork: licensed stock from Magnific under its free licence, which asks for the
+ * author's credit beside it and keeps the files out of the repository's own licence (NOTICE.md;
+ * docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md).
+ * Each is cut to its place at twice its size; the right one is mirrored, so that its figure
+ * stands away from the words it fades towards.
  */
-export const HERO_ARTWORK: Artwork = { left: heroLeft, right: heroRight }
+export const HERO_ARTWORK: Artwork = {
+  left: { src: heroLeft, author: 'liuzishan' },
+  right: { src: heroRight, author: 'liuzishan' },
+}
 
 /**
  * The artwork at each side of the home page's hero, as the designer's brief stands it: behind
- * the column, from the window's edge, fading into the paper towards the words. It is decoration
- * alone, and a window too narrow to leave it room beside the column shows none.
+ * the column, from the window's edge, fading into the paper towards the words, with the credit its
+ * licence asks for in the hero's corner. The artwork is decoration alone, and a window too narrow
+ * to leave it room beside the column shows neither it nor its credit.
  */
 export function HeroArtwork({ artwork }: { artwork: Artwork }) {
   if (!artwork.left && !artwork.right) return null
+  const authors = [
+    ...new Set(
+      [artwork.left?.author, artwork.right?.author].filter((author) => author !== undefined),
+    ),
+  ]
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-70 overflow-hidden xl:block"
-    >
-      {artwork.left && (
-        <>
-          <img
-            src={artwork.left}
-            alt=""
-            className="absolute top-0 left-0 h-76.75 w-93.25 object-cover"
-          />
-          <div
-            data-slot="artwork-fade"
-            className="artwork-fade-left absolute top-0 left-0 h-70.5 w-111.5"
-          />
-        </>
-      )}
-      {artwork.right && (
-        <>
-          <img
-            src={artwork.right}
-            alt=""
-            className="absolute top-0 -right-9.75 h-77 w-106 object-cover"
-          />
-          <div
-            data-slot="artwork-fade"
-            className="artwork-fade-right absolute top-0 right-0 h-70.5 w-111.5"
-          />
-        </>
-      )}
-    </div>
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-70 overflow-hidden xl:block"
+      >
+        {artwork.left && (
+          <>
+            <img
+              src={artwork.left.src}
+              alt=""
+              className="absolute top-0 left-0 h-76.75 w-93.25 object-cover"
+            />
+            <div
+              data-slot="artwork-fade"
+              className="artwork-fade-left absolute top-0 left-0 h-70.5 w-111.5"
+            />
+          </>
+        )}
+        {artwork.right && (
+          <>
+            <img
+              src={artwork.right.src}
+              alt=""
+              className="absolute top-0 -right-9.75 h-77 w-106 object-cover"
+            />
+            <div
+              data-slot="artwork-fade"
+              className="artwork-fade-right absolute top-0 right-0 h-70.5 w-111.5"
+            />
+          </>
+        )}
+      </div>
+      <p className="bg-background/85 text-muted-foreground absolute top-64 right-3 hidden gap-2 rounded-sm px-1.5 py-0.5 text-caption xl:flex">
+        {authors.map((author) => (
+          <a
+            key={author}
+            href="https://www.magnific.com"
+            className={linkClass}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Trans comment="The credit the licence of Magnific asks for: keep it in English, word for word">
+              designed by {author} - Magnific.com
+            </Trans>
+          </a>
+        ))}
+      </p>
+    </>
   )
 }

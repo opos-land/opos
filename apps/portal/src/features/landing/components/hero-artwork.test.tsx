@@ -1,41 +1,74 @@
-import { cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { cleanup, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { HERO_ARTWORK, HeroArtwork } from './hero-artwork'
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
 
 afterEach(cleanup)
 
+const left = { src: '/left.webp', author: 'liuzishan' }
+const right = { src: '/right.webp', author: 'upklyak' }
+
 // The designer's brief stands an artwork at each side of the home page's hero, fading into the
-// paper towards its words. The artwork is the designer's, under a licence
-// (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md).
+// paper towards its words. The artwork is licensed stock whose free licence asks for its author's
+// credit beside it (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md, NOTICE.md).
 describe('HeroArtwork', () => {
   it('stands an artwork at each side, hidden from a screen reader, faded towards the words', () => {
-    const { container } = render(
-      <HeroArtwork artwork={{ left: '/left.webp', right: '/right.webp' }} />,
-    )
+    const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
 
-    const root = container.firstElementChild!
-    expect(root.getAttribute('aria-hidden')).toBe('true')
+    const art = container.querySelector('[aria-hidden=true]')!
     // Beside the column only where the window has room for it.
-    expect(root.className).toMatch(/\bhidden\b.*\bxl:block\b/)
-    const images = [...container.querySelectorAll('img')]
+    expect(art.className).toMatch(/\bhidden\b.*\bxl:block\b/)
+    const images = [...art.querySelectorAll('img')]
     expect(images.map((image) => image.getAttribute('src'))).toEqual(['/left.webp', '/right.webp'])
     expect(images.every((image) => image.getAttribute('alt') === '')).toBe(true)
-    expect(container.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
+    expect(art.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
+  })
+
+  it('credits the author of each artwork as its licence words it, linked to Magnific', () => {
+    renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
+
+    const links = screen.getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'designed by liuzishan - Magnific.com',
+      'designed by upklyak - Magnific.com',
+    ])
+    expect(links.every((link) => link.getAttribute('href') === 'https://www.magnific.com')).toBe(
+      true,
+    )
+    // Shown with the artwork alone.
+    expect(links[0]!.closest('p')!.className).toMatch(/\bhidden\b.*\bxl:flex\b/)
+  })
+
+  it('credits an author once for two of their artworks', () => {
+    renderWithProviders(
+      <HeroArtwork artwork={{ left, right: { ...right, author: 'liuzishan' } }} />,
+    )
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
   it('draws nothing of a side with no artwork', () => {
-    const { container } = render(<HeroArtwork artwork={{ left: '/left.webp' }} />)
+    const { container } = renderWithProviders(<HeroArtwork artwork={{ left }} />)
     expect(container.querySelectorAll('img')).toHaveLength(1)
     expect(container.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(1)
   })
 
   it('draws nothing of a hero with no artwork', () => {
-    const { container } = render(<HeroArtwork artwork={{}} />)
+    const { container } = renderWithProviders(<HeroArtwork artwork={{}} />)
     expect(container.firstElementChild).toBeNull()
   })
 
-  it('stands the designer’s artwork from this feature’s assets at both sides of the hero', () => {
-    expect(HERO_ARTWORK.left).toMatch(/assets\/hero-left\.webp$/)
-    expect(HERO_ARTWORK.right).toMatch(/assets\/hero-right\.webp$/)
+  it('stands the artwork of this feature’s assets at both sides of the hero', () => {
+    expect(HERO_ARTWORK.left?.src).toMatch(/assets\/hero-left\.webp$/)
+    expect(HERO_ARTWORK.right?.src).toMatch(/assets\/hero-right\.webp$/)
+    // Both are liuzishan's, credited once.
+    expect([HERO_ARTWORK.left?.author, HERO_ARTWORK.right?.author]).toEqual([
+      'liuzishan',
+      'liuzishan',
+    ])
   })
 })

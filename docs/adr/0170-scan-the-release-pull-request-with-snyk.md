@@ -1,6 +1,6 @@
 # 0170. Scan the release pull request with Snyk
 
-- Status: Accepted
+- Status: Superseded by [0173](0173-leave-snyk-out-of-ci.md)
 - Date: 2026-12-13
 
 ## Context

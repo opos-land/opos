@@ -793,7 +793,9 @@ without the stack, which leaves its cores to the API tests;
 whole history of the checked commit, a PR's merge or a push, and over no other branch; `pnpm audit`
 on high advisories). lefthook `pre-commit` runs the same gitleaks over the staged changes, so a
 secret is stopped before it enters a commit
-([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)).
+([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)). No scanning service
+reads the code: a class of weakness these checks miss gets a test or a lint rule of its own
+([0173](adr/0173-leave-snyk-out-of-ci.md)).
 
 - `check`, `frontend`, `e2e` and the build of the images run only once `static` passed, so a
   cheap failure ends a run in about a minute; `secrets` runs beside `static`. lefthook `pre-push`
@@ -810,12 +812,6 @@ secret is stopped before it enters a commit
   skips it, which passes its required check. What it does not read is listed in
   [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
   ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
-- `snyk` runs on the PR from `develop` into `main` alone: Snyk Code over the tree, and Snyk IaC over
-  the Terraform files of `infra/` changed since the head of the last run whose `snyk` job passed,
-  or since the PR's base, and over what each overlay renders once anything under `infra/k8s`
-  changed, within the monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the
-  log, public like the repository, holds only their counts. A high or critical finding fails the job, which no ruleset
-  requires ([0170](adr/0170-scan-the-release-pull-request-with-snyk.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),

@@ -51,11 +51,11 @@ export const googleStartQuerySchema = z.object({
   redirect: z.string().optional(),
 })
 
-/** `GET /auth/google/callback`: what Supabase Auth appends, a `code` or an `error`. */
+/** `GET /auth/google/callback`: what Google appends, a `code` or an `error`, with the `state`. */
 export const googleCallbackQuerySchema = z.object({
   code: z.string().optional(),
+  state: z.string().optional(),
   error: z.string().optional(),
-  error_code: z.string().optional(),
   error_description: z.string().optional(),
 })
 
@@ -116,8 +116,8 @@ export const authContract = {
       method: 'GET',
       path: '/auth/google',
       summary:
-        'Start Google sign-in; a navigation that answers 302 to Supabase Auth and sets opos_google',
-      ...redirect('Redirects to Supabase Auth, which sends the browser to Google'),
+        "Start Google sign-in; a navigation that answers 302 to Google's authorization endpoint and sets opos_google",
+      ...redirect("Redirects to Google's authorization endpoint, which returns to the callback"),
     })
     .input(z.object({ query: googleStartQuerySchema })),
   googleCallback: publicRoute

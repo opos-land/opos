@@ -177,6 +177,10 @@ resource "helm_release" "argo_cd" {
 resource "kubernetes_namespace_v1" "opos" {
   metadata {
     name = var.workloads_namespace
+    labels = {
+      "pod-security.kubernetes.io/enforce"         = "restricted"
+      "pod-security.kubernetes.io/enforce-version" = "v1.37"
+    }
   }
 }
 

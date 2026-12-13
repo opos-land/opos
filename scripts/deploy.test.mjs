@@ -310,7 +310,12 @@ function fakeTools(state = {}) {
     if (file === 'gh')
       return { status: args[1] === 'status' && !world.ghSignedIn ? 1 : 0, stdout: '' }
     if (file === 'pnpm' && args[0] === 'turbo') return { status: 0, stdout: '' }
-    if (file === 'kubectl') return kubectl(args.slice(4), options.input)
+    // A request's deadline is no part of what a call asks
+    if (file === 'kubectl')
+      return kubectl(
+        args.slice(4).filter((arg) => !arg.startsWith('--request-timeout=')),
+        options.input,
+      )
     if (file === 'bw') return bw(args, options.input)
     if (file === 'curl') return curl(args)
     throw new Error(`unexpected ${line}`)
@@ -1834,7 +1839,9 @@ describe('secret:check', () => {
       .filter((entry) => entry.file === 'kubectl')
       .map(({ args }) => {
         assert.deepEqual(args.slice(0, 4), ['--kubeconfig', KUBECONFIG_PATH, '--namespace', 'opos'])
-        return args.slice(4).join(' ')
+        // No request waits on the cluster for more than 30 s
+        assert.equal(args.at(-1), '--request-timeout=30s')
+        return args.slice(4, -1).join(' ')
       })
   const reads = (tools) =>
     tools.requests.filter(({ url }) => url.endsWith('/versions/latest_enabled/access'))
@@ -2099,7 +2106,10 @@ describe('secret:check after an apply of shared', () => {
       assert.match(out, /External Secrets' key reads the 1 values the workloads use/)
       assert.match(out, /Not checked that External Secrets syncs in the cluster: /)
       assert.match(out, reason)
-      assert.match(out, /Check it once a release runs: pnpm deploy:secret:check dev/)
+      assert.match(
+        out,
+        /Check it once the cluster answers and a release runs: pnpm deploy:secret:check dev/,
+      )
     }
   })
 

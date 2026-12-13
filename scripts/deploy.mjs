@@ -1459,7 +1459,7 @@ export async function deploy({
     const notYet = (error) => {
       if (!afterApply) throw error
       log(
-        `Not checked that External Secrets syncs in the cluster: ${error.message}. Check it once a release runs: pnpm deploy:secret:check ${name}`,
+        `Not checked that External Secrets syncs in the cluster: ${error.message}. Check it once the cluster answers and a release runs: pnpm deploy:secret:check ${name}`,
       )
     }
     let reached
@@ -1475,9 +1475,12 @@ export async function deploy({
       // The namespace of infra/k8s
       const opos = 'opos'
       const kubectl = (words) =>
-        run('kubectl', ['--kubeconfig', kubeconfig, '--namespace', opos, ...words], {
-          env: kubeVars,
-        })
+        run(
+          'kubectl',
+          // A request the cluster does not answer stops the check rather than holding it
+          ['--kubeconfig', kubeconfig, '--namespace', opos, ...words, '--request-timeout=30s'],
+          { env: kubeVars },
+        )
       const list = () => {
         const result = kubectl(['get', 'externalsecret', '--output', 'json'])
         if (result.status !== 0) throw failure('kubectl get externalsecret failed', result.status)

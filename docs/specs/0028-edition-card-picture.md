@@ -31,9 +31,24 @@ spec proposes that the card shows the same picture, so the orgs upload nothing n
 - The list of editions the home page reads answers, for each edition, which picture its card shows:
   the edition page's, the convention page's or none, and the address to read it at, the one link
   previews already serve.
-- The card reads the picture in a size for the card, in WebP, beside the JPEG of a shared link.
+- The card reads the picture in the variant below, beside the JPEG of a shared link.
 - The panel changes nothing: the orgs set the picture where they set it today, and its preview
   says that the home page's card shows it too.
+
+### Files
+
+This spec declares one more variant of each kind of file of [0024](0024-link-previews.md), for the
+strip across the top of a card, 328 × 108 pixels on the page, at twice that for a sharp screen
+([image variants](0013-image-variants.md), V1). The kinds, their owners and the files they take do
+not change.
+
+| Kind                      | Owner      | Pointed at by                         | Variant | Box       | Fit   | Format | Made              |
+| ------------------------- | ---------- | ------------------------------------- | ------- | --------- | ----- | ------ | ----------------- |
+| `convention-link-preview` | convention | `tenant_link_preview_images.file_id`  | `card`  | 656 × 216 | cover | WebP   | by its first read |
+| `edition-link-preview`    | edition    | `edition_link_preview_images.file_id` | `card`  | 656 × 216 | cover | WebP   | by its first read |
+
+The list's answer names the picture's file, and the card reads its `card` variant at the public
+route of 0024 that serves a link's picture; an undeclared variant answers there as not found.
 
 ## Tenant isolation and permissions
 
@@ -74,6 +89,8 @@ lands.
   nothing of an unpublished edition, which it does not list (C4).
 - The card shows the picture it is given, hidden from a screen reader, and the logo on the tint
   without one (C2, C3).
+- The `card` variant of both kinds answers a WebP of 656 × 216, cropped to fill it, at the public
+  route of a link's picture, by its first read and from the bucket by the second.
 - An e2e scenario: an org sets the edition page's picture in the panel, and the home page's card
   shows it.
 

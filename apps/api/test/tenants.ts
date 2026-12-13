@@ -1376,6 +1376,8 @@ const CATALOG_TABLES = [
   ['ticket_type_perks', 'id'],
   ['ticket_type_add_ons', 'ticket_type_id, add_on_id'],
   ['ticket_type_merchandise_items', 'ticket_type_id, merchandise_item_id'],
+  // What an edition says of its age bands (docs/specs/0026-age-band-messages-and-blocks.md).
+  ['edition_age_bands', 'edition_id, band'],
   // An edition's partners (docs/specs/0018-edition-partners.md), kept with the catalog's rows.
   ['partner_sections', 'id'],
   ['partners', 'id'],
@@ -1426,7 +1428,7 @@ export async function tenantState(tenantId: string) {
     sql`select id, kind from uploaded_files where tenant_id = ${tenantId} order by id`,
   )
   const shops = await db.execute(sql`
-    select edition_id, opened_at, teen_from_age, adult_from_age,
+    select edition_id, opened_at, teen_from_age, adult_from_age, senior_from_age,
       guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message,
       link_preview_description
     from edition_shops

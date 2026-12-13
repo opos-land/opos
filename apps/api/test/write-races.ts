@@ -224,10 +224,16 @@ export const writes: Record<string, (s: Setup) => Request> = {
     method: 'delete',
     path: '/shop/test-provider-account',
   }),
+  // A band's message and no block: setup() has a ticket type allowing every band, which a block
+  // would be refused for.
   'shop.edition.update': (s) => ({
     method: 'patch',
     path: `/editions/${s.edition}/shop`,
-    body: { salesClosedMessage: 'Late.' },
+    body: {
+      salesClosedMessage: 'Late.',
+      ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+      ageBandSettings: { teen: { blocked: false, message: 'Late.' } },
+    },
   }),
   'shop.edition.open': (s) => ({ method: 'post', path: `/editions/${s.edition}/shop/open` }),
   // On a closed shop, which it leaves as it is: an open one would refuse the writes above that

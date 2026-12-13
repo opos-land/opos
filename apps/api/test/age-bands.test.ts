@@ -13,11 +13,13 @@ import {
   closeTenantDb,
   deleteCreatedTenants,
   type Member,
+  openTransaction,
   setAgeBand,
   setCatalogSettings,
   storedRows,
   tenantWithHead,
 } from './tenants'
+import { lockTenantWrites, untilBlocked } from './write-races'
 
 // What an edition says of an age band and the senior band
 // (docs/specs/0026-age-band-messages-and-blocks.md): a message for each band, a block that sells
@@ -204,6 +206,30 @@ describe('the settings of the age bands of an edition', () => {
     expect(await storedRows('edition_age_bands', c.t.id)).toEqual([])
   })
 
+  // RLS keeps a convention's editions together: only the edition the path names is read.
+  it('block a band that only another edition of the convention allows', async () => {
+    const c = await convention()
+    const sibling = await addEdition(c.t.id)
+    await addTicketType(c.t.id, sibling, { name: 'Sibling', ageBands: ['child'] })
+
+    await c.settings({ ageBandSettings: { child: { blocked: true, message: 'No.' } } }).expect(200)
+  })
+
+  it("clear a band and leave another edition's setting of it", async () => {
+    const c = await convention()
+    const sibling = await addEdition(c.t.id)
+    await setAgeBand(c.t.id, sibling, 'teen', { message: 'Sibling.', blocked: true })
+    await c
+      .settings({ ageBandSettings: { teen: { blocked: false, message: 'Mine.' } } })
+      .expect(200)
+
+    await c.settings({ ageBandSettings: { teen: unset } }).expect(200)
+
+    expect(await storedRows('edition_age_bands', c.t.id)).toMatchObject([
+      { edition_id: sibling, band: 'teen', blocked: true, message: 'Sibling.' },
+    ])
+  })
+
   it('refuse the whole change when one of its blocks is refused', async () => {
     const c = await convention()
     await addTicketType(c.t.id, c.edition, { name: 'Weekend', ageBands: ['teen'] })
@@ -366,22 +392,87 @@ describe('the ticket types of an edition with a blocked age band', () => {
     await c.as('post', '/ticket-types', { ...standard, ageBands: ['child'] }).expect(201)
   })
 
-  // Invariant 9: a write holds the tenant's write lock, so blocking a band and allowing it on a
-  // ticket type never both land, whichever order they run in.
-  it('never end up allowing a band that is blocked, when the two changes race', async () => {
-    for (let round = 0; round < 6; round += 1) {
-      const c = await convention()
-      const [blocked, created] = await Promise.all([
-        c.settings({ ageBandSettings: { child: { blocked: true, message: 'No tickets.' } } }),
-        c.as('post', '/ticket-types', { ...standard, ageBands: ['child', 'adult'] }),
-      ])
+  it('are added allowing a band another edition of the convention blocks', async () => {
+    const c = await convention()
+    const sibling = await addEdition(c.t.id)
+    await setAgeBand(c.t.id, sibling, 'child', { message: 'No.', blocked: true })
 
-      expect([blocked.status, created.status].sort()).not.toEqual([200, 201])
-      expect([blocked.status === 200, created.status === 201].filter(Boolean)).toHaveLength(1)
-      const stored = await storedRows('ticket_types', c.t.id)
-      const rows = await storedRows('edition_age_bands', c.t.id)
-      expect(rows.length > 0 && stored.some((row) => row.allows_child === true)).toBe(false)
-    }
+    await c.as('post', '/ticket-types', { ...standard, ageBands: ['child'] }).expect(201)
+  })
+})
+
+// docs/ARCHITECTURE.md, Invariants: a block and a change of a ticket type each wait for the
+// tenant's write lock in the database, which a request on another replica of the API may hold,
+// and read what that request committed. The lock is held here on a connection of its own.
+describe('a block and a ticket type changed on another replica', () => {
+  it('block a band only once the change of a ticket type commits, and refuse it then', async () => {
+    const c = await convention()
+    const weekend = await addTicketType(c.t.id, c.edition, { name: 'Weekend', ageBands: ['adult'] })
+    const holder = await openTransaction()
+    await lockTenantWrites(holder.sql, c.t)
+    await holder.sql`update ticket_types set allows_child = true where id = ${weekend}`
+
+    const blocking = c
+      .settings({ ageBandSettings: { child: { blocked: true, message: 'No.' } } })
+      .then((res) => res)
+    const waited = await untilBlocked(holder.sql, blocking, 'writeLock')
+    await holder.commit()
+
+    expect(waited).toBe(true)
+    const res = await blocking
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({
+      code: 'shop.age-band-allowed',
+      params: { band: 'child', count: 1, ticketTypes: 'Weekend' },
+    })
+    expect(await storedRows('edition_age_bands', c.t.id)).toEqual([])
+  })
+
+  it('add a ticket type only once the block of its band commits, and refuse it then', async () => {
+    const c = await convention()
+    const holder = await openTransaction()
+    await lockTenantWrites(holder.sql, c.t)
+    await holder.sql`
+      insert into edition_age_bands (tenant_id, edition_id, band, blocked, message)
+      values (${c.t.id}, ${c.edition}, 'child', true, 'No.')
+    `
+
+    const adding = c
+      .as('post', '/ticket-types', { ...standard, ageBands: ['child', 'adult'] })
+      .then((res) => res)
+    const waited = await untilBlocked(holder.sql, adding, 'writeLock')
+    await holder.commit()
+
+    expect(waited).toBe(true)
+    const res = await adding
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({ code: 'catalog.age-band-blocked', params: { bands: 'child' } })
+    expect(await storedRows('ticket_types', c.t.id)).toEqual([])
+  })
+
+  it('change a ticket type to allow a band only once its block commits, and refuse it then', async () => {
+    const c = await convention()
+    const weekend = await addTicketType(c.t.id, c.edition, { name: 'Weekend', ageBands: ['adult'] })
+    const holder = await openTransaction()
+    await lockTenantWrites(holder.sql, c.t)
+    await holder.sql`
+      insert into edition_age_bands (tenant_id, edition_id, band, blocked, message)
+      values (${c.t.id}, ${c.edition}, 'child', true, 'No.')
+    `
+
+    const changing = c
+      .as('patch', `/ticket-types/${weekend}`, { ageBands: ['child', 'adult'] })
+      .then((res) => res)
+    const waited = await untilBlocked(holder.sql, changing, 'writeLock')
+    await holder.commit()
+
+    expect(waited).toBe(true)
+    const res = await changing
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({ code: 'catalog.age-band-blocked', params: { bands: 'child' } })
+    expect(await storedRows('ticket_types', c.t.id)).toMatchObject([
+      { allows_child: false, allows_adult: true },
+    ])
   })
 })
 

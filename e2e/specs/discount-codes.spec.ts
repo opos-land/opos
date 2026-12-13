@@ -8,6 +8,7 @@ import {
   followFolderLink,
   notification,
   portalUrl,
+  signInThroughLink,
   signInToPanel,
 } from '../fixtures/ui'
 
@@ -17,7 +18,7 @@ import {
 
 const PROVIDER_CONSENT = /terms of the fake payment provider/
 
-const shopOf = (s: Selling) => portalUrl(`/conventions/${s.tenant.slug}/${s.edition.slug}/shop`)
+const shopOf = (s: Selling) => portalUrl(`/${s.tenant.slug}/${s.edition.slug}/shop`)
 
 /** A visitor's checkout of the ticket type alone, up to the Summary. */
 async function toSummary(page: Page, s: Selling, email: string) {
@@ -45,6 +46,7 @@ const totalDue = (page: Page) =>
 
 test('an org makes a code, and a buyer who enters it sees the discount’s line and the new total', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -72,19 +74,22 @@ test('an org makes a code, and a buyer who enters it sees the discount’s line 
   await expect(row.getByRole('cell', { name: '0 of 10' })).toBeVisible()
   await expect(row.getByRole('cell', { name: 'Standard' })).toBeVisible()
 
+  // The org is signed in to the portal too, with the session of the panel: the buyer is a
+  // visitor, in a browser of their own.
+  const buyer = await (await newContext()).newPage()
   const email = accounts.freshEmail('buyer')
-  await toSummary(page, s, email)
-  await expect(totalDue(page)).toContainText('120.00')
-  await apply(page, 'early-25')
+  await toSummary(buyer, s, email)
+  await expect(totalDue(buyer)).toContainText('120.00')
+  await apply(buyer, 'early-25')
 
-  await expect(page.getByRole('rowheader', { name: 'Discount code EARLY-25' })).toBeVisible()
-  await expect(totalDue(page)).toContainText('90.00')
-  await expect(page.getByText('Code EARLY-25 is applied.')).toBeVisible()
-  await expectAccessible(page)
-  await page.getByRole('button', { name: 'Select all required' }).click()
-  await page.getByRole('checkbox', { name: PROVIDER_CONSENT }).click()
-  await page.getByRole('button', { name: 'Order and pay' }).click()
-  await expect(page.getByRole('heading', { name: 'Fake payment provider' })).toBeVisible()
+  await expect(buyer.getByRole('rowheader', { name: 'Discount code EARLY-25' })).toBeVisible()
+  await expect(totalDue(buyer)).toContainText('90.00')
+  await expect(buyer.getByText('Code EARLY-25 is applied.')).toBeVisible()
+  await expectAccessible(buyer)
+  await buyer.getByRole('button', { name: 'Select all required' }).click()
+  await buyer.getByRole('checkbox', { name: PROVIDER_CONSENT }).click()
+  await buyer.getByRole('button', { name: 'Order and pay' }).click()
+  await expect(buyer.getByRole('heading', { name: 'Fake payment provider' })).toBeVisible()
 
   // The order holds a use of the code from the moment it is placed.
   expect(await tenants.orders(s.tenant.id)).toMatchObject([
@@ -93,8 +98,10 @@ test('an org makes a code, and a buyer who enters it sees the discount’s line 
 })
 
 // The two scenarios of the portal alone also run on a phone.
+// An order with nothing to pay is an account's alone (docs/PRODUCT.md, Checkout and orders): the
+// guest signs in from the Summary, and the code stays applied.
 test(
-  'a guest checks out with a 100% code and gets a QR code with no payment step',
+  'a guest with a 100% code signs in from the Summary and gets a QR code with no payment step',
   { tag: '@mobile' },
   async ({ page, accounts, tenants }) => {
     const s = await selling(tenants, accounts)
@@ -103,15 +110,22 @@ test(
       percent: 100,
       ticketTypeIds: [s.catalog.ticketTypeId],
     })
-    const email = accounts.freshEmail('guest')
+    const guest = await accounts.create()
+    const email = guest.email.toLowerCase()
 
-    await toSummary(page, s, email)
+    await toSummary(page, s, accounts.freshEmail('visitor'))
     await apply(page, 'GUEST-100')
 
     await expect(page.getByRole('rowheader', { name: 'Discount code GUEST-100' })).toBeVisible()
     await expect(totalDue(page)).toContainText('0.00')
-    // Nothing is paid, so the provider's own consent is not asked for.
+    // Nothing is paid, so the provider's own consent is not asked for, and a visitor places none.
     await expect(page.getByRole('checkbox', { name: PROVIDER_CONSENT })).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Order/ })).toBeHidden()
+    await expectAccessible(page)
+    await signInThroughLink(page.getByRole('main').getByRole('link', { name: 'Sign in' }), guest)
+
+    await expect(page.getByRole('heading', { name: 'Summary', level: 2 })).toBeVisible()
+    await expect(totalDue(page)).toContainText('0.00')
     await page.getByRole('button', { name: 'Select all required' }).click()
     await page.getByRole('button', { name: 'Order', exact: true }).click()
 

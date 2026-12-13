@@ -86,13 +86,22 @@ describe('CORS', () => {
     expect(get.headers['access-control-allow-credentials']).toBeUndefined()
   })
 
-  it('answers an allowed origin on an actual request with credentials', async () => {
-    const res = await request(app.getHttpServer()).get('/health').set('Origin', env.PORTAL_URL)
+  // The portal's origin reaches only the routes of the portal (docs/ARCHITECTURE.md, Sessions and
+  // sign-in), so each application asks a route it reaches.
+  it.each([
+    [env.PORTAL_URL, '/me'],
+    [env.PANEL_URL, '/health'],
+  ])(
+    'answers the allowed origin %s on an actual request with credentials',
+    async (origin, path) => {
+      const res = await request(app.getHttpServer()).get(path).set('Origin', origin)
 
-    expect(res.headers['access-control-allow-origin']).toBe(env.PORTAL_URL)
-    expect(res.headers['access-control-allow-credentials']).toBe('true')
-    expect(res.headers.vary).toMatch(/origin/i)
-  })
+      expect(res.status).not.toBe(403)
+      expect(res.headers['access-control-allow-origin']).toBe(origin)
+      expect(res.headers['access-control-allow-credentials']).toBe('true')
+      expect(res.headers.vary).toMatch(/origin/i)
+    },
+  )
 
   it('varies on Origin for a request without one and for a foreign one, so no cache mixes them', async () => {
     const plain = await request(app.getHttpServer()).get('/health')
@@ -111,7 +120,7 @@ describe('CORS', () => {
       .send('x')
     const noOrigin = await request(app.getHttpServer())
       .post('/auth/sign-out')
-      .set('Cookie', 'opos_portal_access=x')
+      .set('Cookie', 'opos_access=x')
 
     expect(notJson.status).toBe(415)
     expect(notJson.headers.vary).toMatch(/origin/i)

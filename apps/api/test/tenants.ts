@@ -525,7 +525,7 @@ export async function addTicketType(
     saleEndsAt?: string
     shownOutsideSaleWindow?: boolean
     discountsExcluded?: boolean
-    ageBands?: ('child' | 'teen' | 'adult')[]
+    ageBands?: ('child' | 'teen' | 'adult' | 'senior')[]
     /** Its tiers, in place of the one over its whole sale window. */
     tiers?: { amountMinor: number; startsAt: string; endsAt: string }[]
     supporterPrices?: number[]
@@ -534,15 +534,15 @@ export async function addTicketType(
 ) {
   const saleStartsAt = values.saleStartsAt ?? '2020-01-01T00:00:00Z'
   const saleEndsAt = values.saleEndsAt ?? '2099-01-01T00:00:00Z'
-  const bands = values.ageBands ?? ['child', 'teen', 'adult']
+  const bands = values.ageBands ?? ['child', 'teen', 'adult', 'senior']
   const [row] = await db.execute<{ id: string }>(sql`
     insert into ticket_types
       (tenant_id, edition_id, name, capacity, sale_starts_at, sale_ends_at, allows_child,
-        allows_teen, allows_adult, discounts_excluded, shown_outside_sale_window, position,
-        hidden_at)
+        allows_teen, allows_adult, allows_senior, discounts_excluded, shown_outside_sale_window,
+        position, hidden_at)
     values (${tenantId}, ${editionId}, ${values.name ?? 'Ticket type'}, ${values.capacity ?? null},
       ${saleStartsAt}, ${saleEndsAt}, ${bands.includes('child')}, ${bands.includes('teen')},
-      ${bands.includes('adult')}, ${values.discountsExcluded ?? false},
+      ${bands.includes('adult')}, ${bands.includes('senior')}, ${values.discountsExcluded ?? false},
       ${values.shownOutsideSaleWindow ?? false}, ${lastPlace('ticket_types', editionId)},
       ${values.hidden ? sql`now()` : null})
     returning id
@@ -607,6 +607,7 @@ export async function setCatalogSettings(
     salesClosedMessage?: string | null
     teenFromAge?: number
     adultFromAge?: number
+    seniorFromAge?: number
     guardianConsentFormUrl?: string
     pickupInformation?: string
     reminderDaysBefore?: number
@@ -623,10 +624,29 @@ export async function setCatalogSettings(
       sales_closed_message = ${values.salesClosedMessage ?? null},
       teen_from_age = ${values.teenFromAge ?? null},
       adult_from_age = ${values.adultFromAge ?? null},
+      senior_from_age = ${values.seniorFromAge ?? null},
       guardian_consent_form_url = ${values.guardianConsentFormUrl ?? null},
       pickup_information = ${values.pickupInformation ?? null},
       reminder_days_before = ${values.reminderDaysBefore ?? null}
     where edition_id = ${editionId}
+  `)
+}
+
+/**
+ * What an edition says of an age band, as its row alone (docs/specs/0026-age-band-messages-and-blocks.md):
+ * a message, and whether the band is blocked.
+ */
+export async function setAgeBand(
+  tenantId: string,
+  editionId: string,
+  band: 'child' | 'teen' | 'adult' | 'senior',
+  values: { message: string | null; blocked?: boolean },
+) {
+  await db.execute(sql`
+    insert into edition_age_bands (tenant_id, edition_id, band, blocked, message)
+    values (${tenantId}, ${editionId}, ${band}, ${values.blocked ?? false}, ${values.message})
+    on conflict (edition_id, band)
+    do update set blocked = excluded.blocked, message = excluded.message
   `)
 }
 
@@ -653,7 +673,7 @@ export async function addOrder(
     email?: string | null
     holderName?: string
     /** Null for an order with no ticket. */
-    ageBand?: 'child' | 'teen' | 'adult' | null
+    ageBand?: 'child' | 'teen' | 'adult' | 'senior' | null
     placedAt?: string
     totalMinor?: number
     manualReason?: 'desk' | 'invoice' | 'complimentary'
@@ -707,6 +727,23 @@ export async function addOrder(
     `)
   }
   return { id: order!.id, number }
+}
+
+/**
+ * Attaches an order to an account, as placing it signed in or paying it under the account's
+ * confirmed email does; at the moment given, or now.
+ */
+export async function attachOrder(
+  tenantId: string,
+  editionId: string,
+  orderId: string,
+  accountId: string,
+  createdAt?: string,
+) {
+  await db.execute(sql`
+    insert into order_accounts (tenant_id, edition_id, order_id, account_id, created_at)
+    values (${tenantId}, ${editionId}, ${orderId}, ${accountId}, ${createdAt ?? sql`now()`})
+  `)
 }
 
 /**
@@ -1014,6 +1051,7 @@ export async function addCustomField(
 /** What orders the rows of a table that has no moment of its own making. */
 const ROW_ORDER: Record<string, string> = {
   edition_shops: 'edition_id',
+  edition_age_bands: 'edition_id, band',
   tenant_link_preview_images: 'tenant_id',
   edition_link_preview_images: 'edition_id, page',
   fake_provider_attempts: 'created_at, attempt_id',
@@ -1073,23 +1111,31 @@ export const storedFiles = async (tenantId: string, kind: string) => [
     `)),
 ]
 
-/** The file of a size chart the seed gave a demo convention's item; a test only reads it. */
+/**
+ * The file of a size chart the seed gave an item of a demo convention's published edition, which
+ * anyone reads; a test only reads it.
+ */
 export const seededSizeChart = async (slug: string) =>
   (
     await db.execute<{ id: string }>(sql`
       select c.file_id as id from merchandise_size_charts c
       join tenants t on t.id = c.tenant_id
-      where t.slug = ${slug} order by c.file_id limit 1
+      join editions e on e.id = c.edition_id
+      where t.slug = ${slug} and e.is_published order by c.file_id limit 1
     `)
   )[0]?.id
 
-/** A version of a legal document the seed published for a demo convention; a test only reads it. */
+/**
+ * A version of a legal document the seed published for a demo convention's published edition,
+ * which anyone reads; a test only reads it.
+ */
 export const seededDocumentVersion = async (slug: string) =>
   (
     await db.execute<{ id: string }>(sql`
       select v.id from edition_document_versions v
       join tenants t on t.id = v.tenant_id
-      where t.slug = ${slug} order by v.id limit 1
+      join editions e on e.id = v.edition_id
+      where t.slug = ${slug} and e.is_published order by v.id limit 1
     `)
   )[0]?.id
 
@@ -1330,6 +1376,8 @@ const CATALOG_TABLES = [
   ['ticket_type_perks', 'id'],
   ['ticket_type_add_ons', 'ticket_type_id, add_on_id'],
   ['ticket_type_merchandise_items', 'ticket_type_id, merchandise_item_id'],
+  // What an edition says of its age bands (docs/specs/0026-age-band-messages-and-blocks.md).
+  ['edition_age_bands', 'edition_id, band'],
   // An edition's partners (docs/specs/0018-edition-partners.md), kept with the catalog's rows.
   ['partner_sections', 'id'],
   ['partners', 'id'],
@@ -1380,7 +1428,7 @@ export async function tenantState(tenantId: string) {
     sql`select id, kind from uploaded_files where tenant_id = ${tenantId} order by id`,
   )
   const shops = await db.execute(sql`
-    select edition_id, opened_at, teen_from_age, adult_from_age,
+    select edition_id, opened_at, teen_from_age, adult_from_age, senior_from_age,
       guardian_consent_form_url, merch_preorder_deadline, merch_only_enabled, sales_closed_message,
       link_preview_description
     from edition_shops

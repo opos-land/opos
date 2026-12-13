@@ -1,6 +1,6 @@
 import { type I18n, type MessageDescriptor, setupI18n } from '@lingui/core'
 import { Injectable } from '@nestjs/common'
-import { type OrderStatus, type Sales } from '@opos/contract'
+import { type AgeBand, type OrderStatus, type Sales } from '@opos/contract'
 import {
   activateLocale,
   DEFAULT_LOCALE,
@@ -64,8 +64,7 @@ export class SalesService {
         .reduce((sum, row) => sum + row.quantity, 0),
     })
     const bands = await this.sales.ageBands(editionId)
-    const band = (name: 'child' | 'teen' | 'adult') =>
-      bands.find((row) => row.ageBand === name)?.holders ?? 0
+    const band = (name: AgeBand) => bands.find((row) => row.ageBand === name)?.holders ?? 0
     const answers = await this.sales.answers(editionId)
     // A row is a day and a status: the two statuses of a day make one day of the dashboard.
     const days = new Map<string, Sales['days'][number]>()
@@ -113,7 +112,12 @@ export class SalesService {
         })),
       })),
       days: [...days.values()],
-      ageBands: { child: band('child'), teen: band('teen'), adult: band('adult') },
+      ageBands: {
+        child: band('child'),
+        teen: band('teen'),
+        adult: band('adult'),
+        senior: band('senior'),
+      },
       customFields: (await this.sales.fields(editionId))
         .map((field) => ({
           id: field.id,

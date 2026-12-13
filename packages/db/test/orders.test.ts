@@ -163,7 +163,7 @@ describe('orders', () => {
     ['a total below zero', { total_minor: -1 }, /orders_total/],
     ['another currency', { currency: 'EUR' }, /orders_currency/],
     ['a holder over 200 characters', { holder_name: 'n'.repeat(201) }, /orders_holder_name/],
-    ['an age band OPOS does not know', { age_band: 'senior' }, /age_band/],
+    ['an age band OPOS does not know', { age_band: 'elder' }, /age_band/],
     ['an email that is no address', { email: 'buyer' }, /orders_email/],
     ['an email not written in lower case', { email: 'Buyer@Example.test' }, /orders_email/],
   ])('refuses %s', async (_, values, constraint) => {

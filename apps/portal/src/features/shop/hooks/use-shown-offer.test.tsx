@@ -3,6 +3,7 @@ import { ORPCError } from '@orpc/client'
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
+import type * as preview from '../../preview'
 import { useShownOffer } from './use-shown-offer'
 
 // The offer a page shows: the shop's, as anyone reads it, or for an org with tickets read access
@@ -11,7 +12,7 @@ import { useShownOffer } from './use-shown-offer'
 
 const api = vi.hoisted(() => ({
   offer: vi.fn<() => Promise<unknown>>(),
-  preview: vi.fn<() => Promise<unknown>>(),
+  preview: vi.fn<(at?: string) => Promise<unknown>>(),
   seen: { settled: true, edition: undefined as object | undefined },
 }))
 
@@ -21,23 +22,32 @@ vi.mock('../api/shop', () => ({
     queryFn: api.offer,
   }),
 }))
-vi.mock('../../preview', () => ({
-  usePreviewEdition: () => api.seen,
-  previewOfferOptions: (slug: string, editionId: string) => ({
-    queryKey: ['preview-offer', slug, editionId],
-    queryFn: api.preview,
-  }),
-}))
+vi.mock('../../preview', async (original) => {
+  const actual = await original<typeof preview>()
+  return {
+    usePreviewEdition: () => api.seen,
+    // The key is the real one: the offer kept between two moments, and never between two
+    // editions, rests on what it holds.
+    previewOfferOptions: (slug: string, editionId: string, at?: string) => ({
+      queryKey: actual.previewOfferOptions(slug, editionId, at).queryKey,
+      queryFn: () => api.preview(at),
+    }),
+  }
+})
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
 const open = { open: true, ticketTypes: [{ name: 'Weekend' }] }
 const closed = { open: false, ticketTypes: [] }
 const catalog = { open: false, ticketTypes: [{ name: 'Weekend' }] }
-const org = (shop: boolean) => ({ id: 'e-2027', slug: '2027', reads: { page: true, shop } })
+const org = (shop: boolean, isPublished = true) => ({
+  id: 'e-2027',
+  slug: '2027',
+  isPublished,
+  reads: { page: true, shop },
+})
 
-const shown = () =>
-  renderHook(() => useShownOffer('convention-a', '2027'), { wrapper: createWrapper().wrapper })
-    .result
+const shown = (at?: string | null, wrapper = createWrapper().wrapper) =>
+  renderHook(() => useShownOffer('convention-a', '2027', at), { wrapper }).result
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -88,10 +98,60 @@ describe('useShownOffer', () => {
     )
   })
 
+  // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
+  it('is the catalog at the moment asked for, and at the one the API chooses without', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+
+    const asked = shown('2027-03-01T00:00:00.000Z')
+    await waitFor(() => expect(asked.current.status).toBe('ready'))
+    const chosen = shown(null)
+    await waitFor(() => expect(chosen.current.status).toBe('ready'))
+
+    expect(api.preview.mock.calls).toEqual([['2027-03-01T00:00:00.000Z'], [undefined]])
+  })
+
+  it('keeps the catalog shown while the one at another moment is read', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const { result, rerender } = renderHook(
+      ({ at }: { at?: string }) => useShownOffer('convention-a', '2027', at),
+      { wrapper: createWrapper().wrapper, initialProps: {} },
+    )
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.preview.mockReturnValue(new Promise(() => {}))
+    rerender({ at: '2027-03-01T00:00:00.000Z' })
+
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(2))
+    expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true })
+  })
+
+  it("never shows another edition's catalog while the edition's own is read", async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const { result, rerender } = renderHook(
+      ({ edition }: { edition: string }) => useShownOffer('convention-a', edition),
+      { wrapper: createWrapper().wrapper, initialProps: { edition: '2027' } },
+    )
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.preview.mockReturnValue(new Promise(() => {}))
+    api.seen = { settled: true, edition: { ...org(true), id: 'e-2026', slug: '2026' } }
+    rerender({ edition: '2026' })
+
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(2))
+    expect(result.current).toEqual({ status: 'pending' })
+  })
+
   it('is the shop of an unpublished edition for such an org, and not found for anyone else', async () => {
     api.offer.mockRejectedValue(notFound())
     api.preview.mockResolvedValue(open)
-    api.seen = { settled: true, edition: org(true) }
+    api.seen = { settled: true, edition: org(true, false) }
     const seen = shown()
     await waitFor(() =>
       expect(seen.current).toEqual({ status: 'ready', offer: open, preview: true }),
@@ -100,6 +160,41 @@ describe('useShownOffer', () => {
     api.seen = { settled: true, edition: undefined }
     const unseen = shown()
     await waitFor(() => expect(unseen.current).toEqual({ status: 'not-found' }))
+  })
+
+  // No one reads the shop of an unpublished edition: the public route can only answer 404.
+  it('asks no public shop of an edition its orgs see unpublished', async () => {
+    api.offer.mockRejectedValue(notFound())
+    api.seen = { settled: true, edition: org(true, false) }
+    const seen = shown()
+    await waitFor(() =>
+      expect(seen.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    api.seen = { settled: true, edition: org(false, false) }
+    const without = shown()
+    await waitFor(() => expect(without.current).toEqual({ status: 'not-found' }))
+    expect(api.offer).not.toHaveBeenCalled()
+  })
+
+  // A page and its tickets read the offer together; the tickets mount once the page shows the
+  // preview. Asking a shop not there again for each new reader put the page back to pending,
+  // which took the tickets away and brought them back, without end.
+  it('asks a shop not there once, however many readers it has', async () => {
+    api.offer.mockRejectedValue(notFound())
+    api.seen = { settled: true, edition: org(true) }
+    const { wrapper } = createWrapper()
+    const page = shown(undefined, wrapper)
+    await waitFor(() =>
+      expect(page.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+
+    const tickets = shown(undefined, wrapper)
+
+    await waitFor(() =>
+      expect(tickets.current).toEqual({ status: 'ready', offer: catalog, preview: true }),
+    )
+    expect(api.offer).toHaveBeenCalledTimes(1)
   })
 
   it('waits for the account before it says a shop is closed or not there', async () => {
@@ -126,6 +221,23 @@ describe('useShownOffer', () => {
     await waitFor(() =>
       expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
     )
+  })
+
+  // A failure may pass, so a page opened again after one asks once more.
+  it('asks again for a shop that failed, once a new reader mounts', async () => {
+    const down = new ORPCError('internal', { status: 500 })
+    api.offer.mockRejectedValue(down)
+    const { wrapper } = createWrapper()
+    const first = shown(undefined, wrapper)
+    await waitFor(() => expect(first.current).toEqual({ status: 'error', error: down }))
+
+    api.offer.mockResolvedValue(open)
+    const again = shown(undefined, wrapper)
+
+    await waitFor(() =>
+      expect(again.current).toEqual({ status: 'ready', offer: open, preview: false }),
+    )
+    expect(api.offer).toHaveBeenCalledTimes(2)
   })
 
   it('tells an error that is no "not found"', async () => {

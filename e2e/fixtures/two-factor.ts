@@ -2,20 +2,24 @@ import { totp } from '@opos/db/totp'
 import { type Account, passwordGrant } from './auth-admin'
 import { stack } from './stack'
 
-// Two-factor authentication turned on through the API, as the portal's account page does: a
+// Two-factor authentication turned on through the API, as the panel's account page does: a
 // scenario about something else starts from an account that has it.
 
-/** The cookies a browser of the portal would hold, kept across the calls. */
-function portalSession(access: string, refresh: string) {
+/**
+ * The cookies a browser of the panel would hold, kept across the calls. The tokens come straight
+ * from Supabase Auth, a sign-in made in no application: the panel takes it as recent, and the
+ * portal would ask to sign in again.
+ */
+function panelSession(access: string, refresh: string) {
   const cookies = new Map([
-    ['opos_portal_access', access],
-    ['opos_portal_refresh', refresh],
+    ['opos_access', access],
+    ['opos_refresh', refresh],
   ])
   return async (path: string, body?: unknown) => {
     const response = await fetch(new URL(path, stack.api), {
       method: 'POST',
       headers: {
-        origin: new URL(stack.portal).origin,
+        origin: new URL(stack.panel).origin,
         cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
         'content-type': 'application/json',
       },
@@ -37,7 +41,7 @@ export async function turnOnTwoFactor(account: Pick<Account, 'email' | 'password
   if (!grant.access_token || !grant.refresh_token) {
     throw new Error(`sign-in of ${account.email}: ${grant.status}`)
   }
-  const call = portalSession(grant.access_token, grant.refresh_token)
+  const call = panelSession(grant.access_token, grant.refresh_token)
   const { factorId, secret } = (await call('/auth/mfa/enroll')) as {
     factorId: string
     secret: string

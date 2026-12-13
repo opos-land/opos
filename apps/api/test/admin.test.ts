@@ -106,7 +106,7 @@ describe('every admin route', () => {
       for (const other of ['panel', 'portal'] as const) {
         const res = await call(procedure, {
           origin: originOf(other),
-          cookie: `opos_${other}_access=${token}`,
+          cookie: `opos_access=${token}`,
         })
 
         expect(res.status, other).toBe(403)
@@ -118,7 +118,7 @@ describe('every admin route', () => {
   it.each(routes)("%s reads no cookie but the admin application's own", async (_, procedure) => {
     const res = await call(procedure, {
       origin: originOf('admin'),
-      cookie: `opos_panel_access=${token}; opos_portal_access=${token}`,
+      cookie: `opos_access=${token}`,
     })
 
     expect(res.status).toBe(401)
@@ -354,7 +354,7 @@ describe('POST /admin/tenants', () => {
       .get('/tenants/current')
       .set({
         origin: originOf('panel'),
-        cookie: `opos_panel_access=${await signIn(head.email)}`,
+        cookie: `opos_access=${await signIn(head.email)}`,
         'X-Tenant-Slug': sent.slug,
       })
     expect(current.status).toBe(200)
@@ -586,7 +586,7 @@ describe('DELETE /admin/tenants/{tenantId}', () => {
       .get('/me/memberships')
       .set({
         origin: originOf('panel'),
-        cookie: `opos_panel_access=${await signIn(tenant.head.email)}`,
+        cookie: `opos_access=${await signIn(tenant.head.email)}`,
       })
     expect(memberships.status).toBe(200)
     expect(memberships.body).toEqual([])

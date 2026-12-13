@@ -22,7 +22,16 @@ const order = {
     startsAt: '2027-06-01T08:00:00.000Z',
     endsAt: '2027-06-03T18:00:00.000Z',
   },
-  lines: [{ kind: 'ticket', name: 'Standard', variant: [], quantity: 1, amountMinor: 12000 }],
+  lines: [
+    {
+      kind: 'ticket',
+      name: 'Standard',
+      variant: [],
+      quantity: 1,
+      amountMinor: 12000,
+      handedOutAt: null,
+    },
+  ],
   totalMinor: 12000,
   currency: 'PLN',
   qrCode: 'A'.repeat(32),
@@ -57,6 +66,19 @@ describe('what an order link opens', () => {
     expect(openedOrderLinkSchema.parse({ state: 'expired' })).toEqual({ state: 'expired' })
   })
 
+  // docs/specs/0025-account-orders-across-conventions.md, Q3 and Q9: each line tells when it was
+  // handed out, or that it was not.
+  it('tells of each line when it was handed out', () => {
+    const [line] = order.lines
+    const entered = { ...order, lines: [{ ...line, handedOutAt: '2027-06-01T08:15:00.000Z' }] }
+    expect(openedOrderLinkSchema.parse({ state: 'valid', order: entered })).toEqual({
+      state: 'valid',
+      order: entered,
+    })
+    const untold = { ...order, lines: [{ ...line, handedOutAt: undefined }] }
+    expect(openedOrderLinkSchema.safeParse({ state: 'valid', order: untold }).success).toBe(false)
+  })
+
   // K2 and the spec's tests: the page of a link carries no email address.
   it('carries nothing of the buyer or the ticket holder', () => {
     const opened = openedOrderLinkSchema.parse({
@@ -89,7 +111,6 @@ describe("an account's orders in a convention", () => {
     placedAt: '2027-05-01T10:00:00.000Z',
     holdEndsAt: null,
     payable: false,
-    resendable: true,
     holderName: 'Ada',
     edition: { id: '0198c1a0-0000-7000-8000-000000000002', slug: '2027', name: 'Pyrkon 2027' },
     lines: order.lines,
@@ -101,6 +122,8 @@ describe("an account's orders in a convention", () => {
       itemIds: [],
     },
     test: false,
+    qrCode: null,
+    pickupInformation: null,
   }
 
   it('are listed with what each holds and what "Buy more" would add to', () => {
@@ -113,17 +136,21 @@ describe("an account's orders in a convention", () => {
       status: 'awaiting-payment',
       holdEndsAt: '2027-05-01T10:30:00.000Z',
       payable: true,
-      resendable: false,
       bought: null,
     }
     expect(myOrderSchema.parse(awaiting)).toEqual(awaiting)
     // Whether "Pay now" would start an attempt is the shop's to say, by its own clock.
     expect(myOrderSchema.safeParse({ ...awaiting, payable: undefined }).success).toBe(false)
-    // And so is whether "Resend QR code" would send: a paid order an org moved to another
-    // address is listed with neither that nor "Buy more".
-    const passedOn = { ...mine, resendable: false, bought: null }
+    // A paid order an org moved to another address is listed with no "Buy more".
+    const passedOn = { ...mine, bought: null }
     expect(myOrderSchema.parse(passedOn)).toEqual(passedOn)
-    expect(myOrderSchema.safeParse({ ...mine, resendable: undefined }).success).toBe(false)
+    // The QR code and the pick-up information are told, or told to be none
+    // (docs/specs/0025-account-orders-across-conventions.md, Q1 and Q8).
+    const held = { ...mine, qrCode: 'A'.repeat(32), pickupInformation: 'At the desk.' }
+    expect(myOrderSchema.parse(held)).toEqual(held)
+    for (const field of ['qrCode', 'pickupInformation']) {
+      expect(myOrderSchema.safeParse({ ...mine, [field]: undefined }).success, field).toBe(false)
+    }
     expect(JSON.stringify(myOrderSchema.parse({ ...mine, email: 'a@b.test' }))).not.toMatch(/a@b/)
   })
 
@@ -133,11 +160,9 @@ describe("an account's orders in a convention", () => {
       method: 'GET',
       path: '/orders/mine',
     })
-    expect(myOrdersContract.resendConfirmation['~orpc'].route).toMatchObject({
-      method: 'POST',
-      path: '/orders/mine/{orderId}/resend-confirmation',
-      successStatus: 204,
-    })
+    // Its confirmation is not sent again at the account's asking
+    // (docs/specs/0025-account-orders-across-conventions.md, A12).
+    expect(Object.keys(myOrdersContract)).toEqual(['list'])
     for (const route of Object.values(myOrdersContract)) {
       expect(route['~orpc'].meta).toMatchObject({ tenant: true })
     }

@@ -66,6 +66,14 @@ describe('errorCodes', () => {
     expect(errorCodes).toContain(code)
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, A5 and A7.
+  it.each(['shop.age-band-allowed', 'catalog.age-band-blocked', 'checkout.age-band-blocked'])(
+    'lists %s of a blocked age band',
+    (code) => {
+      expect(errorCodes).toContain(code)
+    },
+  )
+
   it('lists the code of a list of variants built on a reading the item has moved on from', () => {
     expect(errorCodes).toContain('catalog.variants-changed')
   })
@@ -77,6 +85,11 @@ describe('errorCodes', () => {
       expect(errorCodes).toContain(code)
     },
   )
+
+  // docs/PRODUCT.md, Checkout and orders: an order with nothing to pay is an account's alone.
+  it('lists the code of a visitor’s order with nothing to pay', () => {
+    expect(errorCodes).toContain('order.account-required')
+  })
 
   // What an org does with an order (docs/specs/0006-order-management.md, Routes).
   it.each([
@@ -107,11 +120,6 @@ describe('errorCodes', () => {
   // docs/specs/0009-buyer-self-service.md, Routes.
   it('lists order.not-extendable of "Buy more"', () => {
     expect(errorCodes).toContain('order.not-extendable')
-  })
-
-  // An order an org moved to another address is sent nowhere at its old account's asking.
-  it('lists order.passed-on of "Resend QR code"', () => {
-    expect(errorCodes).toContain('order.passed-on')
   })
 
   // A consent whose document changed since its buyer was shown it places no order.

@@ -35,6 +35,7 @@ export const enableMfaOutputSchema = z.object({
 /** Two-factor authentication: TOTP on Supabase Auth's factors. */
 export const mfaContract = {
   enroll: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/mfa/enroll',
@@ -42,6 +43,7 @@ export const mfaContract = {
     })
     .output(enrollMfaOutputSchema),
   enable: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/mfa/enable',
@@ -51,6 +53,7 @@ export const mfaContract = {
     .input(z.object({ body: enableMfaSchema }))
     .output(enableMfaOutputSchema),
   verify: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/mfa/verify',
@@ -59,6 +62,7 @@ export const mfaContract = {
     })
     .input(z.object({ body: verifyMfaSchema })),
   recover: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/auth/mfa/recover',
@@ -66,7 +70,7 @@ export const mfaContract = {
       summary: 'Turn two-factor authentication off with a recovery code, which it spends',
     })
     .input(z.object({ body: recoverSchema })),
-  disable: accountRoute.route({
+  disable: accountRoute.meta({ portal: true }).route({
     method: 'DELETE',
     path: '/auth/mfa',
     successStatus: 204,

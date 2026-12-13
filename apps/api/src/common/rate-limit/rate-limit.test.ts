@@ -25,7 +25,7 @@ const context = {} as ExecutionContext
 
 const req = (ip: string, headers: Record<string, string> = {}) => ({ ip, headers })
 
-const portal = { cookie: 'opos_portal_access=abc', origin: 'https://opos.land' }
+const portal = { cookie: 'opos_access=abc', origin: 'https://opos.land' }
 
 describe('rateLimitTracker', () => {
   it('counts a valid token at aal2 in the session cookie against its account and level', async () => {
@@ -68,7 +68,7 @@ describe('rateLimitTracker', () => {
 
   it('tracks a forged cookie by the address, never the account it names', async () => {
     const verifier = verifying({ status: 'invalid' })
-    const cookie = { cookie: 'opos_panel_access=forged', origin: 'https://panel.opos.land' }
+    const cookie = { cookie: 'opos_access=forged', origin: 'https://panel.opos.land' }
 
     expect(await rateLimitTracker(verifier, env)(req('192.0.2.1', cookie), context)).toBe(
       'ip:192.0.2.1',

@@ -562,6 +562,62 @@ describe('db:seed shop', () => {
     },
   )
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, Seed.
+  it(
+    'blocks the child band of convention A, sets a senior age and sells a free senior ticket',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const a = await tenantId('convention-a')
+      const edition = await editionId(a, '2026')
+
+      const [shop] = await migrator`
+        select senior_from_age from edition_shops where edition_id = ${edition}
+      `
+      expect(shop).toEqual({ senior_from_age: 65 })
+
+      const bands = await migrator`
+        select band, blocked, message is not null as has_message
+        from edition_age_bands where edition_id = ${edition} order by band
+      `
+      expect(bands).toEqual([
+        { band: 'child', blocked: true, has_message: true },
+        { band: 'teen', blocked: false, has_message: true },
+        { band: 'senior', blocked: false, has_message: true },
+      ])
+
+      // No ticket type allows the blocked band, and one is free and only for seniors.
+      expect(
+        await migrator`
+          select 1 from ticket_types where edition_id = ${edition} and allows_child
+        `,
+      ).toHaveLength(0)
+      const free = await migrator`
+        select t.allows_senior, t.allows_adult, t.allows_teen, p.amount_minor
+        from ticket_types t join ticket_type_price_tiers p on p.ticket_type_id = t.id
+        where t.edition_id = ${edition} and t.name = 'Bilet seniora'
+      `
+      expect(free).toEqual([
+        { allows_senior: true, allows_adult: false, allows_teen: false, amount_minor: 0 },
+      ])
+      expect(
+        await migrator`
+          select 1 from ticket_types
+          where edition_id = ${edition} and name = 'Standardowy' and allows_senior
+        `,
+      ).toHaveLength(1)
+
+      // Paid orders hold a senior as their ticket holder.
+      const orders = await migrator`
+        select number from orders
+        where edition_id = ${edition} and age_band = 'senior' and status = 'paid'
+        order by number
+      `
+      expect(orders.length).toBeGreaterThanOrEqual(2)
+    },
+  )
+
   it(
     'opens the shop of the coming edition, with its documents and consents',
     { timeout: 120_000 },
@@ -685,7 +741,8 @@ describe('db:seed shop', () => {
       const edition = await editionId(a, '2026')
 
       const types = await migrator`
-        select t.name, t.allows_child, t.allows_teen, t.allows_adult, t.discounts_excluded,
+        select t.name, t.allows_child, t.allows_teen, t.allows_adult, t.allows_senior,
+          t.discounts_excluded,
           (select count(*)::int from ticket_type_price_tiers p where p.ticket_type_id = t.id) as tiers,
           (select count(*)::int from ticket_type_supporter_prices s where s.ticket_type_id = t.id)
             as supporter_prices,
@@ -699,7 +756,10 @@ describe('db:seed shop', () => {
         // Two price tiers and supporter prices.
         expect.objectContaining({
           name: 'Standardowy',
-          allows_child: true,
+          allows_child: false,
+          allows_teen: true,
+          allows_adult: true,
+          allows_senior: true,
           discounts_excluded: false,
           tiers: 2,
           supporter_prices: 2,
@@ -712,8 +772,19 @@ describe('db:seed shop', () => {
           allows_child: false,
           allows_teen: false,
           allows_adult: true,
+          allows_senior: true,
           discounts_excluded: true,
           tiers: 1,
+        }),
+        // Free, for seniors only, which the shop offers a senior who chose a paid one.
+        expect.objectContaining({
+          name: 'Bilet seniora',
+          allows_child: false,
+          allows_teen: false,
+          allows_adult: false,
+          allows_senior: true,
+          tiers: 1,
+          items: 2,
         }),
       ])
       expect(types.every((type) => (type.perks as number) > 0)).toBe(true)
@@ -783,13 +854,14 @@ describe('db:seed shop', () => {
       const run = runSeed('local')
       expect(run.status, run.stderr).toBe(0)
       const a = await tenantId('convention-a')
+      const edition = await editionId(a, '2026')
       const charts = async () => [
         ...(await migrator<
           { id: string; size: number; sha256: string; content_type: string; width: number }[]
         >`
           select f.id, f.size, f.sha256, f.content_type, f.width
           from merchandise_size_charts c join uploaded_files f on f.id = c.file_id
-          where c.tenant_id = ${a} order by f.id
+          where c.edition_id = ${edition} order by f.id
         `),
       ]
       const kept = await charts()
@@ -936,7 +1008,7 @@ describe('db:seed shop', () => {
     async () => {
       expect(runSeed('local').status).toBe(0)
       const b = await tenantId('convention-b')
-      const a = await tenantId('convention-a')
+      const edition = await editionId(await tenantId('convention-a'), '2026')
       const held = async () => [
         ...(await migrator<{ id: string; name: string; sha256: string }[]>`
           select f.id, f.name, f.sha256 from tenant_logos l
@@ -944,7 +1016,7 @@ describe('db:seed shop', () => {
         `),
         ...(await migrator<{ id: string; name: string; sha256: string }[]>`
           select f.id, f.name, f.sha256 from add_on_pictures p
-          join uploaded_files f on f.id = p.file_id where p.tenant_id = ${a}
+          join uploaded_files f on f.id = p.file_id where p.edition_id = ${edition}
         `),
       ]
       const demo = await held()
@@ -1028,6 +1100,8 @@ describe('db:seed shop', () => {
         'paid',
         'paid',
         'paid',
+        'paid',
+        'paid',
         'paid-manual',
         'paid-manual',
         'paid-manual',
@@ -1050,8 +1124,12 @@ describe('db:seed shop', () => {
       expect(first.filter((order) => order.age_band === null && order.tickets === 0)).toHaveLength(
         1,
       )
+      // The guest's order a code paid for in full is an account's, as every order with nothing
+      // to pay is (docs/PRODUCT.md, Checkout and orders).
       expect(first.map((order) => order.attached_to).filter(Boolean)).toEqual([
+        'guest@example.com',
         'attendee@example.com',
+        'guest@example.com',
       ])
       // The demo account bought more for its paid order (docs/specs/0009-buyer-self-service.md,
       // Seed): an order of its own, with no ticket, on the QR code of the one it extends.
@@ -1062,6 +1140,25 @@ describe('db:seed shop', () => {
       expect(more[0]!.qr_code_id).toBe(
         orders.find((order) => order.number === 'DEMPAD2222')!.qr_code_id,
       )
+      // The demo account's paid order had its entry and one item handed out, marked in the
+      // panel after it was paid, and another item still waits
+      // (docs/specs/0025-account-orders-across-conventions.md, Seed).
+      const handOuts = await migrator<{ name: string; handed_out: boolean; by: string | null }[]>`
+        select coalesce(t.name, a.name, m.name) as name, l.handed_out_at > o.paid_at as handed_out,
+          l.handed_out_by as by
+        from order_lines l join orders o on o.id = l.order_id
+        left join ticket_types t on t.id = l.ticket_type_id
+        left join add_ons a on a.id = l.add_on_id
+        left join merchandise_items m on m.id = l.merchandise_item_id
+        where o.edition_id = ${edition} and o.number = 'DEMPAD2222' order by 1
+      `
+      expect(handOuts).toEqual([
+        { name: 'Koszulka', handed_out: null, by: null },
+        { name: 'Przypinka', handed_out: true, by: null },
+        { name: 'Sala noclegowa', handed_out: null, by: null },
+        { name: 'Standardowy', handed_out: true, by: null },
+        { name: 'Warsztaty malowania figurek', handed_out: null, by: null },
+      ])
       // A manual order was recorded by an org: nobody's email, and one of each reason. A
       // complimentary one costs nothing.
       const manual = orders.filter((order) => order.status === 'paid-manual')
@@ -1083,9 +1180,9 @@ describe('db:seed shop', () => {
         select id, code, code_hash, replaced_at from order_qr_codes where edition_id = ${edition}
       `
       expect(codes.filter((code) => code.replaced_at !== null)).toHaveLength(1)
-      // One a paid order of the shop, those a discount code paid for among them, and one more
-      // that a changed email replaced.
-      expect(codes).toHaveLength(7)
+      // One a paid order of the shop, those a discount code paid for and the two of a senior
+      // among them, and one more that a changed email replaced.
+      expect(codes).toHaveLength(9)
       const key = sealingKey(env('PAYMENT_CREDENTIALS_KEY'))
       for (const code of codes) {
         const text = open(key, code.code, orderQrCodeOf(a, code.id))
@@ -1261,14 +1358,18 @@ describe('db:seed shop', () => {
         },
       ])
       // An order a code paid for in full costs nothing, and its discount line says what was taken off.
-      const [guest] = await migrator<{ total_minor: number; discount: number; status: string }[]>`
+      // Such an order is placed only from an account (docs/PRODUCT.md, Checkout and orders).
+      const [guest] = await migrator<
+        { total_minor: number; discount: number; status: string; attached: boolean }[]
+      >`
       select o.total_minor, o.status,
         (select l.amount_minor from order_lines l where l.order_id = o.id and l.kind = 'discount')
-          as discount
+          as discount,
+        exists (select 1 from order_accounts oa where oa.order_id = o.id) as attached
       from orders o join discount_codes c on c.id = o.discount_code_id
       where o.edition_id = ${edition} and c.code = 'guest100'
     `
-      expect(guest).toMatchObject({ total_minor: 0, status: 'paid' })
+      expect(guest).toMatchObject({ total_minor: 0, status: 'paid', attached: true })
       expect(guest!.discount).toBeLessThan(0)
     },
   )
@@ -1337,6 +1438,39 @@ describe('db:seed shop', () => {
       await migrator`update orders set holder_name = 'Demo Odrzucony' where id = ${order!.id}`
     }
   })
+
+  // What the orgs of an edition see before it is public, for someone to look at on dev
+  // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md).
+  it(
+    'gives convention A an unpublished edition whose closed shop has the demo catalog',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const a = await tenantId('convention-a')
+      const preview = await editionId(a, 'preview')
+      const open = await editionId(a, '2026')
+
+      const [edition] = await migrator<
+        { is_active: boolean; is_published: boolean; opened_at: Date | null }[]
+      >`
+        select e.is_active, e.is_published, s.opened_at
+        from editions e join edition_shops s on s.edition_id = e.id
+        where e.id = ${preview}
+      `
+      // Not active: the convention's active edition stays the one with the open shop.
+      expect(edition).toEqual({ is_active: false, is_published: false, opened_at: null })
+      const catalog = (edition: string) => migrator<{ name: string }[]>`
+        select name from ticket_types where edition_id = ${edition}
+        union all select name from add_ons where edition_id = ${edition}
+        union all select name from merchandise_items where edition_id = ${edition}
+        order by name
+      `
+      const offered = await catalog(preview)
+      expect(offered.length).toBeGreaterThan(0)
+      expect(offered).toEqual(await catalog(open))
+    },
+  )
 
   // An org may close the demo shop and test it (docs/specs/0023-test-a-shop-with-a-test-account.md,
   // S1); a run that opened it then would have to end the testing and delete its test orders (S2).
@@ -1453,28 +1587,57 @@ describe('db:seed shop', () => {
     ).toHaveLength(0)
   })
 
-  it('sets nothing of a shop for convention B', { timeout: 120_000 }, async () => {
-    const run = runSeed('local')
-    expect(run.status, run.stderr).toBe(0)
-    const b = await tenantId('convention-b')
+  // docs/specs/0025-account-orders-across-conventions.md, Seed: the demo account's orders span
+  // two editions of two conventions.
+  it(
+    'sells one ticket type in convention B, where the demo account has a paid order',
+    { timeout: 120_000 },
+    async () => {
+      const run = runSeed('local')
+      expect(run.status, run.stderr).toBe(0)
+      const b = await tenantId('convention-b')
 
-    for (const table of [
-      'shop_sellers',
-      'payment_provider_accounts',
-      'edition_shops',
-      'edition_documents',
-      'edition_consents',
-      'ticket_types',
-      'add_ons',
-      'merchandise_items',
-      'edition_custom_fields',
-    ]) {
-      const [row] = await migrator<{ count: number }[]>`
-        select count(*)::int as count from ${migrator(table)} where tenant_id = ${b}
+      for (const [table, count] of [
+        ['shop_sellers', 1],
+        // Its real account and its test account, as convention A has.
+        ['payment_provider_accounts', 2],
+        ['edition_shops', 1],
+        ['ticket_types', 1],
+        ['add_ons', 0],
+        ['merchandise_items', 0],
+        ['edition_custom_fields', 0],
+      ] as const) {
+        const [row] = await migrator<{ count: number }[]>`
+          select count(*)::int as count from ${migrator(table)} where tenant_id = ${b}
+        `
+        expect(row!.count, table).toBe(count)
+      }
+      const [shop] = await migrator<{ open: boolean }[]>`
+        select opened_at is not null as open from edition_shops where tenant_id = ${b}
       `
-      expect(row!.count, table).toBe(0)
-    }
-  })
+      expect(shop!.open).toBe(true)
+      expect(
+        await migrator`
+          select o.status, (select count(*)::int from order_qr_code_orders q
+            where q.order_id = o.id) as qr_codes
+          from orders o join order_accounts oa on oa.order_id = o.id
+          join accounts c on c.id = oa.account_id
+          where o.tenant_id = ${b} and c.email = 'attendee@example.com'
+        `,
+      ).toEqual([{ status: 'paid', qr_codes: 1 }])
+
+      const editions = await migrator<{ edition: string }[]>`
+        select distinct t.slug || '/' || e.slug as edition
+        from order_accounts oa join accounts c on c.id = oa.account_id
+        join editions e on e.id = oa.edition_id join tenants t on t.id = oa.tenant_id
+        where c.email = 'attendee@example.com' order by 1
+      `
+      expect(editions.map(({ edition }) => edition)).toEqual([
+        'convention-a/2026',
+        'convention-b/2026',
+      ])
+    },
+  )
 
   it(
     'keeps each version as a PDF in the bucket, where the API reads it, and puts back a lost one',

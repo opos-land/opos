@@ -26,6 +26,7 @@ import {
   type CookieResponse,
   readSessionCookies,
   setSessionCookies,
+  setSignedInCookie,
 } from './session-cookies'
 
 /** What the service reads of the request and writes to its response. */
@@ -78,7 +79,8 @@ export const confirmedBeforeItsLink = (
 
 /**
  * The `auth` endpoints: the API calls Supabase Auth for the person and keeps the
- * session in cookies, one pair per application. No token reaches a response body.
+ * session in cookies, one pair for the portal and the panel and another for the admin
+ * application. No token reaches a response body.
  */
 @Injectable()
 export class AuthService {
@@ -137,6 +139,7 @@ export class AuthService {
     if (!session) throw new ApiError(500, 'server.error', 'Supabase Auth issued no session')
     const account = await this.accountOf(session)
     setSessionCookies(req.res, app, session, this.env)
+    setSignedInCookie(req.res, app, session.access_token, this.env)
     if (account.mfaEnabled && !isAal2(session.access_token)) throw mfaRequired()
     return meOf(account, signInMethodsOf(session.user))
   }

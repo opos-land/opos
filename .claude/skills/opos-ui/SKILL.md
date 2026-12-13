@@ -45,7 +45,8 @@ account screens (`two-factor-card`, `reauthenticate-form`, `email-only-form`, `s
 `choose-password-form`, `confirm-page`, `mfa-page`, `require-session`, `theme-toggle`,
 `language-switcher`, `account-locale`, `account-theme`), the session code of `src/shared/lib`
 (`session`, `session-store`, `api-fetch`, `errors`, `notify`, `theme`, `i18n`), and the
-compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`.
+compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, and the `logo`
+of the panel and the portal with its drawings, `logo.svg` and `logo-white.svg`.
 
 - Before changing one of them, find its copies:
   `ls apps/*/src/features/*/components/<name>.tsx apps/*/src/features/*/pages/<name>.tsx apps/*/src/shared/*/<name>.ts*`
@@ -60,23 +61,29 @@ compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row
 
 ## 3. Style through the tokens
 
-The look is held in the tokens of the application's `src/styles.css`. In a screen
+The look is held in the tokens of `packages/theme/src/theme.css`, which each application's
+`src/styles.css` imports. In a screen
 (`src/features/**`, `src/app/**`):
 
 - no arbitrary value (`text-[0.9375rem]`, `rounded-[7px]`, `gap-[0.3125rem]`, `min-[420px]`): a
-  size, a radius or a breakpoint the tokens lack becomes a token in `src/styles.css`, and a spacing
+  size, a radius or a breakpoint the tokens lack becomes a token in `theme.css`, and a spacing
   or a size takes the numeric scale (`gap-1.25`, `min-h-120`);
 - no palette colour (`bg-white`, `text-red-600`) and no `dark:` variant: a semantic token
   (`bg-background`, `text-muted-foreground`, `text-destructive`) or a new one defined in `:root`
   and `.dark`;
 - no font, palette or radius of the screen's own;
-- class names joined with `cn()`, never a template literal;
+- class names joined with `cn()`, never a template literal; `cn` is the theme's, which knows the
+  steps of the type scale;
+- type through the steps of the type scale (`text-display`, `text-title`, `text-section`,
+  `text-heading`, `text-month`, `text-subheading`, `text-body`, `text-label`, `text-caption`), each
+  a size, a line height and a weight; a new step goes into `theme.css` and the list of
+  `packages/theme/src/cn.ts`;
 - `className` for layout; a component's colours and typography come from its variants
   (`variant="outline"`, `size="sm"`) before any class;
 - `flex` with `gap-*`, never `space-y-*`; `size-*` when width and height are equal.
 
-`src/shared/ui` may keep a class the tokens cannot say. The core tokens of `:root` and `.dark` are
-the same in the three applications: a change of one changes all three. The portal is mobile-first:
+`src/shared/ui` may keep a class the tokens cannot say. The theme is one for the three
+applications: a change of a token changes all three. The portal is mobile-first:
 360 px first, one column, no horizontal scrolling.
 
 ## 4. The compositions that carry a rule
@@ -91,6 +98,9 @@ the same in the three applications: a change of one changes all three. The porta
 | a read loading                                  | `Loading` around a shape of `skeletons.tsx`, or of the feature for its own content; what the page knows before its data, such as its title, drawn for real                         | nothing: the reviewer                        |
 | a read failing or refused                       | `ErrorMessage`, `UnavailableView`, `NotFoundView`, `NoPermissionView` (panel)                                                                                                      | nothing: the reviewer                        |
 | a date or a time entered                        | `DateField` or `DateTimeField` of the panel's `shared/ui`, never the browser's own field                                                                                           | `src/app/date-fields.test.ts` (panel)        |
+| an icon in a screen                             | the Material Symbols of `shared/ui/icons.tsx` (portal), the set of the designer's brief, never Lucide                                                                              | `src/app/icons.test.ts` (portal)             |
+| a size, a ratio or a breakpoint in a screen     | a step of Tailwind's scales or a token of `theme.css`, never a number of the screen's own; a grid's or a flex item's template may be its own                                       | `src/app/arbitrary-values.test.ts` (portal)  |
+| type in a screen                                | a step of the type scale (`text-title`, `text-body`, ...), never a size of its own or Tailwind's                                                                                   | `src/app/type-scale.test.ts` (portal)        |
 | text a user reads                               | a Lingui macro, its `pl` translation in the same commit                                                                                                                            | `pnpm i18n:check`, the `i18n-reviewer` agent |
 | a route of the portal                           | its head in `apps/portal/src/server/routes.ts`                                                                                                                                     | `src/server/routes.router.test.ts`           |
 | a script, an iframe or a file of another origin | nothing outside the consent feature of the portal                                                                                                                                  | `src/app/third-party.test.ts`                |

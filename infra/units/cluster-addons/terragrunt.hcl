@@ -8,6 +8,18 @@ include "root" {
   path = find_in_parent_folders("root.hcl")
 }
 
+include "cluster" {
+  path   = find_in_parent_folders("cluster.hcl")
+  expose = true
+}
+
+# The provider of Helm, for the charts of the add-ons alone
+generate "helm" {
+  path      = "helm.tf"
+  if_exists = "overwrite_terragrunt"
+  contents  = include.cluster.locals.helm
+}
+
 terraform {
   source = "${get_repo_root()}/infra/modules/cluster-addons"
   # The module's committed lock file stands; a generated unit keeps no copy

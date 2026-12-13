@@ -2,7 +2,7 @@
 # Starts Caddy for one built application. With BASIC_AUTH_PASSWORD set, as on Dev, every path but
 # /healthz asks for BASIC_AUTH_USER and that password: the password is hashed here, so the hash
 # never has to be kept anywhere, and it leaves the environment before Caddy starts
-# (docs/adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md).
+# (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
 set -eu
 
 BASIC_AUTH=off
@@ -15,7 +15,7 @@ fi
 unset BASIC_AUTH_PASSWORD
 export BASIC_AUTH
 
-# The commit Coolify deployed, which it writes into the .env file of each service, for the
+# The commit the release deployed, which the pod reads from its opos.land/commit annotation, for the
 # X-Opos-Commit header; Caddy puts it into the Caddyfile as text, so it is a commit's name or nothing
 SOURCE_COMMIT=${SOURCE_COMMIT:-unknown}
 case "$SOURCE_COMMIT" in

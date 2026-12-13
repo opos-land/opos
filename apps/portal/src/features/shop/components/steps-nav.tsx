@@ -2,9 +2,9 @@ import { type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { cn } from 'cn'
-import { Check } from 'lucide-react'
 import { pillClass, pillClosedClass, pillOpenClass } from '../../../shared/ui'
 import { type StepId } from '../model/checkout'
+import { CheckIcon } from '../../../shared/ui'
 
 /** The name of a step; the first one is the ticket holder's, or the buyer's of merchandise alone. */
 export const stepName = (step: StepId, merchOnly: boolean): MessageDescriptor =>
@@ -16,7 +16,7 @@ export const stepName = (step: StepId, merchOnly: boolean): MessageDescriptor =>
   })[step]
 
 /**
- * The steps of the checkout as pills under the page's folder, in order. The current one is
+ * The steps of the checkout as pills under the page's hero, in order. The current one is
  * filled; a step that is done is marked and leads back to itself; one still ahead waits. A phone
  * names the current step alone and numbers the others, on pills wide enough not to read as round
  * marks.
@@ -60,7 +60,7 @@ export function StepsNav({
                 onClick={() => onGo(step)}
                 className={cn(pillClass, pillClosedClass, 'max-lg:min-w-12 max-lg:px-3.5')}
               >
-                <Check aria-hidden className="size-4 shrink-0" />
+                <CheckIcon aria-hidden className="size-4 shrink-0" />
                 {label}
               </button>
             </li>

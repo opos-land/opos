@@ -10,7 +10,7 @@ const prefetch = vi.fn()
 
 const view = () =>
   renderWithProviders(
-    <PrefetchLink to="/conventions/a/2027" prefetch={prefetch}>
+    <PrefetchLink to="/a/2027" prefetch={prefetch}>
       Convention A 2027
     </PrefetchLink>,
     { client },
@@ -41,7 +41,7 @@ describe('PrefetchLink', () => {
   it('is a link to its page', () => {
     view()
 
-    expect(link().getAttribute('href')).toBe('/conventions/a/2027')
+    expect(link().getAttribute('href')).toBe('/a/2027')
   })
 
   it('asks ahead for what its page reads once the pointer rests on it', () => {

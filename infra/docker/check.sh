@@ -30,9 +30,11 @@ build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
 for app in panel portal admin; do
   build --target web --build-arg APP="$app" --build-arg VITE_API_URL="$api_url" \
-    --build-arg VITE_PORTAL_URL=https://opos-control.invalid -t "opos-$app:check"
+    --build-arg VITE_PORTAL_URL=https://opos-control.invalid \
+    --build-arg VITE_PANEL_URL=https://opos-control.invalid -t "opos-$app:check"
 done
-build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" -t opos-portal-head:check
+build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" \
+  --build-arg VITE_PANEL_URL=https://opos-control.invalid -t opos-portal-head:check
 
 # Without its environment the API stops at the validation, past every import of the bundle
 echo "Starting the api without its environment"
@@ -94,7 +96,7 @@ for at in "$portal_at" "$guarded_at"; do
 done
 
 # A route of the application, not a file: the fallback to index.html and the headers at once
-headers=$(curl -fsS -D - -o /dev/null "http://$portal_at/conventions/any/edition")
+headers=$(curl -fsS -D - -o /dev/null "http://$portal_at/any/edition")
 expect() {
   if ! grep -qi "$1" <<<"$headers"; then
     echo "$headers" >&2
@@ -218,6 +220,12 @@ if [ "$status" != 404 ]; then
   echo "A missing built file answered $status beside the other server, not 404" >&2
   exit 1
 fi
+
+# Where to report a vulnerability, a file of the build in plain text as RFC 9116 asks
+headers=$(curl -fsS -D - -o /dev/null "http://$served_at/.well-known/security.txt")
+expect "content-type: text/plain; charset=utf-8"
+page=$(curl -fsS "http://$served_at/.well-known/security.txt")
+holds 'Contact: mailto:security@opos.land'
 
 # Without that server the portal opens all the same, from its plain document and under its headers
 docker stop "$head" >/dev/null

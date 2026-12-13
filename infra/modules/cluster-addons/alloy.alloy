@@ -70,7 +70,7 @@ prometheus.relabel "kube_state_metrics" {
   rule {
     action        = "keep"
     source_labels = ["__name__"]
-    regex         = "up|kube_deployment_status_replicas_available|kube_deployment_spec_replicas|kube_pod_container_status_restarts_total|kube_pod_container_status_last_terminated_reason|kube_node_status_condition|kube_job_status_failed|kube_job_status_start_time|kube_cronjob_status_last_successful_time"
+    regex         = "up|kube_deployment_status_replicas_available|kube_deployment_spec_replicas|kube_pod_container_status_restarts_total|kube_pod_container_status_last_terminated_reason|kube_node_status_condition|kube_job_status_failed|kube_job_status_start_time|kube_cronjob_status_last_successful_time|kube_cronjob_created"
   }
 
   rule {

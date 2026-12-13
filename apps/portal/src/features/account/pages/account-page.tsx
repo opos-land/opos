@@ -59,7 +59,7 @@ export function AccountPage() {
         />
       </Section>
       <Section title={<Trans>Sign out</Trans>}>
-        <p className="text-sm">
+        <p className="text-body">
           <Trans>Signing out ends your session on this device.</Trans>
         </p>
         <ErrorMessage error={signOutError} />

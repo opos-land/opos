@@ -147,7 +147,8 @@ describe('JwtAuthGuard below aal2', () => {
   })
 
   it('@AllowMfaPending still asks for a session and an account', async () => {
-    const none = await request(server).get('/probe/mfa-pending').set('Origin', portal)
+    // A probe is no route of the contract, so only the panel's origin reaches it.
+    const none = await request(server).get('/probe/mfa-pending').set('Origin', originOf('panel'))
     const stranger = await request(server)
       .get('/probe/mfa-pending')
       .use(session(await mintToken({ sub: randomUUID(), aal: 'aal1' })))
@@ -262,9 +263,9 @@ describe('sign-in paths on an account with 2FA', () => {
 
     expect(res.status).toBe(401)
     expect(res.body).toMatchObject(mfaRequired)
-    expect(cookieNamed(res, 'opos_portal_access')).toBeDefined()
-    expect(cookieNamed(res, 'opos_portal_refresh')).toBeDefined()
-    expect(decodeJwt(valueOf(cookieNamed(res, 'opos_portal_access'))!)).toMatchObject({
+    expect(cookieNamed(res, 'opos_access')).toBeDefined()
+    expect(cookieNamed(res, 'opos_refresh')).toBeDefined()
+    expect(decodeJwt(valueOf(cookieNamed(res, 'opos_access'))!)).toMatchObject({
       aal: 'aal1',
     })
   })
@@ -299,7 +300,7 @@ describe('sign-in paths on an account with 2FA', () => {
     const res = await agent.post('/auth/sign-out')
 
     expect(res.status).toBe(204)
-    expect(cookieNamed(res, 'opos_portal_access')).toMatch(/^opos_portal_access=;/)
+    expect(cookieNamed(res, 'opos_access')).toMatch(/^opos_access=;/)
   })
 
   it('a refresh of an aal1 session stays aal1', async () => {
@@ -309,7 +310,7 @@ describe('sign-in paths on an account with 2FA', () => {
     const res = await agent.post('/auth/refresh')
 
     expect(res.status).toBe(204)
-    const refreshed = valueOf(cookieNamed(res, 'opos_portal_access'))
+    const refreshed = valueOf(cookieNamed(res, 'opos_access'))
     expect(decodeJwt(refreshed!)).toMatchObject({ aal: 'aal1' })
     const me = await agent.get('/me')
     expect(me.status).toBe(401)
@@ -329,7 +330,7 @@ describe('sign-in paths on an account with 2FA', () => {
 
     expect(verified.status).toBe(401)
     expect(verified.body).toMatchObject(mfaRequired)
-    expect(cookieNamed(verified, 'opos_portal_access')).toBeDefined()
+    expect(cookieNamed(verified, 'opos_access')).toBeDefined()
     expect(changed.status).toBe(401)
     expect(changed.body).toMatchObject(mfaRequired)
     // The old password still signs in; the new one does not exist.

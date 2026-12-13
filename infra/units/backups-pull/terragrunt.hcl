@@ -1,13 +1,12 @@
-# Dev's copy of production's backups, on the Coolify server. Values: coolify_project_uuid,
-# environment, server_uuid, image, bucket, endpoint, bucket_region, enabled,
-# read_access_key_secret, read_key_secret, retention_days.
+# Dev's copy of production's backups, in Dev's cluster. Values: image, bucket, endpoint,
+# bucket_region, enabled, read_access_key_secret, read_key_secret, retention_days, volume_size.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
 }
 
-include "coolify" {
-  path = find_in_parent_folders("coolify.hcl")
+include "cluster" {
+  path = find_in_parent_folders("cluster.hcl")
 }
 
 terraform {
@@ -17,9 +16,6 @@ terraform {
 }
 
 inputs = {
-  coolify_project_uuid   = values.coolify_project_uuid
-  environment            = values.environment
-  server_uuid            = values.server_uuid
   image                  = values.image
   bucket                 = values.bucket
   endpoint               = values.endpoint
@@ -28,4 +24,5 @@ inputs = {
   read_access_key_secret = values.read_access_key_secret
   read_key_secret        = values.read_key_secret
   retention_days         = values.retention_days
+  volume_size            = values.volume_size
 }

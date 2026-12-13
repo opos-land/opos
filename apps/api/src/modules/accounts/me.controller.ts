@@ -59,4 +59,9 @@ export class MeController {
   schedule() {
     return implement(contract.me.schedule).handler(() => this.global.ownSchedule())
   }
+
+  @Implement(contract.me.orderEditions)
+  orderEditions() {
+    return implement(contract.me.orderEditions).handler(() => this.global.ownOrderEditions())
+  }
 }

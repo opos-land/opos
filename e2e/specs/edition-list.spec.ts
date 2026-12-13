@@ -7,10 +7,9 @@ import { notification, panelUrl, portalUrl, signInToPanel, switchPanelArea } fro
 // (docs/specs/0014-edition-list-and-edition-page.md). The list holds the editions of every
 // convention, the seed's and the other scenarios' among them: a scenario looks for its own rows.
 
-// The home page shows one part of the list at a time, under the tabs of its folder.
+// The home page shows one part of the list at a time, under the pills of its timeline.
 const coming = (page: Page) => page.getByRole('region', { name: 'Coming editions' })
 const past = (page: Page) => page.getByRole('region', { name: 'Past editions' })
-/** The venue in full on an edition's page; its folder names the place in short as well. */
 /** The venue as the edition's page says in short what it is about. */
 const venue = (page: Page) => page.locator('#about address')
 const openPart = (page: Page, tab: 'Coming' | 'Past') =>
@@ -61,20 +60,21 @@ test(
     await expect(found).toContainText('Poznań')
 
     await found.getByRole('link', { name: next.name }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${next.slug}`))
+    await expect(page).toHaveURL(portalUrl(`/${tenant.slug}/${next.slug}`))
     await expect(page.getByRole('heading', { name: next.name, level: 1 })).toBeVisible()
     await expect(venue(page).getByText('Congress Hall')).toBeVisible()
     await expect(venue(page).getByText('1 Main St')).toBeVisible()
     await expect(venue(page).getByText('Poznań')).toBeVisible()
     await expect(page.getByRole('link', { name: tenant.name })).toHaveAttribute(
       'href',
-      `/conventions/${tenant.slug}`,
+      `/${tenant.slug}`,
     )
   },
 )
 
 test('a head sets the logo and the venue, and the portal shows both', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -115,8 +115,10 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
   await venueForm.getByRole('button', { name: 'Save the venue' }).click()
   await expect(notification(page, 'success', 'The venue is saved.')).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  const found = await row(coming(page), edition.name)
+  // A visitor, in a browser of their own: the head's is signed in to the portal too.
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(portalUrl('/'))
+  const found = await row(coming(visitor), edition.name)
   await expect(found).toContainText('Gniezno')
   // Beside the name the picture says nothing of its own, so it has no role to find it by.
   const onCard = found.locator('img')
@@ -127,10 +129,10 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
     .toBeGreaterThan(0)
 
   await found.getByRole('link', { name: edition.name }).click()
-  await expect(venue(page).getByText('Old Brewery Hall')).toBeVisible()
-  await expect(venue(page).getByText('Gniezno')).toBeVisible()
-  // The edition's folder shows it small, beside the convention's name.
-  const small = page.locator('[data-slot="folder"] img')
+  await expect(venue(visitor).getByText('Old Brewery Hall')).toBeVisible()
+  await expect(venue(visitor).getByText('Gniezno')).toBeVisible()
+  // The edition's hero shows it small, beside the convention's name.
+  const small = visitor.locator('[data-slot="hero"] img')
   await expect(small).toHaveAttribute('src', /\/logo-files\/[0-9a-f-]+\/small$/)
   await expect
     .poll(() => small.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth))
@@ -139,6 +141,7 @@ test('a head sets the logo and the venue, and the portal shows both', async ({
 
 test('an edition is on the list only while it is published', async ({
   page,
+  newContext,
   accounts,
   tenants,
 }) => {
@@ -150,9 +153,11 @@ test('an edition is on the list only while it is published', async ({
     isActive: true,
   })
 
-  await page.goto(portalUrl('/'))
-  await expect(coming(page).getByRole('listitem').first()).toBeVisible()
-  await expect(await row(coming(page), edition.name)).toHaveCount(0)
+  // A visitor, in a browser of their own: the head's will be signed in to the portal too.
+  const visitor = await (await newContext()).newPage()
+  await visitor.goto(portalUrl('/'))
+  await expect(coming(visitor).getByRole('listitem').first()).toBeVisible()
+  await expect(await row(coming(visitor), edition.name)).toHaveCount(0)
 
   await signInToPanel(page, head.email, head.password)
   await expect(page).toHaveURL(panelUrl(`/${tenant.slug}/editions/${edition.slug}`))
@@ -165,8 +170,8 @@ test('an edition is on the list only while it is published', async ({
     page.getByText('The edition is published: the portal shows it to everyone.'),
   ).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  await expect(await row(coming(page), edition.name)).toBeVisible()
+  await visitor.goto(portalUrl('/'))
+  await expect(await row(coming(visitor), edition.name)).toBeVisible()
 
   await page.goto(panelUrl(`/${tenant.slug}/editions/${edition.slug}/settings`))
   await page.getByRole('button', { name: 'Unpublish' }).click()
@@ -174,9 +179,9 @@ test('an edition is on the list only while it is published', async ({
     page.getByText('The edition is not published: the portal shows it to its organizers alone.'),
   ).toBeVisible()
 
-  await page.goto(portalUrl('/'))
-  await expect(coming(page).getByRole('listitem').first()).toBeVisible()
-  await expect(await row(coming(page), edition.name)).toHaveCount(0)
+  await visitor.goto(portalUrl('/'))
+  await expect(coming(visitor).getByRole('listitem').first()).toBeVisible()
+  await expect(await row(coming(visitor), edition.name)).toHaveCount(0)
 })
 
 test(
@@ -200,7 +205,7 @@ test(
     })
     await tenants.addEdition(tenant.id, { name: 'Not yet announced', startsInDays: 400 })
 
-    await page.goto(portalUrl(`/conventions/${tenant.slug}`))
+    await page.goto(portalUrl(`/${tenant.slug}`))
     await expect(page.getByRole('heading', { name: tenant.name, level: 1 })).toBeVisible()
     const shown = page.getByRole('region', { name: active.name })
     await expect(shown).toContainText('Congress Hall')
@@ -210,7 +215,7 @@ test(
     const others = page.getByRole('region', { name: 'Other editions' })
     await expect(others.getByRole('link')).toHaveText(['Last year'])
     await others.getByRole('link', { name: 'Last year' }).click()
-    await expect(page).toHaveURL(portalUrl(`/conventions/${tenant.slug}/${lastYear.slug}`))
+    await expect(page).toHaveURL(portalUrl(`/${tenant.slug}/${lastYear.slug}`))
     await expect(page.getByRole('heading', { name: 'Last year', level: 1 })).toBeVisible()
     await expect(venue(page).getByText('Gniezno')).toBeVisible()
   },

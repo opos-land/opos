@@ -1,12 +1,19 @@
 import { type Env } from '../../config/env'
 
 /**
- * The applications that sign in through the API, each from its own origin and with a cookie pair
- * of its own. A list, so that whatever names the applications names every one of them.
+ * The applications that sign in through the API, each from its own origin. A list, so that
+ * whatever names the applications names every one of them.
  */
 export const APPLICATIONS = ['portal', 'panel', 'admin'] as const
 
 export type Application = (typeof APPLICATIONS)[number]
+
+/**
+ * What the names of an application's session cookies start with. The portal and the panel share
+ * one session, so an account signed in to one is signed in to the other; the admin application
+ * keeps a pair of its own (docs/ARCHITECTURE.md, Sessions and sign-in).
+ */
+export const sessionCookieStem = (app: Application) => (app === 'admin' ? 'opos_admin' : 'opos')
 
 export type ApplicationUrls = Pick<Env, 'PORTAL_URL' | 'PANEL_URL'> &
   Partial<Pick<Env, 'ADMIN_URL'>>
@@ -48,7 +55,7 @@ export function applicationFromOrigin(origin: unknown, env: ApplicationUrls): Ap
 // the names carry __Host- (modules/auth/session-cookies.ts), and a plain one is no session there,
 // but any of either counts.
 const SESSION_COOKIE = new RegExp(
-  `(?:^|;\\s*)(?:__Host-)?opos_(?:${APPLICATIONS.join('|')})_(?:access|refresh)=`,
+  `(?:^|;\\s*)(?:__Host-)?(?:${[...new Set(APPLICATIONS.map(sessionCookieStem))].join('|')})_(?:access|refresh)=`,
 )
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

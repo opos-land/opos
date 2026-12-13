@@ -50,11 +50,11 @@ export function RegisterPage() {
       lead={<Trans>One account for every convention on OPOS.</Trans>}
     >
       <RegisterForm returnTo={returnTo} onRegistered={setSentTo} />
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-center text-body">
         <Trans>or</Trans>
       </p>
       <GoogleButton returnTo={returnTo} />
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Already have an account?{' '}
           <Link to={loginPath(returnTo)} className={linkClass}>

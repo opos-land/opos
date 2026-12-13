@@ -5,7 +5,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
-import { cardBodyClass, cardFrameClass, cardStripRatioClass } from './edition-card'
+import { cardBodyClass, cardFrameClass, cardStripRatioClass, entryClass } from './edition-card'
 import { EditionDirectory } from './edition-directory'
 import { groupHeadingWidthClass } from './edition-directory-skeleton'
 
@@ -82,6 +82,7 @@ describe('EditionDirectory', () => {
     const wait = view()
     const entry = wait.container.querySelector('[data-slot=skeleton-entry]')!
     const drawn = {
+      entry: entry.className,
       frame: entry.querySelector('.index-card')?.className,
       strip: entry.querySelector('.index-card > :first-child')?.className,
       body: entry.querySelector('.index-card > :last-child')?.className,
@@ -94,6 +95,7 @@ describe('EditionDirectory', () => {
     view()
     const loaded = (await card('Edition 2027')).querySelector('.index-card')!
     for (const [part, shared] of [
+      [drawn.entry, entryClass],
       [drawn.frame, cardFrameClass],
       [drawn.strip, cardStripRatioClass],
       [drawn.body, cardBodyClass],
@@ -104,7 +106,17 @@ describe('EditionDirectory', () => {
     expect(loaded.className).toContain(cardFrameClass)
     expect(loaded.firstElementChild?.className).toContain(cardStripRatioClass)
     expect(loaded.lastElementChild?.className).toContain(cardBodyClass)
-    expect(screen.getByRole('heading', { level: 2 }).className).toContain(groupHeadingWidthClass)
+    expect(screen.getByRole('heading', { level: 3 }).className).toContain(groupHeadingWidthClass)
+  })
+
+  // Each group is a part of the home page's "Explore" section, under its level 2 heading.
+  it('names each group under the level 2 heading of the page', async () => {
+    api.coming.mockResolvedValue(page([row('2027')]))
+    view()
+
+    await card('Edition 2027')
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 3 }).length).toBeGreaterThan(0)
   })
 
   it('draws no block of its wait wider than a phone', () => {
@@ -135,13 +147,13 @@ describe('EditionDirectory', () => {
     view('coming')
 
     const link = await screen.findByRole('link', { name: 'Edition 2027' })
-    expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027')
+    expect(link.getAttribute('href')).toBe('/convention-a/2027')
     expect(screen.queryByRole('link', { name: 'Edition 2025' })).toBeNull()
 
     cleanup()
     view('past')
     expect((await screen.findByRole('link', { name: 'Edition 2025' })).getAttribute('href')).toBe(
-      '/conventions/convention-a/2025',
+      '/convention-a/2025',
     )
     expect(screen.queryByRole('link', { name: 'Edition 2027' })).toBeNull()
   })

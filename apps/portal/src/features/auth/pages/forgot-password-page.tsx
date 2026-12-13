@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
@@ -62,7 +63,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className={`${linkClass} text-sm`}>
+      <Link to="/login" className={cn(linkClass, 'text-body')}>
         <Trans>Back to sign-in</Trans>
       </Link>
     </AuthCard>

@@ -65,8 +65,8 @@ describe('MfaGate', () => {
   it.each([
     '/',
     '/privacy',
-    '/conventions/convention-a',
-    '/conventions/convention-a/2027/shop',
+    '/convention-a',
+    '/convention-a/2027/shop',
     '/forgot-password',
     '/auth/confirm#token_hash=hash-a&type=recovery',
   ])('does not hold %s: it renders as for a visitor with no account', (path) => {

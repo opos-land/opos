@@ -40,7 +40,7 @@ export function EditionPartners({
       <div className="flex flex-col gap-8">
         {sections.map((section) => (
           <section key={section.name} className="flex flex-col gap-4">
-            <h3 className="text-lg font-extrabold tracking-tight">{section.name}</h3>
+            <h3 className="text-heading">{section.name}</h3>
             {bySize(section.partners).map(({ size, partners }) => (
               <ul
                 key={size}
@@ -54,7 +54,7 @@ export function EditionPartners({
                   <li key={partner.id} className="flex flex-col gap-2">
                     <PartnerTile tenantSlug={tenantSlug} partner={partner} />
                     {size !== 'small' && partner.description && (
-                      <p className="text-muted-foreground text-sm">{partner.description}</p>
+                      <p className="text-muted-foreground text-body">{partner.description}</p>
                     )}
                   </li>
                 ))}
@@ -93,7 +93,7 @@ function PartnerTile({ tenantSlug, partner }: { tenantSlug: string; partner: Sho
       />
     )
   ) : (
-    <span className={cn('font-extrabold', partner.size === 'small' ? 'text-sm' : 'text-base')}>
+    <span className={cn(partner.size === 'small' ? 'text-subheading' : 'text-heading')}>
       {partner.name}
     </span>
   )

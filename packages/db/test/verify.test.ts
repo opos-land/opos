@@ -762,10 +762,20 @@ describe('verifyDatabase', () => {
       expect(problems.join('\n')).toMatch(/opos_app_global SELECT on editions/)
     })
 
+    it('reports a table-level read of order_accounts granted to opos_app_global', async () => {
+      const problems = await problemsAfter((sql) =>
+        sql.unsafe(`grant select on public.order_accounts to opos_app_global`),
+      )
+      expect(problems.join('\n')).toMatch(/opos_app_global SELECT on order_accounts/)
+    })
+
     it.each([
       ['editions', 'is_active'],
       ['tenants', 'created_at'],
       ['accepted_invitations', 'jti'],
+      // An account's orders are found across tenants by four columns of their attachments alone
+      // (docs/specs/0025-account-orders-across-conventions.md).
+      ['order_accounts', 'order_id'],
     ])(
       'reports a read of %s.%s, which no cross-tenant query needs, by opos_app_global',
       async (table, column) => {

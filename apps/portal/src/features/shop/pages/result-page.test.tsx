@@ -32,8 +32,8 @@ const result = (changes: Partial<OrderResult> = {}): OrderResult => ({
 
 const view = () =>
   renderWithProviders(<ResultPage />, {
-    url: '/conventions/convention-a/2027/shop/result/order-1',
-    path: '/conventions/:tenantSlug/:editionSlug/shop/result/:orderId',
+    url: '/convention-a/2027/shop/result/order-1',
+    path: '/:tenantSlug/:editionSlug/shop/result/:orderId',
   })
 
 beforeAll(() => {
@@ -123,7 +123,7 @@ describe('ResultPage', () => {
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Start a new order' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
   })
 
@@ -190,7 +190,7 @@ describe('ResultPage', () => {
     expect(await screen.findByText(/cannot show this order/)).toBeDefined()
     expect(api.result).not.toHaveBeenCalled()
     expect(screen.getByRole('link', { name: 'Go to the shop' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
   })
 

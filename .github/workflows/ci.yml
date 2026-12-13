@@ -60,7 +60,7 @@ jobs:
         with:
           # tests-first and the migration journal diff against the base branch and need the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       # Dependabot does not read mise.toml: the tools with a release past the release age of the
       # dependencies are named in one warning on the pull request. Failing to look warns and fails
       # nothing.
@@ -124,7 +124,7 @@ jobs:
         with:
           # turbo --affected diffs against main and needs the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -185,6 +185,7 @@ jobs:
         env:
           VITE_API_URL: https://opos-control.invalid
           VITE_PORTAL_URL: https://opos-control.invalid
+          VITE_PANEL_URL: https://opos-control.invalid
           SUPABASE_SECRET_KEY: opos-canary-secret-x
           TURBO_FORCE: ${{ github.event_name == 'push' || github.base_ref == 'main' || github.event.pull_request.user.login == 'dependabot[bot]' }}
           TURBO_API: ${{ vars.TURBO_API }}
@@ -223,7 +224,7 @@ jobs:
         with:
           # turbo --affected diffs against the base branch and needs the history
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -278,7 +279,7 @@ jobs:
       # connections before any step opens one: a connection on one of them fails supabase start
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       - run: pnpm install --frozen-lockfile
       # The applications' dev addresses
       - run: echo '127.0.0.1 api.opos.localhost panel.opos.localhost admin.opos.localhost opos.localhost' | sudo tee -a /etc/hosts
@@ -308,9 +309,9 @@ jobs:
             e2e/playwright-report/
           retention-days: 7
 
-  # The images of a deployment, built as the server builds them, and what a build alone does not
+  # The images of a deployment, built as a release builds them, and what a build alone does not
   # show: the API finds its imports, the frontends serve their routes and ask for basic auth when
-  # given a password (infra/docker/check.sh). The deployed images are built on the server.
+  # given a password (infra/docker/check.sh). The deployed images are built by the release.
   images:
     needs: [static]
     if: ${{ !cancelled() && needs.static.result == 'success' }}
@@ -319,14 +320,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: infra/docker/check.sh
 
-  # Dev runs the head of develop once its checks passed, through a push signed for Coolify
-  # (_coolify-release.yml); release-dev.yml does the same by hand
+  # Dev runs the head of develop once its checks passed: its images in Dev's registry and its
+  # application in release/dev (_dev-release.yml); release-dev.yml does the same by hand
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [static, check, frontend, e2e, images, secrets]
-    # The called job reads the webhook secret of its environment only when the caller passes its
-    # secrets on
-    uses: ./.github/workflows/_coolify-release.yml
+    # The called pin job writes release/dev with its own token, which takes no right its caller does
+    # not grant; the called jobs read the registry's key of their environment only when the caller
+    # passes its secrets on
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_dev-release.yml
     secrets: inherit
 
   # Production's release, once the checks of a push to main passed, or skipped on a tree develop's
@@ -351,7 +355,7 @@ jobs:
         with:
           # gitleaks git walks every commit the checked commit carries
           fetch-depth: 0
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       # gitleaks' default rules leave node_modules out of the tree scan
       - run: gitleaks dir . --redact --no-banner
       # The history of the checked commit alone: on a pull request the merge, so what it would bring

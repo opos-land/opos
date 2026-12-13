@@ -10,7 +10,7 @@ const at = (path) => `${ROOT}/${path}`
 
 const TEMPLATES = {
   'supabase/.env.example':
-    '# hook\nSEND_EMAIL_HOOK_SECRET=\nSITE_URL=http://opos.localhost:5174\nGOOGLE_CLIENT_ID=\n',
+    '# hook\nSEND_EMAIL_HOOK_SECRET=\nSITE_URL=http://opos.localhost:5174\nGOOGLE_CLIENT_ID=\nGOOGLE_CLIENT_SECRET=\n',
   'apps/api/.env.example': [
     'OPOS_ENV=',
     'SEND_EMAIL_HOOK_SECRET=',
@@ -32,6 +32,8 @@ const TEMPLATES = {
     'IMGPROXY_KEY=',
     'IMGPROXY_SALT=',
     'IMGPROXY_BUCKET_ENDPOINT=http://s3:7070',
+    'GOOGLE_CLIENT_ID=',
+    'GOOGLE_CLIENT_SECRET=',
     '',
   ].join('\n'),
   'packages/db/.env.example': [
@@ -52,7 +54,8 @@ const TEMPLATES = {
   ].join('\n'),
   'apps/panel/.env.example':
     'VITE_API_URL=http://api.opos.localhost:3001\nVITE_PORTAL_URL=http://opos.localhost:5174\n',
-  'apps/portal/.env.example': 'VITE_API_URL=http://api.opos.localhost:3001\n',
+  'apps/portal/.env.example':
+    'VITE_API_URL=http://api.opos.localhost:3001\nVITE_PANEL_URL=http://panel.opos.localhost:5173\n',
   'apps/admin/.env.example': 'VITE_API_URL=http://api.opos.localhost:3001\n',
 }
 
@@ -245,6 +248,56 @@ test('initStack gives the API the hook secret supabase already holds', async () 
   const ctx = setup({ files: { 'supabase/.env': `SEND_EMAIL_HOOK_SECRET=${kept}\n` } })
   await ctx.run()
   assert.equal(ctx.value('apps/api/.env', 'SEND_EMAIL_HOOK_SECRET'), kept)
+})
+
+test('initStack gives the API the personal Google client supabase holds', async () => {
+  const ctx = setup({
+    files: {
+      'supabase/.env':
+        'GOOGLE_CLIENT_ID=mine.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=s3\n',
+    },
+  })
+  await ctx.run()
+  assert.equal(ctx.value('apps/api/.env', 'GOOGLE_CLIENT_ID'), 'mine.apps.googleusercontent.com')
+  assert.equal(ctx.value('apps/api/.env', 'GOOGLE_CLIENT_SECRET'), 's3')
+})
+
+test('initStack gives supabase the personal Google client the API holds', async () => {
+  const ctx = setup({
+    files: {
+      'apps/api/.env':
+        'GOOGLE_CLIENT_ID=mine.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=s3\n',
+    },
+  })
+  await ctx.run()
+  assert.equal(ctx.value('supabase/.env', 'GOOGLE_CLIENT_ID'), 'mine.apps.googleusercontent.com')
+  assert.equal(ctx.value('supabase/.env', 'GOOGLE_CLIENT_SECRET'), 's3')
+})
+
+test('initStack draws no Google client, and leaves both files without one', async () => {
+  const ctx = setup()
+  await ctx.run()
+  for (const file of ['supabase/.env', 'apps/api/.env']) {
+    assert.equal(ctx.value(file, 'GOOGLE_CLIENT_ID'), '')
+    assert.equal(ctx.value(file, 'GOOGLE_CLIENT_SECRET'), '')
+  }
+})
+
+test('initStack refuses two Google clients, naming no value', async () => {
+  const ctx = setup({
+    files: {
+      'supabase/.env': 'GOOGLE_CLIENT_ID=one.apps.googleusercontent.com\n',
+      'apps/api/.env': 'GOOGLE_CLIENT_ID=two.apps.googleusercontent.com\n',
+    },
+  })
+  await assert.rejects(ctx.run(), (error) => {
+    assert.match(
+      error.message,
+      /GOOGLE_CLIENT_ID differs between supabase\/\.env and apps\/api\/\.env/,
+    )
+    assert.doesNotMatch(error.message, /one\.apps|two\.apps/)
+    return true
+  })
 })
 
 test('initStack gives the API and the seed one key for the payment credentials, and keeps it', async () => {
@@ -594,6 +647,18 @@ test("initStack warns about a panel's portal URL that differs from the template"
   await ctx.run()
   assert.deepEqual(ctx.warnings, [
     'apps/panel/.env: VITE_PORTAL_URL differs from apps/panel/.env.example; change it by hand if the address is not meant to differ',
+  ])
+})
+
+// The portal leads an org to the panel it was built with: a local panel on another port is set
+// by hand.
+test("initStack warns about a portal's panel URL that differs from the template", async () => {
+  const ctx = setup({
+    files: { 'apps/portal/.env': 'VITE_PANEL_URL=http://panel.opos.localhost:1\n' },
+  })
+  await ctx.run()
+  assert.deepEqual(ctx.warnings, [
+    'apps/portal/.env: VITE_PANEL_URL differs from apps/portal/.env.example; change it by hand if the address is not meant to differ',
   ])
 })
 

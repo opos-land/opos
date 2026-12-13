@@ -250,7 +250,9 @@ describe('the archive of the uploaded files', () => {
     )
   })
 
-  it('uploads with the key of the backups bucket, through the environment, and reads nothing back', () => {
+  // rclone reads an upload of unknown size back to learn what it stored, whatever no_head says
+  // (docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md)
+  it('uploads with the key of the backups bucket, through the environment, and reads the archive back', () => {
     const { rcatEnv } = runFiles()
 
     assert.equal(
@@ -260,7 +262,6 @@ describe('the archive of the uploaded files', () => {
         'RCLONE_CONFIG_BACKUPS_CHUNK_SIZE=64M',
         'RCLONE_CONFIG_BACKUPS_ENDPOINT=https://s3.fr-par.scw.cloud',
         'RCLONE_CONFIG_BACKUPS_NO_CHECK_BUCKET=true',
-        'RCLONE_CONFIG_BACKUPS_NO_HEAD=true',
         'RCLONE_CONFIG_BACKUPS_PROVIDER=Scaleway',
         'RCLONE_CONFIG_BACKUPS_REGION=fr-par',
         `RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY=${SECRET}`,
@@ -308,29 +309,55 @@ describe('the archive of the uploaded files', () => {
   })
 })
 
+// docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md: the backup's key writes the
+// backups bucket and reads back what it wrote, which the job can open no more than anyone without
+// the identity; it deletes nothing and lists no bucket
+describe("the backup's key", () => {
+  const stack = readFileSync(
+    fileURLToPath(new URL('../infra/live/production/terragrunt.stack.hcl', import.meta.url)),
+    'utf8',
+  )
+  const permissions = (key) =>
+    JSON.parse(
+      new RegExp(`"${key}" = \\{[\\s\\S]*?\\n\\s+permission_sets += (\\[[^\\]]*\\])`).exec(
+        stack,
+      )?.[1] ?? 'null',
+    )
+
+  it('writes objects into the backups bucket and reads them back, and nothing more', () => {
+    assert.deepEqual(permissions('backups-write'), [
+      'ObjectStorageObjectsWrite',
+      'ObjectStorageObjectsRead',
+    ])
+  })
+})
+
 // docs/adr/0114: Dev's server pulls each new dump with a key that only reads, keeps its copies three
 // months, and deletes none because the bucket did
 describe("Dev's copy of the backups", () => {
-  const compose = readFileSync(
-    fileURLToPath(new URL('../infra/modules/backups-pull/compose.yaml.tftpl', import.meta.url)),
+  const main = readFileSync(
+    fileURLToPath(new URL('../infra/modules/backups-pull/main.tf', import.meta.url)),
     'utf8',
   )
+  // The loop of the pull container
+  const loop = /args = \[<<-EOT\n([\s\S]*?)\n\s*EOT/.exec(main)?.[1] ?? ''
 
   it('copies new dumps and never removes or changes one it holds', () => {
-    assert.match(compose, /rclone copy /)
-    assert.doesNotMatch(compose, /rclone (sync|move|delete|purge|bisync)/)
-    assert.match(compose, /--immutable/)
+    assert.match(loop, /rclone copy /)
+    assert.doesNotMatch(loop, /rclone (sync|move|delete|purge|bisync)/)
+    assert.match(loop, /--immutable/)
   })
 
   it('removes a copy, a dump or an archive of the files, only once it is older than the retention', () => {
-    assert.match(compose, /find \/backups -name '\*\.age' -mtime \+\$\{retention_days\} -delete/)
+    assert.match(loop, /find \/backups -name '\*\.age' -mtime \+\$\{var\.retention_days\} -delete/)
   })
 
-  it('reads the bucket with the read key, which the compose file never holds', () => {
+  it('reads the bucket with the read key, from a Secret of the cluster alone', () => {
     assert.match(
-      compose,
-      /RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY: \$\$\{BACKUPS_SECRET_ACCESS_KEY\}/,
+      main,
+      /RCLONE_CONFIG_BACKUPS_SECRET_ACCESS_KEY = base64decode\(data\.scaleway_secret_version\.read_key\[0\]\.data\)/,
     )
+    assert.doesNotMatch(loop, /SECRET_ACCESS_KEY|ACCESS_KEY_ID/)
     const dev = readFileSync(
       fileURLToPath(new URL('../infra/live/dev/env.yaml', import.meta.url)),
       'utf8',
@@ -347,10 +374,6 @@ describe("Dev's copy of the backups", () => {
     )
     assert.match(dev, /^ {4}- backups-read-access-key$/m)
     assert.doesNotMatch(dev, /SCW[A-Z0-9]{17}/)
-    const main = readFileSync(
-      fileURLToPath(new URL('../infra/modules/backups-pull/main.tf', import.meta.url)),
-      'utf8',
-    )
     assert.match(
       main,
       /BACKUPS_ACCESS_KEY_ID += base64decode\(data\.scaleway_secret_version\.read_access_key\[0\]\.data\)/,

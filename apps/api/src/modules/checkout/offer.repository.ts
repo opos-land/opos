@@ -37,6 +37,7 @@ export class OfferRepository {
         testingSince: editionShops.testingSince,
         teenFromAge: editionShops.teenFromAge,
         adultFromAge: editionShops.adultFromAge,
+        seniorFromAge: editionShops.seniorFromAge,
         guardianConsentFormUrl: editionShops.guardianConsentFormUrl,
         merchPreorderDeadline: editionShops.merchPreorderDeadline,
         merchOnlyEnabled: editionShops.merchOnlyEnabled,

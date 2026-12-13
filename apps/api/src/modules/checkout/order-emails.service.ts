@@ -332,7 +332,7 @@ export class OrderEmailsOutbox implements OnApplicationBootstrap, OnApplicationS
           write: () =>
             orderExpiredEmail({
               ...of,
-              shopLink: `${this.portalUrl}/conventions/${order.conventionSlug}/${order.editionSlug}/shop`,
+              shopLink: `${this.portalUrl}/${order.conventionSlug}/${order.editionSlug}/shop`,
             }),
         }
       case 'payment-under-review':

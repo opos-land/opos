@@ -167,6 +167,7 @@ describe('areaOf', () => {
       ['packages/contract/src/errors.ts', 'contract'],
       ['packages/i18n/src/glossary.ts', 'i18n'],
       ['packages/eslint-config/react.js', 'eslint-config'],
+      ['packages/theme/src/cn.ts', 'theme'],
       ['scripts/tests-first.mjs', 'scripts'],
       ['.claude/skills/docs-sync/scripts/check-doc-links.mjs', 'claude'],
     ]) {

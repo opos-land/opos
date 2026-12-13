@@ -1,9 +1,12 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
+import { type JWTPayload } from 'jose'
 import { ENV } from '../../config/env'
 import { AccountsRepository } from '../../modules/accounts/accounts.repository'
+import { readSignedIn } from '../../modules/auth/session-cookies'
 import { TenantContextService } from '../als/tenant-context.service'
 import { ALLOW_MFA_PENDING } from '../decorators/allow-mfa-pending.decorator'
+import { applicationFromOrigin } from '../http/application'
 import { mfaRequired, unauthenticated, unavailable } from '../errors/api-error'
 import {
   ACCESS_TOKEN_VERIFIER,
@@ -49,11 +52,32 @@ export class JwtAuthGuard implements CanActivate {
     }
     this.context.setAccount(
       account,
-      lastSignInAt(check.payload),
+      this.signInFor(req, check.payload),
       signInMethodsOf(check.payload),
       check.payload.aal === 'aal2',
     )
     return true
+  }
+
+  /**
+   * The time of the sign-in the token records, as it counts for the application that asks. The
+   * portal shares its session with the panel, and its pages are the weaker of the two: a sign-in
+   * is recent to the portal only when it was made in the portal, so a sign-in at the panel opens
+   * no change of the account's credentials to a page of the portal (docs/ARCHITECTURE.md,
+   * Sessions and sign-in). The token says when and not where; the cookie of the sign-in says
+   * where, and counts only for the session and the sign-in it names, never for another session
+   * whose cookies reached the browser after it.
+   */
+  private signInFor(
+    req: { headers: Record<string, string | string[] | undefined> },
+    payload: JWTPayload,
+  ): number | undefined {
+    const at = lastSignInAt(payload)
+    if (applicationFromOrigin(req.headers.origin, this.env) !== 'portal') return at
+    const made = readSignedIn(req, this.env)
+    return made?.app === 'portal' && made.sessionId === payload.session_id && made.at === at
+      ? at
+      : undefined
   }
 
   private mfaPendingAllowed(ctx: ExecutionContext) {

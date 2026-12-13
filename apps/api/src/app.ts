@@ -8,6 +8,7 @@ import {
   requireOriginForSession,
   restrictAdminOrigin,
 } from './common/http/application'
+import { portalRoutes, restrictPortalOrigin } from './common/http/portal-origin'
 import { ACCESS_TOKEN_VERIFIER } from './common/guards/access-token'
 import { requireJsonBody, requireParsedBody } from './common/json-body'
 import { RouteRateLimiter } from './common/rate-limit/route-rate-limit'
@@ -43,6 +44,7 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
   app.use(requireJsonBody)
   app.use(requireOriginForSession(env))
   app.use(restrictAdminOrigin(env))
+  app.use(restrictPortalOrigin(env, portalRoutes(contract)))
   // Before the default parser, which leaves a body already parsed alone.
   app.use(
     uploadBodyParser(

@@ -21,7 +21,7 @@ export function FormSkeleton({ fields = 4, action = true }: { fields?: number; a
 }
 
 /**
- * A page while its data is asked for, picturing the folder of `Page`. A known title stays a real
+ * A page while its data is asked for, picturing the hero of `Page`. A known title stays a real
  * heading and a known lead real text, outside the status and the hidden blocks; a title or a lead
  * that comes with the data is a block. The actions, the aside and the tabs are the caller's
  * pictures of them, standing where `Page` stands them.
@@ -31,6 +31,7 @@ export function PageSkeleton({
   lead,
   back = true,
   width = 'text',
+  extra,
   actions,
   aside,
   asideOnPhones,
@@ -43,9 +44,14 @@ export function PageSkeleton({
    * `true` for a lead that comes with the data, drawn as a block in its line.
    */
   lead?: ReactNode
-  /** Whether the loaded page has a way back, drawn as a block so that the page does not shift. */
-  back?: boolean
+  /**
+   * The way back: a link the page knows before its data, drawn for real as `Page` draws it, or
+   * whether the loaded page has one, drawn as a block so that the page does not shift.
+   */
+  back?: ReactNode
   width?: 'text' | 'wide'
+  /** The caller's picture of what else the page puts between the lead and the actions. */
+  extra?: ReactNode
   actions?: ReactNode
   aside?: ReactNode
   asideOnPhones?: boolean
@@ -57,25 +63,25 @@ export function PageSkeleton({
       <PageFrame
         lead={lead === true ? <LeadSkeleton /> : lead}
         width={width}
+        extra={extra}
         actions={actions}
         aside={aside}
         asideOnPhones={asideOnPhones}
         tabs={tabs}
         head={
           <>
-            {back && (
+            {back === true ? (
               <Blocks>
-                <Skeleton data-slot="skeleton-back" className="bg-plate-foreground/15 h-5 w-24" />
+                <Skeleton data-slot="skeleton-back" className="h-5 w-24" />
               </Blocks>
+            ) : (
+              back && <p className="text-body">{back}</p>
             )}
             {title ? (
               <h1 className={pageHeadingClass}>{title}</h1>
             ) : (
               <Blocks>
-                <Skeleton
-                  data-slot="skeleton-heading"
-                  className="bg-plate-foreground/15 h-8 w-3/4 md:h-11 lg:h-14"
-                />
+                <Skeleton data-slot="skeleton-heading" className="h-9 w-3/4 sm:h-11" />
               </Blocks>
             )}
           </>
@@ -87,16 +93,29 @@ export function PageSkeleton({
   )
 }
 
-/** A lead that comes with the data: a block inside the lead's own line, on the plate. */
+/**
+ * A button of a page's hero while what it does is read, as tall and as round as the hero's
+ * button, so the hero does not move when the button comes.
+ */
+export function ActionSkeleton({
+  className,
+}: {
+  /** A width other than the default. */ className?: string
+}) {
+  return (
+    <Blocks>
+      <Skeleton data-slot="skeleton-action" className={cn('h-10 w-36 rounded-lg', className)} />
+    </Blocks>
+  )
+}
+
+/** A lead that comes with the data: a block inside the lead's own line. */
 function LeadSkeleton() {
   return (
     <Blocks inline>
       <span
         data-slot="skeleton-lead"
-        className={cn(
-          SKELETON_CLASSES,
-          'bg-plate-foreground/15 inline-block h-4 w-64 max-w-full align-middle',
-        )}
+        className={cn(SKELETON_CLASSES, 'inline-block h-4 w-64 max-w-full align-middle')}
       />
     </Blocks>
   )

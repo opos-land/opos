@@ -210,7 +210,7 @@ function Opening({
         )}
       </p>
       <PortalLink
-        path={`/conventions/${tenant.slug}/${editionSlug}/shop`}
+        path={`/${tenant.slug}/${editionSlug}/shop`}
         hint={
           shop.testing ? (
             <Trans>

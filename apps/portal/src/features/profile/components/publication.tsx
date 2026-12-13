@@ -29,7 +29,7 @@ export function Publication({ profile }: { profile: MyProfile }) {
 
   if (profile.takedown) {
     return (
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>A profile taken down cannot be published until an administrator restores it.</Trans>
       </p>
     )
@@ -37,7 +37,7 @@ export function Publication({ profile }: { profile: MyProfile }) {
   if (profile.published && profile.profileId) {
     return (
       <>
-        <p className="text-sm">
+        <p className="text-body">
           <Trans>
             Your profile is public: anyone reads it, with no sign-in. Withdrawing it keeps
             everything it holds.
@@ -61,10 +61,10 @@ export function Publication({ profile }: { profile: MyProfile }) {
   }
   return (
     <>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>Your profile is private: only you see it.</Trans>
       </p>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>
           Once published, anyone reads it, with no sign-in: your public name, your avatar and what
           the profile holds. Publish only what{' '}

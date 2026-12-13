@@ -1,13 +1,12 @@
-# The Turborepo remote cache of CI on the Coolify server, with its two hosts. Values: zone,
-# project_uuid, environment, server_uuid, ipv4, ipv6 (optional), image, host_rw, host_ro,
-# token_rw_secret, token_ro_secret.
+# The Turborepo remote cache of CI in the environment's cluster, with its two hosts. Values:
+# image, host_rw, host_ro, token_rw_secret, token_ro_secret, volume_size, ingress_class, issuer.
 
 include "root" {
   path = find_in_parent_folders("root.hcl")
 }
 
-include "coolify" {
-  path = find_in_parent_folders("coolify.hcl")
+include "cluster" {
+  path = find_in_parent_folders("cluster.hcl")
 }
 
 terraform {
@@ -17,15 +16,12 @@ terraform {
 }
 
 inputs = {
-  zone                 = values.zone
-  coolify_project_uuid = values.project_uuid
-  environment          = values.environment
-  server_uuid          = values.server_uuid
-  ipv4                 = values.ipv4
-  ipv6                 = try(values.ipv6, null)
-  image                = values.image
-  host_rw              = values.host_rw
-  host_ro              = values.host_ro
-  token_rw_secret      = values.token_rw_secret
-  token_ro_secret      = values.token_ro_secret
+  image           = values.image
+  host_rw         = values.host_rw
+  host_ro         = values.host_ro
+  token_rw_secret = values.token_rw_secret
+  token_ro_secret = values.token_ro_secret
+  volume_size     = values.volume_size
+  ingress_class   = values.ingress_class
+  issuer          = values.issuer
 }

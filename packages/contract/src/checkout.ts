@@ -1,7 +1,12 @@
 import { z } from 'zod'
 import { ADD_ON_KINDS, AGE_BANDS, MAX_CUSTOM_FIELD_ANSWER, MAX_CUSTOM_FIELDS } from './catalog'
 import { publicRoute, tenantRoute, timestamp } from './common'
-import { ageBandsSchema, DOCUMENT_KINDS, MAX_EDITION_CONSENTS } from './edition-shop'
+import {
+  ageBandSettingsSchema,
+  ageBandsSchema,
+  DOCUMENT_KINDS,
+  MAX_EDITION_CONSENTS,
+} from './edition-shop'
 import { PAYMENT_PROVIDERS, SHOP_CURRENCY } from './shop'
 
 // The shop of an edition as a buyer meets it (docs/specs/0004-checkout-and-orders.md): its offer,
@@ -44,6 +49,11 @@ export const offerSchema = z.object({
   salesClosedMessage: z.string().nullable(),
   currency: z.literal(SHOP_CURRENCY),
   ageBands: ageBandsSchema.nullable(),
+  /**
+   * What the edition says of each age band: its message, which checkout shows once the band is
+   * chosen, and whether the shop sells it no ticket (docs/specs/0026-age-band-messages-and-blocks.md).
+   */
+  ageBandSettings: ageBandSettingsSchema,
   guardianConsentFormUrl: z.string().nullable(),
   /** Set while the edition has a pre-order deadline: the merch step says so. */
   merchPreorderDeadline: timestamp.nullable(),
@@ -644,6 +654,7 @@ export type StartedAttempt = z.infer<typeof startedAttemptSchema>
 
 export const checkoutContract = {
   quote: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/shop/quote',
@@ -655,6 +666,7 @@ export const checkoutContract = {
     )
     .output(quoteSchema),
   placeOrder: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/shop/orders',
@@ -665,6 +677,7 @@ export const checkoutContract = {
     .input(z.object({ params: z.object({ editionId: z.string() }), body: placeOrderSchema }))
     .output(placedOrderSchema),
   startPaymentAttempt: tenantRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/editions/{editionId}/orders/{orderId}/payment-attempts',

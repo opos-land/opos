@@ -244,15 +244,16 @@ test.describe('conventions in the admin application', () => {
     await expect(notification(page, 'success', 'The web address is changed.')).toBeVisible()
 
     const portal = await context.newPage()
-    await portal.goto(portalUrl(`/conventions/${next}`))
+    await portal.goto(portalUrl(`/${next}`))
     await expect(portal.getByRole('heading', { name: tenant.name, level: 1 })).toBeVisible()
-    await portal.goto(portalUrl(`/conventions/${tenant.slug}`))
+    await portal.goto(portalUrl(`/${tenant.slug}`))
     await expect(portal.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   })
 
   test('a suspended convention is off in the portal and the panel, and back once restored', async ({
     page,
     context,
+    newContext,
     accounts,
     admins,
     tenants,
@@ -275,9 +276,9 @@ test.describe('conventions in the admin application', () => {
     await expect(notification(page, 'success', 'The convention is suspended.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Restore the convention' })).toBeVisible()
 
-    // The portal: as an address nobody has.
-    const portal = await context.newPage()
-    await portal.goto(portalUrl(`/conventions/${tenant.slug}`))
+    // The portal: as an address nobody has, to a visitor in a browser of their own.
+    const portal = await (await newContext()).newPage()
+    await portal.goto(portalUrl(`/${tenant.slug}`))
     await expect(portal.getByRole('heading', { name: 'Page not found' })).toBeVisible()
 
     // The panel: the next action of the open page is refused, and the page gives way.

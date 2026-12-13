@@ -11,9 +11,10 @@ import { formatDateTime, isLocale } from '@opos/i18n'
 import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
+import { cn } from 'cn'
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { resultPath, shopPath } from '../../../shared/config/routes'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
 import { activeLocale } from '../../../shared/lib/i18n'
 import { useWideScreen } from '../../../shared/lib/media'
@@ -21,6 +22,9 @@ import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { useSession } from '../../../shared/lib/session'
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -29,6 +33,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Blocks,
   Button,
   buttonVariants,
   ErrorMessage,
@@ -37,8 +42,8 @@ import {
   PageSkeleton,
   NotFoundView,
   Notice,
-  plateLinkClass,
   Page,
+  Skeleton,
 } from '../../../shared/ui'
 import { loginPath, registerPath } from '../../auth'
 import { PictureSource, PreviewNotice, usePreviewEdition } from '../../preview'
@@ -52,8 +57,10 @@ import {
   startPaymentAttempt,
 } from '../api/shop'
 import { AddOnsStep } from '../components/add-ons-step'
+import { isBlocked } from '../model/age-bands'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
 import { useMoney } from '../hooks/use-money'
@@ -82,11 +89,51 @@ import {
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
 import { keepResultToken } from '../model/result-token'
+import { BackIcon } from '../../../shared/ui'
 
-/** The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. */
+/**
+ * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
+ * orders). Announced as it appears, as when a discount code brings the total to zero.
+ */
+function AccountNeeded() {
+  return (
+    <Alert role="status">
+      <AlertTitle>
+        <Trans>A free order needs an account</Trans>
+      </AlertTitle>
+      <AlertDescription>
+        <Trans>
+          For security, the QR code of a free order is sent only to the confirmed email address of
+          an account. Sign in or create an account to place the order.
+        </Trans>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+/**
+ * The checkout while it waits: "Buy more" has a title of its own, which is not known as yet. The
+ * hero keeps the places of what is ordered and of the steps under it, which come with the data.
+ */
 function CheckoutSkeleton({ extending }: { extending: boolean }) {
   return (
-    <PageSkeleton title={extending ? undefined : <Trans>Checkout</Trans>} width="wide">
+    <PageSkeleton
+      title={extending ? undefined : <Trans>Checkout</Trans>}
+      width="wide"
+      extra={
+        <Blocks>
+          <Skeleton data-slot="skeleton-extra" className="h-5 w-40" />
+        </Blocks>
+      }
+      tabs={
+        <Blocks>
+          <div data-slot="skeleton-steps" className="flex flex-wrap gap-1.5 lg:gap-2">
+            <Skeleton className="h-8 w-44 rounded-full" />
+            <Skeleton className="h-8 w-12 rounded-full lg:w-36" />
+          </div>
+        </Blocks>
+      }
+    >
       <FormSkeleton fields={3} />
     </PageSkeleton>
   )
@@ -124,9 +171,10 @@ export function CheckoutPage() {
   // The orgs of an edition walk its checkout before it is public, and order nothing
   // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S3-S4).
   const seen = usePreviewEdition(tenantSlug, editionSlug)
-  const shown = useShownOffer(tenantSlug, editionSlug)
+  const shown = useShownOffer(tenantSlug, editionSlug, params.get('at'))
   const location = useLocation()
-  const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
+  // A preview's way back leads to the shop at the moment it was chosen at.
+  const shop = shopPath(tenantSlug, editionSlug, params.get('at'))
   const ticketType = params.get('ticketType')
   const extendsId = params.get('extends')
   // The account's own orders, among which "Buy more" finds the one it adds to.
@@ -190,6 +238,15 @@ export function CheckoutPage() {
         timeZone={convention.data.timezone}
         offer={shown.offer}
         preview={shown.preview}
+        // A test is ordered from now; a preview names a moment to come it is priced at.
+        later={
+          shown.preview &&
+          shown.offer.moments.length > 0 &&
+          shown.offer.at !== shown.offer.moments[0]
+            ? shown.offer.at
+            : undefined
+        }
+        shop={shop}
         unpublished={unpublished}
         account={account}
         wanted={asked(ticketType)}
@@ -211,6 +268,8 @@ function Checkout({
   timeZone,
   offer: shownOffer,
   preview,
+  later,
+  shop,
   unpublished,
   account,
   wanted,
@@ -227,6 +286,13 @@ function Checkout({
    * test mode: its orgs then order in it, each order a test order.
    */
   preview: boolean
+  /**
+   * The moment to come a preview is priced at, which it names
+   * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+   */
+  later?: string
+  /** The shop's page, which a preview's is at the moment the checkout is priced at. */
+  shop: string
   /** Whether the edition is not published, which a preview says. */
   unpublished: boolean
   account: Account | null
@@ -253,7 +319,6 @@ function Checkout({
   const money = useMoney(offer.currency)
   const wide = useWideScreen()
   const formId = useId()
-  const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
   const signedIn = account !== null
   /** The account the checkout is entered under and kept for: a visitor's is nobody's. */
   const accountId = account?.id ?? null
@@ -315,6 +380,9 @@ function Checkout({
   /** Whether the buyer still has to say what becomes of the merchandise chosen before. */
   const [asking, setAsking] = useState(begun.ask)
   const [removed, setRemoved] = useState(begun.removedAddOns)
+  // The paid ticket type and band the buyer kept over a free one (A8): held here, so that going
+  // back to the first step does not offer it again.
+  const [keptPaid, setKeptPaid] = useState<string | null>(null)
   /** The steps the buyer tried to leave: their errors show from then on, never before. */
   const [tried, setTried] = useState<ReadonlySet<StepId>>(new Set())
   /** What ran out since it was chosen, marked on its step. */
@@ -403,7 +471,7 @@ function Checkout({
     meta: { success: false, failure: false },
     onSuccess: ({ placed, redirectUrl }) => {
       if (redirectUrl) leaveTo(redirectUrl)
-      else void navigate(`${shop}/result/${placed.orderId}`, { replace: true })
+      else void navigate(resultPath(tenantSlug, editionSlug, placed.orderId), { replace: true })
     },
     onError: (error) => {
       const code = errorCode(error)
@@ -466,11 +534,11 @@ function Checkout({
   useEffect(() => {
     const shown = (event: PageTransitionEvent) => {
       if (!event.persisted || placedId.current === null) return
-      void navigate(`${shop}/result/${placedId.current}`, { replace: true })
+      void navigate(resultPath(tenantSlug, editionSlug, placedId.current), { replace: true })
     }
     window.addEventListener('pageshow', shown)
     return () => window.removeEventListener('pageshow', shown)
-  }, [navigate, shop])
+  }, [navigate, tenantSlug, editionSlug])
 
   // Nothing chosen and nothing kept: the listing is where a checkout starts.
   if (!draft) return <Navigate to={shop} replace />
@@ -538,6 +606,14 @@ function Checkout({
     failure: entered !== '' && coded.isError && !refused ? coded.error : null,
   }
   const issues = holderIssues(offer, draft, account?.email ?? null)
+  // A band the edition blocks shows its message in place of the step, and the buyer goes no further.
+  const bandBlocked = !merchOnly && isBlocked(offer, draft.ageBand)
+  /** The free ticket type the buyer takes in place of the paid one, with what was entered kept. */
+  const switchTicketType = (ticketTypeId: string) => {
+    const next = withTicketType(offer, draft, ticketTypeId, true)
+    setRemoved(next.removedAddOns)
+    setDraft(next.draft)
+  }
   const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const here = `${location.pathname}${location.search}`
   /**
@@ -555,6 +631,23 @@ function Checkout({
   // A buyer who is not signed in is offered, before the email is asked, to go on without an
   // account or to sign in or create one.
   const gate = current === 'holder' && !signedIn && !draft.asVisitor
+  /**
+   * An order with nothing to pay is placed only from an account (docs/PRODUCT.md, Checkout and
+   * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
+   */
+  const needsAccount = !signedIn && totalMinor === 0
+  // Asked at the Summary in the place of the order, while nothing else stands in its way.
+  const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
+  const signIn = (
+    <Link to={loginPath(here)} className={buttonVariants()}>
+      <Trans>Sign in</Trans>
+    </Link>
+  )
+  const createAccount = (
+    <Link to={registerPath(here)} className={cn(buttonVariants({ variant: 'outline' }))}>
+      <Trans>Create an account</Trans>
+    </Link>
+  )
 
   /** The order is being placed, or is placed and the page is about to be left. */
   const placing = place.isPending || place.isSuccess
@@ -584,7 +677,7 @@ function Checkout({
       }
       const missing = summaryIssues(offer, draft, totalMinor)
       if (missing.consents.length > 0 || missing.provider || missing.guardian) return
-      if ('problem' in quote) return
+      if ('problem' in quote || needsAccount) return
       // Never at a price the buyer has not seen: the code's is still being asked.
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
@@ -608,13 +701,13 @@ function Checkout({
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>
       }
       back={
-        <Link to={shop} className={plateLinkClass}>
+        <Link to={shop} className={linkClass}>
           <Trans>Back to the shop</Trans>
         </Link>
       }
       extra={
         // What is being ordered, in the color of a choice.
-        <p className="text-highlight font-bold lg:text-lg">
+        <p className="text-heading text-mark">
           {type ? (
             type.name
           ) : draft.extending ? (
@@ -627,12 +720,13 @@ function Checkout({
       tabs={<StepsNav steps={steps} current={current} merchOnly={merchOnly} onGo={go} />}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
-        <div className="flex min-w-0 flex-col gap-6 lg:max-w-[42.5rem] lg:flex-[999_1_32.5rem]">
+        <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:flex-[999_1_32.5rem]">
           {preview && (
             <PreviewNotice
               unpublished={unpublished}
               shopClosed={!shownOffer.open}
               testing={testing}
+              moment={later && formatMoment(later, locale, timeZone)}
             />
           )}
           {removed.length > 0 && (
@@ -662,7 +756,7 @@ function Checkout({
             </p>
           )}
 
-          <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+          <h2 ref={heading} tabIndex={-1} className="text-section outline-none">
             {i18n._(stepName(current, merchOnly))}
           </h2>
 
@@ -678,12 +772,10 @@ function Checkout({
                 <Button onClick={() => change({ asVisitor: true })}>
                   <Trans>Continue without an account</Trans>
                 </Button>
-                <Link to={loginPath(here)} className={buttonVariants({ variant: 'outline' })}>
+                <Link to={loginPath(here)} className={cn(buttonVariants({ variant: 'outline' }))}>
                   <Trans>Sign in</Trans>
                 </Link>
-                <Link to={registerPath(here)} className={buttonVariants({ variant: 'outline' })}>
-                  <Trans>Create an account</Trans>
-                </Link>
+                {createAccount}
               </div>
             </div>
           ) : (
@@ -695,6 +787,9 @@ function Checkout({
                   issues={tried.has('holder') ? issues : {}}
                   accountEmail={account?.email ?? null}
                   change={change}
+                  switchTicketType={switchTicketType}
+                  kept={keptPaid}
+                  keep={setKeptPaid}
                 />
               )}
               {current === 'add-ons' && (
@@ -770,6 +865,14 @@ function Checkout({
                     joins={draft.extending?.number}
                     change={change}
                   />
+                  {needsAccount && !wide && (
+                    // On a phone it ends the summary, right above the bar whose sign-in stands
+                    // in the place of the order. A wide screen says it in the card of the order.
+                    <div className="flex flex-col items-start gap-3">
+                      <AccountNeeded />
+                      {createAccount}
+                    </div>
+                  )}
                   {nothingMore && tried.has('summary') && (
                     <p className="text-destructive" role="alert">
                       <Trans>Choose at least one add-on or item to order.</Trans>
@@ -795,16 +898,16 @@ function Checkout({
         </div>
         <aside
           aria-label={t`Your order`}
-          className="sticky bottom-0 z-10 -mx-[clamp(1rem,4vw,2.5rem)] flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-[23.75rem] lg:flex-[1_1_20rem]"
+          className="sticky bottom-0 z-10 -mx-(--page-gutter) flex flex-col lg:top-24 lg:bottom-auto lg:mx-0 lg:max-w-95 lg:flex-[1_1_20rem]"
         >
           {wide && (
             <h2 className="index-tab">
               <Trans>Your order</Trans>
             </h2>
           )}
-          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-[clamp(1rem,4vw,2.5rem)] py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
+          <div className="bg-background/95 lg:index-card flex items-center gap-3 border-t px-(--page-gutter) py-3 backdrop-blur-sm lg:flex-col lg:items-stretch lg:gap-4 lg:p-5 lg:backdrop-blur-none">
             {wide && current !== 'summary' && lines.length > 0 && (
-              <ul className="flex flex-col gap-2 border-b pb-4 text-[0.9375rem]">
+              <ul className="flex flex-col gap-2 border-b pb-4 text-body">
                 {lines.map((line, at) => (
                   // The lines of a cart come in one order, whatever is chosen.
                   <li key={at} className="flex justify-between gap-3">
@@ -816,12 +919,10 @@ function Checkout({
                 ))}
               </ul>
             )}
-            <p
-              aria-live="polite"
-              className="min-w-0 flex-1 text-[1.0625rem] font-extrabold tabular-nums lg:text-xl"
-            >
+            <p aria-live="polite" className="text-heading min-w-0 flex-1 tabular-nums">
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>
+            {wide && askAccount && <AccountNeeded />}
             {!gate && (
               <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
                 {backStep && (
@@ -831,19 +932,34 @@ function Checkout({
                     className="px-0 max-lg:w-11 lg:px-4.5"
                     onClick={() => go(backStep)}
                   >
-                    <ChevronLeft aria-hidden className="size-5 lg:hidden" />
+                    <BackIcon aria-hidden className="size-5 lg:hidden" />
                     <span className="sr-only lg:not-sr-only">
                       <Trans>Back</Trans>
                     </span>
                   </Button>
                 )}
                 {current !== 'summary' ? (
-                  <Button type="submit" form={formId} className="lg:h-12 lg:text-base">
+                  <Button
+                    type="submit"
+                    form={formId}
+                    disabled={current === 'holder' && bandBlocked}
+                  >
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : preview && !testing ? (
+                ) : problem || emptyMerchOnly ? null : needsAccount ? (
+                  // The order this visitor cannot place is placed once they sign in. Both lead
+                  // back to this checkout, which the tab keeps for the account signed in to.
+                  wide ? (
+                    <div className="flex flex-col gap-2">
+                      {signIn}
+                      {createAccount}
+                    </div>
+                  ) : (
+                    signIn
+                  )
+                ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
-                  <p className="text-muted-foreground text-sm lg:text-center">
+                  <p className="text-muted-foreground text-body lg:text-center">
                     <Trans>
                       Buyers place their order here once the shop is open to them. Nothing can be
                       ordered now.
@@ -851,12 +967,7 @@ function Checkout({
                   </p>
                 ) : (
                   // Nothing to place while a part of the order cannot be had: the page says which.
-                  <Button
-                    type="submit"
-                    form={formId}
-                    className="lg:h-12 lg:text-base"
-                    disabled={placing || discount.pending}
-                  >
+                  <Button type="submit" form={formId} disabled={placing || discount.pending}>
                     {totalMinor > 0 ? (
                       <Trans>Order and pay</Trans>
                     ) : (

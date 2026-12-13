@@ -42,6 +42,65 @@ export function ticketTypeStanding(
   return { state: later ? 'not-yet' : 'closed', priceMinor: null }
 }
 
+/** What the moments the shop's offer changes at depend on, of a ticket type. */
+export type TimedTicketType = Pick<TicketType, 'saleStartsAt' | 'saleEndsAt' | 'hidden' | 'tiers'>
+
+/**
+ * The moments from `now` on at which the shop's offer changes, in their order, the first of them
+ * `now`: each coming start and end of a shown ticket type's sale window and of a price tier inside
+ * it, and the merchandise's pre-order deadline. Between two of them the offer stands as it does at
+ * the earlier one (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export function offerMoments(
+  types: readonly TimedTicketType[],
+  preorderDeadline: Date | null,
+  now: Date,
+): [Date, ...Date[]] {
+  const coming = new Set<number>()
+  for (const type of types) {
+    if (type.hidden) continue
+    const [start, end] = [Date.parse(type.saleStartsAt), Date.parse(type.saleEndsAt)]
+    coming.add(start).add(end)
+    for (const tier of type.tiers) {
+      for (const bound of [Date.parse(tier.startsAt), Date.parse(tier.endsAt)]) {
+        if (start < bound && bound < end) coming.add(bound)
+      }
+    }
+  }
+  if (preorderDeadline) coming.add(preorderDeadline.getTime())
+  const later = [...coming].filter((moment) => moment > now.getTime()).sort((a, b) => a - b)
+  return [now, ...later.map((moment) => new Date(moment))]
+}
+
+/**
+ * The moment a preview of the shop shows when its org chose none: the first of `moments` at which
+ * a ticket type is on sale, sold out or not, or the first of them when none ever is.
+ */
+export function firstMomentOnSale(
+  types: readonly StandingTicketType[],
+  moments: readonly [Date, ...Date[]],
+): Date {
+  const onSale = moments.find((moment) =>
+    types.some((type) => (ticketTypeStanding(type, moment, 0)?.priceMinor ?? null) !== null),
+  )
+  return onSale ?? moments[0]
+}
+
+/**
+ * The moment a preview of the shop shows: the one its org asked for while it is still to come,
+ * now for one past, as the now an address kept from a while ago names, and without one the first
+ * of `moments` at which a ticket type is on sale
+ * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md).
+ */
+export function previewMoment(
+  types: readonly StandingTicketType[],
+  moments: readonly [Date, ...Date[]],
+  asked?: Date,
+): Date {
+  if (asked === undefined) return firstMomentOnSale(types, moments)
+  return asked > moments[0] ? asked : moments[0]
+}
+
 /** A ticket type as the shop offers it at a moment, or undefined where the shop does not show it. */
 export function offeredTicketType(
   type: TicketType,

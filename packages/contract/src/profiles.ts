@@ -150,6 +150,7 @@ export type PublicProfile = z.infer<typeof publicProfileSchema>
 
 export const profileContract = {
   get: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/me/profile',
@@ -158,6 +159,7 @@ export const profileContract = {
     })
     .output(myProfileSchema),
   update: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'PUT',
       path: '/me/profile',
@@ -166,6 +168,7 @@ export const profileContract = {
     .input(z.object({ body: profileContentSchema }))
     .output(myProfileSchema),
   putAvatar: accountRoute
+    .meta({ portal: true })
     .meta({ takesFile: { maxSize: MAX_PROFILE_AVATAR_SIZE } })
     .route({
       method: 'PUT',
@@ -175,13 +178,14 @@ export const profileContract = {
     })
     .input(z.object({ body: putAvatarSchema }))
     .output(myProfileSchema),
-  removeAvatar: accountRoute.route({
+  removeAvatar: accountRoute.meta({ portal: true }).route({
     method: 'DELETE',
     path: '/me/profile/avatar',
     successStatus: 204,
     summary: 'Remove the avatar of the signed-in account',
   }),
   publish: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/me/profile/publication',
@@ -190,6 +194,7 @@ export const profileContract = {
     })
     .output(myProfileSchema),
   withdraw: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'DELETE',
       path: '/me/profile/publication',
@@ -197,6 +202,7 @@ export const profileContract = {
     })
     .output(myProfileSchema),
   requestReview: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'POST',
       path: '/me/profile/review-request',

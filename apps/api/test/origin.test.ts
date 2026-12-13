@@ -7,7 +7,7 @@ import { createApp } from './app'
 // Requests that change state: a session cookie needs the Origin of an application.
 
 const env = loadEnv()
-const cookie = 'opos_portal_access=anything'
+const cookie = 'opos_access=anything'
 let app: NestExpressApplication
 
 beforeAll(async () => {
@@ -59,7 +59,7 @@ describe('Origin of a request that changes state', () => {
 
   // Over https the session cookies carry __Host- (src/modules/auth/session-cookies.ts)
   it('refuses a __Host- session cookie from a sibling subdomain of the site', async () => {
-    const res = await patch({ cookie: '__Host-opos_portal_access=anything', origin: env.API_URL })
+    const res = await patch({ cookie: '__Host-opos_access=anything', origin: env.API_URL })
 
     expect(res.status).toBe(403)
     expect(res.body).toMatchObject({ code: 'request.origin-denied' })

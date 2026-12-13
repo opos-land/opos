@@ -38,6 +38,7 @@ const columns = {
   allowsChild: ticketTypes.allowsChild,
   allowsTeen: ticketTypes.allowsTeen,
   allowsAdult: ticketTypes.allowsAdult,
+  allowsSenior: ticketTypes.allowsSenior,
   discountsExcluded: ticketTypes.discountsExcluded,
   shownOutsideSaleWindow: ticketTypes.shownOutsideSaleWindow,
   position: ticketTypes.position,
@@ -57,6 +58,7 @@ interface Row {
   allowsChild: boolean
   allowsTeen: boolean
   allowsAdult: boolean
+  allowsSenior: boolean
   discountsExcluded: boolean
   shownOutsideSaleWindow: boolean
   position: number
@@ -74,6 +76,7 @@ const allowed = (ageBands: readonly AgeBand[]) => ({
   allowsChild: ageBands.includes('child'),
   allowsTeen: ageBands.includes('teen'),
   allowsAdult: ageBands.includes('adult'),
+  allowsSenior: ageBands.includes('senior'),
 })
 
 /**
@@ -145,25 +148,52 @@ export class TicketTypesRepository {
       of(offeredItems),
     ] as const
 
-    return rows.map(({ allowsChild, allowsTeen, allowsAdult, hiddenAt: hidden, ...row }) => {
-      const allows = { child: allowsChild, teen: allowsTeen, adult: allowsAdult }
-      return {
-        ...row,
-        saleStartsAt: row.saleStartsAt.toISOString(),
-        saleEndsAt: row.saleEndsAt.toISOString(),
-        ageBands: AGE_BANDS.filter((band) => allows[band]),
-        hidden: hidden !== null,
-        tiers: (tiersOf.get(row.id) ?? []).map((tier) => ({
-          amountMinor: tier.amountMinor,
-          startsAt: tier.startsAt.toISOString(),
-          endsAt: tier.endsAt.toISOString(),
-        })),
-        supporterPrices: (pricesOf.get(row.id) ?? []).map((price) => price.amountMinor),
-        perks: (perksOf.get(row.id) ?? []).map((perk) => perk.name),
-        addOnIds: (addOnsOf.get(row.id) ?? []).map((offered) => offered.id),
-        merchandiseItemIds: (itemsOf.get(row.id) ?? []).map((offered) => offered.id),
-      }
-    })
+    return rows.map(
+      ({ allowsChild, allowsTeen, allowsAdult, allowsSenior, hiddenAt: hidden, ...row }) => {
+        const allows = {
+          child: allowsChild,
+          teen: allowsTeen,
+          adult: allowsAdult,
+          senior: allowsSenior,
+        }
+        return {
+          ...row,
+          saleStartsAt: row.saleStartsAt.toISOString(),
+          saleEndsAt: row.saleEndsAt.toISOString(),
+          ageBands: AGE_BANDS.filter((band) => allows[band]),
+          hidden: hidden !== null,
+          tiers: (tiersOf.get(row.id) ?? []).map((tier) => ({
+            amountMinor: tier.amountMinor,
+            startsAt: tier.startsAt.toISOString(),
+            endsAt: tier.endsAt.toISOString(),
+          })),
+          supporterPrices: (pricesOf.get(row.id) ?? []).map((price) => price.amountMinor),
+          perks: (perksOf.get(row.id) ?? []).map((perk) => perk.name),
+          addOnIds: (addOnsOf.get(row.id) ?? []).map((offered) => offered.id),
+          merchandiseItemIds: (itemsOf.get(row.id) ?? []).map((offered) => offered.id),
+        }
+      },
+    )
+  }
+
+  /**
+   * The names of the ticket types of the edition that allow the age band, hidden ones too, in
+   * their order: what blocking the band is refused for.
+   */
+  async allowing(editionId: string, band: AgeBand): Promise<string[]> {
+    const allows = {
+      child: ticketTypes.allowsChild,
+      teen: ticketTypes.allowsTeen,
+      adult: ticketTypes.allowsAdult,
+      senior: ticketTypes.allowsSenior,
+    }[band]
+    const rows = await this.context
+      .tx()
+      .select({ name: ticketTypes.name })
+      .from(ticketTypes)
+      .where(and(eq(ticketTypes.editionId, editionId), eq(allows, true)))
+      .orderBy(asc(ticketTypes.position), asc(ticketTypes.id))
+    return rows.map((row) => row.name)
   }
 
   async list(editionId: string): Promise<TicketType[]> {

@@ -78,6 +78,7 @@ for (const { app, origin, start, home } of [
     page,
     request,
     accounts,
+    newContext,
   }) => {
     const email = accounts.freshEmail('used-link')
     const signedUp = await request.post(new URL('/auth/sign-up', stack.api).toString(), {
@@ -93,20 +94,22 @@ for (const { app, origin, start, home } of [
     await page.goto(used)
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(page.getByText(`Your email address ${email} is confirmed.`)).toBeVisible()
-    await page.context().clearCookies()
 
-    await page.goto(used)
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByRole('heading', { name: 'We could not sign you in' })).toBeVisible()
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByRole('button', { name: 'Send a new link' }).click()
-    await expect(page.getByRole('status')).toHaveText(`We sent a new link to ${email}.`)
+    // They come back to the link later, in a browser of its own: in the same tab, a link that
+    // changes only the hash loads nothing, and the page would still hold the first session.
+    const later = await (await newContext()).newPage()
+    await later.goto(used)
+    await later.getByRole('button', { name: 'Continue' }).click()
+    await expect(later.getByRole('heading', { name: 'We could not sign you in' })).toBeVisible()
+    await later.getByLabel('Email', { exact: true }).fill(email)
+    await later.getByRole('button', { name: 'Send a new link' }).click()
+    await expect(later.getByRole('status')).toHaveText(`We sent a new link to ${email}.`)
 
     const fresh = confirmLinkIn(await waitForMail(email, 2))
     expect(new URLSearchParams(new URL(fresh).hash.slice(1)).get('type')).toBe('recovery')
-    await choosePassword(page, fresh)
+    await choosePassword(later, fresh)
 
-    await expect(page).toHaveURL(start(home))
+    await expect(later).toHaveURL(start(home))
     expect((await passwordGrant(email, NEW_PASSWORD)).status).toBe(200)
   })
 }

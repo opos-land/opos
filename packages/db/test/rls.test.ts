@@ -29,6 +29,7 @@ const covered = [
   ['shop_sellers', 'tenant_id'],
   ['payment_provider_accounts', 'tenant_id'],
   ['edition_shops', 'tenant_id'],
+  ['edition_age_bands', 'tenant_id'],
   ['edition_documents', 'tenant_id'],
   ['edition_document_versions', 'tenant_id'],
   ['edition_consents', 'tenant_id'],
@@ -125,6 +126,10 @@ async function populated() {
     values (${tenant.id}, 'fake', 'sealed')
   `
   await migrator`insert into edition_shops (tenant_id, edition_id) values (${tenant.id}, ${edition})`
+  await migrator`
+    insert into edition_age_bands (tenant_id, edition_id, band, blocked, message)
+    values (${tenant.id}, ${edition}, 'child', true, 'Children enter free.')
+  `
   const [terms] = await migrator<{ id: string }[]>`
     insert into edition_documents (tenant_id, edition_id, kind, title)
     values (${tenant.id}, ${edition}, 'shop-terms', 'Terms')

@@ -15,7 +15,7 @@ describe('the result token of an order', () => {
 
   // After the hash, which the browser never sends: no access log holds it.
   it('is taken from after the hash of the address the buyer returned to, which then holds it no longer', () => {
-    window.history.replaceState(null, '', '/conventions/a/2026/shop/result/order-1?x=1#token=t-9')
+    window.history.replaceState(null, '', '/a/2026/shop/result/order-1?x=1#token=t-9')
 
     expect(resultToken('order-1')).toBe('t-9')
 
@@ -25,7 +25,7 @@ describe('the result token of an order', () => {
   })
 
   it('is not taken from the query, which reaches the server', () => {
-    window.history.replaceState(null, '', '/conventions/a/2026/shop/result/order-1?token=t-9')
+    window.history.replaceState(null, '', '/a/2026/shop/result/order-1?token=t-9')
 
     expect(resultToken('order-1')).toBeNull()
   })

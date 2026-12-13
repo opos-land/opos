@@ -81,6 +81,11 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'consent.accepted': msg`An order has already accepted this consent, so its sentence cannot be changed. Hide it and add a new consent with the new sentence.`,
   'shop.payments-under-way': msg`A payment for an order of this convention may still be confirmed with this account: the order is waiting for payment, or it expired within the last 24 hours with a payment started. Until then you can only correct the credentials of the same account.`,
   'shop.closed': msg`This shop is not selling right now.`,
+  // The page blocks several bands at once: the refusal names the band, and counts the ticket
+  // types that still allow it.
+  'shop.age-band-allowed': msg`The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}`,
+  'catalog.age-band-blocked': msg`This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block.`,
+  'checkout.age-band-blocked': msg`This edition sells no tickets to the age band you chose. Read the convention's message.`,
   'order.unavailable': msg`Something in your order is no longer available. Check your order and try again.`,
   'order.total-changed': msg`The total of your order has changed. Check the new total and confirm it.`,
   'order.total-too-high': msg`This order comes to more than one order can. Remove something from it or split it into several orders.`,
@@ -88,6 +93,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'order.consent-changed': msg`The document of one of the consents has changed since this page was opened. Read it and accept the consent again to place the order.`,
   'order.email-refused': msg`The payment provider cannot take this email address. Use a shorter one.`,
   'order.too-many-unpaid': msg`This email address already has orders waiting for payment. Pay one of them or wait until it expires.`,
+  'order.account-required': msg`An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again.`,
   'order.hold-ended': msg`The time to pay for this order has ended. Start a new order.`,
   'order.already-paid': msg`This order does not wait for a payment any more. Check its status.`,
   'order.not-correctable': msg`This order cannot be corrected this way: only a paid order is corrected, and a manual order has no email address.`,
@@ -95,7 +101,6 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'order.not-in-review': msg`This order does not need review any more. Check its status.`,
   'order.not-paid': msg`This can be done only with a paid order.`,
   'order.not-extendable': msg`Nothing can be added to this order: you buy more only for your own paid order.`,
-  'order.passed-on': msg`This order was moved to another email address, so its QR code can no longer be sent from this account.`,
   'scan.already-handed-out': msg`This was already handed out.`,
   'production.before-deadline': msg`The production numbers are ready once the pre-order deadline has passed.`,
   'discount-code.taken': msg`Another discount code of this edition already has this text. Choose another.`,

@@ -9,7 +9,7 @@ function AccountCard({ children }: { children: ReactNode }) {
       <p className="index-tab">
         <Trans>Your account</Trans>
       </p>
-      <div className="index-card flex flex-col gap-4 p-4 text-sm">{children}</div>
+      <div className="index-card flex flex-col gap-4 p-4 text-body">{children}</div>
     </div>
   )
 }

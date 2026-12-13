@@ -22,3 +22,8 @@ output "service_access_keys" {
   description = "The access key of each service key, which changes with the key; its secret key is in its secret alone"
   value       = { for name, key in scaleway_iam_api_key.service : name => key.access_key }
 }
+
+output "service_secrets" {
+  description = "The name of the secret that holds each service key's secret key, for the units that hand it on"
+  value       = { for name, secret in scaleway_secret.service : name => secret.name }
+}

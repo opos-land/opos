@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common'
-import { type Offer, SHOP_CURRENCY } from '@opos/contract'
+import { type Offer, type PreviewOffer, SHOP_CURRENCY } from '@opos/contract'
 import { AddOnsRepository } from '../catalog/add-ons.repository'
 import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
+import {
+  AgeBandSettingsRepository,
+  NO_AGE_BAND_SETTINGS,
+} from '../catalog/age-band-settings.repository'
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
-import { offeredAddOn, offeredItem, offeredTicketType } from './offer'
+import { offeredAddOn, offeredItem, offeredTicketType, offerMoments, previewMoment } from './offer'
 import { OfferRepository } from './offer.repository'
 
 /**
@@ -29,6 +33,7 @@ export class OfferService {
     private readonly consents: ConsentsRepository,
     private readonly providers: PaymentProviders,
     private readonly discounts: DiscountsRepository,
+    private readonly ageBandSettings: AgeBandSettingsRepository,
   ) {}
 
   /**
@@ -53,10 +58,27 @@ export class OfferService {
    * What the edition's orgs see of the shop before it opens
    * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S3): its catalog as the open
    * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
-   * seller and the provider stay unnamed until the shop opens.
+   * seller and the provider stay unnamed until the shop opens. An `at` past is made at `now`, and
+   * without one it is made at the first moment from `now` at which a ticket type is on sale; it
+   * names the moments the offer changes at
+   * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md). What has been sold counts as it
+   * stands now.
    */
-  preview(tenantId: string, editionId: string, at = new Date()): Promise<Offer> {
-    return this.build(tenantId, editionId, at, at, 'preview')
+  async preview(
+    tenantId: string,
+    editionId: string,
+    at?: Date,
+    now = new Date(),
+  ): Promise<PreviewOffer> {
+    const shop = await this.offers.shop(editionId)
+    const types = await this.ticketTypes.list(editionId)
+    const moments = offerMoments(types, shop?.merchPreorderDeadline ?? null, now)
+    const shown = previewMoment(types, moments, at)
+    return {
+      ...(await this.build(tenantId, editionId, shown, shown, 'preview')),
+      at: shown.toISOString(),
+      moments: moments.map((moment) => moment.toISOString()),
+    }
   }
 
   /**
@@ -107,12 +129,14 @@ export class OfferService {
       ),
     } as const
     if (mode === 'shop' && !open) {
-      // A closed shop offers nothing: what it sells is not for anyone to read yet.
+      // A closed shop offers nothing: what it sells is not for anyone to read yet, nor what it
+      // says of its age bands, which may still be a draft.
       return {
         ...footer,
         open: false,
         onSale: false,
         ageBands: null,
+        ageBandSettings: NO_AGE_BAND_SETTINGS,
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
         merchOnly: false,
@@ -151,7 +175,12 @@ export class OfferService {
       ageBands:
         shop?.teenFromAge == null || shop.adultFromAge === null
           ? null
-          : { teenFromAge: shop.teenFromAge, adultFromAge: shop.adultFromAge },
+          : {
+              teenFromAge: shop.teenFromAge,
+              adultFromAge: shop.adultFromAge,
+              seniorFromAge: shop.seniorFromAge,
+            },
+      ageBandSettings: await this.ageBandSettings.of(editionId),
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,

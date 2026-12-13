@@ -37,7 +37,7 @@ export function ProfileSummary() {
     <>
       <div className="flex items-center gap-4">
         <AccountAvatar avatar={avatar} name={account.data} alt={t`Your avatar`} variant="small" />
-        <p className="text-sm">
+        <p className="text-body">
           {takedown ? (
             <Trans>An administrator took your profile down. See why on its page.</Trans>
           ) : published ? (

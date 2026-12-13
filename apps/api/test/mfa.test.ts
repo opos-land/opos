@@ -77,7 +77,7 @@ const cookiesOf = (res: request.Response): string[] => {
 }
 
 const accessOf = (res: request.Response) => {
-  const cookie = cookiesOf(res).find((c) => c.startsWith('opos_portal_access='))
+  const cookie = cookiesOf(res).find((c) => c.startsWith('opos_access='))
   return cookie?.split(';')[0]?.split('=').slice(1).join('=')
 }
 

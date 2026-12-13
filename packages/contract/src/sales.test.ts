@@ -13,7 +13,7 @@ describe('the reports of an edition’s sales', () => {
     addOns: [{ id, name: 'Room', kind: 'headcount', sold: 2, pending: 0 }],
     items: [{ id, name: 'Pin', variants: [{ id, labels: [], sold: 2, pending: 3 }] }],
     days: [{ day: '2027-03-02', paidMinor: 25000, manualMinor: 7000, tickets: 3 }],
-    ageBands: { child: 0, teen: 1, adult: 2 },
+    ageBands: { child: 0, teen: 1, adult: 2, senior: 3 },
     customFields: [{ id, label: 'City', answers: [{ answer: 'Poznań', orders: 2 }] }],
   }
 
@@ -21,6 +21,19 @@ describe('the reports of an edition’s sales', () => {
     expect(salesSchema.parse(sales)).toEqual(sales)
     const negative = { ...sales, ticketTypes: [{ id, name: 'Standard', sold: -1, pending: 0 }] }
     expect(salesSchema.safeParse(negative).success).toBe(false)
+  })
+
+  // A12: the senior band is counted like the others.
+  it('count the ticket holders of each of the four age bands', () => {
+    expect(Object.keys(salesSchema.shape.ageBands.shape)).toEqual([
+      'child',
+      'teen',
+      'adult',
+      'senior',
+    ])
+    const { child, teen, adult } = sales.ageBands
+    const three = { child, teen, adult }
+    expect(salesSchema.safeParse({ ...sales, ageBands: three }).success).toBe(false)
   })
 
   // D6: a day is a calendar date, with no time and no zone of its own.

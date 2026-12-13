@@ -5,6 +5,7 @@ import { type FailureReason } from '@opos/contract'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { shopPath } from '../../../shared/config/routes'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
 import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -49,7 +50,7 @@ export function ResultPage() {
   // Read once: the address is cleaned of the token as it is taken.
   const [token] = useState(() => resultToken(orderId))
   const sentence = useSentence()
-  const shop = `/conventions/${tenantSlug}/${editionSlug}/shop`
+  const shop = shopPath(tenantSlug, editionSlug)
   const result = useQuery({
     ...orderResultOptions(tenantSlug, orderId, token ?? ''),
     enabled: token !== null,

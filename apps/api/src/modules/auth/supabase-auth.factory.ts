@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { GoTrueAdminApi, GoTrueClient, type SupportedStorage } from '@supabase/auth-js'
+import { GoTrueAdminApi, GoTrueClient } from '@supabase/auth-js'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { authUrl, ENV, type Env } from '../../config/env'
 
@@ -36,12 +36,6 @@ function authCodeOf(response: Response, body: unknown): string | undefined {
   const own = response.headers.has('x-supabase-api-version') ? code : errorCode
   return typeof own === 'string' && own !== '' ? own : undefined
 }
-
-/**
- * The key prefix of the Google client's storage. The callback seeds the verifier from the cookie
- * under `<this>-code-verifier`, where auth-js looks when the redirect names no flow.
- */
-export const GOOGLE_STORAGE_KEY = 'opos-google'
 
 /**
  * One call to Supabase Auth, with the two things auth-js loses made visible: it keeps only
@@ -100,7 +94,7 @@ export class SupabaseAuthFactory {
     this.headers = { apikey: env.SUPABASE_SECRET_KEY }
   }
 
-  /** Every call but those of Google sign-in: implicit flow, a session kept nowhere. */
+  /** Every call, Google sign-in's grant among them: implicit flow, a session kept nowhere. */
   forRequest(): GoTrueClient {
     return new GoTrueClient({
       url: this.url,
@@ -109,24 +103,6 @@ export class SupabaseAuthFactory {
       autoRefreshToken: false,
       persistSession: false,
       detectSessionInUrl: false,
-    })
-  }
-
-  /**
-   * The two requests of Google sign-in: PKCE, with the verifier written to `storage`, which lives
-   * as long as the request. auth-js ignores `storage` while `persistSession` is false.
-   */
-  forGoogle(storage: SupportedStorage): GoTrueClient {
-    return new GoTrueClient({
-      url: this.url,
-      headers: this.headers,
-      fetch: callAuth,
-      autoRefreshToken: false,
-      persistSession: true,
-      detectSessionInUrl: false,
-      flowType: 'pkce',
-      storage,
-      storageKey: GOOGLE_STORAGE_KEY,
     })
   }
 

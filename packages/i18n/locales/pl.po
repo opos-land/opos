@@ -104,7 +104,7 @@ msgctxt "export value"
 msgid "Adult"
 msgstr "Dorosły"
 
-#. Glossary term: age band (child, teen or adult)
+#. Glossary term: age band (child, teen, adult or senior)
 #: src/glossary.ts
 msgctxt "glossary"
 msgid "age band"
@@ -155,6 +155,10 @@ msgstr "To zostało już zaakceptowane w zamówieniu, więc nie można tego usun
 #: src/errors.ts
 msgid "An order used this discount code, so it cannot be deleted. End it instead: buyers can no longer use it, and it stays on its orders."
 msgstr "Ten kod rabatowy został już użyty w zamówieniu, więc nie można go usunąć. Zamiast usuwać, zakończ go: kupujący nie użyją go więcej, a w zamówieniach pozostanie."
+
+#: src/errors.ts
+msgid "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
+msgstr "Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."
@@ -869,6 +873,11 @@ msgstr "Zobacz zamówienie"
 msgid "Seller"
 msgstr "Sprzedawca"
 
+#: src/exports.ts
+msgctxt "export value"
+msgid "Senior"
+msgstr "Senior"
+
 #: src/emails.ts
 msgid "Set a new password"
 msgstr "Ustaw nowe hasło"
@@ -1020,6 +1029,10 @@ msgstr "Administratorzy obejrzeli zgłoszony przez ciebie profil w OPOS i nie zn
 #: src/emails.ts
 msgid "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
 msgstr "Administratorzy obejrzeli zgłoszony przez ciebie profil w OPOS i go zdjęli. Nie jest już publiczny."
+
+#: src/errors.ts
+msgid "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
+msgstr "Nie można zablokować przedziału wiekowego „{band, select, child {Dziecko} teen {Nastolatek} adult {Dorosły} senior {Senior} other {{band}}}”, dopóki {count, plural, one {dopuszcza go rodzaj akredytacji {ticketTypes}. Najpierw wyłącz go w tym rodzaju akredytacji.} few {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.} many {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.} other {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.}}"
 
 #: src/order-emails.ts
 msgid "The amount paid, {paid}, differs from the total of the order, {total}."
@@ -1270,6 +1283,10 @@ msgid "This edition has reached the limit of programme items: {limit}."
 msgstr "Ta edycja osiągnęła limit punktów programu: {limit}."
 
 #: src/errors.ts
+msgid "This edition sells no tickets to the age band you chose. Read the convention's message."
+msgstr "Ta edycja nie sprzedaje akredytacji wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu."
+
+#: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
 msgstr "Ten adres e-mail ma już zamówienia oczekujące na płatność. Opłać jedno z nich albo poczekaj, aż wygaśnie."
 
@@ -1346,10 +1363,6 @@ msgid "This order does not wait for a payment any more. Check its status."
 msgstr "To zamówienie nie czeka już na płatność. Sprawdź jego status."
 
 #: src/errors.ts
-msgid "This order was moved to another email address, so its QR code can no longer be sent from this account."
-msgstr "To zamówienie przeniesiono na inny adres e-mail, więc jego kodu QR nie da się już wysłać z tego konta."
-
-#: src/errors.ts
 msgid "This pairing code does not work: it was already used or it expired. Ask an organizer for a new one."
 msgstr "Ten kod parowania nie działa: został już użyty albo wygasł. Poproś organizatora o nowy."
 
@@ -1384,6 +1397,10 @@ msgstr "Dostęp tego skanera został cofnięty albo wygasł, więc skaner nie do
 #: src/errors.ts
 msgid "This shop is not selling right now."
 msgstr "Ten sklep w tej chwili nie prowadzi sprzedaży."
+
+#: src/errors.ts
+msgid "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
+msgstr "Ten rodzaj akredytacji dopuszcza przedział wiekowy, któremu ta edycja nie sprzedaje akredytacji. Wyłącz ten przedział w rodzaju akredytacji albo zdejmij blokadę."
 
 #: src/errors.ts
 msgid "This was already handed out."

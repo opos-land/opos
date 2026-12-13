@@ -1,3 +1,4 @@
+import { release } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 import { API_DIR, apiEnv, portOf, stack } from './fixtures/stack'
@@ -16,6 +17,8 @@ const devServerEnv = {
   VITE_API_URL: stack.api,
   // The panel links an edition's page and its shop in the portal under test.
   VITE_PORTAL_URL: stack.portal,
+  // The portal's header leads an org to the panel under test.
+  VITE_PANEL_URL: stack.panel,
   OPOS_PANEL_PORT: portOf(stack.panel),
   OPOS_PORTAL_PORT: portOf(stack.portal),
   OPOS_ADMIN_PORT: portOf(stack.admin),
@@ -24,6 +27,9 @@ const devServerEnv = {
 export default defineConfig({
   testDir: 'specs',
   fullyParallel: true,
+  // On WSL four workers at most: Playwright takes half the cores, and each worker's browser shares
+  // the VM with the stack and the dev servers, whose clock steps under load.
+  workers: /microsoft/i.test(release()) ? 4 : undefined,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   timeout: 60_000,

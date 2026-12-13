@@ -1,6 +1,7 @@
+import { timingSafeEqual } from 'node:crypto'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { applicationSchema, type ErrorCode } from '@opos/contract'
-import { isAuthError, type SupportedStorage } from '@supabase/auth-js'
+import { isAuthError } from '@supabase/auth-js'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { ApiError } from '../../common/errors/api-error'
 import { isAal2 } from '../../common/guards/access-token'
@@ -18,8 +19,15 @@ import {
   cookieName,
   parseCookies,
   setSessionCookies,
+  setSignedInCookie,
 } from './session-cookies'
-import { GOOGLE_STORAGE_KEY, SupabaseAuthFactory } from './supabase-auth.factory'
+import {
+  exchangeGoogleCode,
+  googleAuthorizationUrl,
+  GoogleTokenError,
+  randomToken,
+} from './google-oauth'
+import { SupabaseAuthFactory } from './supabase-auth.factory'
 
 /** The cookie that carries a Google sign-in from its start to its callback. */
 export const GOOGLE_COOKIE = 'opos_google'
@@ -30,16 +38,21 @@ export const GOOGLE_FLOW_MS = 10 * 60 * 1000
 /** The cookie outlives the flow: a late callback still knows the application to return to. */
 export const GOOGLE_COOKIE_MAX_AGE_MS = 60 * 60 * 1000
 
-/** What the cookie holds; `expiresAt` is in milliseconds since the epoch. */
+/**
+ * What the cookie holds: the PKCE verifier, the state Google echoes and the nonce it puts into
+ * the ID token, with where the flow returns to; `expiresAt` is in milliseconds since the epoch.
+ */
 export interface GoogleFlow {
   verifier: string
+  state: string
+  nonce: string
   app: Application
   path: string
   expiresAt: number
 }
 
-/** A PKCE verifier is 43 to 128 characters of the unreserved set (RFC 7636). */
-const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/
+/** A PKCE verifier is 43 to 128 characters of the unreserved set (RFC 7636); so are the others. */
+const TOKEN = /^[A-Za-z0-9._~-]{43,128}$/
 
 /** The admin application offers no Google sign-in, so a flow never names it; the portal stands in. */
 const applicationOrigin = (app: Application, env: ApplicationUrls) =>
@@ -81,10 +94,8 @@ export function returnPath(app: Application, redirect: unknown, env: Application
 }
 
 /** The value of `opos_google`: the flow in JSON, valid for 10 minutes from `now`. */
-export const googleCookieValue = (
-  flow: Pick<GoogleFlow, 'verifier' | 'app' | 'path'>,
-  now = Date.now(),
-): string => JSON.stringify({ ...flow, expiresAt: now + GOOGLE_FLOW_MS })
+export const googleCookieValue = (flow: Omit<GoogleFlow, 'expiresAt'>, now = Date.now()): string =>
+  JSON.stringify({ ...flow, expiresAt: now + GOOGLE_FLOW_MS })
 
 /** Whether the 10 minutes of the flow are over. */
 export const googleFlowExpired = (flow: Pick<GoogleFlow, 'expiresAt'>, now = Date.now()) =>
@@ -93,8 +104,8 @@ export const googleFlowExpired = (flow: Pick<GoogleFlow, 'expiresAt'>, now = Dat
 /**
  * The flow a cookie value holds, or nothing when it is absent or malformed; an expired one is
  * still read, since its application is where the visitor returns to log in. The cookie is not
- * signed, so the callback trusts none of it: the code binds to the verifier, and the application
- * and the path are judged again.
+ * signed, so the callback trusts none of it: the state must come back from Google, the code binds
+ * to the verifier and the ID token to the nonce, and the application and the path are judged again.
  */
 export function parseGoogleCookie(value: string | undefined): GoogleFlow | null {
   if (value === undefined) return null
@@ -105,11 +116,13 @@ export function parseGoogleCookie(value: string | undefined): GoogleFlow | null 
     return null
   }
   if (typeof parsed !== 'object' || parsed === null) return null
-  const { verifier, app, path, expiresAt } = parsed as Record<string, unknown>
+  const { verifier, state, nonce, app, path, expiresAt } = parsed as Record<string, unknown>
   const application = applicationSchema.safeParse(app)
+  const token = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value)
   if (
-    typeof verifier !== 'string' ||
-    !VERIFIER.test(verifier) ||
+    !token(verifier) ||
+    !token(state) ||
+    !token(nonce) ||
     !application.success ||
     typeof path !== 'string' ||
     typeof expiresAt !== 'number' ||
@@ -117,52 +130,59 @@ export function parseGoogleCookie(value: string | undefined): GoogleFlow | null 
   ) {
     return null
   }
-  return { verifier, app: application.data, path, expiresAt }
+  return { verifier, state, nonce, app: application.data, path, expiresAt }
+}
+
+/** Whether the `state` Google sent back is the flow's, compared in a time that tells nothing. */
+export function statesMatch(expected: string, given: unknown): boolean {
+  if (typeof given !== 'string') return false
+  const a = Buffer.from(expected)
+  const b = Buffer.from(given)
+  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 const GOOGLE_FAILED = 'auth.google-failed' satisfies ErrorCode
 
 /**
- * The `error=` code of the login page for an `error_code` Supabase Auth appended to the callback:
- * `auth.over_request_rate_limit` for its request limit, `auth.google-failed` for anything else,
- * `otp_expired` included, whose message speaks of a link from an email. The query is the visitor's
- * to write, so no other text of it reaches a Location.
+ * The `error=` code of the login page for a refusal of Supabase Auth's `id_token` grant:
+ * `auth.over_request_rate_limit` for its request limit, `auth.google-failed` for anything else.
+ * No other text of a refusal reaches a Location.
  */
 export function failureCode(errorCode: unknown): ErrorCode {
   return errorCode === 'over_request_rate_limit' ? 'auth.over_request_rate_limit' : GOOGLE_FAILED
 }
 
-/** A short machine code such as `flow_state_not_found`; anything else is not worth a log line. */
+/** A short machine code such as `access_denied`; anything else is not worth a log line. */
 const LOGGABLE_CODE = /^[a-z0-9_]{1,64}$/
 
 /**
- * Which refusal this is, for a log: the code and the status, never the message, which may quote
- * the address, the verifier or the auth code that was sent.
+ * Which refusal this is, for a log: Google's status and code, or Supabase Auth's code and status,
+ * never a message of Supabase Auth, which may quote the address or a token that was sent.
  */
 function describeFailure(error: unknown): string {
+  if (error instanceof GoogleTokenError) return error.message
   if (isAuthError(error)) {
     const code = typeof error.code === 'string' && LOGGABLE_CODE.test(error.code) ? error.code : '-'
-    return `${error.name} code=${code} status=${error.status ?? '-'}`
+    return `Supabase Auth's id_token grant refused: ${error.name} code=${code} status=${error.status ?? '-'}`
   }
   return error instanceof Error ? error.name : 'unknown failure'
 }
 
-/** A storage that lives as long as the request: auth-js writes its verifier here. */
-const requestStorage = (items: Map<string, string>): SupportedStorage => ({
-  getItem: (key) => items.get(key) ?? null,
-  setItem: (key, value) => void items.set(key, value),
-  removeItem: (key) => void items.delete(key),
-})
-
-/** What the two routes read of the request: the `Cookie` header and the response to write. */
+/**
+ * What the two routes read of the request: the `Cookie` and `Host` headers, the address asked
+ * for, and the response to write.
+ */
 export interface GoogleRequest extends CookieRequest {
   res: CookieResponse
+  originalUrl?: string
+  url?: string
 }
 
 /**
- * Google sign-in with PKCE: the API is the OAuth client of Supabase Auth, and the
- * verifier waits between the two requests in the `opos_google` cookie, never in a body, a log or
- * a Location.
+ * Google sign-in, with the API as Google's OAuth client: PKCE, a state and a nonce, which wait
+ * between the two requests in the `opos_google` cookie, never in a body, a log or a Location but
+ * Google's. Supabase Auth's `id_token` grant turns Google's ID token into the session
+ * (docs/adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md).
  */
 @Injectable()
 export class GoogleAuthService {
@@ -185,6 +205,25 @@ export class GoogleAuthService {
     }
   }
 
+  /** The Google client, or nothing where none is configured: on local alone. */
+  private client() {
+    const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = this.env
+    return clientId && clientSecret ? { clientId, clientSecret } : undefined
+  }
+
+  /** The API's own callback, or the personal client's on localhost (GOOGLE_REDIRECT_URI). */
+  private redirectUri() {
+    return (
+      this.env.GOOGLE_REDIRECT_URI ?? `${this.env.API_URL.replace(/\/+$/, '')}/auth/google/callback`
+    )
+  }
+
+  private notConfigured() {
+    this.logger.warn(
+      'Google sign-in is not configured: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are unset',
+    )
+  }
+
   /** The address `GET /auth/google` redirects to; sets `opos_google`. */
   async start(query: { app?: unknown; redirect?: unknown }, res: CookieResponse): Promise<string> {
     const app = applicationSchema.safeParse(query.app)
@@ -193,44 +232,50 @@ export class GoogleAuthService {
     }
     await this.limiter.consume('authentication', `ip:${this.context.clientAddress()}`)
 
-    const items = new Map<string, string>()
-    const { data, error } = await this.auth.forGoogle(requestStorage(items)).signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${this.env.API_URL.replace(/\/+$/, '')}/auth/google/callback`,
-        skipBrowserRedirect: true,
-      },
-    })
-    const stored = items.get(`${GOOGLE_STORAGE_KEY}-code-verifier`)
-    const verifier = stored === undefined ? undefined : (JSON.parse(stored) as unknown)
-    if (error || !data.url || typeof verifier !== 'string') {
-      this.logger.warn(
-        `Google sign-in could not be started: ${error ? describeFailure(error) : 'no address or verifier'}`,
-      )
-      throw new ApiError(500, 'server.error', 'Google sign-in could not be started')
+    const path = returnPath(app.data, query.redirect, this.env)
+    const client = this.client()
+    if (!client) {
+      this.notConfigured()
+      return googleFailureUrl(app.data, GOOGLE_FAILED, this.env, path)
     }
+    const flow = { verifier: randomToken(), state: randomToken(), nonce: randomToken() }
+    res.cookie(googleCookieName(this.env), googleCookieValue({ ...flow, app: app.data, path }), {
+      ...this.cookieAttributes(),
+      maxAge: GOOGLE_COOKIE_MAX_AGE_MS,
+    })
+    return googleAuthorizationUrl({
+      clientId: client.clientId,
+      redirectUri: this.redirectUri(),
+      ...flow,
+    })
+  }
 
-    res.cookie(
-      googleCookieName(this.env),
-      googleCookieValue({
-        verifier,
-        app: app.data,
-        path: returnPath(app.data, query.redirect, this.env),
-      }),
-      { ...this.cookieAttributes(), maxAge: GOOGLE_COOKIE_MAX_AGE_MS },
-    )
-    return data.url
+  /**
+   * Where a callback on the personal client's localhost goes on to: the same path and query on
+   * the API's own address, where the browser keeps `opos_google`. Nothing elsewhere.
+   */
+  private onToApi(req: GoogleRequest): string | undefined {
+    if (this.env.GOOGLE_REDIRECT_URI === undefined) return undefined
+    const local = new URL(this.env.GOOGLE_REDIRECT_URI)
+    const api = new URL(this.env.API_URL)
+    if (local.host === api.host || req.headers.host !== local.host) return undefined
+    const asked = req.originalUrl ?? req.url ?? ''
+    const query = asked.includes('?') ? asked.slice(asked.indexOf('?')) : ''
+    return `${api.origin}${api.pathname.replace(/\/+$/, '')}/auth/google/callback${query}`
   }
 
   /**
    * The address `GET /auth/google/callback` redirects to. The cookie goes whatever happens, and
-   * every refusal is one redirect to a login page: a missing, expired or foreign cookie, an
-   * `error` of Supabase Auth, a refused exchange.
+   * every refusal is one redirect to a login page: a missing, expired or foreign cookie, a state
+   * that is not the flow's, an `error` of Google, a refused exchange or grant.
    */
   async callback(
-    query: { code?: unknown; error?: unknown; error_code?: unknown },
+    query: { code?: unknown; state?: unknown; error?: unknown },
     req: GoogleRequest,
   ): Promise<string> {
+    const onward = this.onToApi(req)
+    if (onward) return onward
+
     const header = req.headers.cookie
     const name = googleCookieName(this.env)
     const raw = typeof header === 'string' ? parseCookies(header).get(name) : undefined
@@ -243,30 +288,51 @@ export class GoogleAuthService {
     const failure = (code: ErrorCode = GOOGLE_FAILED) =>
       googleFailureUrl(flow.app, code, this.env, path)
     if (googleFlowExpired(flow)) return failure()
+    if (!statesMatch(flow.state, query.state)) {
+      this.logger.warn("Google sign-in came back with a state that is not its flow's")
+      return failure()
+    }
     if (query.error !== undefined) {
-      const sent = typeof query.error_code === 'string' ? query.error_code : ''
+      const sent = typeof query.error === 'string' ? query.error : ''
       this.logger.warn(
-        `Supabase Auth sent Google sign-in back with error_code=${LOGGABLE_CODE.test(sent) ? sent : '-'}`,
+        `Google sent sign-in back with error=${LOGGABLE_CODE.test(sent) ? sent : '-'}`,
       )
-      return failure(failureCode(query.error_code))
+      return failure()
     }
     if (typeof query.code !== 'string' || query.code === '') return failure()
+    const client = this.client()
+    if (!client) {
+      this.notConfigured()
+      return failure()
+    }
 
-    const items = new Map([[`${GOOGLE_STORAGE_KEY}-code-verifier`, JSON.stringify(flow.verifier)]])
     let mfaPending: boolean
     try {
-      const { data, error } = await this.auth
-        .forGoogle(requestStorage(items))
-        .exchangeCodeForSession(query.code)
+      const tokens = await exchangeGoogleCode({
+        ...client,
+        redirectUri: this.redirectUri(),
+        code: query.code,
+        verifier: flow.verifier,
+      })
+      const { data, error } = await this.auth.forRequest().signInWithIdToken({
+        provider: 'google',
+        token: tokens.idToken,
+        access_token: tokens.accessToken,
+        nonce: flow.nonce,
+      })
       if (error) throw error
       const account = await this.accounts.findForToken(data.session.user.id)
-      if (!account) throw new Error('no account for the session')
+      if (!account) {
+        this.logger.warn('Google sign-in failed: Supabase Auth signed in a user with no account')
+        return failure()
+      }
       setSessionCookies(req.res, flow.app, data.session, this.env)
+      setSignedInCookie(req.res, flow.app, data.session.access_token, this.env)
       mfaPending = account.mfaEnabled && !isAal2(data.session.access_token)
     } catch (error) {
-      // The code and the status only: the message of a refusal may quote what was sent.
+      // Google's status and code, or Supabase Auth's: never what was sent.
       this.logger.warn(`Google sign-in failed: ${describeFailure(error)}`)
-      return failure()
+      return failure(isAuthError(error) ? failureCode(error.code) : GOOGLE_FAILED)
     }
     const origin = applicationOrigin(flow.app, this.env)
     // The session starts at aal1 on an account with 2FA: the code screen finishes it.

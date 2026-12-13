@@ -77,7 +77,7 @@ describe('AccountPage while the account is asked for', () => {
     // The form waits in the first card the page draws, under its fixed title.
     expect(screen.getByRole('heading', { level: 2, name: 'Your name' })).toBeTruthy()
     // Who is signed in comes with the data: a hidden block in the lead's line, no role reaches it.
-    expect(document.querySelector('[data-slot=folder] p [data-slot=skeleton-lead]')).not.toBeNull()
+    expect(document.querySelector('[data-slot=hero] p [data-slot=skeleton-lead]')).not.toBeNull()
     expect(screen.queryByText('Signed in as anna@example.test')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
@@ -186,6 +186,19 @@ describe('AccountPage profile', () => {
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(headings.indexOf('Your profile')).toBe(headings.indexOf('Your name') + 1)
     expect(screen.getByText('the summary of the profile')).toBeTruthy()
+  })
+})
+
+// docs/specs/0025-account-orders-across-conventions.md, A1: the portal's header leads to the
+// orders, and the account's page leaves them to it.
+describe('AccountPage orders', () => {
+  it('holds no way to the orders of its own', async () => {
+    await openPage()
+
+    expect(screen.queryByRole('heading', { name: 'My orders' })).toBeNull()
+    for (const link of screen.queryAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toBe('/account/orders')
+    }
   })
 })
 

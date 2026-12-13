@@ -1,0 +1,175 @@
+# Dev's workloads: the base in OPOS's namespace, one replica of each on the cluster's one node, at
+# the hosts of infra/live/dev/env.yaml, which scripts/k8s.test.mjs holds them to. Beside
+# production's, Dev runs the seed after the database steps, puts the frontends behind basic auth
+# and catches every mail in Mailpit (mail.yaml), and keeps no backup of its own. The application of
+# a release (release/dev) gives the images and the commit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: opos
+resources:
+  - ../../base
+  - secrets.yaml
+  - mail.yaml
+replicas:
+  - name: api
+    count: 1
+  - name: imgproxy
+    count: 1
+  - name: portal
+    count: 1
+  - name: panel
+    count: 1
+  - name: admin
+    count: 1
+  - name: portal-head
+    count: 1
+patches:
+  - target:
+      kind: Ingress
+      name: opos
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.opos.land
+      - op: replace
+        path: /spec/rules/1/host
+        value: panel.dev.opos.land
+      - op: replace
+        path: /spec/rules/2/host
+        value: api.dev.opos.land
+      - op: replace
+        path: /spec/rules/3/host
+        value: admin.dev.opos.land
+      - op: replace
+        path: /spec/tls/0/hosts
+        value: [dev.opos.land, panel.dev.opos.land, api.dev.opos.land, admin.dev.opos.land]
+  # Production's backups are its own, the dump before each release among them; Dev keeps a copy of
+  # them (the backups-pull unit)
+  - patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: backup-before-release
+  - patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: backup
+  - patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: backup-files
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: backup
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: backup-files
+  # One replica on one node: a budget that keeps one would stop the node from ever draining
+  - target:
+      kind: PodDisruptionBudget
+    patch: |-
+      $patch: delete
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: any
+  # The seed, after the database steps, with what it reaches beside the database: Supabase Auth for
+  # the demo accounts, the API's key to seal the demo payment account with, and the bucket for the
+  # demo files (docs/adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)
+  - target:
+      kind: Job
+      name: database-steps
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: OPOS_SEED, value: 'true' }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: SUPABASE_URL
+          valueFrom: { configMapKeyRef: { name: opos-environment, key: SUPABASE_URL } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: SUPABASE_SECRET_KEY
+          valueFrom: { secretKeyRef: { name: database-steps, key: SUPABASE_SECRET_KEY } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PAYMENT_CREDENTIALS_KEY
+          valueFrom: { secretKeyRef: { name: database-steps, key: PAYMENT_CREDENTIALS_KEY } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: S3_ENDPOINT
+          valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_ENDPOINT } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: S3_REGION
+          valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_REGION } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: S3_BUCKET
+          valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_BUCKET } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: S3_ACCESS_KEY_ID
+          valueFrom: { configMapKeyRef: { name: opos-environment, key: S3_ACCESS_KEY_ID } }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: S3_SECRET_ACCESS_KEY
+          valueFrom: { secretKeyRef: { name: database-steps, key: S3_SECRET_ACCESS_KEY } }
+  - target:
+      kind: ExternalSecret
+      name: database-steps
+    patch: |-
+      - op: add
+        path: /spec/target/template/data/SUPABASE_SECRET_KEY
+        value: '{{ .supabaseSecretKey }}'
+      - op: add
+        path: /spec/target/template/data/PAYMENT_CREDENTIALS_KEY
+        value: '{{ .paymentCredentialsKey }}'
+      - op: add
+        path: /spec/target/template/data/S3_SECRET_ACCESS_KEY
+        value: '{{ .filesSecretKey }}'
+      - op: add
+        path: /spec/data/-
+        value:
+          secretKey: supabaseSecretKey
+          remoteRef: { key: 'name:supabase-secret-key', version: latest_enabled }
+      - op: add
+        path: /spec/data/-
+        value:
+          secretKey: paymentCredentialsKey
+          remoteRef: { key: 'name:payment-credentials-key', version: latest_enabled }
+      - op: add
+        path: /spec/data/-
+        value:
+          secretKey: filesSecretKey
+          remoteRef: { key: 'name:files-secret-key', version: latest_enabled }
+  # Each frontend asks for the user opos and the password of basic-auth-password on every path but
+  # /healthz, which infra/docker/web.sh hashes before Caddy starts
+  - target:
+      kind: Deployment
+      name: (portal|panel|admin)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: BASIC_AUTH_PASSWORD
+          valueFrom: { secretKeyRef: { name: basic-auth, key: BASIC_AUTH_PASSWORD } }

@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { type Offer, type PublicEdition } from '@opos/contract'
 import { cn } from 'cn'
 import { env } from '../../../shared/config/env'
+import { editionPath } from '../../../shared/config/routes'
 import { linkClass, PrefetchLink, Section } from '../../../shared/ui'
 import { documentVersionUrl } from '../../shop'
 import { prefetchEdition } from '../api/prefetch'
@@ -37,7 +38,7 @@ export function EditionContacts({
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] items-stretch gap-x-6 gap-y-5">
       {(documents.length > 0 || consentForm) && (
-        <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2 text-base">
+        <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2 text-body">
           <ul className="flex flex-col">
             {documents.map((document) => (
               <li key={document.versionId}>
@@ -62,17 +63,17 @@ export function EditionContacts({
         </Section>
       )}
       {others.length > 0 && (
-        <Section title={<Trans>Other editions</Trans>} className="flex-1 gap-0 px-5 py-2 text-base">
+        <Section title={<Trans>Other editions</Trans>} className="flex-1 gap-0 px-5 py-2 text-body">
           <ul className="flex flex-col">
             {others.map((edition) => (
               <li key={edition.id}>
                 <PrefetchLink
-                  to={`/conventions/${tenantSlug}/${edition.slug}`}
+                  to={editionPath(tenantSlug, edition.slug)}
                   prefetch={(client) => prefetchEdition(client, tenantSlug, edition.slug)}
                   className="group flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1"
                 >
                   <span className={cn(linkClass, 'font-semibold')}>{edition.name}</span>
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-muted-foreground text-body">
                     {time.dates(edition.startsAt, edition.endsAt)}
                   </span>
                 </PrefetchLink>

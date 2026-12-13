@@ -1,6 +1,6 @@
 # 0144. Stream the archive of the uploaded files into an upload in parts
 
-- Status: Accepted
+- Status: Superseded by [0162](0162-let-the-backups-key-read-back-what-it-uploads.md)
 - Date: 2026-12-04
 
 ## Context

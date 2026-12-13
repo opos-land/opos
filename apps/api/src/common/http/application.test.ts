@@ -68,7 +68,7 @@ describe('requireOriginForSession', () => {
     requireOriginForSession(env)({ method, headers }, res, next)
     return { json, res, next }
   }
-  const cookie = 'opos_portal_access=abc'
+  const cookie = 'opos_access=abc'
 
   it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
     'answers 403 request.origin-denied to a %s with a session cookie and a foreign Origin',
@@ -89,18 +89,26 @@ describe('requireOriginForSession', () => {
   })
 
   it.each([
-    'opos_panel_access',
-    'opos_portal_refresh',
-    'opos_panel_refresh',
+    'opos_access',
+    'opos_refresh',
     'opos_admin_access',
     'opos_admin_refresh',
     // The names over https (modules/auth/session-cookies.ts)
-    '__Host-opos_portal_access',
-    '__Host-opos_panel_refresh',
+    '__Host-opos_access',
+    '__Host-opos_refresh',
     '__Host-opos_admin_access',
   ])('counts %s as a session cookie', (name) => {
     expect(run('POST', { cookie: `a=b; ${name}=x` }).res.status).toHaveBeenCalledWith(403)
   })
+
+  // The names a pair of each application had before the portal and the panel shared one: no
+  // session is read from them, so they ask for no Origin either.
+  it.each(['opos_portal_access', 'opos_panel_refresh', 'opos_accessory', 'xopos_access'])(
+    'does not count %s as a session cookie',
+    (name) => {
+      expect(run('POST', { cookie: `a=b; ${name}=x` }).next).toHaveBeenCalled()
+    },
+  )
 
   it('lets the Origin of each application through', () => {
     expect(run('PUT', { cookie, origin: 'https://opos.land' }).next).toHaveBeenCalled()

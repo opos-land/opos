@@ -12,18 +12,12 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
     info: { title: 'OPOS API', version: '0.0.0' },
     components: {
       securitySchemes: {
-        portalSession: {
+        session: {
           type: 'apiKey',
           in: 'cookie',
-          name: 'opos_portal_access',
+          name: 'opos_access',
           description:
-            'The portal session, set by POST /auth/sign-in with the Origin of the portal',
-        },
-        panelSession: {
-          type: 'apiKey',
-          in: 'cookie',
-          name: 'opos_panel_access',
-          description: 'The panel session, set by POST /auth/sign-in with the Origin of the panel',
+            'The session the portal and the panel share, set by POST /auth/sign-in with the Origin of either; from the Origin of the portal it reaches only the routes of the portal',
         },
         adminSession: {
           type: 'apiKey',
@@ -40,7 +34,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
         },
       },
     },
-    security: [{ portalSession: [] }, { panelSession: [] }],
+    security: [{ session: [] }],
   })
   return document as OpenAPIObject
 }

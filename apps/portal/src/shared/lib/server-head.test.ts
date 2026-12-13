@@ -33,22 +33,22 @@ afterEach(() => {
 
 describe('dropServerHeadOnLeaving', () => {
   it('keeps what the server wrote while the portal shows the address the document opened at', () => {
-    const router = fakeRouter('/conventions/a')
+    const router = fakeRouter('/a')
     const description = serverTag('description')
     dropServerHeadOnLeaving(router)
 
-    router.go('/conventions/a')
+    router.go('/a')
 
     expect(description.isConnected).toBe(true)
   })
 
   it('drops it once the portal shows another address, so nothing names the page left', () => {
-    const router = fakeRouter('/conventions/a')
+    const router = fakeRouter('/a')
     const description = serverTag('description')
     const robots = serverTag('robots')
     dropServerHeadOnLeaving(router)
 
-    router.go('/conventions/a/2027')
+    router.go('/a/2027')
 
     expect(description.isConnected).toBe(false)
     expect(robots.isConnected).toBe(false)

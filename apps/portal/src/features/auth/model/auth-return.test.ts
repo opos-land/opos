@@ -16,13 +16,13 @@ describe('authReturn', () => {
   })
 
   it('goes back to the page the round trip started on', () => {
-    rememberAuthReturn('/conventions/convention-a')
+    rememberAuthReturn('/convention-a')
 
-    expect(authReturn()).toBe('/conventions/convention-a')
+    expect(authReturn()).toBe('/convention-a')
   })
 
   it('is gone once forgotten', () => {
-    rememberAuthReturn('/conventions/convention-a')
+    rememberAuthReturn('/convention-a')
     forgetAuthReturn()
 
     expect(authReturn()).toBe('/account')

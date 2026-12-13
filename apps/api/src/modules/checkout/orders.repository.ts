@@ -73,7 +73,7 @@ export interface NewOrder {
   test?: boolean
 }
 
-/** An account's own order, as "Buy more" and "Resend QR code" judge it. */
+/** An account's own order, as "Buy more" judges it. */
 export interface OwnOrder {
   id: string
   editionId: string

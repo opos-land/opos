@@ -12,6 +12,7 @@ import { type OrderDesk, orderDesk } from './order-desk'
 import {
   addMerchandiseItem,
   addOrderLinkWithToken,
+  addScanner,
   closeTenantDb,
   deleteCreatedTenants,
   offerWith,
@@ -144,6 +145,48 @@ describe('an order link', () => {
     const res = await open(token).expect(200)
 
     expect(res.body).toMatchObject({ state: 'valid', order: { status: 'canceled', qrCode: null } })
+  })
+
+  // docs/specs/0025-account-orders-across-conventions.md, Q9 with Q3, Q4 and Q6.
+  it('tells when each line was handed out, and nothing of who', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.paid()
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId)
+    const [entry] = (await d.stored('order_lines')).filter((row) => row.order_id === placed.orderId)
+    const lineId = entry!.id as string
+    const handedOut = async () => {
+      const opened = (await open(token).expect(200)).body as OpenedOrderLink
+      return opened.state === 'valid' ? opened.order.lines.map((line) => line.handedOutAt) : []
+    }
+    expect(await handedOut()).toEqual([null])
+
+    // Entry through a scanner, which a line records as its own.
+    const scanner = await addScanner(d.t.id, d.edition, { name: 'Gate North' })
+    const opened = (await open(token).expect(200)).body as OpenedOrderLink
+    const code = opened.state === 'valid' ? opened.order.qrCode : null
+    const asScanner = (path: string, body: object) =>
+      request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', `Bearer ${scanner.token}`)
+        .send(body)
+    await asScanner('/scanner/scans', { code }).expect(200)
+    await asScanner('/scanner/hand-outs', {
+      code,
+      orderId: placed.orderId,
+      lineIds: [lineId],
+    }).expect(200)
+
+    const [at] = await handedOut()
+    expect(new Date(at!).getTime()).toBeLessThanOrEqual(Date.now())
+    const res = await open(token).expect(200)
+    expect(JSON.stringify(res.body)).not.toContain(scanner.id)
+    expect(JSON.stringify(res.body)).not.toContain('Gate North')
+    // A mark taken back is no hand-out, and a canceled order tells none.
+    await d.head('delete', `/orders/${placed.orderId}/lines/${lineId}/hand-out`).expect(200)
+    expect(await handedOut()).toEqual([null])
+    await d.head('post', `/orders/${placed.orderId}/hand-outs`, { lineIds: [lineId] }).expect(200)
+    await d.head('post', `/orders/${placed.orderId}/cancel`, { reason: 'Asked to' }).expect(200)
+    expect(await handedOut()).toEqual([null])
   })
 
   it('is unknown for a token nobody made and for a link a changed email ended', async () => {

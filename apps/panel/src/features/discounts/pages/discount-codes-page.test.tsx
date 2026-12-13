@@ -126,6 +126,19 @@ describe('the discount codes page', () => {
     expect(readCodes).not.toHaveBeenCalled()
   })
 
+  // docs/PRODUCT.md, Discount codes: an order with nothing left to pay is placed from an account,
+  // so the org who hands out free entry is told its guest signs in.
+  it('tells that a guest given free entry places the order from an account', async () => {
+    view()
+    await empty()
+
+    expect(
+      screen.getByText(
+        /A code of 100% gives free entry: give one to a guest, who then signs in or creates an account to order and gets a QR code\./,
+      ),
+    ).toBeDefined()
+  })
+
   it("shows its heading and a table's skeleton while the codes load", () => {
     readCodes.mockReturnValue(new Promise(() => {}))
 

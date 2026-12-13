@@ -310,13 +310,14 @@ const carry = async (d: OrderDesk, orderId: string, qrCodeId: string) => {
 
 // R4: the QR code, the opening hours, the pick-up information, and the guardian rules.
 describe('what a reminder says', () => {
-  const sent = async (ageBand: 'adult' | 'teen' | 'child') => {
+  const sent = async (ageBand: 'adult' | 'teen' | 'child' | 'senior') => {
     const d = await desk()
     await setCatalogSettings(d.t.id, d.edition, {
       pickupInformation: 'At the desk in hall A.',
       guardianConsentFormUrl: 'https://convention.test/consent.pdf',
       teenFromAge: 13,
       adultFromAge: 18,
+      seniorFromAge: 65,
     })
     await d.head('patch', '/shop', { reminderDaysBefore: 3, openingHours: 'Daily, 10 to 20.' })
     const email = testEmail('buyer')
@@ -347,6 +348,15 @@ describe('what a reminder says', () => {
     expect(mail.Text).toContain('Daily, 10 to 20.')
     expect(mail.Text).toContain('At the desk in hall A.')
     expect(mail.Text).not.toMatch(/opiekun/i)
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A2: a senior has no guardian rule.
+  it('tells a senior no guardian rule', async () => {
+    const mail = await sent('senior')
+
+    expect(mail.Text).toMatch(/Kod QR zamówienia/)
+    expect(mail.Text).not.toMatch(/opiekun/i)
+    expect(mail.Text).not.toContain('https://convention.test/consent.pdf')
   })
 
   it('tells the buyer of a teen’s ticket of the guardian’s consent, with the form', async () => {

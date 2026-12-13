@@ -432,7 +432,6 @@ unit "github" {
         branches = ["main"]
         reviewed = true
         secrets = {
-          REGISTRY_PASSWORD       = local.registry.push_secret
           RELEASE_APP_PRIVATE_KEY = local.env.github.release_app.key_secret
         }
         variables = { RELEASE_APP_CLIENT_ID = local.env.github.release_app.client_id }
@@ -445,7 +444,17 @@ unit "github" {
 
   autoinclude {
     dependencies {
-      paths = [unit.secrets.path, unit.shared.path]
+      paths = [unit.secrets.path]
+    }
+
+    # The release's key to the registry, which the shared unit makes, an administrator's: read
+    # through its output, the unit waits for an apply of it that made the key
+    dependency "shared" {
+      config_path = unit.shared.path
+
+      mock_outputs                            = { service_secrets = { registry-push = local.registry.push_secret } }
+      mock_outputs_allowed_terraform_commands = local.mockable
+      mock_outputs_merge_strategy_with_state  = "shallow"
     }
 
     dependency "registry" {
@@ -456,11 +465,17 @@ unit "github" {
     }
 
     inputs = {
+      environment_secrets = {
+        (local.release.environment) = {
+          REGISTRY_PASSWORD = dependency.shared.outputs.service_secrets["registry-push"]
+        }
+      }
       environment_variables = {
         (local.release.environment) = {
           REGISTRY       = dependency.registry.outputs.endpoint
           API_URL        = local.url.api
           PORTAL_URL     = local.url.portal
+          PANEL_URL      = local.url.panel
           RELEASE_BRANCH = local.release.branch
           RELEASE_PATH   = local.release.path
         }
@@ -514,14 +529,17 @@ unit "shared" {
         version         = local.registry.key_version
       }
       "external-secrets" = {
-        description     = "Reads the secrets of ${local.env.scaleway.project} into its cluster"
-        permission_sets = ["SecretManagerReadOnly", "SecretManagerSecretAccess"]
-        secret          = local.env.external_secrets.key_secret
-        version         = local.env.external_secrets.key_version
+        description        = "Reads workload secret values of ${local.env.scaleway.project} into its cluster"
+        permission_sets    = ["SecretManagerReadOnly"]
+        secret_value_names = local.env.external_secrets.workload_secret_names
+        secret             = local.env.external_secrets.key_secret
+        version            = local.env.external_secrets.key_version
       }
+      # It reads back what it wrote, which rclone asks of an upload of unknown size, and deletes
+      # nothing (docs/adr/0162-let-the-backups-key-read-back-what-it-uploads.md)
       "backups-write" = {
         description     = "Writes the dumps of ${local.env.scaleway.project} into its backups bucket"
-        permission_sets = ["ObjectStorageObjectsWrite"]
+        permission_sets = ["ObjectStorageObjectsWrite", "ObjectStorageObjectsRead"]
         project_id      = local.backups.project_id
         secret          = local.backups.write_secret
         version         = local.backups.key_version

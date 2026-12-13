@@ -2,9 +2,9 @@ terraform {
   required_version = ">= 1.11"
 
   required_providers {
-    coolify = {
-      source  = "coolify-terraform/coolify"
-      version = "0.1.33"
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "3.5.0"
     }
     scaleway = {
       source  = "scaleway/scaleway"

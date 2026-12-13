@@ -59,7 +59,6 @@ updates:
 
   - package-ecosystem: docker-compose
     directories:
-      - /infra/docker
       - /infra/local
     target-branch: develop
     schedule:
@@ -69,7 +68,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: build(infra)
-    # The deployment and the local stack run the same imgproxy (scripts/compose.test.mjs)
+    # The local stack and the clusters run the same imgproxy (scripts/k8s.test.mjs)
     groups:
       imgproxy:
         patterns: ['*imgproxy*']
@@ -87,7 +86,5 @@ updates:
       prefix: chore(infra)
     # A provider several modules use moves in all of them at once
     groups:
-      coolify:
-        patterns: ['*coolify*']
       scaleway:
         patterns: ['*scaleway*']

@@ -26,6 +26,9 @@ const api = vi.hoisted(() => ({
   /** The parts of the page an org reads of an unpublished edition. */
   previewParts: {},
   prefetchEdition: vi.fn(),
+  /** The page of the signed-in account's ticket in the edition, when it bought one there. */
+  myTicket: undefined as string | undefined,
+  myTicketAsked: vi.fn(),
 }))
 
 vi.mock('../api/prefetch', () => ({
@@ -53,6 +56,10 @@ vi.mock('../../shop', () => ({
             preview: api.shopPreview,
           },
   EditionTickets: ({ id }: { id: string }) => <section id={id} aria-label="Tickets of the shop" />,
+  useMyTicketPath: (slug: string, editionId: string | undefined) => {
+    api.myTicketAsked(slug, editionId)
+    return api.myTicket
+  },
   documentVersionUrl: (_api: string, slug: string, version: string) => `/files/${slug}/${version}`,
 }))
 // What its orgs see before the edition is public has tests of its own: here it is what they say.
@@ -172,8 +179,8 @@ const offer = (values: object = {}) => ({
 
 const view = () =>
   renderWithProviders(<EditionPage />, {
-    url: '/conventions/convention-a/2027',
-    path: '/conventions/:tenantSlug/:editionSlug',
+    url: '/convention-a/2027',
+    path: '/:tenantSlug/:editionSlug',
   })
 
 const opened = () => screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
@@ -194,6 +201,8 @@ beforeEach(() => {
     logo,
   })
   api.edition.mockReset().mockResolvedValue(edition())
+  api.myTicket = undefined
+  api.myTicketAsked.mockReset()
   api.editions.mockReset().mockResolvedValue([
     edition(),
     edition({
@@ -241,7 +250,7 @@ describe('EditionPage', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('status')).toHaveLength(1)
-    // The folder's card of key dates stands from the first frame, under its fixed title.
+    // The hero's card of key dates stands from the first frame, under its fixed title.
     expect(screen.getByRole('heading', { level: 2, name: 'Key dates' })).toBeTruthy()
   })
 
@@ -259,27 +268,27 @@ describe('EditionPage', () => {
     expect(await opened()).toBeDefined()
     expect(document.title).toBe('Convention A 2027 · OPOS')
     expect(screen.getByRole('link', { name: 'Convention A' }).getAttribute('href')).toBe(
-      '/conventions/convention-a',
+      '/convention-a',
     )
   })
 
   it('opens on the dates and the place in short', async () => {
     view()
 
-    const plate = (await opened()).closest('header')!
-    // Both stand in the folder, which opens the page: no tab stands over it.
-    const folder = plate.querySelector<HTMLElement>('[data-slot="folder"]')!
-    expect(plate.firstElementChild).toBe(folder)
-    expect(within(folder).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
-    expect(within(folder).getByText('Congress Hall, Poznań')).toBeDefined()
+    const header = (await opened()).closest('header')!
+    // Both stand in the hero, which opens the page: no tab stands over it.
+    const hero = header.querySelector<HTMLElement>('[data-slot="hero"]')!
+    expect(header.firstElementChild).toBe(hero)
+    expect(within(hero).getByText(/^Jun 1\s–\s3, 2027$/)).toBeDefined()
+    expect(within(hero).getByText('Congress Hall, Poznań')).toBeDefined()
   })
 
-  it("keeps the key dates on a card in the folder, with their hours in the convention's zone", async () => {
+  it("keeps the key dates on a card in the hero, with their hours in the convention's zone", async () => {
     api.offer = offer({ merchPreorderDeadline: '2027-05-20T21:59:00.000Z' })
     view()
 
-    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
-    const dates = within(folder).getByRole('heading', { name: 'Key dates' }).closest('section')!
+    const hero = (await opened()).closest<HTMLElement>('[data-slot="hero"]')!
+    const dates = within(hero).getByRole('heading', { name: 'Key dates' }).closest('section')!
     expect(
       [...dates.querySelectorAll('dt')].map((term) => [
         term.textContent,
@@ -292,7 +301,7 @@ describe('EditionPage', () => {
     ])
   })
 
-  it('leads under the folder to each part of the page', async () => {
+  it('leads under the hero to each part of the page', async () => {
     view()
 
     await screen.findByRole('heading', { name: 'Frequently asked questions', level: 2 })
@@ -346,7 +355,7 @@ describe('EditionPage', () => {
     expect(screen.queryByText('Where')).toBeNull()
     expect(document.getElementById('getting-there')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Map' })).toBeNull()
-    // The folder names the dates alone.
+    // The hero names the dates alone.
     expect(heading.closest('header')!.textContent).not.toContain('·')
   })
 
@@ -364,7 +373,7 @@ describe('EditionPage', () => {
     view()
 
     const link = await screen.findByRole('link', { name: 'Buy a ticket' })
-    expect(link.getAttribute('href')).toBe('/conventions/convention-a/2027/shop')
+    expect(link.getAttribute('href')).toBe('/convention-a/2027/shop')
     expect(screen.getByRole('region', { name: 'Tickets of the shop' }).id).toBe('tickets')
     expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
 
@@ -377,14 +386,38 @@ describe('EditionPage', () => {
     expect(document.querySelector('[data-slot=skeleton-action]')).toBeNull()
   })
 
-  it("keeps the place of the action in the folder while the shop's offer is read", async () => {
+  // docs/specs/0025-account-orders-across-conventions.md, A13.
+  it('leads an account that bought a ticket here to it, beside the shop and without it', async () => {
+    api.myTicket = '/account/orders/convention-a/order-1'
+    view()
+
+    const mine = await screen.findByRole('link', { name: 'My ticket' })
+    expect(mine.getAttribute('href')).toBe('/account/orders/convention-a/order-1')
+    expect(api.myTicketAsked).toHaveBeenCalledWith('convention-a', 'e-2027')
+    const buy = screen.getByRole('link', { name: 'Buy a ticket' })
+    expect(buy.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    cleanup()
+    api.shopOpen = false
+    view()
+    expect(await screen.findByRole('link', { name: 'My ticket' })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
+
+    cleanup()
+    api.myTicket = undefined
+    view()
+    await opened()
+    expect(screen.queryByRole('link', { name: 'My ticket' })).toBeNull()
+  })
+
+  it("keeps the place of the action in the hero while the shop's offer is read", async () => {
     api.offerPending = true
     view()
 
     await opened()
     expect(screen.queryByRole('link', { name: 'Buy a ticket' })).toBeNull()
-    // The block is silent and inert, so no role sees it: it is told by its slot, in the plate.
-    expect(document.querySelector('[data-slot=folder] [data-slot=skeleton-action]')).not.toBeNull()
+    // The block is silent and inert, so no role sees it: it is told by its slot, in the hero.
+    expect(document.querySelector('[data-slot=hero] [data-slot=skeleton-action]')).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
 
@@ -532,11 +565,11 @@ describe('EditionPage', () => {
     expect(document.getElementById('getting-there')).toBeNull()
   })
 
-  it("shows the convention's logo in the folder, small, in the link to the convention's page", async () => {
+  it("shows the convention's logo in the hero, small, in the link to the convention's page", async () => {
     view()
 
-    const folder = (await opened()).closest<HTMLElement>('[data-slot="folder"]')!
-    const link = within(folder).getByRole('link', { name: 'Convention A' })
+    const hero = (await opened()).closest<HTMLElement>('[data-slot="hero"]')!
+    const link = within(hero).getByRole('link', { name: 'Convention A' })
     const image = within(link).getByRole('presentation')
     expect(image.getAttribute('src')).toMatch(
       /\/public\/tenants\/convention-a\/logo-files\/0e0d8f7e-8a3c-4b5e-9f60-1b2c3d4e5f60\/small$/,
@@ -568,7 +601,7 @@ describe('EditionPage', () => {
 
     const others = within(section('Other editions'))
     const other = others.getByRole('link', { name: /Convention A 2026/ })
-    expect(other.getAttribute('href')).toBe('/conventions/convention-a/2026')
+    expect(other.getAttribute('href')).toBe('/convention-a/2026')
     expect(other.textContent).toMatch(/Jun 2\s–\s4, 2026/)
     expect(others.queryByRole('link', { name: /Convention A 2027/ })).toBeNull()
     // It asks ahead for what that edition's page reads once its link is about to be followed.
@@ -629,13 +662,29 @@ describe('EditionPage', () => {
     expect(nav.queryByRole('link', { name: 'Questions' })).toBeNull()
   })
 
-  // The parts the API holds nothing for yet stand as placeholders, marked as such, until it does.
-  it('holds a place for what the API cannot say yet, marked as a placeholder', async () => {
+  // A part the API holds nothing for yet is left out: no screen stands as a placeholder
+  // (docs/PRODUCT.md, Design and public image).
+  it('holds no place for what the API cannot say yet', async () => {
     view()
 
     await opened()
-    expect(section('About the edition').querySelector('[data-placeholder]')).not.toBeNull()
-    expect(section('Map').querySelector('[data-placeholder]')).toBeNull()
+    expect(document.querySelector('[data-placeholder]')).toBeNull()
+    expect(
+      screen.queryByText('The organizers’ description of the edition will stand here.'),
+    ).toBeNull()
+  })
+
+  // The index card is a thing the page lists, such as a ticket type; a part of the page stands
+  // on the paper, under its heading.
+  it('draws its parts on the paper, not on cards', async () => {
+    api.edition.mockResolvedValue(edition({ venueNote: 'The car park fills up on Saturday.' }))
+    view()
+
+    await opened()
+    for (const name of ['About the edition', 'Map']) {
+      expect(section(name).querySelector('.index-card')).toBeNull()
+      expect(section(name).closest('.index-card')).toBeNull()
+    }
   })
 
   // The guests and the calls to take part come with the programme, which is rebuilt: until then
@@ -784,7 +833,7 @@ describe('EditionPage', () => {
     const faq = within(screen.getByRole('region', { name: 'Frequently asked questions' }))
     expect(faq.getByText('Is there a cloakroom?')).toBeDefined()
     expect(screen.getByRole('link', { name: 'Buy a ticket' }).getAttribute('href')).toBe(
-      '/conventions/convention-a/2027/shop',
+      '/convention-a/2027/shop',
     )
     expect(screen.getByRole('region', { name: 'Tickets of the shop' })).toBeDefined()
   })

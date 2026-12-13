@@ -61,9 +61,12 @@ const execution = (request: object, handler: object = handlerOf(Plain)) =>
 
 const withCookie = (headers: Record<string, string | undefined>) => execution({ headers })
 
-/** A request of the portal that carries `token` in its access cookie. */
+/** A request of the portal that carries `token` in its access cookie, signed in at the portal. */
 const signedIn = (token = 'abc') =>
-  withCookie({ cookie: `opos_portal_access=${token}`, origin: 'https://opos.land' })
+  withCookie({
+    cookie: `opos_access=${token}; opos_signed_in=portal.session-1.1900000000`,
+    origin: 'https://opos.land',
+  })
 
 const refusal = (promise: Promise<unknown>) =>
   promise.then(
@@ -75,6 +78,7 @@ describe('JwtAuthGuard', () => {
   it('puts the account of a valid token into the request store', async () => {
     const payload = {
       sub: account.id,
+      session_id: 'session-1',
       amr: [{ method: 'password', timestamp: 1_900_000_000 }],
       app_metadata: { providers: ['email', 'google'] },
     }
@@ -88,6 +92,72 @@ describe('JwtAuthGuard', () => {
       1_900_000_000,
       ['password', 'google'],
       false,
+    )
+  })
+
+  // The portal shares its session with the panel, and its pages are the weaker of the two: a
+  // sign-in is recent to the portal only when it was made in the portal, so that an org fresh
+  // from the panel's sign-in opens no change of its credentials to a page of the portal
+  // (docs/ARCHITECTURE.md, Sessions and sign-in).
+  describe('the time of the sign-in', () => {
+    const payload = {
+      sub: account.id,
+      session_id: 'session-1',
+      amr: [{ method: 'password', timestamp: 1_900_000_000 }],
+    }
+    const from = (origin: string, madeIn?: string) =>
+      withCookie({
+        cookie: `opos_access=abc${madeIn === undefined ? '' : `; opos_signed_in=${madeIn}`}`,
+        origin,
+      })
+
+    it('is recorded for the portal when this sign-in of this session was made in the portal', async () => {
+      const { subject, context } = guard({ status: 'valid', payload })
+
+      await subject.canActivate(from('https://opos.land', 'portal.session-1.1900000000'))
+
+      expect(context.setAccount).toHaveBeenCalledWith(account, 1_900_000_000, [], false)
+    })
+
+    it.each([
+      ['made in the panel', 'panel.session-1.1900000000'],
+      ['made nowhere the browser recorded', undefined],
+      ['recorded as of no application', 'cms.session-1.1900000000'],
+      ['recorded as of the admin application', 'admin.session-1.1900000000'],
+      // Another account signed in at the portal, and a refresh then brought this session back.
+      ['made in the portal by another session', 'portal.session-2.1900000000'],
+      // The session signed in again elsewhere since: a code given in the panel, say.
+      ['an earlier one of this session', 'portal.session-1.1899999000'],
+      ['recorded with no session or time', 'portal'],
+      ['recorded with a time that is no number', 'portal.session-1.soon'],
+    ])('is not recorded for the portal when the sign-in was %s', async (_, madeIn) => {
+      const { subject, context } = guard({ status: 'valid', payload })
+
+      expect(await subject.canActivate(from('https://opos.land', madeIn))).toBe(true)
+
+      expect(context.setAccount).toHaveBeenCalledWith(account, undefined, [], false)
+    })
+
+    it('is not recorded for the portal when the token names no session', async () => {
+      const { subject, context } = guard({
+        status: 'valid',
+        payload: { sub: account.id, amr: payload.amr },
+      })
+
+      await subject.canActivate(from('https://opos.land', 'portal.undefined.1900000000'))
+
+      expect(context.setAccount).toHaveBeenCalledWith(account, undefined, [], false)
+    })
+
+    it.each(['portal.session-1.1900000000', 'panel.session-2.1', undefined])(
+      'is recorded for the panel wherever the sign-in was made: %s',
+      async (madeIn) => {
+        const { subject, context } = guard({ status: 'valid', payload })
+
+        await subject.canActivate(from('https://panel.opos.land', madeIn))
+
+        expect(context.setAccount).toHaveBeenCalledWith(account, 1_900_000_000, [], false)
+      },
     )
   })
 
@@ -154,7 +224,7 @@ describe('JwtAuthGuard', () => {
     const { subject, verifier } = guard({ status: 'valid', payload: { sub: account.id } })
 
     await subject.canActivate(
-      withCookie({ cookie: 'opos_panel_access=from-cookie', origin: 'https://panel.opos.land' }),
+      withCookie({ cookie: 'opos_access=from-cookie', origin: 'https://panel.opos.land' }),
     )
 
     expect(verifier.verify).toHaveBeenCalledWith('from-cookie')
@@ -176,12 +246,12 @@ describe('JwtAuthGuard', () => {
     expect(verifier.verify).not.toHaveBeenCalled()
   })
 
-  it('answers 401 for the cookie of the other application or of no Origin', async () => {
+  it("answers 401 for the admin application's cookie or a cookie of no Origin", async () => {
     const { subject, verifier } = guard({ status: 'valid', payload: { sub: account.id } })
 
     for (const headers of [
-      { cookie: 'opos_panel_access=t', origin: 'https://opos.land' },
-      { cookie: 'opos_portal_access=t' },
+      { cookie: 'opos_admin_access=t', origin: 'https://opos.land' },
+      { cookie: 'opos_access=t' },
     ]) {
       const failure = await refusal(subject.canActivate(withCookie(headers)))
       expect(toErrorResponse(failure)).toMatchObject({
@@ -196,7 +266,7 @@ describe('JwtAuthGuard', () => {
     const { subject, verifier } = guard({ status: 'unavailable' })
     const request = {
       ip: '192.0.2.1',
-      headers: { cookie: 'opos_portal_access=t', origin: 'https://opos.land' },
+      headers: { cookie: 'opos_access=t', origin: 'https://opos.land' },
     }
 
     const tracked = await rateLimitTracker(verifier, env)(request, {} as ExecutionContext)
@@ -214,7 +284,7 @@ describe('JwtAuthGuard', () => {
     const withFactor = { id: account.id, mfaEnabled: true }
     // The verification is kept on the request, so each test builds its own.
     const portalRequest = () => ({
-      headers: { cookie: 'opos_portal_access=t', origin: 'https://opos.land' },
+      headers: { cookie: 'opos_access=t', origin: 'https://opos.land' },
     })
 
     it.each([undefined, 'aal1'] as const)(

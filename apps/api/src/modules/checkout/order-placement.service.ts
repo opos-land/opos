@@ -13,6 +13,7 @@ import { notFound } from '../../common/errors/api-error'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { providerUnavailable } from '../shop/shop.errors'
 import {
+  accountRequired,
   cartRefusal,
   consentChanged,
   consentMissing,
@@ -24,6 +25,7 @@ import {
   tooManyUnpaid,
   totalChanged,
 } from './checkout.errors'
+import { checkAgeBand } from './age-band'
 import { hashOf, secretToken } from './codes'
 import { type StoredDiscount } from './discounts.repository'
 import { Discounts } from './discounts.service'
@@ -117,6 +119,11 @@ export class OrderPlacement {
       discount,
       extending,
     )
+    // An order with nothing to pay is paid at once and sends its QR code at once: only an
+    // account, whose address is confirmed, places one, so that no stranger sends orders to an
+    // address that is not theirs. It comes after the total, which a visitor who saw another one
+    // is told first, and before anything of the order is checked or written.
+    if (totalMinor === 0 && !buyer.accountId) throw accountRequired()
     // The ticket type as the offer the price rests on shows it: one whose sale just ended is in
     // no offer of this moment.
     this.checkHolder(rests, input)
@@ -300,9 +307,7 @@ export class OrderPlacement {
       }
       return
     }
-    if (input.ageBand === null || !ticketType.ageBands.includes(input.ageBand)) {
-      throw invalidOrder('ageBand', 'The ticket type does not allow the age band')
-    }
+    checkAgeBand(offer, ticketType, input.ageBand)
     const fields = new Set(offer.customFields.map((field) => field.id))
     const answered = new Set(input.customFieldAnswers.map((answer) => answer.fieldId))
     if (

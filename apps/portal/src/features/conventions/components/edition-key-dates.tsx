@@ -5,10 +5,10 @@ import { Blocks, Section, SKELETON_CLASSES } from '../../../shared/ui'
 import { useConventionTime } from '../hooks/use-convention-time'
 
 /** The spacing and type of the card of key dates. */
-export const keyDatesCardClass = 'gap-0 px-5 py-1.5 text-[0.9375rem]'
+export const keyDatesCardClass = 'gap-0 px-4 py-1.5 text-body'
 /** One key date: its day beside what happens then, a rule above all but the first. */
 export const keyDateRowClass =
-  'grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-3 first:border-t-0'
+  'grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 border-t py-3 first:border-t-0'
 
 /** A block standing in one line of a key date's text, as tall as the line. */
 function LineBlock({ className }: { className: string }) {
@@ -39,7 +39,7 @@ export function EditionKeyDatesSkeleton() {
 }
 
 /**
- * The dates an edition's visitor plans around, on an index card in its folder, in the order they
+ * The dates an edition's visitor plans around, on an index card in its hero, in the order they
  * come: when it starts and ends, with their hours in the convention's zone, and the last moment
  * merchandise can be pre-ordered, while the edition has one.
  */

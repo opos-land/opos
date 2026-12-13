@@ -3,9 +3,7 @@ import { mfaPath, mfaReturnFor, withMfaReturn } from './mfa-return'
 
 describe('mfaPath', () => {
   it('carries the path to return to', () => {
-    expect(mfaPath('/conventions/convention-a')).toBe(
-      '/auth/mfa?redirect=%2Fconventions%2Fconvention-a',
-    )
+    expect(mfaPath('/convention-a')).toBe('/auth/mfa?redirect=%2Fconvention-a')
   })
 
   it('leaves out the start page', () => {

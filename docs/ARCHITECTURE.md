@@ -14,6 +14,7 @@ graph LR
     panel["apps/panel"] -->|cookie| api
     admin["apps/admin"] -->|cookie| api
     api -->|secret key| auth["Supabase Auth"]
+    api -->|client secret| google["Google"]
     api --> pg[("Postgres")]
     auth --> pg
     api -->|bucket key| s3[("S3 bucket")]
@@ -30,6 +31,7 @@ graph LR
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
+| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
 | imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
@@ -58,14 +60,14 @@ graph LR
   `pnpm db:admin:revoke`): no route and no screen does either.
 
 Dev's deployment is described in [infra](../infra/README.md)
-([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)); a
+([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)); a
 deployed environment reaches its database through Supavisor's session mode, over IPv4, with TLS
 verified against Supabase's CA ([0115](adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). Production's
 backups, every six hours and before every release into a bucket of their own, the uploaded files
 once a day beside them, with a copy Dev's server pulls
 ([0114](adr/0114-keep-productions-backups-in-a-bucket-and-a-copy-on-devs-server.md),
 [0139](adr/0139-back-up-the-uploaded-files-as-an-encrypted-archive-beside-the-dumps.md),
-[0144](adr/0144-stream-the-archive-of-the-uploaded-files-into-an-upload-in-parts.md),
+[0162](adr/0162-let-the-backups-key-read-back-what-it-uploads.md),
 [BACKUPS.md](../infra/BACKUPS.md)), come before its first deployment while its Supabase project is on
 the Free plan, which keeps none
 ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md)); the modules
@@ -138,6 +140,7 @@ and after every restore.
 | a tenant by slug                        | its public columns, and whether it is suspended: a public route answers a suspended one as an unknown URL                                                                                                                                                                                                                                                                                                             |
 | `GET /me/memberships`                   | the session's account; expired memberships left out, and the editions of a suspended tenant                                                                                                                                                                                                                                                                                                                           |
 | `GET /me/schedule`                      | the session's own likes; published editions only, of tenants not suspended                                                                                                                                                                                                                                                                                                                                            |
+| `GET /me/order-editions`                | the session's account: the editions its orders are attached to, published and of tenants not suspended, with what anyone reads of each; no order is read across tenants, each convention's are read in its own transaction                                                                                                                                                                                            |
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
@@ -220,6 +223,7 @@ case in [verify.test.ts](../packages/db/test/verify.test.ts);
 | 14  | The slug of a deleted tenant is never a tenant's again; the seed alone frees the slugs of its demo tenants                  | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
 | 15  | An order holds at most one ticket                                                                                           | a partial unique index ([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md))                                                                                                                                                              |
 | 16  | What an order names is never deleted from under it: its edition, what it sold, what its ticket holder answered and accepted | foreign keys that do not cascade ([0048](adr/0048-keep-what-an-order-names-with-foreign-keys-that-do-not-cascade.md))                                                                                                                         |
+| 17  | No ticket type allows an age band its edition blocks                                                                        | blocking a band and adding or changing a ticket type are writes, which read the other's rows only once they hold the tenant's write lock                                                                                                      |
 
 Invariant 7 belongs to a [module not built yet](#modules-waiting-for-their-domain-owner);
 [invariants.test.ts](../packages/db/test/invariants.test.ts),
@@ -264,12 +268,30 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 ## Sessions and sign-in
 
 - The API keeps the session Supabase Auth issues in `HttpOnly`, `SameSite=Strict` cookies on its own
-  host, `Secure` beyond local `http`, a pair per application chosen by the request's `Origin`. No
-  response carries a token
+  host, `Secure` beyond local `http`. No response carries a token
   ([0004](adr/0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)).
+- **The portal and the panel share one session**, a single pair of cookies: an account signed in
+  to one is signed in to the other, and signed out of both at once. The admin application keeps a
+  pair of its own. The request's `Origin` chooses the pair that is read, and a request without the
+  `Origin` of an application has no session
+  ([0161](adr/0161-share-one-session-between-the-portal-and-the-panel-and-keep-the-portals-origin-to-its-own-routes.md)).
+- **The portal's origin reaches only the routes its own screens call**, the ones the contract marks
+  `portal`; any other route answers it `403` `request.origin-denied` before any guard, whoever is
+  signed in. The portal shows what conventions write and runs the trackers a visitor consented to,
+  so a flaw in one of its pages opens no route of the panel. A route takes the mark when a screen
+  of the portal starts to call it, never before; `apps/api/src/common/http/portal-origin.test.ts`
+  names every marked route, and `apps/portal/src/app/api-routes.test.ts` refuses a call of the
+  portal to a route without the mark.
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
+- **The API runs Google sign-in** and no browser meets a Supabase address: Google returns to the
+  API's own callback, the only redirect URI of each environment's Google client. The flow's PKCE
+  verifier, `state` and `nonce` wait in a cookie of the API; the callback refuses a `state` that
+  is not the cookie's before it asks anyone, exchanges the code at Google with the client secret,
+  and hands the ID token to Supabase Auth's `id_token` grant, which issues the session
+  ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)). A
+  deployment does not start without the Google client.
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
   `iss = <SUPABASE_URL>/auth/v1`, `exp`, a uuid `sub`, no `is_anonymous` and an `accounts` row. The
   session travels only in the cookies: a token in `Authorization` is no session. Keys out of reach
@@ -292,7 +314,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   send ([0142](adr/0142-answer-the-mail-routes-in-a-time-no-address-sets.md)).
 - `DELETE /me`, `PUT /auth/password`, `POST /auth/mfa/enroll` and `DELETE /auth/mfa` need a
   sign-in younger than 5 minutes (`session.reauthentication-required`); a recovery code needs none,
-  it is the proof. A new password and a factor the account removes itself end the account's other
+  it is the proof. To the portal's origin a sign-in is recent only when it was made in the portal:
+  the API records where the browser last signed in, in which session and when, a password, a
+  link of an email, Google or the code of a second factor, never a refresh. The record counts
+  for the sign-in it names alone, so a sign-in at the panel, and another account's at the
+  portal, open none of these routes to a page of the portal, which asks to sign in again. The
+  panel's origin takes a sign-in made in either. A new password and a factor the account removes itself end the account's other
   sessions; a reset of two-factor authentication by an admin ends none, since Supabase Auth's
   admin API ends a session only with that session's own token. Every admin route needs a sign-in
   younger than 30 minutes, and deleting a tenant and resetting an account's two-factor
@@ -439,7 +466,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   see before it is public keeps the head of a page not there; the browser then reads the API's
   preview routes with the org's session and shows the page under a notice
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)). The panel is
-  built with the portal's URL beside the API's, to link an edition's page and its shop there.
+  built with the portal's URL beside the API's, to link an edition's page and its shop there, and
+  the portal with the panel's, to lead an account in the team of a convention to it.
   A route added to the router is
   added to [routes.ts](../apps/portal/src/server/routes.ts), with the messages the page itself
   uses; `src/server/routes.router.test.ts` fails until it is. No module the browser runs imports
@@ -452,13 +480,17 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Lingui macros and the classes the design needs where the tokens cannot say it; an application's
   own compositions of them sit beside them. The date fields alone are React Aria's, styled through
   the same tokens ([0147](adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The look is the team's own design, held in the tokens
-  of `src/styles.css` under shadcn/ui's names, and a screen is styled through them; what that
-  design looks like is the code's to hold and the team's to change. Their fonts are packages
-  served from the application's own origin
-  ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md));
-  `src/styles.test.ts` fails on a class Tailwind cannot build, a font family a token names that the
-  stylesheet does not load with the Polish letters, and a text token under 4.5:1 against its surface
-  in either theme. No image a generative model made enters the product or the repository
+  of `packages/theme/src/theme.css` under shadcn/ui's names, one look for the three applications,
+  which each `src/styles.css` imports before what the application lays out on it; a screen is
+  styled through them, and what that design looks like is the code's to hold and the team's to
+  change. Their fonts are packages served from the application's own origin
+  ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md),
+  [0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
+  is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
+  application to the theme's own, which merges those steps as sizes. The theme's test
+  fails on a font family a token names that the theme does not load with the Polish letters and on
+  a text token under 4.5:1 against its surface in either theme, and each application's
+  `src/styles.test.ts` on a class Tailwind cannot build. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and
@@ -579,8 +611,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 | `OPOS_ENV`  | `local`                 | `dev`                                     | `production`                                                  |
 | Supabase    | the CLI's local stack   | a Free project of its own                 | a Free project of its own, `eu-central-1`, until it needs Pro |
 | Domains     | `*.opos.localhost`      | `dev.opos.land`, in a DNS zone of its own | `opos.land`                                                   |
-| Hosting     | the developer's machine | a shared Coolify server                   | a Kapsule cluster of its own, two nodes                       |
-| Deployed by | the developer           | a push to `develop`                       | a push to `main`, after a reviewer, through Argo CD           |
+| Hosting     | the developer's machine | a k3s VM on the team's Proxmox server     | a Kapsule cluster of its own, two nodes                       |
+| Deployed by | the developer           | a push to `develop`, through Argo CD      | a push to `main`, after a reviewer, through Argo CD           |
 
 - `OPOS_ENV` is the one switch between environments; a fake payment provider is loaded on each,
   on production for the test account alone ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)). Each environment has a bucket of its own, Dev's holding demo files, in a Scaleway project
@@ -592,10 +624,14 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   `pnpm stack:init` and `pnpm stack:up` start ([compose.yaml](../infra/local/compose.yaml)). Mailpit takes the mail of `local` and `dev`, so neither sends to anyone; production sends
   through Scaleway's Transactional Email, from its own domain
   ([0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
-- Dev runs in a project of its own on a shared Coolify server, made by the server's owner; the
-  deployment makes only environments inside it
-  ([0033](adr/0033-host-dev-on-the-teams-coolify-server-and-leave-productions-hosting-open.md)).
-  Production, not deployed yet, runs in a Kapsule cluster of its own: two nodes behind a load
+- Dev runs as a tenant of a k3s cluster in a VM on the team's Proxmox server. The cluster, its
+  ingress controller, cert-manager, External Secrets and Argo CD serve its other tenants too and
+  belong to the repository that manages it: OPOS installs no chart there and writes only its own
+  objects. Dev's workloads are production's manifests through an overlay of Dev's that names every
+  way Dev differs. Its Kubernetes API is
+  never exposed: an operator reaches it through an SSH tunnel through the server, which the
+  `deploy:*` and `tool:*` commands open
+  ([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). Production runs in a Kapsule cluster of its own: two nodes behind a load
   balancer and two replicas of every service, one on each node, so a node lost leaves every host
   answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
@@ -616,23 +652,30 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   them, and an agent never runs one that applies, destroys, imports, sets a secret, or grants or
   takes away the admin role
   ([0035](adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)). What
-  runs in OPOS's namespace of production's cluster is what `infra/k8s` describes at the commit
-  `release/production` names, and Argo CD alone applies it, but for the Job of
+  runs in OPOS's namespace of a cluster is what `infra/k8s` describes at the commit its release
+  branch names, `release/dev` or `release/production`, and Argo CD alone applies it, but for the Job of
   `deploy:admin:grant` and `deploy:admin:revoke`, which runs the admin's script in the pod of the
-  database steps and is deleted once it ends; the cluster's add-ons are the units'
+  database steps and is deleted once it ends; production's add-ons are the units', Dev's the
+  cluster's
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   Each application Argo CD applies names a project of the cluster-config unit that bounds it: the
   root application writes applications into Argo CD's namespace alone, and a release applies into
-  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. The
-  `default` project admits nothing, and a kind a manifest adds is added to the release's project
-  in the same change
+  OPOS's namespace alone the namespaced kinds its project lists, none of them granting rights. In
+  production, whose Argo CD is OPOS's own, the `default` project admits nothing; Dev's shared
+  Argo CD keeps its own. A kind a manifest adds is added to the release's project in the same
+  change
   ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
-- A release comes from CI: once the checks of a push to `develop` passed, Dev deploys the commit
-  they passed, through a push to Coolify's webhook signed with a secret that can deploy and change
-  nothing; CI never reaches Coolify's API
-  ([0075](adr/0075-release-dev-from-ci-through-a-signed-webhook.md)). Started by hand, the
-  `release-dev` workflow releases the head of `develop` the same way, once CI's checks of its push
-  passed, and no other commit. Once the checks of a push to `main` passed and a reviewer of the
+  Production's namespace for OPOS is the `cluster-addons` unit's, and Kubernetes admits there only
+  a pod that meets Pod Security's `restricted` level, pinned to the cluster's minor version; the
+  manifests of production meet it in CI
+  ([0171](adr/0171-enforce-restricted-pod-security-on-production-workloads.md)).
+- A release comes from CI, which never reaches a cluster. Once the checks of a push to `develop`
+  passed, CI builds every image of the commit, pushes it to Dev's registry and writes the commit
+  into `release/dev`, with the token of a job that builds nothing; Argo CD then runs the database
+  steps and rolls the release out
+  ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)). Started
+  by hand, the `release-dev` workflow releases the head of `develop` the same way, once CI's checks
+  of its push passed, and no other commit. Once the checks of a push to `main` passed and a reviewer of the
   GitHub environment `production` approved, CI builds every image of the commit, pushes it to
   production's registry and writes the commit into `release/production`. Argo CD then dumps the
   database, runs the database steps and rolls the release out. A migration keeps the release still
@@ -647,14 +690,16 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Secrets belong to one environment each and are never committed. A deployed environment keeps each
   in the Secret Manager of its own Scaleway project. An operator signs in with a key of their own
   that expires the same day. OpenTofu copies what CI uses into GitHub, a value only some branches
-  may use into an environment that admits those branches alone, and Dev's values into Coolify;
-  production's workloads read theirs through External Secrets, each only the values it uses. CI
-  reaches Scaleway only to push production's images, with a key that may do nothing else
+  may use into an environment that admits those branches alone; the workloads of Dev and
+  production read theirs through External Secrets, each only the values it uses. The store admits
+  OPOS's namespace alone, and its key can read only the workload values the administrator allows
+  ([0169](adr/0169-limit-external-secrets-to-workload-values.md)). CI reaches Scaleway only to push
+  an environment's images, with a key that may do nothing else
   ([0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - The seed refuses production, and production data never leaves it
-  ([PRODUCT.md](PRODUCT.md#10-personal-data-and-privacy)). Dev's deployment runs it on every
-  release while its `env.yaml` says so, in the tools container after the verification and before
-  the API starts, so Dev's demo data is the seed's again after each release.
+  ([PRODUCT.md](PRODUCT.md#10-personal-data-and-privacy)). Dev's overlay runs it on every
+  release, in the database steps after the verification and before the API starts, so Dev's demo
+  data is the seed's again after each release.
 - Supabase Auth settings live in [config.toml](../supabase/config.toml) for the local stack and in
   [infra/modules/supabase](../infra/modules/supabase) for a deployed project, never in a dashboard
   alone; [supabase-auth.test.mjs](../scripts/supabase-auth.test.mjs) keeps the two equal. A deployed
@@ -748,7 +793,9 @@ without the stack, which leaves its cores to the API tests;
 whole history of the checked commit, a PR's merge or a push, and over no other branch; `pnpm audit`
 on high advisories). lefthook `pre-commit` runs the same gitleaks over the staged changes, so a
 secret is stopped before it enters a commit
-([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)).
+([0078](adr/0078-scan-the-staged-changes-for-secrets-before-a-commit.md)). No scanning service
+reads the code: a class of weakness these checks miss gets a test or a lint rule of its own
+([0173](adr/0173-leave-snyk-out-of-ci.md)).
 
 - `check`, `frontend`, `e2e` and the build of the images run only once `static` passed, so a
   cheap failure ends a run in about a minute; `secrets` runs beside `static`. lefthook `pre-push`
@@ -773,14 +820,21 @@ secret is stopped before it enters a commit
   [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
-  repository's Actions runs too; no job's own token writes the repository. Production's release
-  job writes `release/production` and makes the release's tag as the organisation's release App,
-  the one actor their rulesets let past them, with a token it mints once the images are pushed
+  repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a
+  ruleset that refuses a deletion and a rewrite of it: the job of Dev's release that writes
+  `release/dev` and builds nothing
+  ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)), and
+  the job of `badges` that writes the README's badges into `badges` from GitHub's API alone,
+  running no code of the run that woke it
+  ([0163](adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md)).
+  Production's release job writes `release/production` and makes the release's tag as the
+  organisation's release App, the one actor their rulesets let past them, with a token it mints
+  once the images are pushed
   ([ci-shape.test.mjs](../scripts/ci-shape.test.mjs),
   [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md),
   [0124](adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)). The secrets a workflow reads are those
-  OpenTofu writes into GitHub, and the only cloud it reaches is production's registry, from that
-  release job
+  OpenTofu writes into GitHub, and the only cloud it reaches is the registry of Dev or production,
+  from their release jobs
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
   [0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
@@ -901,7 +955,9 @@ steps of [adding a feature](#adding-a-feature).
   way and a suspended tenant as every tenant route does. The orgs' preview of an edition and its
   shop is read through tenant routes of its own, each part behind the edition permission that
   holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
-  names the seller and the provider only while it is open, and offers no discount code. No route
+  made at the moment the org asks for among those it changes at
+  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller and the
+  provider only while it is open, and offers no discount code. No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, and the public routes read no session
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
@@ -1060,9 +1116,9 @@ steps of [adding a feature](#adding-a-feature).
   email that carries it hands the order over, and is withdrawn like a confirmation when the order
   has left its email address. The routes of an account's own orders are tenant routes that ask for no
   membership: their reads filter on the tenant and on the session's account, and another
-  account's order is not there. An order an org moved to another email stays on the account it
-  was on, whose list says that its confirmation is sent again no longer: "Resend QR code" is
-  refused for it as "Buy more" is, before the order's limit of resends is counted
+  account's order is not there. An order's confirmation is sent again at an org's asking alone.
+  An order an org moved to another email stays on the account it was on, whose list no longer
+  carries its QR code or what is handed out of it, and "Buy more" is refused for it
   ([0101](adr/0101-send-nothing-of-an-order-to-the-address-it-left-or-at-its-old-accounts-asking.md)).
   A "Buy more" order names the account's own paid order of the
   same edition, whose row is locked before any limit, when the order is placed and when a
@@ -1118,21 +1174,21 @@ a feature does not need. The discount codes slice is the reference, from its
 the code ([AGENTS.md](../AGENTS.md#tests-first)); **Enforced by** is what refuses a skipped step,
 "nothing" meaning the author and the reviewer alone.
 
-| Order | Step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Test first                                                                                                           | Enforced by                                                                                                                                                                                                            |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Table in `packages/db/src/schema/<table>.ts` with the columns of `packages/db/src/schema/columns.ts`, exported from `packages/db/src/schema/index.ts`: its own `tenant_id`, a composite foreign key, an index starting with `tenant_id`                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `packages/db/test/rls.test.ts`: `covered`, `populated()`; a foreign parent in `packages/db/test/invariants.test.ts`  | `rls.test.ts` on a table missing from `covered` or its index; the foreign key: `tenant-isolation-reviewer`                                                                                                             |
-| 2     | `pnpm db:generate --name=<table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | step 1's                                                                                                             | `scripts/check-migrations.mjs` in `pre-push` and CI ([conflicts](#a-migration-applied-or-in-conflict))                                                                                                                 |
-| 3     | `db:generate --custom --name=<table>_privileges`, written by hand before it is applied: forced RLS, `tenant_isolation`, revokes, narrowest grants, `<table>_set_updated_at`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | step 1's                                                                                                             | `pnpm db:verify` in CI; `.claude/hooks/migration-reminder.mjs` reminds; the trigger: nothing                                                                                                                           |
-| 4     | New privileges in `appWrites`, `appUpdates` or `globalReads` of `packages/db/src/verify.ts`; `pnpm db:migrate`, `pnpm db:verify`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `rls.test.ts`: each write, `rejects an insert with another tenant id`                                                | `pnpm db:verify`; `rls.test.ts` for `globalReads`                                                                                                                                                                      |
-| 5     | Route in `packages/contract/src/<module>.ts` from `packages/contract/src/common.ts`, exported in `packages/contract/src/index.ts`; an error code in `packages/contract/src/errors.ts`, its message in `packages/i18n/src/errors.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `apps/api/test/<module>.test.ts` (`apps/api/test/route-needs.ts` is no test); `packages/contract/src/errors.test.ts` | `packages/contract/src/errors.test.ts` on a code without a message; `apps/api/test/tenant-routes.test.ts`, `apps/api/test/route-requirements.test.ts` on a route not served                                            |
-| 6     | The route's need in `tenantRequirements` of `apps/api/test/route-needs.ts` or `publicRoutes` of `route-requirements.test.ts`; a write route in `writes` of `apps/api/test/write-races.ts`, its table in `tenantState` of `apps/api/test/tenants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                        | the lists are the test                                                                                               | `route-requirements.test.ts` until listed, then every actor; `write-race-demotion.test.ts` for `writes`; `tenantState`: nothing                                                                                        |
-| 7     | Module in `apps/api/src/modules/<name>`, registered in `apps/api/src/app.module.ts`: an `@Implement` method per route with `@RequireTenant`, `@RequireEdition` or `@InTenant`, which bring `JwtAuthGuard` (`401` `session.invalid`, `session.mfa-required`) and at `write` the queue and lock; an account route `@UseGuards(JwtAuthGuard)`; a repository on `TenantContextService.tx()`, rows found inside the path's parent; a kind of file in `FILE_KINDS` of `apps/api/src/modules/files/kinds.ts`, with its variants for images, its pointing column in `globalReads` and granted to `opos_app_global` in the feature's migration, and its routes marked `@TakesFile` or `@ServesFile` | `apps/api/test/<module>.test.ts`, with another tenant's and edition's identifiers                                    | `tenant-routes.test.ts`, `route-requirements.test.ts`, `apps/api/test/mfa-guard.test.ts`; `apps/api/test/tenant-filters.test.ts` for a repository that decides access; a forgotten parent: `tenant-isolation-reviewer` |
-| 8     | Rows in `packages/db/src/seed.ts`, then `pnpm db:seed` twice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | any test of `packages/db`                                                                                            | `packages/db/test/seed.test.ts`; a missing seed: nothing                                                                                                                                                               |
-| 9     | Feature in `apps/panel/src/features` or `apps/portal/src/features` with `api/`, `pages/`, `index.ts`, routed in `apps/panel/src/app/router.tsx` or `apps/portal/src/app/router.tsx`; a panel page uses `useCurrentTenant()` and `NoPermissionView`; every page `usePageTitle`; a page needing a session inside `RequireSession`, which answers `mfa-required` and `unavailable`; a new top-level panel path joins `RESERVED_TENANT_SLUGS` of `packages/db/src/schema/tenants.ts`, a migration                                                                                                                                                                                              | `apps/panel/src/features/discounts/pages/discount-codes-page.test.tsx` shows the shape                               | ESLint; `src/app/pages.test.ts`; `scripts/bff-boundary.mjs`; `RequireSession` and reserved paths: nothing                                                                                                              |
-| 10    | Strings in Lingui macros, `pnpm i18n:extract`, `pl` in the application's `src/locales/pl.po` (`apps/panel`, `apps/portal`, `apps/admin`); a new term first in `packages/i18n/src/glossary.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | a `packages/i18n` test for the glossary; none for a catalog                                                          | `pnpm i18n:check`; a bare literal: `i18n-reviewer`                                                                                                                                                                     |
-| 11    | A scenario in `e2e/specs` for a new flow, on its own rows through `e2e/fixtures/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | the scenario                                                                                                         | the `e2e` job; none written: `test-reviewer`                                                                                                                                                                           |
-| 12    | The documents, through `docs-sync`, where a rule changed; a record in `docs/adr` for each decision the feature made; the spec marked `Implemented`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | none                                                                                                                 | `.claude/skills/docs-sync/scripts/check-doc-links.mjs`; `.claude/agent-docs.test.mjs` for the shape of records and specs; the truth of the text: nothing                                                               |
-| 13    | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:scripts`, `pnpm db:verify`, `pnpm i18n:check`, `pnpm format:check`; for the UI `pnpm test:e2e` and a click-through, the portal on a phone viewport; the reviewer agents of AGENTS.md where they apply                                                                                                                                                                                                                                                                                                                                                                                                                               | none                                                                                                                 | the `check`, `frontend` and `e2e` jobs; the agents and the click-through: nothing                                                                                                                                      |
+| Order | Step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Test first                                                                                                           | Enforced by                                                                                                                                                                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Table in `packages/db/src/schema/<table>.ts` with the columns of `packages/db/src/schema/columns.ts`, exported from `packages/db/src/schema/index.ts`: its own `tenant_id`, a composite foreign key, an index starting with `tenant_id`                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `packages/db/test/rls.test.ts`: `covered`, `populated()`; a foreign parent in `packages/db/test/invariants.test.ts`  | `rls.test.ts` on a table missing from `covered` or its index; the foreign key: `tenant-isolation-reviewer`                                                                                                                                                                |
+| 2     | `pnpm db:generate --name=<table>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | step 1's                                                                                                             | `scripts/check-migrations.mjs` in `pre-push` and CI ([conflicts](#a-migration-applied-or-in-conflict))                                                                                                                                                                    |
+| 3     | `db:generate --custom --name=<table>_privileges`, written by hand before it is applied: forced RLS, `tenant_isolation`, revokes, narrowest grants, `<table>_set_updated_at`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | step 1's                                                                                                             | `pnpm db:verify` in CI; `.claude/hooks/migration-reminder.mjs` reminds; the trigger: nothing                                                                                                                                                                              |
+| 4     | New privileges in `appWrites`, `appUpdates` or `globalReads` of `packages/db/src/verify.ts`; `pnpm db:migrate`, `pnpm db:verify`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `rls.test.ts`: each write, `rejects an insert with another tenant id`                                                | `pnpm db:verify`; `rls.test.ts` for `globalReads`                                                                                                                                                                                                                         |
+| 5     | Route in `packages/contract/src/<module>.ts` from `packages/contract/src/common.ts`, exported in `packages/contract/src/index.ts`; an error code in `packages/contract/src/errors.ts`, its message in `packages/i18n/src/errors.ts`; a route a screen of the portal calls marked `portal` and named in `reached` of `apps/api/src/common/http/portal-origin.test.ts`                                                                                                                                                                                                                                                                                                                       | `apps/api/test/<module>.test.ts` (`apps/api/test/route-needs.ts` is no test); `packages/contract/src/errors.test.ts` | `packages/contract/src/errors.test.ts` on a code without a message; `apps/api/test/tenant-routes.test.ts`, `apps/api/test/route-requirements.test.ts` on a route not served; `apps/portal/src/app/api-routes.test.ts` on a call of the portal to a route without the mark |
+| 6     | The route's need in `tenantRequirements` of `apps/api/test/route-needs.ts` or `publicRoutes` of `route-requirements.test.ts`; a write route in `writes` of `apps/api/test/write-races.ts`, its table in `tenantState` of `apps/api/test/tenants.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                        | the lists are the test                                                                                               | `route-requirements.test.ts` until listed, then every actor; `write-race-demotion.test.ts` for `writes`; `tenantState`: nothing                                                                                                                                           |
+| 7     | Module in `apps/api/src/modules/<name>`, registered in `apps/api/src/app.module.ts`: an `@Implement` method per route with `@RequireTenant`, `@RequireEdition` or `@InTenant`, which bring `JwtAuthGuard` (`401` `session.invalid`, `session.mfa-required`) and at `write` the queue and lock; an account route `@UseGuards(JwtAuthGuard)`; a repository on `TenantContextService.tx()`, rows found inside the path's parent; a kind of file in `FILE_KINDS` of `apps/api/src/modules/files/kinds.ts`, with its variants for images, its pointing column in `globalReads` and granted to `opos_app_global` in the feature's migration, and its routes marked `@TakesFile` or `@ServesFile` | `apps/api/test/<module>.test.ts`, with another tenant's and edition's identifiers                                    | `tenant-routes.test.ts`, `route-requirements.test.ts`, `apps/api/test/mfa-guard.test.ts`; `apps/api/test/tenant-filters.test.ts` for a repository that decides access; a forgotten parent: `tenant-isolation-reviewer`                                                    |
+| 8     | Rows in `packages/db/src/seed.ts`, then `pnpm db:seed` twice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | any test of `packages/db`                                                                                            | `packages/db/test/seed.test.ts`; a missing seed: nothing                                                                                                                                                                                                                  |
+| 9     | Feature in `apps/panel/src/features` or `apps/portal/src/features` with `api/`, `pages/`, `index.ts`, routed in `apps/panel/src/app/router.tsx` or `apps/portal/src/app/router.tsx`; a panel page uses `useCurrentTenant()` and `NoPermissionView`; every page `usePageTitle`; a page needing a session inside `RequireSession`, which answers `mfa-required` and `unavailable`; a new top-level path of the panel or the portal joins `RESERVED_TENANT_SLUGS` of `packages/db/src/schema/tenants.ts`, a migration                                                                                                                                                                         | `apps/panel/src/features/discounts/pages/discount-codes-page.test.tsx` shows the shape                               | ESLint; `src/app/pages.test.ts`; `scripts/bff-boundary.mjs`; `RequireSession` and reserved paths: nothing                                                                                                                                                                 |
+| 10    | Strings in Lingui macros, `pnpm i18n:extract`, `pl` in the application's `src/locales/pl.po` (`apps/panel`, `apps/portal`, `apps/admin`); a new term first in `packages/i18n/src/glossary.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | a `packages/i18n` test for the glossary; none for a catalog                                                          | `pnpm i18n:check`; a bare literal: `i18n-reviewer`                                                                                                                                                                                                                        |
+| 11    | A scenario in `e2e/specs` for a new flow, on its own rows through `e2e/fixtures/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | the scenario                                                                                                         | the `e2e` job; none written: `test-reviewer`                                                                                                                                                                                                                              |
+| 12    | The documents, through `docs-sync`, where a rule changed; a record in `docs/adr` for each decision the feature made; the spec marked `Implemented`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | none                                                                                                                 | `.claude/skills/docs-sync/scripts/check-doc-links.mjs`; `.claude/agent-docs.test.mjs` for the shape of records and specs; the truth of the text: nothing                                                                                                                  |
+| 13    | `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:scripts`, `pnpm db:verify`, `pnpm i18n:check`, `pnpm format:check`; for the UI `pnpm test:e2e` and a click-through, the portal on a phone viewport; the reviewer agents of AGENTS.md where they apply                                                                                                                                                                                                                                                                                                                                                                                                                               | none                                                                                                                 | the `check`, `frontend` and `e2e` jobs; the agents and the click-through: nothing                                                                                                                                                                                         |
 
 ### A migration applied or in conflict
 

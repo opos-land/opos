@@ -47,6 +47,7 @@ export const salesSchema = z.object({
     child: z.number().int().min(0),
     teen: z.number().int().min(0),
     adult: z.number().int().min(0),
+    senior: z.number().int().min(0),
   }),
   /**
    * What was sold on each day (D6): the totals of the "Paid" orders paid that day, apart from

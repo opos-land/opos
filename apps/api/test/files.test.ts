@@ -534,7 +534,7 @@ describe('a route that takes or serves a file', () => {
   it("receives the file of an account route for the session's account, outside every transaction", async () => {
     bindApi(routes.getHttpServer())
     const owner = await createAccount()
-    const agent = await signedInAgent('portal', owner.email)
+    const agent = await signedInAgent('panel', owner.email)
 
     const response = await agent
       .post('/files-test/avatar')
@@ -565,7 +565,7 @@ describe('a route that takes or serves a file', () => {
 
   it('answers an account route as a tenant route does for a refused type and a malformed file', async () => {
     bindApi(routes.getHttpServer())
-    const agent = await signedInAgent('portal', (await createAccount()).email)
+    const agent = await signedInAgent('panel', (await createAccount()).email)
     const send = (file: unknown) => agent.post('/files-test/avatar').send({ file })
 
     const gif = await send({ name: 'x.gif', type: 'image/gif', data: 'R0lG' })

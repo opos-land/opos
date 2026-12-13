@@ -254,13 +254,18 @@ test.describe('two-factor authentication', () => {
     await expect(page).toHaveURL(panelUrl('/login'))
   })
 
-  test('the panel on the same account asks for its own code', async ({ page, accounts }) => {
-    const account = await accounts.create()
+  // The portal and the panel share one session (docs/ARCHITECTURE.md, Sessions and sign-in): it
+  // waits for its code in both, and one code opens both.
+  test('one code opens the portal and the panel on the same account', async ({
+    page,
+    accounts,
+  }) => {
+    const { account, secret } = await accountWithTwoFactor(page, accounts)
     await signInToPortal(page, account.email, account.password)
-    const { secret } = await turnOn(page)
+    await expect(page).toHaveURL(portalUrl('/auth/mfa'))
 
-    // The portal session stays at aal2; the panel's own session starts below it.
-    await signInToPanel(page, account.email, account.password)
+    // The session that waits for its code in the portal waits for it in the panel too.
+    await page.goto(panelUrl('/'))
     await expect(page).toHaveURL(panelUrl('/auth/mfa'))
     await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible()
     await enterCode(page, codeFor(secret))

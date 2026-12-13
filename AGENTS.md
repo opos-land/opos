@@ -126,6 +126,13 @@ Branches follow the same scheme (`feat/tenant-rls`). They start from `develop` a
 the `release` skill ([.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md)) opens and
 writes. Never push to `main` directly.
 
+A PR into `develop` merges by squash
+([0125](docs/adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)):
+its title becomes the one commit's header on `develop` and its body that commit's body, while the
+branch's own commits are lost. So the title is a commit header that names everything the PR does,
+under the same rules, and the body says why for each part; a commit pushed later that adds a part
+updates both.
+
 ## Issues
 
 Open work goes into a GitHub issue, never into a frozen spec or a brief. Its place depends on what
@@ -140,6 +147,11 @@ it tells ([0153](docs/adr/0153-keep-issues-about-unfixed-weaknesses-in-a-private
 A public issue, commit, PR or document may link an internal issue but never restates it. An issue
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
+
+Someone outside the organisation reports a vulnerability privately, through the channels
+[SECURITY.md](SECURITY.md) names: its reporter is answered there, and its work goes into an
+internal issue like any other weakness's
+([0166](docs/adr/0166-take-vulnerability-reports-through-githubs-private-reporting-and-a-mail-address.md)).
 
 Work on an issue names it. The PR's text says `Closes #N` when the work finishes the issue and
 `Refs #N` when it is a part of it, and the squash carries the line into the commit on `develop`; a
@@ -202,14 +214,14 @@ Every change of code starts with its test: write or change the test, watch it fa
 the change addresses, then change the code. A rule that already holds gets a test that passes at
 once — break the code on purpose once to see the test catch it.
 
-| Area                                      | Code                                                                                                                                                                                                              | Its tests                                                                |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `rls`                                     | `packages/db/drizzle/*.sql`, `packages/db/src/schema/`, `packages/db/src/{rls,verify,tenants,client,roles,migration-url}.ts`, `packages/db/src/scripts/roles.ts`                                                  | `packages/db/test/*.test.ts`                                             |
-| `rbac`                                    | `apps/api/src/common/{permissions,als,guards,database,decorators}/`, `apps/api/src/modules/` but `mail/` and `health/`, `apps/api/src/app.module.ts`, `packages/contract/src/*.ts` but `errors.ts` and `index.ts` | `apps/api/test/*.test.ts`, `apps/api/src/**/*.test.ts`                   |
-| `api`, `panel`, `portal`, `admin`         | the rest of `apps/<name>/`                                                                                                                                                                                        | a `*.test.*` anywhere in the same application                            |
-| `db`, `contract`, `i18n`, `eslint-config` | the rest of `packages/<name>/`                                                                                                                                                                                    | a `*.test.*` anywhere in the same package                                |
-| `scripts`, `claude`                       | `scripts/`, `.claude/`                                                                                                                                                                                            | a `*.test.*` in the same directory tree, run by `pnpm test:scripts`      |
-| `unlisted`                                | code anywhere else                                                                                                                                                                                                | none: a new directory of code gets its area here and in the script first |
+| Area                                               | Code                                                                                                                                                                                                              | Its tests                                                                |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `rls`                                              | `packages/db/drizzle/*.sql`, `packages/db/src/schema/`, `packages/db/src/{rls,verify,tenants,client,roles,migration-url}.ts`, `packages/db/src/scripts/roles.ts`                                                  | `packages/db/test/*.test.ts`                                             |
+| `rbac`                                             | `apps/api/src/common/{permissions,als,guards,database,decorators}/`, `apps/api/src/modules/` but `mail/` and `health/`, `apps/api/src/app.module.ts`, `packages/contract/src/*.ts` but `errors.ts` and `index.ts` | `apps/api/test/*.test.ts`, `apps/api/src/**/*.test.ts`                   |
+| `api`, `panel`, `portal`, `admin`                  | the rest of `apps/<name>/`                                                                                                                                                                                        | a `*.test.*` anywhere in the same application                            |
+| `db`, `contract`, `i18n`, `eslint-config`, `theme` | the rest of `packages/<name>/`                                                                                                                                                                                    | a `*.test.*` anywhere in the same package                                |
+| `scripts`, `claude`                                | `scripts/`, `.claude/`                                                                                                                                                                                            | a `*.test.*` in the same directory tree, run by `pnpm test:scripts`      |
+| `unlisted`                                         | code anywhere else                                                                                                                                                                                                | none: a new directory of code gets its area here and in the script first |
 
 Code is a script or SQL file. Tests and what serves them (`test/` helpers, `fixtures/`, the `e2e`
 package), type declarations, tool configuration files, `locales/` catalogs and built output are not.
@@ -254,6 +266,16 @@ The `react` ESLint preset and [scripts/bff-boundary.mjs](scripts/bff-boundary.mj
 in a hook, in lefthook `pre-commit` and in CI
 ([boundary](docs/ARCHITECTURE.md#applications-and-packages)). A breach is fixed in the application,
 never allowed by an exception.
+
+**The portal and the panel share one session, and the portal's origin reaches only its own
+routes**: the ones the contract marks `portal`, any other answering it `403`
+([sessions](docs/ARCHITECTURE.md#sessions-and-sign-in),
+[0161](docs/adr/0161-share-one-session-between-the-portal-and-the-panel-and-keep-the-portals-origin-to-its-own-routes.md)).
+A route takes the mark, and its name in `reached` of
+[portal-origin.test.ts](apps/api/src/common/http/portal-origin.test.ts), only when a screen of the
+portal calls it; `src/app/api-routes.test.ts` of the portal refuses a call to a route without it.
+Never mark a route of the panel to let a page of the portal reach it: a flaw in the portal would
+then act as every org signed in. Asked for that, say what it opens and ask first.
 
 **Every page names itself in the browser tab** through `usePageTitle` of `shared/lib/page-title.ts`,
 called before the page's first `return`; `src/app/pages.test.ts` of each application fails on a page
@@ -354,7 +376,8 @@ small image with a place written into it, is no graphic and may be added.
 
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
-([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `src/styles.css`: a screen is styled
+([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `packages/theme/src/theme.css`, one for the three
+applications ([0172](docs/adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
 design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
 plugin, which brings palettes of its own and fonts from Google Fonts, is off in
@@ -365,7 +388,7 @@ plugin, which brings palettes of its own and fonts from Google Fonts, is off in
 `pnpm --dir apps/panel exec shadcn add <name>` or the same for `apps/portal` and `apps/admin`, never
 `npx shadcn@latest`, and stays as the CLI writes it but for formatting, lint fixes, its own texts
 moved into Lingui macros and the classes the design needs where the tokens cannot say it; the look
-changes through the tokens of `src/styles.css` first. The date fields alone are React Aria's,
+changes through the tokens of `theme.css` first. The date fields alone are React Aria's,
 `DateField` and `DateTimeField` of the panel's `shared/ui`: a date is never entered in the
 browser's own field, which `src/app/date-fields.test.ts` refuses
 ([0147](docs/adr/0147-enter-a-date-in-react-arias-date-picker-beside-shadcn-ui.md)). The `shadcn`

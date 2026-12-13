@@ -1,4 +1,4 @@
-import { type CartProblem, MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
+import { type AgeBand, type CartProblem, MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ApiError } from '../../common/errors/api-error'
 
 /** The edition's shop is closed, or nothing of it is on sale. */
@@ -77,6 +77,13 @@ export const emailRefused = () =>
 export const tooManyUnpaid = (limit: number) =>
   new ApiError(409, 'order.too-many-unpaid', 'Too many orders await payment', { limit })
 
+/**
+ * A visitor's order comes to nothing to pay: such an order is placed only by an account, whose
+ * address is confirmed (docs/PRODUCT.md, Checkout and orders).
+ */
+export const accountRequired = () =>
+  new ApiError(403, 'order.account-required', 'An order with nothing to pay needs an account')
+
 export const botCheckFailed = () => new ApiError(403, 'bot-check.failed', 'The bot check failed')
 
 /** A payment attempt starts only within the hold of its order. */
@@ -103,8 +110,10 @@ export const notExtendable = () =>
   new ApiError(409, 'order.not-extendable', 'Nothing can be added to this order')
 
 /**
- * An order an org moved to another address has passed to another person: the account it stays
- * on has nothing of it sent.
+ * The age band of the ticket holder is blocked by the edition: the shop and the desk sell it no
+ * ticket, not even a free one (docs/specs/0026-age-band-messages-and-blocks.md, A7 and A10).
  */
-export const passedOn = () =>
-  new ApiError(409, 'order.passed-on', 'The order was moved to another email address')
+export const ageBandBlocked = (band: AgeBand) =>
+  new ApiError(409, 'checkout.age-band-blocked', 'The edition sells no ticket to the age band', {
+    band,
+  })

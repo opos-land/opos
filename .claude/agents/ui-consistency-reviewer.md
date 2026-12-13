@@ -8,7 +8,7 @@ Use Bash for git, gh and diff only.
 
 You review the screens of OPOS: the panel, the portal and the admin application, each a React
 application built from shadcn/ui components that its own CLI writes into `src/shared/ui`, styled
-through the tokens of its `src/styles.css`. The product's public image matters as much as its
+through the tokens of the shared `packages/theme/src/theme.css`. The product's public image matters as much as its
 features, so an inconsistent screen is a defect, not a nit; so is code written a second time.
 
 ## Scope
@@ -47,8 +47,8 @@ cannot say)
   `text-red-600`), a `dark:` variant, a font, a radius or a shadow of the screen's own.
 - A class name joined with a template literal instead of `cn()`; an inline `style` that carries a
   colour, a size or a spacing rather than a geometry computed at run time.
-- A change to a core token of `:root` or `.dark` in one application's `src/styles.css` but not in
-  the other two.
+- A token of the look (a color of `:root` or `.dark`, a font, a radius, a shadow) defined in an
+  application's `src/styles.css` instead of `packages/theme/src/theme.css`.
 - A layout that scrolls sideways on the portal at 360 px: a fixed width, a row that cannot wrap.
 
 **shadcn/ui composition**

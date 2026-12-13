@@ -90,11 +90,26 @@ export const scheduleItemSchema = z.object({
 
 export type ScheduleItem = z.infer<typeof scheduleItemSchema>
 
+/**
+ * A published edition that holds an order of the account, with its convention: where the account's
+ * orders are, and nothing of them (docs/specs/0025-account-orders-across-conventions.md).
+ */
+export const orderEditionSchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  name: z.string(),
+  tenant: z.object({ slug: z.string(), name: z.string(), timezone: z.string() }),
+})
+
+export type OrderEdition = z.infer<typeof orderEditionSchema>
+
 export const meContract = {
   get: accountRoute
+    .meta({ portal: true })
     .route({ method: 'GET', path: '/me', summary: 'The signed-in account' })
     .output(meSchema),
   update: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'PATCH',
       path: '/me',
@@ -103,7 +118,7 @@ export const meContract = {
     })
     .input(z.object({ body: updateAccountSchema }))
     .output(accountSchema),
-  delete: accountRoute.route({
+  delete: accountRoute.meta({ portal: true }).route({
     method: 'DELETE',
     path: '/me',
     successStatus: 204,
@@ -111,6 +126,7 @@ export const meContract = {
       "Delete the signed-in account; needs a sign-in from the last 5 minutes and refuses a tenant's last head",
   }),
   memberships: accountRoute
+    .meta({ portal: true })
     .route({
       method: 'GET',
       path: '/me/memberships',
@@ -124,4 +140,13 @@ export const meContract = {
       summary: 'The liked programme items of published editions, in every tenant, by start time',
     })
     .output(z.array(scheduleItemSchema)),
+  orderEditions: accountRoute
+    .meta({ portal: true })
+    .route({
+      method: 'GET',
+      path: '/me/order-editions',
+      summary:
+        "The published editions that hold an order of the account, in every tenant not suspended, the latest order first; each convention's orders are read by GET /orders/mine",
+    })
+    .output(z.array(orderEditionSchema)),
 }

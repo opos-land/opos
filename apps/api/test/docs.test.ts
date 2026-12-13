@@ -24,17 +24,15 @@ describe('API docs', () => {
 
     expect(Object.keys(doc.components?.securitySchemes ?? {}).sort()).toEqual([
       'adminSession',
-      'panelSession',
-      'portalSession',
       'scannerDevice',
+      'session',
     ])
     expect(doc.components?.securitySchemes).toMatchObject({
-      portalSession: { type: 'apiKey', in: 'cookie', name: 'opos_portal_access' },
-      panelSession: { type: 'apiKey', in: 'cookie', name: 'opos_panel_access' },
+      session: { type: 'apiKey', in: 'cookie', name: 'opos_access' },
       adminSession: { type: 'apiKey', in: 'cookie', name: 'opos_admin_access' },
       scannerDevice: { type: 'http', scheme: 'bearer' },
     })
-    expect(doc.security).toEqual([{ portalSession: [] }, { panelSession: [] }])
+    expect(doc.security).toEqual([{ session: [] }])
     // Only the scanner's routes take it.
     const taking = Object.entries(doc.paths ?? {}).flatMap(([path, methods]) =>
       Object.values(methods as Record<string, { security?: Record<string, unknown>[] }>).some(

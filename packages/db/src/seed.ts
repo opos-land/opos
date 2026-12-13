@@ -23,6 +23,7 @@ import {
   editionMemberships,
   editions,
   editionQuestions,
+  editionAgeBands,
   editionShops,
   editionSpots,
   editionTravelOptions,
@@ -156,7 +157,7 @@ interface SeedConsent {
   document?: DocumentKind
 }
 
-type AgeBand = 'child' | 'teen' | 'adult'
+type AgeBand = 'child' | 'teen' | 'adult' | 'senior'
 
 /** A moment of a demo catalog, in whole days from the run: before it when below zero. */
 type Days = number
@@ -217,14 +218,16 @@ interface SeedMerchandise {
 
 /** What a demo edition sells (docs/specs/0003-catalog.md). */
 interface SeedCatalog {
-  ageBands: { teenFromAge: number; adultFromAge: number }
+  ageBands: { teenFromAge: number; adultFromAge: number; seniorFromAge: number }
+  /** What the edition says of a band, and whether it sells it nothing (docs/specs/0026). */
+  ageBandSettings: Partial<Record<AgeBand, { blocked: boolean; message: string }>>
   guardianConsentFormUrl: string
   /** How many days before the edition starts its merchandise stops selling without a limit. */
   preorderEndsDaysBefore: number
   merchOnly: boolean
   salesClosedMessage: string
   /** Where and when merchandise is handed over, as the page of an order says it. */
-  pickupInformation: string
+  pickupInformation: string | null
   /** When the edition is open, as its reminder tells a buyer. */
   openingHours: string
   /** How many days before the edition its reminder goes out. */
@@ -261,6 +264,11 @@ interface SeedOrder {
   items?: { name: string; values?: string[]; quantity: number }[]
   /** The demo account the order is attached to. */
   account?: string
+  /**
+   * What was handed out of it at the edition, by the names of the catalog, marked in the panel a
+   * day after it was paid.
+   */
+  handedOut?: string[]
   attempts?: SeedAttempt[]
   /** The emails it sent, listed as sent: the seed sends nothing. */
   emails?: (typeof orderEmails.kind.enumValues)[number][]
@@ -414,8 +422,8 @@ const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
 // The active editions start 60 days after the run, so their programme stays in the future.
-const upcoming = (days: number) => {
-  const start = new Date(Date.now() + 60 * DAY)
+const upcoming = (days: number, inDays = 60) => {
+  const start = new Date(Date.now() + inDays * DAY)
   start.setUTCHours(8, 0, 0, 0)
   return { startsAt: start, endsAt: new Date(start.getTime() + days * DAY + 10 * HOUR) }
 }
@@ -462,6 +470,8 @@ const ACCOUNTS: SeedAccount[] = [
   },
   { email: 'mfa@example.com', firstName: 'Maria', lastName: 'Zielińska' },
   { email: 'multi@example.com', firstName: 'Olga', lastName: 'Duda' },
+  // The guest a code of 100% let in: an order with nothing to pay is an account's.
+  { email: 'guest@example.com', firstName: 'Halina', lastName: 'Gościńska' },
 ]
 
 // The demo of the public profile: one published with every field set and an avatar, which a
@@ -534,7 +544,24 @@ const SIZES = ['S', 'M', 'L', 'XL']
 // What the coming edition of convention A sells. The T-shirt has a variant out of stock
 // (women's XL) and one that does not exist (men's S).
 const DEMO_CATALOG: SeedCatalog = {
-  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+  // The child band is blocked, a teen and a senior are told how they get in
+  // (docs/specs/0026-age-band-messages-and-blocks.md, Seed).
+  ageBandSettings: {
+    child: {
+      blocked: true,
+      message: 'Dzieci poniżej 13 lat wchodzą za darmo pod opieką rodzica: nie kupuj im biletu.',
+    },
+    teen: {
+      blocked: false,
+      message: 'Nastolatek wchodzi z pisemną zgodą opiekuna, którą pokazuje przy wejściu.',
+    },
+    senior: {
+      blocked: false,
+      message:
+        'Seniorzy od 65 lat mogą wziąć darmowy „Bilet seniora” albo kupić dowolny inny bilet.',
+    },
+  },
   guardianConsentFormUrl: 'https://convention-a.test/guardian-consent.pdf',
   preorderEndsDaysBefore: 21,
   merchOnly: true,
@@ -600,7 +627,7 @@ const DEMO_CATALOG: SeedCatalog = {
       shortDescription: 'Wszystkie trzy dni konwentu.',
       longDescription: 'Wstęp na każdy punkt programu, do sali gier i na stoiska wystawców.',
       capacity: 800,
-      ageBands: ['child', 'teen', 'adult'],
+      ageBands: ['teen', 'adult', 'senior'],
       tiers: [
         { amountMinor: 12000, from: -90, until: 14 },
         { amountMinor: 15000, from: 14, until: 'end' },
@@ -615,7 +642,7 @@ const DEMO_CATALOG: SeedCatalog = {
       shortDescription: 'Wszystkie trzy dni i twoje imię wśród wspierających.',
       longDescription: 'Wszystko, co daje standardowy, oraz bonusy dla wspierających.',
       capacity: 100,
-      ageBands: ['adult'],
+      ageBands: ['adult', 'senior'],
       discountsExcluded: true,
       tiers: [{ amountMinor: 40000, from: -90, until: 'end' }],
       perks: [
@@ -625,6 +652,43 @@ const DEMO_CATALOG: SeedCatalog = {
       ],
       addOns: ['Sala noclegowa'],
       items: ['Koszulka', 'Przypinka'],
+    },
+    // The free ticket a senior is offered at checkout (docs/specs/0026, A8).
+    {
+      name: 'Bilet seniora',
+      shortDescription: 'Wszystkie trzy dni konwentu, dla osób od 65 lat.',
+      longDescription: 'Bezpłatny wstęp na każdy punkt programu dla seniorów.',
+      ageBands: ['senior'],
+      tiers: [{ amountMinor: 0, from: -90, until: 'end' }],
+      perks: ['Identyfikator z twoim imieniem'],
+      items: ['Koszulka', 'Przypinka'],
+    },
+  ],
+}
+
+// What the coming edition of convention B sells: one ticket type, and nothing to pick up.
+const B_CATALOG: SeedCatalog = {
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+  ageBandSettings: {},
+  guardianConsentFormUrl: 'https://convention-b.test/zgoda-opiekuna.pdf',
+  preorderEndsDaysBefore: 14,
+  merchOnly: false,
+  salesClosedMessage: 'Sprzedaż jest na razie zamknięta.',
+  pickupInformation: null,
+  openingHours: 'Konwent jest otwarty od 10:00 do 22:00.',
+  reminderDaysBefore: 3,
+  customFields: [],
+  addOns: [],
+  items: [],
+  ticketTypes: [
+    {
+      name: 'Jednodniowy',
+      shortDescription: 'Cały dzień konwentu.',
+      longDescription: 'Wstęp na każdy punkt programu.',
+      capacity: 300,
+      ageBands: ['child', 'teen', 'adult', 'senior'],
+      tiers: [{ amountMinor: 6000, from: -90, until: 'end' }],
+      perks: ['Opaska na rękę'],
     },
   ],
 }
@@ -656,6 +720,9 @@ const DEMO_ORDERS: SeedOrder[] = [
       { name: 'Przypinka', quantity: 2 },
     ],
     account: 'attendee@example.com',
+    // Its entry and the pins were handed out, the T-shirt waits to be picked up
+    // (docs/specs/0025-account-orders-across-conventions.md, Seed).
+    handedOut: ['Standardowy', 'Przypinka'],
     // Paid twice: the second payment was one the order no longer needed, and was refused.
     attempts: [{ status: 'paid' }, { status: 'refused' }],
     emails: ['order-confirmation', 'payment-not-needed'],
@@ -689,6 +756,33 @@ const DEMO_ORDERS: SeedOrder[] = [
     link: 'expired',
     placedDaysAgo: 5,
   },
+  // A senior, who bought the ticket of the band like any adult would, and one who was given the
+  // free one, placed from an account as an order with nothing to pay is
+  // (docs/specs/0026-age-band-messages-and-blocks.md, Seed).
+  {
+    number: 'DEMSENR222',
+    status: 'paid',
+    email: 'senior@example.com',
+    holderName: 'Demo Senior',
+    ageBand: 'senior',
+    ticketType: 'Standardowy',
+    attempts: [{ status: 'paid' }],
+    emails: ['order-confirmation'],
+    placedDaysAgo: 3,
+  },
+  {
+    number: 'DEMSENF222',
+    status: 'paid',
+    email: 'guest@example.com',
+    holderName: 'Demo Seniorka',
+    ageBand: 'senior',
+    ticketType: 'Bilet seniora',
+    items: [{ name: 'Przypinka', quantity: 1 }],
+    account: 'guest@example.com',
+    attempts: [{ status: 'paid' }],
+    emails: ['order-confirmation'],
+    placedDaysAgo: 2,
+  },
   {
     number: 'DEMMERCH22',
     status: 'paid',
@@ -701,7 +795,8 @@ const DEMO_ORDERS: SeedOrder[] = [
     placedDaysAgo: 4,
   },
   // Orders that used a discount code (docs/specs/0008-discount-codes.md, Seed): a guest who came
-  // in for nothing, and the one buyer a code of one use was for.
+  // in for nothing, from an account as an order with nothing to pay is placed, and the one buyer
+  // a code of one use was for.
   {
     number: 'DEMGUEST22',
     status: 'paid',
@@ -710,6 +805,7 @@ const DEMO_ORDERS: SeedOrder[] = [
     ageBand: 'adult',
     ticketType: 'Standardowy',
     discountCode: 'guest100',
+    account: 'guest@example.com',
     emails: ['order-confirmation'],
     placedDaysAgo: 6,
   },
@@ -1052,6 +1148,23 @@ const TENANTS: SeedTenant[] = [
           },
         ],
       },
+      // Not published, its shop closed: what only its orgs see, the edition's page with a notice
+      // and the shop's offer before it opens
+      // (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md).
+      {
+        slug: 'preview',
+        name: 'Konwent A – podgląd',
+        ...upcoming(2, 420),
+        isActive: false,
+        isPublished: false,
+        venueName: 'Tereny Targowe, hala 3',
+        venueAddress: 'ul. Przykładowa 40',
+        venueCity: 'Poznań',
+        venueLatitude: 52.4064,
+        venueLongitude: 16.9252,
+        program: [{ title: 'Ceremonia otwarcia' }, { title: 'Ceremonia zamknięcia' }],
+        shop: { open: false, documents: [], consents: [], catalog: DEMO_CATALOG },
+      },
     ],
     team: [
       {
@@ -1081,6 +1194,14 @@ const TENANTS: SeedTenant[] = [
     defaultLocale: 'en',
     timezone: 'Europe/Prague',
     headEmail: 'head@convention-b.test',
+    // Ready to sell, as convention A, with an account of the fake provider of its own.
+    shop: {
+      sellerName: 'Stowarzyszenie Konwentu B',
+      sellerAddress: 'Vzorová 7, 110 00 Praha',
+      sellerRegistrationNumber: 'IČO 00000000',
+      contactEmail: 'shop@convention-b.test',
+      credentials: { account: 'demo-b' },
+    },
     editions: [
       {
         slug: '2026',
@@ -1099,6 +1220,34 @@ const TENANTS: SeedTenant[] = [
           { title: 'Kartografia fantasy' },
           { title: 'Panel zamykający' },
         ],
+        // Open, with one ticket type, and a paid order of the demo account, whose orders then
+        // span two conventions (docs/specs/0025-account-orders-across-conventions.md, Seed).
+        shop: {
+          open: true,
+          documents: [
+            demoDocument('shop-terms', 'Regulamin sklepu'),
+            demoDocument('privacy-policy', 'Polityka prywatności'),
+          ],
+          consents: [
+            { text: 'Akceptuję regulamin sklepu.', isRequired: true, document: 'shop-terms' },
+            { text: 'Znam politykę prywatności.', isRequired: true, document: 'privacy-policy' },
+          ],
+          catalog: B_CATALOG,
+          orders: [
+            {
+              number: 'DEMBPAD222',
+              status: 'paid',
+              email: 'attendee@example.com',
+              holderName: 'Jan Kowal',
+              ageBand: 'adult',
+              ticketType: 'Jednodniowy',
+              account: 'attendee@example.com',
+              attempts: [{ status: 'paid' }],
+              emails: ['order-confirmation'],
+              placedDaysAgo: 1,
+            },
+          ],
+        },
       },
     ],
     team: [{ email: 'multi@example.com', role: 'head' }],
@@ -2231,6 +2380,30 @@ async function seedCatalog(
     })
     .where(eq(editionShops.editionId, editionId))
 
+  // A band with something set has a row; one the catalog no longer sets loses it.
+  const setBands = Object.keys(catalog.ageBandSettings) as AgeBand[]
+  await tx
+    .delete(editionAgeBands)
+    .where(
+      and(
+        eq(editionAgeBands.editionId, editionId),
+        setBands.length > 0 ? notInArray(editionAgeBands.band, setBands) : undefined,
+      ),
+    )
+  for (const band of setBands) {
+    const values = {
+      blocked: catalog.ageBandSettings[band]!.blocked,
+      message: catalog.ageBandSettings[band]!.message,
+    }
+    await tx
+      .insert(editionAgeBands)
+      .values({ ...at, band, ...values })
+      .onConflictDoUpdate({
+        target: [editionAgeBands.editionId, editionAgeBands.band],
+        set: values,
+      })
+  }
+
   for (const [index, field] of catalog.customFields.entries()) {
     const values = { isRequired: field.isRequired, position: index + 1, hiddenAt: null }
     const [existing] = await tx
@@ -2344,6 +2517,7 @@ async function seedCatalog(
       allowsChild: type.ageBands.includes('child'),
       allowsTeen: type.ageBands.includes('teen'),
       allowsAdult: type.ageBands.includes('adult'),
+      allowsSenior: type.ageBands.includes('senior'),
       discountsExcluded: type.discountsExcluded ?? false,
       shownOutsideSaleWindow: true,
       position: index + 1,
@@ -2541,6 +2715,28 @@ function demoEmailText(
   }
 }
 
+/**
+ * Attaches a demo order to the demo account it is for, as it was placed, so that the account's
+ * orders come in the order they were placed. An order attached already stays as it is.
+ */
+async function attachSeedOrder(
+  tx: Tx,
+  of: { tenantId: string; editionId: string; orderId: string },
+  email: string,
+  placedAt: Date,
+) {
+  // Read in this transaction: the seed's one connection is the transaction's.
+  const [account] = await tx
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(eq(accounts.email, email))
+  if (!account) throw new Error(`Seed account ${email} is missing`)
+  await tx
+    .insert(orderAccounts)
+    .values({ ...of, accountId: account.id, createdAt: placedAt })
+    .onConflictDoNothing()
+}
+
 async function seedOrder(
   tx: Tx,
   { conventionName, ...at }: { tenantId: string; editionId: string; conventionName: string },
@@ -2548,12 +2744,17 @@ async function seedOrder(
 ) {
   const { tenantId, editionId } = at
   const [existing] = await tx
-    .select({ id: orders.id })
+    .select({ id: orders.id, placedAt: orders.placedAt })
     .from(orders)
     .where(and(eq(orders.tenantId, tenantId), eq(orders.number, order.number)))
   if (existing) {
     // The order stays as the demo left it; its link is one the demo can always open.
     await seedOrderLink(tx, { ...at, orderId: existing.id }, order)
+    // One the demo has since put on an account, as an order with nothing to pay is, is attached
+    // to it; one attached before stays where it is.
+    if (order.account) {
+      await attachSeedOrder(tx, { ...at, orderId: existing.id }, order.account, existing.placedAt)
+    }
     // An email seeded before texts were kept says now what one of its kind says.
     for (const kind of order.emails ?? []) {
       await tx
@@ -2572,6 +2773,9 @@ async function seedOrder(
   }
   const placedAt = new Date(Date.now() - order.placedDaysAgo * DAY - HOUR)
   const settledAt = new Date(placedAt.getTime() + 5 * 60 * 1000)
+  // Marked in the panel, so by no scanner.
+  const handedOut = (name: string) =>
+    order.handedOut?.includes(name) ? { handedOutAt: new Date(settledAt.getTime() + DAY) } : {}
 
   const lines: (typeof orderLines.$inferInsert)[] = []
   const line = (given: Partial<typeof orderLines.$inferInsert> & { unitAmountMinor: number }) => {
@@ -2596,7 +2800,12 @@ async function seedOrder(
       .orderBy(ticketTypePriceTiers.startsAt)
       .limit(1)
     if (!type) throw new Error(`No demo ticket type ${order.ticketType}`)
-    line({ kind: 'ticket', ticketTypeId: type.id, unitAmountMinor: type.amountMinor })
+    line({
+      kind: 'ticket',
+      ticketTypeId: type.id,
+      unitAmountMinor: type.amountMinor,
+      ...handedOut(order.ticketType),
+    })
   }
   for (const name of order.addOns ?? []) {
     const [addOn] = await tx
@@ -2604,7 +2813,12 @@ async function seedOrder(
       .from(addOns)
       .where(and(eq(addOns.editionId, editionId), eq(addOns.name, name)))
     if (!addOn) throw new Error(`No demo add-on ${name}`)
-    line({ kind: 'add_on', addOnId: addOn.id, unitAmountMinor: addOn.amountMinor })
+    line({
+      kind: 'add_on',
+      addOnId: addOn.id,
+      unitAmountMinor: addOn.amountMinor,
+      ...handedOut(name),
+    })
   }
   for (const wanted of order.items ?? []) {
     const [item] = await tx
@@ -2640,6 +2854,7 @@ async function seedOrder(
       merchandiseVariantId: variant,
       quantity: wanted.quantity,
       unitAmountMinor: item.amountMinor,
+      ...handedOut(wanted.name),
     })
   }
   // A discount code lowers the lines it applies to together, as one line of the order.
@@ -2765,15 +2980,7 @@ async function seedOrder(
     }
   }
 
-  if (order.account) {
-    // Read in this transaction: the seed's one connection is the transaction's.
-    const [account] = await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(eq(accounts.email, order.account))
-    if (!account) throw new Error(`Seed account ${order.account} is missing`)
-    await tx.insert(orderAccounts).values({ ...of, accountId: account.id })
-  }
+  if (order.account) await attachSeedOrder(tx, of, order.account, placedAt)
 
   // A paid order of the shop has one QR code, sealed for its own row. One whose email changed
   // had another before, kept as replaced.

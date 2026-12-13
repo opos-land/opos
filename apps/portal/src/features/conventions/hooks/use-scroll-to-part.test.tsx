@@ -34,7 +34,7 @@ afterEach(cleanup)
 
 describe('scrolling to a part of the page', () => {
   it('waits for the part the address names, and scrolls to it once', async () => {
-    const path = '/conventions/a/2027#questions'
+    const path = '/a/2027#questions'
     const { rerender } = renderWithProviders(<Page shown={false} />, { url: path })
     expect(scrolled).not.toHaveBeenCalled()
 
@@ -47,7 +47,7 @@ describe('scrolling to a part of the page', () => {
   })
 
   it('scrolls nowhere without a part in the address', () => {
-    renderWithProviders(<Page shown />, { url: '/conventions/a/2027' })
+    renderWithProviders(<Page shown />, { url: '/a/2027' })
 
     expect(scrolled).not.toHaveBeenCalled()
   })

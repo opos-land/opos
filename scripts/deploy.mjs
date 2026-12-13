@@ -1451,7 +1451,9 @@ export async function deploy({
     // A first setup applies shared before the secrets exist
     if (absent.length > 0) {
       if (!afterApply) throw failure(`The workloads use what is not there: ${absent.join(', ')}`)
-      log(`Not checked, as the workloads use what is not there yet: ${absent.join(', ')}`)
+      log(
+        `Not checked, as the workloads use what is not there yet: ${absent.join(', ')}. Once each holds its value, before the release that reads it: pnpm deploy:secret:check ${name}`,
+      )
     }
 
     const notYet = (error) => {

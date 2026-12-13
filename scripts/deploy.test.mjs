@@ -2082,7 +2082,7 @@ describe('secret:check after an apply of shared', () => {
     const { out } = await result
     assert.match(
       out,
-      /Not checked, as the workloads use what is not there yet: api-key is no secret of opos-land-dev/,
+      /Not checked, as the workloads use what is not there yet: api-key is no secret of opos-land-dev\. Once each holds its value, before the release that reads it: pnpm deploy:secret:check dev/,
     )
     assert.match(out, /External Secrets synced/)
   })

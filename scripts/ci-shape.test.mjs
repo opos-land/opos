@@ -211,6 +211,42 @@ test('gitleaks comes from mise, in the secrets job alone and before both scans',
   assert.ok(mise < secrets.indexOf('gitleaks git . --redact --no-banner'))
 })
 
+// Snyk's free plan counts a test per Snyk Code scan and per IaC file, and the log of the public
+// repository holds counts alone (docs/adr/0169-scan-the-release-pull-request-with-snyk.md)
+test('snyk runs on the release pull request alone, from mise, and no ruleset waits for it', () => {
+  assert.match(read('../mise.toml'), /^"aqua:snyk\/cli" = "\d+\.\d+\.\d+"$/m)
+  const snyk = job('snyk')
+  assert.match(
+    snyk,
+    /^ {4}if: github\.event_name == 'pull_request' && github\.base_ref == 'main' && github\.head_ref == 'develop'$/m,
+  )
+  assert.doesNotMatch(snyk, /^ {4}(needs|permissions|environment):/m)
+  // The job's own list is the workflow's without the Snyk CLI
+  const workflowList = /^env:\n {2}MISE_DISABLE_TOOLS: (\S+)$/m.exec(ci)[1].split(',')
+  const jobList = /^ {6}MISE_DISABLE_TOOLS: (\S+)$/m.exec(snyk)
+  assert.ok(jobList, 'the snyk job sets its own list of disabled tools')
+  assert.deepEqual(
+    jobList[1].split(',').sort(),
+    workflowList.filter((name) => name !== 'aqua:snyk/cli').sort(),
+  )
+  assert.ok(workflowList.includes('aqua:snyk/cli'))
+  // The IaC files the push changed: on an opened pull request what it brings into main, on a new
+  // head what that head brings since the previous one
+  assert.deepEqual(runBlocks(snyk), [
+    'node scripts/snyk.mjs --since "${BEFORE:-origin/main}" --base origin/main',
+  ])
+  assert.match(snyk, /^ {10}BEFORE: \$\{\{ github\.event\.before \}\}$/m)
+  assert.match(snyk, /^ {10}SNYK_TOKEN: \$\{\{ secrets\.SNYK_TOKEN \}\}$/m)
+  assert.match(snyk, /^ {10}fetch-depth: 0$/m)
+  assert.doesNotMatch(ci, /snyk\/actions/)
+  assert.ok(!requiredChecks(ruleset).includes('snyk'))
+  // Nor does a release: no job waits for it
+  assert.doesNotMatch(ci, /^ {4}needs: \[[^\]]*\bsnyk\b/m)
+  // OpenTofu writes the token from Dev's secret, which a person enters
+  assert.match(read('../infra/live/dev/terragrunt.stack.hcl'), /^ {6}SNYK_TOKEN += "snyk-token"$/m)
+  assert.match(read('../infra/live/dev/env.yaml'), /^ {4}- snyk-token$/m)
+})
+
 // A download that differs from its checksum in mise.lock stops the install
 // (docs/adr/0077-lock-the-tools-checksums-in-mise-lock.md)
 test('every job installs the tools from mise.lock alone', () => {

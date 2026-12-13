@@ -16,7 +16,7 @@ concurrency:
 # mise installs every tool of mise.toml but these: no job runs a deploy command or infra:check, and the secrets job
 # enables gitleaks itself
 env:
-  MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks
+  MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks,aqua:snyk/cli
   # Every download is checked against its checksum in mise.lock, and a tool missing there fails
   MISE_LOCKED: 'true'
 
@@ -349,7 +349,7 @@ jobs:
     runs-on: ubuntu-latest
     # The workflow's list without gitleaks, which mise installs at the version of mise.toml
     env:
-      MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck
+      MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:snyk/cli
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -364,3 +364,28 @@ jobs:
       - run: gitleaks git . --redact --no-banner --log-opts="--full-history HEAD"
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level high
+
+  # Snyk Code over the tree and Snyk IaC over the IaC files the push changed, on the release pull
+  # request alone: the free plan counts a test per Snyk Code scan and per IaC file. The findings go
+  # to Snyk's web UI and the log holds their counts; a high one fails the job, which no ruleset
+  # requires, so Snyk being down or out of tests holds no release
+  # (docs/adr/0169-scan-the-release-pull-request-with-snyk.md)
+  snyk:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The workflow's list without the Snyk CLI, which mise installs at the version of mise.toml
+    env:
+      MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The IaC files changed since the previous head of the pull request, or since main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
+      # A new head names the previous one; an opened pull request names none, and diffs against main
+      - run: node scripts/snyk.mjs --since "${BEFORE:-origin/main}" --base origin/main
+        env:
+          BEFORE: ${{ github.event.before }}
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

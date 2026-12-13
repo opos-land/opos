@@ -791,6 +791,11 @@ secret is stopped before it enters a commit
   skips it, which passes its required check. What it does not read is listed in
   [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
   ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
+- `snyk` runs on the PR from `develop` into `main` alone: Snyk Code over the tree, and Snyk IaC over
+  the Terraform files and Kubernetes manifests of `infra/` that the push changed, within the
+  monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the log, public like the
+  repository, holds only their counts. A high or critical finding fails the job, which no ruleset
+  requires ([0169](adr/0169-scan-the-release-pull-request-with-snyk.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),

@@ -1,0 +1,63 @@
+# 0169. Scan the release pull request with Snyk
+
+- Status: Accepted
+- Date: 2026-12-13
+
+## Context
+
+CI checks the dependencies with `pnpm audit` and the history with gitleaks in its `secrets` job,
+but nothing reads the platform's own code or its infrastructure for weaknesses: an injection in
+the API, a manifest that runs a container as root, a bucket open to the world.
+
+Snyk's free plan reads both, through its CLI: Snyk Code, a static analysis of the sources, and
+Snyk IaC, a check of the Terraform modules and the Kubernetes manifests. It counts its tests by
+the month and by product: 100 for Snyk Code, where one scan of the repository is one test, and 300
+for Snyk IaC, where every file scanned is one. `infra/` holds about 85 such files, and CI runs about
+35 times a month on the pull requests from `develop` into `main` alone, each push to the release
+pull request a run.
+
+The repository is public, and so is every log of its Actions. A weakness not yet fixed is never
+published ([0153](0153-keep-issues-about-unfixed-weaknesses-in-a-private-repository.md)).
+
+## Decision
+
+- A job `snyk` of CI runs on the pull request from `develop` into `main` alone, on every push to
+  it. It runs Snyk Code over the whole tree, and Snyk IaC over the Terraform files and Kubernetes
+  manifests of `infra/` that the push changed: since the pull request's previous head, or since
+  `main` when the pull request opens.
+- The findings go to Snyk's web UI (`--report`), under the project `opos` of the team's Snyk
+  account. The job's log holds only their counts by severity.
+- A high or critical finding fails the job. No ruleset requires it: the release's administrator
+  sees it fail, reads the finding in Snyk and decides.
+- The Snyk CLI comes from mise at a pinned version, its checksums in `mise.lock`, installed in that
+  job alone. Its token is an entered secret of Dev, `snyk-token`, which OpenTofu writes into the
+  repository's secret `SNYK_TOKEN`.
+
+The rules are in [ARCHITECTURE.md, CI](../ARCHITECTURE.md#ci).
+
+## Alternatives
+
+- **Snyk on every pull request and push.** Every pull request into `develop` and every push would
+  spend the 100 tests of Snyk Code in the first days of a month.
+- **Snyk IaC over every file of `infra/` on each run.** About 85 tests a run, so the 300 a month
+  would last four runs.
+- **Snyk Open Source.** It repeats `pnpm audit`, and counts a test for every package of the
+  workspace on each run.
+- **The findings in the job's log, or in GitHub's code scanning.** Either publishes a weakness of
+  the platform before it is fixed.
+- **A required check of `main`.** A Snyk outage, a lapsed token or a used-up month would hold a
+  release that nothing else blocks.
+- **Snyk's GitHub Action.** It runs the CLI in a container at a version it picks; mise pins the CLI
+  and checks its download like every other tool.
+
+## Consequences
+
+- Snyk becomes another account the team keeps. The free plan issues its token only by hand in that
+  account, so an operator enters it with `mise run deploy:secret:set dev snyk-token` and enters a
+  new one before it expires; until then the job fails on every release pull request.
+- Snyk reads the sources, which are public already, and receives no personal data.
+- A finding in an IaC file a release does not change is not scanned again, and a new rule of Snyk
+  reaches such a file only once it changes. A full scan of `infra/` costs about 85 tests, and runs
+  from an operator's machine (`snyk iac test infra --report --target-name=opos`) when the month's
+  allowance has room.
+- A push to the release pull request that brings no IaC file spends one test, Snyk Code's.

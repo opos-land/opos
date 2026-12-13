@@ -274,14 +274,71 @@ describe('the manifests of production', () => {
     }
   })
 
-  it('run every container without root and without privileges', () => {
+  it('enforce Restricted Pod Security on the operator-owned namespace', () => {
+    const addons = read('infra/modules/cluster-addons/main.tf')
+    const namespace = addons.match(
+      /resource "kubernetes_namespace_v1" "opos" \{([\s\S]*?)\n\}/,
+    )?.[1]
+    assert.match(namespace ?? '', /"pod-security\.kubernetes\.io\/enforce"\s*= "restricted"/)
+    const version = namespace?.match(
+      /"pod-security\.kubernetes\.io\/enforce-version"\s*= "([^"]+)"/,
+    )?.[1]
+    assert.equal(version, `v${env.cluster.kubernetes_version}`)
+  })
+
+  it('keep every pod template free of host access and every container unprivileged', () => {
+    const allowedVolumes = new Set([
+      'configMap',
+      'csi',
+      'downwardAPI',
+      'emptyDir',
+      'ephemeral',
+      'image',
+      'persistentVolumeClaim',
+      'projected',
+      'secret',
+    ])
     for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
-      const pod = podOf(resource).spec.securityContext
-      assert.equal(pod.runAsNonRoot, true, resource.metadata.name)
-      assert.ok(Number.isInteger(pod.runAsUser), resource.metadata.name)
-      const container = containerOf(resource).securityContext
-      assert.equal(container.allowPrivilegeEscalation, false, resource.metadata.name)
-      assert.deepEqual(container.capabilities, { drop: ['ALL'] }, resource.metadata.name)
+      const spec = podOf(resource).spec
+      const { name } = resource.metadata
+      const pod = spec.securityContext ?? {}
+      for (const field of ['hostNetwork', 'hostPID', 'hostIPC']) {
+        assert.ok(!spec[field], `${name}: ${field}`)
+      }
+      assert.ok(!pod.windowsOptions?.hostProcess, name)
+      for (const { name: volume, ...sources } of spec.volumes ?? []) {
+        for (const source of Object.keys(sources)) {
+          assert.ok(allowedVolumes.has(source), `${name}/${volume}: ${source}`)
+        }
+      }
+      for (const container of [
+        ...spec.containers,
+        ...(spec.initContainers ?? []),
+        ...(spec.ephemeralContainers ?? []),
+      ]) {
+        const id = `${name}/${container.name}`
+        const context = container.securityContext ?? {}
+        const uid = context.runAsUser ?? pod.runAsUser
+        assert.equal(context.runAsNonRoot ?? pod.runAsNonRoot, true, id)
+        assert.ok(Number.isInteger(uid) && uid > 0, id)
+        assert.ok(!context.privileged && !context.windowsOptions?.hostProcess, id)
+        assert.equal(context.allowPrivilegeEscalation, false, id)
+        assert.deepEqual(context.capabilities, { drop: ['ALL'] }, id)
+        assert.equal(context.seccompProfile?.type ?? pod.seccompProfile?.type, 'RuntimeDefault', id)
+        assert.equal(context.procMount ?? 'Default', 'Default', id)
+        for (const port of container.ports ?? []) {
+          assert.ok(!port.hostPort && !port.hostIP, id)
+        }
+        for (const handler of [
+          container.livenessProbe,
+          container.readinessProbe,
+          container.startupProbe,
+          container.lifecycle?.postStart,
+          container.lifecycle?.preStop,
+        ]) {
+          assert.ok(!handler?.httpGet?.host && !handler?.tcpSocket?.host, id)
+        }
+      }
     }
   })
 

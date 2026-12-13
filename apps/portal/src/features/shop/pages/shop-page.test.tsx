@@ -113,6 +113,32 @@ describe('ShopPage', () => {
     expect(within(supporter).queryByRole('link')).toBeNull()
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, A6: as on the edition's page.
+  it('shows the message of each blocked band, with its years, above the ticket types', async () => {
+    const base = offer()
+    api.offer.mockResolvedValue({
+      ...base,
+      ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+      ageBandSettings: {
+        ...base.ageBandSettings,
+        child: { blocked: true, message: 'Children enter free.' },
+        // A message alone blocks nothing: checkout shows it, not the shop.
+        teen: { blocked: false, message: 'Bring the form.' },
+      },
+    })
+    view()
+
+    const heading = await screen.findByRole('heading', { name: 'Standard' })
+    const notices = screen.getAllByRole('status')
+    expect(notices.map((notice) => notice.textContent)).toEqual([
+      'Child, under 13Children enter free.',
+    ])
+    expect(screen.queryByText('Bring the form.')).toBeNull()
+    expect(
+      notices[0]!.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
   it('offers an order of merchandise alone while such orders are on', async () => {
     view()
 

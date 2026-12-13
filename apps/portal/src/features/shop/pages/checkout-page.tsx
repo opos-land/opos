@@ -360,6 +360,9 @@ function Checkout({
   /** Whether the buyer still has to say what becomes of the merchandise chosen before. */
   const [asking, setAsking] = useState(begun.ask)
   const [removed, setRemoved] = useState(begun.removedAddOns)
+  // The paid ticket type and band the buyer kept over a free one (A8): held here, so that going
+  // back to the first step does not offer it again.
+  const [keptPaid, setKeptPaid] = useState<string | null>(null)
   /** The steps the buyer tried to leave: their errors show from then on, never before. */
   const [tried, setTried] = useState<ReadonlySet<StepId>>(new Set())
   /** What ran out since it was chosen, marked on its step. */
@@ -765,6 +768,8 @@ function Checkout({
                   accountEmail={account?.email ?? null}
                   change={change}
                   switchTicketType={switchTicketType}
+                  kept={keptPaid}
+                  keep={setKeptPaid}
                 />
               )}
               {current === 'add-ons' && (

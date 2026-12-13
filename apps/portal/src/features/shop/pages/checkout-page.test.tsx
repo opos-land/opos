@@ -379,6 +379,8 @@ describe('CheckoutPage', () => {
       expect(screen.queryByText('Teens bring a form.')).toBeNull()
       choose('Age band', /^Teen/)
       expect(screen.getByText('Teens bring a form.')).toBeDefined()
+      // Under the band's title, as the shop shows a blocked band's message.
+      expect(screen.getByText('Teen, 13 to 17')).toBeDefined()
       expect(screen.getByText(/guardian’s consent on paper/)).toBeDefined()
       choose('Age band', ADULT)
       expect(screen.queryByText('Teens bring a form.')).toBeNull()
@@ -396,6 +398,7 @@ describe('CheckoutPage', () => {
 
       choose('Age band', /^Child/)
       expect(screen.getByText('Children enter free.')).toBeDefined()
+      expect(screen.getByText('Child, under 13')).toBeDefined()
       expect(screen.queryByLabelText('Email address')).toBeNull()
       expect(screen.queryByLabelText('City you travel from')).toBeNull()
       expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(true)
@@ -444,6 +447,15 @@ describe('CheckoutPage', () => {
       expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
 
       choose('Age band', /^Senior/)
+      // The name stands in the sentence; a button holds a short word, whatever the length of the
+      // name, and is named in full for assistive technology.
+      expect(
+        screen.getByText('A free ticket type is sold for this age band: Senior pass.'),
+      ).toBeDefined()
+      expect(screen.getByRole('button', { name: 'Switch to Senior pass' }).textContent).toBe(
+        'Switch',
+      )
+      expect(screen.getByRole('button', { name: 'Keep Standard' }).textContent).toBe('Keep')
       press('Switch to Senior pass')
 
       expect(screen.getByRole('heading', { name: 'Senior pass', level: 3 })).toBeDefined()
@@ -472,6 +484,50 @@ describe('CheckoutPage', () => {
 
       expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
       expect(loadDraft('convention-a', '2027')).toMatchObject({ ticketTypeId: ids.standard })
+    })
+
+    // Each of several free ticket types is named beside its own button.
+    it('lists several free ticket types, each with its own button', async () => {
+      const user = userEvent.setup()
+      const seniors = withSeniors()
+      const free = seniors.ticketTypes.find((type) => type.id === 'free-senior')!
+      api.offer.mockResolvedValue({
+        ...seniors,
+        ticketTypes: [...seniors.ticketTypes, { ...free, id: 'free-day', name: 'Senior day' }],
+      })
+      view()
+      await stepHeading('Ticket holder')
+      await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
+
+      await user.click(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))
+
+      expect(screen.getByText('Free ticket types are sold for this age band:')).toBeDefined()
+      const rows = screen
+        .getAllByRole('listitem')
+        .filter((row) => within(row).queryByRole('button', { name: /^Switch to/ }))
+      expect(rows.map((row) => row.textContent)).toEqual(['Senior passSwitch', 'Senior daySwitch'])
+      await user.click(screen.getByRole('button', { name: 'Switch to Senior day' }))
+      expect(loadDraft('convention-a', '2027')).toMatchObject({ ticketTypeId: 'free-day' })
+    })
+
+    it('does not offer the free ticket type again once the buyer kept the paid one', async () => {
+      const user = userEvent.setup()
+      api.offer.mockResolvedValue(withSeniors())
+      view()
+      await stepHeading('Ticket holder')
+      await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
+      await user.click(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))
+      await user.click(screen.getByRole('button', { name: 'Keep Standard' }))
+      await user.type(screen.getByLabelText('Email address'), 'ada@example.test')
+      await user.type(screen.getByLabelText('Repeat the email address'), 'ada@example.test')
+      await user.type(screen.getByLabelText('City you travel from'), 'Poznań')
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await stepHeading('Add-ons')
+
+      await user.click(screen.getByRole('button', { name: 'Back' }))
+
+      await stepHeading('Ticket holder')
+      expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
     })
   })
 

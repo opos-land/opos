@@ -134,7 +134,10 @@ test.describe('buyers', () => {
       await page.goto(shop.replace(/\/shop$/, ''))
       await expect(page.getByText(CHILD_MESSAGE)).toBeVisible()
       await expectAccessible(page)
+      // So does the shop page.
       await page.goto(shop)
+      await expect(page.getByText(CHILD_MESSAGE)).toBeVisible()
+      await expectAccessible(page)
       await page.getByRole('link', { name: 'Choose Weekend' }).click()
 
       await step(page, 'Ticket holder')

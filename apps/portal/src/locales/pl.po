@@ -14,8 +14,8 @@ msgstr "{0, plural, one {Zostało # miejsce.} few {Zostały # miejsca.} many {Zo
 
 #. placeholder {0}: free.length
 #: src/features/shop/components/holder-step.tsx
-msgid "{0, plural, one {A free ticket type is sold for this age band: {freeNames}.} other {Free ticket types are sold for this age band: {freeNames}.}}"
-msgstr "{0, plural, one {Dla tego przedziału wiekowego sprzedawany jest bezpłatny rodzaj akredytacji: {freeNames}.} few {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.} many {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.} other {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji: {freeNames}.}}"
+msgid "{0, plural, one {A free ticket type is sold for this age band: {freeNames}.} other {Free ticket types are sold for this age band:}}"
+msgstr "{0, plural, one {Dla tego przedziału wiekowego sprzedawany jest bezpłatny rodzaj akredytacji: {freeNames}.} few {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji:} many {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji:} other {Dla tego przedziału wiekowego sprzedawane są bezpłatne rodzaje akredytacji:}}"
 
 #. placeholder {0}: field.label
 #: src/features/shop/components/holder-step.tsx
@@ -935,8 +935,12 @@ msgid "It ran out while you were ordering."
 msgstr "Skończyło się w trakcie składania zamówienia."
 
 #: src/features/shop/components/holder-step.tsx
+msgid "Keep"
+msgstr "Zachowaj"
+
+#: src/features/shop/components/holder-step.tsx
 msgid "Keep {paidName}"
-msgstr "Zostaw {paidName}"
+msgstr "Zachowaj {paidName}"
 
 #: src/features/account/components/delete-account.tsx
 msgid "Keep my account"
@@ -1661,6 +1665,10 @@ msgstr "Podsumowanie"
 #: src/features/shop/components/holder-step.tsx
 msgid "Supporter price"
 msgstr "Cena wspierająca"
+
+#: src/features/shop/components/holder-step.tsx
+msgid "Switch"
+msgstr "Przełącz"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Switch to {freeName}"

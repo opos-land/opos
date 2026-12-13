@@ -1,7 +1,6 @@
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
-import { useState } from 'react'
 import {
   Alert,
   AlertTitle,
@@ -16,13 +15,23 @@ import {
 import { useMoney } from '../hooks/use-money'
 import {
   AGE_BAND_NAMES,
-  bandMessage,
   bandYears,
   choosableBands,
   freeTicketTypes,
   isBlocked,
 } from '../model/age-bands'
 import { answerField, type Draft, type FieldIssue, ticketTypeOf } from '../model/checkout'
+import { BandNotice } from './band-notice'
+
+/** The button that takes a free ticket type in place of the paid one, named after it (A8). */
+function SwitchTo({ name: freeName, onClick }: { name: string; onClick: () => void }) {
+  const { t } = useLingui()
+  return (
+    <Button type="button" aria-label={t`Switch to ${freeName}`} onClick={onClick}>
+      <Trans>Switch</Trans>
+    </Button>
+  )
+}
 
 /** What is wrong with a field, as its own message. */
 function useIssueText() {
@@ -55,6 +64,8 @@ export function HolderStep({
   accountEmail,
   change,
   switchTicketType,
+  kept,
+  keep,
 }: {
   offer: Offer
   draft: Draft
@@ -65,6 +76,12 @@ export function HolderStep({
   change: (changes: Partial<Draft>) => void
   /** Takes another ticket type, keeping what was entered, as the shop's listing does. */
   switchTicketType: (ticketTypeId: string) => void
+  /**
+   * The paid ticket type and the band the buyer kept over a free one, which is not offered to
+   * them again, when they come back to this step either; null before they keep one.
+   */
+  kept: string | null
+  keep: (choice: string) => void
 }) {
   const { t, i18n } = useLingui()
   const money = useMoney(offer.currency)
@@ -72,13 +89,12 @@ export function HolderStep({
   const type = ticketTypeOf(offer, draft)
   const merchOnly = draft.ticketTypeId === null
   const blocked = !merchOnly && isBlocked(offer, draft.ageBand)
-  const message = merchOnly ? null : bandMessage(offer, draft.ageBand)
-  // The buyer who keeps the paid ticket type is not asked again for the same band.
-  const [kept, setKept] = useState<string | null>(null)
   const free = merchOnly || blocked ? [] : freeTicketTypes(offer, draft)
   const freeNames = free.map((other) => other.name).join(', ')
-  const paidName = type?.name
-  const offered = free.length > 0 && kept !== `${draft.ticketTypeId}:${draft.ageBand}`
+  const paidName = type?.name ?? ''
+  // The buyer who keeps the paid ticket type is not asked again for the same band.
+  const choice = `${draft.ticketTypeId}:${draft.ageBand}`
+  const offered = free.length > 0 && kept !== choice
   // The ticket types that sell for the age band chosen, when this one does not.
   const allowing =
     issues.ageBand === 'not-allowed' && draft.ageBand
@@ -188,11 +204,6 @@ export function HolderStep({
             })}
           />
         )}
-        {blocked && message && (
-          <Alert variant="destructive">
-            <AlertTitle className="whitespace-pre-line">{message}</AlertTitle>
-          </Alert>
-        )}
         {!blocked && !merchOnly && draft.ageBand === 'child' && (
           <Notice>
             <Trans>A child enters only with a guardian present.</Trans>
@@ -213,41 +224,45 @@ export function HolderStep({
             )}
           </Notice>
         )}
-        {!blocked && message && (
-          <Notice>
-            <span className="whitespace-pre-line">{message}</span>
-          </Notice>
-        )}
+        {/* A3 and A7: what the edition says to the band, a blocked band's in place of the step. */}
+        {!merchOnly && draft.ageBand !== null && <BandNotice offer={offer} band={draft.ageBand} />}
         {offered && type && (
           // A8: the ticket type on sale at no price for the band chosen, which the buyer takes
-          // with what was entered or leaves.
-          <Notice>
-            <div className="flex flex-col gap-3">
-              <p>
-                {plural(free.length, {
-                  one: `A free ticket type is sold for this age band: ${freeNames}.`,
-                  other: `Free ticket types are sold for this age band: ${freeNames}.`,
-                })}
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                {free.map((other) => {
-                  const freeName = other.name
-                  return (
-                    <Button key={other.id} type="button" onClick={() => switchTicketType(other.id)}>
-                      <Trans>Switch to {freeName}</Trans>
-                    </Button>
-                  )
-                })}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setKept(`${draft.ticketTypeId}:${draft.ageBand}`)}
-                >
-                  <Trans>Keep {paidName}</Trans>
-                </Button>
-              </div>
+          // with what was entered or leaves. A name stands in the sentence, or beside its own
+          // button when there are several, whatever its length; a button holds a short word and
+          // is named in full for assistive technology. The buttons sit beside the description,
+          // whose muted text they would take.
+          <Alert role="status">
+            <AlertTitle>
+              {plural(free.length, {
+                one: `A free ticket type is sold for this age band: ${freeNames}.`,
+                other: 'Free ticket types are sold for this age band:',
+              })}
+            </AlertTitle>
+            {free.length > 1 && (
+              <ul className="mt-2 flex flex-col gap-2">
+                {free.map((other) => (
+                  <li key={other.id} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0">{other.name}</span>
+                    <SwitchTo name={other.name} onClick={() => switchTicketType(other.id)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {free.length === 1 && (
+                <SwitchTo name={free[0]!.name} onClick={() => switchTicketType(free[0]!.id)} />
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                aria-label={t`Keep ${paidName}`}
+                onClick={() => keep(choice)}
+              >
+                <Trans>Keep</Trans>
+              </Button>
             </div>
-          </Notice>
+          </Alert>
         )}
       </Section>
 

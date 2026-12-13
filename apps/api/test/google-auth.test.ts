@@ -27,6 +27,8 @@ const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token'
 const CLIENT = {
   GOOGLE_CLIENT_ID: 'opos-test.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'google-test-secret',
+  // The API's own callback, whatever a personal client names in apps/api/.env
+  GOOGLE_REDIRECT_URI: '',
 }
 const callbackUrl = `${env.API_URL.replace(/\/+$/, '')}/auth/google/callback`
 

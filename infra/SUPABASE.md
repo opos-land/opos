@@ -76,9 +76,20 @@ the API hands Google's ID token to Supabase Auth, which takes the client id as i
    mise run deploy:secret:set dev google-client-secret
    ```
 
-To replace the secret, add a new one to the client, enter it, apply the `supabase` unit, wait for
-the API's next rollout, at which it reads the new value through External Secrets, and only then
-disable the old one.
+To replace the secret, add a new one to the client, enter it and apply the `supabase` unit. The API
+reads the secret when its pods start, from the `api` secret that External Secrets refreshes every
+hour, so a rollout alone proves nothing; with `kubectl` by hand
+([README](README.md#commands), `tool:kubeconfig`), sync the secret and replace the pods:
+
+```sh
+kubectl -n opos annotate externalsecret api force-sync="$(date +%s)" --overwrite
+kubectl -n opos get externalsecret api   # SecretSynced, refreshed after the annotation
+kubectl -n opos rollout restart deployment/api
+kubectl -n opos rollout status deployment/api
+```
+
+Argo CD then restores the deployment's template, which rolls the pods once more with the same
+value. Only then disable the old secret.
 
 To move a client from Supabase's callback, `https://<supabase.ref>.supabase.co/auth/v1/callback`,
 to the API's:
@@ -89,6 +100,11 @@ to the API's:
    Supabase Auth's allowed redirects; applied earlier, the API still running Supabase's flow
    could not return from it.
 3. Sign in with Google there by hand, then remove Supabase's callback from the client.
+
+Rolling back to a release before the move needs both of Supabase's settings back: its callback
+in the client, and the API's callback among Supabase Auth's allowed redirects, which an apply of
+the `supabase` unit from that release's commit restores. One without the other leaves Google
+sign-in broken.
 
 Locally a personal client takes `http://localhost:3001/auth/google/callback`, since Google takes a
 plain `http` redirect URI on `localhost` alone, with `GOOGLE_REDIRECT_URI` of `apps/api/.env`

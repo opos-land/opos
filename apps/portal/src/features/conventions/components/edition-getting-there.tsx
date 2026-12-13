@@ -304,7 +304,7 @@ function TravelOptionItem({
           {option.lines.map((line) => (
             <Fragment key={line}>
               {' '}
-              <span className="border-primary text-primary rounded-md border px-1.5 text-caption leading-5 font-bold tabular-nums">
+              <span className="border-primary text-primary rounded-md border px-1.5 py-0.5 text-caption font-bold tabular-nums">
                 {line}
               </span>
             </Fragment>

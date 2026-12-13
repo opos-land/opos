@@ -18,9 +18,9 @@ const screens = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(
 /** A font size, a line height or a letter spacing written as a value: `text-[0.9375rem]`. */
 const OWN_TYPE = /\b(text|leading|tracking)-\[\d[^\]]*\]/g
 
-/** Tailwind's own steps of size, line height and letter spacing. */
+/** Tailwind's own steps of size, line height (`leading-tight`, `leading-5`) and letter spacing. */
 const TAILWIND_TYPE =
-  /(?<![\w-])(text-(xs|sm|base|lg|xl|[2-9]xl)|leading-(none|tight|snug|normal|relaxed|loose)|tracking-(tighter|tight|wide|wider|widest))(?![\w-])/g
+  /(?<![\w-])(text-(xs|sm|base|lg|xl|[2-9]xl)|leading-(none|tight|snug|normal|relaxed|loose|\d+(?:\.\d+)?)|tracking-(tighter|tight|wide|wider|widest))(?![\w-])/g
 
 const found = (pattern: RegExp, files: string[]) =>
   files.flatMap((file) =>

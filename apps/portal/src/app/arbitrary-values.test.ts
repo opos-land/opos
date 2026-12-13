@@ -14,8 +14,11 @@ const screens = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(
     /^(features|app)\//.test(file) && /\.tsx?$/.test(file) && !/\.(test|d)\.tsx?$/.test(file),
 )
 
-/** A utility or a breakpoint given a number of its own: `max-w-[23.75rem]`, `min-[420px]:`. */
-const OWN_VALUE = /(?<![\w-])([a-z]+(?:-[a-z]+)*)-\[(\d[^\]]*)\]/g
+/**
+ * A utility or a breakpoint given a number or a sum of its own: `max-w-[23.75rem]`,
+ * `min-[420px]:`, `max-h-[calc(100dvh-2rem)]`.
+ */
+const OWN_VALUE = /(?<![\w-])([a-z]+(?:-[a-z]+)*)-\[((?:\d|(?:calc|min|max|clamp)\()[^\]]*)\]/g
 
 /** The templates of a grid or a flex item lay out tracks, which no scale holds. */
 const TEMPLATES = new Set(['grid-cols', 'grid-rows', 'flex'])

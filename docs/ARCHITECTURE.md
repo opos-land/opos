@@ -801,9 +801,9 @@ secret is stopped before it enters a commit
   ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
 - `snyk` runs on the PR from `develop` into `main` alone: Snyk Code over the tree, and Snyk IaC over
   the Terraform files of `infra/` changed since the head of the last run whose `snyk` job passed,
-  or since `main`, and over what each overlay renders once anything under `infra/k8s` changed,
-  within the monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the log, public like the
-  repository, holds only their counts. A high or critical finding fails the job, which no ruleset
+  or since the PR's base, and over what each overlay renders once anything under `infra/k8s`
+  changed, within the monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the
+  log, public like the repository, holds only their counts. A high or critical finding fails the job, which no ruleset
   requires ([0169](adr/0169-scan-the-release-pull-request-with-snyk.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR

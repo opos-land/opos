@@ -7,13 +7,14 @@
 // log of this public repository holds only their counts, since an unfixed weakness is not
 // published (docs/adr/0169-scan-the-release-pull-request-with-snyk.md).
 //
-//   --base <ref>  what to diff against when no run of the snyk job passed: the base branch
+//   --base <ref>  what to diff against when no run of the snyk job passed: the pull request's base
+//                 commit, which a rerun keeps where main may have moved past the change
 //
 // Reads SNYK_TOKEN, and GITHUB_REPOSITORY and GITHUB_RUN_ID as a workflow sets them. Exits 1 on a
 // high or critical finding, 2 when a scan could not finish.
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,15 +102,16 @@ export function runSnyk(args, format, { bin = 'snyk', cwd = repositoryRoot } = {
 }
 
 /**
- * The paths changed since HEAD left `ref`, a rename as its new path, deleted ones left out;
- * separated by NUL, which Git leaves unquoted whatever the path holds.
+ * The paths changed since HEAD left `ref`, a rename as both its paths, a deletion too: a file
+ * deleted under infra/k8s changes what the overlays render. Separated by NUL, which Git leaves
+ * unquoted whatever the path holds.
  */
 export function changedPaths(ref, root = repositoryRoot) {
-  return execFileSync(
-    'git',
-    ['diff', '-z', '--name-only', '--no-renames', '--diff-filter=d', `${ref}...HEAD`],
-    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-  )
+  return execFileSync('git', ['diff', '-z', '--name-only', '--no-renames', `${ref}...HEAD`], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
     .split('\0')
     .filter(Boolean)
 }
@@ -147,7 +149,15 @@ const summary = (counts) =>
     .map(([severity, count]) => `${count} ${severity}`)
     .join(', ')
 
-/** `env`, `log`, `api`, `diff`, `overlays`, `render` and `snyk` are injected by the tests. */
+/** Whether the path of the repository holds a file: a deleted one is not scanned. */
+export function inTree(path, root = repositoryRoot) {
+  return existsSync(join(root, path))
+}
+
+/**
+ * `env`, `log`, `api`, `diff`, `exists`, `overlays`, `render` and `snyk` are injected by the
+ * tests.
+ */
 export async function main(
   argv,
   {
@@ -155,6 +165,7 @@ export async function main(
     log = console.log,
     api = githubApi,
     diff = changedPaths,
+    exists = inTree,
     overlays = overlayNames,
     render = renderOverlay,
     snyk = runSnyk,
@@ -206,7 +217,9 @@ export async function main(
   log(`Snyk Code: ${summary(codeFound)}`)
   failed ||= codeFound.high > 0
 
-  const scans = terraformPaths(changed).map((file) => ({ file }))
+  const scans = terraformPaths(changed)
+    .filter((file) => exists(file))
+    .map((file) => ({ file }))
   const rendered = mkdtempSync(join(tmpdir(), 'snyk-k8s-'))
   try {
     if (changed.some((path) => path.startsWith('infra/k8s/'))) {

@@ -23,12 +23,13 @@ published ([0153](0153-keep-issues-about-unfixed-weaknesses-in-a-private-reposit
 
 - A job `snyk` of CI runs on the pull request from `develop` into `main` alone, on every push to
   it. It runs Snyk Code over the whole tree, and Snyk IaC over what changed in `infra/` since the
-  head of the last run before it whose `snyk` job passed, or since `main` when none did: a change a
-  cancelled or failed run held is scanned again until a run passes, and a file Snyk declines to
-  read fails the job like a scan that could not finish.
-- Snyk IaC reads each changed Terraform file. A change under `infra/k8s` scans what each overlay
-  renders through kustomize, one file per overlay, since an overlay changes resources its base
-  files do not show.
+  head of the last run before it whose `snyk` job passed, or since the pull request's base when
+  none did, which a rerun keeps where `main` may have taken the change since: a change a cancelled
+  or failed run held is scanned again until a run passes, and a file Snyk declines to read fails
+  the job like a scan that could not finish.
+- Snyk IaC reads each changed Terraform file still in the tree. A change under `infra/k8s`, a
+  deletion included, scans what each overlay renders through kustomize, one file per overlay,
+  since an overlay changes resources its base files do not show.
 - The findings go to Snyk's web UI (`--report`), under the project `opos` of the team's Snyk
   account. The job's log holds only their counts by severity.
 - A high or critical finding fails the job. No ruleset requires it: the release's administrator

@@ -16,6 +16,7 @@ import {
   changedPaths,
   codeCounts,
   iacCounts,
+  inTree,
   lastPassedHead,
   main,
   overlayNames,
@@ -124,6 +125,7 @@ async function run({
   env = ENV,
   overlays = ['dev', 'production'],
   render,
+  deleted = [],
 } = {}) {
   const lines = []
   const calls = []
@@ -136,6 +138,7 @@ async function run({
       if (typeof changed === 'function') return changed(ref)
       return changed
     },
+    exists: (path) => !deleted.includes(path),
     overlays: () => overlays,
     render:
       render ??
@@ -284,6 +287,26 @@ test('a change under infra/k8s scans what every overlay renders, not the files t
   assert.match(log, /Snyk IaC: 2 files, /)
 })
 
+test('a deleted file under infra/k8s renders the overlays, and a deleted Terraform file is not scanned', async () => {
+  const { calls, log } = await run({
+    changed: [
+      'infra/k8s/base/imgproxy.yaml',
+      'infra/modules/gone/main.tf',
+      'infra/modules/a/main.tf',
+    ],
+    deleted: ['infra/k8s/base/imgproxy.yaml', 'infra/modules/gone/main.tf'],
+  })
+  assert.deepEqual(scans(calls, 'render'), [
+    ['render', 'dev'],
+    ['render', 'production'],
+  ])
+  assert.deepEqual(
+    scans(calls, 'iac').map((args) => args[2]),
+    ['infra/modules/a/main.tf', 'k8s-dev.yaml', 'k8s-production.yaml'],
+  )
+  assert.match(log, /Snyk IaC: 3 files, /)
+})
+
 test('an overlay kustomize cannot render fails the run', async () => {
   const { code, log } = await run({
     changed: ['infra/k8s/base/api.yaml'],
@@ -407,7 +430,7 @@ test('the overlays are the directories of infra/k8s/overlays, and each renders i
   assert.throws(() => renderOverlay('dev', out, { bin: broken, root }))
 })
 
-test('the changed paths are those since HEAD left the ref, a rename as its new path, no deletion', () => {
+test('the changed paths are those since HEAD left the ref, a rename as both its paths, a deletion too', () => {
   const root = temporary()
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
   const write = (path) => {
@@ -446,15 +469,28 @@ test('the changed paths are those since HEAD left the ref, a rename as its new p
   assert.deepEqual(changedPaths(before, root).sort(), [
     'infra/k8s/b.yaml',
     'infra/modules/café/main.tf',
+    'infra/modules/gone/main.tf',
     'infra/modules/new/main.tf',
+    'infra/modules/old/main.tf',
   ])
   assert.deepEqual(changedPaths('main', root).sort(), [
     'infra/k8s/b.yaml',
     'infra/modules/a/main.tf',
     'infra/modules/café/main.tf',
+    'infra/modules/gone/main.tf',
     'infra/modules/new/main.tf',
+    'infra/modules/old/main.tf',
   ])
   assert.throws(() => changedPaths('0'.repeat(40), root))
+})
+
+test('a path is in the tree while a file of the repository holds it', () => {
+  const root = temporary()
+  mkdirSync(join(root, 'infra/modules/a'), { recursive: true })
+  writeFileSync(join(root, 'infra/modules/a/main.tf'), '\n')
+  assert.equal(inTree('infra/modules/a/main.tf', root), true)
+  assert.equal(inTree('infra/modules/gone/main.tf', root), false)
+  assert.equal(inTree('scripts/snyk.mjs'), true)
 })
 
 test('the CLI writes its findings to a file in the format asked, and the run reads them back', () => {

@@ -386,12 +386,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The IaC changed since an earlier head of the pull request, or since main
+          # The IaC changed since an earlier head of the pull request, or since its base
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
-      # gh of the runner reads the earlier runs
-      - run: node scripts/snyk.mjs --base origin/main
+      # gh of the runner reads the earlier runs. Without an earlier pass the start is the pull
+      # request's base, which a rerun keeps: main may have taken the change since
+      - run: node scripts/snyk.mjs --base "$BASE_SHA"
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

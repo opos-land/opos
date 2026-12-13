@@ -236,8 +236,10 @@ test('snyk runs on the release pull request alone, from mise, and no ruleset wai
       .sort(),
   )
   assert.ok(workflowList.includes('aqua:snyk/cli'))
-  // The IaC changed since the head of the last run whose snyk job passed, or since main
-  assert.deepEqual(runBlocks(snyk), ['node scripts/snyk.mjs --base origin/main'])
+  // The IaC changed since the head of the last run whose snyk job passed, or since the pull
+  // request's base, which a rerun keeps where main may have moved past it
+  assert.deepEqual(runBlocks(snyk), ['node scripts/snyk.mjs --base "$BASE_SHA"'])
+  assert.match(snyk, /^ {10}BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}$/m)
   assert.match(snyk, /^ {10}SNYK_TOKEN: \$\{\{ secrets\.SNYK_TOKEN \}\}$/m)
   assert.match(snyk, /^ {10}fetch-depth: 0$/m)
   assert.doesNotMatch(ci, /snyk\/actions/)

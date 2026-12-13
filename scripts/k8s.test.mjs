@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { parse as parseHcl } from '@cdktf/hcl2json'
 import { parse, parseAllDocuments } from 'yaml'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -730,6 +731,66 @@ describe('the manifests of Dev', () => {
       const main = read(`infra/modules/${module}/main.tf`)
       assert.doesNotMatch(main, /^resource "kubernetes_namespace_v1"/m, module)
       assert.match(main, /^data "kubernetes_namespace_v1" "\w+" \{$/m, module)
+    }
+  })
+
+  // The cluster's managers hold OPOS's namespaces to Pod Security's restricted level. Each pod runs
+  // as its image's own user, who owns what its volume already holds: app in the cache's image,
+  // rclone in the backup pull's
+  it("keep the pods OPOS's units run in Dev's namespaces to the restricted level", async () => {
+    const users = { 'turbo-cache': 1001, 'backups-pull': 1009 }
+    const allowedVolumes = new Set(['config_map', 'empty_dir', 'persistent_volume_claim', 'secret'])
+    for (const [module, user] of Object.entries(users)) {
+      const { resource } = await parseHcl('main.tf', read(`infra/modules/${module}/main.tf`))
+      const deployments = Object.entries(resource.kubernetes_deployment_v1 ?? {})
+      assert.ok(deployments.length, module)
+      assert.deepEqual(
+        Object.keys(resource).filter(
+          (kind) =>
+            kind !== 'kubernetes_deployment_v1' &&
+            /^kubernetes_(pod|job|cron_job|daemon_set|stateful_set|replication_controller|deployment)/.test(
+              kind,
+            ),
+        ),
+        [],
+        `${module}: a workload this test does not read`,
+      )
+      for (const [name, [deployment]] of deployments) {
+        const id = `${module}/${name}`
+        const spec = deployment.spec[0].template[0].spec[0]
+        // A dynamic block lands where these checks do not look
+        assert.ok(!spec.dynamic, `${id}: a dynamic block in the pod`)
+        for (const field of ['host_network', 'host_pid', 'host_ipc']) {
+          assert.ok(!spec[field], `${id}: ${field}`)
+        }
+        const pod = spec.security_context?.[0] ?? {}
+        assert.equal(pod.run_as_non_root, true, `${id}: run_as_non_root`)
+        assert.equal(pod.run_as_user, user, `${id}: run_as_user`)
+        assert.equal(pod.run_as_group, user, `${id}: run_as_group`)
+        assert.equal(pod.seccomp_profile?.[0]?.type, 'RuntimeDefault', `${id}: seccomp_profile`)
+        for (const { name: volume, ...sources } of spec.volume ?? []) {
+          for (const source of Object.keys(sources)) {
+            assert.ok(allowedVolumes.has(source), `${id}/${volume}: ${source}`)
+          }
+        }
+        for (const container of [...spec.container, ...(spec.init_container ?? [])]) {
+          const context = container.security_context?.[0] ?? {}
+          const where = `${id}/${container.name}`
+          const dynamic = Object.keys(container.dynamic?.[0] ?? {})
+          assert.deepEqual(
+            dynamic.filter((block) => block !== 'env'),
+            [],
+            `${where}: a dynamic block`,
+          )
+          assert.ok(!context.privileged, `${where}: privileged`)
+          assert.equal(context.allow_privilege_escalation, false, where)
+          assert.deepEqual(context.capabilities, [{ drop: ['ALL'] }], where)
+          assert.equal(context.run_as_user, undefined, `${where}: run_as_user`)
+          for (const port of container.port ?? []) {
+            assert.ok(!port.host_port && !port.host_ip, where)
+          }
+        }
+      }
     }
   })
 

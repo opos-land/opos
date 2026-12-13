@@ -107,6 +107,18 @@ resource "kubernetes_deployment_v1" "pull" {
       }
 
       spec {
+        # The image's own user, rclone, in place of the root it runs as: the copies sit at the
+        # volume's top, whose directory local-path makes writable by anyone, so it adds a copy and
+        # removes an expired one beside those root wrote
+        security_context {
+          run_as_non_root = true
+          run_as_user     = 1009
+          run_as_group    = 1009
+          seccomp_profile {
+            type = "RuntimeDefault"
+          }
+        }
+
         container {
           name    = "pull"
           image   = var.image

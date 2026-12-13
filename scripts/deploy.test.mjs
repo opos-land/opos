@@ -2221,44 +2221,50 @@ describe('recovery:copy', () => {
     assert.deepEqual(missing.world.vault, [])
   })
 
-  it('checks that the item of that name is in the collection given, and moves nothing', async () => {
-    const collections = [
-      { id: 'collection-id', organizationId: 'org-id' },
-      { id: 'other-collection', organizationId: 'org-id' },
-    ]
-    const item = (place) => ({ id: 'item-id', type: 2, name: NAME, attachments: [], ...place })
-    const inside = tools({
-      collections,
-      vault: [
-        item({ organizationId: 'org-id', collectionIds: ['other-collection', 'collection-id'] }),
-      ],
-    })
-    await call(['recovery:copy', 'dev', '--collection', 'collection-id'], {
-      tools: inside,
-      files: files(),
-    })
-    assert.equal(inside.world.vault[0].attachments.length, 1)
-
-    for (const [place, where] of [
-      [{ organizationId: null, collectionIds: [] }, /it lies in your personal vault/],
+  it('refuses an unverified recovery destination before accessing Scaleway', async () => {
+    const collections = [{ id: 'collection-id', organizationId: 'org-id' }]
+    const collection = ['--collection', 'collection-id']
+    const selected = [...collection, '--item', 'item-id']
+    const shared = { organizationId: 'org-id', collectionIds: ['collection-id'] }
+    for (const [place, flags, refusal] of [
+      [shared, [], /is not in your personal vault/],
+      [shared, ['--item', 'item-id'], /--item requires --collection/],
+      [shared, collection, /requires --item/],
+      [shared, [...collection, '--item', 'another-id'], /does not match --item/],
       [
-        { organizationId: 'org-id', collectionIds: ['other-collection'] },
-        /it lies in the collections other-collection/,
+        { ...shared, collectionIds: ['collection-id', 'other-collection'] },
+        selected,
+        /must belong only to collection/,
       ],
+      [{ ...shared, organizationId: 'other-org' }, selected, /must belong only to collection/],
+      [{ organizationId: 'org-id' }, selected, /must belong only to collection/],
+      [{ organizationId: null, collectionIds: [] }, selected, /must belong only to collection/],
+      [{ collectionIds: ['collection-id'] }, [], /is not in your personal vault/],
+      [{ id: undefined }, [], /has no Bitwarden item ID/],
     ]) {
-      const outside = tools({ collections, vault: [item(place)] })
+      const item = { id: 'item-id', type: 2, name: NAME, attachments: [], ...place }
+      const fake = tools({ collections, vault: [item] })
       await assert.rejects(
-        call(['recovery:copy', 'dev', '--collection', 'collection-id'], {
-          tools: outside,
-          files: files(),
-        }),
-        new RegExp(`${NAME} is not in the collection collection-id: ${where.source}`),
+        call(['recovery:copy', 'dev', ...flags], { tools: fake, files: files() }),
+        refusal,
       )
-      assert.ok(
-        !lines(outside.calls, 'scw').some((line) => line.startsWith('secret version access')),
-      )
-      assert.deepEqual(outside.world.vault, [item(place)])
+      assert.deepEqual(lines(fake.calls, 'scw'), [])
+      assert.deepEqual(lines(fake.calls, 'curl'), [])
+      assert.deepEqual(fake.world.vault, [item])
     }
+  })
+
+  it('refuses to create a replacement when an item ID is supplied', async () => {
+    const fake = tools({ collections: [{ id: 'collection-id', organizationId: 'org-id' }] })
+    await assert.rejects(
+      call(['recovery:copy', 'dev', '--collection', 'collection-id', '--item', 'missing'], {
+        tools: fake,
+        files: files(),
+      }),
+      /does not match --item/,
+    )
+    assert.deepEqual(lines(fake.calls, 'scw'), [])
+    assert.deepEqual(fake.world.vault, [])
   })
 
   it('puts the item in the folder given by its name or its id, the item that exists too', async () => {
@@ -2325,9 +2331,13 @@ describe('recovery:copy', () => {
       ],
     }
     const fake = tools({
+      collections: [{ id: 'collection-id', organizationId: 'org-id' }],
       vault: [existing, { id: 'other', name: `${NAME} old`, attachments: [] }],
     })
-    const { traced } = await call(['recovery:copy', 'dev'], { tools: fake, files: files() })
+    const { traced } = await call(
+      ['recovery:copy', 'dev', '--collection', 'collection-id', '--item', 'item-id'],
+      { tools: fake, files: files() },
+    )
     const item = fake.world.vault.find(({ id }) => id === 'item-id')
     assert.equal(fake.world.vault.length, 2)
     assert.equal(item.organizationId, 'org-id')
@@ -2444,7 +2454,7 @@ describe('recovery:copy', () => {
   it('asks for one environment', async () => {
     await assert.rejects(
       call(['recovery:copy']),
-      /usage: pnpm deploy:recovery:copy <environment> \[--collection <id>\] \[--folder <name or id>\]/,
+      /usage: pnpm deploy:recovery:copy <environment> \[--collection <id>\] \[--item <id>\] \[--folder <name or id>\]/,
     )
     await assert.rejects(
       call(['recovery:copy', 'dev', 'production']),

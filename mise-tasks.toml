@@ -249,7 +249,7 @@ raw_args = true
 raw = true
 
 ["deploy:recovery:copy"]
-description = "Copy secrets and state into Bitwarden: <environment> [--collection <id>] [--folder <name or id>]"
+description = "Copy an environment's secrets and state into Bitwarden"
 run = "pnpm deploy:recovery:copy"
 raw_args = true
 raw = true

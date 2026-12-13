@@ -108,8 +108,7 @@ resource "helm_release" "cert_manager" {
   })]
 }
 
-# External Secrets reads the secrets of production's project with a key that may do nothing else
-# (docs/adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md).
+# External Secrets uses the shared unit's key to read production's workload secret values.
 # Its namespace runs nothing else, since whoever reads the namespace's secrets reads that key.
 resource "helm_release" "external_secrets" {
   name             = "external-secrets"

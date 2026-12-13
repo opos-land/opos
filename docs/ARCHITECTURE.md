@@ -682,13 +682,21 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Once production runs a commit, CI names it a GitHub release, the latest, tagged with its day in
   UTC (`2026.12.05`, then `2026.12.05.2`); a commit released before is its earlier release again
   ([0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1549530610b05fad6252f7b3e3c94247491afcb80734f515e4127d45e356dcea -->
+
 - Secrets belong to one environment each and are never committed. A deployed environment keeps each
   in the Secret Manager of its own Scaleway project. An operator signs in with a key of their own
   that expires the same day. OpenTofu copies what CI uses into GitHub, a value only some branches
   may use into an environment that admits those branches alone; the workloads of Dev and
-  production read theirs through External Secrets, each only the values it uses. CI reaches
-  Scaleway only to push an environment's images, with a key that may do nothing else
+  production read theirs through External Secrets, each only the values it uses. The store admits
+  OPOS's namespace alone, and its key can read only the workload values the administrator allows
+  ([0169](adr/0169-limit-external-secrets-to-workload-values.md)). CI reaches Scaleway only to push
+  an environment's images, with a key that may do nothing else
   ([0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
+
+<!-- /coderabbit-ai-generated:v1 -->
 - The seed refuses production, and production data never leaves it
   ([PRODUCT.md](PRODUCT.md#10-personal-data-and-privacy)). Dev's overlay runs it on every
   release, in the database steps after the verification and before the API starts, so Dev's demo

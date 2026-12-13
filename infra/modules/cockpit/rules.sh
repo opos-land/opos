@@ -12,8 +12,14 @@ path=$2
 dir=$3
 : "${SCW_SECRET_KEY:?the secret key of the operator}"
 
-code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
-  -H "X-Auth-Token: $SCW_SECRET_KEY" "$url$path/opos")
+# Read the token from stdin so it stays out of curl's process arguments.
+cockpit_curl() {
+  curl -H @- "$@" <<EOF
+X-Auth-Token: $SCW_SECRET_KEY
+EOF
+}
+
+code=$(cockpit_curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$url$path/opos")
 case $code in
   200|202|204|404) ;;
   *)
@@ -23,8 +29,7 @@ case $code in
 esac
 
 for file in "$dir"/*.yaml; do
-  curl -sS --fail-with-body -X POST \
-    -H "X-Auth-Token: $SCW_SECRET_KEY" \
+  cockpit_curl -sS --fail-with-body -X POST \
     -H 'Content-Type: application/yaml' \
     --data-binary "@$file" "$url$path/opos"
   echo "Set the rule group of $(basename "$file") at $url$path/opos"

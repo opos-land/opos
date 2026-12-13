@@ -104,6 +104,23 @@ const remoteNames = new Map(
   ]),
 )
 
+/** The operator's IAM allowlist must match the values the release actually uses. */
+const assertSecretValueScope = (settings, environmentStack, namesByTarget) => {
+  const names = [...new Set([...namesByTarget.values()].flat())].sort()
+  assert.deepEqual(settings.external_secrets.workload_secret_names, names)
+  const identity = environmentStack.match(/"external-secrets" = \{\n([\s\S]*?)\n {6}\}/)?.[1]
+  assert.ok(identity, 'External Secrets service identity')
+  assert.match(identity, /permission_sets += \["SecretManagerReadOnly"\]/)
+  assert.match(
+    identity,
+    /secret_value_names += local\.env\.external_secrets\.workload_secret_names/,
+  )
+}
+
+it("grant production's External Secrets identity access to workload values alone", () => {
+  assertSecretValueScope(env, stack, remoteNames)
+})
+
 /** The Kubernetes secrets a workload's container reads, whatever the variable. */
 const secretsOf = (resource) =>
   new Set(
@@ -550,6 +567,10 @@ describe('the manifests of Dev', () => {
         ].map(({ remoteRef }) => remoteRef.key.replace(/^name:/, '')),
       ]),
   )
+
+  it("grant Dev's External Secrets identity access to workload values alone", () => {
+    assertSecretValueScope(devEnv, devStack, devRemoteNames)
+  })
 
   it('keep one replica of each Deployment on the one node, with no budget that stops it draining', () => {
     assert.equal(devEnv.cluster.kind, 'k3s')

@@ -29,7 +29,7 @@ where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
-recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
+secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +45,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run deploy:output <environment> [unit]`                | prints the units' outputs                                                                                                                                                                                                                                                                                                                                               |
 | `mise run deploy:secret:set <environment> <name> [--echo]`   | reads a secret's value without echo, or shown with `--echo` for an address or a URL, and stores it                                                                                                                                                                                                                                                                      |
 | `mise run deploy:secret:get <environment> <name>`            | prints a secret's current value, and only it, for a password manager or the clipboard                                                                                                                                                                                                                                                                                   |
+| `mise run deploy:secret:check <environment>`                 | checks what External Secrets may read: its key reads each secret the workloads use and is refused every other, and every ExternalSecret of `opos` syncs again; an apply of `shared` runs it by itself                                                                                                                                                                   |
 | `mise run deploy:recovery:copy <environment>`                | copies the state's passphrase, the secrets `env.yaml` names and every unit's state into one item of Bitwarden ([State](#state)); `--collection <id>` makes it in an organisation's collection, `--folder <name or id>` in a folder                                                                                                                                      |
 | `mise run deploy:cache:run <environment> <task>...`          | runs turbo tasks with the environment's remote cache, reading it and writing to it; the writing token and the signing key reach turbo for that run alone                                                                                                                                                                                                                |
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
@@ -53,7 +54,7 @@ recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
-| `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights                                                                                                                                                                                                                                                                                                     |
+| `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights, then checks what External Secrets may read                                                                                                                                                                                                                                                         |
 | `mise run deploy:access:grant <environment> <email>...`      | puts people into that group                                                                                                                                                                                                                                                                                                                                             |
 | `mise run deploy:access:revoke <environment> <email>...`     | takes people out of it                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -440,17 +441,12 @@ secrets:
 
 - **Add a secret:** add its name, then `mise run deploy:apply dev secrets`. Enter the value of an
   entered one with `mise run deploy:secret:set dev <name>`.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:9adbb2a1637f85b19804af06c98cf229620146590d1e98e471fdfc6045f41d09 -->
-
 - **Allow a workload to read a new secret:** add its root name to
   `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
   review and apply that environment's `shared` plan before releasing the manifest that reads it.
+  The apply then checks what External Secrets may read, as `deploy:secret:check` does.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
-
-<!-- /coderabbit-ai-generated:v1 -->
 - **Rotate a generated secret:** raise its number, then apply.
 
 An apply carries a new value to GitHub's secrets; a cluster's workloads read theirs through
@@ -477,10 +473,6 @@ manifests of [k8s](k8s) put them together into a deployment. Run
 `mise run infra:images` after a change to `docker/`, to the dependencies or to the packages of the
 workspace. `docker/supabase-ca.crt` is Supabase's root CA, which every database connection verifies
 against; it expires in April 2031. The Content-Security-Policy is checked in a browser, by the smoke test of a deployment.
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:1f145330ff34278323e4c4ae718f830bfe21d91d4c60d23ebb627ab9d502f978 -->
 
 ## State
 
@@ -509,5 +501,3 @@ key derived from the secret `tofu-state-passphrase`.
 - **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
   keep the old one as its `fallback`; apply every unit, then drop the old one
   ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).
-
-<!-- /coderabbit-ai-generated:v1 -->

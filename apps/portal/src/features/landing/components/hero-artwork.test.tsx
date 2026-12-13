@@ -29,9 +29,13 @@ describe('HeroArtwork', () => {
     expect(container.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(1)
   })
 
-  it('draws nothing until the designer’s artwork is there', () => {
-    expect(HERO_ARTWORK).toEqual({})
-    const { container } = render(<HeroArtwork artwork={HERO_ARTWORK} />)
+  it('draws nothing of a hero with no artwork', () => {
+    const { container } = render(<HeroArtwork artwork={{}} />)
     expect(container.firstElementChild).toBeNull()
+  })
+
+  it('stands the designer’s artwork from this feature’s assets at both sides of the hero', () => {
+    expect(HERO_ARTWORK.left).toMatch(/assets\/hero-left\.webp$/)
+    expect(HERO_ARTWORK.right).toMatch(/assets\/hero-right\.webp$/)
   })
 })

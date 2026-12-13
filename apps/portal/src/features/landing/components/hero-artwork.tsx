@@ -1,12 +1,15 @@
+import heroLeft from '../assets/hero-left.webp'
+import heroRight from '../assets/hero-right.webp'
+
 /** The artwork at the sides of the home page's hero: the address of each, as an import gives it. */
 export type Artwork = { left?: string; right?: string }
 
 /**
- * The designer's artwork for the hero, imported from this feature's `assets/` once it is here,
- * under a licence (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md).
- * No other image stands in for it: until then the hero is its words alone.
+ * The designer's artwork for the hero, under a licence
+ * (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md),
+ * cut to its place at twice its size. No other image stands in for it.
  */
-export const HERO_ARTWORK: Artwork = {}
+export const HERO_ARTWORK: Artwork = { left: heroLeft, right: heroRight }
 
 /**
  * The artwork at each side of the home page's hero, as the designer's brief stands it: behind

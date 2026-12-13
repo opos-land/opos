@@ -7,14 +7,16 @@ afterEach(cleanup)
 
 type Theme = 'light' | 'dark'
 
-/** The paths a drawing shows in a theme, as the classes of the `dark` variant hide them. */
+/** The paths of the drawings a component shows in a theme, as the classes of the `dark` variant hide them. */
 function shown(drawing: ReactElement, theme: Theme) {
-  return [...render(drawing).container.querySelectorAll('path')].filter((path) => {
-    const classes = path.getAttribute('class')?.split(' ') ?? []
-    if (theme === 'light') return !classes.includes('hidden')
-    if (classes.includes('dark:hidden')) return false
-    return !classes.includes('hidden') || classes.includes('dark:inline')
-  })
+  return [...render(drawing).container.querySelectorAll('svg')]
+    .filter((svg) => {
+      const classes = svg.getAttribute('class')?.split(' ') ?? []
+      if (theme === 'light') return !classes.includes('hidden')
+      if (classes.includes('dark:hidden')) return false
+      return !classes.includes('hidden') || classes.includes('dark:block')
+    })
+    .flatMap((svg) => [...svg.querySelectorAll('path')])
 }
 
 /** The outlines of the paths a drawing shows in a theme, each as the points it names, in order. */
@@ -33,6 +35,24 @@ function outlines(drawing: ReactElement, theme: Theme) {
 }
 
 describe('LogoMark', () => {
+  // Whatever holds the logo sizes it and hides it from assistive technology, in either theme.
+  it('gives both of its drawings the class and the props it is given', () => {
+    const drawings = [
+      ...render(<LogoMark className="size-8" data-x="1" />).container.querySelectorAll('svg'),
+    ]
+
+    expect(drawings).toHaveLength(2)
+    for (const drawing of drawings) {
+      expect([...drawing.classList]).toContain('size-8')
+      expect(drawing.getAttribute('data-x')).toBe('1')
+      expect(drawing.getAttribute('aria-hidden')).toBe('true')
+      expect(drawing.getAttribute('overflow')).toBe('visible')
+      expect(drawing.getAttribute('fill')).toBe('currentColor')
+    }
+    expect([...drawings[0]!.classList]).toContain('dark:hidden')
+    expect([...drawings[1]!.classList]).toEqual(expect.arrayContaining(['hidden', 'dark:block']))
+  })
+
   // Two drawings of the opossum would show two different animals beside each other.
   it.each<Theme>(['light', 'dark'])(
     'is the logo’s opossum alone, drawn as the logo draws it and at its scale, in the %s theme',
@@ -70,6 +90,24 @@ describe('LogoMark', () => {
 })
 
 describe('Logo', () => {
+  // Whatever holds the logo sizes it and hides it from assistive technology, in either theme.
+  it('gives both of its drawings the class and the props it is given', () => {
+    const drawings = [
+      ...render(<Logo className="size-8" data-x="1" />).container.querySelectorAll('svg'),
+    ]
+
+    expect(drawings).toHaveLength(2)
+    for (const drawing of drawings) {
+      expect([...drawing.classList]).toContain('size-8')
+      expect(drawing.getAttribute('data-x')).toBe('1')
+      expect(drawing.getAttribute('aria-hidden')).toBe('true')
+      expect(drawing.getAttribute('overflow')).toBe('visible')
+      expect(drawing.getAttribute('fill')).toBe('currentColor')
+    }
+    expect([...drawings[0]!.classList]).toContain('dark:hidden')
+    expect([...drawings[1]!.classList]).toEqual(expect.arrayContaining(['hidden', 'dark:block']))
+  })
+
   it('keeps its letters in the dark theme and changes only its opossum', () => {
     const mark = { light: outlines(<LogoMark />, 'light'), dark: outlines(<LogoMark />, 'dark') }
     const letters = (theme: Theme) => outlines(<Logo />, theme).slice(mark[theme].length)

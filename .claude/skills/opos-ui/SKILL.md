@@ -45,7 +45,8 @@ account screens (`two-factor-card`, `reauthenticate-form`, `email-only-form`, `s
 `choose-password-form`, `confirm-page`, `mfa-page`, `require-session`, `theme-toggle`,
 `language-switcher`, `account-locale`, `account-theme`), the session code of `src/shared/lib`
 (`session`, `session-store`, `api-fetch`, `errors`, `notify`, `theme`, `i18n`), and the
-compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`.
+compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, and the `logo`
+of the panel and the portal with its drawings, `logo.svg` and `logo-white.svg`.
 
 - Before changing one of them, find its copies:
   `ls apps/*/src/features/*/components/<name>.tsx apps/*/src/features/*/pages/<name>.tsx apps/*/src/shared/*/<name>.ts*`

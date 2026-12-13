@@ -660,17 +660,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Argo CD keeps its own. A kind a manifest adds is added to the release's project in the same
   change
   ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
-
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:a1ec0b6b9e92a4d50f71f76b3bbe57c3bce74a3a88306442b2b1de1862ca732c -->
-
-- Kubernetes enforces Restricted Pod Security on new and updated pods in the production workload
-  namespace, which the operator manages
-  ([0169](adr/0169-enforce-restricted-pod-security-on-production-workloads.md)).
-
-<!-- /coderabbit-ai-generated:v1 -->
-
+  Production's namespace for OPOS is the `cluster-addons` unit's, and Kubernetes admits there only
+  a pod that meets Pod Security's `restricted` level, pinned to the cluster's minor version; the
+  manifests of production meet it in CI
+  ([0171](adr/0171-enforce-restricted-pod-security-on-production-workloads.md)).
 - A release comes from CI, which never reaches a cluster. Once the checks of a push to `develop`
   passed, CI builds every image of the commit, pushes it to Dev's registry and writes the commit
   into `release/dev`, with the token of a job that builds nothing; Argo CD then runs the database

@@ -215,7 +215,7 @@ msgstr "Skaner to telefon, który odczytuje kody QR kupujących przy wejściu i 
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "A senior from the age of"
-msgstr "Senior od wieku"
+msgstr "Senior: od ilu lat"
 
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "A size chart belongs to a value, such as a cut. Give charts to the values of one axis: the shop shows the chart of the value a buyer chose."
@@ -3826,7 +3826,7 @@ msgstr "Wyświetlany zamiast produktów, gdy sklep jest zamknięty albo nic nie 
 
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "Shown in the checkout once this age band is chosen, up to 1000 characters."
-msgstr "Pokazywany w zamówieniu po wybraniu tego przedziału wiekowego, do 1000 znaków."
+msgstr "Pokazywany przy składaniu zamówienia po wybraniu tego przedziału wiekowego, do 1000 znaków."
 
 #: src/features/faq/pages/question-page.tsx
 msgctxt "a question"

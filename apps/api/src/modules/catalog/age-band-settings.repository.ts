@@ -7,6 +7,11 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 /** What an edition says of a band it set nothing for. */
 const NOTHING: AgeBandSetting = { blocked: false, message: null }
 
+/** What an edition that set nothing says of every band. */
+export const NO_AGE_BAND_SETTINGS = Object.fromEntries(
+  AGE_BANDS.map((band) => [band, NOTHING]),
+) as AgeBandSettings
+
 /**
  * What the editions of the tenant in context say of their age bands
  * (docs/specs/0026-age-band-messages-and-blocks.md): a message for each band and whether the shop

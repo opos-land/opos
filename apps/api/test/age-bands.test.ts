@@ -424,6 +424,26 @@ describe('the public shop of an edition with age band settings', () => {
     })
   })
 
+  // A closed shop tells no ages, nor any band's setting: a block and its message may be a draft.
+  it('tells every band unset while the shop is closed', async () => {
+    const t = await tenantWithHead()
+    const edition = await addEdition(t.id, { slug: 'closed', isPublished: true })
+    await setCatalogSettings(t.id, edition, { ...ages, seniorFromAge: 65 })
+    await setAgeBand(t.id, edition, 'child', { message: 'Draft: children free.', blocked: true })
+    await setAgeBand(t.id, edition, 'senior', { message: 'Draft: seniors free.' })
+
+    const res = await request(app.getHttpServer())
+      .get(`/public/tenants/${t.slug}/editions/closed/shop`)
+      .expect(200)
+
+    expect(res.body).toMatchObject({
+      open: false,
+      ageBands: null,
+      ageBandSettings: { child: unset, teen: unset, adult: unset, senior: unset },
+    })
+    expect(JSON.stringify(res.body)).not.toMatch(/Draft/)
+  })
+
   it("never tells another edition's or convention's setting", async () => {
     const { d, offer } = await selling()
     const sibling = await addEdition(d.t.id)

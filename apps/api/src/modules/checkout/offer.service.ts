@@ -5,7 +5,10 @@ import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
-import { AgeBandSettingsRepository } from '../catalog/age-band-settings.repository'
+import {
+  AgeBandSettingsRepository,
+  NO_AGE_BAND_SETTINGS,
+} from '../catalog/age-band-settings.repository'
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
@@ -126,13 +129,14 @@ export class OfferService {
       ),
     } as const
     if (mode === 'shop' && !open) {
-      // A closed shop offers nothing: what it sells is not for anyone to read yet.
+      // A closed shop offers nothing: what it sells is not for anyone to read yet, nor what it
+      // says of its age bands, which may still be a draft.
       return {
         ...footer,
         open: false,
         onSale: false,
         ageBands: null,
-        ageBandSettings: await this.ageBandSettings.of(editionId),
+        ageBandSettings: NO_AGE_BAND_SETTINGS,
         guardianConsentFormUrl: null,
         merchPreorderDeadline: null,
         merchOnly: false,

@@ -231,6 +231,67 @@ describe('loadEnv', () => {
     expect(message).not.toContain(secret)
   })
 
+  describe('the Google client', () => {
+    it('is unset by default, and an empty value is unset, as a template leaves it', () => {
+      for (const values of [{}, { GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '' }]) {
+        const env = loadEnv({ ...valid, ...values })
+
+        expect(env.GOOGLE_CLIENT_ID).toBeUndefined()
+        expect(env.GOOGLE_CLIENT_SECRET).toBeUndefined()
+        expect(env.GOOGLE_REDIRECT_URI).toBeUndefined()
+      }
+    })
+
+    it('reads the id and the secret together', () => {
+      expect(
+        loadEnv({
+          ...valid,
+          GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com',
+          GOOGLE_CLIENT_SECRET: 'b',
+        }),
+      ).toMatchObject({
+        GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com',
+        GOOGLE_CLIENT_SECRET: 'b',
+      })
+    })
+
+    it.each([
+      ['GOOGLE_CLIENT_ID', { GOOGLE_CLIENT_SECRET: 'b' }],
+      ['GOOGLE_CLIENT_SECRET', { GOOGLE_CLIENT_ID: 'a.apps.googleusercontent.com' }],
+    ])('needs %s beside the other', (missing, values) => {
+      expect(() => loadEnv({ ...valid, ...values })).toThrow(
+        `${missing}: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set together`,
+      )
+    })
+
+    it('takes GOOGLE_REDIRECT_URI on local, an address', () => {
+      const uri = 'http://localhost:3001/auth/google/callback'
+
+      expect(loadEnv({ ...valid, GOOGLE_REDIRECT_URI: uri }).GOOGLE_REDIRECT_URI).toBe(uri)
+      expect(() => loadEnv({ ...valid, GOOGLE_REDIRECT_URI: 'localhost' })).toThrow(
+        /GOOGLE_REDIRECT_URI/,
+      )
+    })
+
+    it.each([
+      'http://127.0.0.1:3001/auth/google/callback',
+      'http://api.opos.localhost:3001/auth/google/callback',
+    ])('takes %s, an http address of this machine', (uri) => {
+      expect(loadEnv({ ...valid, GOOGLE_REDIRECT_URI: uri }).GOOGLE_REDIRECT_URI).toBe(uri)
+    })
+
+    it.each([
+      'https://evil.example/auth/google/callback',
+      'http://evil.example/auth/google/callback',
+      'https://localhost:3001/auth/google/callback',
+      'http://localhost.evil.example/auth/google/callback',
+    ])('refuses %s, which is no http address of this machine', (uri) => {
+      expect(() => loadEnv({ ...valid, GOOGLE_REDIRECT_URI: uri })).toThrow(
+        'GOOGLE_REDIRECT_URI must be an http address of localhost',
+      )
+    })
+  })
+
   describe('the admin application', () => {
     const admin = {
       ADMIN_URL: 'http://admin.opos.localhost:5175',
@@ -292,6 +353,8 @@ describe('loadEnv', () => {
       DATABASE_ADMIN_URL: `postgres://opos_admin.${ref}:c@${host}`,
       ADMIN_URL: 'https://admin.dev.opos.land',
       S3_ENDPOINT: 'https://s3.fr-par.scw.cloud',
+      GOOGLE_CLIENT_ID: 'dev.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET: 'google-secret',
     }
 
     it.each(['dev', 'production'])('takes OPOS_ENV %s with verified connections', (OPOS_ENV) => {
@@ -356,6 +419,22 @@ describe('loadEnv', () => {
       expect(() => loadEnv({ ...deployed, DATABASE_URL: url })).toThrow(
         "DATABASE_URL must name Supavisor's session mode",
       )
+    })
+
+    it.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'])(
+      'refuses to start without %s, naming no value',
+      (key) => {
+        const run = () => loadEnv({ ...deployed, [key]: undefined })
+
+        expect(run).toThrow(`${key}: ${key} is required on OPOS_ENV dev`)
+        expect(run).not.toThrow(/google-secret|dev\.apps/)
+      },
+    )
+
+    it('refuses GOOGLE_REDIRECT_URI, which only a personal client on local needs', () => {
+      expect(() =>
+        loadEnv({ ...deployed, GOOGLE_REDIRECT_URI: 'http://localhost:3001/auth/google/callback' }),
+      ).toThrow('GOOGLE_REDIRECT_URI is allowed only when OPOS_ENV is local')
     })
 
     it('refuses to start without the CA', () => {

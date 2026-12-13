@@ -39,10 +39,11 @@ const name = z.string().trim().min(1).max(100)
 const unique = (entries: readonly unknown[]) => new Set(entries).size === entries.length
 
 /**
- * The age bands of an edition, by a ticket holder's age on its first day. A ticket type allows
- * some of them.
+ * The age bands of an edition, by a ticket holder's age on its first day; senior only when the
+ * edition sets the age it starts at (docs/specs/0026-age-band-messages-and-blocks.md). A ticket
+ * type allows some of them.
  */
-export const AGE_BANDS = ['child', 'teen', 'adult'] as const
+export const AGE_BANDS = ['child', 'teen', 'adult', 'senior'] as const
 
 export type AgeBand = (typeof AGE_BANDS)[number]
 

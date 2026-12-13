@@ -148,6 +148,11 @@ A public issue, commit, PR or document may link an internal issue but never rest
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
 
+Someone outside the organisation reports a vulnerability privately, through the channels
+[SECURITY.md](SECURITY.md) names: its reporter is answered there, and its work goes into an
+internal issue like any other weakness's
+([0166](docs/adr/0166-take-vulnerability-reports-through-githubs-private-reporting-and-a-mail-address.md)).
+
 Work on an issue names it. The PR's text says `Closes #N` when the work finishes the issue and
 `Refs #N` when it is a part of it, and the squash carries the line into the commit on `develop`; a
 commit pushed alone carries it in its body. An internal issue is named
@@ -372,7 +377,7 @@ small image with a place written into it, is no graphic and may be added.
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
 ([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `packages/theme/src/theme.css`, one for the three
-applications ([0166](docs/adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
+applications ([0169](docs/adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
 design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
 plugin, which brings palettes of its own and fonts from Google Fonts, is off in

@@ -82,6 +82,10 @@ spec:
               valueFrom: { secretKeyRef: { name: api, key: SUPABASE_SECRET_KEY } }
             - name: SEND_EMAIL_HOOK_SECRET
               valueFrom: { secretKeyRef: { name: api, key: SEND_EMAIL_HOOK_SECRET } }
+            - name: GOOGLE_CLIENT_ID
+              valueFrom: { secretKeyRef: { name: api, key: GOOGLE_CLIENT_ID } }
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: api, key: GOOGLE_CLIENT_SECRET } }
             - name: INVITE_SECRET
               valueFrom: { secretKeyRef: { name: api, key: INVITE_SECRET } }
             - name: PAYMENT_CREDENTIALS_KEY

@@ -80,7 +80,7 @@ describe('styles.css', () => {
     expect(mustard).toEqual([])
   })
 
-  // The look is the theme's (docs/adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md):
+  // The look is the theme's (docs/adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md):
   // a token set here would escape the theme's own checks, such as its contrast.
   it('sets no token of the look of its own', () => {
     expect(stylesheet).not.toMatch(/^((:root|\.dark)\s*\{|@theme\b)/m)

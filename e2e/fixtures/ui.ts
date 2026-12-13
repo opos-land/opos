@@ -165,7 +165,7 @@ export async function expectAccessible(page: Page) {
   ).toEqual([])
 }
 
-const AGE_BAND_NAMES = { child: 'Child', teen: 'Teen', adult: 'Adult' } as const
+const AGE_BAND_NAMES = { child: 'Child', teen: 'Teen', adult: 'Adult', senior: 'Senior' } as const
 
 /** An age band of the portal's checkout: one radio button of the group, by the band's name. */
 export const ageBandChoice = (page: Page, band: keyof typeof AGE_BAND_NAMES) =>

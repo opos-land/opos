@@ -139,7 +139,7 @@ describe('the dashboard of an edition’s sales', () => {
       revenue: { paidMinor: 25000, manualMinor: 7000 },
       orders: { paid: 2, manual: 1, awaitingPayment: 1, needsReview: 1 },
       ticketTypes: [{ id: d.standard, name: 'Standard', sold: 3, pending: 2 }],
-      ageBands: { child: 0, teen: 1, adult: 2 },
+      ageBands: { child: 0, teen: 1, adult: 2, senior: 0 },
     })
     expect(report.addOns).toEqual([
       { id: workshop, name: 'Workshop', kind: 'limited', sold: 1, pending: 1 },
@@ -247,6 +247,22 @@ describe('the dashboard of an edition’s sales', () => {
     ])
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md, A12.
+  it('counts a senior beside the other bands, and lists the senior in the ticket holder file', async () => {
+    const { d, order } = await desk()
+    await order({ ageBand: 'senior', holderName: 'Zofia' })
+    await order({ ageBand: 'adult' })
+    await order({ ageBand: 'senior', status: 'awaiting-payment' })
+
+    expect((await sales(d)).ageBands).toEqual({ child: 0, teen: 0, adult: 1, senior: 1 })
+    const { rows } = await file(d, '/exports/ticket-holders', 'pl')
+    expect(rows.map((row) => row[2])).toContain('Zofia')
+    expect(rows.find((row) => row[2] === 'Zofia')![3]).toBe('Senior')
+    expect(
+      (await file(d, '/exports/ticket-holders', 'en')).rows.find((row) => row[2] === 'Zofia')![3],
+    ).toBe('Senior')
+  })
+
   it('counts a sold order with no time of payment on the day it was placed', async () => {
     const { d, order } = await desk()
     await order({ totalMinor: 5000, placedAt: '2027-03-05T12:00:00Z' })
@@ -284,7 +300,7 @@ describe('the dashboard of an edition’s sales', () => {
       ticketTypes: [],
       addOns: [],
       items: [],
-      ageBands: { child: 0, teen: 0, adult: 0 },
+      ageBands: { child: 0, teen: 0, adult: 0, senior: 0 },
       customFields: [],
       days: [],
     })

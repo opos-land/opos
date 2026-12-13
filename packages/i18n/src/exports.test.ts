@@ -149,7 +149,7 @@ describe('the columns of the lists of an edition’s sales', () => {
       'Odrzucone',
       'Anulowane',
     ])
-    expect(pl(exportNames.ageBand as never)).toEqual(['Dziecko', 'Nastolatek', 'Dorosły'])
+    expect(pl(exportNames.ageBand as never)).toEqual(['Dziecko', 'Nastolatek', 'Dorosły', 'Senior'])
     expect(pl(exportNames.attemptStatus as never)).toEqual([
       'Rozpoczęta',
       'Opłacona',

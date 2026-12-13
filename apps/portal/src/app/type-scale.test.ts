@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 // A screen sets its type through the steps of the theme's type scale (`text-title`,
 // `text-body`, ...), never a size of its own nor Tailwind's steps
-// (docs/adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md).
+// (docs/adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md).
 
 const SRC = join(import.meta.dirname, '..')
 

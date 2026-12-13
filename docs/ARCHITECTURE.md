@@ -14,6 +14,7 @@ graph LR
     panel["apps/panel"] -->|cookie| api
     admin["apps/admin"] -->|cookie| api
     api -->|secret key| auth["Supabase Auth"]
+    api -->|client secret| google["Google"]
     api --> pg[("Postgres")]
     auth --> pg
     api -->|bucket key| s3[("S3 bucket")]
@@ -30,7 +31,7 @@ graph LR
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
-| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0166](adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
+| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0169](adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
 | imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
@@ -222,6 +223,7 @@ case in [verify.test.ts](../packages/db/test/verify.test.ts);
 | 14  | The slug of a deleted tenant is never a tenant's again; the seed alone frees the slugs of its demo tenants                  | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
 | 15  | An order holds at most one ticket                                                                                           | a partial unique index ([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md))                                                                                                                                                              |
 | 16  | What an order names is never deleted from under it: its edition, what it sold, what its ticket holder answered and accepted | foreign keys that do not cascade ([0048](adr/0048-keep-what-an-order-names-with-foreign-keys-that-do-not-cascade.md))                                                                                                                         |
+| 17  | No ticket type allows an age band its edition blocks                                                                        | blocking a band and adding or changing a ticket type are writes, which read the other's rows only once they hold the tenant's write lock                                                                                                      |
 
 Invariant 7 belongs to a [module not built yet](#modules-waiting-for-their-domain-owner);
 [invariants.test.ts](../packages/db/test/invariants.test.ts),
@@ -283,6 +285,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
+- **The API runs Google sign-in** and no browser meets a Supabase address: Google returns to the
+  API's own callback, the only redirect URI of each environment's Google client. The flow's PKCE
+  verifier, `state` and `nonce` wait in a cookie of the API; the callback refuses a `state` that
+  is not the cookie's before it asks anyone, exchanges the code at Google with the client secret,
+  and hands the ID token to Supabase Auth's `id_token` grant, which issues the session
+  ([0168](adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)). A
+  deployment does not start without the Google client.
 - `JwtAuthGuard` accepts ES256 alone, against the project's JWKS, with `aud = authenticated`,
   `iss = <SUPABASE_URL>/auth/v1`, `exp`, a uuid `sub`, no `is_anonymous` and an `accounts` row. The
   session travels only in the cookies: a token in `Authorization` is no session. Keys out of reach
@@ -476,7 +485,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   styled through them, and what that design looks like is the code's to hold and the team's to
   change. Their fonts are packages served from the application's own origin
   ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md),
-  [0166](adr/0166-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
+  [0169](adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
   is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
   application to the theme's own, which merges those steps as sizes. The theme's test
   fails on a font family a token names that the theme does not load with the Polish letters and on

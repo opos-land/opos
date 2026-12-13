@@ -57,6 +57,7 @@ import {
   startPaymentAttempt,
 } from '../api/shop'
 import { AddOnsStep } from '../components/add-ons-step'
+import { isBlocked } from '../model/age-bands'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
 import { formatMoment } from '../components/preview-moment'
@@ -379,6 +380,9 @@ function Checkout({
   /** Whether the buyer still has to say what becomes of the merchandise chosen before. */
   const [asking, setAsking] = useState(begun.ask)
   const [removed, setRemoved] = useState(begun.removedAddOns)
+  // The paid ticket type and band the buyer kept over a free one (A8): held here, so that going
+  // back to the first step does not offer it again.
+  const [keptPaid, setKeptPaid] = useState<string | null>(null)
   /** The steps the buyer tried to leave: their errors show from then on, never before. */
   const [tried, setTried] = useState<ReadonlySet<StepId>>(new Set())
   /** What ran out since it was chosen, marked on its step. */
@@ -602,6 +606,14 @@ function Checkout({
     failure: entered !== '' && coded.isError && !refused ? coded.error : null,
   }
   const issues = holderIssues(offer, draft, account?.email ?? null)
+  // A band the edition blocks shows its message in place of the step, and the buyer goes no further.
+  const bandBlocked = !merchOnly && isBlocked(offer, draft.ageBand)
+  /** The free ticket type the buyer takes in place of the paid one, with what was entered kept. */
+  const switchTicketType = (ticketTypeId: string) => {
+    const next = withTicketType(offer, draft, ticketTypeId, true)
+    setRemoved(next.removedAddOns)
+    setDraft(next.draft)
+  }
   const locale = isLocale(i18n.locale) ? i18n.locale : activeLocale()
   const here = `${location.pathname}${location.search}`
   /**
@@ -775,6 +787,9 @@ function Checkout({
                   issues={tried.has('holder') ? issues : {}}
                   accountEmail={account?.email ?? null}
                   change={change}
+                  switchTicketType={switchTicketType}
+                  kept={keptPaid}
+                  keep={setKeptPaid}
                 />
               )}
               {current === 'add-ons' && (
@@ -924,7 +939,11 @@ function Checkout({
                   </Button>
                 )}
                 {current !== 'summary' ? (
-                  <Button type="submit" form={formId}>
+                  <Button
+                    type="submit"
+                    form={formId}
+                    disabled={current === 'holder' && bandBlocked}
+                  >
                     <Trans>Next</Trans>
                   </Button>
                 ) : problem || emptyMerchOnly ? null : needsAccount ? (

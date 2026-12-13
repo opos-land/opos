@@ -37,7 +37,13 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   onSale: true,
   salesClosedMessage: null,
   currency: 'PLN',
-  ageBands: { teenFromAge: 13, adultFromAge: 18 },
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: null },
+  ageBandSettings: {
+    child: { blocked: false, message: null },
+    teen: { blocked: false, message: null },
+    adult: { blocked: false, message: null },
+    senior: { blocked: false, message: null },
+  },
   guardianConsentFormUrl: null,
   merchPreorderDeadline: null,
   merchOnly: true,
@@ -150,6 +156,30 @@ describe('the offer of a shop', () => {
     expect(offerSchema.safeParse(offer()).success).toBe(true)
     // docs/specs/0019-edition-faq.md, F1: the footer links the edition's questions instead.
     expect(Object.keys(offerSchema.shape)).not.toContain('faqUrl')
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A3, A4 and A6: the shop shows each band's
+  // message and block, every band with an entry.
+  it('says what the edition sets of each age band, every band with its entry', () => {
+    expect(Object.keys(offerSchema.shape.ageBandSettings.shape)).toEqual([
+      'child',
+      'teen',
+      'adult',
+      'senior',
+    ])
+    const blocked = offer({
+      ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+      ageBandSettings: {
+        child: { blocked: true, message: 'Children enter free.' },
+        teen: { blocked: false, message: null },
+        adult: { blocked: false, message: null },
+        senior: { blocked: false, message: 'Take the free ticket.' },
+      },
+    })
+    expect(offerSchema.safeParse(blocked).success).toBe(true)
+    const { child, teen, adult } = blocked.ageBandSettings
+    const three = { child, teen, adult }
+    expect(offerSchema.safeParse({ ...blocked, ageBandSettings: three }).success).toBe(false)
   })
 
   // The shop never shows how much stock or capacity is left: what it says of a variant is the

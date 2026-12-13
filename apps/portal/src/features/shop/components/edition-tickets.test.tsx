@@ -53,6 +53,47 @@ describe('EditionTickets', () => {
     )
   })
 
+  it('shows the message of each blocked band, with its years, above the ticket types', async () => {
+    const base = offer()
+    api.offer.mockResolvedValue({
+      ...base,
+      ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 },
+      ageBandSettings: {
+        ...base.ageBandSettings,
+        child: { blocked: true, message: 'Children enter free.' },
+        senior: { blocked: true, message: 'Seniors are our guests.' },
+        // A message alone blocks nothing: checkout shows it, not the shop.
+        teen: { blocked: false, message: 'Bring the form.' },
+      },
+    })
+    view()
+
+    const notices = await screen.findAllByRole('status')
+    expect(notices.map((notice) => notice.textContent)).toEqual([
+      'Child, under 13Children enter free.',
+      'Senior, 65 and overSeniors are our guests.',
+    ])
+    expect(screen.queryByText('Bring the form.')).toBeNull()
+    const [first] = notices
+    const heading = screen.getByRole('heading', { name: 'Standard', level: 3 })
+    expect(first!.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows no notice where no band is blocked, or where a blocked band does not exist', async () => {
+    const base = offer()
+    api.offer.mockResolvedValue({
+      ...base,
+      ageBandSettings: {
+        ...base.ageBandSettings,
+        senior: { blocked: true, message: 'Seniors are our guests.' },
+      },
+    })
+    view()
+
+    await screen.findByRole('heading', { name: 'Tickets', level: 2 })
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('says why a ticket type cannot be chosen now, with no way to choose it', async () => {
     view()
 

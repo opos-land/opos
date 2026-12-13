@@ -38,6 +38,8 @@ export const ticketTypes = pgTable(
     allowsChild: boolean().notNull(),
     allowsTeen: boolean().notNull(),
     allowsAdult: boolean().notNull(),
+    /** Existing ticket types took `allowsAdult`; a new one is written by the API. */
+    allowsSenior: boolean().notNull().default(false),
     discountsExcluded: boolean().notNull().default(false),
     /** Outside its sale window the shop shows it as not yet on sale or as closed, or hides it. */
     shownOutsideSaleWindow: boolean().notNull().default(false),
@@ -59,7 +61,10 @@ export const ticketTypes = pgTable(
     check('ticket_types_long_description', sql`char_length(${t.longDescription}) <= 5000`),
     check('ticket_types_capacity', sql`${t.capacity} >= 0`),
     check('ticket_types_sale_window', sql`${t.saleEndsAt} > ${t.saleStartsAt}`),
-    check('ticket_types_age_bands', sql`${t.allowsChild} or ${t.allowsTeen} or ${t.allowsAdult}`),
+    check(
+      'ticket_types_age_bands',
+      sql`${t.allowsChild} or ${t.allowsTeen} or ${t.allowsAdult} or ${t.allowsSenior}`,
+    ),
     check('ticket_types_position', sql`${t.position} >= 1`),
   ],
 )

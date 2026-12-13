@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { tenantRoute, timestamp } from './common'
+import { AGE_BANDS, type AgeBand } from './catalog'
 import { type FileType, uploadedFileSchema } from './files'
 
 // What an edition sets before it sells anything (docs/specs/0002-shop-setup.md): its shop, its
@@ -21,15 +22,50 @@ export const SHOP_CONDITIONS = [
 export type ShopCondition = (typeof SHOP_CONDITIONS)[number]
 
 /**
- * The two ages that divide an edition's age bands, by a ticket holder's age on the edition's first
- * day: below the first a child, from it a teen, from the second an adult.
+ * The ages that divide an edition's age bands, by a ticket holder's age on the edition's first
+ * day: below the first a child, from it a teen, from the second an adult, and from the third, when
+ * the edition sets one, a senior.
  */
 export const ageBandsSchema = z.object({
   teenFromAge: z.number().int(),
   adultFromAge: z.number().int(),
+  seniorFromAge: z.number().int().nullable(),
 })
 
 export type AgeBands = z.infer<typeof ageBandsSchema>
+
+/**
+ * What an edition says of an age band (docs/specs/0026-age-band-messages-and-blocks.md, A3 and
+ * A4): the message checkout shows once the band is chosen, and whether the shop sells the band no
+ * ticket. A blocked band has its message.
+ */
+export const ageBandSettingSchema = z.object({
+  blocked: z.boolean(),
+  message: z.string().nullable(),
+})
+
+export type AgeBandSetting = z.infer<typeof ageBandSettingSchema>
+
+/** The setting of every age band: a band the edition set nothing for is not blocked, with no message. */
+export const ageBandSettingsSchema = z.object({
+  child: ageBandSettingSchema,
+  teen: ageBandSettingSchema,
+  adult: ageBandSettingSchema,
+  senior: ageBandSettingSchema,
+} satisfies Record<AgeBand, typeof ageBandSettingSchema>)
+
+export type AgeBandSettings = z.infer<typeof ageBandSettingsSchema>
+
+/** An org's change of one band's setting: a blocked band needs its message. */
+const updateAgeBandSettingSchema = z
+  .strictObject({
+    blocked: z.boolean(),
+    message: z.string().trim().min(1).max(1000).nullable(),
+  })
+  .refine((setting) => !setting.blocked || setting.message !== null, {
+    path: ['message'],
+    message: 'A blocked age band needs a message',
+  })
 
 /**
  * The shop of an edition: whether it is open, each condition of opening as met or missing, and
@@ -52,6 +88,8 @@ export const editionShopSchema = z.object({
   testOrders: z.number().int().nonnegative(),
   /** Null until the edition sets them. */
   ageBands: ageBandsSchema.nullable(),
+  /** What the edition says of each age band. */
+  ageBandSettings: ageBandSettingsSchema,
   /** The form a teen's guardian prints, when the edition gives one. */
   guardianConsentFormUrl: z.string().nullable(),
   /** Until it a variant may sell without a stock limit; after it, from an entered number alone. */
@@ -84,7 +122,9 @@ const link = z.httpUrl().max(2000).nullable()
 
 /**
  * What an org sets of the shop: the settings of the catalog. An address is a page on the web, or
- * none; the two ages come together, the second above the first. The edition's questions, which
+ * none; the two ages come together, the second above the first, and a third age above them makes the
+ * senior band. A band's message and block are set band by band: an edition's setting of a band
+ * that is cleared is deleted. The edition's questions, which
  * the shop's footer links, are written under its page (docs/specs/0019-edition-faq.md).
  */
 export const updateEditionShopSchema = z
@@ -93,12 +133,26 @@ export const updateEditionShopSchema = z
       .strictObject({
         teenFromAge: z.number().int().min(1).max(149),
         adultFromAge: z.number().int().min(2).max(150),
+        // Left out, there is no senior band.
+        seniorFromAge: z.number().int().max(150).nullable().optional(),
       })
       .refine((ages) => ages.adultFromAge > ages.teenFromAge, {
         path: ['adultFromAge'],
         message: 'An adult is older than a teen',
       })
+      .refine((ages) => ages.seniorFromAge == null || ages.seniorFromAge > ages.adultFromAge, {
+        path: ['seniorFromAge'],
+        message: 'A senior is older than an adult',
+      })
       .nullable(),
+    // The bands it names change; the others stay.
+    ageBandSettings: z.strictObject(
+      Object.fromEntries(
+        AGE_BANDS.map((band) => [band, updateAgeBandSettingSchema.optional()]),
+      ) as {
+        [Band in AgeBand]: z.ZodOptional<typeof updateAgeBandSettingSchema>
+      },
+    ),
     guardianConsentFormUrl: link,
     merchPreorderDeadline: timestamp.nullable(),
     merchOnlyEnabled: z.boolean(),
@@ -232,7 +286,7 @@ export const editionShopRoutes = {
       method: 'PATCH',
       path: '/editions/{editionId}/shop',
       summary:
-        "Set the settings of the edition's catalog: the ages of its age bands, the guardian consent form, the pre-order deadline, merch-only orders and the message of a shop with nothing on sale; needs tickets=write",
+        "Set the settings of the edition's catalog: the ages of its age bands, the message and the block of each band, the guardian consent form, the pre-order deadline, merch-only orders and the message of a shop with nothing on sale; refused with shop.age-band-allowed, its params naming the ticket types, for blocking a band some allow; needs tickets=write",
     })
     .input(edition.extend({ body: updateEditionShopSchema }))
     .output(editionShopSchema),

@@ -6,6 +6,7 @@ import { checkoutPath } from '../../../shared/config/routes'
 import { linkClass, secondaryActionClass } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { checkoutStart, useShownOffer } from '../hooks/use-shown-offer'
+import { BlockedBandNotices } from './band-notice'
 import { TicketState } from './ticket-state'
 
 /**
@@ -48,6 +49,7 @@ export function EditionTickets({
           </Trans>
         </p>
       </div>
+      <BlockedBandNotices offer={data} />
       {data.onSale ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-5">
           {data.ticketTypes.map((type) => {

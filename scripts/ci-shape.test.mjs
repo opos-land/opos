@@ -211,46 +211,6 @@ test('gitleaks comes from mise, in the secrets job alone and before both scans',
   assert.ok(mise < secrets.indexOf('gitleaks git . --redact --no-banner'))
 })
 
-// Snyk's free plan counts a test per Snyk Code scan and per IaC file, and the log of the public
-// repository holds counts alone (docs/adr/0170-scan-the-release-pull-request-with-snyk.md)
-test('snyk runs on the release pull request alone, from mise, and no ruleset waits for it', () => {
-  assert.match(read('../mise.toml'), /^"aqua:snyk\/cli" = "\d+\.\d+\.\d+"$/m)
-  const snyk = job('snyk')
-  assert.match(
-    snyk,
-    /^ {4}if: github\.event_name == 'pull_request' && github\.base_ref == 'main' && github\.head_ref == 'develop'$/m,
-  )
-  assert.doesNotMatch(snyk, /^ {4}(needs|environment):/m)
-  // It reads the earlier runs of the job, for the head the last one that passed scanned
-  assert.match(snyk, /^ {4}permissions:\n {6}actions: read\n {6}contents: read\n {4}\S/m)
-  assert.match(snyk, /^ {10}GH_TOKEN: \$\{\{ github\.token \}\}$/m)
-  // The job's own list is the workflow's without the Snyk CLI and kustomize, which renders the
-  // overlays it scans
-  const workflowList = /^env:\n {2}MISE_DISABLE_TOOLS: (\S+)$/m.exec(ci)[1].split(',')
-  const jobList = /^ {6}MISE_DISABLE_TOOLS: (\S+)$/m.exec(snyk)
-  assert.ok(jobList, 'the snyk job sets its own list of disabled tools')
-  assert.deepEqual(
-    jobList[1].split(',').sort(),
-    workflowList
-      .filter((name) => !['aqua:snyk/cli', 'aqua:kubernetes-sigs/kustomize'].includes(name))
-      .sort(),
-  )
-  assert.ok(workflowList.includes('aqua:snyk/cli'))
-  // The IaC changed since the head of the last run whose snyk job passed, or since the pull
-  // request's base, which a rerun keeps where main may have moved past it
-  assert.deepEqual(runBlocks(snyk), ['node scripts/snyk.mjs --base "$BASE_SHA"'])
-  assert.match(snyk, /^ {10}BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}$/m)
-  assert.match(snyk, /^ {10}SNYK_TOKEN: \$\{\{ secrets\.SNYK_TOKEN \}\}$/m)
-  assert.match(snyk, /^ {10}fetch-depth: 0$/m)
-  assert.doesNotMatch(ci, /snyk\/actions/)
-  assert.ok(!requiredChecks(ruleset).includes('snyk'))
-  // Nor does a release: no job waits for it
-  assert.doesNotMatch(ci, /^ {4}needs: \[[^\]]*\bsnyk\b/m)
-  // OpenTofu writes the token from Dev's secret, which a person enters
-  assert.match(read('../infra/live/dev/terragrunt.stack.hcl'), /^ {6}SNYK_TOKEN += "snyk-token"$/m)
-  assert.match(read('../infra/live/dev/env.yaml'), /^ {4}- snyk-token$/m)
-})
-
 // A download that differs from its checksum in mise.lock stops the install
 // (docs/adr/0077-lock-the-tools-checksums-in-mise-lock.md)
 test('every job installs the tools from mise.lock alone', () => {

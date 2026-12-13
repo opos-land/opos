@@ -455,11 +455,6 @@ External Secrets, and take a new value at their next rollout. The SMTP key and t
 apply the rest. The API's Supabase key is made by the
 `supabase` unit ([SUPABASE.md](SUPABASE.md#changes)).
 
-The token of CI's `snyk` job, `snyk-token`, is issued in the team's Snyk account, which has no API
-for it on the free plan: enter it with `mise run deploy:secret:set dev snyk-token`, apply `github`,
-and enter a new one before it expires
-([0170](../docs/adr/0170-scan-the-release-pull-request-with-snyk.md)).
-
 Every API key the shared unit makes expires a year after it is made: the organisation's security
 settings cap a key's life at 365 days, and Scaleway gives each key that expiry unasked. OpenTofu
 leaves the expiry alone, so a key is replaced only when its version rises. Rotate each key before

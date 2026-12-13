@@ -43,18 +43,26 @@ export class JwtAuthGuard implements CanActivate {
       throw unauthenticated('Invalid or expired token, or no account id in it')
     }
 
-    const account = await this.accounts.findForToken(check.payload.sub)
-    if (!account) throw unauthenticated('No account for this token')
+    const found = await this.accounts.findForAccessToken(check.payload.sub)
+    if (!found) throw unauthenticated('No account for this token')
+    const { account, mfaProofCutoff } = found
+    const aal2 = check.payload.aal === 'aal2'
+    // Refresh changes iat but not the time of the TOTP proof. A proof in the cutoff second
+    // cannot be ordered against the removal. Return session.invalid so the client refreshes
+    // before trying an MFA route with a session Supabase may already have downgraded.
+    if (aal2 && mfaProofCutoff && !totpAfter(check.payload, mfaProofCutoff)) {
+      throw unauthenticated('The token no longer proves two-factor authentication')
+    }
     // Read from the mirror, not from Supabase Auth: a token issued before `enable` loses access
     // at once. The routes that finish a sign-in carry @AllowMfaPending.
-    if (account.mfaEnabled && check.payload.aal !== 'aal2' && !this.mfaPendingAllowed(ctx)) {
+    if (account.mfaEnabled && !aal2 && !this.mfaPendingAllowed(ctx)) {
       throw mfaRequired()
     }
     this.context.setAccount(
       account,
       this.signInFor(req, check.payload),
       signInMethodsOf(check.payload),
-      check.payload.aal === 'aal2',
+      aal2,
     )
     return true
   }
@@ -84,4 +92,20 @@ export class JwtAuthGuard implements CanActivate {
     // The handler alone: metadata on a controller would open every route of it.
     return this.reflector.get<boolean | undefined>(ALLOW_MFA_PENDING, ctx.getHandler()) === true
   }
+}
+
+function totpAfter({ amr }: JWTPayload, cutoff: Date): boolean {
+  return (
+    Array.isArray(amr) &&
+    amr.some((claim: unknown) => {
+      if (!claim || typeof claim !== 'object') return false
+      const { method, timestamp } = claim as { method?: unknown; timestamp?: unknown }
+      return (
+        method === 'totp' &&
+        typeof timestamp === 'number' &&
+        Number.isSafeInteger(timestamp) &&
+        timestamp > Math.floor(cutoff.getTime() / 1000)
+      )
+    })
+  )
 }

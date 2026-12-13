@@ -19,13 +19,15 @@ const env = {
 
 const account = { id: randomUUID() }
 
-function guard(check: TokenCheck, found: unknown = account) {
+function guard(check: TokenCheck, found: unknown = account, mfaProofCutoff: Date | null = null) {
   const verifier = {
     verify: vi.fn<AccessTokenVerifier['verify']>(() => Promise.resolve(check)),
     loadKeys: vi.fn(() => Promise.resolve()),
     close: vi.fn(),
   }
-  const accounts = { findForToken: vi.fn(() => Promise.resolve(found)) }
+  const accounts = {
+    findForAccessToken: vi.fn(() => Promise.resolve(found && { account: found, mfaProofCutoff })),
+  }
   const context = { setAccount: vi.fn() }
   return {
     verifier,
@@ -86,7 +88,7 @@ describe('JwtAuthGuard', () => {
 
     expect(await subject.canActivate(signedIn())).toBe(true)
 
-    expect(accounts.findForToken).toHaveBeenCalledWith(account.id)
+    expect(accounts.findForAccessToken).toHaveBeenCalledWith(account.id)
     expect(context.setAccount).toHaveBeenCalledWith(
       account,
       1_900_000_000,
@@ -192,7 +194,7 @@ describe('JwtAuthGuard', () => {
       status: 401,
       body: { code: 'session.invalid' },
     })
-    expect(accounts.findForToken).not.toHaveBeenCalled()
+    expect(accounts.findForAccessToken).not.toHaveBeenCalled()
   })
 
   it('answers 503 server.unavailable with Retry-After when keys cannot be fetched', async () => {
@@ -205,7 +207,7 @@ describe('JwtAuthGuard', () => {
       body: { code: 'server.unavailable' },
       headers: { 'Retry-After': '30' },
     })
-    expect(accounts.findForToken).not.toHaveBeenCalled()
+    expect(accounts.findForAccessToken).not.toHaveBeenCalled()
   })
 
   it('answers 401 session.invalid for a valid token without an accounts row', async () => {
@@ -313,6 +315,53 @@ describe('JwtAuthGuard', () => {
       )
 
       expect(await subject.canActivate(execution(portalRequest()))).toBe(true)
+    })
+
+    const cutoff = new Date(1_900_000_000_500)
+
+    it.each([1_899_999_999, 1_900_000_000, undefined])(
+      'rejects stale or missing TOTP proof (%s) even with a newer JWT and password sign-in',
+      async (timestamp) => {
+        const { subject, context } = guard(
+          {
+            status: 'valid',
+            payload: {
+              sub: account.id,
+              aal: 'aal2',
+              iat: 1_900_000_010,
+              amr: [
+                { method: 'password', timestamp: 1_900_000_001 },
+                { method: 'totp', timestamp },
+              ],
+            },
+          },
+          withFactor,
+          cutoff,
+        )
+
+        const failure = await refusal(subject.canActivate(execution(portalRequest())))
+
+        expect(toErrorResponse(failure)).toMatchObject({ body: { code: 'session.invalid' } })
+        expect(context.setAccount).not.toHaveBeenCalled()
+      },
+    )
+
+    it('accepts TOTP proof made after the cutoff', async () => {
+      const { subject, context } = guard(
+        {
+          status: 'valid',
+          payload: {
+            sub: account.id,
+            aal: 'aal2',
+            amr: [{ method: 'totp', timestamp: 1_900_000_001 }],
+          },
+        },
+        withFactor,
+        cutoff,
+      )
+
+      expect(await subject.canActivate(execution(portalRequest()))).toBe(true)
+      expect(context.setAccount).toHaveBeenCalledWith(expect.anything(), undefined, [], true)
     })
 
     it('lets aal1 through on an account without 2FA', async () => {

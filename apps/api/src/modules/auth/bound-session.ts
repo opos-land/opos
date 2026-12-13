@@ -34,14 +34,26 @@ export async function bindSession(client: GoTrueClient, access: string, refresh:
   unwrap(await client.setSession({ access_token: access, refresh_token: refresh }))
   const loaded = await client.getSession()
   if (loaded.error) throw loaded.error
-  let held = claimsOf(loaded.data.session?.access_token)
-  if (held.exp === undefined || held.exp - Date.now() / 1000 < REFRESH_AHEAD_SECONDS) {
+  let held = loaded.data.session?.access_token
+  const { exp } = claimsOf(held)
+  if (exp === undefined || exp - Date.now() / 1000 < REFRESH_AHEAD_SECONDS) {
     const refreshed = await client.refreshSession()
     if (refreshed.error) throw refreshed.error
-    held = claimsOf(refreshed.data.session?.access_token)
+    held = refreshed.data.session?.access_token
   }
+  requireSameSession(access, held)
+}
+
+/** Refuses a refreshed session that is not the one the guard verified. */
+export function requireSameSession(access: string, candidate: string | undefined) {
   const own = claimsOf(access)
-  if (typeof own.sub !== 'string' || held.sub !== own.sub || held.session_id !== own.session_id) {
+  const held = claimsOf(candidate)
+  if (
+    typeof own.sub !== 'string' ||
+    typeof own.session_id !== 'string' ||
+    held.sub !== own.sub ||
+    held.session_id !== own.session_id
+  ) {
     throw unauthenticated('The session cookies are of different sessions')
   }
 }

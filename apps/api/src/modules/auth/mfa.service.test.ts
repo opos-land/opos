@@ -540,11 +540,13 @@ describe('MfaService.disable', () => {
     expect(calls.indexOf('signOut')).toBeGreaterThan(calls.lastIndexOf('deleteFactor'))
   })
 
-  it('removes the factors, drops the unused codes and mails', async () => {
-    const { service, calls } = setup()
+  it('replaces the retained browser token with the refreshed aal1 session', async () => {
+    const { service, client, calls } = setup()
+    const req = request('aal2')
 
-    await service.disable(request('aal2'))
+    await service.disable(req)
 
+    expect(client.refreshSession).toHaveBeenCalledOnce()
     expect(calls).toEqual([
       'setSession',
       'getSession',
@@ -552,9 +554,34 @@ describe('MfaService.disable', () => {
       'deleteFactor',
       'signOut',
       'deleteUnused',
+      'refreshSession',
       'getSession',
       'sendNoticeEmail',
     ])
+    const refreshed = (await client.getSession()).data.session!
+    expect(req.res.cookie).toHaveBeenCalledWith(
+      'opos_access',
+      refreshed.access_token,
+      expect.anything(),
+    )
+  })
+
+  it('does not write cookies if the refresh after removal returns a different session', async () => {
+    const { service, client, held } = setup()
+    const req = request('aal2')
+    client.refreshSession.mockImplementationOnce(() => {
+      held.current = { ...session, access_token: token('aal1', { sub: randomUUID() }) }
+      return Promise.resolve({ data: { session: held.current }, error: null })
+    })
+
+    const failure = await failureOf(service.disable(req))
+
+    expect(toErrorResponse(failure)).toMatchObject({
+      status: 401,
+      body: { code: 'session.invalid' },
+    })
+    expect(req.res.cookie).not.toHaveBeenCalled()
+    expect(req.res.clearCookie).toHaveBeenCalled()
   })
 
   it('still answers when the email fails', async () => {

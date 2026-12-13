@@ -29,7 +29,7 @@ const toAccount = ({ mfaEnabledAt, ...row }: Row): Account => ({
 
 /**
  * `accounts` has no RLS: it is read and written on the opos_app pool outside a
- * tenant transaction. Only `findForToken` and `localeForHook` look an account up by id, the `sub`
+ * tenant transaction. The token lookups and `localeForHook` look an account up by id, the `sub`
  * of a verified token, the user of a session Supabase Auth has just issued or the user of a verified
  * hook payload; every other method works on the account in the request store, so no caller can pass
  * another account's id.
@@ -42,13 +42,24 @@ export class AccountsRepository {
   ) {}
 
   /**
-   * For JwtAuthGuard, with a verified token's `sub`, and for the sign-in routes of `AuthService` and
+   * For the sign-in routes of `AuthService` and
    * `GoogleAuthService`, with the user of a session Supabase Auth has just issued: the account of
    * that id. No id a browser sent reaches it.
    */
   async findForToken(sub: string): Promise<Account | undefined> {
     const [row] = await this.db.select(columns).from(accounts).where(eq(accounts.id, sub))
     return row && toAccount(row)
+  }
+
+  /** Reads the account and its MFA cutoff together, using the verified access token's subject. */
+  async findForAccessToken(sub: string) {
+    const [row] = await this.db
+      .select({ ...columns, mfaProofCutoff: accounts.mfaProofCutoff })
+      .from(accounts)
+      .where(eq(accounts.id, sub))
+    if (!row) return undefined
+    const { mfaProofCutoff, ...account } = row
+    return { account: toAccount(account), mfaProofCutoff }
   }
 
   /**

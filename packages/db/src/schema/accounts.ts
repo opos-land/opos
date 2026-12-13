@@ -21,6 +21,8 @@ export const accounts = pgTable(
     emailConfirmedAt: timestamp({ withTimezone: true }),
     // Set while the user holds a verified auth.mfa_factors row, by the factor trigger; null when off.
     mfaEnabledAt: timestamp({ withTimezone: true }),
+    // TOTP proofs at or before this time cannot authorize requests. Kept through reenrollment.
+    mfaProofCutoff: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [

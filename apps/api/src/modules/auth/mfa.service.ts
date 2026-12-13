@@ -14,7 +14,7 @@ import { MailService } from '../mail/mail.service'
 import { AuthAdminClient } from './auth-admin.client'
 import { toApiError } from './auth-refusal'
 import { unwrap, type AuthRequest } from './auth.service'
-import { bindSession } from './bound-session'
+import { bindSession, requireSameSession } from './bound-session'
 import { hashRecoveryCode, newRecoveryCodes } from './recovery-code'
 import { RecoveryCodesRepository, RecoveryCodeStoreError } from './recovery-codes.repository'
 import {
@@ -140,9 +140,8 @@ export class MfaService {
   }
 
   /**
-   * Ends every session of the account but this one, once its factors are gone: a
-   * session at `aal2` from before the removal would otherwise keep that claim against a factor
-   * enabled later. A failure is logged and does not undo the removal.
+   * Ends the other refresh sessions after the factors are gone. The factor trigger separately
+   * cuts off older TOTP proof in access tokens. A failure is logged and does not undo the removal.
    */
   private async endOtherSessions(client: GoTrueClient) {
     try {
@@ -296,16 +295,32 @@ export class MfaService {
     this.requireRecentSignIn('Turning off two-factor authentication')
     let removed = false
     try {
-      await this.withSession(req, app, async (client) => {
+      await this.withSession(req, app, async (client, access) => {
         const { all } = data(await client.mfa.listFactors())
         if (!all.some((factor) => factor.status === 'verified')) throw notEnabled()
         await this.removeFactors(all)
         removed = true
         await this.endOtherSessions(client)
         await this.codes.deleteUnused()
+        await this.refreshAfterDisable(client, access)
       })
     } finally {
       if (removed) await this.notifyDisabled()
     }
+  }
+
+  /** Replaces the retained browser's invalidated access token. A refresh failure leaves removal done. */
+  private async refreshAfterDisable(client: GoTrueClient, access: string) {
+    let issued: string | undefined
+    try {
+      issued = unwrap(await client.refreshSession()).session?.access_token
+    } catch {
+      // The next guarded request can still ask the browser to refresh.
+      this.logger.warn(
+        'The current session could not be refreshed after removing two-factor authentication',
+      )
+      return
+    }
+    requireSameSession(access, issued)
   }
 }

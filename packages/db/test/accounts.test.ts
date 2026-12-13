@@ -195,6 +195,28 @@ describe('accounts mirror auth.mfa_factors', () => {
     expect(await mfaEnabledAt(user.id)).toBeNull()
   })
 
+  it('keeps the proof cutoff after removal and reenrollment', async () => {
+    const user = await createUser()
+    const readCutoff = async () =>
+      (
+        await app<{ mfa_proof_cutoff: Date | null }[]>`
+        select mfa_proof_cutoff from accounts where id = ${user.id}
+      `
+      )[0]!.mfa_proof_cutoff
+    const first = await addFactor(user.id, 'verified')
+    expect(await readCutoff()).toBeNull()
+
+    await authAdmin`delete from auth.mfa_factors where id = ${first}`
+    const cutoff = await readCutoff()
+    expect(cutoff).toBeInstanceOf(Date)
+
+    await addFactor(user.id, 'verified')
+    expect(await readCutoff()).toEqual(cutoff)
+    await expect(
+      app`update accounts set mfa_proof_cutoff = null where id = ${user.id}`,
+    ).rejects.toThrow(/permission denied/)
+  })
+
   it('keeps mfa_enabled_at while another verified factor remains', async () => {
     const user = await createUser()
     const first = await addFactor(user.id, 'verified')

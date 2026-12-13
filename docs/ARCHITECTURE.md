@@ -328,9 +328,18 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   session as the access cookie the guard verified, after a refresh of a session near its end; a
   pair of two sessions answers `401` and clears the cookies
   ([0141](adr/0141-act-on-a-session-only-when-its-two-cookies-are-one-session.md)).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:df7a91af6a43a9fca8cc39ca61988f251762893aeed935fb6df63c33a6a453ac -->
+
 - **Two-factor authentication.** With a verified factor, a session below `aal2` reaches only the
   code routes, refresh and sign-out; every other route answers `401` `session.mfa-required` before
   any permission check, by invariant 12, so an older token loses access at once.
+  Removing the last factor also invalidates earlier TOTP proof in already issued access tokens.
+  The API asks the client to refresh before such a token can reach a session route; a replacement
+  factor requires fresh proof ([0169](adr/0169-cut-off-old-totp-proof-when-mfa-is-removed.md)).
+
+<!-- /coderabbit-ai-generated:v1 -->
 - A redirect, Google sign-in's included, leads only to a path of the application that started it.
 - Over https every cookie of the API, the Google sign-in's included, has a `__Host-` name and the
   path `/`, so no other host under `opos.land`, Dev's among them, can set one the API reads

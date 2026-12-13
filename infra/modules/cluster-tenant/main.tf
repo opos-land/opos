@@ -12,8 +12,7 @@ data "kubernetes_namespace_v1" "opos" {
   }
 }
 
-# External Secrets reads the secrets of the environment's project with a key that may do nothing
-# else (docs/adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)
+# External Secrets uses the shared unit's key to read Dev's workload secret values.
 data "scaleway_secret_version" "eso" {
   project_id  = var.project_id
   region      = var.region

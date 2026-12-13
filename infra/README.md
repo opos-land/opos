@@ -440,8 +440,17 @@ secrets:
 
 - **Add a secret:** add its name, then `mise run deploy:apply dev secrets`. Enter the value of an
   entered one with `mise run deploy:secret:set dev <name>`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9adbb2a1637f85b19804af06c98cf229620146590d1e98e471fdfc6045f41d09 -->
+
+- **Allow a workload to read a new secret:** add its root name to
+  `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
+  review and apply that environment's `shared` plan before releasing the manifest that reads it.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Rotate a generated secret:** raise its number, then apply.
 
 An apply carries a new value to GitHub's secrets; a cluster's workloads read theirs through

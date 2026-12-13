@@ -93,10 +93,11 @@ export const consentAccepted = () =>
 /**
  * A band some ticket types still allow is blocked: no ticket type allows a blocked band
  * (docs/specs/0026-age-band-messages-and-blocks.md, A5). The params name the band and the ticket
- * types, hidden ones too.
+ * types, hidden ones too, and count them for the plural of the message.
  */
 export const ageBandAllowed = (band: AgeBand, ticketTypes: readonly string[]) =>
   new ApiError(409, 'shop.age-band-allowed', 'Ticket types still allow the age band', {
     band,
+    count: ticketTypes.length,
     ticketTypes: ticketTypes.join(', '),
   })

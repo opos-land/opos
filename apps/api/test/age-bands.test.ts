@@ -199,7 +199,7 @@ describe('the settings of the age bands of an edition', () => {
 
     expect(res.body).toMatchObject({
       code: 'shop.age-band-allowed',
-      params: { band: 'child', ticketTypes: 'Weekend, Ghost' },
+      params: { band: 'child', count: 2, ticketTypes: 'Weekend, Ghost' },
     })
     expect(await storedRows('edition_age_bands', c.t.id)).toEqual([])
   })

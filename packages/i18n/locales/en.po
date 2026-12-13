@@ -1030,6 +1030,10 @@ msgstr "The administrators looked at the profile you reported on OPOS and found 
 msgid "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
 msgstr "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
 
+#: src/errors.ts
+msgid "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
+msgstr "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
+
 #: src/order-emails.ts
 msgid "The amount paid, {paid}, differs from the total of the order, {total}."
 msgstr "The amount paid, {paid}, differs from the total of the order, {total}."
@@ -1189,10 +1193,6 @@ msgstr "The web address may contain only lowercase letters, digits and hyphens, 
 #: src/errors.ts
 msgid "There is no room for more files. Remove the ones you no longer need."
 msgstr "There is no room for more files. Remove the ones you no longer need."
-
-#: src/errors.ts
-msgid "These ticket types still allow this age band: {ticketTypes}. Turn it off in them, then block the age band."
-msgstr "These ticket types still allow this age band: {ticketTypes}. Turn it off in them, then block the age band."
 
 #: src/errors.ts
 msgid "This account belongs to an administrator. The administrator role has to be taken away first."

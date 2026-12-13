@@ -1030,6 +1030,10 @@ msgstr "Administratorzy obejrzeli zgłoszony przez ciebie profil w OPOS i nie zn
 msgid "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
 msgstr "Administratorzy obejrzeli zgłoszony przez ciebie profil w OPOS i go zdjęli. Nie jest już publiczny."
 
+#: src/errors.ts
+msgid "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
+msgstr "Nie można zablokować przedziału wiekowego „{band, select, child {Dziecko} teen {Nastolatek} adult {Dorosły} senior {Senior} other {{band}}}”, dopóki {count, plural, one {dopuszcza go rodzaj akredytacji {ticketTypes}. Najpierw wyłącz go w tym rodzaju akredytacji.} few {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.} many {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.} other {dopuszczają go rodzaje akredytacji {ticketTypes}. Najpierw wyłącz go w tych rodzajach akredytacji.}}"
+
 #: src/order-emails.ts
 msgid "The amount paid, {paid}, differs from the total of the order, {total}."
 msgstr "Zapłacona kwota, {paid}, różni się od kwoty zamówienia, {total}."
@@ -1191,10 +1195,6 @@ msgid "There is no room for more files. Remove the ones you no longer need."
 msgstr "Nie ma już miejsca na kolejne pliki. Usuń te, których nie potrzebujesz."
 
 #: src/errors.ts
-msgid "These ticket types still allow this age band: {ticketTypes}. Turn it off in them, then block the age band."
-msgstr "Te typy biletów nadal pozwalają na ten przedział wiekowy: {ticketTypes}. Wyłącz go w nich, a potem zablokuj przedział."
-
-#: src/errors.ts
 msgid "This account belongs to an administrator. The administrator role has to be taken away first."
 msgstr "To konto należy do administratora. Najpierw trzeba mu odebrać rolę administratora."
 
@@ -1284,7 +1284,7 @@ msgstr "Ta edycja osiągnęła limit punktów programu: {limit}."
 
 #: src/errors.ts
 msgid "This edition sells no tickets to the age band you chose. Read the convention's message."
-msgstr "Ta edycja nie sprzedaje biletów wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu."
+msgstr "Ta edycja nie sprzedaje akredytacji wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu."
 
 #: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
@@ -1400,7 +1400,7 @@ msgstr "Ten sklep w tej chwili nie prowadzi sprzedaży."
 
 #: src/errors.ts
 msgid "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
-msgstr "Ten typ biletu pozwala na przedział wiekowy, któremu ta edycja nie sprzedaje biletów. Wyłącz ten przedział w typie biletu albo zdejmij blokadę."
+msgstr "Ten rodzaj akredytacji dopuszcza przedział wiekowy, któremu ta edycja nie sprzedaje akredytacji. Wyłącz ten przedział w rodzaju akredytacji albo zdejmij blokadę."
 
 #: src/errors.ts
 msgid "This was already handed out."

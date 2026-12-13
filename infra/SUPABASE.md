@@ -80,9 +80,15 @@ To replace the secret, add a new one to the client, enter it, apply the `supabas
 the API's next rollout, at which it reads the new value through External Secrets, and only then
 disable the old one.
 
-A client made before the API ran the sign-in names Supabase's callback,
-`https://<supabase.ref>.supabase.co/auth/v1/callback`: add the API's callback to it before the
-release that moves the sign-in into the API, and remove Supabase's after it.
+To move a client from Supabase's callback, `https://<supabase.ref>.supabase.co/auth/v1/callback`,
+to the API's:
+
+1. Add the API's callback to the client, beside Supabase's: Dev's before the merge into `develop`
+   that carries the move, which releases Dev, and production's before its release.
+2. Once the release runs, apply the `supabase` unit, which takes the API's callback out of
+   Supabase Auth's allowed redirects; applied earlier, the API still running Supabase's flow
+   could not return from it.
+3. Sign in with Google there by hand, then remove Supabase's callback from the client.
 
 Locally a personal client takes `http://localhost:3001/auth/google/callback`, since Google takes a
 plain `http` redirect URI on `localhost` alone, with `GOOGLE_REDIRECT_URI` of `apps/api/.env`

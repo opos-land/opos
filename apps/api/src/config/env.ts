@@ -118,6 +118,26 @@ const envSchema = z
     message: 'GOOGLE_REDIRECT_URI is allowed only when OPOS_ENV is local',
     path: ['GOOGLE_REDIRECT_URI'],
   })
+  // Google's code goes there, so it never leaves the developer's machine.
+  .refine(
+    (env) => {
+      if (env.GOOGLE_REDIRECT_URI === undefined) return true
+      // An address that does not parse is refused by its own field
+      if (!URL.canParse(env.GOOGLE_REDIRECT_URI)) return true
+      const { protocol, hostname } = new URL(env.GOOGLE_REDIRECT_URI)
+      return (
+        protocol === 'http:' &&
+        (hostname === 'localhost' ||
+          hostname.endsWith('.localhost') ||
+          hostname === '127.0.0.1' ||
+          hostname === '[::1]')
+      )
+    },
+    {
+      message: 'GOOGLE_REDIRECT_URI must be an http address of localhost',
+      path: ['GOOGLE_REDIRECT_URI'],
+    },
+  )
   .superRefine((env, context) => {
     for (const key of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const) {
       if (env[key] !== undefined) continue

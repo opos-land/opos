@@ -272,6 +272,24 @@ describe('loadEnv', () => {
         /GOOGLE_REDIRECT_URI/,
       )
     })
+
+    it.each([
+      'http://127.0.0.1:3001/auth/google/callback',
+      'http://api.opos.localhost:3001/auth/google/callback',
+    ])('takes %s, an http address of this machine', (uri) => {
+      expect(loadEnv({ ...valid, GOOGLE_REDIRECT_URI: uri }).GOOGLE_REDIRECT_URI).toBe(uri)
+    })
+
+    it.each([
+      'https://evil.example/auth/google/callback',
+      'http://evil.example/auth/google/callback',
+      'https://localhost:3001/auth/google/callback',
+      'http://localhost.evil.example/auth/google/callback',
+    ])('refuses %s, which is no http address of this machine', (uri) => {
+      expect(() => loadEnv({ ...valid, GOOGLE_REDIRECT_URI: uri })).toThrow(
+        'GOOGLE_REDIRECT_URI must be an http address of localhost',
+      )
+    })
   })
 
   describe('the admin application', () => {

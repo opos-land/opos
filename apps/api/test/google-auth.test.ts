@@ -53,6 +53,8 @@ const issued = new Map<string, { challenge: string; nonce: string }>()
 /** What the API sent: to Google's token endpoint, and to Supabase Auth's grant. */
 let exchanges: Record<string, string>[] = []
 let grants: Record<string, unknown>[] = []
+/** The headers of each call to the grant. */
+let grantHeaders: Headers[] = []
 let signUps: Record<string, unknown>[] = []
 /** What Google's token endpoint answers in place of an ID token, or the failure of its call. */
 let tokenAnswer: Response | Error | undefined
@@ -144,6 +146,7 @@ async function stubbedFetch(input: string | URL | Request, init?: RequestInit) {
   }
   const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined
   if (url.startsWith(`${auth}/token?grant_type=id_token`)) {
+    grantHeaders.push(new Headers(init?.headers))
     return idTokenGrant(body as Record<string, unknown>)
   }
   if (url.startsWith(`${auth}/signup`)) {
@@ -166,6 +169,7 @@ afterEach(() => {
   issued.clear()
   exchanges = []
   grants = []
+  grantHeaders = []
   signUps = []
   tokenAnswer = undefined
   grantAnswer = undefined
@@ -451,6 +455,17 @@ describe('GET /auth/google/callback', () => {
     expect(claimsOf(String(grants[0]!.id_token))).toMatchObject({ aud: CLIENT.GOOGLE_CLIENT_ID })
   })
 
+  it('calls the grant with the secret key and the full client address', async () => {
+    const { code, state, cookie } = await startedFlow()
+
+    await callback({ code, state }, cookie)
+      .set('X-Forwarded-For', '2001:db8:1:2:3:4:5:6')
+      .expect(302)
+
+    expect(grantHeaders[0]?.get('apikey')).toBe(env.SUPABASE_SECRET_KEY)
+    expect(grantHeaders[0]?.get('sb-forwarded-for')).toBe('2001:db8:1:2:3:4:5:6')
+  })
+
   it('sets the session cookies and redirects to the stored path of the stored application', async () => {
     const { code, state, cookie } = await startedFlow('panel', '/invitation?token=abc')
 
@@ -627,7 +642,7 @@ describe('GET /auth/google/callback', () => {
     expect(cookieNamed(res, 'opos_access')).toBeUndefined()
   })
 
-  it('a code spent once signs nobody in the second time', async () => {
+  it('a code Google refuses the second time signs nobody in', async () => {
     const { code, state, cookie } = await startedFlow('panel')
     await callback({ code, state }, cookie).expect(302)
 
@@ -788,6 +803,23 @@ describe('GET /auth/google/callback', () => {
     })
   })
 
+  it('without a Google client returns to the login page and exchanges nothing', async () => {
+    const bare = await createApp({ GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '' })
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+    try {
+      // A flow started while the client was there, which the API lost since.
+      const { code, state, cookie } = await startedFlow('panel')
+
+      const res = await callback({ code, state }, cookie, bare.getHttpServer()).expect(302)
+
+      expect(res.headers.location).toBe(failedAt(panel))
+      expect(exchanges).toEqual([])
+      expect(cookieNamed(res, 'opos_access')).toBeUndefined()
+    } finally {
+      await bare.close()
+    }
+  })
+
   it('answers a session of an account the API has no row for with the failure', async () => {
     const { code, state, cookie } = await startedFlow('panel')
     const gone = accountId
@@ -846,6 +878,24 @@ describe('a callback on localhost, for a personal Google client', () => {
 
     expect(res.headers.location).toBe(`${portal}/account`)
     expect(cookieNamed(res, 'opos_access')).toBeDefined()
+  })
+})
+
+describe("a GOOGLE_REDIRECT_URI on the API's own host", () => {
+  it('signs in where it lands, with no forward to itself', async () => {
+    const own = await createApp({ ...CLIENT, GOOGLE_REDIRECT_URI: callbackUrl })
+    try {
+      const { code, state, cookie } = await startedFlow('portal', '/account', own.getHttpServer())
+
+      const res = await callback({ code, state }, cookie, own.getHttpServer())
+        .set('Host', new URL(callbackUrl).host)
+        .expect(302)
+
+      expect(res.headers.location).toBe(`${portal}/account`)
+      expect(exchanges).toHaveLength(1)
+    } finally {
+      await own.close()
+    }
   })
 })
 

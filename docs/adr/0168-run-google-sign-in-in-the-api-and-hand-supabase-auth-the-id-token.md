@@ -39,8 +39,8 @@ listed our own domain during Google sign-in beyond the MVP; the team moved it in
   token, the access token that came with it and the nonce to Supabase Auth's `id_token` grant. Supabase Auth's session then goes into
   the cookies as before.
 - The only authorized redirect URI of each environment's Google client is the API's
-  `/auth/google/callback`. No Supabase address reaches a browser: this replaces the sentence of
-  0004 that allowed the redirect of Google sign-in, and keeps the rest of 0004.
+  `/auth/google/callback`. No Supabase address reaches a browser. 0004 allowed one at most, the
+  redirect of Google sign-in, so it stands as it is: none is within it.
 - The API reads the Google client's id and secret. Supabase Auth keeps its Google provider, whose
   client id is the audience it accepts in an ID token, and no longer allows a redirect to the API's
   callback.

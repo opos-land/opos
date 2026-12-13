@@ -101,6 +101,8 @@ describe('exchangeGoogleCode', () => {
       redirect_uri: redirectUri,
     })
     expect(timeout).toHaveBeenCalledWith(GOOGLE_TOKEN_TIMEOUT_MS)
+    // A redirect would carry the client secret to another host.
+    expect(init?.redirect).toBe('error')
     expect(init?.signal).toBeInstanceOf(AbortSignal)
     expect(GOOGLE_TOKEN_TIMEOUT_MS).toBe(10_000)
   })
@@ -146,6 +148,17 @@ describe('exchangeGoogleCode', () => {
     await expect(failure).rejects.toBeInstanceOf(GoogleTokenError)
     await expect(failure).rejects.toThrow(message)
     await expect(failure).rejects.not.toThrow(/the-code|the-verifier|shh/)
+  })
+
+  it('throws a GoogleTokenError when Google takes longer than the timeout', async () => {
+    const failure = exchange(() =>
+      Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
+    )
+
+    await expect(failure).rejects.toBeInstanceOf(GoogleTokenError)
+    await expect(failure).rejects.toThrow(
+      "Google's token endpoint did not answer: The operation was aborted due to timeout",
+    )
   })
 
   it('throws a GoogleTokenError naming the cause when Google cannot be reached', async () => {

@@ -1,6 +1,6 @@
 # Google sign-in on our own domain
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the team: sign-in is part of the core, not of a module
 - Decisions: [0168](../adr/0168-run-google-sign-in-in-the-api-and-hand-supabase-auth-the-id-token.md)
 
@@ -26,8 +26,8 @@ same messages on the login page.
   keeps them, with the application and the path, in the `opos_google` cookie for 10 minutes:
   `HttpOnly`, `SameSite=Lax`, path `/`, a `__Host-` name over https. Google gets the S256
   challenge of the verifier, the state, and the SHA-256 of the nonce, which is what Supabase Auth
-  compares the ID token's nonce with. None of the three appears in a body, a log or a `Location`
-  but Google's.
+  compares the ID token's nonce with. None of the three appears in a body or a log, nor in a `Location`
+  but Google's and, locally, the forward of G9, which carries Google's query with its state.
 - **G4. The callback refuses before it asks anyone.** The cookie goes whatever happens. With no
   cookie, or one that does not parse, the callback returns to the portal's login page; with an
   expired flow, a `state` that is not the cookie's, an `error` from Google (the visitor cancelled
@@ -52,7 +52,7 @@ same messages on the login page.
   page with `auth.google-failed` and logs why.
 - **G9. A personal client locally.** Google takes a plain `http` redirect URI only on `localhost`,
   never on `api.opos.localhost`. Locally, and only there, `GOOGLE_REDIRECT_URI` may name the
-  callback on `http://localhost:<port>`; a request that reaches the callback on that host is sent
+  callback on an `http` address of the machine itself, `http://localhost:<port>`; a request that reaches the callback on that host is sent
   on, with its query, to the same path on the API's own address, where the `opos_google` cookie
   is. Everywhere else the redirect URI is the API's own callback.
 

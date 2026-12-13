@@ -89,6 +89,8 @@ export async function exchangeGoogleCode(
         redirect_uri: exchange.redirectUri,
       }).toString(),
       signal: AbortSignal.timeout(GOOGLE_TOKEN_TIMEOUT_MS),
+      // A redirect would carry the client secret to another host
+      redirect: 'error',
     })
   } catch (error) {
     const cause =

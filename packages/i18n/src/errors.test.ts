@@ -36,6 +36,52 @@ describe('errorMessage', () => {
     )
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md: what blocking an age band refuses, in the
+  // glossary's words for a ticket and a ticket type.
+  it.each([
+    [
+      'catalog.age-band-blocked',
+      'Ten rodzaj akredytacji dopuszcza przedział wiekowy, któremu ta edycja nie sprzedaje akredytacji. Wyłącz ten przedział w rodzaju akredytacji albo zdejmij blokadę.',
+    ],
+    [
+      'checkout.age-band-blocked',
+      'Ta edycja nie sprzedaje akredytacji wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu.',
+    ],
+  ])('says why %s refused, in Polish', async (code, rendered) => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    expect(i18n._(errorMessage(code))).toBe(rendered)
+  })
+
+  // The page blocks several bands at once: the refusal names the band and counts the ticket types.
+  it.each([
+    [
+      { band: 'child', count: 1, ticketTypes: 'VIP' },
+      'Nie można zablokować przedziału wiekowego „Dziecko”, dopóki dopuszcza go rodzaj akredytacji VIP. Najpierw wyłącz go w tym rodzaju akredytacji.',
+      'The age band Child cannot be blocked while the ticket type VIP allows it. Turn it off in that ticket type first.',
+    ],
+    [
+      { band: 'senior', count: 2, ticketTypes: 'Weekend, VIP' },
+      'Nie można zablokować przedziału wiekowego „Senior”, dopóki dopuszczają go rodzaje akredytacji Weekend, VIP. Najpierw wyłącz go w tych rodzajach akredytacji.',
+      'The age band Senior cannot be blocked while the ticket types Weekend, VIP allow it. Turn it off in those ticket types first.',
+    ],
+    [
+      { band: 'teen', count: 5, ticketTypes: 'A, B, C, D, E' },
+      'Nie można zablokować przedziału wiekowego „Nastolatek”, dopóki dopuszczają go rodzaje akredytacji A, B, C, D, E. Najpierw wyłącz go w tych rodzajach akredytacji.',
+      'The age band Teen cannot be blocked while the ticket types A, B, C, D, E allow it. Turn it off in those ticket types first.',
+    ],
+  ])('names the band and the ticket types that still allow it: %o', async (values, pl, en) => {
+    const message = { ...errorMessage('shop.age-band-allowed'), values }
+    const polish = setupI18n()
+    await activateLocale(polish, 'pl')
+    const english = setupI18n()
+    await activateLocale(english, 'en')
+
+    expect(polish._(message)).toBe(pl)
+    expect(english._(message)).toBe(en)
+  })
+
   it('maps a known code', async () => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -8,6 +9,7 @@ import { ManualOrderPage } from './manual-order-page'
 
 const state = vi.hoisted<Partial<Levels>>(() => ({ tickets: 'none' }))
 const createManual = vi.hoisted(() => vi.fn())
+const readShop = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', async () =>
   (await import('../../../../test/tenant')).tenantsMock({ access: state }),
@@ -38,7 +40,7 @@ vi.mock('../../catalog', () => ({
             endsAt: '2099-01-01T00:00:00.000Z',
           },
         ],
-        ageBands: ['teen', 'adult'],
+        ageBands: ['child', 'teen', 'adult', 'senior'],
         addOnIds: ['room'],
         merchandiseItemIds: ['pin'],
       },
@@ -75,10 +77,23 @@ vi.mock('../../catalog', () => ({
     queryFn: () => [{ id: 'city', label: 'City', isRequired: true, hidden: false }],
   }),
 }))
+vi.mock('../../shop', () => ({
+  editionShopOptions: () => ({ queryKey: ['shop', 'edition'], queryFn: readShop }),
+}))
 vi.mock('../api/orders', () => ({
   ordersKey: () => ['orders'],
   createManualOrderOptions: () => ({ mutationFn: createManual }),
 }))
+
+const unset = { blocked: false, message: null }
+const shop = (settings: object = {}, seniorFromAge: number | null = 65) => ({
+  ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge },
+  ageBandSettings: { child: unset, teen: unset, adult: unset, senior: unset, ...settings },
+})
+const bandsOffered = () =>
+  Array.from(screen.getByLabelText<HTMLSelectElement>('Age band').options).map(
+    (option) => option.text,
+  )
 
 const view = () =>
   renderWithProviders(
@@ -100,6 +115,7 @@ beforeAll(() => {
 beforeEach(() => {
   state.tickets = 'write'
   createManual.mockResolvedValue({ id: 'order-9', number: 'MANUAL2222' })
+  readShop.mockResolvedValue(shop())
 })
 
 afterEach(() => {
@@ -150,6 +166,26 @@ describe('the new manual order page', () => {
       }),
     )
     expect(await screen.findByText('The page of the order')).toBeDefined()
+  })
+
+  // docs/specs/0026-age-band-messages-and-blocks.md, A10 and A1.
+  it('offers each age band the ticket type allows, the senior band included', async () => {
+    view()
+
+    await userEvent.setup().selectOptions(await screen.findByLabelText('Ticket type'), 'standard')
+
+    expect(bandsOffered()).toEqual(['Choose an age band', 'Child', 'Teen', 'Adult', 'Senior'])
+  })
+
+  it('offers no band the edition blocks, nor the senior band without a senior age', async () => {
+    readShop.mockResolvedValue(
+      shop({ child: { blocked: true, message: 'Children enter free.' } }, null),
+    )
+    view()
+
+    await userEvent.setup().selectOptions(await screen.findByLabelText('Ticket type'), 'standard')
+
+    expect(bandsOffered()).toEqual(['Choose an age band', 'Teen', 'Adult'])
   })
 
   it('records merchandise alone for nothing when it is complimentary', async () => {

@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type TicketType } from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
+import { bandRules as rulesOf, offeredBands } from '../../../shared/lib/age-bands'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import {
   ErrorMessage,
@@ -15,6 +16,7 @@ import {
   Section,
 } from '../../../shared/ui'
 import { useEditionBySlug } from '../../editions'
+import { editionShopOptions } from '../../shop'
 import { atLeast, useCurrentTenant, useTenantTime } from '../../tenants'
 import {
   addOnsOptions,
@@ -50,6 +52,7 @@ export function TicketTypePage() {
   const types = useQuery({ ...ticketTypesOptions(api, editionId), enabled: canRead })
   const addOns = useQuery({ ...addOnsOptions(api, editionId), enabled: canRead })
   const items = useQuery({ ...merchandiseOptions(api, editionId), enabled: canRead })
+  const shop = useQuery({ ...editionShopOptions(api, editionId), enabled: canRead })
   const isNew = ticketTypeId === undefined
   const type = types.data?.find((entry) => entry.id === ticketTypeId)
   usePageTitle(
@@ -106,10 +109,14 @@ export function TicketTypePage() {
   if (isPending) return waiting
   if (isError) return <ErrorMessage error={error} />
   if (!edition || !canRead || (isNew && !canWrite)) return <NoPermissionView />
-  if (types.isPending || addOns.isPending || items.isPending) return waiting
-  const failed = types.error ?? addOns.error ?? items.error
+  if (types.isPending || addOns.isPending || items.isPending || shop.isPending) return waiting
+  const failed = types.error ?? addOns.error ?? items.error ?? shop.error
   if (failed) return <ErrorMessage error={failed} />
   if (!isNew && !type) return <NotFoundView />
+
+  const bandRules = rulesOf(shop.data)
+  // A new ticket type allows each band the edition offers.
+  const newBands = offeredBands(bandRules)
 
   if (!type) {
     return (
@@ -118,7 +125,8 @@ export function TicketTypePage() {
         {back}
         <Section title={<Trans>Ticket type data</Trans>}>
           <TicketTypeForm
-            initial={EMPTY_TICKET_TYPE}
+            initial={{ ...EMPTY_TICKET_TYPE, ageBands: newBands }}
+            bandRules={bandRules}
             addOns={addOns.data ?? []}
             items={items.data ?? []}
             pending={create.isPending}
@@ -140,6 +148,7 @@ export function TicketTypePage() {
           // The saved ticket type fills the form anew, in the order the API holds its lists.
           key={JSON.stringify(type)}
           initial={ticketTypeFields(type, { toInput: money.toInput, toInputTime: time.toInput })}
+          bandRules={bandRules}
           addOns={addOns.data ?? []}
           items={items.data ?? []}
           disabled={!canWrite}

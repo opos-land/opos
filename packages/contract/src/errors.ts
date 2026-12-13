@@ -93,6 +93,10 @@ export const errorCodes = [
   'consent.accepted',
   'shop.payments-under-way',
   'shop.closed',
+  // docs/specs/0026-age-band-messages-and-blocks.md, A5 and A7.
+  'shop.age-band-allowed',
+  'catalog.age-band-blocked',
+  'checkout.age-band-blocked',
   'order.unavailable',
   'order.total-changed',
   'order.total-too-high',

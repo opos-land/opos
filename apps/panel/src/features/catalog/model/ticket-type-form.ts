@@ -64,11 +64,13 @@ const endsAfter = (startsAt: string, endsAt: string) => Date.parse(endsAt) > Dat
 
 /**
  * The body of the request the fields make, or what is wrong with them. A row of a list left empty
- * is no entry of it.
+ * is no entry of it. Only a band the edition offers counts as one allowed: a band it does not, such
+ * as the senior band of an edition with no senior age, is sent as it was.
  */
 export function ticketTypeBody(
   fields: TicketTypeFields,
   { parse, fromInput }: Readers,
+  offered: readonly AgeBand[] = AGE_BANDS,
 ): { body: Required<CreateTicketType> } | { problems: TicketTypeProblem[] } {
   const problems: TicketTypeProblem[] = []
   const name = fields.name.trim()
@@ -82,7 +84,7 @@ export function ticketTypeBody(
 
   const capacity = fields.capacity.trim() ? wholeNumber(fields.capacity) : null
   if (fields.capacity.trim() && capacity === null) problems.push('capacity')
-  if (fields.ageBands.length === 0) problems.push('ageBands')
+  if (!fields.ageBands.some((band) => offered.includes(band))) problems.push('ageBands')
 
   const tiers = fields.tiers.map((tier) => ({
     amountMinor: parse(tier.price),

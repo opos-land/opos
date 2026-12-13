@@ -1,10 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type Sales } from '@opos/contract'
+import { AGE_BANDS, type Sales } from '@opos/contract'
 import { toZonedWallTime } from '@opos/i18n'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DownloadIcon } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useParams } from 'react-router'
+import { AGE_BAND_LABELS } from '../../../shared/lib/age-bands'
 import { notifyFailure } from '../../../shared/lib/notify'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { fileNameOf, saveFile } from '../../../shared/lib/save-file'
@@ -223,6 +224,7 @@ function Dashboard({
   shortMoney: (amountMinor: number) => string
   number: (value: number) => string
 }) {
+  const { t } = useLingui()
   const { revenue, orders, ageBands } = sales
   return (
     <>
@@ -322,11 +324,11 @@ function Dashboard({
       <Section title={<Trans>Ticket holders by age band</Trans>}>
         <Counts
           caption={<Trans>Ticket holders of the sold tickets</Trans>}
-          rows={[
-            { key: 'child', name: <Trans>Child</Trans>, cells: [number(ageBands.child)] },
-            { key: 'teen', name: <Trans>Teen</Trans>, cells: [number(ageBands.teen)] },
-            { key: 'adult', name: <Trans>Adult</Trans>, cells: [number(ageBands.adult)] },
-          ]}
+          rows={AGE_BANDS.map((band) => ({
+            key: band,
+            name: t(AGE_BAND_LABELS[band]),
+            cells: [number(ageBands[band])],
+          }))}
         />
       </Section>
       {sales.customFields.length > 0 && (

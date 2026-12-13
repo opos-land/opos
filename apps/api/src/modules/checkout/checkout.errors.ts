@@ -1,4 +1,4 @@
-import { type CartProblem, MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
+import { type AgeBand, type CartProblem, MAX_ORDER_TOTAL_MINOR } from '@opos/contract'
 import { ApiError } from '../../common/errors/api-error'
 
 /** The edition's shop is closed, or nothing of it is on sale. */
@@ -108,3 +108,12 @@ export const quoteRefusedForDiscountCode = (error: unknown) =>
 /** "Buy more" adds to the account's own paid order of the same edition, and to no other. */
 export const notExtendable = () =>
   new ApiError(409, 'order.not-extendable', 'Nothing can be added to this order')
+
+/**
+ * The age band of the ticket holder is blocked by the edition: the shop and the desk sell it no
+ * ticket, not even a free one (docs/specs/0026-age-band-messages-and-blocks.md, A7 and A10).
+ */
+export const ageBandBlocked = (band: AgeBand) =>
+  new ApiError(409, 'checkout.age-band-blocked', 'The edition sells no ticket to the age band', {
+    band,
+  })

@@ -20,6 +20,7 @@ import {
 } from '../../../shared/ui'
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { conventionOptions, questionsOptions } from '../api/shop'
+import { BlockedBandNotices } from '../components/band-notice'
 import { hasMomentToChoose, PreviewMoment } from '../components/preview-moment'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
@@ -115,6 +116,8 @@ export function ShopPage() {
               }
             />
           )}
+          {/* docs/specs/0026-age-band-messages-and-blocks.md, A6: before the ticket types. */}
+          <BlockedBandNotices offer={data} />
           {!selling && (
             <Alert>
               <AlertDescription>

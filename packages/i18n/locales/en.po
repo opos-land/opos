@@ -104,7 +104,7 @@ msgctxt "export value"
 msgid "Adult"
 msgstr "Adult"
 
-#. Glossary term: age band (child, teen or adult)
+#. Glossary term: age band (child, teen, adult or senior)
 #: src/glossary.ts
 msgctxt "glossary"
 msgid "age band"
@@ -873,6 +873,11 @@ msgstr "See your order"
 msgid "Seller"
 msgstr "Seller"
 
+#: src/exports.ts
+msgctxt "export value"
+msgid "Senior"
+msgstr "Senior"
+
 #: src/emails.ts
 msgid "Set a new password"
 msgstr "Set a new password"
@@ -1024,6 +1029,10 @@ msgstr "The administrators looked at the profile you reported on OPOS and found 
 #: src/emails.ts
 msgid "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
 msgstr "The administrators looked at the profile you reported on OPOS and took it down. It is no longer public."
+
+#: src/errors.ts
+msgid "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
+msgstr "The age band {band, select, child {Child} teen {Teen} adult {Adult} senior {Senior} other {{band}}} cannot be blocked while {count, plural, one {the ticket type {ticketTypes} allows it. Turn it off in that ticket type first.} other {the ticket types {ticketTypes} allow it. Turn it off in those ticket types first.}}"
 
 #: src/order-emails.ts
 msgid "The amount paid, {paid}, differs from the total of the order, {total}."
@@ -1274,6 +1283,10 @@ msgid "This edition has reached the limit of programme items: {limit}."
 msgstr "This edition has reached the limit of programme items: {limit}."
 
 #: src/errors.ts
+msgid "This edition sells no tickets to the age band you chose. Read the convention's message."
+msgstr "This edition sells no tickets to the age band you chose. Read the convention's message."
+
+#: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
 msgstr "This email address already has orders waiting for payment. Pay one of them or wait until it expires."
 
@@ -1384,6 +1397,10 @@ msgstr "This scanner was revoked or its access has ended, so it gets no new pair
 #: src/errors.ts
 msgid "This shop is not selling right now."
 msgstr "This shop is not selling right now."
+
+#: src/errors.ts
+msgid "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
+msgstr "This ticket type allows an age band this edition sells no tickets to. Turn that age band off in the ticket type, or remove the block."
 
 #: src/errors.ts
 msgid "This was already handed out."

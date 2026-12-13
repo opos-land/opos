@@ -120,6 +120,19 @@ describe('the form of a ticket type', () => {
     expect(read(fields(values))).toEqual({ problems })
   })
 
+  // docs/specs/0026-age-band-messages-and-blocks.md: a band the edition does not offer, such as the
+  // senior band of an edition with no senior age, is no band allowed; it stays as it was.
+  it('counts only the bands the edition offers, and sends the others as they are', () => {
+    const offered = ['child', 'teen', 'adult'] as const
+    const readers = { parse: parseMoney, fromInput }
+
+    expect(ticketTypeBody(fields({ ageBands: ['senior'] }), readers, offered)).toEqual({
+      problems: ['ageBands'],
+    })
+    const both = ticketTypeBody(fields({ ageBands: ['adult', 'senior'] }), readers, offered)
+    expect('body' in both && both.body.ageBands).toEqual(['adult', 'senior'])
+  })
+
   it('lets two tiers touch: one ends at the moment the next one starts', () => {
     expect(
       read(

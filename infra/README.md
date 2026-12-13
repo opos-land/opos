@@ -442,17 +442,9 @@ secrets:
   entered one with `mise run deploy:secret:set dev <name>`.
 - **Allow a workload to read a new secret:** add its root name to
   `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
-  review and apply that environment's `shared` plan before releasing the manifest that reads it.
-- **Check what External Secrets may read** after an apply of `shared` that changes its rule.
-  Scaleway checks only a condition's syntax, so a rule that matches nothing still applies. With
-  `kubectl` by hand, `kubectl annotate externalsecret -n opos --all force-sync=$(date +%s)
-  --overwrite`, then `kubectl get externalsecret -n opos` shows each `SecretSynced`. Then make a
-  secret `eso-scope-probe` outside the list, with a throwaway value
-  (`scw secret secret create name=eso-scope-probe`, then
-  `scw secret version create secret-id=<its id> data=probe`), and an `ExternalSecret` in `opos`
-  that reads `name:eso-scope-probe` through the store `scaleway`: it shows `SecretSyncedError`.
-  Delete both. Never probe with a real secret: if the rule let it through, its value would land in
-  the cluster.
+  review and apply that environment's `shared` plan, then
+  [check what External Secrets may read](#check-what-external-secrets-may-read), before releasing
+  the manifest that reads it.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
 - **Rotate a generated secret:** raise its number, then apply.
@@ -468,6 +460,82 @@ settings cap a key's life at 365 days, and Scaleway gives each key that expiry u
 leaves the expiry alone, so a key is replaced only when its version rises. Rotate each key before
 its year ends by raising its `key_version` in `env.yaml`, as above; `scw iam api-key list` names
 each key's expiry.
+
+### Check what External Secrets may read
+
+After every apply of `shared` that changes External Secrets' rule. Scaleway checks only the
+syntax of a condition, so a rule that matches nothing applies without an error.
+
+1. Sign in, point `scw` at the environment's profile and `kubectl` at its cluster (for Dev, keep
+   the tunnel `tool:kubeconfig` prints open). The project's id and region are `scaleway.project_id`
+   and `scaleway.region` of its `env.yaml`.
+
+   ```sh
+   environment=dev   # or production
+   mise run deploy:login "$environment"
+   export SCW_PROFILE="opos-land-$environment"
+   export SCW_CONFIG_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/scw/opos-deploy-$environment.yaml"
+   export SCW_CLI_CONFIG_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/scw/opos-deploy-cli.yaml"
+   project_id=<scaleway.project_id> region=<scaleway.region>
+   mise run tool:kubeconfig "$environment"
+   export KUBECONFIG=...   # the line it printed
+   ```
+
+2. Every value on the list still syncs. External Secrets moves `refreshTime` only on a sync that
+   succeeded, so each one must pass the time of the request:
+
+   ```sh
+   asked="$(date -u +%Y-%m-%dT%H:%M:%SZ)" && sleep 1   # the refresh time counts whole seconds
+   kubectl -n opos annotate externalsecret --all force-sync="$(date +%s)" --overwrite
+   deadline=$((SECONDS + 120))
+   for es in $(kubectl -n opos get externalsecret -o name); do
+     until [[ "$(kubectl -n opos get "$es" -o jsonpath='{.status.refreshTime}')" > "$asked" ]]; do
+       ((SECONDS < deadline)) || { echo "$es did not sync: kubectl -n opos describe $es"; break; }
+       sleep 5
+     done
+   done
+   ```
+
+   It prints nothing when all synced.
+
+3. A value off the list is refused. Probe with a throwaway secret, never a real one: if the rule
+   let it through, its value would land in the cluster.
+
+   ```sh
+   id=$(scw secret secret create name=eso-scope-probe project-id="$project_id" region="$region" \
+     -o json | jq -r .id)
+   scw secret version create secret-id="$id" region="$region" data=probe
+   kubectl -n opos apply -f - <<'EOF'
+   apiVersion: external-secrets.io/v1
+   kind: ExternalSecret
+   metadata:
+     name: eso-scope-probe
+   spec:
+     refreshInterval: 0s
+     secretStoreRef: { kind: ClusterSecretStore, name: scaleway }
+     target: { name: eso-scope-probe }
+     data:
+       - secretKey: value
+         remoteRef: { key: name:eso-scope-probe, version: latest_enabled }
+   EOF
+   kubectl -n opos wait externalsecret/eso-scope-probe --timeout=1m \
+     --for=jsonpath='{.status.conditions[0].reason}'=SecretSyncedError
+   kubectl -n external-secrets logs -l app.kubernetes.io/name=external-secrets --since=5m \
+     | grep eso-scope-probe | grep -m1 'insufficient permissions'
+   kubectl -n opos get secret eso-scope-probe   # NotFound
+   ```
+
+   The status says only that the sync failed; the controller's log says why. The check holds only
+   when `grep` prints a line naming `insufficient permissions`: Scaleway found the probe and
+   refused its value. `no secret for this name` or `not found` there means the probe is not in the
+   project or region the store reads, and proves nothing.
+
+4. Clean up:
+
+   ```sh
+   kubectl -n opos delete externalsecret eso-scope-probe
+   scw secret secret delete secret-id="$id" region="$region"
+   ```
 
 ## Images
 

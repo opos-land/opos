@@ -377,7 +377,7 @@ small image with a place written into it, is no graphic and may be added.
 **The team designs the interface itself.** Every screen is built to the team's design, with real
 copy: none is left as a placeholder for the designer, who joins at the end
 ([0105](docs/adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md)). The look is held in the tokens of `packages/theme/src/theme.css`, one for the three
-applications ([0169](docs/adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
+applications ([0172](docs/adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md)): a screen is styled
 through them and brings no palette, font or radius of its own. The team is still settling that
 design and changes it there and in the components, with no decision record. The `ui-ux-pro-max`
 plugin, which brings palettes of its own and fonts from Google Fonts, is off in

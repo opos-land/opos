@@ -203,6 +203,29 @@ checksum_source = "mise-versions"
 url = "https://github.com/scaleway/scaleway-cli/releases/download/v2.65.2/scaleway-cli_2.65.2_windows_amd64.exe"
 url_api = "https://api.github.com/repos/scaleway/scaleway-cli/releases/assets/662078777"
 
+[[tools."aqua:snyk/cli"]]
+version = "1.1309.1"
+backend = "aqua:snyk/cli"
+specifiers = ["1.1309.1"]
+
+[tools."aqua:snyk/cli"."platforms.linux-x64"]
+checksum = "sha256:728976a87371c5c631bd51a2d6f7d8dfcdcb59033cb020894c2ea85acb498d15"
+checksum_source = "mise-versions"
+url = "https://github.com/snyk/cli/releases/download/v1.1309.1/snyk-linux"
+url_api = "https://api.github.com/repos/snyk/cli/releases/assets/831885465"
+
+[tools."aqua:snyk/cli"."platforms.macos-arm64"]
+checksum = "sha256:03feb7b157a1ed52703a2e58863c7f101055de8dfcbe839c4b5c6b5dcefae527"
+checksum_source = "mise-versions"
+url = "https://github.com/snyk/cli/releases/download/v1.1309.1/snyk-macos-arm64"
+url_api = "https://api.github.com/repos/snyk/cli/releases/assets/831885894"
+
+[tools."aqua:snyk/cli"."platforms.windows-x64"]
+checksum = "sha256:a9e5124a5b97484280d9f84891d331eb01f08b94d2ab4868ceda9a96a3d16627"
+checksum_source = "mise-versions"
+url = "https://github.com/snyk/cli/releases/download/v1.1309.1/snyk-win.exe"
+url_api = "https://api.github.com/repos/snyk/cli/releases/assets/831885970"
+
 [[tools."aqua:supabase/cli"]]
 version = "2.122.0"
 backend = "aqua:supabase/cli"

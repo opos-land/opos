@@ -23,7 +23,7 @@ resource "kubernetes_manifest" "secret_store" {
     kind       = "ClusterSecretStore"
     metadata   = { name = "scaleway" }
     spec = {
-      # Only OPOS's namespace reads the environment's secrets through it
+      # Only OPOS's namespace uses the store; the shared unit limits which values its key can read.
       conditions = [{ namespaces = [var.namespace] }]
       provider = {
         scaleway = {

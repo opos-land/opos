@@ -440,8 +440,17 @@ secrets:
 
 - **Add a secret:** add its name, then `mise run deploy:apply dev secrets`. Enter the value of an
   entered one with `mise run deploy:secret:set dev <name>`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9adbb2a1637f85b19804af06c98cf229620146590d1e98e471fdfc6045f41d09 -->
+
+- **Allow a workload to read a new secret:** add its root name to
+  `external_secrets.workload_secret_names` in the environment's `env.yaml`. Have an administrator
+  review and apply that environment's `shared` plan before releasing the manifest that reads it.
 - **Rotate an entered secret:** issue a new value where it comes from, enter it with
   `mise run deploy:secret:set dev <name>`, apply, then revoke the old value.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Rotate a generated secret:** raise its number, then apply.
 
 An apply carries a new value to GitHub's secrets; a cluster's workloads read theirs through
@@ -449,6 +458,11 @@ External Secrets, and take a new value at their next rollout. The SMTP key and t
 `mail.smtp_key_version` or `files.key_version` and have an administrator apply `shared`, then
 apply the rest. The API's Supabase key is made by the
 `supabase` unit ([SUPABASE.md](SUPABASE.md#changes)).
+
+The token of CI's `snyk` job, `snyk-token`, is issued in the team's Snyk account, which has no API
+for it on the free plan: enter it with `mise run deploy:secret:set dev snyk-token`, apply `github`,
+and enter a new one before it expires
+([0170](../docs/adr/0170-scan-the-release-pull-request-with-snyk.md)).
 
 Every API key the shared unit makes expires a year after it is made: the organisation's security
 settings cap a key's life at 365 days, and Scaleway gives each key that expiry unasked. OpenTofu
@@ -464,6 +478,10 @@ manifests of [k8s](k8s) put them together into a deployment. Run
 workspace. `docker/supabase-ca.crt` is Supabase's root CA, which every database connection verifies
 against; it expires in April 2031. The Content-Security-Policy is checked in a browser, by the smoke test of a deployment.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1f145330ff34278323e4c4ae718f830bfe21d91d4c60d23ebb627ab9d502f978 -->
+
 ## State
 
 Each unit's state is `<unit>/tofu.tfstate` in the bucket `<project>-tofu-state`, encrypted with a
@@ -475,10 +493,13 @@ key derived from the secret `tofu-state-passphrase`.
 - **Copy outside Scaleway:** after an apply or a new value of a secret, unlock Bitwarden,
   `export BW_SESSION="$(bw unlock --raw)"`, and run `mise run deploy:recovery:copy <environment>`.
   The item `<project> recovery copy` holds the passphrase and the secrets as hidden fields and the
-  five newest copies of the states as attachments. Make it the first time with `--collection <id>`,
-  a collection only the environment's operators reach (`bw list collections` names them); given
-  again, the collection is checked before a secret is read, and a run whose item lies elsewhere
-  stops. `--folder <name or id>` puts the item in a folder of your vault
+  five newest copies of the states as attachments. Without `--collection`, the command requires a
+  personal vault destination. To create a shared copy, pass `--collection <id>` for a collection
+  only the environment's operators can read. To update it, pass `--collection <id> --item <id>`
+  on every run. Obtain the item ID from the verified recovery note and use Bitwarden's Admin
+  Console, or ask an organisation administrator, to confirm it belongs only to that collection.
+  The CLI can omit collections the signed-in account cannot see. `--folder <name or id>` puts
+  the item in a folder of your vault
   ([0148](../docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md)).
 - **Restoring from the copy:** an attachment holds each state under its key in `states`, as the
   bucket held it; `jq -j '.states["<key>"]' <file> > tofu.tfstate` writes one back, to upload at
@@ -488,3 +509,5 @@ key derived from the secret `tofu-state-passphrase`.
 - **New passphrase:** add a revision to the secret. In `root.hcl`, add a key provider for it and
   keep the old one as its `fallback`; apply every unit, then drop the old one
   ([0035](../docs/adr/0035-describe-the-infrastructure-in-opentofu-units-run-by-terragrunt.md)).
+
+<!-- /coderabbit-ai-generated:v1 -->

@@ -106,13 +106,17 @@ const HELP = {
     who: OPERATOR,
   },
   'recovery:copy': {
-    synopsis: '<environment> [--collection <id>] [--folder <name or id>]',
+    synopsis: '<environment> [--collection <id>] [--item <id>] [--folder <name or id>]',
     about:
       'Copies what rebuilding the environment without Scaleway needs into one item of Bitwarden: the state\'s passphrase and every secret the secrets block of env.yaml names as hidden fields, and every unit\'s state, still encrypted, as an attachment, keeping the five newest. Run it after an apply or a new secret. Unlock Bitwarden first: export BW_SESSION="$(bw unlock --raw)".',
     flags: [
       [
         '--collection <id>',
-        'the collection of an organisation the item belongs in, checked before a secret is read: makes the item there the first time, and stops when the item lies elsewhere rather than move it',
+        'the only collection allowed to hold the copy; without it, use your personal vault',
+      ],
+      [
+        '--item <id>',
+        'required to update a shared copy: the item ID verified in Bitwarden to belong only to the approved collection',
       ],
       [
         '--folder <name or id>',
@@ -1036,7 +1040,7 @@ export async function deploy({
     },
 
     // Copies what rebuilding the environment without Scaleway needs into one item of the operators'
-    // Bitwarden (docs/adr/0150-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md):
+    // Bitwarden (docs/adr/0148-keep-a-copy-of-each-environments-state-and-secrets-in-bitwarden.md):
     // the state's passphrase and the secrets env.yaml names as hidden fields, and the states, as
     // the bucket holds them, encrypted with that passphrase, in a JSON file attached to it. Secrets
     // reach bw on its input alone and the operator's key reaches curl the same way; bw never
@@ -1044,12 +1048,18 @@ export async function deploy({
     async 'recovery:copy'() {
       const { values, positionals } = parseArgs({
         args: rest,
-        options: { collection: { type: 'string' }, folder: { type: 'string' } },
+        options: {
+          collection: { type: 'string' },
+          item: { type: 'string' },
+          folder: { type: 'string' },
+        },
         allowPositionals: true,
       })
       if (positionals.length !== 1) throw misuse()
       const settings = environment(positionals[0])
-      const vars = operator(settings)
+      if (values.item !== undefined && values.collection === undefined) {
+        throw failure('--item requires --collection')
+      }
 
       const bw = (words, input) => {
         const { status, stdout } = run('bw', [...words, '--nointeraction'], { env, input })
@@ -1069,9 +1079,9 @@ export async function deploy({
       }
       bw(['sync'])
 
-      // Where the item goes, settled before a secret is read: the item of that name wherever it is
-      // in the vault, the collection given, which must hold an item that exists already, and the
-      // folder given, by its name or its id
+      // A name finds a candidate; only the personal vault or an explicitly approved shared
+      // destination may receive a copy. CLI sync can omit collections the operator cannot see,
+      // so for a shared update the operator must verify the full scope of the supplied item ID.
       const itemName = `${settings.project} recovery copy`
       const found = bwJson(['list', 'items', '--search', itemName]).filter(
         (candidate) => candidate.name === itemName,
@@ -1081,23 +1091,34 @@ export async function deploy({
       }
       const [existing] = found
       let place = { organizationId: null, collectionIds: [] }
-      if (values.collection) {
+      if (values.collection !== undefined) {
         const collection = bwJson(['list', 'collections']).find(
           (candidate) => candidate.id === values.collection,
         )
-        if (!collection) {
+        if (!collection?.organizationId) {
           throw failure(`Bitwarden has no collection ${values.collection} that you can reach`)
         }
         place = { organizationId: collection.organizationId, collectionIds: [collection.id] }
-        if (existing && !existing.collectionIds.includes(collection.id)) {
-          const where = existing.organizationId
-            ? `it lies in the collections ${existing.collectionIds.join(', ')}`
-            : 'it lies in your personal vault'
-          throw failure(
-            `${itemName} is not in the collection ${collection.id}: ${where}. Move it there in Bitwarden, or leave --collection out`,
-          )
+        if (existing && values.item === undefined) {
+          throw failure(`Updating ${itemName} in an organisation requires --item <id>`)
         }
+        if (values.item !== existing?.id) {
+          throw failure(`${itemName} does not match --item ${values.item}`)
+        }
+        if (
+          existing &&
+          (existing.organizationId !== collection.organizationId ||
+            existing.collectionIds?.length !== 1 ||
+            existing.collectionIds[0] !== collection.id)
+        ) {
+          throw failure(`${itemName} must belong only to collection ${collection.id}`)
+        }
+      } else if (existing && (existing.organizationId != null || existing.collectionIds?.length)) {
+        throw failure(
+          `${itemName} is not in your personal vault; verify its sharing in Bitwarden and use --collection and --item`,
+        )
       }
+      if (existing && !existing.id) throw failure(`${itemName} has no Bitwarden item ID`)
       let folderId = existing ? existing.folderId : null
       if (values.folder) {
         const folders = bwJson(['list', 'folders']).filter(
@@ -1113,6 +1134,7 @@ export async function deploy({
       }
 
       // The passphrase first: without it no state opens, and the copy is worth nothing
+      const vars = operator(settings)
       const tool = scw(vars)
       const value = (name) => {
         const id = secretId(settings, tool, name)

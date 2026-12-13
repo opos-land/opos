@@ -1,4 +1,4 @@
-# 0169. Keep the look of the three frontends in one theme package
+# 0172. Keep the look of the three frontends in one theme package
 
 - Status: Proposed
 - Date: 2026-12-12

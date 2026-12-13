@@ -31,7 +31,7 @@ graph LR
 | `packages/contract` | the oRPC contract with zod schemas, the single source of the API's shape                                                                                                                                                                                                                                                                            |
 | `packages/db`       | schema, migrations, database roles, seed, verification, the scripts that grant the admin role and take it away                                                                                                                                                                                                                                      |
 | `packages/i18n`     | locales, detection, formatters and the shared catalog                                                                                                                                                                                                                                                                                               |
-| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0169](adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
+| `packages/theme`    | the look of the three frontends: fonts, the tokens of both themes, radii, shadows, the index card ([0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md))                                                                                                                                                                   |
 | Supabase            | a hosted project per environment, in the EU, on the Free plan until production needs Pro: Postgres and Supabase Auth only, the Data API off ([0113](adr/0113-run-every-supabase-project-on-the-free-plan-until-production-needs-pro.md))                                                                                                            |
 | S3 bucket           | the uploaded files, one private bucket per environment, in the EU and encrypted at rest; the API holds its key, which opens it alone ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)), and so does the seed, on `local` and `dev`, for its demo files ([0045](adr/0045-let-the-seed-put-its-demo-files-into-the-bucket.md)) |
 | imgproxy            | makes an image's master and its variants, reached by the API alone with signed requests, reading one object at a URL the API signed for a minute ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md))                                                                                                          |
@@ -485,7 +485,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   styled through them, and what that design looks like is the code's to hold and the team's to
   change. Their fonts are packages served from the application's own origin
   ([0105](adr/0105-build-the-frontends-from-shadcn-ui-with-a-look-the-team-designs-itself.md),
-  [0169](adr/0169-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
+  [0172](adr/0172-keep-the-look-of-the-three-frontends-in-one-theme-package.md)). Its type scale
   is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
   application to the theme's own, which merges those steps as sizes. The theme's test
   fails on a font family a token names that the theme does not load with the Polish letters and on
@@ -665,6 +665,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Argo CD keeps its own. A kind a manifest adds is added to the release's project in the same
   change
   ([0151](adr/0151-confine-what-argo-cd-applies-to-a-project-of-each-application.md)).
+  Production's namespace for OPOS is the `cluster-addons` unit's, and Kubernetes admits there only
+  a pod that meets Pod Security's `restricted` level, pinned to the cluster's minor version; the
+  manifests of production meet it in CI
+  ([0171](adr/0171-enforce-restricted-pod-security-on-production-workloads.md)).
 - A release comes from CI, which never reaches a cluster. Once the checks of a push to `develop`
   passed, CI builds every image of the commit, pushes it to Dev's registry and writes the commit
   into `release/dev`, with the token of a job that builds nothing; Argo CD then runs the database
@@ -683,13 +687,21 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Once production runs a commit, CI names it a GitHub release, the latest, tagged with its day in
   UTC (`2026.12.05`, then `2026.12.05.2`); a commit released before is its earlier release again
   ([0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1549530610b05fad6252f7b3e3c94247491afcb80734f515e4127d45e356dcea -->
+
 - Secrets belong to one environment each and are never committed. A deployed environment keeps each
   in the Secret Manager of its own Scaleway project. An operator signs in with a key of their own
   that expires the same day. OpenTofu copies what CI uses into GitHub, a value only some branches
   may use into an environment that admits those branches alone; the workloads of Dev and
-  production read theirs through External Secrets, each only the values it uses. CI reaches
-  Scaleway only to push an environment's images, with a key that may do nothing else
+  production read theirs through External Secrets, each only the values it uses. The store admits
+  OPOS's namespace alone, and its key can read only the workload values the administrator allows
+  ([0169](adr/0169-limit-external-secrets-to-workload-values.md)). CI reaches Scaleway only to push
+  an environment's images, with a key that may do nothing else
   ([0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
+
+<!-- /coderabbit-ai-generated:v1 -->
 - The seed refuses production, and production data never leaves it
   ([PRODUCT.md](PRODUCT.md#10-personal-data-and-privacy)). Dev's overlay runs it on every
   release, in the database steps after the verification and before the API starts, so Dev's demo
@@ -804,6 +816,12 @@ secret is stopped before it enters a commit
   skips it, which passes its required check. What it does not read is listed in
   [e2e-scope.mjs](../scripts/e2e-scope.mjs), and any path the list does not name runs it
   ([0086](adr/0086-skip-the-e2e-job-on-a-pull-request-it-cannot-fail.md)).
+- `snyk` runs on the PR from `develop` into `main` alone: Snyk Code over the tree, and Snyk IaC over
+  the Terraform files of `infra/` changed since the head of the last run whose `snyk` job passed,
+  or since the PR's base, and over what each overlay renders once anything under `infra/k8s`
+  changed, within the monthly tests of Snyk's free plan. The findings go to Snyk's web UI and the
+  log, public like the repository, holds only their counts. A high or critical finding fails the job, which no ruleset
+  requires ([0170](adr/0170-scan-the-release-pull-request-with-snyk.md)).
 - PRs target `develop`, where CI blocks nothing, and merge by squash. `main` changes only through a
   PR from `develop` with `static`, `check`, `frontend`, `e2e` and `secrets` green, merged with a merge commit, so the next release PR
   shows only what is new ([protect-main.json](../.github/rulesets/protect-main.json),

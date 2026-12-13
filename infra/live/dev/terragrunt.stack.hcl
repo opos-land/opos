@@ -314,6 +314,9 @@ unit "github" {
 
     secrets = {
       TURBO_REMOTE_CACHE_SIGNATURE_KEY = local.cache.signature_key_secret
+      # The snyk job's token: a personal one of the Snyk account, which the free plan cannot issue
+      # through an API (docs/adr/0170-scan-the-release-pull-request-with-snyk.md)
+      SNYK_TOKEN = "snyk-token"
     }
 
     generated = local.generated
@@ -392,10 +395,11 @@ unit "shared" {
         version         = local.registry.key_version
       }
       "external-secrets" = {
-        description     = "Reads the secrets of ${local.env.scaleway.project} into its cluster"
-        permission_sets = ["SecretManagerReadOnly", "SecretManagerSecretAccess"]
-        secret          = local.env.external_secrets.key_secret
-        version         = local.env.external_secrets.key_version
+        description        = "Reads workload secret values of ${local.env.scaleway.project} into its cluster"
+        permission_sets    = ["SecretManagerReadOnly"]
+        secret_value_names = local.env.external_secrets.workload_secret_names
+        secret             = local.env.external_secrets.key_secret
+        version            = local.env.external_secrets.key_version
       }
     }
   }

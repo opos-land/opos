@@ -685,6 +685,24 @@ describe('"Buy more"', () => {
     }
   })
 
+  // An identifier is one whatever the case of its letters; the database answers it in lowercase.
+  it('adds to an order named in capitals as to the same order named in small letters', async () => {
+    const { d, workshop } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const named = { ...first, orderId: first.orderId.toUpperCase() }
+
+    const priced = await quote(d, buyer, {
+      ticket: null,
+      addOnIds: [workshop],
+      extendsOrderId: named.orderId,
+    }).expect(200)
+    expect(priced.body).toMatchObject({ lines: [{ kind: 'add_on' }], totalMinor: 4000 })
+    const added = (await more(d, buyer, named, { addOnIds: [workshop] }, 4000).expect(201))
+      .body as PlacedOrder
+    expect(await d.order(added.orderId)).toMatchObject({ extends_order_id: first.orderId })
+  })
+
   it('takes an add-on once, also while it still awaits payment, and merchandise again', async () => {
     const { d, workshop, room, pin } = await deskWithExtras()
     const buyer = await member()
@@ -998,6 +1016,24 @@ describe('"Buy more"', () => {
       discountCode: 'CRAFT20',
     }).expect(201)
     expect(added.body).toMatchObject({ status: 'awaiting-payment', totalMinor: 8200 })
+    // The account's orders and the order's link tell the discount's line by the code.
+    const { orderId } = added.body as PlacedOrder
+    const listed = (await mine(d, buyer)).find((order) => order.id === orderId)!
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, orderId)
+    const linked = (
+      await request(app.getHttpServer())
+        .post('/public/order-links/open')
+        .send({ token })
+        .expect(200)
+    ).body as OpenedOrderLink
+    if (linked.state !== 'valid') throw new Error('The link opens nothing')
+    for (const order of [listed, linked.order]) {
+      expect(order.lines.map((line) => [line.kind, line.name])).toEqual([
+        ['add_on', 'Workshop'],
+        ['merchandise', 'Pin'],
+        ['discount', 'craft20'],
+      ])
+    }
     // Asked of the quote for anyone, the same cart is an add-on with no ticket.
     const open = await request(app.getHttpServer())
       .post(`/public/tenants/${d.t.slug}/editions/${d.slug}/shop/quote`)

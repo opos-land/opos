@@ -489,9 +489,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   is a set of named steps, each a size, a line height and a weight; `cn` resolves in each
   application to the theme's own, which merges those steps as sizes. The theme's test
   fails on a font family a token names that the theme does not load with the Polish letters, on
-  a text token under 4.5:1 against its surface in either theme, and on a step of the type scale
-  under 14 px or running text off 16 px, and each application's
-  `src/styles.test.ts` on a class Tailwind cannot build. No image a generative model made enters the product or the repository
+  a text token under 4.5:1 against its surface in either theme, and on a step of the type scale,
+  Tailwind's `text-xs` included, under 14 px or running text off 16 px, and each application's
+  `src/styles.test.ts` on a class Tailwind cannot build and on text under 14 px in its stylesheet or
+  its classes. No image a generative model made enters the product or the repository
   ([PRODUCT.md](PRODUCT.md#8-design-and-public-image)).
 - The portal is mobile-first: 360 px first, one column, no horizontal scrolling.
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and

@@ -189,7 +189,7 @@ describe('theme.css', () => {
   // the browser's own 16 px, set at 1.5, and a heading stays larger than the text it heads.
   describe('the type scale', () => {
     const steps = [...stylesheet.matchAll(/^\s*--text-([a-z]+):\s*([\d.]+)rem;/gm)].map(
-      ([, step, size]) => ({ step, size: Number(size) }),
+      ([, step = '', size]) => ({ step, size: Number(size) }),
     )
     const size = (step: string) => steps.find((each) => each.step === step)?.size ?? NaN
     const lineHeight = (step: string) =>
@@ -200,7 +200,9 @@ describe('theme.css', () => {
         ([, step]) => step,
       )
       expect(named).toContain('caption')
-      expect(steps.map(({ step }) => step)).toEqual(named)
+      for (const step of named) expect(steps.map((each) => each.step)).toContain(step)
+      // Tailwind's own smallest step, which the components of shadcn/ui set, is held too.
+      expect(steps.map(({ step }) => step)).toContain('xs')
     })
 
     it('sets no step below 14 px, and running text at 16 px on a 24 px line', () => {

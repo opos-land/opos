@@ -64,6 +64,9 @@
   --text-caption: 0.875rem;
   --text-caption--line-height: 1.25rem;
   --text-caption--font-weight: 400;
+  /* Tailwind's smallest step, which shadcn/ui's components set, held at the scale's floor. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
   /* The column a page's content keeps on a wide window: 852 px. */
   --container-column: 53.25rem;
 

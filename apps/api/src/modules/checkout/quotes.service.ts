@@ -6,6 +6,7 @@ import {
   type QuoteRequest,
   SHOP_CURRENCY,
 } from '@opos/contract'
+import { inOrder } from '../../common/database/in-order'
 import { cartRefusal, discountCodeRefused } from './checkout.errors'
 import { Discounts } from './discounts.service'
 import { OfferService } from './offer.service'
@@ -35,17 +36,20 @@ export class Quotes {
     extending?: Extending,
     test = false,
   ): Promise<Quote> {
-    // A test's cart is priced on the offer its orgs order from
+    // The offer and the code are sent together: neither waits for the other's answer. A test's
+    // cart is priced on the offer its orgs order from
     // (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
-    const offer = test
-      ? await this.offers.test(tenantId, editionId)
-      : await this.offers.of(tenantId, editionId)
+    const [offer, code] = await inOrder(
+      test ? this.offers.test(tenantId, editionId) : this.offers.of(tenantId, editionId),
+      discountCode === undefined
+        ? undefined
+        : this.discounts.usable(editionId, discountCode, new Date()),
+    )
     // What cannot be had of the cart is told first, as it is without a code.
     const plain = priceCart(offer, cart, undefined, extending)
     if ('problem' in plain) throw cartRefusal(plain.problem)
     if (discountCode === undefined) return { currency: SHOP_CURRENCY, ...plain }
-    const code = await this.discounts.usable(editionId, discountCode, new Date())
-    if (!code || !(await this.discounts.hasUse(editionId, code.id))) throw discountCodeRefused()
+    if (!code) throw discountCodeRefused()
     const priced = priceCart(offer, cart, code, extending)
     if ('problem' in priced) {
       // The code applies to nothing in the cart.

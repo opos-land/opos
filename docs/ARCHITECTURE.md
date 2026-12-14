@@ -369,7 +369,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   trip whatever its length: the sockets of the pools have Nagle's algorithm off
   ([0177](adr/0177-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
   makes around its handler is counted in
-  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
+  order of a batch carries a rule, as a lock sent before what is counted under it, the same test
+  names the statements in the order sent.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own

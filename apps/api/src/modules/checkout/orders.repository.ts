@@ -37,6 +37,7 @@ import {
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { isUuid } from '../../common/uuid'
 import { providerAccountLockKey } from '../shop/provider-account-lock'
 import { orderNumber } from './codes'
@@ -154,25 +155,28 @@ export class OrdersRepository {
     keyHash: string,
   ): Promise<PlacedBefore | undefined> {
     const tx = this.context.tx()
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${placementKeyLockKey(editionId, keyHash)}::bigint)`,
-    )
-    const [row] = await tx
-      .select({
-        id: orders.id,
-        number: orders.number,
-        status: orders.status,
-        email: orders.email,
-        totalMinor: orders.totalMinor,
-      })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.tenantId, tenantId),
-          eq(orders.editionId, editionId),
-          eq(orders.placementKeyHash, keyHash),
+    // Sent together: the read runs once the lock is held.
+    const [, [row]] = await inOrder(
+      tx.execute(
+        sql`select pg_advisory_xact_lock(${placementKeyLockKey(editionId, keyHash)}::bigint)`,
+      ),
+      tx
+        .select({
+          id: orders.id,
+          number: orders.number,
+          status: orders.status,
+          email: orders.email,
+          totalMinor: orders.totalMinor,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.tenantId, tenantId),
+            eq(orders.editionId, editionId),
+            eq(orders.placementKeyHash, keyHash),
+          ),
         ),
-      )
+    )
     return row
   }
 
@@ -193,39 +197,39 @@ export class OrdersRepository {
    */
   async lockLimits(editionId: string, cart: Cart) {
     const tx = this.context.tx()
-    if (cart.ticket) {
-      await tx
-        .select({ id: ticketTypes.id })
-        .from(ticketTypes)
-        .where(
-          and(eq(ticketTypes.editionId, editionId), eq(ticketTypes.id, cart.ticket.ticketTypeId)),
-        )
-        .for('update')
-    }
-    if (cart.addOnIds.length > 0) {
-      await tx
-        .select({ id: addOns.id })
-        .from(addOns)
-        .where(and(eq(addOns.editionId, editionId), inArray(addOns.id, cart.addOnIds)))
-        .orderBy(asc(addOns.id))
-        .for('update')
-    }
-    if (cart.items.length > 0) {
-      await tx
-        .select({ id: merchandiseVariants.id })
-        .from(merchandiseVariants)
-        .where(
-          and(
-            eq(merchandiseVariants.editionId, editionId),
-            inArray(
-              merchandiseVariants.id,
-              cart.items.map((item) => item.variantId),
+    // Sent together: the database takes the locks in the order sent, one once the other is held.
+    await inOrder(
+      cart.ticket &&
+        tx
+          .select({ id: ticketTypes.id })
+          .from(ticketTypes)
+          .where(
+            and(eq(ticketTypes.editionId, editionId), eq(ticketTypes.id, cart.ticket.ticketTypeId)),
+          )
+          .for('update'),
+      cart.addOnIds.length > 0 &&
+        tx
+          .select({ id: addOns.id })
+          .from(addOns)
+          .where(and(eq(addOns.editionId, editionId), inArray(addOns.id, cart.addOnIds)))
+          .orderBy(asc(addOns.id))
+          .for('update'),
+      cart.items.length > 0 &&
+        tx
+          .select({ id: merchandiseVariants.id })
+          .from(merchandiseVariants)
+          .where(
+            and(
+              eq(merchandiseVariants.editionId, editionId),
+              inArray(
+                merchandiseVariants.id,
+                cart.items.map((item) => item.variantId),
+              ),
             ),
-          ),
-        )
-        .orderBy(asc(merchandiseVariants.id))
-        .for('update')
-    }
+          )
+          .orderBy(asc(merchandiseVariants.id))
+          .for('update'),
+    )
   }
 
   /**
@@ -252,9 +256,6 @@ export class OrdersRepository {
    */
   async unpaid(editionId: string, buyer: UnpaidOrdersOf): Promise<number> {
     const tx = this.context.tx()
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${unpaidOrdersLockKey(editionId, buyer)}::bigint)`,
-    )
     const attached = tx
       .select({ orderId: orderAccounts.orderId })
       .from(orderAccounts)
@@ -264,70 +265,74 @@ export class OrdersRepository {
           'accountId' in buyer ? eq(orderAccounts.accountId, buyer.accountId) : undefined,
         ),
       )
-    const [row] = await tx
-      .select({ unpaid: count() })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.editionId, editionId),
-          eq(orders.status, 'awaiting-payment'),
-          // A test order counts in no buyer's limit (docs/specs/0023-test-a-shop-with-a-test-account.md, O2).
-          eq(orders.test, false),
-          'accountId' in buyer
-            ? exists(attached)
-            : and(eq(orders.email, buyer.email), notExists(attached)),
+    // Sent together: the count runs once the lock is held.
+    const [, [row]] = await inOrder(
+      tx.execute(
+        sql`select pg_advisory_xact_lock(${unpaidOrdersLockKey(editionId, buyer)}::bigint)`,
+      ),
+      tx
+        .select({ unpaid: count() })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.editionId, editionId),
+            eq(orders.status, 'awaiting-payment'),
+            // A test order counts in no buyer's limit (docs/specs/0023-test-a-shop-with-a-test-account.md, O2).
+            eq(orders.test, false),
+            'accountId' in buyer
+              ? exists(attached)
+              : and(eq(orders.email, buyer.email), notExists(attached)),
+          ),
         ),
-      )
+    )
     return row!.unpaid
   }
 
   /**
-   * Writes an order with its lines; it holds what its lines take from the moment it is there.
-   * Answers its identifier, or undefined where its number is another order's already.
-   * `handedOutAt` marks every line handed over as it is written: a sale at a desk.
+   * Writes the row of an order under a number no other order of the convention has, and answers
+   * its identifier with the number. Its lines are added in the same transaction, from which on
+   * it holds what they take.
    */
-  async insert(
-    order: NewOrder,
-    lines: readonly PricedLine[],
-    handedOutAt: Date | null = null,
-  ): Promise<string | undefined> {
-    const tx = this.context.tx()
-    const [row] = await tx
-      .insert(orders)
-      .values({ ...order, holds: true })
-      .onConflictDoNothing({ target: [orders.tenantId, orders.number] })
-      .returning({ id: orders.id })
-    if (!row) return undefined
-    const of = { tenantId: order.tenantId, editionId: order.editionId, orderId: row.id }
-    await tx.insert(orderLines).values(
-      lines.map((line) => ({
-        ...of,
-        kind: line.kind,
-        ticketTypeId: line.ticketTypeId ?? null,
-        addOnId: line.addOnId ?? null,
-        merchandiseItemId: line.merchandiseItemId ?? null,
-        merchandiseVariantId: line.variantId ?? null,
-        quantity: line.quantity,
-        unitAmountMinor: line.unitAmountMinor,
-        amountMinor: line.amountMinor,
-        handedOutAt,
-      })),
-    )
-    return row.id
+  async write(order: Omit<NewOrder, 'number'>) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const number = orderNumber()
+      const [row] = await this.context
+        .tx()
+        .insert(orders)
+        .values({ ...order, number, holds: true })
+        .onConflictDoNothing({ target: [orders.tenantId, orders.number] })
+        .returning({ id: orders.id })
+      if (row) return { id: row.id, number }
+    }
+    throw new Error('No free order number was drawn in five tries')
   }
 
-  /** Writes the order under a number no other order of the convention has. */
-  async write(
-    order: Omit<NewOrder, 'number'>,
+  /**
+   * The lines of an order just written. `handedOutAt` marks every line handed over as it is
+   * written: a sale at a desk.
+   */
+  async addLines(
+    order: { tenantId: string; editionId: string; orderId: string },
     lines: readonly PricedLine[],
     handedOutAt: Date | null = null,
   ) {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const number = orderNumber()
-      const id = await this.insert({ ...order, number }, lines, handedOutAt)
-      if (id) return { id, number }
-    }
-    throw new Error('No free order number was drawn in five tries')
+    await this.context
+      .tx()
+      .insert(orderLines)
+      .values(
+        lines.map((line) => ({
+          ...order,
+          kind: line.kind,
+          ticketTypeId: line.ticketTypeId ?? null,
+          addOnId: line.addOnId ?? null,
+          merchandiseItemId: line.merchandiseItemId ?? null,
+          merchandiseVariantId: line.variantId ?? null,
+          quantity: line.quantity,
+          unitAmountMinor: line.unitAmountMinor,
+          amountMinor: line.amountMinor,
+          handedOutAt,
+        })),
+      )
   }
 
   /** What the ticket holder answered and accepted, written once with the order. */
@@ -340,20 +345,22 @@ export class OrdersRepository {
     },
   ) {
     const tx = this.context.tx()
-    if (data.answers.length > 0) {
-      await tx
-        .insert(orderCustomFieldAnswers)
-        .values(
-          data.answers.map(({ fieldId, answer }) => ({ ...order, customFieldId: fieldId, answer })),
-        )
-    }
-    if (data.consents.length > 0) {
-      await tx
-        .insert(orderConsents)
-        .values(
-          data.consents.map((consent) => ({ ...order, ...consent, acceptedAt: data.acceptedAt })),
-        )
-    }
+    await inOrder(
+      data.answers.length > 0 &&
+        tx.insert(orderCustomFieldAnswers).values(
+          data.answers.map(({ fieldId, answer }) => ({
+            ...order,
+            customFieldId: fieldId,
+            answer,
+          })),
+        ),
+      data.consents.length > 0 &&
+        tx
+          .insert(orderConsents)
+          .values(
+            data.consents.map((consent) => ({ ...order, ...consent, acceptedAt: data.acceptedAt })),
+          ),
+    )
   }
 
   /** Attaches the order to an account; an order attached already stays as it is. */

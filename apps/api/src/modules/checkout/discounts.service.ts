@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { inOrder } from '../../common/database/in-order'
 import { DiscountsRepository, type StoredDiscount } from './discounts.repository'
 
 /**
@@ -10,44 +11,41 @@ export class Discounts {
   constructor(private readonly codes: DiscountsRepository) {}
 
   /**
-   * The code a buyer entered, when it may be used at `at`: known in the edition, inside its
-   * window and not ended. Read without regard to case; a text that is no code is unknown.
+   * The code a buyer entered, when an order may take it at `at`, as a quote shows it: read with
+   * no lock, since an order that then takes the code reads it again under the lock of its row.
+   * Read without regard to case; a text that is no code is unknown.
    */
   async usable(editionId: string, entry: string, at: Date): Promise<StoredDiscount | undefined> {
-    const found = await this.codes.find(editionId, entry.trim().toLowerCase())
-    if (!found || found.endedAt) return undefined
-    if (at.getTime() < found.validFrom.getTime() || at.getTime() >= found.validUntil.getTime()) {
-      return undefined
-    }
-    return found
+    return open(await this.codes.find(editionId, text(entry)), at)
   }
 
   /**
-   * The code an order takes, or undefined where it cannot: the row of the code is locked first,
-   * the last lock an order takes, and the code is then read again, so the order is priced by the
-   * terms the code has under that lock and counts its uses alone. A code an org ended or changed
-   * while the order waited is the one it finds.
+   * The code an order takes, or undefined where it cannot: the row of the code is locked, the
+   * last lock an order takes, and the code is read behind that lock, so the order is priced by
+   * the terms the code has under it and counts its uses alone. The lock and the read are sent
+   * together and the database runs them in that order: a code an org ended or changed while the
+   * order waited for the lock is the one the read finds.
    */
   async taken(editionId: string, entry: string, at: Date): Promise<StoredDiscount | undefined> {
-    const seen = await this.codes.find(editionId, entry.trim().toLowerCase())
-    if (!seen) return undefined
-    const locked = await this.codes.lock(editionId, seen.id)
-    if (!locked) return undefined
-    const code = await this.usable(editionId, entry, at)
-    if (!code) return undefined
-    if (code.usageLimit !== null && (await this.codes.uses(code.id)) >= code.usageLimit) {
-      return undefined
-    }
-    return code
+    const code = text(entry)
+    const [locked, found] = await inOrder(
+      this.codes.lockEntered(editionId, code),
+      this.codes.find(editionId, code),
+    )
+    // A text that passed to another code between the two is refused: its row is not locked.
+    if (!locked || locked.id !== found?.id) return undefined
+    return open(found, at)
   }
+}
 
-  /**
-   * Whether one more order may hold the code, as a quote shows it: read with no lock, since an
-   * order that then takes the code counts again under the lock of its row.
-   */
-  async hasUse(editionId: string, codeId: string): Promise<boolean> {
-    const code = await this.codes.limit(editionId, codeId)
-    if (!code) return false
-    return code.usageLimit === null || (await this.codes.uses(codeId)) < code.usageLimit
+const text = (entry: string) => entry.trim().toLowerCase()
+
+/** The code when an order may take it at `at`: not ended, inside its window, with a use left. */
+function open(found: StoredDiscount | undefined, at: Date): StoredDiscount | undefined {
+  if (!found || found.endedAt) return undefined
+  if (at.getTime() < found.validFrom.getTime() || at.getTime() >= found.validUntil.getTime()) {
+    return undefined
   }
+  if (found.usageLimit !== null && found.uses >= found.usageLimit) return undefined
+  return found
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { type ManualOrder, type Offer, priceCart } from '@opos/contract'
+import { inOrder } from '../../common/database/in-order'
 import { checkAgeBand } from '../checkout/age-band'
 import { cartRefusal, invalidOrder } from '../checkout/checkout.errors'
 import { hashOf, secretToken } from '../checkout/codes'
@@ -40,33 +41,34 @@ export class ManualOrders {
     const lines = free
       ? priced.lines.map((line) => ({ ...line, unitAmountMinor: 0, amountMinor: 0 }))
       : priced.lines
-    const recorded = await this.orders.write(
-      {
-        tenantId,
-        editionId,
-        status: 'paid-manual',
-        // Nobody's: it asks for no email, sends none and is on no account.
-        email: null,
-        holderName: input.holderName,
-        ageBand: input.ageBand,
-        totalMinor: free ? 0 : priced.totalMinor,
-        holdEndsAt: null,
-        placedAt: at,
-        paidAt: at,
-        guardianConsentAcknowledgedAt: null,
-        providerConsentAcceptedAt: null,
-        // No result page is opened for it: the hash of a token nobody holds.
-        resultTokenHash: hashOf(secretToken()),
-        manualReason: input.reason,
-        note: input.note,
-      },
-      lines,
+    const recorded = await this.orders.write({
+      tenantId,
+      editionId,
+      status: 'paid-manual',
+      // Nobody's: it asks for no email, sends none and is on no account.
+      email: null,
+      holderName: input.holderName,
+      ageBand: input.ageBand,
+      totalMinor: free ? 0 : priced.totalMinor,
+      holdEndsAt: null,
+      placedAt: at,
+      paidAt: at,
+      guardianConsentAcknowledgedAt: null,
+      providerConsentAcceptedAt: null,
+      // No result page is opened for it: the hash of a token nobody holds.
+      resultTokenHash: hashOf(secretToken()),
+      manualReason: input.reason,
+      note: input.note,
+    })
+    const of = { tenantId, editionId, orderId: recorded.id }
+    await inOrder(
       // What it sells is handed over at the desk as it is recorded.
-      at,
-    )
-    await this.orders.addHolderData(
-      { tenantId, editionId, orderId: recorded.id },
-      { answers: input.customFieldAnswers, consents: [], acceptedAt: at },
+      this.orders.addLines(of, lines, at),
+      this.orders.addHolderData(of, {
+        answers: input.customFieldAnswers,
+        consents: [],
+        acceptedAt: at,
+      }),
     )
     return recorded.id
   }

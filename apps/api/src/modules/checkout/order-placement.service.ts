@@ -9,6 +9,7 @@ import {
   PRICE_GRACE_MINUTES,
   priceCart,
 } from '@opos/contract'
+import { answered, inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { providerUnavailable } from '../shop/shop.errors'
@@ -72,43 +73,65 @@ export class OrderPlacement {
     test = false,
   ): Promise<PlacedOrder> {
     const email = buyer.email.trim().toLowerCase()
-    if (test) {
-      // A test has no "Buy more": there is no paid order of the shop to add to.
-      if (input.extendsOrderId !== undefined) throw notExtendable()
-      // Under the shared lock of the shop's row: a test ended meanwhile places nothing.
-      if (!(await this.orders.testing(tenantId, editionId, true))) throw shopClosed()
-    }
-    // A checkout sent again places nothing: it is answered with the order its key placed. The
-    // key is looked up first, before any lock of a row and any limit, so what the order itself
-    // took, of a capacity, a discount code or the buyer's unpaid orders, refuses nothing here.
+    // A test has no "Buy more": there is no paid order of the shop to add to.
+    if (test && input.extendsOrderId !== undefined) throw notExtendable()
     const keyHash =
       input.placementKey === undefined ? null : placementKeyHash(input.placementKey, buyer)
-    if (keyHash !== null) {
-      const before = await this.orders.placedWith(tenantId, editionId, keyHash)
-      if (before) return this.again(tenantId, before, email, input.expectedTotalMinor)
+    // An account holds its own orders awaiting payment, a visitor those of the email on no
+    // account: what anyone places under an email never stands in the way of its account.
+    const counted = buyer.accountId ? { accountId: buyer.accountId } : { email }
+
+    // Every lock the order takes and everything read under them is sent together, since none
+    // of it waits for another's answer: one round trip. The database runs the statements in the
+    // order sent, each once the one before it ended, so the locks are taken in their one order
+    // and what is read behind a lock is read once it is held.
+    const sent = {
+      // Under the shared lock of the shop's row: a test ended meanwhile places nothing.
+      testing: test ? this.orders.testing(tenantId, editionId, true) : true,
+      // The key first, before any lock of a row and any limit.
+      before: keyHash === null ? undefined : this.orders.placedWith(tenantId, editionId, keyHash),
+      // "Buy more": the row of the order added to is locked before any limit.
+      more:
+        input.extendsOrderId === undefined
+          ? undefined
+          : this.extended(tenantId, editionId, buyer, input.extendsOrderId, true),
+      // The limits next: what the offer then counts of them, no other order changes meanwhile.
+      limits: this.orders.lockLimits(editionId, input.cart),
+      offer: test
+        ? this.offers.test(tenantId, editionId, at)
+        : this.offers.of(tenantId, editionId, at),
+      // The discount code, last of the order's locks of a row: its use is counted under the
+      // lock of its row.
+      discount:
+        input.discountCode === undefined
+          ? undefined
+          : this.discounts.taken(editionId, input.discountCode, at),
+      // A test order is counted in no limit of unpaid orders.
+      unpaid: test ? 0 : this.orders.unpaid(editionId, counted),
     }
-    // "Buy more": the row of the order added to is locked before any limit.
-    const more =
-      input.extendsOrderId === undefined
-        ? undefined
-        : await this.extended(tenantId, editionId, buyer, input.extendsOrderId, true)
+    // All of it is waited for, and then judged step by step in the order it was sent: a step
+    // refuses before anything a later one answered is looked at.
+    await answered(Object.values(sent))
+
+    if (!(await sent.testing)) throw shopClosed()
+    // A checkout sent again places nothing: it is answered with the order its key placed,
+    // before any limit is judged, so what the order itself took, of a capacity, a discount
+    // code or the buyer's unpaid orders, refuses nothing here.
+    const before = await sent.before
+    if (before) return this.again(tenantId, before, email, input.expectedTotalMinor)
+    const more = await sent.more
     const first = more?.first
     const extending = more?.extending
-    // The limits next: what the offer then counts of them, no other order changes meanwhile.
-    await this.orders.lockLimits(editionId, input.cart)
-    const offer = test
-      ? await this.offers.test(tenantId, editionId, at)
-      : await this.offers.of(tenantId, editionId, at)
+    await sent.limits
+    const offer = await sent.offer
     // Also for an order with nothing to pay: one address serves every order of a buyer.
     if (offer.provider && email.length > offer.provider.maxEmailLength) throw emailRefused()
 
-    // The discount code, last of the order's locks: its use is counted under the lock of its
-    // row. One used up, ended or gone since the buyer entered it places no order, and the buyer
+    // A code used up, ended or gone since the buyer entered it places no order, and the buyer
     // returns to the Summary with the code marked.
-    let discount: StoredDiscount | undefined
-    if (input.discountCode !== undefined) {
-      discount = await this.discounts.taken(editionId, input.discountCode, at)
-      if (!discount) throw orderUnavailable({ kind: 'discount-code' })
+    const discount = await sent.discount
+    if (input.discountCode !== undefined && !discount) {
+      throw orderUnavailable({ kind: 'discount-code' })
     }
     const { lines, totalMinor, rests } = await this.priced(
       tenantId,
@@ -131,18 +154,14 @@ export class OrderPlacement {
     if (totalMinor > 0 && !offer.provider) {
       throw providerUnavailable('no module of the provider is loaded in this environment')
     }
-    // An account holds its own orders awaiting payment, a visitor those of the email on no
-    // account: what anyone places under an email never stands in the way of its account.
-    const counted = buyer.accountId ? { accountId: buyer.accountId } : { email }
-    if (!test && (await this.orders.unpaid(editionId, counted)) >= MAX_UNPAID_ORDERS) {
-      throw tooManyUnpaid(MAX_UNPAID_ORDERS)
-    }
+    if ((await sent.unpaid) >= MAX_UNPAID_ORDERS) throw tooManyUnpaid(MAX_UNPAID_ORDERS)
 
     const paid = totalMinor === 0
-    if (!paid) await this.orders.holdProviderAccount(tenantId)
     const resultToken = secretToken()
-    const placed = await this.orders.write(
-      {
+    // The provider account is kept as it is from before the order is written, sent with it.
+    const [, placed] = await inOrder(
+      paid ? undefined : this.orders.holdProviderAccount(tenantId),
+      this.orders.write({
         tenantId,
         editionId,
         status: paid ? 'paid' : 'awaiting-payment',
@@ -162,18 +181,21 @@ export class OrderPlacement {
         discountCodeId: discount?.id ?? null,
         extendsOrderId: first?.id ?? null,
         test,
-      },
-      lines,
+      }),
     )
     const of = { tenantId, editionId, orderId: placed.id }
-    await this.orders.addHolderData(of, {
-      answers: input.customFieldAnswers,
-      // Each consent with the version of its document the buyer was shown, which the check
-      // above found to be the one in force.
-      consents: input.consents,
-      acceptedAt: at,
-    })
-    if (buyer.accountId) await this.orders.attach(of, buyer.accountId)
+    // What hangs on the order's row, sent together.
+    await inOrder(
+      this.orders.addLines(of, lines),
+      this.orders.addHolderData(of, {
+        answers: input.customFieldAnswers,
+        // Each consent with the version of its document the buyer was shown, which the check
+        // above found to be the one in force.
+        consents: input.consents,
+        acceptedAt: at,
+      }),
+      buyer.accountId ? this.orders.attach(of, buyer.accountId) : undefined,
+    )
     if (paid) await this.settlement.paid({ ...of, email })
 
     return {

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
   type MyOrder,
@@ -723,6 +723,35 @@ describe('"Buy more"', () => {
     // address.
     const listed = (await mine(d, buyer)).find((order) => order.id === first.orderId)!
     expect(listed.bought).toBeNull()
+  })
+
+  it('is answered with the order it placed when its checkout is sent again, also once its first order takes no more', async () => {
+    const { d, workshop } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const checkout = (placementKey: string) =>
+      place(d, buyer, {
+        cart: { ticket: null, addOnIds: [workshop] },
+        ageBand: null,
+        expectedTotalMinor: 4000,
+        extendsOrderId: first.orderId,
+        placementKey,
+      })
+    const placementKey = randomUUID()
+    const added = (await checkout(placementKey).expect(201)).body as PlacedOrder
+    await d
+      .head('put', `/orders/${first.orderId}/email`, { email: 'new-holder@example.test' })
+      .expect(200)
+
+    const again = await checkout(placementKey)
+    const anew = await checkout(randomUUID())
+
+    // The key is judged before the order added to: the checkout that placed an order is
+    // answered with it, and only a new one is told that nothing is added any more.
+    expect(again.status).toBe(201)
+    expect((again.body as PlacedOrder).orderId).toBe(added.orderId)
+    expect(anew.status).toBe(409)
+    expect(anew.body).toMatchObject({ code: 'order.not-extendable' })
   })
 
   it('gives an order paid after its first order passed on a QR code of its own', async () => {

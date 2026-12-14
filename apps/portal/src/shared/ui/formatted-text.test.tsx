@@ -104,14 +104,27 @@ describe('FormattedText', () => {
     expect(root.textContent).toBe('run file me')
   })
 
-  it('reads no HTML, shows no picture and keeps a heading as plain text', () => {
+  it('reads no HTML, shows it as typed, shows no picture and keeps a heading as plain text', () => {
     const root = view(
       '# Title\n\n<b>raw</b> <img src="https://x.test/a.png" onerror="alert(1)">\n\n![picture](https://x.test/b.png)',
     )
 
     expect(root.querySelector('h1, b, img, script')).toBeNull()
     expect(root.textContent).toContain('Title')
-    expect(root.textContent).not.toContain('<b>')
+    expect(root.textContent).toContain('<b>raw</b> <img src="https://x.test/a.png"')
+  })
+
+  // A tag alone on a line opens a block of HTML that runs to the next empty line.
+  it('keeps the lines under a tag that stands alone on a line, each on its own', () => {
+    const root = view(
+      'Collecting:\n\n<Name of the convention>\nTake the shirt at the desk.\nShow the QR code.',
+    )
+
+    expect(paragraphs(root)).toEqual([
+      'Collecting:',
+      '<Name of the convention>\nTake the shirt at the desk.\nShow the QR code.',
+    ])
+    expect(within(root).getAllByRole('paragraph')[1]!.querySelectorAll('br')).toHaveLength(2)
   })
 
   it('numbers a list inline from its first number, each list from its own', () => {

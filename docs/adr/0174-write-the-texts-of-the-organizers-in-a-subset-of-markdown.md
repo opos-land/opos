@@ -22,8 +22,9 @@ description of a T-shirt or a workshop reads better with a short list.
   at every other one, `**bold**`, `*italics*`, lists of lines that start with a dash or a number,
   and links, written in brackets or as a bare URL. A link opens in a new tab and goes to an http,
   https or mailto URL alone.
-- Nothing else is markup: HTML in a text is left out, a picture is not shown, and any other
-  element, such as a heading or a quote, stands as its text.
+- Nothing else is markup: HTML in a text stands as the text it was typed as, with every line
+  under it, a picture is not shown, and any other element, such as a heading or a quote, stands
+  as its text.
 - The portal renders them with `react-markdown`, `remark-gfm` and `remark-breaks`, into React
   elements and never into HTML set on a page, through one component of its `shared/ui`. The stored
   text is what the organizer typed: nothing is converted when it is saved.

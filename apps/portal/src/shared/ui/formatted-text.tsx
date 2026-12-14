@@ -7,6 +7,34 @@ import { linkClass } from './page'
 /** The elements a text an organizer wrote may hold; any other is replaced by its text. */
 const ALLOWED = ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a']
 
+/** A node of the Markdown tree, as far as the plugin below reads it. */
+interface MarkdownNode {
+  type: string
+  value?: string
+  children?: MarkdownNode[]
+}
+
+/** The parents that hold blocks, where a text stands in a paragraph of its own. */
+const FLOW = new Set(['root', 'listItem', 'blockquote', 'footnoteDefinition'])
+
+/**
+ * HTML stands as the text it was typed as, never as markup: a tag alone on a line opens a block
+ * of HTML that runs to the next empty line, and the lines under it stay, as a paragraph.
+ */
+function htmlAsText() {
+  const walk = (parent: MarkdownNode) => {
+    parent.children = parent.children?.map((child) => {
+      if (child.type !== 'html') {
+        walk(child)
+        return child
+      }
+      const text = { type: 'text', value: child.value ?? '' }
+      return FLOW.has(parent.type) ? { type: 'paragraph', children: [text] } : text
+    })
+  }
+  return walk
+}
+
 /** A link goes to a web page or an email address and nowhere else. */
 const urlTransform = (url: string) => (/^(https?|mailto):/i.test(url) ? url : '')
 
@@ -69,7 +97,7 @@ const INLINE: Components = {
  * A text an organizer wrote, such as a description or an answer, in the subset of Markdown the
  * shop and the edition page read (docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md):
  * paragraphs and line breaks, bold, italics, lists and links, which open in a new tab. Nothing else
- * is read as markup: HTML is left out and any other element stands as its text. Inline, it holds
+ * is read as markup: HTML stands as the text it was typed as and any other element as its text. Inline, it holds
  * phrasing content alone, for a text that stands in a label.
  */
 export function FormattedText({
@@ -83,10 +111,10 @@ export function FormattedText({
 }) {
   const markdown = (
     <Markdown
-      remarkPlugins={[remarkGfm, remarkBreaks]}
+      // The HTML turns into text before the line breaks are read, so that its lines keep theirs.
+      remarkPlugins={[remarkGfm, htmlAsText, remarkBreaks]}
       allowedElements={ALLOWED}
       unwrapDisallowed
-      skipHtml
       urlTransform={urlTransform}
       components={inline ? INLINE : BLOCK}
     >

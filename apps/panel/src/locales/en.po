@@ -864,6 +864,13 @@ msgstr "Code"
 msgid "Code from the app"
 msgstr "Code from the app"
 
+#. placeholder {0}: i18n.number(offset + 1)
+#. placeholder {1}: i18n.number(end)
+#. placeholder {2}: i18n.number(grid.count)
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Combinations {0}–{1} of {2}"
+msgstr "Combinations {0}–{1} of {2}"
+
 #: src/features/orders/model/labels.ts
 msgid "Commission"
 msgstr "Commission"
@@ -2528,6 +2535,7 @@ msgstr "Newest version"
 msgid "Next month"
 msgstr "Next month"
 
+#: src/features/catalog/components/variants-editor.tsx
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Next page"
@@ -3115,6 +3123,7 @@ msgstr "Preview picture"
 msgid "Previous month"
 msgstr "Previous month"
 
+#: src/features/catalog/components/variants-editor.tsx
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Previous page"

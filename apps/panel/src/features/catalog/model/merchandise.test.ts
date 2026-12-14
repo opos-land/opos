@@ -12,7 +12,7 @@ import {
   knownVariants,
   stockWrites,
   takenByAxes,
-  variantRows,
+  variantGrid,
   variantsKey,
   variantsPlan,
 } from './merchandise'
@@ -42,7 +42,43 @@ const variant = (id: string, valueIds: string[], stock: number | null = 0, hidde
   hidden,
 })
 
+// Three axes of 30 values: 27,000 combinations, the most the contract lets an item have.
+const grid27000 = Array.from({ length: 3 }, (_, axis) => ({
+  id: `axis-${axis}`,
+  name: `Axis ${axis}`,
+  values: Array.from({ length: 30 }, (_, index) => value(`${axis}-${index}`, `Value ${index}`)),
+}))
+
+const variantRows = (item: MerchandiseItem) => {
+  const { count, rowAt } = variantGrid(item)
+  return Array.from({ length: count }, (_, index) => rowAt(index))
+}
+
 describe('the variants of an item, as their editor lists them', () => {
+  it('number the combinations axis by axis, the last axis changing fastest', () => {
+    const item = { ...shirt([variant('one', ['2-3', '0-29', '1-0'], 12)]), axes: grid27000 }
+    const grid = variantGrid(item)
+
+    expect(grid.count).toBe(27000)
+    // Value 29 of the first axis, 0 of the second, 3 of the third: 29 × 900 + 0 × 30 + 3.
+    expect(grid.rowAt(26103)).toMatchObject({
+      valueIds: ['0-29', '1-0', '2-3'],
+      labels: ['Value 29', 'Value 0', 'Value 3'],
+      exists: true,
+      stock: '12',
+    })
+    expect(grid.rowAt(26999)).toMatchObject({ valueIds: ['0-29', '1-29', '2-29'], exists: false })
+    expect([...grid.stored.keys()]).toEqual([26103])
+  })
+
+  it('leave out a variant that is not one value of each axis', () => {
+    const rows = variantRows(
+      shirt([variant('extra', ['w', 's', 'x'], 4), variant('unknown', ['w', 'gone'], 5)]),
+    )
+
+    expect(rows.filter((row) => row.exists)).toEqual([])
+  })
+
   it('are every combination of one value of each axis, in the order of the axes', () => {
     const rows = variantRows(shirt())
 
@@ -116,7 +152,7 @@ describe('what saving the variants asks for', () => {
   ])('refuses %s', (_, stock) => {
     const edited = rows().map((row) => (row.exists ? { ...row, stock } : row))
 
-    expect(variantsPlan(edited)).toEqual({ problem: 'stock' })
+    expect(variantsPlan(edited)).toEqual({ problem: 'stock', row: edited[0] })
   })
 
   it('refuses more variants than an item holds', () => {
@@ -369,6 +405,20 @@ describe('what fills an editor of an item anew', () => {
     expect(variantsKey(shirt([variant('v1', ['w', 's'], 12, true)]))).not.toBe(variantsKey(item))
     expect(variantsKey(shirt())).not.toBe(variantsKey(item))
     expect(variantsKey(renamed)).not.toBe(variantsKey(item))
+    expect(variantsKey(shirt([variant('v9', ['w', 's'], 12)]))).not.toBe(variantsKey(item))
+  })
+
+  it('is not the order the variants or their values come in', () => {
+    const two = [variant('v1', ['w', 's'], 12), variant('v2', ['m', 'l'], 3)]
+
+    expect(variantsKey(shirt([...two].reverse()))).toBe(variantsKey(shirt(two)))
+    expect(variantsKey(shirt([variant('v1', ['s', 'w'], 12)]))).toBe(variantsKey(item))
+  })
+
+  it('stays small however many combinations the axes make', () => {
+    const many = { ...shirt([variant('one', ['0-0', '1-0', '2-0'])]), axes: grid27000 }
+
+    expect(variantsKey(many).length).toBeLessThan(5000)
   })
 
   it('is another item', () => {

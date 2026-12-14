@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit's settings for this repository.
+
+# The repository is written in British English.
+language: en-GB
+
+reviews:
+  profile: chill
+  # A PR into develop merges by squash and its description becomes the commit's body
+  # (AGENTS.md, Commits): the summary goes into the walkthrough comment, never into the description.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # Review the PRs of a stack too, which target a working branch named like a commit
+    # (AGENTS.md, Commits), never a release into main.
+    base_branches:
+      - '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|test)/'
+  path_filters:
+    # Drizzle's schema snapshots, generated along with each migration; the migration's SQL is reviewed.
+    - '!packages/db/drizzle/meta/**'
+    # Lock files.
+    - '!pnpm-lock.yaml'
+    - '!mise.lock'
+    - '!skills-lock.json'
+    - '!**/.terraform.lock.hcl'
+  path_instructions:
+    - path: 'docs/adr/**'
+      instructions: >-
+        An accepted decision record is never rewritten: a new record supersedes it. Do not suggest
+        changing the substance of a record already accepted on the base branch.
+    - path: 'docs/specs/**'
+      instructions: >-
+        A spec marked Implemented is frozen. Do not suggest changing it; where it disagrees with
+        docs/PRODUCT.md, docs/ARCHITECTURE.md or the code, those hold.
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        The title becomes the header of the one commit the squash leaves on develop, so it follows
+        commitlint.config.mjs: `<type>(<scope>): <subject>`, with a type and a scope that file
+        lists, the subject imperative and lowercase with no trailing period, the whole title at
+        most 72 characters. It names everything the PR does.
+  tools:
+    # ESLint runs in CI with the repository's own configuration and type information.
+    # CodeRabbit's sandbox can load neither the workspace package @opos/eslint-config nor
+    # typed rules, so it only reports that it skipped.
+    eslint:
+      enabled: false

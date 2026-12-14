@@ -56,7 +56,7 @@ function useIssueText() {
  * gives, then the ticket holder's name and age band, a visitor's email typed twice, and the
  * edition's custom fields. An order of merchandise alone asks for the buyer's name and email
  * only. The name may stay empty, and says so. No field shows an error before the buyer tried to
- * go on.
+ * go on, but the age band the ticket type is not sold for, which says so once it is chosen.
  */
 export function HolderStep({
   offer,
@@ -70,7 +70,7 @@ export function HolderStep({
 }: {
   offer: Offer
   draft: Draft
-  /** The fields that do not hold, shown once the buyer tried to go on. */
+  /** The fields that do not hold, as far as the step shows them yet. */
   issues: Record<string, FieldIssue>
   /** The signed-in buyer's email, which is the account's and cannot be changed. */
   accountEmail: string | null
@@ -97,8 +97,9 @@ export function HolderStep({
   const choice = `${draft.ticketTypeId}:${draft.ageBand}`
   const offered = free.length > 0 && kept !== choice
   // The ticket types that sell for the age band chosen, when this one does not.
+  const notSold = issues.ageBand === 'not-allowed'
   const allowing =
-    issues.ageBand === 'not-allowed' && draft.ageBand
+    notSold && draft.ageBand
       ? offer.ticketTypes
           .filter((other) => other.state === 'on-sale' && other.ageBands.includes(draft.ageBand!))
           .map((other) => other.name)
@@ -188,7 +189,7 @@ export function HolderStep({
             legend={<Trans>Age band</Trans>}
             hint={<Trans>By the ticket holder’s age on the first day of the edition.</Trans>}
             error={
-              issues.ageBand === 'not-allowed' && allowing !== ''
+              notSold && allowing !== ''
                 ? t`This ticket type is not sold for this age band. Ticket types sold for it: ${allowing}.`
                 : issueText(issues.ageBand, 'ageBand')
             }
@@ -229,10 +230,11 @@ export function HolderStep({
         {!merchOnly && draft.ageBand !== null && <BandNotice offer={offer} band={draft.ageBand} />}
         {offered && type && (
           // A8: the ticket type on sale at no price for the band chosen, which the buyer takes
-          // with what was entered or leaves. A name stands in the sentence, or beside its own
-          // button when there are several, whatever its length; a button holds a short word and
-          // is named in full for assistive technology. The buttons sit beside the description,
-          // whose muted text they would take.
+          // with what was entered or leaves, unless the paid one is not sold for the band and
+          // cannot be kept. A name stands in the sentence, or beside its own button when there
+          // are several, whatever its length; a button holds a short word and is named in full
+          // for assistive technology. The buttons sit beside the description, whose muted text
+          // they would take.
           <Alert role="status">
             <AlertTitle>
               {plural(free.length, {
@@ -250,19 +252,23 @@ export function HolderStep({
                 ))}
               </ul>
             )}
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {free.length === 1 && (
-                <SwitchTo name={free[0]!.name} onClick={() => switchTicketType(free[0]!.id)} />
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                aria-label={t`Keep ${paidName}`}
-                onClick={() => keep(choice)}
-              >
-                <Trans>Keep</Trans>
-              </Button>
-            </div>
+            {(free.length === 1 || !notSold) && (
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                {free.length === 1 && (
+                  <SwitchTo name={free[0]!.name} onClick={() => switchTicketType(free[0]!.id)} />
+                )}
+                {!notSold && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={t`Keep ${paidName}`}
+                    onClick={() => keep(choice)}
+                  >
+                    <Trans>Keep</Trans>
+                  </Button>
+                )}
+              </div>
+            )}
           </Alert>
         )}
       </Section>

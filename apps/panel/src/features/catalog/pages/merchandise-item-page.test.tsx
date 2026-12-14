@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -403,79 +404,83 @@ describe('the variants of an item', () => {
       variant('last', ['m', 'size-29', 'white'], 8),
       variant('first', ['size-0', 'w', 'black'], 12),
       variant('middle', ['m', 'size-1', 'black'], 5),
+      variant('late', ['m', 'size-28', 'black'], 3),
     ],
   }
   const pageStatus = (first: number, last: number) =>
     screen.getByText(`Combinations ${first}–${last} of 240`)
-  // A page of 100 rows takes a while to render, past the default 5 seconds on a loaded CI runner.
-  const PAGE_OF_100 = { timeout: 20_000 }
+  // Without the pointer-events check user-event makes on every call, which reads the computed
+  // style of each ancestor and is what made these walks through pages of 100 rows slow.
+  const walker = () =>
+    userEvent.setup({ delay: null, pointerEventsCheck: PointerEventsCheckLevel.Never })
+  // Each walk re-renders pages of 100 rows: about 2 seconds on a loaded CI runner, where the same
+  // test varies threefold, too close to the default 5.
+  const WALK = { timeout: 15_000 }
+
+  it('shows every combination of an item of up to 100 on one page, with no pages', async () => {
+    readItems.mockResolvedValue([sizedShirt])
+    view('shirt')
+
+    await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(101)
+    expect(box("Men's · Size 24 · White: exists")).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Previous page' })).toBeNull()
+  })
+
+  it('moves through the pages, telling which combinations each one shows', WALK, async () => {
+    readItems.mockResolvedValue([pagedShirt])
+    view('shirt')
+    const user = walker()
+    await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
+    const previous = screen.getByRole('button', { name: 'Previous page' })
+    const next = screen.getByRole('button', { name: 'Next page' })
+
+    expect(pageStatus(1, 100)).toBeDefined()
+    expect(previous).toHaveProperty('disabled', true)
+    await user.click(next)
+    expect(pageStatus(101, 200)).toBeDefined()
+    await user.click(next)
+    expect(pageStatus(201, 240)).toBeDefined()
+    expect(next).toHaveProperty('disabled', true)
+    await user.click(previous)
+    expect(pageStatus(101, 200)).toBeDefined()
+  })
 
   it(
-    'shows every combination of an item of up to 100 on one page, with no pages',
-    PAGE_OF_100,
-    async () => {
-      readItems.mockResolvedValue([sizedShirt])
-      view('shirt')
-
-      await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
-      const table = screen.getByRole('table')
-      expect(within(table).getAllByRole('row')).toHaveLength(101)
-      expect(box("Men's · Size 24 · White: exists")).toBeDefined()
-      expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Previous page' })).toBeNull()
-    },
-  )
-
-  it(
-    'moves through the pages, telling which combinations each one shows',
-    PAGE_OF_100,
+    'opens the page of a stock it refuses and marks that field alone until it holds a number',
+    WALK,
     async () => {
       readItems.mockResolvedValue([pagedShirt])
       view('shirt')
+      const user = walker()
       await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
       const previous = screen.getByRole('button', { name: 'Previous page' })
       const next = screen.getByRole('button', { name: 'Next page' })
-
+      await user.click(next)
+      await user.click(next)
+      await user.clear(field("Men's · Size 29 · White: stock"))
+      await user.type(field("Men's · Size 29 · White: stock"), 'bad')
+      await user.click(previous)
+      await user.click(previous)
       expect(pageStatus(1, 100)).toBeDefined()
-      expect(previous).toHaveProperty('disabled', true)
-      fireEvent.click(next)
-      expect(pageStatus(101, 200)).toBeDefined()
-      fireEvent.click(next)
-      expect(pageStatus(201, 240)).toBeDefined()
-      expect(next).toHaveProperty('disabled', true)
-      fireEvent.click(previous)
-      expect(pageStatus(101, 200)).toBeDefined()
-    },
-  )
+      await user.click(screen.getByRole('button', { name: 'Save the variants and their stock' }))
 
-  it(
-    'opens the page of a stock it refuses and marks the field until it holds a number',
-    PAGE_OF_100,
-    async () => {
-      readItems.mockResolvedValue([pagedShirt])
-      view('shirt')
-      await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
-      press('Next page')
-      press('Next page')
-      type("Men's · Size 29 · White: stock", 'bad')
-      press('Previous page')
-      press('Previous page')
-      expect(pageStatus(1, 100)).toBeDefined()
-      press('Save the variants and their stock')
-
-      expect(await screen.findByText(/Enter the stock of every variant that exists/)).toBeDefined()
+      expect(screen.getByText(/Enter the stock of every variant that exists/)).toBeDefined()
       expect(pageStatus(201, 240)).toBeDefined()
       const refused = field("Men's · Size 29 · White: stock")
       expect(refused.value).toBe('bad')
       expect(refused.getAttribute('aria-invalid')).toBe('true')
-      expect(field("Men's · Size 29 · Black: stock").getAttribute('aria-invalid')).toBeNull()
+      expect(field("Men's · Size 28 · Black: stock").getAttribute('aria-invalid')).toBeNull()
       expect(putVariants).not.toHaveBeenCalled()
-      type("Men's · Size 29 · White: stock", '5')
+      await user.clear(refused)
+      await user.type(refused, '5')
       expect(refused.getAttribute('aria-invalid')).toBeNull()
     },
   )
 
-  it('bounds the number of controls shown to a reader', PAGE_OF_100, async () => {
+  it('bounds the number of controls shown to a reader', async () => {
     state.tickets = 'read'
     readItems.mockResolvedValue([pagedShirt])
     view('shirt')
@@ -491,23 +496,29 @@ describe('the variants of an item', () => {
 
   it(
     'keeps edits across pages and saves the full list, including unvisited variants',
-    PAGE_OF_100,
+    WALK,
     async () => {
       readItems.mockResolvedValue([pagedShirt])
       putVariants.mockResolvedValue(pagedShirt)
       view('shirt')
-      await screen.findByRole('textbox', { name: "Women's · Size 0 · Black: stock" })
-      type("Women's · Size 0 · Black: stock", 'bad')
-      press('Next page')
-      fireEvent.click(box("Men's · Size 1 · Black: exists"))
-      press('Save the variants and their stock')
+      const user = walker()
+      const first = await screen.findByRole('textbox', { name: "Women's · Size 0 · Black: stock" })
+      const next = screen.getByRole('button', { name: 'Next page' })
+      const save = screen.getByRole('button', { name: 'Save the variants and their stock' })
+      await user.clear(first)
+      await user.type(first, 'bad')
+      await user.click(next)
+      await user.click(box("Men's · Size 1 · Black: exists"))
+      await user.click(save)
 
-      expect(await screen.findByText(/Enter the stock of every variant that exists/)).toBeDefined()
+      expect(screen.getByText(/Enter the stock of every variant that exists/)).toBeDefined()
       expect(putVariants).not.toHaveBeenCalled()
-      expect(field("Women's · Size 0 · Black: stock").value).toBe('bad')
-      type("Women's · Size 0 · Black: stock", '17')
-      press('Next page')
-      press('Save the variants and their stock')
+      const invalid = field("Women's · Size 0 · Black: stock")
+      expect(invalid.value).toBe('bad')
+      await user.clear(invalid)
+      await user.type(invalid, '17')
+      await user.click(next)
+      await user.click(save)
 
       await waitFor(() => expect(putStock).toHaveBeenCalledTimes(1))
       expect(putVariants.mock.calls[0]![0]).toEqual({
@@ -515,6 +526,7 @@ describe('the variants of an item', () => {
         body: {
           variants: [
             { valueIds: ['w', 'size-0', 'black'], hidden: false },
+            { valueIds: ['m', 'size-28', 'black'], hidden: false },
             { valueIds: ['m', 'size-29', 'white'], hidden: false },
           ],
           known: pagedShirt.variants.map(({ id, hidden }) => ({ id, hidden })),

@@ -1,3 +1,4 @@
+import { Socket } from 'node:net'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import * as schema from './schema'
@@ -66,12 +67,49 @@ function preparing<Client extends postgres.Sql | postgres.TransactionSql>(client
   })
 }
 
+/** What postgres.js hands the function that opens its socket: the hosts and ports of the URL. */
+interface SocketTarget {
+  host: string[]
+  port: number[]
+}
+
+/**
+ * The socket of a connection, with Nagle's algorithm off. postgres.js writes what it holds as
+ * soon as that is over a kilobyte and the rest behind it, and leaves the algorithm on: the kernel
+ * then keeps the later write back until the database acknowledged the first, which it does with
+ * its answer, so every batch of statements too long for one write costs a round trip more
+ * (docs/ARCHITECTURE.md, API conventions).
+ *
+ * The socket is handed over before it is connected, as postgres.js opens its own: what is written
+ * meanwhile waits in it, and a database out of reach ends it with the error and the close
+ * postgres.js listens for, so the pool gets the connection back and tries again. It connects in a
+ * microtask, which runs before postgres.js goes on with the socket and before any error of the
+ * connect is raised: an address the network refuses at once would otherwise raise its error with
+ * nobody listening yet. The socket carries its host, which postgres.js names to TLS as the server
+ * it expects.
+ */
+function withoutDelay({ host, port }: SocketTarget): Socket {
+  const socket = Object.assign(new Socket(), { host: host[0], port: port[0] })
+  socket.setNoDelay(true)
+  queueMicrotask(() => {
+    try {
+      socket.connect(port[0]!, host[0]!)
+    } catch (error) {
+      // A port or a host that cannot be connected to at all: failed as a connection that broke.
+      socket.destroy(error as Error)
+    }
+  })
+  return socket
+}
+
 function connect(url: string, applicationName: string, options: ConnectionOptions): Database {
   const client = postgres(url, {
     max: options.max ?? 10,
     connection: { application_name: applicationName },
     onnotice: () => {},
-  })
+    // Not among the options postgres.js types, though it documents it ("Custom socket").
+    socket: withoutDelay,
+  } as postgres.Options<Record<string, never>>)
   return drizzle({ client: preparing(client), schema, casing: 'snake_case' })
 }
 

@@ -1,4 +1,6 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
+import { appDb } from '@opos/db'
+import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -104,6 +106,24 @@ describe('the count itself', () => {
       expect(await proxy.roundTrips(() => Promise.all([one(), one(), one()]))).toBe(1)
     } finally {
       await sql.end()
+    }
+  })
+
+  it('counts a batch too long for one write once', async () => {
+    // postgres.js writes what it holds once that is over a kilobyte, and the rest behind it. The
+    // kernel would keep the second write back until the first is acknowledged, were Nagle's
+    // algorithm left on: a round trip more for every long batch.
+    const db = appDb(proxy.through(process.env.DATABASE_URL!), { max: 1 })
+    try {
+      const long = 'x'.repeat(60)
+      const batch = () =>
+        db.transaction((tx) =>
+          Promise.all(Array.from({ length: 40 }, () => tx.execute(sql`select ${long}::text`))),
+        )
+      // BEGIN, the batch, COMMIT.
+      expect(await proxy.roundTrips(batch)).toBe(3)
+    } finally {
+      await db.$client.end()
     }
   })
 

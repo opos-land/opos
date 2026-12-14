@@ -14,9 +14,10 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    # Review every PR, including those of a stack that target another branch than develop.
+    # Review the PRs of a stack too, which target a working branch named like a commit
+    # (AGENTS.md, Commits), never a release into main.
     base_branches:
-      - '.*'
+      - '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|test)/'
   path_filters:
     # Drizzle's schema snapshots, generated along with each migration; the migration's SQL is reviewed.
     - '!packages/db/drizzle/meta/**'

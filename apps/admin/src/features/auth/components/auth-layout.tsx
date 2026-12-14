@@ -9,7 +9,7 @@ export function AuthLayout({ title, children }: { title: ReactNode; children: Re
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-12">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-muted-foreground text-sm font-semibold tracking-wide uppercase">
+        <p className="text-muted-foreground text-label tracking-wide uppercase">
           <Trans>OPOS administration</Trans>
         </p>
         <div className="flex items-center gap-2">

@@ -89,7 +89,7 @@ export function MfaPage() {
 
   return (
     <AuthLayout title={<Trans>Two-factor authentication</Trans>}>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>Enter the code from your authenticator app to finish signing in.</Trans>
       </p>
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">

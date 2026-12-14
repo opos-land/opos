@@ -8,11 +8,11 @@ function OrderRowSkeleton() {
   return (
     <div data-slot="skeleton-order" className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
-        <Skeleton className="h-5 w-44" />
-        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-6 w-44" />
+        <Skeleton className="h-5 w-16" />
       </div>
-      <Skeleton className="h-4 w-4/5" />
-      <Skeleton className="h-5 w-20" />
+      <Skeleton className="h-5 w-4/5" />
+      <Skeleton className="h-6 w-20" />
     </div>
   )
 }
@@ -37,10 +37,10 @@ export function EditionOrdersSkeleton() {
       {[0, 1].map((group) => (
         <div key={group} data-slot="skeleton-order-group" className="flex flex-col">
           <div className="index-tab">
-            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-5 w-28" />
           </div>
           <div className="index-card flex flex-col gap-4 p-4">
-            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-5 w-24" />
             <OrderRowSkeleton />
           </div>
         </div>

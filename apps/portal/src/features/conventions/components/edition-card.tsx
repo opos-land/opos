@@ -34,7 +34,7 @@ function TicketSales({ sales }: { sales: ListedTicketSales }) {
         sales.state === 'on-sale' && 'font-bold',
       )}
     >
-      <TicketIcon aria-hidden className="size-3 shrink-0" />
+      <TicketIcon aria-hidden className="size-3.5 shrink-0" />
       {text}
     </span>
   )
@@ -79,7 +79,7 @@ export function EditionCard({
           running && 'border-highlight bg-highlight text-highlight-foreground',
         )}
       >
-        <DateIcon aria-hidden className="size-3 shrink-0" />
+        <DateIcon aria-hidden className="size-3.5 shrink-0" />
         {time.shortDates(startsAt, endsAt)}
       </span>
       <div className={cn(cardFrameClass, running && 'border-transparent bg-tint')}>
@@ -110,13 +110,13 @@ export function EditionCard({
           </PrefetchLink>
           {convention && (
             <span className="text-caption inline-flex items-center gap-1">
-              <BuildingIcon aria-hidden className="size-3 shrink-0" />
+              <BuildingIcon aria-hidden className="size-3.5 shrink-0" />
               {convention}
             </span>
           )}
           {edition.venueCity && (
             <span className="text-caption inline-flex items-center gap-1">
-              <LocationIcon aria-hidden className="size-3 shrink-0" />
+              <LocationIcon aria-hidden className="size-3.5 shrink-0" />
               {edition.venueCity}
             </span>
           )}

@@ -150,7 +150,9 @@ export function Section({
       <Heading id={headingId} className="index-tab">
         {title}
       </Heading>
-      <div className={cn('index-card flex flex-col gap-4 p-4 text-sm', className)}>{children}</div>
+      <div className={cn('index-card flex flex-col gap-4 p-4 text-body', className)}>
+        {children}
+      </div>
     </section>
   )
 }

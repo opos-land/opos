@@ -75,7 +75,7 @@ function AccountBenefits() {
  * and two on a wider screen, as spans, since a lead is a line of text.
  */
 function LeadBlocks() {
-  const line = cn(SKELETON_CLASSES, 'block h-4')
+  const line = cn(SKELETON_CLASSES, 'block h-5')
   return (
     <Blocks inline className="flex flex-col gap-1">
       <span data-slot="skeleton-lead" className={line} />
@@ -102,10 +102,10 @@ function BenefitBlocks() {
       <div className="flex flex-col divide-y">
         {[0, 1].map((point) => (
           <div key={point} data-slot="skeleton-points" className={benefitClass}>
-            <Skeleton className="h-5 w-2/3" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-1/2" />
           </div>
         ))}
       </div>
@@ -134,8 +134,7 @@ export function LandingPage() {
 
   return (
     <div data-slot="page" className="flex flex-col">
-      {/* The artwork at the sides stands behind the hero, from the window's edges; it comes
-          after the hero, so that its credits are read and reached after the hero's words. */}
+      {/* The artwork at the sides stands behind the hero, from the window's edges. */}
       <div className="relative isolate">
         <header data-slot="hero" className={heroClass}>
           {/* The brief stands the card right beside the words, at the heading's own width. */}

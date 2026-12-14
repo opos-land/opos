@@ -29,7 +29,8 @@
 
 /*
  * The type scale, on a 4 px grid: each step names its size, its line height and its weight, so a
- * screen says `text-display` and takes all three. Tailwind's own steps (`text-xs`, `text-sm`)
+ * screen says `text-display` and takes all three. Running text keeps the browser's 16 px and no
+ * step goes under 14 px. Tailwind's own steps (`text-xs`, `text-sm`)
  * stay for the components of shadcn/ui.
  */
 @theme {
@@ -43,26 +44,29 @@
   --text-section: 1.375rem;
   --text-section--line-height: 1.75rem;
   --text-section--font-weight: 500;
-  --text-heading: 1rem;
-  --text-heading--line-height: 1.25rem;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5rem;
   --text-heading--font-weight: 700;
   /* The month over a list of editions, set a little tighter. */
-  --text-month: 1rem;
-  --text-month--line-height: 1.25rem;
+  --text-month: 1.25rem;
+  --text-month--line-height: 1.75rem;
   --text-month--font-weight: 700;
   --text-month--letter-spacing: -0.024375rem;
-  --text-subheading: 0.875rem;
-  --text-subheading--line-height: 1.25rem;
+  --text-subheading: 1rem;
+  --text-subheading--line-height: 1.5rem;
   --text-subheading--font-weight: 700;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
   --text-body--font-weight: 400;
-  --text-label: 0.75rem;
-  --text-label--line-height: 1rem;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
   --text-label--font-weight: 600;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.25rem;
   --text-caption--font-weight: 400;
+  /* Tailwind's smallest step, which shadcn/ui's components set, held at the scale's floor. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
   /* The column a page's content keeps on a wide window: 852 px. */
   --container-column: 53.25rem;
 

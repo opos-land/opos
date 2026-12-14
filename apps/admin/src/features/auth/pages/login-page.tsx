@@ -34,7 +34,7 @@ export function LoginPage() {
   return (
     <AuthLayout title={<Trans>Sign in to OPOS administration</Trans>}>
       <SignInForm onSignedIn={() => void navigate(returnTo, { replace: true })} />
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body">
         {t`Only OPOS administrators sign in here, with a password and the code of two-factor authentication.`}
       </p>
     </AuthLayout>

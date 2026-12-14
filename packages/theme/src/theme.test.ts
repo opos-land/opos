@@ -184,4 +184,45 @@ describe('theme.css', () => {
     expect(rule(':root')).toMatch(/color-scheme: light;/)
     expect(rule('.dark')).toMatch(/color-scheme: dark;/)
   })
+
+  // Text under 14 px is hard to read for many visitors, whatever its contrast; running text keeps
+  // the browser's own 16 px, set at 1.5, and a heading stays larger than the text it heads.
+  describe('the type scale', () => {
+    const steps = [...stylesheet.matchAll(/^\s*--text-([a-z]+):\s*([\d.]+)rem;/gm)].map(
+      ([, step = '', size]) => ({ step, size: Number(size) }),
+    )
+    const size = (step: string) => steps.find((each) => each.step === step)?.size ?? NaN
+    const lineHeight = (step: string) =>
+      Number(new RegExp(`--text-${step}--line-height:\\s*([\\d.]+)rem;`).exec(stylesheet)?.[1])
+
+    it('reads every step it names, each in rem', () => {
+      const named = [...stylesheet.matchAll(/^\s*--text-([a-z]+)--font-weight:/gm)].map(
+        ([, step]) => step,
+      )
+      expect(named).toContain('caption')
+      for (const step of named) expect(steps.map((each) => each.step)).toContain(step)
+      // Tailwind's own smallest step, which the components of shadcn/ui set, is held too.
+      expect(steps.map(({ step }) => step)).toContain('xs')
+    })
+
+    it('sets no step below 14 px, and running text at 16 px on a 24 px line', () => {
+      for (const { step, size } of steps) expect(size, step).toBeGreaterThanOrEqual(0.875)
+      expect(size('body')).toBe(1)
+      expect(lineHeight('body')).toBe(1.5)
+      // Large headings may sit tight; text up to 18 px gets a line height of at least 1.2.
+      for (const { step, size } of steps.filter((each) => each.size <= 1.125)) {
+        expect(lineHeight(step), step).toBeGreaterThanOrEqual(size * 1.2)
+      }
+    })
+
+    it('keeps each heading larger than the text it heads', () => {
+      expect(size('subheading')).toBeGreaterThanOrEqual(size('body'))
+      expect(size('heading')).toBeGreaterThan(size('body'))
+      // The month heads a list of editions, each named at the heading's step.
+      expect(size('month')).toBeGreaterThan(size('heading'))
+      expect(size('section')).toBeGreaterThan(size('heading'))
+      expect(size('title')).toBeGreaterThan(size('section'))
+      expect(size('display')).toBeGreaterThan(size('title'))
+    })
+  })
 })

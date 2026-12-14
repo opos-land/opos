@@ -94,4 +94,29 @@ describe('styles.css', () => {
     const read = [...stylesheet.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name)
     expect(read.filter((name) => !declared.has(name))).toEqual([])
   })
+
+  // No text under 14 px, which many readers cannot read whatever its contrast: neither a size the
+  // stylesheet sets nor one a class writes (docs/ARCHITECTURE.md, Frontends).
+  it('sets no text under 14 px', () => {
+    const px = (value: string, unit: string) => Number(value) * (unit === 'px' ? 1 : 16)
+    const sheet = [...stylesheet.matchAll(/font-size:\s*([\d.]+)(rem|px)/g)]
+      .filter(([, value = '', unit = '']) => px(value, unit) < 14)
+      .map(([size]) => size)
+    expect(sheet).toEqual([])
+    const classes = sources.flatMap((path) =>
+      [...readFileSync(join(src, path), 'utf8').matchAll(/text-\[([\d.]+)(rem|px)\]/g)]
+        .filter(([, value = '', unit = '']) => px(value, unit) < 14)
+        .map(([name]) => `${path}: ${name}`),
+    )
+    expect(classes).toEqual([])
+  })
+
+  // The sign-in screens are read by everyone who opens the application: their text takes the
+  // steps of the type scale, as the copies in the portal do.
+  it("sets the sign-in screens' text at the type scale's steps, never Tailwind's small ones", () => {
+    const small = sources
+      .filter((path) => path.startsWith('features/auth/'))
+      .filter((path) => /\btext-(xs|sm)\b/.test(readFileSync(join(src, path), 'utf8')))
+    expect(small).toEqual([])
+  })
 })

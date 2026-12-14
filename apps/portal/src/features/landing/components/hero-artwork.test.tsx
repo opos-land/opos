@@ -38,6 +38,22 @@ describe('HeroArtwork', () => {
     expect(art.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
   })
 
+  it('fills the hero’s whole height, however tall its text makes it, leaving no hard edge below', () => {
+    const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
+
+    const layers = [...container.querySelectorAll('img, [data-slot=artwork-fade]')]
+    expect(layers).toHaveLength(4)
+    for (const layer of layers) expect(layer.className.split(' ')).toContain('h-full')
+  })
+
+  it('keeps each picture at least as tall as the brief draws it, so a shorter hero crops it', () => {
+    const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
+
+    const [leftImage, rightImage] = [...container.querySelectorAll('img')]
+    expect(leftImage!.className.split(' ')).toContain('min-h-76.75')
+    expect(rightImage!.className.split(' ')).toContain('min-h-77')
+  })
+
   it('shows no credit on the page: the document’s head carries it', () => {
     const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
     expect(screen.queryByRole('link')).toBeNull()

@@ -15,18 +15,20 @@ export function EditionDirectorySkeleton() {
     <Blocks>
       <div data-slot="skeleton-group" className={groupClass}>
         <div className={groupHeadingWidthClass}>
-          <Skeleton data-slot="skeleton-group-heading" className="h-9 w-32 max-w-full" />
+          <Skeleton data-slot="skeleton-group-heading" className="h-11 w-32 max-w-full" />
         </div>
         <ul className={entryListClass}>
           {Array.from({ length: 3 }, (_, entry) => (
             <li key={entry} data-slot="skeleton-entry" className={entryClass}>
-              <Skeleton className="h-6 w-24 max-w-full" />
+              <div className="index-tab">
+                <Skeleton className="h-5 w-24 max-w-full" />
+              </div>
               <div className={cardFrameClass}>
                 <Skeleton className={cn(cardStripRatioClass, 'w-full rounded-none')} />
                 <div className={cn('flex flex-col gap-1', cardBodyClass)}>
-                  <Skeleton className="h-5 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-5 w-2/3" />
                 </div>
               </div>
             </li>

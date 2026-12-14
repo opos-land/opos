@@ -12,9 +12,9 @@ function SummarySkeleton() {
     <Blocks className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <Skeleton data-slot="skeleton-avatar" className="size-12 rounded-full" />
-        <Skeleton className="h-4 w-48 max-w-full" />
+        <Skeleton className="h-5 w-48 max-w-full" />
       </div>
-      <Skeleton className="h-4 w-36" />
+      <Skeleton className="h-5 w-36" />
     </Blocks>
   )
 }

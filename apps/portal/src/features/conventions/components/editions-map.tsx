@@ -62,7 +62,7 @@ function Row({
           <span className="text-subheading">{edition.name}</span>
           {edition.venueCity && (
             <span className="text-caption inline-flex items-center gap-1">
-              <LocationIcon aria-hidden className="size-3 shrink-0" />
+              <LocationIcon aria-hidden className="size-3.5 shrink-0" />
               {edition.venueCity}
             </span>
           )}

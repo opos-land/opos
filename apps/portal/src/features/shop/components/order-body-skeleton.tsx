@@ -5,7 +5,7 @@ import { Blocks, Section, Skeleton } from '../../../shared/ui'
 function Value() {
   return (
     <Blocks>
-      <Skeleton className="my-1 h-4 w-32" />
+      <Skeleton className="my-1 h-5 w-32" />
     </Blocks>
   )
 }
@@ -35,20 +35,20 @@ export function OrderBodySkeleton({ holder = false }: { holder?: boolean }) {
         </dd>
         {holder && (
           <Blocks className="contents">
-            <Skeleton data-slot="skeleton-holder" className="my-1 h-4 w-12" />
-            <Skeleton className="my-1 h-4 w-32" />
+            <Skeleton data-slot="skeleton-holder" className="my-1 h-5 w-12" />
+            <Skeleton className="my-1 h-5 w-32" />
           </Blocks>
         )}
       </dl>
       {/* Its QR code, under a tab of its own: an order that is not paid has none. */}
       <Blocks className="flex flex-col">
         <div className="index-tab">
-          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-5 w-28" />
         </div>
         <div className="index-card flex flex-col items-start gap-4 p-4">
           <Skeleton data-slot="skeleton-qr" className="size-60" />
-          <Skeleton className="h-4 w-64 max-w-full" />
-          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-5 w-64 max-w-full" />
+          <Skeleton className="h-5 w-full" />
         </div>
       </Blocks>
       <Section title={<Trans>What the order holds</Trans>}>
@@ -59,8 +59,8 @@ export function OrderBodySkeleton({ holder = false }: { holder?: boolean }) {
               data-slot="skeleton-line"
               className="flex items-center justify-between gap-4"
             >
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-5 w-16" />
             </div>
           ))}
         </Blocks>

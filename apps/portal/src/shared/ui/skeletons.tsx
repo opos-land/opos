@@ -72,7 +72,7 @@ export function PageSkeleton({
           <>
             {back === true ? (
               <Blocks>
-                <Skeleton data-slot="skeleton-back" className="h-5 w-24" />
+                <Skeleton data-slot="skeleton-back" className="h-6 w-24" />
               </Blocks>
             ) : (
               back && <p className="text-body">{back}</p>

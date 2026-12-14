@@ -6,7 +6,7 @@ export function ProfileSkeleton() {
     <>
       <Blocks className="flex flex-col gap-4">
         <Skeleton data-slot="skeleton-avatar" className="size-32 rounded-full" />
-        <Skeleton data-slot="skeleton-name" className="h-5 w-40" />
+        <Skeleton data-slot="skeleton-name" className="h-6 w-40" />
       </Blocks>
       <TextSkeleton />
     </>

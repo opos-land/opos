@@ -96,7 +96,7 @@ export function MfaPage() {
 
   return (
     <AuthLayout title={<Trans>Two-factor authentication</Trans>}>
-      <p className="text-sm">
+      <p className="text-body">
         {recovery ? (
           <Trans>
             Enter one of the recovery codes you saved. It turns two-factor authentication off.

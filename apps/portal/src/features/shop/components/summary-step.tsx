@@ -90,7 +90,7 @@ export function SummaryStep({
   const tick = (consent: Offer['consents'][number], ticked: boolean) =>
     change({ consents: withConsent(draft, consent, ticked) })
 
-  const card = 'gap-4 p-4 text-body lg:p-5'
+  const card = 'gap-4 p-4 lg:p-5'
   const showsCode = discount.applied || offer.discountCodesUsable || draft.discountCode !== ''
 
   return (

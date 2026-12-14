@@ -32,7 +32,7 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout title={<Trans>Reset your password</Trans>}>
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>We will send you a link to set a new password.</Trans>
       </p>
       {sentTo ? (
@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className="text-primary text-sm underline">
+      <Link to="/login" className="text-primary text-body underline">
         <Trans>Back to sign-in</Trans>
       </Link>
     </AuthLayout>

@@ -23,8 +23,8 @@ export const HERO_ARTWORK: Artwork = {
 /**
  * The artwork at each side of the home page's hero, as the designer's brief stands it: behind
  * the column, from the window's edge, fading into the paper towards the words. It is as tall as
- * the hero, so that a shorter hero, such as an account's, crops it rather than lays it over what
- * follows. The artwork is decoration alone, and a window too narrow to leave it room beside the
+ * the hero: a taller one, as larger text makes it, stretches it to its foot, and a shorter one,
+ * such as an account's, crops it rather than lays it over what follows. The artwork is decoration alone, and a window too narrow to leave it room beside the
  * column shows none of it.
  */
 export function HeroArtwork({ artwork }: { artwork: Artwork }) {
@@ -41,11 +41,11 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute top-0 left-0 h-76.75 w-93.25 object-cover"
+            className="absolute top-0 left-0 h-full min-h-76.75 w-93.25 object-cover"
           />
           <div
             data-slot="artwork-fade"
-            className="artwork-fade-left absolute top-0 left-0 h-70.5 w-111.5"
+            className="artwork-fade-left absolute top-0 left-0 h-full w-111.5"
           />
         </>
       )}
@@ -56,11 +56,11 @@ export function HeroArtwork({ artwork }: { artwork: Artwork }) {
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute top-0 -right-9.75 h-77 w-106 object-cover"
+            className="absolute top-0 -right-9.75 h-full min-h-77 w-106 object-cover"
           />
           <div
             data-slot="artwork-fade"
-            className="artwork-fade-right absolute top-0 right-0 h-70.5 w-111.5"
+            className="artwork-fade-right absolute top-0 right-0 h-full w-111.5"
           />
         </>
       )}

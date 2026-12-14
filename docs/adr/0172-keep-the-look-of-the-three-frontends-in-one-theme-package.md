@@ -1,6 +1,6 @@
 # 0172. Keep the look of the three frontends in one theme package
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 
 ## Context

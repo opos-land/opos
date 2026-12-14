@@ -834,6 +834,10 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   [protect-develop.json](../.github/rulesets/protect-develop.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md),
   [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
+  Both commits take the PR's title and description
+  ([repository.json](../.github/repository.json)), and the release on GitHub carries the
+  description of its merge commit below GitHub's list of the PRs it brings
+  ([0175](adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
   repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a

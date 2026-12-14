@@ -63,6 +63,10 @@ msgstr "{kind}: {name}"
 msgid "{label} (unavailable)"
 msgstr "{label} (opcja niedostępna)"
 
+#: src/features/shop/components/merch-step.tsx
+msgid "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
+msgstr "{limit, plural, one {Najwyżej # sztuka w jednym zamówieniu.} few {Najwyżej # sztuki w jednym zamówieniu.} many {Najwyżej # sztuk w jednym zamówieniu.} other {Najwyżej # sztuki w jednym zamówieniu.}}"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgctxt "a walk"
 msgid "{minutes} min"
@@ -2098,10 +2102,6 @@ msgstr "Na podstawie RODO masz prawo dostępu do swoich danych, ich sprostowania
 msgid "Under way now"
 msgstr "Trwa teraz"
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Up to {limit} per order."
-msgstr "Najwyżej {limit} szt. w jednym zamówieniu."
-
 #: src/features/profile/components/avatar-form.tsx
 msgid "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."
 msgstr "Wgraj swoje zdjęcie albo takie, które masz prawo pokazać: <0>regulamin</0> mówi, czym awatar nie może być."
@@ -2377,8 +2377,8 @@ msgid "Your order holds all of this variant there is to order."
 msgstr "Masz w zamówieniu wszystkie sztuki tego wariantu, jakie można zamówić."
 
 #: src/features/shop/components/merch-step.tsx
-msgid "Your order holds as many of this item as one order takes. Remove one to choose another."
-msgstr "Masz w zamówieniu tyle sztuk tego gadżetu, ile mieści jedno zamówienie. Usuń którąś, żeby wybrać inną."
+msgid "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
+msgstr "Masz w zamówieniu tyle sztuk tego gadżetu, ile mieści jedno zamówienie. Usuń coś z listy poniżej, żeby wybrać od nowa."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."

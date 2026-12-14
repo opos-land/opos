@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro'
+import { cn } from 'cn'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Button } from './button'
 import { Dialog, DialogContent, DialogTitle } from './dialog'
 
@@ -16,21 +17,27 @@ export interface GalleryPicture {
 /** How far a finger moves sideways before it turns to another picture. */
 const SWIPE = 40
 
+/** The height of a picture in a row, in pixels. */
+const ROW = 160
+
+/** The height of a small picture under a featured one, in pixels. */
+const UNDER_FEATURED = 72
+
 /**
- * The pictures of one thing, small in the page, each a button that opens it large in a modal.
- * With more than one, the modal turns from one to the next and back, round, by its buttons, the
- * arrow keys or a swipe, and says which one it shows.
+ * The pictures of one thing in the page, each a button that opens it large in a modal: in a row,
+ * small, or featured, the first across its column and the others small under it. With more than
+ * one, the modal turns from one to the next and back, round, by its buttons, the arrow keys or a
+ * swipe, and says which one it shows.
  */
 export function PictureGallery({
   name,
   pictures,
-  height = 120,
+  layout = 'row',
 }: {
   /** What the pictures show: the name of the modal and of every picture. */
   name: string
   pictures: readonly GalleryPicture[]
-  /** The height of a small picture in the page, in pixels. */
-  height?: number
+  layout?: 'row' | 'featured'
 }) {
   const { t } = useLingui()
   // Whether the modal is open, and which picture it shows: kept apart, so that the picture stays
@@ -44,37 +51,73 @@ export function PictureGallery({
   const which = (n: number) => t`${n} of ${count}`
   const shown = pictures[Math.min(at, count - 1)]
 
+  /** The button that opens a picture, around the picture as the page shows it. */
+  const opener = (index: number, image: ReactNode, className?: string) => (
+    <button
+      type="button"
+      aria-label={
+        many
+          ? t`Enlarge the picture of ${name}, ${which(index + 1)}`
+          : t`Enlarge the picture of ${name}`
+      }
+      onClick={() => {
+        setAt(index)
+        setOpen(true)
+      }}
+      className={cn(
+        'focus-visible:ring-ring/50 block cursor-zoom-in overflow-hidden rounded-[0.625rem] outline-none focus-visible:ring-3',
+        className,
+      )}
+    >
+      {image}
+    </button>
+  )
+  /** A picture small, at a height, its box in its proportions but no wider than its column. */
+  const small = (picture: GalleryPicture, index: number, tall: number) => (
+    <li key={picture.small}>
+      {opener(
+        index,
+        <img
+          src={picture.small}
+          alt=""
+          width={Math.round((picture.width / picture.height) * tall)}
+          height={tall}
+          loading="lazy"
+          className="bg-secondary w-auto max-w-full object-cover transition-transform duration-200 ease-out hover:scale-[1.03] motion-reduce:transition-none"
+          style={{ height: tall }}
+        />,
+      )}
+    </li>
+  )
+  const [lead, ...rest] = pictures
+
   return (
     <>
-      <ul className="flex flex-wrap gap-2">
-        {pictures.map((picture, index) => (
-          <li key={picture.small}>
-            <button
-              type="button"
-              aria-label={
-                many
-                  ? t`Enlarge the picture of ${name}, ${which(index + 1)}`
-                  : t`Enlarge the picture of ${name}`
-              }
-              onClick={() => {
-                setAt(index)
-                setOpen(true)
-              }}
-              className="focus-visible:ring-ring/50 block cursor-zoom-in overflow-hidden rounded-[0.625rem] outline-none focus-visible:ring-3"
-            >
-              <img
-                src={picture.small}
-                alt=""
-                width={Math.round((picture.width / picture.height) * height)}
-                height={height}
-                loading="lazy"
-                className="bg-secondary w-auto transition-transform duration-200 ease-out hover:scale-[1.03] motion-reduce:transition-none"
-                style={{ height }}
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {layout === 'featured' && lead ? (
+        <div className="flex flex-col gap-2">
+          {opener(
+            0,
+            <img
+              src={lead.small}
+              alt=""
+              width={lead.width}
+              height={lead.height}
+              loading="lazy"
+              className="bg-secondary h-auto max-h-72 w-full object-contain"
+            />,
+            'w-full',
+          )}
+          {rest.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {rest.map((picture, index) => small(picture, index + 1, UNDER_FEATURED))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {pictures.map((picture, index) => small(picture, index, ROW))}
+        </ul>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="gap-3 p-3 sm:max-w-3xl sm:p-4"

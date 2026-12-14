@@ -44,7 +44,7 @@ const [WOMEN, MEN, WOMEN_M, WOMEN_L, MEN_L] = ['women', 'men', 'women-m', 'women
 
 /**
  * The fixture's shirt in two cuts: the women's M has 5 left, the women's L none, and the men's L
- * 2; there is no men's M. One order takes at most 5 shirts.
+ * 2; there is no men's M, and no S in either cut. One order takes at most 5 shirts.
  */
 const shirt = (): Item => {
   const base = offer().items.find((item) => item.id === ids.shirt)!
@@ -59,7 +59,10 @@ const shirt = (): Item => {
           { id: MEN, label: 'Men', sizeChart: null },
         ],
       },
-      ...base.axes,
+      ...base.axes.map((axis) => ({
+        ...axis,
+        values: [{ id: 'size-s', label: 'S', sizeChart: null }, ...axis.values],
+      })),
     ],
     variants: [
       { id: WOMEN_M, valueIds: [WOMEN, ids.sizeM], maxQuantity: 5 },
@@ -87,7 +90,7 @@ const walk = () => {
   const lines = () =>
     within(card.getByRole('list', { name: 'In your order: T-shirt' }))
       .getAllByRole('listitem')
-      .map((line) => line.querySelector('span')!.textContent)
+      .map((line) => within(line).getByText(/ × /).textContent)
   return { user, card, pick, add, lines }
 }
 
@@ -110,6 +113,26 @@ describe('MerchStep', () => {
     expect(within(card('T-shirt')).getByText('printed').tagName).toBe('STRONG')
   })
 
+  it('shows the first picture of an item large, the others small under it', () => {
+    const file = (n: number) => ({
+      fileId: `0198c1a0-0000-7000-8000-00000000010${n}`,
+      width: 600,
+      height: 600,
+    })
+    view((item) => (item.id === ids.shirt ? { ...item, pictures: [file(1), file(2)] } : item))
+
+    const shirt = within(card('T-shirt'))
+    const big = shirt.getByRole('button', { name: 'Enlarge the picture of T-shirt, 1 of 2' })
+    const small = shirt.getByRole('button', { name: 'Enlarge the picture of T-shirt, 2 of 2' })
+    expect(big.querySelector('img')!.getAttribute('height')).toBe('600')
+    expect(small.querySelector('img')!.getAttribute('height')).toBe('72')
+    // The pictures stand over the name in one column at every width: the checkout's column is
+    // too narrow on a wide screen too for the item to stand beside them.
+    const heading = shirt.getByRole('heading', { name: 'T-shirt' })
+    expect(big.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card('T-shirt').querySelector('.index-card')!.className).not.toMatch(/grid-cols/)
+  })
+
   // docs/specs/0004-checkout-and-orders.md, C12.
   it('offers a choice on each axis, each value open only where a variant with it is left', async () => {
     const { card, pick } = walk()
@@ -117,18 +140,20 @@ describe('MerchStep', () => {
     const cuts = within(card.getByRole('radiogroup', { name: 'Cut' }))
     const sizes = within(card.getByRole('radiogroup', { name: 'Size' }))
     expect(cuts.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Women', 'Men'])
+    // A value no variant has is no choice at all: it is not offered.
+    expect(sizes.getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['M', 'L'])
 
     await pick('Cut', 'Women')
     expect(cuts.getByRole('radio', { name: 'Women' }).getAttribute('aria-checked')).toBe('true')
     // The women's L is out: its size is still there, and says so.
     expect(
-      sizes.getByRole('radio', { name: 'L (unavailable)' }).hasAttribute('data-disabled'),
-    ).toBe(true)
-    expect(sizes.getByRole('radio', { name: 'M' }).hasAttribute('data-disabled')).toBe(false)
+      sizes.getByRole('radio', { name: 'L (unavailable)' }).getAttribute('aria-disabled'),
+    ).toBe('true')
+    expect(sizes.getByRole('radio', { name: 'M' }).hasAttribute('aria-disabled')).toBe(false)
 
     await pick('Cut', 'Men')
     expect(sizes.getByRole('radio', { name: 'M (unavailable)' })).toBeDefined()
-    expect(sizes.getByRole('radio', { name: 'L' }).hasAttribute('data-disabled')).toBe(false)
+    expect(sizes.getByRole('radio', { name: 'L' }).hasAttribute('aria-disabled')).toBe(false)
   })
 
   it('asks for a value on each axis left unchosen, and adds nothing', async () => {
@@ -175,7 +200,7 @@ describe('MerchStep', () => {
   })
 
   it('tells the limit an order, and in place of the choice once the order holds it', async () => {
-    const { card, pick, add, lines } = walk()
+    const { user, card, pick, add, lines } = walk()
 
     expect(card.getByText('Up to 5 per order.')).toBeDefined()
     await pick('Cut', 'Women')
@@ -183,7 +208,7 @@ describe('MerchStep', () => {
     await add(5)
 
     expect(card.getByRole('status').textContent).toBe(
-      'Your order holds as many of this item as one order takes. Remove one to choose another.',
+      'Your order holds as many of this item as one order takes. Remove one from the list below to choose again.',
     )
     // Nothing stands disabled without a word: the choice is gone until a line is removed.
     expect(card.queryByRole('radiogroup')).toBeNull()
@@ -191,7 +216,7 @@ describe('MerchStep', () => {
     expect(card.queryByRole('button', { name: 'Add to the order' })).toBeNull()
     expect(lines()).toEqual(['5 × T-shirt (Women, M)'])
 
-    await userEvent.click(card.getByRole('button', { name: 'Remove T-shirt (Women, M)' }))
+    await user.click(card.getByRole('button', { name: 'Remove T-shirt (Women, M)' }))
     expect(card.getByRole('radiogroup', { name: 'Cut' })).toBeDefined()
   })
 
@@ -202,9 +227,15 @@ describe('MerchStep', () => {
     await pick('Size', 'L')
     await add(2)
 
-    expect(card.getByText('Your order holds all of this variant there is to order.')).toBeDefined()
+    expect(card.getByRole('status').textContent).toBe(
+      'Your order holds all of this variant there is to order.',
+    )
     expect(card.queryByRole('button', { name: 'Add to the order' })).toBeNull()
     await pick('Cut', 'Women')
+    // The women's L is out: the size chosen for the men's cut is let go, and with it the sentence.
+    const sizes = within(card.getByRole('radiogroup', { name: 'Size' }))
+    expect(sizes.queryByRole('radio', { checked: true })).toBeNull()
+    expect(card.queryByRole('status')).toBeNull()
     await pick('Size', 'M')
     expect(card.queryByText('Your order holds all of this variant there is to order.')).toBeNull()
     expect(card.getByRole('button', { name: 'Add to the order' })).toBeDefined()

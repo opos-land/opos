@@ -63,6 +63,10 @@ msgstr "{kind}: {name}"
 msgid "{label} (unavailable)"
 msgstr "{label} (unavailable)"
 
+#: src/features/shop/components/merch-step.tsx
+msgid "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
+msgstr "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
+
 #: src/features/conventions/components/edition-getting-there.tsx
 msgctxt "a walk"
 msgid "{minutes} min"
@@ -2098,10 +2102,6 @@ msgstr "Under the GDPR you have the right to access your data, to correct it, to
 msgid "Under way now"
 msgstr "Under way now"
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Up to {limit} per order."
-msgstr "Up to {limit} per order."
-
 #: src/features/profile/components/avatar-form.tsx
 msgid "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."
 msgstr "Upload a picture of yourself, or one you have the right to show: <0>the terms</0> say what an avatar may not be."
@@ -2377,8 +2377,8 @@ msgid "Your order holds all of this variant there is to order."
 msgstr "Your order holds all of this variant there is to order."
 
 #: src/features/shop/components/merch-step.tsx
-msgid "Your order holds as many of this item as one order takes. Remove one to choose another."
-msgstr "Your order holds as many of this item as one order takes. Remove one to choose another."
+msgid "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
+msgstr "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."

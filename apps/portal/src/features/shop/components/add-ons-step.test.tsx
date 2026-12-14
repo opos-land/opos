@@ -51,7 +51,7 @@ describe('AddOnsStep', () => {
     const files = `${env.VITE_API_URL.replace(/\/+$/, '')}/public/tenants/convention-a/add-on-files/${FILE}`
     expect(picture.getAttribute('src')).toBe(`${files}/small`)
     // The box keeps the proportions of the picture, so the page does not jump as it loads.
-    expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['160', '120'])
+    expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['213', '160'])
 
     fireEvent.click(enlarge)
     const dialog = screen.getByRole('dialog', { name: 'Painting workshop' })

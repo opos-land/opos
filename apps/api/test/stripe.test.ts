@@ -437,60 +437,101 @@ describe('a notification of Stripe', () => {
     const attemptId = await s.started(placed)
     const event = stripe.pay(attemptId, 'card')
 
-    // Another convention's secret, a secret nobody has, and a signature five minutes too old.
-    await deliver(event, other.secret).expect(404)
-    await deliver(event, 'whsec_nobodys').expect(404)
-    await s.notify(event, new Date(Date.now() - 6 * MINUTE)).expect(404)
-    // Signed, and with bytes other than the ones signed.
-    const { header } = delivered(event, s.secret)
-    await request(app.getHttpServer())
-      .post('/payments/stripe/notifications')
-      .set('Content-Type', 'application/json')
-      .set('Stripe-Signature', header)
-      .send(JSON.stringify(event, null, 1))
-      .expect(404)
-    // Unsigned.
-    await request(app.getHttpServer())
-      .post('/payments/stripe/notifications')
-      .send(event)
-      .expect(404)
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
 
+    try {
+      // Each is answered well, as an event sent to another endpoint of the same account is:
+      // Stripe neither repeats it nor turns this endpoint off. Another convention's secret, a
+      // secret nobody has, and a signature five minutes too old.
+      await deliver(event, other.secret).expect(200)
+      await deliver(event, 'whsec_nobodys').expect(200)
+      await s.notify(event, new Date(Date.now() - 6 * MINUTE)).expect(200)
+      // Signed, and with bytes other than the ones signed.
+      const { header } = delivered(event, s.secret)
+      await request(app.getHttpServer())
+        .post('/payments/stripe/notifications')
+        .set('Content-Type', 'application/json')
+        .set('Stripe-Signature', header)
+        .send(JSON.stringify(event, null, 1))
+        .expect(200)
+      // Unsigned.
+      await request(app.getHttpServer())
+        .post('/payments/stripe/notifications')
+        .send(event)
+        .expect(200)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(
+        Array.from(
+          { length: 5 },
+          () =>
+            'POST /payments/stripe/notifications: The notification was not taken: its signature does not hold under the account of its attempt, or it is not of its attempt',
+        ),
+      )
+    } finally {
+      warn.mockRestore()
+    }
     expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
     expect(captures(stripe.paymentOf(attemptId)!.id)).toEqual([])
   })
 
   it('of another convention’s attempt changes nothing, signed with this convention’s secret', async () => {
     const [s, other] = [await shop(), await shop()]
-    const theirs = await other.started(await other.place())
+    const placed = await other.place()
+    const theirs = await other.started(placed)
     const event = stripe.pay(theirs, 'blik')
 
-    await s.notify(event).expect(404)
+    // Answered well, as an event of an account two conventions share reaches both endpoints.
+    await s.notify(event).expect(200)
 
     expect(await other.attempts()).toMatchObject([{ status: 'started', confirmed_at: null }])
+    expect(await other.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
   })
 
-  // An event of the account that no attempt of OPOS made: Stripe is answered well, so that it
-  // neither repeats it nor turns the endpoint off.
-  it('that names no attempt is answered and changes nothing', async () => {
+  // An event of the account that no attempt of this API made, such as another environment's that
+  // shares a sandbox: Stripe is answered well, so that it neither repeats it nor turns the
+  // endpoint off.
+  it('that names no attempt of this API is answered, changes nothing and says why', async () => {
     const s = await shop()
+    const placed = await s.place()
+    await s.started(placed)
+    const before = await s.attempts()
+    const completed = (attemptId: string | null) =>
+      stripe.event('checkout.session.completed', {
+        id: 'cs_elsewhere',
+        object: 'checkout.session',
+        status: 'complete',
+        mode: 'payment',
+        amount_total: 10000,
+        currency: 'pln',
+        payment_intent: 'pi_elsewhere',
+        client_reference_id: attemptId,
+        metadata: attemptId === null ? {} : { opos_attempt: attemptId },
+      })
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
 
-    await s
-      .notify(stripe.event('customer.created', { id: 'cus_1', object: 'customer' }))
-      .expect(200)
-    await s
-      .notify(
-        stripe.event('checkout.session.completed', {
-          id: 'cs_elsewhere',
-          object: 'checkout.session',
-          client_reference_id: null,
-          metadata: {},
-        }),
-      )
-      .expect(200)
-    await request(app.getHttpServer())
-      .post('/payments/stripe/notifications')
-      .send({ hello: 'world' })
-      .expect(200)
+    try {
+      await s
+        .notify(stripe.event('customer.created', { id: 'cus_1', object: 'customer' }))
+        .expect(200)
+      await s.notify(completed(null)).expect(200)
+      await request(app.getHttpServer())
+        .post('/payments/stripe/notifications')
+        .send({ hello: 'world' })
+        .expect(200)
+      // An attempt nobody here made, and a name that is no attempt's identifier at all.
+      await s.notify(completed(crypto.randomUUID())).expect(200)
+      await s.notify(completed('attempt-of-another-shop')).expect(200)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        'POST /payments/stripe/notifications: The notification was not taken: no attempt of this API has its identifier',
+        'POST /payments/stripe/notifications: The notification was not taken: no attempt of this API has its identifier',
+      ])
+    } finally {
+      warn.mockRestore()
+    }
+    expect(await s.attempts()).toEqual(before)
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+    expect(stripe.received.filter((call) => call.path.includes('pi_elsewhere'))).toEqual([])
   })
 
   it('is taken at the address of its provider alone', async () => {

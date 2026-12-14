@@ -36,7 +36,12 @@ Every business question the domain owner answered for Przelewy24 is answered the
   and headers of the request as they came; a module may read the attempt a notification names
   from its body, which the API then takes at one address for the provider beside the addresses of
   an attempt.
-- A notification that names no attempt of OPOS is answered `200` and changes nothing.
+- A notification at the provider's own address that the API does not take is answered `200`,
+  changes nothing and is logged with why: one that names no attempt of this API, and one whose
+  signature does not hold under its attempt's account. Every endpoint of an account receives
+  every event, each signed with its own secret, so an account two conventions share, or a sandbox
+  two environments share, sends each endpoint the other's events; answered otherwise, Stripe
+  would repeat them for days and could turn the endpoint off.
 - The module calls Stripe's REST API with `fetch` and a pinned API version, as Przelewy24's does,
   with no SDK.
 
@@ -67,6 +72,8 @@ Every business question the domain owner answered for Przelewy24 is answered the
   Stripe's fee.
 - The signing secret and the key's write permissions are proven only by a payment: the account's
   screen says so, and a test account proves them before a sale.
+- A wrong signing secret shows in Stripe's dashboard as notifications answered well: it is told
+  by a test payment that does not pay its order at once, and by the API's log.
 - A notification may be taken at the address of its attempt or at the provider's own, and both
   reach the attempt through the same cross-tenant query
   ([ARCHITECTURE.md, Tenant isolation](../ARCHITECTURE.md#tenant-isolation)).

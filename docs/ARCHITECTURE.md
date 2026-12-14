@@ -882,36 +882,36 @@ steps of [adding a feature](#adding-a-feature).
 | attendee registrations | invariant 7                                                                                     |
 
 - **Payments.** The money goes to the convention's own provider account
-  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
-  keeps what the provider's module gives for the orgs, the amount, the time and the provider's
-  number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
-  logged or read by a route outside the shop permission
+  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)).
+  Of a payment OPOS keeps what the provider's module gives for the orgs, the amount, the time and
+  the provider's number of the transaction, and nothing of a card or a bank account; provider
+  credentials are sealed with a key of the API's environment for their tenant, their provider and
+  their mode, never returned, logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
   transaction. A notification names its attempt alone, in its URL or, from a provider that tells of
-  every payment of an account at one address, in its body, and counts once its signature holds
-  under the secret of the attempt's own convention: one whose signature does not hold answers as
-  an unknown URL. A confirmation is taken in three
-  steps, a transaction that locks the order and decides, the module's call, a transaction that
+  every payment of an account at one address, in its body, and counts once its signature holds under
+  the secret of the attempt's own convention: one whose signature does not hold answers as an
+  unknown URL at an attempt's address, and is answered well, changing nothing, at the one address of
+  a provider's account, where each endpoint of a shared account receives the others' events
+  ([0179](adr/0179-take-payments-through-stripe-beside-przelewy24.md)). A confirmation is taken in
+  three steps, a transaction that locks the order and decides, the module's call, a transaction that
   writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
   nothing, and another amount than the total never pays the order. Przelewy24 and Stripe are the
-  real providers, loaded everywhere
-  ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
+  real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
   [0179](adr/0179-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table
   and find a payment by the attempt's identifier or by the reference the provider gave its start,
-  which the attempt keeps, and nothing of a request or an answer reaches
-  the log but the call and the answer's HTTP status, or the code of the error of a call that
-  could not be made, which say why credentials were refused or the provider was out of reach.
-  Whether an account takes money decides the mode it connects as: the test account takes only
-  one that takes none, the fake provider's or a sandbox's, and on production the real account
-  only one that does. An order says whether it is a test order, and every step of its payment
-  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
-  it started in a tenant table, so that any process of the API answers its pay page. That page
-  finds its attempt as a notification does, by the identifier its URL holds, which only the
-  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
-  production a test order's alone
+  which the attempt keeps, and nothing of a request or an answer reaches the log but the call and
+  the answer's HTTP status, or the code of the error of a call that could not be made, which say why
+  credentials were refused or the provider was out of reach. Whether an account takes money decides
+  the mode it connects as: the test account takes only one that takes none, the fake provider's or a
+  sandbox's, and on production the real account only one that does. An order says whether it is a
+  test order, and every step of its payment reads the account of that mode, inside the tenant's
+  transaction; the fake provider keeps what it started in a tenant table, so that any process of the
+  API answers its pay page. That page finds its attempt as a notification does, by the identifier
+  its URL holds, which only the buyer sent there knows; it answers a suspended convention's attempt
+  as an unknown URL, and on production a test order's alone
   ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,

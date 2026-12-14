@@ -1,4 +1,4 @@
-import { Controller, HttpCode, Param, Post, Req } from '@nestjs/common'
+import { Controller, HttpCode, Logger, Param, Post, Req } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
 import { contract, RESULT_TOKEN_HEADER } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
@@ -28,6 +28,8 @@ interface NotificationRequest {
  */
 @Controller()
 export class PaymentsController {
+  private readonly logger = new Logger(PaymentsController.name)
+
   constructor(
     private readonly convention: PublicConvention,
     private readonly attempts: PaymentAttempts,
@@ -87,8 +89,10 @@ export class PaymentsController {
    * (docs/specs/0030-stripe.md, Notifications). Outside the oRPC contract, as the send-email hook
    * is: the signature is judged over the bytes as they came, which only the request keeps. The
    * provider's module reads the attempt the body names before anything is judged, and from there
-   * it is taken as at the attempt's own address. A notification of no attempt changes nothing and
-   * is answered well, so that the provider neither repeats it nor stops sending.
+   * it is taken as at the attempt's own address. One this API does not take changes nothing and
+   * is answered well, so that the provider neither repeats it nor stops sending: it may name no
+   * attempt, one of another environment, or be another endpoint's of the same account, signed
+   * with that endpoint's secret.
    */
   @Post('payments/:provider/notifications')
   @HttpCode(200)
@@ -101,10 +105,16 @@ export class PaymentsController {
     if (!this.providers.notifiesPerAccount(provider)) throw notFound('address')
     const attemptId = this.providers.addressed(provider, req.body)
     if (attemptId === undefined) return {}
-    return this.taken({ provider, attemptId }, req.body, false, {
+    const why = await this.taken({ provider, attemptId }, req.body, false, {
       raw: req.rawBody,
       headers: req.headers,
     })
+    if (why !== undefined) {
+      this.logger.warn(
+        `POST /payments/${provider}/notifications: The notification was not taken: ${why}`,
+      )
+    }
+    return {}
   }
 
   /**
@@ -124,27 +134,35 @@ export class PaymentsController {
     additional: boolean,
   ) {
     await this.limiter.consume('providerNotifications', `ip:${this.context.clientAddress()}`)
-    return this.taken(address, body, additional)
+    if ((await this.taken(address, body, additional)) !== undefined) throw notFound('address')
+    return {}
   }
 
-  /** Takes a notification already counted against the limit of its client address. */
+  /**
+   * Takes a notification already counted against the limit of its client address. Answers why
+   * it was not taken, or nothing once it was; a suspended convention's answers as an unknown
+   * address.
+   */
   private async taken(
     address: { provider: string; attemptId: string },
     body: unknown,
     additional: boolean,
     delivery?: Delivery,
-  ): Promise<Record<string, never>> {
+  ): Promise<string | undefined> {
+    const unknown = 'no attempt of this API has its identifier'
     const found = await this.global.paymentAttempt(address.attemptId)
-    if (!found || found.provider !== address.provider) throw notFound('address')
+    if (!found || found.provider !== address.provider) return unknown
     const { tenantId } = found
     const notification = await this.context
       .withTenant(tenantId, async () => {
         const attempt = await this.payments.attempt(address.attemptId)
         const order = attempt && (await this.payments.order(tenantId, attempt.orderId))
-        if (!attempt || !order) return undefined
+        if (!attempt || !order) return unknown
         // The test account judges a test order's notifications, the real one any other's.
         const account = await this.payments.providerAccount(tenantId, modeOf(order))
-        if (account?.provider !== attempt.provider) return undefined
+        if (account?.provider !== attempt.provider) {
+          return 'the convention of its attempt no longer has an account of its provider'
+        }
         let credentials: Credentials
         try {
           credentials = this.vault.open(
@@ -153,7 +171,7 @@ export class PaymentsController {
           )
         } catch {
           // Credentials this API can no longer open judge no signature.
-          return undefined
+          return 'the credentials of the account of its attempt cannot be opened'
         }
         const read = this.providers.read(
           attempt.provider,
@@ -163,16 +181,19 @@ export class PaymentsController {
           additional,
           delivery,
         )
-        if (read?.kind === 'failure') await this.payments.fail(attempt.id, read)
+        if (!read) {
+          return 'its signature does not hold under the account of its attempt, or it is not of its attempt'
+        }
+        if (read.kind === 'failure') await this.payments.fail(attempt.id, read)
         return read
       })
       .catch(suspendedAsNotFound('address'))
-    if (!notification) throw notFound('address')
+    if (typeof notification === 'string') return notification
     if (notification.kind === 'payment') {
       await this.confirmations
         .take(tenantId, address.attemptId, notification.payment)
         .catch(suspendedAsNotFound('address'))
     }
-    return {}
+    return undefined
   }
 }

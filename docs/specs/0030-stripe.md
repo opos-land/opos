@@ -105,9 +105,12 @@ for each payment. The API takes them at `POST /payments/{provider}/notifications
 addresses of an attempt. The module reads the attempt a notification names from its body before
 anything else is judged; from there it is taken as one of an attempt's addresses is: the same
 cross-tenant query of a payment attempt by its identifier, the signature checked with that
-tenant's own secret inside its tenant transaction, and the same answers. A notification that names
-no attempt, an event of the account no attempt of OPOS made, is answered `200` and changes nothing,
-so that Stripe neither repeats it nor turns the endpoint off.
+tenant's own secret inside its tenant transaction. A notification the API does not take is
+answered `200`, changes nothing and is logged with why, so that Stripe neither repeats it nor turns
+the endpoint off: one that names no attempt or an attempt this API does not hold, an event of the
+account no attempt of OPOS made, and one whose signature does not hold under its attempt's account,
+as each endpoint of an account two conventions or two environments share receives the other's
+events. A suspended convention's attempt answers as an unknown address, as at an attempt's own.
 
 The route lies outside the oRPC contract, as the send-email hook does: its signature is judged
 over the bytes as Stripe sent them, which only the HTTP request keeps.
@@ -154,8 +157,9 @@ documentation says:
 - A card payment: captured, and only then the order paid; a repeat changes nothing; a capture
   that does not answer, then the repeated notification.
 - A BLIK payment: taken, the order paid with no capture.
-- A notification with a bad signature, too old, for another convention's attempt, and one that
-  names no attempt.
+- A notification with a bad signature, too old, for another convention's attempt, one that names
+  no attempt and one that names an attempt this API does not hold: each answered `200`, changing
+  nothing.
 - A payment an order no longer needs: a card payment canceled and the buyer told the money is with
   them; a BLIK payment kept, the orgs alerted.
 - A payment made within the hold whose notification never came: found through `state`, then

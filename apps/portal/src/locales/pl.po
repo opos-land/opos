@@ -212,6 +212,10 @@ msgstr "Dodatki"
 msgid "Added to your order: {count} × {name}"
 msgstr "Dodano do zamówienia: {count} × {name}"
 
+#: src/features/shop/components/summary-step.tsx
+msgid "Address"
+msgstr "Adres"
+
 #: src/features/shop/model/age-bands.ts
 msgid "Adult"
 msgstr "Dorosły"
@@ -519,6 +523,10 @@ msgstr "Zgody"
 #: src/features/shop/components/holder-step.tsx
 msgid "Contact"
 msgstr "Kontakt"
+
+#: src/features/shop/components/summary-step.tsx
+msgid "Contact email"
+msgstr "Kontaktowy adres e-mail"
 
 #: src/features/auth/pages/confirm-page.tsx
 #: src/features/auth/pages/login-page.tsx
@@ -1302,6 +1310,10 @@ msgid "Payment"
 msgstr "Płatność"
 
 #: src/features/shop/pages/shop-page.tsx
+msgid "Payment and documents"
+msgstr "Płatność i dokumenty"
+
+#: src/features/shop/pages/shop-page.tsx
 msgid "payment card"
 msgstr "karta płatnicza"
 
@@ -1318,10 +1330,6 @@ msgstr "Metody płatności: {methods}"
 msgctxt "the status of an order"
 msgid "Payment under review"
 msgstr "Płatność jest wyjaśniana"
-
-#: src/features/shop/pages/shop-page.tsx
-msgid "Payment, documents and the seller"
-msgstr "Płatność, dokumenty i sprzedawca"
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Payments"
@@ -1437,6 +1445,10 @@ msgstr "Kod odzyskiwania"
 #: src/features/consent/components/consent-settings.tsx
 msgid "Refuse all"
 msgstr "Odrzuć wszystkie"
+
+#: src/features/shop/components/summary-step.tsx
+msgid "Register or tax number"
+msgstr "Numer rejestrowy lub podatkowy"
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Regular price"
@@ -1565,7 +1577,8 @@ msgstr "Zobacz swój profil tak, jak widzą go wszyscy"
 msgid "Select all required"
 msgstr "Zaznacz wszystkie wymagane"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/seller-band.tsx
+#: src/features/shop/components/summary-step.tsx
 msgid "Seller"
 msgstr "Sprzedawca"
 
@@ -2334,6 +2347,10 @@ msgstr "Twój awatar został zapisany."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your browser"
 msgstr "Twoja przeglądarka"
+
+#: src/features/shop/components/summary-step.tsx
+msgid "Your contract is with the seller, who runs the convention, not with OPOS."
+msgstr "Umowę zawierasz ze sprzedawcą, który organizuje konwent, a nie z OPOS."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "Your details"

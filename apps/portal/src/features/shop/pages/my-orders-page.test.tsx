@@ -80,6 +80,7 @@ const order = (number: string, edition: OrderEdition): MyOrder => ({
   bought: null,
   qrCode: null,
   pickupInformation: null,
+  seller: null,
 })
 
 const view = () =>

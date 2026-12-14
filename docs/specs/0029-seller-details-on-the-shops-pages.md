@@ -1,6 +1,6 @@
 # Seller's details on the shop's pages
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions:
 

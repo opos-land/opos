@@ -908,7 +908,9 @@ steps of [adding a feature](#adding-a-feature).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
-  in test mode, where its orgs with tickets read access are named the test account's provider. The
+  in test mode, where its orgs with tickets read access are named the test account's provider.
+  An order but a test order names its seller on its pages from then on, its shop open or not
+  ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL

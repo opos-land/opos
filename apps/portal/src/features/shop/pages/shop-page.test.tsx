@@ -183,7 +183,8 @@ describe('ShopPage', () => {
     expect(screen.getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
       'mailto:shop@seller.test',
     )
-    expect(screen.getByRole('link', { name: 'Shop terms' }).getAttribute('href')).toMatch(
+    const about = screen.getByRole('region', { name: 'Payment and documents' })
+    expect(within(about).getByRole('link', { name: 'Shop terms' }).getAttribute('href')).toMatch(
       new RegExp(`/public/tenants/convention-a/document-versions/${ids.termsVersion}$`),
     )
     // docs/specs/0019-edition-faq.md, D4: the questions on the edition's page, in this tab.
@@ -200,23 +201,46 @@ describe('ShopPage', () => {
     api.questions.mockResolvedValue([])
     view()
 
-    await screen.findByRole('link', { name: 'Shop terms' })
+    await screen.findByRole('region', { name: 'Payment and documents' })
     expect(screen.queryByRole('link', { name: 'Frequently asked questions' })).toBeNull()
   })
 
-  it('sets the payment, the documents and the seller apart, each under its heading', async () => {
+  it('sets the payment and the documents apart, each under its heading', async () => {
     view()
 
-    const about = await screen.findByRole('region', { name: 'Payment, documents and the seller' })
+    const about = await screen.findByRole('region', { name: 'Payment and documents' })
     const under = (name: string) => within(about).getByRole('heading', { name }).parentElement!
     expect(within(under('Payment')).getByRole('link', { name: 'Provider terms' })).toBeDefined()
     expect(within(under('Documents')).getByRole('link', { name: 'Shop terms' })).toBeDefined()
     expect(
       within(under('Documents')).getByRole('link', { name: 'Frequently asked questions' }),
     ).toBeDefined()
-    expect(within(under('Seller')).getByText('Seller Ltd')).toBeDefined()
-    // What the shop sells is not part of it.
+    // What the shop sells is not part of it, nor the seller, whom the band names.
     expect(within(about).queryByRole('heading', { name: 'Standard' })).toBeNull()
+    expect(within(about).queryByText('Seller Ltd')).toBeNull()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R4 and R11.
+  it('ends with the seller band: the seller, the shop terms and the privacy policy', async () => {
+    api.offer.mockResolvedValue(
+      offer({
+        documents: [
+          { kind: 'shop-terms', title: 'Shop terms', versionId: ids.termsVersion },
+          { kind: 'privacy-policy', title: 'Privacy policy', versionId: ids.policyVersion },
+          { kind: 'edition-rules', title: 'Edition rules', versionId: ids.size },
+        ],
+      }),
+    )
+    view()
+
+    const band = await screen.findByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByText('KRS 0000000000')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toMatch(
+      new RegExp(`/document-versions/${ids.policyVersion}$`),
+    )
+    expect(within(band).getByRole('link', { name: 'Shop terms' })).toBeDefined()
+    expect(within(band).queryByRole('link', { name: 'Edition rules' })).toBeNull()
   })
 
   // The footer names the convention's payment provider; it shows no logo.
@@ -274,6 +298,8 @@ describe('ShopPage', () => {
       'The shop is not open yet. Only the organizers see its offer, and nothing can be ordered.',
     )
     expect(screen.queryByText('Sales are closed for now.')).toBeNull()
+    // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: no seller before the shop opens.
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
   })
 
   it('shows its orgs the shop of an edition not published yet, with its questions', async () => {

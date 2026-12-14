@@ -60,6 +60,7 @@ import { AddOnsStep } from '../components/add-ons-step'
 import { isBlocked } from '../model/age-bands'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { SellerBand } from '../components/seller-band'
 import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
@@ -696,6 +697,12 @@ function Checkout({
   return (
     <Page
       width="wide"
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1: none in a preview or a test.
+        offer.seller && (
+          <SellerBand tenantSlug={tenantSlug} seller={offer.seller} documents={offer.documents} />
+        )
+      }
       title={
         // The button that leads here says the same in English, and another form in Polish.
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>

@@ -735,6 +735,61 @@ describe('CheckoutPage', () => {
     ).toBeDefined()
   })
 
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R2, R3 and R9.
+  it('shows the seller on the Summary, between what is ordered and the consents', async () => {
+    const shown = offer()
+    api.offer.mockResolvedValue(
+      offer({ seller: { ...shown.seller!, address: '1 Main St\n00-001 Warszawa' } }),
+    )
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+
+    const card = screen.getByRole('region', { name: 'Seller' })
+    expect(within(card).getByText('Seller Ltd')).toBeDefined()
+    const told = (term: string) => within(card).getByText(term).nextElementSibling
+    // The card keeps the lines of the address as the convention wrote them.
+    const address = told('Address')!
+    expect(address.textContent).toBe('1 Main St\n00-001 Warszawa')
+    expect(address.classList.contains('whitespace-pre-line')).toBe(true)
+    expect(told('Register or tax number')?.textContent).toBe('KRS 0000000000')
+    expect(within(card).getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
+      'mailto:shop@seller.test',
+    )
+    expect(
+      within(card).getByText(
+        'Your contract is with the seller, who runs the convention, not with OPOS.',
+      ),
+    ).toBeDefined()
+    const regions = screen
+      .getAllByRole('region')
+      .map((region) => region.getAttribute('aria-label') ?? region.querySelector('h3')?.textContent)
+    expect(regions.indexOf('Seller')).toBeGreaterThan(regions.indexOf('In your order'))
+    expect(regions.indexOf('Seller')).toBeLessThan(regions.indexOf('Consents'))
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1.
+  it('ends each step with the seller band', async () => {
+    view()
+    await stepHeading('Ticket holder')
+
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Shop terms' })).toBeDefined()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R5 and R8.
+  it('names no seller on the Summary or in the band while the shop has none to name', async () => {
+    api.offer.mockResolvedValue(offer({ seller: null }))
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getByRole('region', { name: 'Consents' })).toBeDefined()
+    expect(screen.queryByRole('region', { name: 'Seller' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
+  })
+
   it('offers each age band as a choice of its own, with the years it covers', async () => {
     view()
     await stepHeading('Ticket holder')

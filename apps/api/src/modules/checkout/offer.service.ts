@@ -12,7 +12,14 @@ import {
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
-import { offeredAddOn, offeredItem, offeredTicketType, offerMoments, previewMoment } from './offer'
+import {
+  offeredAddOn,
+  offeredItem,
+  offeredTicketType,
+  offerMoments,
+  previewMoment,
+  shownDocuments,
+} from './offer'
 import { OfferRepository } from './offer.repository'
 
 /**
@@ -122,11 +129,7 @@ export class OfferService {
           ? { name: provider, methods: pages.methods, ...pages.requirements }
           : null,
       // The newest version of each document the shop shows; one with no version links nothing.
-      documents: documents.flatMap((document) =>
-        document.hidden || !document.versions[0]
-          ? []
-          : [{ kind: document.kind, title: document.title, versionId: document.versions[0].id }],
-      ),
+      documents: shownDocuments(documents),
     } as const
     if (mode === 'shop' && !open) {
       // A closed shop offers nothing: what it sells is not for anyone to read yet, nor what it

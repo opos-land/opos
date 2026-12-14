@@ -25,10 +25,10 @@ knows whom from.
 | R2  | The Summary step shows the seller's details in a card of its own, between the order's lines and the consents. The card holds the seller's name, then the address, the register or tax number and the contact email address, each under its own label.                                                                                       |
 | R3  | The card ends with one sentence: the buyer's contract is with the seller, who runs the convention, not with OPOS.                                                                                                                                                                                                                           |
 | R4  | The shop page shows the seller in the band alone. Its side column keeps the payment and the documents, and no longer holds the seller.                                                                                                                                                                                                      |
-| R5  | A shop names its seller only while it is open, as it does today. Its preview and its test show neither the band nor the card.                                                                                                                                                                                                               |
+| R5  | A shop names its seller to its buyers only while it is open. Its preview and its test show the band and the card as its buyers will see them, to the orgs who see them, its shop open or not; while the seller's details are incomplete, they show in the band's place a notice saying so, and no card.                                     |
 | R6  | An order's pages name the seller of the order's convention whether its shop is still open or not. A test order's pages name no seller.                                                                                                                                                                                                      |
 | R7  | A page shows the seller's details as they stand now, not as they stood when the order was placed.                                                                                                                                                                                                                                           |
-| R8  | While the seller's details are incomplete, a page shows neither the band nor the card. They can be incomplete only while no shop of the convention is open.                                                                                                                                                                                 |
+| R8  | While the seller's details are incomplete, a page a buyer sees shows neither the band nor the card. They can be incomplete only while no shop of the convention is open.                                                                                                                                                                    |
 | R9  | The details are shown as the convention set them, never translated. The card keeps the address's lines; the band sets them on one line, joined by commas.                                                                                                                                                                                   |
 | R10 | The contact email address is a link that writes to it, which a finger can press on a phone.                                                                                                                                                                                                                                                 |
 | R11 | The band links the edition's shop terms and privacy policy: the newest version of each such document the shop shows, as its documents list links them, also on an order's pages. Other kinds of document stay in that list alone. The versions an order accepted stay in its confirmation email.                                            |
@@ -63,7 +63,10 @@ footer reads them today: once all four are set, else as none.
   - A list of label and value: "Address", "Register or tax number", "Contact email".
   - The sentence of R3, under a rule.
 - **The shop page.** The seller block leaves its side column for the band.
-- The pages with no seller (R5, R6, R8) lay out as today.
+- **The notice.** In a preview or a test whose seller's details are incomplete, the band's place
+  named "Seller" holds one sentence: the details are incomplete, buyers see the seller there once
+  they are set in the panel, and the shop cannot open before (R5).
+- The pages with no seller (R6, R8) lay out as today.
 
 Every message of the band and the card is a Lingui macro with its `pl` translation in the same
 commit.
@@ -80,7 +83,9 @@ No change: the demo convention has complete seller's details.
 - The result route and the order link route stay public, found by the order's result token and
   the link's token. They name the seller of that order's convention and of no other.
 - `GET /orders/mine` stays a tenant route that needs no membership.
-- The preview's offer and a test's offer keep naming no seller (R5).
+- The preview's offer and a test's offer name the seller to the orgs who read them, those with
+  the edition's tickets permission, before the shop opens (R5). The seller's details are what
+  every buyer reads once it opens; the public offer of a closed shop names none.
 
 The PR that completes the feature updates the sentence of
 [ARCHITECTURE.md, Modules waiting for their domain owner](../ARCHITECTURE.md#modules-waiting-for-their-domain-owner) ("The shop's setup") that keeps the seller's details behind
@@ -93,6 +98,8 @@ The PR that completes the feature updates the sentence of
   - link the newest version of the edition's shop terms and privacy policy, and no hidden
     document or document of another kind;
   - name none for a test order and while the details are incomplete;
+  - the preview's offer and a test's offer name the seller before the shop opens, and none while
+    the details are incomplete;
   - with two conventions, each order names its own convention's seller and never the other's.
 - **Portal.**
   - The band shows on the shop page, on each step of the checkout, on the result page and on both
@@ -102,6 +109,8 @@ The PR that completes the feature updates the sentence of
   - The contact email address is a `mailto:` link.
   - The band links the shop terms and the privacy policy, and no other document.
   - The shop page's side column holds no seller.
+  - A preview and a test show the band and the card, or the notice of R5 and no card while the
+    details are incomplete.
 - **e2e.** On a phone, a buyer:
   - reads the seller's name and the links of R11 in the band of the shop and of the checkout;
   - finds the card on the Summary;

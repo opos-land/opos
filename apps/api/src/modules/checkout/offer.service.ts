@@ -64,10 +64,11 @@ export class OfferService {
   /**
    * What the edition's orgs see of the shop before it opens
    * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S3): its catalog as the open
-   * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
-   * seller and the provider stay unnamed until the shop opens. An `at` past is made at `now`, and
-   * without one it is made at the first moment from `now` at which a ticket type is on sale; it
-   * names the moments the offer changes at
+   * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. It
+   * names the seller as the shop's buyers will see it
+   * (docs/specs/0029-seller-details-on-the-shops-pages.md, R5), and the provider only once the
+   * shop opens. An `at` past is made at `now`, and without one it is made at the first moment from
+   * `now` at which a ticket type is on sale; it names the moments the offer changes at
    * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md). What has been sold counts as it
    * stands now.
    */
@@ -91,9 +92,8 @@ export class OfferService {
   /**
    * The offer the edition's orgs order from while its shop is in test mode
    * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the catalog as the open shop sells
-   * it, paid through the convention's test account. The seller's details stay unnamed, as they
-   * do until the shop opens. Its caller found the shop in test mode, the edition published or
-   * not.
+   * it, paid through the convention's test account, naming the seller as the open shop will. Its
+   * caller found the shop in test mode, the edition published or not.
    */
   test(tenantId: string, editionId: string, at = new Date(), ticketsAt = at): Promise<Offer> {
     return this.build(tenantId, editionId, at, ticketsAt, 'test')
@@ -112,7 +112,9 @@ export class OfferService {
     const open = shop?.openedAt != null
     const documents = await this.documents.list(editionId)
     // The seller's details and the provider are for buyers: they stay behind the shop permission
-    // until the edition's shop is open. A test is paid through the test account.
+    // until the edition's shop is open, but for the orgs who see the shop as its buyers will, in
+    // its preview and its test (docs/specs/0029-seller-details-on-the-shops-pages.md, R5). A test
+    // is paid through the test account.
     const provider = testing
       ? await this.offers.provider(tenantId, 'test')
       : open
@@ -123,7 +125,7 @@ export class OfferService {
       testing,
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      seller: open && !testing ? await this.offers.seller(tenantId) : null,
+      seller: open || mode === 'preview' || testing ? await this.offers.seller(tenantId) : null,
       provider:
         provider && pages
           ? { name: provider, methods: pages.methods, ...pages.requirements }

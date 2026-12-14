@@ -1,7 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { type ShopDocument, type ShownSeller } from '@opos/contract'
 import { cn } from 'cn'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 import { env } from '../../../shared/config/env'
 import { quietLinkClass } from '../../../shared/ui'
 import { documentVersionUrl } from '../model/files'
@@ -27,41 +27,68 @@ export function SellerBand({
   /** The documents the shop links: the band takes the shop terms and the privacy policy. */
   documents: readonly ShopDocument[]
 }) {
-  const headingId = useId()
   const linked = bandDocuments(documents)
 
+  return (
+    <BandFrame>
+      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:gap-x-16">
+        <address className="flex min-w-0 flex-col gap-1 not-italic lg:flex-[999_1_20rem]">
+          <span className="text-foreground font-semibold">{seller.name}</span>
+          <span>{addressOnOneLine(seller.address)}</span>
+          <span className="tabular-nums">{seller.registrationNumber}</span>
+          <a href={`mailto:${seller.contactEmail}`} className={cn(bandLink, 'self-start')}>
+            {seller.contactEmail}
+          </a>
+        </address>
+        {linked.length > 0 && (
+          <ul className="flex min-w-0 flex-col lg:flex-[1_1_15rem]">
+            {linked.map((document) => (
+              <li key={document.versionId}>
+                <a
+                  href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
+                  className={bandLink}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {document.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </BandFrame>
+  )
+}
+
+/**
+ * What a preview or a test of the shop shows where the band will be while the seller's details
+ * are incomplete (docs/specs/0029-seller-details-on-the-shops-pages.md, R5 and R8): the orgs who
+ * see it learn that buyers will find no seller there yet. Buyers never see it.
+ */
+export function SellerMissing() {
+  return (
+    <BandFrame>
+      <p>
+        <Trans>
+          The seller’s details are incomplete. Buyers see the seller here once they are set in the
+          panel, in the shop settings of the convention; the shop cannot open before.
+        </Trans>
+      </p>
+    </BandFrame>
+  )
+}
+
+/** The band's place at the end of a page of the shop, named "Seller". */
+function BandFrame({ children }: { children: ReactNode }) {
+  const headingId = useId()
   return (
     <aside aria-labelledby={headingId} className="text-muted-foreground border-t text-body">
       <div className="page-column flex flex-col gap-1 pt-5 pb-3 lg:py-6">
         <h2 id={headingId} className="text-label">
           <Trans>Seller</Trans>
         </h2>
-        <div className="flex flex-col lg:flex-row lg:flex-wrap lg:gap-x-16">
-          <address className="flex min-w-0 flex-col gap-1 not-italic lg:flex-[999_1_20rem]">
-            <span className="text-foreground font-semibold">{seller.name}</span>
-            <span>{addressOnOneLine(seller.address)}</span>
-            <span className="tabular-nums">{seller.registrationNumber}</span>
-            <a href={`mailto:${seller.contactEmail}`} className={cn(bandLink, 'self-start')}>
-              {seller.contactEmail}
-            </a>
-          </address>
-          {linked.length > 0 && (
-            <ul className="flex min-w-0 flex-col lg:flex-[1_1_15rem]">
-              {linked.map((document) => (
-                <li key={document.versionId}>
-                  <a
-                    href={documentVersionUrl(env.VITE_API_URL, tenantSlug, document.versionId)}
-                    className={bandLink}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {document.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {children}
       </div>
     </aside>
   )

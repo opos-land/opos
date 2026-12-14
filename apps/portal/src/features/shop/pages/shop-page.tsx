@@ -21,7 +21,7 @@ import {
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { conventionOptions, questionsOptions } from '../api/shop'
 import { BlockedBandNotices } from '../components/band-notice'
-import { SellerBand } from '../components/seller-band'
+import { SellerBand, SellerMissing } from '../components/seller-band'
 import { hasMomentToChoose, PreviewMoment } from '../components/preview-moment'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
@@ -88,10 +88,12 @@ export function ShopPage() {
       width="wide"
       title={<Trans>Shop</Trans>}
       below={
-        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R4: the seller is named
-        // here as on every page of the shop, and only while it is open (R5).
-        data.seller && (
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R4 and R5: the seller is named
+        // here as on every page of the shop; a preview without one says its details are incomplete.
+        data.seller ? (
           <SellerBand tenantSlug={tenantSlug} seller={data.seller} documents={data.documents} />
+        ) : (
+          shown.preview && <SellerMissing />
         )
       }
       back={

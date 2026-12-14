@@ -1932,6 +1932,32 @@ describe('CheckoutPage before the shop is public', () => {
     expect(api.place).not.toHaveBeenCalled()
   })
 
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: the orgs see the seller as the
+  // shop's buyers will, or are told its details are incomplete.
+  it('shows the seller on the Summary and in the band, as buyers will see them', async () => {
+    api.previewOffer.mockResolvedValue(previewed({ open: false }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+
+    await stepHeading('Summary')
+    expect(
+      within(screen.getByRole('region', { name: 'Seller' })).getByText('Seller Ltd'),
+    ).toBeDefined()
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+  })
+
+  it('says in the band that the seller’s details are incomplete, and shows no card', async () => {
+    api.previewOffer.mockResolvedValue(previewed({ open: false, seller: null }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+
+    await stepHeading('Summary')
+    expect(screen.queryByRole('region', { name: 'Seller' })).toBeNull()
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText(/^The seller’s details are incomplete\./)).toBeDefined()
+  })
+
   // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md
   it('is priced at the moment its address names, saying which', async () => {
     api.previewOffer.mockResolvedValue({

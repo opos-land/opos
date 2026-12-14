@@ -298,8 +298,10 @@ describe('ShopPage', () => {
       'The shop is not open yet. Only the organizers see its offer, and nothing can be ordered.',
     )
     expect(screen.queryByText('Sales are closed for now.')).toBeNull()
-    // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: no seller before the shop opens.
-    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
+    // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: where buyers will see the seller,
+    // the orgs are told its details are incomplete.
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText(/^The seller’s details are incomplete\./)).toBeDefined()
   })
 
   it('shows its orgs the shop of an edition not published yet, with its questions', async () => {
@@ -317,6 +319,11 @@ describe('ShopPage', () => {
       'This edition is not published. Only its organizers see this page.',
     )
     expect(screen.getByRole('link', { name: /questions/i })).toBeDefined()
+    // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: the orgs see the seller as the
+    // shop's buyers will.
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).queryByText(/incomplete/)).toBeNull()
   })
 
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O1 and S4.

@@ -412,6 +412,13 @@ describe('the age band of another ticket type', () => {
     ).toBe('teen')
     expect(withTicketType(offer(), filled(), null, true).draft.ageBand).toBeNull()
   })
+
+  it('is the only one the ticket type is sold for after merchandise alone', () => {
+    const [first, ...rest] = offer().ticketTypes
+    const teens = offer({ ticketTypes: [{ ...first!, ageBands: ['teen'] }, ...rest] })
+
+    expect(withTicketType(teens, emptyDraft(null), standard!, true).draft.ageBand).toBe('teen')
+  })
 })
 
 describe('the start of a checkout', () => {
@@ -452,6 +459,31 @@ describe('the start of a checkout', () => {
     const young = offer({ ticketTypes: [{ ...first!, ageBands: ['child', 'teen'] }, ...rest] })
 
     expect(beginCheckout(young, null, standard, '').draft?.ageBand).toBeNull()
+  })
+
+  // A ticket type sold for one age band leaves the buyer nothing to choose.
+  it('chooses the only age band a ticket type is sold for', () => {
+    const [first, ...rest] = offer().ticketTypes
+    const sold = (
+      ageBands: Offer['ticketTypes'][number]['ageBands'],
+      changes: Partial<Offer> = {},
+    ) => offer({ ...changes, ticketTypes: [{ ...first!, ageBands }, ...rest] })
+    const band = (shop: Offer) => beginCheckout(shop, null, standard, '').draft?.ageBand
+
+    expect(band(sold(['teen']))).toBe('teen')
+    // A senior band the edition has no age for does not exist, so the teen one is the only one.
+    expect(band(sold(['teen', 'senior']))).toBe('teen')
+    const withSeniors = { ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }
+    expect(band(sold(['teen', 'senior'], withSeniors))).toBeNull()
+    expect(band(sold(['senior'], withSeniors))).toBe('senior')
+    // A band the edition blocks is never chosen for the buyer.
+    const blocked = {
+      ageBandSettings: {
+        ...offer().ageBandSettings,
+        teen: { blocked: true, message: 'Teens enter free.' },
+      },
+    }
+    expect(band(sold(['teen'], blocked))).toBeNull()
   })
 
   it('moves to another ticket type at once when no merchandise was chosen, naming what it removed', () => {

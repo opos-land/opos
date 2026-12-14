@@ -543,6 +543,102 @@ describe('CheckoutPage', () => {
       await stepHeading('Ticket holder')
       expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
     })
+
+    describe('a band the ticket type is not sold for', () => {
+      /** An edition with a senior age whose paid ticket type is not sold to seniors. */
+      const notForSeniors = () => {
+        const seniors = withSeniors()
+        const [paid, ...rest] = seniors.ticketTypes
+        return {
+          ...seniors,
+          ticketTypes: [{ ...paid!, ageBands: ['child', 'teen', 'adult'] }, ...rest],
+        }
+      }
+      const next = () => screen.getByRole('button', { name: 'Next' })
+      const NOT_SOLD = /This ticket type is not sold for this age band\./
+
+      // C9: refused, naming the ticket types that allow it, before the buyer fills in the rest.
+      it('is stopped as soon as it is chosen, naming the ticket types sold for it', async () => {
+        api.offer.mockResolvedValue(notForSeniors())
+        view()
+        await stepHeading('Ticket holder')
+        press('Continue without an account')
+        expect(next().hasAttribute('disabled')).toBe(false)
+
+        choose('Age band', /^Senior/)
+        expect(
+          screen.getByText(
+            'This ticket type is not sold for this age band. Ticket types sold for it: Senior pass.',
+          ),
+        ).toBeDefined()
+        expect(next().hasAttribute('disabled')).toBe(true)
+        // The rest of the step stays: another band or another ticket type takes the buyer on.
+        expect(screen.getByLabelText('Email address')).toBeDefined()
+        // No other field shows an error before the buyer tried to go on.
+        expect(screen.queryByText('Fill in this field.')).toBeNull()
+
+        choose('Age band', ADULT)
+        expect(screen.queryByText(NOT_SOLD)).toBeNull()
+        expect(next().hasAttribute('disabled')).toBe(false)
+      })
+
+      it('says so alone where no ticket type on sale is sold for it', async () => {
+        api.offer.mockResolvedValue(
+          offer({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }),
+        )
+        view()
+        await stepHeading('Ticket holder')
+        press('Continue without an account')
+
+        choose('Age band', /^Senior/)
+        expect(screen.getByText('This ticket type is not sold for this age band.')).toBeDefined()
+        expect(next().hasAttribute('disabled')).toBe(true)
+      })
+
+      // A8: the paid ticket type cannot be kept for a band it is not sold for.
+      it('is offered the free ticket type to switch to, and not the paid one to keep', async () => {
+        api.offer.mockResolvedValue(notForSeniors())
+        view()
+        await stepHeading('Ticket holder')
+        press('Continue without an account')
+
+        choose('Age band', /^Senior/)
+        expect(screen.queryByRole('button', { name: 'Keep Standard' })).toBeNull()
+        press('Switch to Senior pass')
+
+        expect(screen.getByRole('heading', { name: 'Senior pass', level: 3 })).toBeDefined()
+        expect(screen.queryByText(NOT_SOLD)).toBeNull()
+        expect(next().hasAttribute('disabled')).toBe(false)
+      })
+
+      it('is offered each of several free ticket types, and still not the paid one to keep', async () => {
+        const seniors = notForSeniors()
+        const free = seniors.ticketTypes.find((type) => type.id === 'free-senior')!
+        api.offer.mockResolvedValue({
+          ...seniors,
+          ticketTypes: [...seniors.ticketTypes, { ...free, id: 'free-day', name: 'Senior day' }],
+        })
+        view()
+        await stepHeading('Ticket holder')
+        press('Continue without an account')
+
+        choose('Age band', /^Senior/)
+        expect(
+          screen.getAllByRole('button', { name: /^Switch to/ }).map((button) => button.ariaLabel),
+        ).toEqual(['Switch to Senior pass', 'Switch to Senior day'])
+        expect(screen.queryByRole('button', { name: /^Keep/ })).toBeNull()
+      })
+    })
+
+    it('starts on the only age band the ticket type is sold for', async () => {
+      api.offer.mockResolvedValue(withSeniors())
+      view('?ticketType=free-senior')
+      await stepHeading('Ticket holder')
+      press('Continue without an account')
+
+      expect(checked(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))).toBe(true)
+      expect(loadDraft('convention-a', '2027')).toMatchObject({ ageBand: 'senior' })
+    })
   })
 
   // A signed-in buyer's email is the account's, and the name is filled in from the account.

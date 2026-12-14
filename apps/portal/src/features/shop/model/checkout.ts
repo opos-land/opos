@@ -155,12 +155,18 @@ export const ticketTypeOf = (offer: Offer, draft: Pick<Draft, 'ticketTypeId'>) =
 
 /**
  * The age band a checkout of the ticket type starts with: the adult one, as most ticket holders
- * are adults, or none where the ticket type is not sold to them and the buyer has to choose.
+ * are adults; where the ticket type is not sold to them, the only band it is sold for, which
+ * leaves nothing to choose; and none where the buyer has to choose. A band the edition does not
+ * have or blocks is never one of them.
  */
-const startingAgeBand = (offer: Offer, ticketTypeId: string | null): Draft['ageBand'] =>
-  ticketTypeOf(offer, { ticketTypeId })?.ageBands.includes('adult') && !isBlocked(offer, 'adult')
-    ? 'adult'
-    : null
+function startingAgeBand(offer: Offer, ticketTypeId: string | null): Draft['ageBand'] {
+  const allowed = ticketTypeOf(offer, { ticketTypeId })?.ageBands ?? []
+  const sold = choosableBands(offer).filter(
+    (band) => allowed.includes(band) && !isBlocked(offer, band),
+  )
+  if (sold.includes('adult')) return 'adult'
+  return sold.length === 1 ? sold[0]! : null
+}
 
 /** What decides the offer of a checkout: its ticket type, or the order it adds to. */
 type Offered = Pick<Draft, 'ticketTypeId'> & Partial<Pick<Draft, 'extending'>>
@@ -451,10 +457,11 @@ export function withTicketType(
 /**
  * How a checkout begins on its page: with what the tab kept, or empty for the ticket type the
  * address asks for (`null` for merchandise alone, `undefined` for nothing asked). A new one starts
- * with the adult age band where its ticket type is sold to adults. A signed-in buyer's name is
- * filled in where none was typed, on the first step alone: a buyer who went on with no name left
- * it out. Another ticket type than the kept checkout is for takes its place at once, unless
- * merchandise was chosen: the buyer then says whether to keep it (`ask`).
+ * with the adult age band where its ticket type is sold to adults, or with the only band it is
+ * sold for. A signed-in buyer's name is filled in where none was typed, on the first step alone:
+ * a buyer who went on with no name left it out. Another ticket type than the kept checkout is for
+ * takes its place at once, unless merchandise was chosen: the buyer then says whether to keep it
+ * (`ask`).
  */
 export function beginCheckout(
   offer: Offer,

@@ -260,7 +260,7 @@ describe('the sockets of a pool', () => {
     const forwarding = (port: number) =>
       new Promise<Server>((resolve) => {
         const server = createServer((client) => {
-          const onward = connect(Number(database.port), database.hostname)
+          const onward = connect(Number(database.port || 5432), database.hostname)
           client.pipe(onward).pipe(client)
           for (const [socket, other] of [
             [client, onward],

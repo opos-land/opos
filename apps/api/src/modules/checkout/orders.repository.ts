@@ -161,7 +161,8 @@ export class OrdersRepository {
    * under a lock of the key in the edition, held until the transaction ends: the same checkout
    * sent at the same moment waits here, and then finds the order the first one placed. The lock
    * is the first a placing takes: whoever waits for it holds no other, so it stands in no other
-   * lock's way.
+   * lock's way. The row of the order found is locked too: a checkout sent again writes it, for
+   * its new result token, and as every change of an order it locks that row before any limit.
    */
   async placedWith(
     tenantId: string,
@@ -189,7 +190,8 @@ export class OrdersRepository {
             eq(orders.editionId, editionId),
             eq(orders.placementKeyHash, keyHash),
           ),
-        ),
+        )
+        .for('update'),
     )
     return row
   }

@@ -838,6 +838,10 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   [protect-develop.json](../.github/rulesets/protect-develop.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md),
   [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
+  Both commits take the PR's title and description
+  ([repository.json](../.github/repository.json)), and the release on GitHub carries the
+  description of its merge commit below GitHub's list of the PRs it brings
+  ([0175](adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
   repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a
@@ -1044,7 +1048,9 @@ steps of [adding a feature](#adding-a-feature).
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
-  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)).
+  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)). The row of the
+  order a key placed is locked with that lookup, before any limit, as every change of an order
+  locks its row first.
   `opos_app` never updates an order's number, its
   prices or what a line sells, but for a merchandise line's variant
   ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)).

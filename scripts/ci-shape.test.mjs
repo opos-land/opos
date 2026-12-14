@@ -823,6 +823,13 @@ test('the repository allows the merge commit and the squash that the rulesets as
     allow_merge_commit: true,
     allow_squash_merge: true,
     allow_rebase_merge: true,
+    // Both commits take the pull request's title and description: a squash into develop and a
+    // release's merge into main, whose description becomes the release's notes
+    // (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
+    merge_commit_title: 'PR_TITLE',
+    merge_commit_message: 'PR_BODY',
+    squash_merge_commit_title: 'PR_TITLE',
+    squash_merge_commit_message: 'PR_BODY',
   })
 })
 
@@ -1297,10 +1304,22 @@ test('the production release names a release on GitHub once production runs it',
   )
   assert.match(step, /gh release edit "\$earlier" --latest/)
   assert.match(step, /git tag --list \| node scripts\/release-tag\.mjs next/)
-  assert.match(
-    step,
-    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --generate-notes --latest/,
+  // GitHub's list of the pull requests comes first, so no Markdown of the merge commit's
+  // description, the release pull request's notes, can swallow it; the description follows
+  // below a break, when the commit has one
+  // (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
+  const list = step.indexOf(
+    'gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$tag" -f target_commitish="$COMMIT" --jq .body > "$notes"',
   )
+  const body = step.indexOf('body=$(git log -1 --format=%b "$COMMIT")')
+  const appended = step.indexOf(
+    `if [ -n "$body" ]; then printf '\\n\\n---\\n\\n%s\\n' "$body" >> "$notes"; fi`,
+  )
+  const create = step.indexOf(
+    'gh release create "$tag" --target "$COMMIT" --title "$tag" --notes-file "$notes" --latest',
+  )
+  assert.ok(list > 0 && body > list && appended > body && create > appended)
+  assert.doesNotMatch(step, /--generate-notes/)
 })
 
 // The release App of production's env.yaml, the one actor the release's rulesets let past them;

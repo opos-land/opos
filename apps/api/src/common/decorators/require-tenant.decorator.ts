@@ -2,8 +2,9 @@ import { applyDecorators, SetMetadata, UseGuards } from '@nestjs/common'
 import { type Level } from '../als/tenant-context.service'
 import { JwtAuthGuard } from '../guards/jwt-auth.guard'
 import { type Requirement, type TenantResource } from '../permissions/permissions'
+import { TENANT_REQUIREMENT } from './tenant-requirement'
 
-export const TENANT_REQUIREMENT = Symbol('TENANT_REQUIREMENT')
+export { TENANT_REQUIREMENT }
 
 /**
  * Marks a tenant route and applies JwtAuthGuard, so a tenant route is never unauthenticated. A

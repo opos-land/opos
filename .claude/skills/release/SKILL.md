@@ -15,7 +15,10 @@ live in [ARCHITECTURE.md, CI](../../../docs/ARCHITECTURE.md#ci) and
 and [0126](../../../docs/adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md);
 the operator's side is in [infra/README.md](../../../infra/README.md), Production. This skill
 writes the PR. Its notes are read by the administrator who merges and by the operators who apply
-what the release needs, and they stay as the record of what each release held.
+what the release needs, and they stay as the record of what each release held: the merge commit
+takes them as its description, and the release on GitHub carries them below its list of PRs
+([0175](../../../docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
+What the PR says when it is merged is what the release keeps, so refresh it before then.
 
 ## What the agent does and never does
 
@@ -165,6 +168,14 @@ Write the notes to the scratchpad and open the PR from them:
 
 ```sh
 gh pr create --base main --head develop --title "chore(repo): release …" --body-file <notes>
+```
+
+The notes become the merge commit's description, where GitHub reads a skip directive: one in them
+starts no run of `ci` on `main`, so the release does not start. Before every `gh pr create` and
+`gh pr edit`, this prints nothing, or the notes are reworded:
+
+```sh
+grep -niE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: *true' <notes>
 ```
 
 When a PR merges into `develop` while the release PR is open, refresh it rather than open another:

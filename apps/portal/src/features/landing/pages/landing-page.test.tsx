@@ -77,15 +77,9 @@ describe('LandingPage', () => {
     ).toBeDefined()
   })
 
-  it('reads the credits of the hero’s artwork after the hero, not before its heading', () => {
+  it('shows no credit of the hero’s artwork on the page', () => {
     view()
-
-    const credits = screen.getAllByRole('link', { name: /^designed by .* - Magnific\.com$/ })
-    expect(credits).toHaveLength(2)
-    for (const credit of credits) {
-      expect(hero().compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(hero().contains(credit)).toBe(false)
-    }
+    expect(screen.queryByText(/Magnific\.com/)).toBeNull()
   })
 
   it('shows its content and keeps registration and sign-in when the API cannot be asked', () => {

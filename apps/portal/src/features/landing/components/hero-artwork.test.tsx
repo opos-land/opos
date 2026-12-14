@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { i18n } from '@lingui/core'
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -15,7 +17,8 @@ const right = { src: '/right.webp', author: 'upklyak' }
 
 // The designer's brief stands an artwork at each side of the home page's hero, fading into the
 // paper towards its words. The artwork is licensed stock whose free licence asks for its author's
-// credit beside it (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md, NOTICE.md).
+// credit, which the portal's document carries in its head
+// (docs/adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md, NOTICE.md).
 describe('HeroArtwork', () => {
   it('stands an artwork at each side, hidden from a screen reader, faded towards the words', () => {
     const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
@@ -35,40 +38,10 @@ describe('HeroArtwork', () => {
     expect(art.querySelectorAll('[data-slot=artwork-fade]')).toHaveLength(2)
   })
 
-  it('credits each artwork beside it, in the words its licence asks for, linked to Magnific', () => {
-    renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
-
-    const credits = [...document.querySelectorAll('[data-slot=artwork-credit]')]
-    expect(credits.map((credit) => credit.getAttribute('data-side'))).toEqual(['left', 'right'])
-    expect(credits.map((credit) => credit.textContent)).toEqual([
-      'designed by liuzishan - Magnific.com',
-      'designed by upklyak - Magnific.com',
-    ])
-    const links = screen.getAllByRole('link')
-    expect(links.every((link) => link.getAttribute('href') === 'https://www.magnific.com')).toBe(
-      true,
-    )
-    // Each at its artwork's corner, and shown with the artwork alone.
-    expect(credits[0]!.className).toMatch(/\bleft-3\b/)
-    expect(credits[1]!.className).toMatch(/\bright-3\b/)
-    expect(credits.every((credit) => credit.className.split(' ').includes('bottom-1'))).toBe(true)
-    expect(credits.every((credit) => /\bhidden\b.*\bxl:block\b/.test(credit.className))).toBe(true)
-  })
-
-  it('credits an author beside each of their artworks', () => {
-    renderWithProviders(
-      <HeroArtwork artwork={{ left, right: { ...right, author: 'liuzishan' } }} />,
-    )
-    expect(screen.getAllByRole('link')).toHaveLength(2)
-  })
-
-  it('credits only the side that has an artwork', () => {
-    renderWithProviders(<HeroArtwork artwork={{ right }} />)
-    expect(
-      [...document.querySelectorAll('[data-slot=artwork-credit]')].map((credit) =>
-        credit.getAttribute('data-side'),
-      ),
-    ).toEqual(['right'])
+  it('shows no credit on the page: the document’s head carries it', () => {
+    const { container } = renderWithProviders(<HeroArtwork artwork={{ left, right }} />)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(container.textContent).toBe('')
   })
 
   it('draws nothing of a side with no artwork', () => {
@@ -90,5 +63,16 @@ describe('HeroArtwork', () => {
       'liuzishan',
       'liuzishan',
     ])
+  })
+
+  it('credits each author of the artwork in the head of the portal’s document', () => {
+    const html = readFileSync(join(import.meta.dirname, '../../../../index.html'), 'utf8')
+    const head = html.slice(0, html.indexOf('</head>'))
+    const credit = /<meta\s+name="credits"\s+content="([^"]*)"/.exec(head)?.[1]
+    for (const author of new Set([HERO_ARTWORK.left?.author, HERO_ARTWORK.right?.author])) {
+      // In the words its licence asks for, with the address it links to.
+      expect(credit).toContain(`designed by ${author} - Magnific.com`)
+    }
+    expect(credit).toContain('https://www.magnific.com')
   })
 })

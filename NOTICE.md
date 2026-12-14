@@ -3,14 +3,14 @@
 The files below are third-party works. They are not covered by [LICENSE.md](LICENSE.md): each
 stays its author's, under the licence named here, and is not licensed to anyone by this
 repository. Their licence allows them to be shown in the product only, with the credit it asks
-for beside them; it does not allow taking the files, or a version of them, out of the product to
-use, share or offer for download.
+for; it does not allow taking the files, or a version of them, out of the product to use, share or
+offer for download.
 
 ## Artwork
 
 Both images are from Magnific (magnific.com, Freepik Company, S.L.U.) under its Free License with
-attribution, each credited beside it in the portal as "designed by liuzishan - Magnific.com",
-linked to <https://www.magnific.com>. They are cut and scaled to their place and saved as WebP; the right one
+attribution, credited as "designed by liuzishan - Magnific.com", with <https://www.magnific.com>, in
+the `credits` meta element of the head of the portal's document (`apps/portal/index.html`). They are cut and scaled to their place and saved as WebP; the right one
 is mirrored.
 
 | File                                                      | Work                                                                                                                                                                                       | Author    |

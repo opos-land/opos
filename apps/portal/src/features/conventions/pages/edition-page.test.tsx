@@ -218,7 +218,8 @@ beforeEach(() => {
     {
       id: '5a1c2b3d-0000-4000-8000-000000000001',
       question: 'How do I get in?',
-      answer: 'Show the QR code at the gate.\n\nThe rules are at https://convention.test/rules.',
+      answer:
+        'Show the **QR code** at the gate.\n\nThe rules are at https://convention.test/rules.',
     },
     {
       id: '5a1c2b3d-0000-4000-8000-000000000002',
@@ -624,7 +625,7 @@ describe('EditionPage', () => {
     expect(screen.queryByText('Age')).toBeNull()
   })
 
-  // docs/specs/0019-edition-faq.md, D1-D3 and A1-A2.
+  // docs/specs/0019-edition-faq.md, D1-D3 and A2.
   it('answers the questions visitors ask, each closed until it is opened', async () => {
     view()
 
@@ -637,11 +638,13 @@ describe('EditionPage', () => {
     expect(questions.every((question) => !question.hasAttribute('open'))).toBe(true)
     fireEvent.click(faq.getByText('How do I get in?'))
     expect(questions[0]!.hasAttribute('open')).toBe(true)
-    const answer = questions[0]!.querySelectorAll('p')
+    const answer = within(questions[0]!).getAllByRole('paragraph')
     expect([...answer].map((paragraph) => paragraph.textContent)).toEqual([
       'Show the QR code at the gate.',
       'The rules are at https://convention.test/rules.',
     ])
+    // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+    expect(within(answer[0]!).getByRole('strong').textContent).toBe('QR code')
     const link = faq.getByRole('link', { name: 'https://convention.test/rules' })
     expect(link.getAttribute('href')).toBe('https://convention.test/rules')
     expect(link.getAttribute('target')).toBe('_blank')

@@ -168,7 +168,10 @@ test.describe('buyers', () => {
       const shirt = page
         .getByRole('listitem')
         .filter({ has: page.getByRole('heading', { name: 'T-shirt' }) })
-      await shirt.getByLabel('Variant of T-shirt').selectOption({ label: 'M' })
+      await shirt
+        .getByRole('radiogroup', { name: 'Size' })
+        .getByRole('radio', { name: 'M' })
+        .click()
       await shirt.getByRole('button', { name: 'Add to the order' }).click()
       await expect(page.getByText(/Total: .*80\.00/)).toBeVisible()
       await next(page)

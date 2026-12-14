@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { type AddOn } from '@opos/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '../../../shared/lib/page-title'
@@ -19,7 +20,8 @@ import { EMPTY_ADD_ON } from '../model/add-on-form'
 
 /**
  * A new add-on of an edition (`/editions/:editionSlug/add-ons/new`), for a member with
- * tickets=write in the edition. It joins the end of the add-ons, where the member is led back.
+ * tickets=write in the edition. It joins the end of the add-ons, and the member is led to its own
+ * page, where its picture is added, by a notification that says so (docs/specs/0003-catalog.md, A4).
  */
 export function NewAddOnPage() {
   const { t } = useLingui()
@@ -32,10 +34,15 @@ export function NewAddOnPage() {
   const list = `/${tenant.slug}/editions/${editionSlug ?? ''}/add-ons`
   const create = useMutation({
     ...createAddOnOptions(api),
-    meta: { success: msg`The add-on is added.` },
-    onSuccess: async () => {
+    meta: {
+      success: (made: AddOn) => {
+        const added = made.name
+        return msg`The add-on “${added}” is added. Set its picture.`
+      },
+    },
+    onSuccess: async (made) => {
       await queryClient.invalidateQueries({ queryKey: catalogKey(api) })
-      void navigate(list)
+      void navigate(`${list}/${made.id}`, { replace: true })
     },
   })
 

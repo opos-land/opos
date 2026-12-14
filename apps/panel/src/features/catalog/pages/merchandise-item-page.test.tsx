@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FORMATTING } from '../../../../test/hint'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
 import { MerchandiseItemPage } from './merchandise-item-page'
@@ -176,6 +177,10 @@ describe('a new merchandise item', () => {
     await screen.findByLabelText('Name')
 
     expect(screen.queryByLabelText(/shipping|delivery/i)).toBeNull()
+    // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+    expect(
+      screen.getByRole('textbox', { name: 'Description', description: FORMATTING }),
+    ).toBeDefined()
     type('Name', ' Pin ')
     type(/^Price/, '15')
     type('Most in a single order', '10')

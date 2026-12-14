@@ -594,7 +594,8 @@ const DEMO_CATALOG: SeedCatalog = {
   items: [
     {
       name: 'Koszulka',
-      description: 'Bawełniana koszulka z nadrukiem tej edycji.',
+      description:
+        'Bawełniana koszulka z nadrukiem tej edycji.\n\n- **100% bawełny**, 180 g/m²\n- nadruk sitodrukiem, który się nie spiera\n\nOdbierzesz ją w punkcie informacyjnym przez cały konwent.',
       amountMinor: 8000,
       perOrderLimit: 5,
       picturesIllustrative: true,
@@ -1139,7 +1140,7 @@ const TENANTS: SeedTenant[] = [
           {
             question: 'Czy można nocować na miejscu?',
             answer:
-              'Tak, w sleeproomie, z dodatkiem do biletu. Zabierz karimatę i śpiwór; sleeproom jest otwarty od 20:00 do 9:00.',
+              'Tak, w sleeproomie, z dodatkiem do biletu. Sleeproom jest otwarty **od 20:00 do 9:00**.\n\nZabierz:\n\n- karimatę,\n- śpiwór,\n- zatyczki do uszu.',
           },
           {
             question: 'Czy będzie strefa gier planszowych?',

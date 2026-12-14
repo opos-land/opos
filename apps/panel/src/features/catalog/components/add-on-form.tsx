@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react'
 import {
   Button,
   FormField,
+  FormattingHint,
   Input,
   NativeSelect,
   NativeSelectOption,
@@ -64,7 +65,14 @@ export function AddOnForm({
           />
         )}
       </FormField>
-      <FormField label={t`Description`} hint={t`Shown to the buyer, up to 1000 characters.`}>
+      <FormField
+        label={t`Description`}
+        hint={
+          <>
+            {t`Shown to the buyer, up to 1000 characters.`} <FormattingHint />
+          </>
+        }
+      >
         {(control) => (
           <Textarea
             {...control}

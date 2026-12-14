@@ -1,7 +1,15 @@
 import { useLingui } from '@lingui/react/macro'
 import { type CreateMerchandiseItem } from '@opos/contract'
 import { type ReactNode, useState } from 'react'
-import { Button, CheckboxField, FieldSet, FormField, Input, Textarea } from '../../../shared/ui'
+import {
+  Button,
+  CheckboxField,
+  FieldSet,
+  FormField,
+  FormattingHint,
+  Input,
+  Textarea,
+} from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { itemBody, type ItemFields, type ItemProblem } from '../model/merchandise'
 
@@ -53,7 +61,14 @@ export function ItemForm({
             />
           )}
         </FormField>
-        <FormField label={t`Description`} hint={t`Shown to the buyer, up to 5000 characters.`}>
+        <FormField
+          label={t`Description`}
+          hint={
+            <>
+              {t`Shown to the buyer, up to 5000 characters.`} <FormattingHint />
+            </>
+          }
+        >
           {(control) => (
             <Textarea
               {...control}

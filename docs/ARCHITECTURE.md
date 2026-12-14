@@ -144,7 +144,7 @@ and after every restore.
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
+| a payment attempt by its identifier     | a provider's notification, by its URL or, from a provider that notifies one address an account, by its body; or the URL of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                       |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -889,15 +889,19 @@ steps of [adding a feature](#adding-a-feature).
   logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
-  transaction. A notification names its attempt alone and counts once its signature holds: one
-  whose signature does not hold answers as an unknown URL. A confirmation is taken in three
+  transaction. A notification names its attempt alone, in its URL or, from a provider that tells of
+  every payment of an account at one address, in its body, and counts once its signature holds
+  under the secret of the attempt's own convention: one whose signature does not hold answers as
+  an unknown URL. A confirmation is taken in three
   steps, a transaction that locks the order and decides, the module's call, a transaction that
   writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
-  nothing, and another amount than the total never pays the order. Przelewy24 is the first real
-  provider, loaded everywhere
-  ([0054](adr/0054-take-the-first-payments-through-przelewy24.md)): its module holds no table,
-  finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
+  nothing, and another amount than the total never pays the order. Przelewy24 and Stripe are the
+  real providers, loaded everywhere
+  ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
+  [0179](adr/0179-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table
+  and find a payment by the attempt's identifier or by the reference the provider gave its start,
+  which the attempt keeps, and nothing of a request or an answer reaches
   the log but the call and the answer's HTTP status, or the code of the error of a call that
   could not be made, which say why credentials were refused or the provider was out of reach.
   Whether an account takes money decides the mode it connects as: the test account takes only

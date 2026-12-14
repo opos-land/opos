@@ -109,7 +109,7 @@ a ticket; what the scene calls accreditation is the ticket.
 | **order link**                | an emailed link that opens one order without a sign-in                                                                            |
 | **manual order**              | a sale made outside the shop, recorded by an org: at a desk, by invoice or complimentary                                          |
 | **test mode**                 | the state of a shop in which the edition's orgs order in it, paid through the test account, and buyers do not                     |
-| **test account**              | a convention's payment provider account that takes no money: the fake provider's or a Przelewy24 sandbox's                        |
+| **test account**              | a convention's payment provider account that takes no money: the fake provider's, a Przelewy24 sandbox's or a Stripe sandbox's    |
 | **test order**                | an order placed while its shop is in test mode: it admits nobody and goes when the test mode ends                                 |
 | **discount code**             | a code a buyer enters at checkout to lower the price of an order, down to free entry                                              |
 | **profile**                   | what an account shows of itself to everyone once it publishes it                                                                  |

@@ -37,7 +37,7 @@ provider "registry.opentofu.org/integrations/github" {
 
 provider "registry.opentofu.org/scaleway/scaleway" {
   version     = "2.94.1"
-  constraints = "2.93.0"
+  constraints = "2.94.1"
   hashes = [
     "h1:+G2pc9QNQMLL/sUGkqrYo/b/9eqY1lyAHCfBsjlbBCg=",
     "h1:+TiinUVE3pahajK3GquucQg4vMjQXM5Gr+IVIeDVAkw=",

@@ -40,7 +40,7 @@ provider "registry.opentofu.org/hashicorp/kubernetes" {
 
 provider "registry.opentofu.org/scaleway/scaleway" {
   version     = "2.94.1"
-  constraints = "2.92.1"
+  constraints = "2.94.1"
   hashes = [
     "h1:+G2pc9QNQMLL/sUGkqrYo/b/9eqY1lyAHCfBsjlbBCg=",
     "h1:+TiinUVE3pahajK3GquucQg4vMjQXM5Gr+IVIeDVAkw=",

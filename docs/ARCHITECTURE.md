@@ -910,7 +910,8 @@ steps of [adding a feature](#adding-a-feature).
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
   in test mode, where its orgs with tickets read access are named the test account's provider.
   The edition's preview and its test show those orgs the seller as buyers will see it, the shop
-  open or not, and an order but a test order names its seller on its pages, its shop open or not
+  open or not, and an order but a test order names its seller on its pages, its shop open or not,
+  while the seller's details are complete
   ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a

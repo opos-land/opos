@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
+import { isUuid } from '../../common/uuid'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
 import { type AttemptOf, type Credentials, type ReportedPayment } from '../payments/provider'
 import { providerUnavailable } from '../shop/shop.errors'
@@ -90,7 +92,9 @@ export class PaymentConfirmations {
       // Taken meanwhile by another request for the same notification.
       if (!found || found.attempt.confirmedAt) return 'repeat'
       const { order, attempt } = found
-      await this.payments.changeAttempt(attempt.id, {
+      // The attempt's change is sent at once, and waited for with what follows it: nothing
+      // after it needs its answer.
+      const changed = this.payments.changeAttempt(attempt.id, {
         status: taken ? 'paid' : 'refused',
         paidAmountMinor: payment.paidAmountMinor,
         paidAt: payment.paidAt,
@@ -99,38 +103,59 @@ export class PaymentConfirmations {
         providerReference: payment.providerReference,
         information,
       })
+      // Its failure is handled where it is waited for; until then it is no unhandled one.
+      changed.catch(() => undefined)
       // The order as it is now: it may have been paid or expired since the first step decided.
+      // A failure of the change ended the transaction first, and is the one told.
       const decision =
-        first.decision === 'not-needed' ? 'not-needed' : await this.decide(order, payment)
+        first.decision === 'not-needed'
+          ? 'not-needed'
+          : await this.decide(order, payment).catch(async (error: unknown) => {
+              await inOrder(changed)
+              throw error
+            })
       const of = { tenantId, editionId: order.editionId, orderId: order.id }
       if (decision === 'paid') {
         // An expired order takes again what it held; one awaiting payment holds it already.
-        await this.payments.changeOrder(order.id, {
-          status: 'paid',
-          holds: true,
-          holdEndsAt: null,
-          paidAt: at,
-        })
-        if (order.email) await this.settlement.paid({ ...of, email: order.email })
+        await inOrder(
+          changed,
+          this.payments.changeOrder(order.id, {
+            status: 'paid',
+            holds: true,
+            holdEndsAt: null,
+            paidAt: at,
+          }),
+          order.email ? this.settlement.paid({ ...of, email: order.email }) : undefined,
+        )
         return 'paid'
       }
-      const orgs = await this.payments.orgs(tenantId, order.editionId)
+      const [, orgs] = await inOrder(
+        changed,
+        this.payments.orgs(tenantId, order.editionId),
+        decision === 'review'
+          ? // It keeps what it still holds until an org settles it, and takes nothing it let go.
+            this.payments.changeOrder(order.id, {
+              status: 'needs-review',
+              // Another amount than the total, or the right one for what is no longer there.
+              reviewCause: payment.paidAmountMinor === order.totalMinor ? 'unavailable' : 'amount',
+            })
+          : undefined,
+      )
       if (decision === 'review') {
-        // It keeps what it still holds until an org settles it, and takes nothing it let go.
-        await this.payments.changeOrder(order.id, {
-          status: 'needs-review',
-          // Another amount than the total, or the right one for what is no longer there.
-          reviewCause: payment.paidAmountMinor === order.totalMinor ? 'unavailable' : 'amount',
-        })
-        if (order.email) await this.orders.queueEmail(of, 'payment-under-review', order.email)
-        for (const org of orgs) await this.orders.queueEmail(of, 'needs-review', org)
+        await inOrder(
+          order.email ? this.orders.queueEmail(of, 'payment-under-review', order.email) : undefined,
+          ...orgs.map((org) => this.orders.queueEmail(of, 'needs-review', org)),
+        )
         return 'review'
       }
       // A payment the order does not need changes nothing of it. The buyer is told where the
       // money is; the orgs are alerted when it is with the convention, for them to return.
-      if (order.email) await this.orders.queueEmail(of, 'payment-not-needed', order.email)
-      if (taken)
-        for (const org of orgs) await this.orders.queueEmail(of, 'payment-not-needed-orgs', org)
+      await inOrder(
+        order.email ? this.orders.queueEmail(of, 'payment-not-needed', order.email) : undefined,
+        ...(taken
+          ? orgs.map((org) => this.orders.queueEmail(of, 'payment-not-needed-orgs', org))
+          : []),
+      )
       return 'not-needed'
     })
   }
@@ -140,21 +165,25 @@ export class PaymentConfirmations {
    * Undefined when the attempt, or an account of its provider, is not there.
    */
   private async locked(tenantId: string, attemptId: string): Promise<Found | undefined> {
-    const attempt = await this.payments.attempt(attemptId)
-    if (!attempt) return undefined
-    const order = await this.payments.order(tenantId, attempt.orderId, true)
-    // The order a "Buy more" order adds to, before any limit: a payment joins its QR code.
-    if (order) await this.orders.lockExtended({ tenantId, orderId: order.id })
-    if (!order) return undefined
-    const account = await this.payments.providerAccount(tenantId, modeOf(order))
+    if (!isUuid(attemptId)) return undefined
+    // All of it by the attempt's identifier, sent together, in the order the server takes the
+    // locks: the order's row, then the order a "Buy more" order adds to, before any limit, since
+    // a payment joins its QR code. The attempt is read under the order's lock: another request
+    // may have confirmed it meanwhile.
+    const named = this.payments.ofAttempt(tenantId, attemptId)
+    const [order, , account, attempt] = await inOrder(
+      this.payments.orderOf(tenantId, named, true),
+      this.orders.lockExtendedOf(tenantId, named),
+      this.payments.providerAccountOf(tenantId, named),
+      this.payments.attempt(tenantId, attemptId),
+    )
+    if (!attempt || !order) return undefined
     if (account?.provider !== attempt.provider) return undefined
-    // Read again under the order's lock: another request may have confirmed it meanwhile.
-    const current = (await this.payments.attempt(attemptId))!
     const credentials = this.vault.open(
       { tenantId, provider: account.provider, mode: modeOf(order) },
       account.credentials,
     )
-    return { order, attempt: current, credentials }
+    return { order, attempt, credentials }
   }
 
   /**

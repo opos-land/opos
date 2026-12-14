@@ -181,6 +181,23 @@ describe('the account an order is paid through', () => {
 
     expect(res.body).toMatchObject({ code: 'provider.unavailable' })
   })
+
+  // The account is read with the order, and judged only after the order: an order nobody may pay
+  // is refused for what it is, and spends none of its starts.
+  it('is looked for only once the order is found payable', async () => {
+    const s = await shop()
+    const test = await s.place()
+    await setColumn('orders', test.orderId, 'test', true)
+    const consumed = vi.spyOn(app.get(RouteRateLimiter), 'consume')
+
+    await s.start(test, 'not-its-token').expect(404)
+    await setColumn('orders', test.orderId, 'hold_ends_at', ago(1))
+    expect((await s.start(test).expect(409)).body).toMatchObject({ code: 'order.hold-ended' })
+    await setColumn('orders', test.orderId, 'status', 'paid')
+    expect((await s.start(test).expect(409)).body).toMatchObject({ code: 'order.already-paid' })
+
+    expect(consumed.mock.calls.filter(([name]) => name === 'paymentAttemptsOfOrder')).toEqual([])
+  })
 })
 
 // docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the result page marks a test order.
@@ -670,6 +687,7 @@ describe('a payment that does not match its order', () => {
     // It keeps what it still holds until an org settles it.
     expect(await s.order(placed.orderId)).toMatchObject({
       status: 'needs-review',
+      review_cause: 'amount',
       holds: true,
       paid_at: null,
     })
@@ -712,7 +730,11 @@ describe('a payment that does not match its order', () => {
 
     await pay(attemptId).expect(200)
 
-    expect(await s.order(placed.orderId)).toMatchObject({ status: 'needs-review', holds: false })
+    expect(await s.order(placed.orderId)).toMatchObject({
+      status: 'needs-review',
+      review_cause: 'unavailable',
+      holds: false,
+    })
     expect(await s.attempts()).toMatchObject([{ status: 'paid', money_with: 'convention' }])
     expect(await sentTo(s, 'payment-under-review')).toEqual(['buyer@example.test'])
     expect(await sentTo(s, 'needs-review')).toEqual(alerted)
@@ -915,6 +937,7 @@ describe('the result of an order', () => {
     await s.result(placed, null).expect(400)
     await s.result(placed, 'not-the-token').expect(404)
     await s.result(placed, other.resultToken).expect(404)
+    await s.result({ ...placed, orderId: 'not-an-order' }).expect(404)
     await setColumn('orders', placed.orderId, 'placed_at', ago(24 * 60 - 1))
     await s.result(placed).expect(200)
     await setColumn('orders', placed.orderId, 'placed_at', ago(24 * 60 + 1))

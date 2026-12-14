@@ -4,6 +4,7 @@ import { contract, RESULT_TOKEN_HEADER } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
+import { inOrder } from '../../common/database/in-order'
 import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
@@ -97,11 +98,16 @@ export class PaymentsController {
     const { tenantId } = found
     const notification = await this.context
       .withTenant(tenantId, async () => {
-        const attempt = await this.payments.attempt(address.attemptId)
-        const order = attempt && (await this.payments.order(tenantId, attempt.orderId))
+        // The attempt, its order and the account the order is paid into are read together, by
+        // the attempt's identifier, which the cross-tenant lookup found a valid one. The test
+        // account judges a test order's notifications, the real one any other's.
+        const named = this.payments.ofAttempt(tenantId, address.attemptId)
+        const [attempt, order, account] = await inOrder(
+          this.payments.attempt(tenantId, address.attemptId),
+          this.payments.orderOf(tenantId, named),
+          this.payments.providerAccountOf(tenantId, named),
+        )
         if (!attempt || !order) return undefined
-        // The test account judges a test order's notifications, the real one any other's.
-        const account = await this.payments.providerAccount(tenantId, modeOf(order))
         if (account?.provider !== attempt.provider) return undefined
         let credentials: Credentials
         try {

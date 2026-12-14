@@ -7,6 +7,8 @@ import postgres from 'postgres'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
+import { type FakeProvider } from '../src/modules/payments/fake-provider'
+import { PROVIDER_MODULES } from '../src/modules/payments/payment-providers'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
 import { type OrderDesk, orderDesk } from './order-desk'
@@ -610,6 +612,126 @@ describe("the round trips of a buyer's orders", () => {
       },
     })
     expect(await proxy.roundTrips(open)).toBe(5)
+  })
+})
+
+describe('the round trips of paying for an order', () => {
+  let d: OrderDesk
+
+  beforeAll(async () => {
+    d = await orderDesk(app)
+  })
+
+  /**
+   * Sends, at each call, the notification of an attempt paid at the fake provider: `count`
+   * of them, made before anything is counted.
+   */
+  const notifications = async (count: number) => {
+    const fake = app.get<Map<string, FakeProvider>>(PROVIDER_MODULES).get('fake')!
+    const paid: { orderId: string; attemptId: string; body: unknown }[] = []
+    for (let n = 0; n < count; n += 1) {
+      const order = await d.place({ email: `${randomUUID().slice(0, 8)}@example.test` })
+      const attemptId = await d.start(order)
+      paid.push({ orderId: order.orderId, attemptId, body: await fake.pay(attemptId) })
+    }
+    return () => {
+      const { orderId, attemptId, body } = paid.shift()!
+      notified.push(orderId)
+      return request(app.getHttpServer())
+        .post(`/payments/fake/notifications/${attemptId}`)
+        .send(body as object)
+        .expect(200)
+    }
+  }
+  /** The orders `notifications` sent a notification of, in turn. */
+  const notified: string[] = []
+
+  it('the result page a buyer polls: 5, the order and its attempts read together', async () => {
+    // The tenant by its slug, BEGIN, what opens the transaction, the order with its attempts,
+    // COMMIT.
+    const order = await d.place()
+    // A try that failed, whose reason the page shows from the attempts read with the order.
+    const attemptId = await d.start(order)
+    const fake = app.get<Map<string, FakeProvider>>(PROVIDER_MODULES).get('fake')!
+    await request(app.getHttpServer())
+      .post(`/payments/fake/notifications/${attemptId}/additional`)
+      .send(await fake.fail(attemptId, 'no-funds'))
+      .expect(200)
+    const poll = () =>
+      request(app.getHttpServer())
+        .get(`/public/tenants/${d.t.slug}/orders/${order.orderId}/result`)
+        .set('x-result-token', order.resultToken)
+        .expect(200)
+    expect((await poll()).body).toMatchObject({
+      number: order.number,
+      status: 'awaiting-payment',
+      failureReason: 'insufficient-funds',
+    })
+    expect(await proxy.roundTrips(poll)).toBe(5)
+  })
+
+  it("an account's payment attempt: 19, its order read with everything paying it needs", async () => {
+    // The account beside the tenant; the route's own check (BEGIN, what opens it, COMMIT); the
+    // order with the account's tie to it, the provider account and the earlier attempts (BEGIN,
+    // what opens it, the reads, COMMIT); the order locked and judged again with the tie, and the
+    // attempt written (BEGIN, what opens it, the reads, the attempt, COMMIT). The fake provider
+    // keeps what it was asked in the database, in six more: a real provider is asked over HTTP.
+    // A new order of the account for each run, so that each start is a first one.
+    const buyer = await member()
+    const start = async () => {
+      const order = await addOrder(d.t.id, d.edition, {
+        email: buyer.email.toLowerCase(),
+        ticketTypeId: d.standard,
+      })
+      await attachOrder(d.t.id, d.edition, order.id, buyer.id)
+      return request(app.getHttpServer())
+        .post(`/editions/${d.edition}/orders/${order.id}/payment-attempts`)
+        .use(session(buyer.token))
+        .set('X-Tenant-Slug', d.t.slug)
+        .expect(201)
+    }
+    expect((await start()).body).toMatchObject({
+      redirectUrl: expect.stringMatching(/\/payments\/fake\/pay\//) as string,
+    })
+    expect(await proxy.roundTrips(start)).toBe(19)
+  })
+
+  it('the notification of a payment that pays its order: 15, each of its three steps read at once', async () => {
+    // The attempt's tenant; the signature judged (BEGIN, what opens it, the attempt with its
+    // order and account, COMMIT); the payment decided under the order's lock (BEGIN, what opens
+    // it, the locks with the attempt read under them, COMMIT); the provider's settling, outside
+    // every transaction; the outcome written (BEGIN, what opens it, the same reads, the attempt
+    // and the order changed with what the order's QR code and account need, the QR code, the
+    // account and the confirmation written, COMMIT).
+    notified.length = 0
+    expect(await proxy.roundTrips(await notifications(16))).toBe(15)
+    // Each order notified is paid, carries its QR code and has its confirmation queued.
+    const carried = new Set((await d.stored('order_qr_code_orders')).map((row) => row.order_id))
+    for (const orderId of notified) {
+      expect(await d.order(orderId)).toMatchObject({ status: 'paid', holds: true })
+      expect(carried.has(orderId)).toBe(true)
+      expect((await d.emails(orderId)).map(([kind]) => kind)).toEqual(['order-confirmation'])
+    }
+    expect(notified.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('reads an attempt under the lock of its order, taken before that of the order it adds to', async () => {
+    const statements = await proxy.statements(await notifications(2))
+    // The three transactions of a notification, each from its BEGIN: the signature judged,
+    // then the two steps of the confirmation.
+    const opened = statements.flatMap((statement, at) => (statement === 'begin' ? at : []))
+    expect(opened).toHaveLength(3)
+    for (const begin of opened.slice(1)) {
+      const at = (pattern: RegExp) =>
+        statements.findIndex((statement, n) => n > begin && pattern.test(statement))
+      const order = at(/ from "orders" inner join "editions" .* for update of "orders"/)
+      const added = at(/ from "orders" inner join "orders" "first" .* for update of "first"/)
+      // The attempt's own read, not one of the reads that name the order by it.
+      const attempt = at(/^select (?:(?! from ).)* from "payment_attempts" where /)
+      expect([order, added, attempt].every((n) => n > begin)).toBe(true)
+      expect(order).toBeLessThan(added)
+      expect(added).toBeLessThan(attempt)
+    }
   })
 })
 

@@ -34,6 +34,7 @@ import {
   addMerchandiseItem,
   addOrder,
   addOrderLinkWithToken,
+  addPaymentAttempt,
   addOrg,
   addPartnerWithLogo,
   addQrCode,
@@ -41,6 +42,7 @@ import {
   addTicketType,
   aQrCode,
   closeTenantDb,
+  connectFake,
   deleteCreatedTenants,
   member,
   type Member,
@@ -439,6 +441,34 @@ describe('an order a buyer opens', () => {
 
     expect(await isOf(a.id)).toBe(false)
     expect(await isOf(b.id)).toBe(true)
+  })
+
+  it("finds no attempt of another tenant's order in this tenant's transaction", async () => {
+    const order = await addOrder(b.id, editionOfB)
+    const attemptId = await addPaymentAttempt(b.id, editionOfB, order.id, { status: 'started' })
+    const read = (tenantId: string) =>
+      withoutRls(a.id, async (tx) => ({
+        attempt: await payments(tx).attempt(tenantId, attemptId),
+        attempts: await payments(tx).attempts(tenantId, order.id),
+        order: await payments(tx).orderOf(tenantId, payments(tx).ofAttempt(tenantId, attemptId)),
+      }))
+
+    expect(await read(a.id)).toEqual({ attempt: undefined, attempts: [], order: undefined })
+    expect(await read(b.id)).toMatchObject({
+      attempt: { id: attemptId, tenantId: b.id },
+      attempts: [{ id: attemptId }],
+      order: { id: order.id },
+    })
+  })
+
+  it("finds no provider account of another tenant's order in this tenant's transaction", async () => {
+    const order = await addOrder(b.id, editionOfB)
+    await connectFake(b.id)
+    const find = (tenantId: string) =>
+      withoutRls(a.id, (tx) => payments(tx).providerAccountOf(tenantId, theOrder(order.id)))
+
+    expect(await find(a.id)).toBeUndefined()
+    expect(await find(b.id)).toMatchObject({ provider: 'fake' })
   })
 
   it("finds no published edition of another tenant in this tenant's transaction", async () => {

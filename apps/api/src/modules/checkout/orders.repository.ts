@@ -535,13 +535,18 @@ export class OrdersRepository {
    * and never waits for it while it holds a limit.
    */
   async lockExtended(order: { tenantId: string; orderId: string }) {
+    await this.lockExtendedOf(order.tenantId, theOrder(order.orderId))
+  }
+
+  /** `lockExtended` of the order named by a condition: it waits for no read of an identifier. */
+  async lockExtendedOf(tenantId: string, named: OrdersNamed) {
     const first = alias(orders, 'first')
     await this.context
       .tx()
       .select({ id: first.id })
       .from(orders)
       .innerJoin(first, eq(first.id, orders.extendsOrderId))
-      .where(and(eq(orders.tenantId, order.tenantId), eq(orders.id, order.orderId)))
+      .where(and(eq(orders.tenantId, tenantId), named(orders.id)))
       .for('update', { of: first })
   }
 
@@ -593,8 +598,11 @@ export class OrdersRepository {
   ) {
     const tx = this.context.tx()
     const { orderId, ...at } = order
-    await tx.insert(orderQrCodes).values({ ...at, ...code })
-    await tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id })
+    // Sent together: the server writes the code before the row that points at it.
+    await inOrder(
+      tx.insert(orderQrCodes).values({ ...at, ...code }),
+      tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id }),
+    )
   }
 
   /** Queues an email of the order: the outbox sends it once the transaction is committed. */

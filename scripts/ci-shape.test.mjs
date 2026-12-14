@@ -1304,13 +1304,22 @@ test('the production release names a release on GitHub once production runs it',
   )
   assert.match(step, /gh release edit "\$earlier" --latest/)
   assert.match(step, /git tag --list \| node scripts\/release-tag\.mjs next/)
-  // The merge commit's description, the release pull request's notes, stands above GitHub's list
+  // GitHub's list of the pull requests comes first, so no Markdown of the merge commit's
+  // description, the release pull request's notes, can swallow it; the description follows
+  // below a break, when the commit has one
   // (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
-  assert.match(step, /^ {10}git log -1 --format=%b "\$COMMIT" > "\$RUNNER_TEMP\/notes\.md"$/m)
-  assert.match(
-    step,
-    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --notes-file "\$RUNNER_TEMP\/notes\.md" --generate-notes --latest/,
+  const list = step.indexOf(
+    'gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$tag" -f target_commitish="$COMMIT" --jq .body > "$notes"',
   )
+  const body = step.indexOf('body=$(git log -1 --format=%b "$COMMIT")')
+  const appended = step.indexOf(
+    `if [ -n "$body" ]; then printf '\\n\\n---\\n\\n%s\\n' "$body" >> "$notes"; fi`,
+  )
+  const create = step.indexOf(
+    'gh release create "$tag" --target "$COMMIT" --title "$tag" --notes-file "$notes" --latest',
+  )
+  assert.ok(list > 0 && body > list && appended > body && create > appended)
+  assert.doesNotMatch(step, /--generate-notes/)
 })
 
 // The release App of production's env.yaml, the one actor the release's rulesets let past them;

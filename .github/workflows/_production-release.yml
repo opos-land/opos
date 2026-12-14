@@ -204,7 +204,7 @@ jobs:
         # Once production runs it, a release is GitHub's latest: a commit released before, as a
         # rollback, is its earlier release again; a new one takes the tag of its day, with GitHub's
         # notes of the pull requests since the previous release
-        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md) under the merge
+        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md), then the merge
         # commit's description, which is the release pull request's notes
         # (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
         if: env.SKIP != 'true'
@@ -223,6 +223,11 @@ jobs:
             exit 0
           fi
           tag=$(git tag --list | node scripts/release-tag.mjs next)
-          git log -1 --format=%b "$COMMIT" > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" --target "$COMMIT" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --latest
+          # GitHub's list first, so that no Markdown of the description, such as a code block left
+          # open, can swallow it; the description follows below a break
+          notes="$RUNNER_TEMP/notes.md"
+          gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$tag" -f target_commitish="$COMMIT" --jq .body > "$notes"
+          body=$(git log -1 --format=%b "$COMMIT")
+          if [ -n "$body" ]; then printf '\n\n---\n\n%s\n' "$body" >> "$notes"; fi
+          gh release create "$tag" --target "$COMMIT" --title "$tag" --notes-file "$notes" --latest
           echo "$COMMIT is the release $tag"

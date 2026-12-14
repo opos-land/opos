@@ -20,10 +20,12 @@ on the pull request's page: neither `main`'s history nor the repository's releas
   sets `merge_commit_title` to `PR_TITLE` and `merge_commit_message` to `PR_BODY`. It also sets the
   squash's, which `develop` already used, so the file states both. An administrator applies it, as
   `infra/README.md` says under "The repository on GitHub".
-- **The release on GitHub opens with that description.** The release job reads the merge commit's
-  body from Git and passes it to `gh release create` with `--generate-notes`, which puts it above
-  GitHub's list. A commit with no body, such as an earlier commit released by hand, gets the list
-  alone. A rollback makes no new release, so it changes no notes.
+- **The release on GitHub carries that description below GitHub's list.** The release job asks
+  GitHub for its list of the pull requests since the previous release, then adds the merge
+  commit's body, read from Git, below a thematic break. The list comes first so that nothing in the
+  description can swallow it, such as a code block or an HTML comment left open. A commit with no
+  body, such as an earlier commit released by hand, gets the list alone. A rollback makes no new
+  release, so it changes no notes.
 
 ## Alternatives
 
@@ -35,6 +37,9 @@ on the pull request's page: neither `main`'s history nor the repository's releas
   depends on someone remembering to do it.
 - **Notes alone, without GitHub's list.** The list names every pull request and its author, and it
   costs nothing to keep.
+- **The description above the list**, as `gh release create` puts notes passed with
+  `--generate-notes`. The description is Markdown typed by hand. A code block or an HTML comment
+  left open in it would turn the list below it into code or hide it.
 
 ## Consequences
 
@@ -43,5 +48,5 @@ on the pull request's page: neither `main`'s history nor the repository's releas
   merged, not after.
 - The administrator who merges keeps the message the dialog fills in. An edit there becomes the
   release's notes.
-- Until an administrator applies `repository.json`, a release's notes are its pull request's title
-  above the list.
+- Until an administrator applies `repository.json`, a release's notes are the list with its pull
+  request's title below it.

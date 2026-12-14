@@ -1016,6 +1016,24 @@ describe('"Buy more"', () => {
       discountCode: 'CRAFT20',
     }).expect(201)
     expect(added.body).toMatchObject({ status: 'awaiting-payment', totalMinor: 8200 })
+    // The account's orders and the order's link tell the discount's line by the code.
+    const { orderId } = added.body as PlacedOrder
+    const listed = (await mine(d, buyer)).find((order) => order.id === orderId)!
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, orderId)
+    const linked = (
+      await request(app.getHttpServer())
+        .post('/public/order-links/open')
+        .send({ token })
+        .expect(200)
+    ).body as OpenedOrderLink
+    if (linked.state !== 'valid') throw new Error('The link opens nothing')
+    for (const order of [listed, linked.order]) {
+      expect(order.lines.map((line) => [line.kind, line.name])).toEqual([
+        ['add_on', 'Workshop'],
+        ['merchandise', 'Pin'],
+        ['discount', 'craft20'],
+      ])
+    }
     // Asked of the quote for anyone, the same cart is an add-on with no ticket.
     const open = await request(app.getHttpServer())
       .post(`/public/tenants/${d.t.slug}/editions/${d.slug}/shop/quote`)

@@ -43,7 +43,7 @@ export function LoginPage() {
     return (
       <AuthLayout title={<Trans>Sign in to the organizer panel</Trans>}>
         <ErrorMessage error={returned} />
-        <Link to={returnTo} className="text-sm underline">
+        <Link to={returnTo} className="text-body underline">
           <Trans>Continue</Trans>
         </Link>
       </AuthLayout>
@@ -55,14 +55,14 @@ export function LoginPage() {
     <AuthLayout title={<Trans>Sign in to the organizer panel</Trans>}>
       <ErrorMessage error={returned} />
       <SignInForm onSignedIn={() => void navigate(returnTo, { replace: true })} />
-      <Link to="/forgot-password" className="text-primary text-sm underline">
+      <Link to="/forgot-password" className="text-primary text-body underline">
         <Trans>Forgot your password?</Trans>
       </Link>
-      <p className="text-muted-foreground text-center text-xs">
+      <p className="text-muted-foreground text-center text-caption">
         <Trans>or</Trans>
       </p>
       <GoogleButton returnTo={returnTo} />
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body">
         {t`Organizers join a convention's team through an invitation sent by email. The link in it lets you create an account here.`}
       </p>
     </AuthLayout>

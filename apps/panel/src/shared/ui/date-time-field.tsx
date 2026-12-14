@@ -180,7 +180,7 @@ function WallTimeField({
                   <ChevronRightIcon />
                 </AriaButton>
               </header>
-              <CalendarGrid className="border-collapse [&_th]:pb-1 [&_th]:text-[0.8rem] [&_th]:font-normal [&_th]:text-muted-foreground">
+              <CalendarGrid className="border-collapse [&_th]:pb-1 [&_th]:text-sm [&_th]:font-normal [&_th]:text-muted-foreground">
                 {(date) => (
                   <CalendarCell
                     date={date}

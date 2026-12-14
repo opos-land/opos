@@ -64,7 +64,7 @@ export function AcceptInvitation({ token, email }: { token: string; email: strin
       <ErrorMessage error={accept.error} />
       {code === 'invitation.email-mismatch' && (
         <>
-          <p className="text-sm">
+          <p className="text-body">
             <Trans>You are signed in as {email}.</Trans>
           </p>
           <Button variant="outline" onClick={() => void signOut()}>
@@ -73,7 +73,7 @@ export function AcceptInvitation({ token, email }: { token: string; email: strin
         </>
       )}
       {code === 'invitation.already-member' || code === 'invitation.used' ? (
-        <Link to="/" className="text-primary text-sm underline">
+        <Link to="/" className="text-primary text-body underline">
           <Trans>Go to your conventions</Trans>
         </Link>
       ) : (

@@ -41,7 +41,7 @@ function PreviewSummary({ preview }: { preview: InvitationPreview }) {
   const email = preview.email
   const validUntil = formatDateTime(new Date(preview.validUntil), activeLocale(), browserTimeZone())
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-1 text-body">
       <p>
         <Trans>
           You are invited to the organizing team of <strong>{tenantName}</strong>.
@@ -88,7 +88,7 @@ function JoinOptions({
             team.
           </Trans>
         </Notice>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body">
           <Trans>
             If no message arrives within a few minutes, the email address may already have an
             account: sign in, or ask for a password link.
@@ -114,7 +114,7 @@ function JoinOptions({
         <h2 id="sign-up" className="font-semibold">
           <Trans>I am new to OPOS</Trans>
         </h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body">
           <Trans>
             We will send a confirmation link to your email address. Once you open it, you choose
             your password here and join the team. You can also continue with Google above.
@@ -130,7 +130,7 @@ function JoinOptions({
         <h2 id="password-link" className="font-semibold">
           <Trans>Cannot sign in?</Trans>
         </h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body">
           <Trans>
             If you confirmed your email address in another browser, or someone else registered it
             before you, ask for a link that lets you set a new password.
@@ -151,10 +151,13 @@ function JoinOptions({
 function FinishSigningIn({ code }: { code: string }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm">
+      <p className="text-body">
         <Trans>Your sign-in is not finished. Enter your code to join the team.</Trans>
       </p>
-      <Link to={code} className="text-primary inline-flex min-h-11 items-center text-sm underline">
+      <Link
+        to={code}
+        className="text-primary inline-flex min-h-11 items-center text-body underline"
+      >
         <Trans>Finish signing in</Trans>
       </Link>
     </div>
@@ -208,7 +211,7 @@ export function InvitationPage() {
   if (!invitation) {
     return (
       <AuthLayout title={t`Invitation`}>
-        <p className="text-sm">
+        <p className="text-body">
           {t`Open the invitation link from your email to join a convention's team.`}
         </p>
       </AuthLayout>
@@ -230,7 +233,7 @@ export function InvitationPage() {
     return (
       <AuthLayout title={t`Invitation`}>
         <ErrorMessage error={preview.error} />
-        <Link to="/login" className="text-primary text-sm underline">
+        <Link to="/login" className="text-primary text-body underline">
           <Trans>Go to sign-in</Trans>
         </Link>
       </AuthLayout>

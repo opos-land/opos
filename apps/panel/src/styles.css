@@ -146,7 +146,7 @@
   background: color-mix(in oklab, var(--card) 88%, transparent);
   color: var(--foreground);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 .opos-map .maplibregl-ctrl-attrib a {
   color: var(--primary-text);

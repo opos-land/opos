@@ -47,7 +47,7 @@ catalog:
   '@orpc/zod': ^1.17.3
   '@types/node': ^24.0.0
   class-variance-authority: ^0.7.1
-  cn: ^0.5.1
+  cn: ^0.5.2
   drizzle-orm: ^0.45.4
   eslint: ^10.16.0
   globals: ^17.15.0

@@ -1,11 +1,10 @@
 # An account's orders across conventions
 
-- Status: Draft
+- Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Brief: [0001](../briefs/0001-convention-shop.md), F9.3 and "Orders across conventions on the
   account" of [Postponed](../briefs/0001-convention-shop.md#postponed)
-- Decisions: none of its own; what the owner still has to confirm is among its
-  [open questions](#open-questions)
+- Decisions: none of its own
 
 ## Goal
 
@@ -19,8 +18,8 @@ are bought, and serves step 8, at the gate.
 
 ## Business rules
 
-The **Brief** column names where a rule comes from; "new" marks a rule this draft adds for the
-domain owner to confirm.
+The **Brief** column names where a rule comes from; "new" marks a rule this spec adds, which the
+domain owner confirmed.
 
 ### The page
 
@@ -72,7 +71,7 @@ An account route, behind a session and with no tenant, marked `portal`:
 
 A group's orders come from its tenant's `GET /orders/mine` of buyer self-service, asked once for
 a tenant whatever the number of its editions on the page and kept to the group's edition by the
-portal. An order's page takes its order from the same answer, and the convention's time zone from
+portal. The page asks every tenant's at once, not as the groups come into view. An order's page takes its order from the same answer, and the convention's time zone from
 the convention's public page. That route answers besides, for each order, its QR code as text, for each of its lines
 when it was handed out, and the edition's pick-up information while Q8 shows it, each null where
 Q1–Q8 show none. `POST /public/order-links/open` answers besides, for each line, when it was
@@ -205,12 +204,3 @@ e2e, on a mobile viewport:
 - The confirmation email leading to the account's orders.
 - A link to the panel, which the brief lists beside this: the portal's header carries it for an
   org of any convention.
-
-## Open questions
-
-- **For the domain owner to confirm:** the rules marked "new" above (A2, A4–A7, A9, A12, A13
-  and Q1–Q9), and the actions moving from the convention's list to the order's page (A10); that a test order of an
-  edition not published is left out here while the convention's page shows it; that "Pay now"
-  brings the buyer back to the convention's page rather than to this one.
-- **For the team:** whether the page asks for every convention's orders at once or as the groups
-  come into view, for an account with orders in many conventions.

@@ -25,7 +25,8 @@ import {
   variantsPlan,
 } from '../model/merchandise'
 
-const PAGE_SIZE = 25
+// Only an item of more than 100 combinations, far past what a convention sells, gets pages.
+const PAGE_SIZE = 100
 
 const SAVED = { success: msg`The variants and their stock are saved.` }
 

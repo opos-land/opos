@@ -375,33 +375,55 @@ describe('the axes of an item', () => {
 })
 
 describe('the variants of an item', () => {
+  const sizes = {
+    id: 'size',
+    name: 'Size',
+    values: Array.from({ length: 30 }, (_, index) => value(`size-${index}`, `Size ${index}`)),
+  }
+  // 2 cuts × 30 sizes: an item a convention sells, which fits on one page.
+  const sizedShirt = { ...shirt, axes: [shirt.axes[0]!, sizes], variants: [] }
+  // 2 cuts × 30 sizes × 4 colours: 240 combinations, three pages of 100.
   const pagedShirt = {
     ...shirt,
     axes: [
       shirt.axes[0]!,
+      sizes,
       {
-        id: 'size',
-        name: 'Size',
-        values: Array.from({ length: 30 }, (_, index) => value(`size-${index}`, `Size ${index}`)),
+        id: 'colour',
+        name: 'Colour',
+        values: ['Black', 'White', 'Red', 'Blue'].map((label) => value(label.toLowerCase(), label)),
       },
     ],
     variants: [
-      variant('first', ['size-0', 'w'], 12),
-      variant('middle', ['m', 'size-1'], 5),
-      variant('last', ['m', 'size-29'], 8),
+      variant('first', ['size-0', 'w', 'black'], 12),
+      variant('middle', ['m', 'size-1', 'black'], 5),
+      variant('last', ['m', 'size-29', 'white'], 8),
     ],
   }
+
+  it('shows every combination of an item of up to 100 on one page, with no pages', async () => {
+    readItems.mockResolvedValue([sizedShirt])
+    view('shirt')
+
+    await screen.findByRole('checkbox', { name: "Women's · Size 0: exists" })
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(61)
+    expect(box("Men's · Size 29: exists")).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+  })
 
   it('bounds the number of controls shown to a reader', async () => {
     state.tickets = 'read'
     readItems.mockResolvedValue([pagedShirt])
     view('shirt')
 
-    await screen.findByRole('checkbox', { name: "Women's · Size 0: exists" })
+    await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
     const table = screen.getByRole('table')
-    expect(within(table).getAllByRole('row')).toHaveLength(26)
-    expect(screen.queryByRole('checkbox', { name: "Men's · Size 29: exists" })).toBeNull()
-    expect(box("Women's · Size 0: exists").matches('[aria-disabled="true"], :disabled')).toBe(true)
+    expect(within(table).getAllByRole('row')).toHaveLength(101)
+    expect(screen.queryByRole('checkbox', { name: "Men's · Size 29 · White: exists" })).toBeNull()
+    expect(
+      box("Women's · Size 0 · Black: exists").matches('[aria-disabled="true"], :disabled'),
+    ).toBe(true)
   })
 
   it('keeps edits across pages and saves the full list, including unvisited variants', async () => {
@@ -409,17 +431,17 @@ describe('the variants of an item', () => {
     putVariants.mockResolvedValue(pagedShirt)
     view('shirt')
     const user = userEvent.setup()
-    const first = await screen.findByRole('textbox', { name: "Women's · Size 0: stock" })
+    const first = await screen.findByRole('textbox', { name: "Women's · Size 0 · Black: stock" })
     await user.clear(first)
     await user.type(first, 'bad')
     await user.click(screen.getByRole('button', { name: 'Next page' }))
-    await user.click(box("Men's · Size 1: exists"))
+    await user.click(box("Men's · Size 1 · Black: exists"))
     const save = screen.getByRole('button', { name: 'Save the variants and their stock' })
     await user.click(save)
 
     expect(screen.getByText(/Enter the stock of every variant that exists/)).toBeDefined()
     expect(putVariants).not.toHaveBeenCalled()
-    const invalid = field("Women's · Size 0: stock")
+    const invalid = field("Women's · Size 0 · Black: stock")
     expect(invalid.value).toBe('bad')
     await user.clear(invalid)
     await user.type(invalid, '17')
@@ -431,8 +453,8 @@ describe('the variants of an item', () => {
       params: { editionId: 'edition-2026', itemId: 'shirt' },
       body: {
         variants: [
-          { valueIds: ['w', 'size-0'], hidden: false },
-          { valueIds: ['m', 'size-29'], hidden: false },
+          { valueIds: ['w', 'size-0', 'black'], hidden: false },
+          { valueIds: ['m', 'size-29', 'white'], hidden: false },
         ],
         known: pagedShirt.variants.map(({ id, hidden }) => ({ id, hidden })),
       },

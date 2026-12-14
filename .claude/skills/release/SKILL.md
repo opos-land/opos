@@ -170,6 +170,14 @@ Write the notes to the scratchpad and open the PR from them:
 gh pr create --base main --head develop --title "chore(repo): release …" --body-file <notes>
 ```
 
+The notes become the merge commit's description, where GitHub reads a skip directive: one in them
+starts no run of `ci` on `main`, so the release does not start. Before every `gh pr create` and
+`gh pr edit`, this prints nothing, or the notes are reworded:
+
+```sh
+grep -niE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks: *true' <notes>
+```
+
 When a PR merges into `develop` while the release PR is open, refresh it rather than open another:
 the count of PRs, the head's short sha, its run, the migrations and the steps, through
 `gh pr edit <N> --title … --body-file <notes>`. Report the PR's link, the boxes still open, and

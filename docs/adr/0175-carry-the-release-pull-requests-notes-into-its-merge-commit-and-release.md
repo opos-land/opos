@@ -50,3 +50,8 @@ on the pull request's page: neither `main`'s history nor the repository's releas
   release's notes.
 - Until an administrator applies `repository.json`, a release's notes are the list with its pull
   request's title below it.
+- GitHub reads a skip directive, such as `[skip ci]`, anywhere in a commit's message, and starts
+  no push run of a commit that holds one. A release pull request's description now reaches that
+  message, so one in it would leave `main`'s merge without a release. The release skill checks its
+  notes for them before it opens or refreshes the pull request. A release skipped all the same is
+  started by hand with `release-production`, which takes `develop`'s checks of the same tree.

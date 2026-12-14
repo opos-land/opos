@@ -685,6 +685,24 @@ describe('"Buy more"', () => {
     }
   })
 
+  // An identifier is one whatever the case of its letters; the database answers it in lowercase.
+  it('adds to an order named in capitals as to the same order named in small letters', async () => {
+    const { d, workshop } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const named = { ...first, orderId: first.orderId.toUpperCase() }
+
+    const priced = await quote(d, buyer, {
+      ticket: null,
+      addOnIds: [workshop],
+      extendsOrderId: named.orderId,
+    }).expect(200)
+    expect(priced.body).toMatchObject({ lines: [{ kind: 'add_on' }], totalMinor: 4000 })
+    const added = (await more(d, buyer, named, { addOnIds: [workshop] }, 4000).expect(201))
+      .body as PlacedOrder
+    expect(await d.order(added.orderId)).toMatchObject({ extends_order_id: first.orderId })
+  })
+
   it('takes an add-on once, also while it still awaits payment, and merchandise again', async () => {
     const { d, workshop, room, pin } = await deskWithExtras()
     const buyer = await member()

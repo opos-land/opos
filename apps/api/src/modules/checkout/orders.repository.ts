@@ -443,7 +443,8 @@ export class OrdersRepository {
    */
   async boughtWith(tenantId: string, orderId: string): Promise<Bought> {
     const bought = await this.boughtOn(tenantId, theOrder(orderId))
-    return bought.get(orderId) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
+    // Keyed as the database answers an identifier: in lowercase, whatever the request sent.
+    return bought.get(orderId.toLowerCase()) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
   }
 
   /**

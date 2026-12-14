@@ -21,7 +21,15 @@ import {
 } from '../../../shared/ui'
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredItems } from '../model/checkout'
-import { addLine, chosenVariant, heldOfItem, type Picked, roomFor, valueOpen } from '../model/merch'
+import {
+  addLine,
+  chosenVariant,
+  heldOfItem,
+  openPicks,
+  type Picked,
+  roomFor,
+  valueOpen,
+} from '../model/merch'
 import { merchandiseFileUrl } from '../model/files'
 import { usePictureUrls } from '../../preview'
 
@@ -65,11 +73,14 @@ function ItemCard({
   const [picked, setPicked] = useState<Picked>({})
   const [quantity, setQuantity] = useState(1)
   const [missing, setMissing] = useState(false)
-  const [added, setAdded] = useState('')
+  // What was added last, and how many times something was: each addition a node of its own.
+  const [added, setAdded] = useState({ said: '', times: 0 })
   const own = new Set(item.variants.map((variant) => variant.id))
   const taken = lines.filter((line) => own.has(line.variantId))
   const soldOut = item.variants.every((variant) => variant.maxQuantity === 0)
-  const variant = chosenVariant(item, picked)
+  // A value the offer let go of since it was chosen, as of a variant sold out meanwhile, is none.
+  const open = openPicks(item, picked)
+  const variant = chosenVariant(item, open)
   const limit = item.perOrderLimit
   const itemFull = heldOfItem(item, lines) >= limit
   const room = variant
@@ -105,7 +116,7 @@ function ItemCard({
 
   /** Chooses a value of an axis, and lets go of a later one that no longer fits the choice. */
   const pick = (at: number, valueId: string) => {
-    const next: Record<string, string> = { ...picked, [item.axes[at]!.id]: valueId }
+    const next: Record<string, string> = { ...open, [item.axes[at]!.id]: valueId }
     for (const [later, axis] of item.axes.entries()) {
       const held = next[axis.id]
       if (later > at && held && !valueOpen(item, later, held, next)) delete next[axis.id]
@@ -120,7 +131,8 @@ function ItemCard({
     const count = Math.min(quantity, room)
     const name = nameOf(variant)
     setLines(addLine(lines, variant.id, count))
-    setAdded(t`Added to your order: ${count} × ${name}`)
+    const said = t`Added to your order: ${count} × ${name}`
+    setAdded(({ times }) => ({ said, times: times + 1 }))
     setQuantity(1)
   }
 
@@ -187,9 +199,9 @@ function ItemCard({
                     <OptionPills
                       key={axis.id}
                       legend={axis.name}
-                      value={picked[axis.id] ?? null}
+                      value={open[axis.id] ?? null}
                       onChange={(valueId) => pick(at, valueId)}
-                      error={missing && !picked[axis.id] ? t`Choose one.` : undefined}
+                      error={missing && !open[axis.id] ? t`Choose one.` : undefined}
                       choices={axis.values
                         .filter((value) =>
                           item.variants.some((held) => held.valueIds.includes(value.id)),
@@ -197,7 +209,7 @@ function ItemCard({
                         .map((value) => ({
                           value: value.id,
                           label: value.label,
-                          unavailable: !valueOpen(item, at, value.id, picked),
+                          unavailable: !valueOpen(item, at, value.id, open),
                         }))}
                     />
                   ))}
@@ -241,9 +253,10 @@ function ItemCard({
               </p>
             </div>
           )}
-          {/* What was added is read out; the line it went to shows it below. */}
+          {/* What was added is read out, the same words again too, as a new node; the line it
+              went to shows it below. */}
           <p aria-live="polite" className="sr-only">
-            {added}
+            {added.said && <span key={added.times}>{added.said}</span>}
           </p>
         </div>
 

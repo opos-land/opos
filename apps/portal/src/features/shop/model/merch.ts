@@ -54,6 +54,17 @@ export function roomFor(item: Item, variantId: string, lines: Lines) {
   )
 }
 
+/**
+ * The values of a choice still open, axis by axis, each against the ones kept before it: a value
+ * the offer let go of since it was chosen, as of a variant sold out or hidden, counts as none.
+ */
+export function openPicks(item: Item, picked: Picked): Picked {
+  return item.axes.reduce<Picked>((kept, axis, at) => {
+    const value = picked[axis.id]
+    return value && valueOpen(item, at, value, kept) ? { ...kept, [axis.id]: value } : kept
+  }, {})
+}
+
 /** The lines with a quantity of a variant added: to its line where it has one, else as a new one. */
 export function addLine(lines: Lines, variantId: string, quantity: number): Lines {
   return lines.some((line) => line.variantId === variantId)

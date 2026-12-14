@@ -241,15 +241,65 @@ describe('MerchStep', () => {
     expect(card.getByRole('button', { name: 'Add to the order' })).toBeDefined()
   })
 
-  it('reads out what was added', async () => {
+  it('reads out each addition, the same one made again too', async () => {
     const { card, pick, add } = walk()
+    const said = () => card.getByText('Added to your order: 2 × T-shirt (Women, M)')
 
     await pick('Cut', 'Women')
     await pick('Size', 'M')
     await add(2)
+    const first = said()
+    const region = first.closest('[aria-live]')
+    expect(region?.getAttribute('aria-live')).toBe('polite')
+    // The same words again: a new node, which a screen reader reads where a text left as it was
+    // says nothing.
+    await add(2)
 
-    const said = card.getByText('Added to your order: 2 × T-shirt (Women, M)')
-    expect(said.getAttribute('aria-live')).toBe('polite')
+    expect(said()).not.toBe(first)
+    expect(said().closest('[aria-live]')).toBe(region)
+  })
+
+  it('lets go of a choice the offer no longer has open, and asks for it again', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderWithProviders(<Step items={[shirt()]} />)
+    const shirtCard = () => within(card('T-shirt'))
+    const sizes = () => within(shirtCard().getByRole('radiogroup', { name: 'Size' }))
+    await user.click(
+      within(shirtCard().getByRole('radiogroup', { name: 'Cut' })).getByRole('radio', {
+        name: 'Women',
+      }),
+    )
+    await user.click(sizes().getByRole('radio', { name: 'M' }))
+
+    // The women's M sells out while the buyer is on the step, and the women's L comes back: a
+    // fresh offer says so.
+    rerender(
+      <Step
+        items={[
+          {
+            ...shirt(),
+            variants: shirt().variants.map((variant) =>
+              variant.id === WOMEN_M
+                ? { ...variant, maxQuantity: 0 }
+                : variant.id === WOMEN_L
+                  ? { ...variant, maxQuantity: 3 }
+                  : variant,
+            ),
+          },
+        ]}
+      />,
+    )
+
+    expect(sizes().queryByRole('radio', { checked: true })).toBeNull()
+    expect(sizes().getByRole('radio', { name: 'M (unavailable)' })).toBeDefined()
+    // The cut is still open, and stays chosen.
+    const cuts = within(shirtCard().getByRole('radiogroup', { name: 'Cut' }))
+    expect(cuts.getByRole('radio', { checked: true }).textContent).toBe('Women')
+    // No word of an order that would hold all of it: it holds none.
+    expect(shirtCard().queryByRole('status')).toBeNull()
+    await user.click(shirtCard().getByRole('button', { name: 'Add to the order' }))
+    expect(shirtCard().getByText('Choose one.')).toBeDefined()
+    expect(shirtCard().queryByRole('list', { name: 'In your order: T-shirt' })).toBeNull()
   })
 
   it('offers an item without axes with no choice to make', async () => {

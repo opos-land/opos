@@ -1,6 +1,6 @@
 import { type Offer } from '@opos/contract'
 import { describe, expect, it } from 'vitest'
-import { addLine, chosenVariant, heldOfItem, roomFor, valueOpen } from './merch'
+import { addLine, chosenVariant, heldOfItem, openPicks, roomFor, valueOpen } from './merch'
 
 type Item = Offer['items'][number]
 
@@ -51,6 +51,14 @@ describe('the merchandise of an order', () => {
     // A first value with no variant left at all is closed.
     const out = { ...item, variants: item.variants.filter((variant) => variant.id !== 'men-l') }
     expect(valueOpen(out, 0, 'men', {})).toBe(false)
+  })
+
+  it('keeps of a choice the values still open, a value the offer let go of counting as none', () => {
+    expect(openPicks(item, { cut: 'women', size: 'm' })).toEqual({ cut: 'women', size: 'm' })
+    // The women's L is sold out: its size is let go, its cut kept.
+    expect(openPicks(item, { cut: 'women', size: 'l' })).toEqual({ cut: 'women' })
+    // A value no variant has any longer, as one the organizers hid.
+    expect(openPicks(item, { cut: 'kids', size: 'm' })).toEqual({ size: 'm' })
   })
 
   it('names the variant once a value is chosen on every axis', () => {

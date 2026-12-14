@@ -1,0 +1,133 @@
+import { type AddressInfo, connect, createServer, type Socket } from 'node:net'
+
+/** How long the proxy keeps what either side sent before it hands it on: the way there and back. */
+const DELAY_MS = 5
+/** How long nothing may pass before a run counts as over: longer than a way there and back. */
+const QUIET_MS = 40
+/** How many runs in a row must count the same before the count stands. */
+const SETTLED_RUNS = 3
+/** How often a run is repeated at most until its count stands. */
+const MAX_RUNS = 12
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Collects what one side sent and hands it on together `DELAY_MS` after its first piece. */
+function delayed(deliver: (data: Buffer) => void) {
+  const held: Buffer[] = []
+  let timer: NodeJS.Timeout | undefined
+  const flush = () => {
+    clearTimeout(timer)
+    timer = undefined
+    if (held.length > 0) deliver(Buffer.concat(held.splice(0)))
+  }
+  return {
+    take(chunk: Buffer) {
+      held.push(chunk)
+      timer ??= setTimeout(flush, DELAY_MS)
+    },
+    flush,
+  }
+}
+
+/**
+ * A proxy between the API and the local Postgres that stands in for the distance to a deployed
+ * database and counts the round trips. It delays what each side sends by a few milliseconds, and
+ * each time it hands Postgres something of the API's after the API got an answer on that
+ * connection, the API has waited once. Statements sent without waiting for an answer between
+ * them count once together, as they cost one wait of the network. That count, not the work of a
+ * query, is what a request's time is made of.
+ */
+export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
+  if (!databaseUrl) throw new Error('DATABASE_URL is not set')
+  const target = new URL(databaseUrl)
+  const sockets = new Set<Socket>()
+  let trips = 0
+  let lastPassed = performance.now()
+  const passed = () => (lastPassed = performance.now())
+
+  const server = createServer((client) => {
+    const database = connect(Number(target.port), target.hostname)
+    for (const socket of [client, database]) {
+      sockets.add(socket)
+      socket.on('close', () => sockets.delete(socket))
+    }
+    // A new connection waits for its first answer too.
+    let answered = true
+
+    const toDatabase = delayed((data) => {
+      if (answered) {
+        trips += 1
+        answered = false
+      }
+      passed()
+      database.write(data)
+    })
+    const toClient = delayed((data) => {
+      answered = true
+      passed()
+      client.write(data)
+    })
+    client.on('data', (chunk: Buffer) => {
+      passed()
+      toDatabase.take(chunk)
+    })
+    database.on('data', (chunk: Buffer) => {
+      passed()
+      toClient.take(chunk)
+    })
+    const end = (other: Socket, last: { flush: () => void }) => () => {
+      if (!other.destroyed) last.flush()
+      other.destroy()
+    }
+    client.on('close', end(database, toDatabase)).on('error', end(database, toDatabase))
+    database.on('close', end(client, toClient)).on('error', end(client, toClient))
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+
+  /** Waits until nothing has passed for a while: the statements of a run have all been answered. */
+  const quiet = async () => {
+    while (performance.now() - lastPassed < QUIET_MS) await sleep(QUIET_MS)
+  }
+  const counted = async (run: () => Promise<unknown>) => {
+    await quiet()
+    const before = trips
+    await run()
+    await quiet()
+    return trips - before
+  }
+
+  return {
+    /** The same database URL, through the proxy. */
+    through(url: string) {
+      const proxied = new URL(url)
+      proxied.hostname = '127.0.0.1'
+      proxied.port = String(port)
+      return proxied.toString()
+    },
+    /**
+     * The round trips of one `run`, once its connections are open and its statements prepared: a
+     * statement not yet prepared on its connection costs a round trip more, and a pool hands out
+     * its open connections in turn, so the run is repeated until `SETTLED_RUNS` in a row count the
+     * same. That is more runs than a pool of the test has connections (`POOL_MAX`).
+     */
+    async roundTrips(run: () => Promise<unknown>) {
+      const counts: number[] = []
+      while (counts.length < MAX_RUNS) {
+        counts.push(await counted(run))
+        const last = counts.slice(-SETTLED_RUNS)
+        if (last.length === SETTLED_RUNS && last.every((count) => count === last[0])) {
+          return last[0]!
+        }
+      }
+      throw new Error(`The round trips of the run never settled: ${counts.join(', ')}`)
+    },
+    async close() {
+      for (const socket of sockets) socket.destroy()
+      await new Promise((resolve) => server.close(resolve))
+    },
+  }
+}
+
+/** The connections a pool of an API behind the proxy holds at most: fewer than `SETTLED_RUNS`. */
+export const POOL_MAX = '2'

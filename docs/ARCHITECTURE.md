@@ -357,6 +357,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A tenant request is one transaction: an exception or a status of `300` or more rolls it back, and
   the response waits for the commit
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
+- A deployed environment's database is tens of milliseconds from the API, so a request is as slow
+  as its round trips to it. Every statement is prepared on its connection and costs one
+  ([0175](adr/0175-prepare-the-statements-drizzle-sends-to-postgres.md)); what a request makes
+  around its handler is counted in [round-trips.test.ts](../apps/api/test/round-trips.test.ts),
+  which fails on one more.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own

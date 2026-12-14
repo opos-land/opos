@@ -3079,10 +3079,6 @@ msgstr "Złożone od"
 msgid "Placed until"
 msgstr "Złożone do"
 
-#: src/features/faq/components/question-form.tsx
-msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
-msgstr "Zwykły tekst. Pusty wiersz zaczyna nowy akapit, a adres internetowy zaczynający się od https:// lub http:// staje się linkiem otwieranym w nowej karcie."
-
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
 msgstr "ID sklepu"
@@ -5603,6 +5599,10 @@ msgstr "U konwentu"
 #: src/features/team/components/members-table.tsx
 msgid "Write"
 msgstr "Zapis"
+
+#: src/shared/ui/formatting-hint.tsx
+msgid "Write **bold** and *italics* between asterisks, start a line of a list with “- ” and leave an empty line before a new paragraph; a web address becomes a link."
+msgstr "Ujmij **pogrubienie** i *kursywę* w gwiazdki, zacznij wiersz listy od „- ”, a przed nowym akapitem zostaw pusty wiersz; adres internetowy staje się linkiem."
 
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/members-table.tsx

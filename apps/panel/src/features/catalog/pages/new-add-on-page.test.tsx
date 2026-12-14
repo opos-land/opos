@@ -2,6 +2,7 @@ import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FORMATTING, hintOf } from '../../../../test/hint'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
 import { NewAddOnPage } from './new-add-on-page'
@@ -71,6 +72,13 @@ describe('the page of a new add-on', () => {
 
     expect(await screen.findByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(screen.queryByLabelText('Name')).toBeNull()
+  })
+
+  // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+  it('says how the description is formatted in the shop', async () => {
+    view()
+
+    expect(hintOf(await screen.findByLabelText('Description'))).toMatch(FORMATTING)
   })
 
   it('names itself and links back to the add-ons', async () => {

@@ -3079,10 +3079,6 @@ msgstr "Placed from"
 msgid "Placed until"
 msgstr "Placed until"
 
-#: src/features/faq/components/question-form.tsx
-msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
-msgstr "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
-
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
 msgstr "Point of sale ID"
@@ -5603,6 +5599,10 @@ msgstr "With the convention"
 #: src/features/team/components/members-table.tsx
 msgid "Write"
 msgstr "Write"
+
+#: src/shared/ui/formatting-hint.tsx
+msgid "Write **bold** and *italics* between asterisks, start a line of a list with “- ” and leave an empty line before a new paragraph; a web address becomes a link."
+msgstr "Write **bold** and *italics* between asterisks, start a line of a list with “- ” and leave an empty line before a new paragraph; a web address becomes a link."
 
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/members-table.tsx

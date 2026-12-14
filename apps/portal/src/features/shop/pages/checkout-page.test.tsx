@@ -663,6 +663,26 @@ describe('CheckoutPage', () => {
     }
   })
 
+  // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+  it('shows the description of the ticket type formatted, as the organizers wrote it', async () => {
+    api.offer.mockResolvedValue(
+      offer({
+        ticketTypes: offer().ticketTypes.map((type) =>
+          type.id === ids.standard
+            ? { ...type, longDescription: 'Entry to **every** programme item.\n\n- A bag' }
+            : type,
+        ),
+      }),
+    )
+    view()
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    const about = screen.getByRole('region', { name: 'Standard' })
+    expect(within(about).getByText('every').tagName).toBe('STRONG')
+    expect(within(about).getByText('A bag').tagName).toBe('LI')
+  })
+
   it('files each item of merchandise on a card under its price, its pictures opening large', async () => {
     const files = (n: number) => ({
       fileId: `0198c1a0-0000-7000-8000-00000000010${n}`,

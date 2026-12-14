@@ -1,13 +1,13 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type CreateQuestion, MAX_ANSWER_LENGTH, MAX_QUESTION_LENGTH } from '@opos/contract'
 import { type ReactNode, useState } from 'react'
-import { Button, FormField, Input, Textarea } from '../../../shared/ui'
+import { Button, FormField, FormattingHint, Input, Textarea } from '../../../shared/ui'
 import { type QuestionFields, type QuestionProblem, questionBody } from '../model/question-form'
 
 /**
  * The wording of a question and its answer, for a new one and for one changed on its own page.
- * The answer is plain text: an empty line starts a paragraph and a web address becomes a link
- * (docs/specs/0019-edition-faq.md, A1-A2), which its hint says.
+ * The answer is formatted as the organizers' texts are, which its hint says
+ * (docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md).
  */
 export function QuestionForm({
   initial,
@@ -55,7 +55,7 @@ export function QuestionForm({
       </FormField>
       <FormField
         label={t({ message: 'Answer', context: 'a question' })}
-        hint={t`Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab.`}
+        hint={<FormattingHint />}
         error={wrong('answer') && t`Enter an answer of up to 2000 characters.`}
       >
         {(control) => (

@@ -1,0 +1,117 @@
+import { i18n } from '@lingui/core'
+import { cleanup, screen, within } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../test/render'
+import { FormattedText } from './formatted-text'
+
+beforeAll(() => {
+  i18n.loadAndActivate({ locale: 'en', messages: {} })
+})
+
+afterEach(cleanup)
+
+const view = (text: string, inline = false) =>
+  renderWithProviders(
+    <div data-testid="text">
+      <FormattedText text={text} inline={inline} />
+    </div>,
+  ).getByTestId('text')
+
+const paragraphs = (root: HTMLElement) =>
+  within(root)
+    .getAllByRole('paragraph')
+    .map((paragraph) => paragraph.textContent)
+
+describe('FormattedText', () => {
+  it('stands in paragraphs split at empty lines, its other line breaks kept', () => {
+    const root = view('First line\nsecond line.\n\n \nNext paragraph.')
+
+    expect(paragraphs(root)).toEqual(['First line\nsecond line.', 'Next paragraph.'])
+    expect(within(root).getAllByRole('paragraph')[0]!.querySelector('br')).not.toBeNull()
+  })
+
+  it('writes bold and italics between asterisks', () => {
+    const root = view('A **cotton** shirt, *printed* here.')
+
+    expect(within(root).getByRole('strong').textContent).toBe('cotton')
+    expect(within(root).getByRole('emphasis').textContent).toBe('printed')
+    expect(paragraphs(root)).toEqual(['A cotton shirt, printed here.'])
+  })
+
+  it('makes a list of the lines that start with a dash or a number', () => {
+    view('Sizes:\n\n- S\n- M\n\n1. Pay\n2. Collect')
+
+    const [bullets, numbers] = screen.getAllByRole('list')
+    expect(bullets!.tagName).toBe('UL')
+    expect(numbers!.tagName).toBe('OL')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'S',
+      'M',
+      'Pay',
+      'Collect',
+    ])
+  })
+
+  it('links an address written out or in brackets, in a new tab', () => {
+    view('See https://convention.test/rules. Or [the map](https://map.test/a), then.')
+
+    const plain = screen.getByRole('link', { name: 'https://convention.test/rules' })
+    expect(plain.getAttribute('href')).toBe('https://convention.test/rules')
+    expect(plain.getAttribute('target')).toBe('_blank')
+    expect(plain.getAttribute('rel')).toBe('noreferrer')
+    expect(screen.getByRole('link', { name: 'the map' }).getAttribute('href')).toBe(
+      'https://map.test/a',
+    )
+  })
+
+  it('links an address from its www, and a mail address, written out', () => {
+    view('See www.convention.test or write to ada@convention.test.')
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'http://www.convention.test',
+      'mailto:ada@convention.test',
+    ])
+  })
+
+  it('leaves the punctuation after an address out of it, and a scheme alone unlinked', () => {
+    view('Read https://convention.test/rules! Then https://convention.test/map, or https:// alone.')
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'https://convention.test/rules',
+      'https://convention.test/map',
+    ])
+  })
+
+  it('keeps the parentheses an address holds, and leaves out the one around it', () => {
+    view('(at https://wiki.test/Hall_(east))')
+
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://wiki.test/Hall_(east)')
+  })
+
+  it('links nothing but http, https and mail', () => {
+    const root = view('[run](javascript:alert(1)) [file](ftp://files.test/a) [me](mailto:a@b.test)')
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      'mailto:a@b.test',
+    ])
+    expect(root.textContent).toBe('run file me')
+  })
+
+  it('reads no HTML, shows no picture and keeps a heading as plain text', () => {
+    const root = view(
+      '# Title\n\n<b>raw</b> <img src="https://x.test/a.png" onerror="alert(1)">\n\n![picture](https://x.test/b.png)',
+    )
+
+    expect(root.querySelector('h1, b, img, script')).toBeNull()
+    expect(root.textContent).toContain('Title')
+    expect(root.textContent).not.toContain('<b>')
+  })
+
+  it('holds no block element inline, for a text that stands in a label', () => {
+    const root = view('First **one**.\n\nSecond:\n\n- a\n- b', true)
+
+    expect(root.querySelector('p, ul, ol, li, div')).toBeNull()
+    expect(within(root).getByRole('strong').textContent).toBe('one')
+    expect(root.textContent.replace(/\s+/g, ' ').trim()).toBe('First one. Second: a b')
+  })
+})

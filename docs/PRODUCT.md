@@ -300,9 +300,9 @@ partner, and a section that shows none, stays off the page.
 
 **Questions.** An edition answers the questions visitors ask on its page, in place of a link to an
 FAQ elsewhere ([0118](adr/0118-hold-an-editions-faq-on-its-page-in-place-of-a-link.md)). The
-organizers keep them in one list in their order; each question opens to its answer, plain text
-whose empty lines start paragraphs and whose web addresses become links that open in a new tab,
-from which nothing is fetched. A hidden question stays off the page, and an edition that shows
+organizers keep them in one list in their order; each question opens to its answer, formatted as
+the organizers' texts are ([8](#8-design-and-public-image)), its links opening in a new tab, from
+which nothing is fetched. A hidden question stays off the page, and an edition that shows
 none has no questions on its page at all; the shop's footer links them while there is one.
 
 **The way there.** An edition shows how to reach its venue on its page, on a map and in lists
@@ -509,6 +509,11 @@ OPOS's public image matters as much as its features.
 - **The shop is for everyone**: its pages and the buyer's pages meet WCAG 2.1 AA, and the whole
   checkout works on a screen 360 px wide
   ([0084](adr/0084-meet-wcag-2-1-aa-on-the-shops-and-the-buyers-pages.md)).
+- **The organizers' texts are formatted**: the long description of a ticket type, the description
+  of an add-on and of a merchandise item and the answer of a question are written in a subset of
+  Markdown, paragraphs, bold, italics, lists and links, and nothing else; the panel says how
+  beside each such field
+  ([0174](adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md)).
 - **Light and dark**: every screen offers a toggle between a light and a dark theme. A signed-in
   account keeps its choice on the account, on every device; a visitor's stays in the browser. With
   no choice, the interface follows the system's theme.

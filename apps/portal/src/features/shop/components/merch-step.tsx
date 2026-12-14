@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   DialogTrigger,
+  FormattedText,
   FormField,
   linkClass,
   NativeSelect,
@@ -120,7 +121,7 @@ function ItemCard({
             <Trans>Already ordered. You can order it again.</Trans>
           </p>
         )}
-        {item.description && <p>{item.description}</p>}
+        {item.description && <FormattedText text={item.description} />}
         {pictures.length > 0 && <PictureGallery name={item.name} pictures={pictures} />}
         {item.pictures.length > 0 && item.picturesIllustrative && (
           <p className="text-muted-foreground text-body">

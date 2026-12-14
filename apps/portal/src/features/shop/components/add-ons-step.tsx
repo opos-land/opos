@@ -1,7 +1,7 @@
 import { Plural, Trans } from '@lingui/react/macro'
 import { type Offer } from '@opos/contract'
 import { env } from '../../../shared/config/env'
-import { CheckCard, PictureGallery } from '../../../shared/ui'
+import { CheckCard, FormattedText, PictureGallery } from '../../../shared/ui'
 import { usePictureUrls } from '../../preview'
 import { useMoney } from '../hooks/use-money'
 import { type Draft, offeredAddOns } from '../model/checkout'
@@ -86,9 +86,11 @@ export function AddOnsStep({
               onChange={(ticked) => toggle(addOn.id, ticked)}
             >
               {addOn.description && (
-                <span className={disabled ? undefined : 'text-muted-foreground'}>
-                  {addOn.description}
-                </span>
+                <FormattedText
+                  inline
+                  text={addOn.description}
+                  className={disabled ? undefined : 'text-muted-foreground'}
+                />
               )}
               {addOn.kind === 'headcount' && (
                 <span className={disabled ? undefined : 'text-muted-foreground'}>

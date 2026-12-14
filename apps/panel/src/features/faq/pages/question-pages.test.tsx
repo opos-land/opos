@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FORMATTING } from '../../../../test/hint'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
 import { NewQuestionPage } from './new-question-page'
@@ -88,8 +89,8 @@ describe('a new question', () => {
     await user.type(await screen.findByLabelText('Question'), ' Can I come in costume? ')
     await user.type(screen.getByLabelText('Answer'), 'Yes.{Enter}{Enter}Mind the props.')
     expect(screen.getByText('21 of 2000 characters')).toBeDefined()
-    // docs/specs/0019-edition-faq.md, A2: both kinds of web address become links.
-    expect(screen.getByText(/starting with https:\/\/ or http:\/\/ becomes a link/)).toBeDefined()
+    // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+    expect(screen.getByRole('textbox', { name: 'Answer', description: FORMATTING })).toBeDefined()
     // Once added, the list holds it, and its own page finds it there.
     readQuestions.mockResolvedValue([
       { id: 'q2', question: 'Can I come in costume?', answer: 'Yes.', position: 2, hidden: false },

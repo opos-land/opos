@@ -9,13 +9,23 @@ import { deleteCreatedAccounts, session } from './auth'
 import { ProbeModule } from './probe'
 import { countingProxy, POOL_MAX } from './round-trips'
 import {
+  addAddOn,
+  addConsent,
+  addCustomField,
+  addDiscountCode,
   addEdition,
   addEditionAccess,
+  addMerchandiseItem,
+  addOrder,
   addOrg,
+  addTicketType,
+  closeShop,
   closeTenantDb,
   deleteCreatedTenants,
+  makeShopReady,
   member,
   type Member,
+  openShop,
   tenantWithHead,
 } from './tenants'
 
@@ -89,6 +99,58 @@ describe('the round trips of a request', () => {
     // The account, the tenant, then BEGIN, what opens the transaction, the handler's statement,
     // COMMIT.
     expect(await proxy.roundTrips(() => as(org).get(`/probe/with-tenant/${tenant.slug}`))).toBe(6)
+  })
+})
+
+describe('the round trips of the shop', () => {
+  let offer: string
+  let shop: string
+
+  beforeAll(async () => {
+    shop = await addEdition(tenant.id, { slug: 'shop', isPublished: true })
+    const { terms } = await makeShopReady(tenant.id, shop)
+    await openShop(tenant.id, shop)
+    // Something of every part of the offer, and more than one ticket type, so that a read made
+    // for each row or each part shows.
+    const ticketType = await addTicketType(tenant.id, shop, {
+      perks: ['A badge'],
+      supporterPrices: [20000],
+    })
+    await addTicketType(tenant.id, shop, { name: 'Another ticket type', capacity: 10 })
+    await addAddOn(tenant.id, shop, { kind: 'limited', capacity: 10 })
+    await addMerchandiseItem(tenant.id, shop, { sized: true, pictures: 1, stock: 5 })
+    await addConsent(tenant.id, shop, { documentId: terms.id })
+    await addCustomField(tenant.id, shop)
+    await addDiscountCode(tenant.id, shop, { code: 'a-code' })
+    await addOrder(tenant.id, shop, { holds: true, ticketTypeId: ticketType })
+    offer = `/public/tenants/${tenant.slug}/editions/shop/shop`
+  })
+
+  const read = () => request(app.getHttpServer()).get(offer).expect(200)
+
+  it('the offer of an open shop: 6, its reads sent together once the edition is found', async () => {
+    // The tenant by its slug, BEGIN, what opens the transaction, the edition, everything the
+    // offer holds, COMMIT.
+    expect(await proxy.roundTrips(read)).toBe(6)
+  })
+
+  it('the preview of a shop for its orgs: 6, the same reads behind whether it is being tested', async () => {
+    // The account beside the tenant, BEGIN, what opens the transaction, whether the shop is
+    // being tested, everything the offer holds with the moments it changes at, COMMIT.
+    const previewer = await member()
+    await addEditionAccess(tenant.id, await addOrg(tenant.id, previewer), shop, { tickets: 'read' })
+    expect(await proxy.roundTrips(() => as(previewer).get(`/editions/${shop}/preview/shop`))).toBe(
+      6,
+    )
+  })
+
+  it('the offer of a closed shop: 6 as of an open one, for all it shows nothing', async () => {
+    await closeShop(shop)
+    try {
+      expect(await proxy.roundTrips(read)).toBe(6)
+    } finally {
+      await openShop(tenant.id, shop)
+    }
   })
 })
 

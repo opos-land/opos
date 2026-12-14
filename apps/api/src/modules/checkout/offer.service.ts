@@ -5,6 +5,7 @@ import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
+import { inOrder } from '../../common/database/in-order'
 import {
   AgeBandSettingsRepository,
   NO_AGE_BAND_SETTINGS,
@@ -14,6 +15,9 @@ import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
 import { offeredAddOn, offeredItem, offeredTicketType, offerMoments, previewMoment } from './offer'
 import { OfferRepository } from './offer.repository'
+
+/** For whom an offer is made: the shop's buyers, the desk, the orgs' preview or their test. */
+type Mode = 'shop' | 'desk' | 'preview' | 'test'
 
 /**
  * The offer of an edition's shop at a moment (docs/specs/0004-checkout-and-orders.md, S1-S6): what
@@ -70,12 +74,12 @@ export class OfferService {
     at?: Date,
     now = new Date(),
   ): Promise<PreviewOffer> {
-    const shop = await this.offers.shop(editionId)
-    const types = await this.ticketTypes.list(editionId)
-    const moments = offerMoments(types, shop?.merchPreorderDeadline ?? null, now)
-    const shown = previewMoment(types, moments, at)
+    // No read of a preview needs the moment shown, so the moments and the offer come of one batch.
+    const read = await this.read(tenantId, editionId, 'preview', now)
+    const moments = offerMoments(read.types, read.shop?.merchPreorderDeadline ?? null, now)
+    const shown = previewMoment(read.types, moments, at)
     return {
-      ...(await this.build(tenantId, editionId, shown, shown, 'preview')),
+      ...this.offered(read, shown, shown, 'preview'),
       at: shown.toISOString(),
       moments: moments.map((moment) => moment.toISOString()),
     }
@@ -97,26 +101,95 @@ export class OfferService {
     editionId: string,
     at: Date,
     ticketsAt: Date,
-    mode: 'shop' | 'desk' | 'preview' | 'test',
+    mode: Mode,
   ): Promise<Offer> {
+    return this.offered(await this.read(tenantId, editionId, mode, at), at, ticketsAt, mode)
+  }
+
+  /**
+   * Everything the offer holds, sent together: none of it waits for another's answer, so it costs
+   * one round trip. What a closed shop or a mode does not show is read all the same and left out
+   * when the offer is made; only what the mode alone rules out is not read. `at` is the moment a
+   * discount code must be usable at, which a preview does not ask.
+   */
+  private async read(tenantId: string, editionId: string, mode: Mode, at: Date) {
+    const testing = mode === 'test'
+    const [
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    ] = await inOrder(
+      this.offers.shop(editionId),
+      this.documents.list(editionId),
+      // A test is paid through the test account.
+      this.offers.provider(tenantId, testing ? 'test' : 'live'),
+      testing ? null : this.offers.seller(tenantId),
+      this.offers.held(editionId),
+      this.ticketTypes.list(editionId),
+      this.addOns.list(editionId),
+      this.items.list(editionId),
+      this.ageBandSettings.of(editionId),
+      mode === 'preview' ? false : this.discounts.anyUsable(editionId, at),
+      this.consents.list(editionId),
+      this.customFields.list(editionId),
+    )
+    return {
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    }
+  }
+
+  /** The offer made of what was read, as `mode` shows it at `at`. */
+  private offered(
+    {
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    }: Awaited<ReturnType<OfferService['read']>>,
+    at: Date,
+    ticketsAt: Date,
+    mode: Mode,
+  ): Offer {
     const desk = mode === 'desk'
     const testing = mode === 'test'
-    const shop = await this.offers.shop(editionId)
     const open = shop?.openedAt != null
-    const documents = await this.documents.list(editionId)
     // The seller's details and the provider are for buyers: they stay behind the shop permission
-    // until the edition's shop is open. A test is paid through the test account.
-    const provider = testing
-      ? await this.offers.provider(tenantId, 'test')
-      : open
-        ? await this.offers.provider(tenantId)
-        : undefined
+    // until the edition's shop is open.
+    const provider = testing || open ? readyProvider : undefined
     const pages = provider && this.providers.pages(provider)
     const footer = {
       testing,
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      seller: open && !testing ? await this.offers.seller(tenantId) : null,
+      seller: open ? seller : null,
       provider:
         provider && pages
           ? { name: provider, methods: pages.methods, ...pages.requirements }
@@ -149,14 +222,13 @@ export class OfferService {
       }
     }
 
-    const held = await this.offers.held(editionId)
-    const ticketTypes = (await this.ticketTypes.list(editionId)).flatMap(
+    const ticketTypes = types.flatMap(
       (type) => offeredTicketType(type, ticketsAt, held.ticketTypes.get(type.id) ?? 0) ?? [],
     )
-    const addOns = (await this.addOns.list(editionId))
+    const addOns = listedAddOns
       .filter((addOn) => !addOn.hidden)
       .map((addOn) => offeredAddOn(addOn, held.addOns.get(addOn.id) ?? 0))
-    const items = (await this.items.list(editionId))
+    const items = listedItems
       .filter((item) => !item.hidden)
       .map((item) => offeredItem(item, at, shop?.merchPreorderDeadline ?? null, held.variants))
     // At the desk merchandise is always sold alone, so that what ran out of it is named.
@@ -180,12 +252,12 @@ export class OfferService {
               adultFromAge: shop.adultFromAge,
               seniorFromAge: shop.seniorFromAge,
             },
-      ageBandSettings: await this.ageBandSettings.of(editionId),
+      ageBandSettings,
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,
-      discountCodesUsable: mode !== 'preview' && (await this.discounts.anyUsable(editionId, at)),
-      consents: (await this.consents.list(editionId))
+      discountCodesUsable,
+      consents: consents
         .filter((consent) => !consent.hidden)
         .map((consent) => ({
           id: consent.id,
@@ -193,7 +265,7 @@ export class OfferService {
           isRequired: consent.isRequired,
           documentVersionId: (consent.documentId && newest.get(consent.documentId)) ?? null,
         })),
-      customFields: (await this.customFields.list(editionId))
+      customFields: customFields
         .filter((field) => !field.hidden)
         .map(({ id, label, isRequired }) => ({ id, label, isRequired })),
       ticketTypes,

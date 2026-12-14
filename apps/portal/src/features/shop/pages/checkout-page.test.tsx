@@ -663,6 +663,26 @@ describe('CheckoutPage', () => {
     }
   })
 
+  // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+  it('shows the description of the ticket type formatted, as the organizers wrote it', async () => {
+    api.offer.mockResolvedValue(
+      offer({
+        ticketTypes: offer().ticketTypes.map((type) =>
+          type.id === ids.standard
+            ? { ...type, longDescription: 'Entry to **every** programme item.\n\n- A bag' }
+            : type,
+        ),
+      }),
+    )
+    view()
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    const about = screen.getByRole('region', { name: 'Standard' })
+    expect(within(about).getByText('every').tagName).toBe('STRONG')
+    expect(within(about).getByText('A bag').tagName).toBe('LI')
+  })
+
   it('files each item of merchandise on a card under its price, its pictures opening large', async () => {
     const files = (n: number) => ({
       fileId: `0198c1a0-0000-7000-8000-00000000010${n}`,
@@ -684,8 +704,10 @@ describe('CheckoutPage', () => {
 
     const shirt = screen.getByRole('heading', { name: 'T-shirt' }).closest('li')!
     expect(within(shirt).getByText(/80[.,]00/).className).toContain('index-tab')
-    // A short label stands over each field; the item's name is read with it.
-    expect(within(shirt).getByText('Variant', { selector: 'label' })).toBeDefined()
+    // Each axis is a choice of its own under its name; the quantity's short label stands over
+    // its field, and the item's name is read with it.
+    expect(within(shirt).getByRole('radiogroup', { name: 'Size' })).toBeDefined()
+    expect(within(shirt).getByText('Quantity', { selector: 'label' })).toBeDefined()
     expect(within(shirt).getByLabelText('Quantity of T-shirt')).toBeDefined()
     fireEvent.click(
       within(shirt).getByRole('button', { name: 'Enlarge the picture of T-shirt, 2 of 2' }),
@@ -781,13 +803,13 @@ describe('CheckoutPage', () => {
     const shirt = within(screen.getByRole('heading', { name: 'T-shirt' }).closest('li')!)
 
     fireEvent.click(shirt.getByRole('button', { name: 'Add to the order' }))
-    expect(shirt.getByText('Choose a variant first.')).toBeDefined()
-    const large = shirt.getByRole<HTMLOptionElement>('option', { name: 'L (unavailable)' })
-    expect(large.disabled).toBe(true)
+    expect(shirt.getByText('Choose one.')).toBeDefined()
+    const sizes = within(shirt.getByRole('radiogroup', { name: 'Size' }))
+    expect(
+      sizes.getByRole('radio', { name: 'L (unavailable)' }).getAttribute('aria-disabled'),
+    ).toBe('true')
 
-    fireEvent.change(shirt.getByLabelText('Variant of T-shirt'), {
-      target: { value: ids.shirtM },
-    })
+    fireEvent.click(sizes.getByRole('radio', { name: 'M' }))
     fireEvent.click(shirt.getByRole('button', { name: 'Add to the order' }))
     expect(shirt.getByText('1 × T-shirt (M)')).toBeDefined()
     fireEvent.click(shirt.getByRole('button', { name: 'Remove T-shirt (M)' }))

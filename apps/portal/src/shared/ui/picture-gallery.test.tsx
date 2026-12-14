@@ -17,10 +17,11 @@ const picture = (n: number) => ({
   height: 600,
 })
 
-const view = (count: number) =>
+const view = (count: number, layout?: 'row' | 'featured') =>
   renderWithProviders(
     <PictureGallery
       name="T-shirt"
+      layout={layout}
       pictures={Array.from({ length: count }, (_, n) => picture(n + 1))}
     />,
   )
@@ -39,8 +40,10 @@ describe('PictureGallery', () => {
     // The button names the picture: the small one is decoration inside it.
     expect(thumbs[1]!.querySelector('img')!.getAttribute('src')).toBe('https://api.test/2/small')
     expect(thumbs[1]!.querySelector('img')!.getAttribute('alt')).toBe('')
-    // The box keeps the picture's proportions, so the page does not jump as it loads.
-    expect(thumbs[0]!.querySelector('img')!.getAttribute('width')).toBe('160')
+    // The box keeps the picture's proportions, so the page does not jump as it loads, 160
+    // pixels high.
+    const first = thumbs[0]!.querySelector('img')!
+    expect([first.getAttribute('width'), first.getAttribute('height')]).toEqual(['213', '160'])
 
     fireEvent.click(thumbs[1]!)
     const dialog = screen.getByRole('dialog', { name: 'T-shirt' })
@@ -64,6 +67,22 @@ describe('PictureGallery', () => {
     expect(shown().getAttribute('src')).toBe('https://api.test/3/large')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Previous picture' }))
     expect(within(dialog).getByText('2 of 3')).toBeDefined()
+  })
+
+  it('shows the first picture across its column when featured, the others small under it', () => {
+    view(3, 'featured')
+
+    const [first, ...others] = screen
+      .getAllByRole('button')
+      .map((thumb) => thumb.querySelector('img')!)
+    // The first keeps the picture's own proportions and takes the width of its column.
+    expect([first!.getAttribute('width'), first!.getAttribute('height')]).toEqual(['800', '600'])
+    expect(first!.className).toContain('w-full')
+    expect(first!.getAttribute('src')).toBe('https://api.test/1/small')
+    expect(others.map((img) => img.getAttribute('height'))).toEqual(['72', '72'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enlarge the picture of T-shirt, 3 of 3' }))
+    expect(shown().getAttribute('src')).toBe('https://api.test/3/large')
   })
 
   it('offers no way to another picture when there is one', () => {

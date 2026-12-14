@@ -53,7 +53,7 @@ test('an org builds the catalog of an edition from nothing', async ({
   const editionMenu = menu(page, edition.name)
 
   // Two add-ons: one limited by a capacity, one that only counts interest. Each is added on a
-  // page of its own, which leads back to the add-ons.
+  // page of its own, which leads to the new add-on's page, where its picture is set.
   await followFolderLink(editionMenu, 'Shop', 'Add-ons')
   await expect(page.getByText('The edition has no add-ons yet.')).toBeVisible()
   await page.getByRole('link', { name: 'New add-on' }).click()
@@ -63,14 +63,29 @@ test('an org builds the catalog of an edition from nothing', async ({
   await page.getByLabel('Number of places').fill('40')
   await page.getByLabel('Show the places left when fewer than').fill('10')
   await page.getByRole('button', { name: 'Add the add-on' }).click()
-  await expect(notification(page, 'success', 'The add-on is added.')).toBeVisible()
-  // Back on the list: until then the trail above the page names "New add-on" as a link too.
+  await expect(
+    notification(
+      page,
+      'success',
+      'The add-on “Miniature painting workshop” is added. Set its picture.',
+    ),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Miniature painting workshop', level: 1 }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Picture' }).getByText('The add-on has no picture.'),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'All add-ons' }).click()
+  // Back on the list, which holds the link to a new add-on.
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible()
   await page.getByRole('link', { name: 'New add-on' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Sleeping room')
   await page.getByLabel(/^Price/).fill('0')
   await page.getByLabel('Limit').selectOption('headcount')
   await page.getByRole('button', { name: 'Add the add-on' }).click()
+  await expect(page.getByRole('heading', { name: 'Sleeping room', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: 'All add-ons' }).click()
   // The add-ons are a table, a row an add-on under the row of the headings.
   const addOns = page
     .getByRole('table', { name: 'Add-ons in their order' })

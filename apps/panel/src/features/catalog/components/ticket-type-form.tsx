@@ -20,6 +20,7 @@ import {
   DateTimeField,
   FieldSet,
   FormField,
+  FormattingHint,
   Input,
   NativeSelect,
   NativeSelectOption,
@@ -124,7 +125,12 @@ export function TicketTypeForm({
         </FormField>
         <FormField
           label={t`Long description`}
-          hint={t`Shown at the first step of the checkout, up to 5000 characters.`}
+          hint={
+            <>
+              {t`Shown at the first step of the checkout, up to 5000 characters.`}{' '}
+              <FormattingHint />
+            </>
+          }
         >
           {(control) => (
             <Textarea

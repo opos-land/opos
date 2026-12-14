@@ -59,9 +59,13 @@ msgctxt "a mark on the map"
 msgid "{kind}: {name}"
 msgstr "{kind}: {name}"
 
-#: src/features/shop/components/merch-step.tsx
+#: src/shared/ui/option-pills.tsx
 msgid "{label} (unavailable)"
 msgstr "{label} (unavailable)"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
+msgstr "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
 
 #: src/features/conventions/components/edition-getting-there.tsx
 msgctxt "a walk"
@@ -203,6 +207,10 @@ msgstr "Add to the order"
 #: src/features/shop/components/steps-nav.tsx
 msgid "Add-ons"
 msgstr "Add-ons"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Added to your order: {count} × {name}"
+msgstr "Added to your order: {count} × {name}"
 
 #: src/features/shop/model/age-bands.ts
 msgid "Adult"
@@ -417,7 +425,6 @@ msgid "Child"
 msgstr "Child"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/components/merch-step.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose"
 msgstr "Choose"
@@ -432,10 +439,6 @@ msgstr "Choose {0}"
 msgid "Choose a JPEG, PNG or WebP image."
 msgstr "Choose a JPEG, PNG or WebP image."
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Choose a variant first."
-msgstr "Choose a variant first."
-
 #: src/features/conventions/components/editions-map.tsx
 msgid "Choose an edition to show it on the map."
 msgstr "Choose an edition to show it on the map."
@@ -447,6 +450,10 @@ msgstr "Choose an image of up to {MAX_AVATAR_MB} MB."
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Choose at least one add-on or item to order."
 msgstr "Choose at least one add-on or item to order."
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Choose one."
+msgstr "Choose one."
 
 #: src/features/consent/components/consent-settings.tsx
 msgid "Choose which optional tools OPOS may use in this browser. OPOS works the same without them."
@@ -587,11 +594,6 @@ msgstr "Deleting your account"
 #: src/features/account/components/delete-account.tsx
 msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
-
-#. The credit the licence of Magnific asks for: keep it in English, word for word
-#: src/features/landing/components/hero-artwork.tsx
-msgid "designed by {author} - Magnific.com"
-msgstr "designed by {author} - Magnific.com"
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -2119,15 +2121,6 @@ msgstr "Use at most 72 bytes; some characters count for more than one."
 msgid "Use the code of the app"
 msgstr "Use the code of the app"
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Variant"
-msgstr "Variant"
-
-#. placeholder {0}: item.name
-#: src/features/shop/components/merch-step.tsx
-msgid "Variant of {0}"
-msgstr "Variant of {0}"
-
 #: src/features/shop/pages/order-link-page.tsx
 msgid "We cannot open this order"
 msgstr "We cannot open this order"
@@ -2373,6 +2366,14 @@ msgstr "Your name or nickname (optional)"
 #: src/server/routes.ts
 msgid "Your order"
 msgstr "Your order"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Your order holds all of this variant there is to order."
+msgstr "Your order holds all of this variant there is to order."
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
+msgstr "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."

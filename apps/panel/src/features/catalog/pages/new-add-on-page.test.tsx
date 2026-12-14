@@ -1,7 +1,8 @@
 import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useNavigationType, useParams } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FORMATTING } from '../../../../test/hint'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
 import { NewAddOnPage } from './new-add-on-page'
@@ -40,9 +41,19 @@ const view = () =>
         path="/:tenantSlug/editions/:editionSlug/add-ons"
         element={<p>the list of add-ons</p>}
       />
+      <Route path="/:tenantSlug/editions/:editionSlug/add-ons/:addOnId" element={<AddOnId />} />
     </Routes>,
     { url: '/convention-a/editions/2026/add-ons/new' },
   )
+
+/** The page of an add-on, as the identifier in its address names it, and how it was reached. */
+function AddOnId() {
+  return (
+    <p>
+      the page of add-on {useParams().addOnId} by {useNavigationType()}
+    </p>
+  )
+}
 
 const field = (label: string | RegExp) => screen.getByLabelText<HTMLInputElement>(label)
 
@@ -73,6 +84,15 @@ describe('the page of a new add-on', () => {
     expect(screen.queryByLabelText('Name')).toBeNull()
   })
 
+  // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+  it('says how the description is formatted in the shop', async () => {
+    view()
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Description', description: FORMATTING }),
+    ).toBeDefined()
+  })
+
   it('names itself and links back to the add-ons', async () => {
     view()
 
@@ -83,6 +103,7 @@ describe('the page of a new add-on', () => {
   })
 
   it('adds an add-on with the price read as an amount of minor units', async () => {
+    createAddOn.mockResolvedValue({ id: 'add-on-7' })
     view()
     await screen.findByLabelText('Name')
 
@@ -104,8 +125,9 @@ describe('the page of a new add-on', () => {
         placesLeftThreshold: null,
       },
     })
-    // The member is led back to the list, where the new add-on stands.
-    expect(await screen.findByText('the list of add-ons')).toBeDefined()
+    // The member is led to the new add-on's page, where its picture is added
+    // (docs/specs/0003-catalog.md, A4), and Back does not return to the form just sent.
+    expect(await screen.findByText('the page of add-on add-on-7 by REPLACE')).toBeDefined()
   })
 
   it('names what is wrong beside its field, and sends nothing', async () => {

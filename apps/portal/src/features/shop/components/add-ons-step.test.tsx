@@ -51,7 +51,7 @@ describe('AddOnsStep', () => {
     const files = `${env.VITE_API_URL.replace(/\/+$/, '')}/public/tenants/convention-a/add-on-files/${FILE}`
     expect(picture.getAttribute('src')).toBe(`${files}/small`)
     // The box keeps the proportions of the picture, so the page does not jump as it loads.
-    expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['160', '120'])
+    expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['213', '160'])
 
     fireEvent.click(enlarge)
     const dialog = screen.getByRole('dialog', { name: 'Painting workshop' })
@@ -64,6 +64,23 @@ describe('AddOnsStep', () => {
 
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getByRole('checkbox', { name: /Painting workshop/ })).toBeDefined()
+  })
+
+  // docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md
+  it('shows the description formatted, with no block element in the card it is ticked by', () => {
+    view((addOn) =>
+      addOn.id === ids.workshop
+        ? { ...addOn, description: 'Two hours with **a painter**.\n\nBring:\n\n- a brush' }
+        : addOn,
+    )
+
+    const box = screen.getByRole('checkbox', { name: /^Painting workshop/ })
+    // What the card says more, read with its box: it stands in the label that ticks it.
+    const more = document.getElementById(box.getAttribute('aria-describedby')!)!
+    expect(more.closest('label')).not.toBeNull()
+    expect(within(more).getByText('a painter').tagName).toBe('STRONG')
+    expect(within(more).getByText('a brush')).toBeDefined()
+    expect(more.querySelector('p, ul, li, div')).toBeNull()
   })
 
   it('offers each add-on as a card of its own, named with its price, the chosen one marked', () => {

@@ -55,13 +55,30 @@ export class ProductionNumbersService {
         ),
       )
       .groupBy(orderLines.merchandiseVariantId, orders.status)
-    const count = (variantId: string, ...statuses: (typeof COUNTED)[number][]) =>
-      counts
-        .filter(
-          (row) =>
-            row.variantId === variantId && (statuses as readonly string[]).includes(row.status),
-        )
-        .reduce((sum, row) => sum + row.quantity, 0)
+    const totalsByVariant = new Map<
+      string,
+      { paid: number; awaitingPayment: number; needsReview: number }
+    >()
+    for (const { variantId, status, quantity } of counts) {
+      if (variantId === null) continue
+      let totals = totalsByVariant.get(variantId)
+      if (!totals) {
+        totals = { paid: 0, awaitingPayment: 0, needsReview: 0 }
+        totalsByVariant.set(variantId, totals)
+      }
+      switch (status) {
+        case 'paid':
+        case 'paid-manual':
+          totals.paid += quantity
+          break
+        case 'awaiting-payment':
+          totals.awaitingPayment += quantity
+          break
+        case 'needs-review':
+          totals.needsReview += quantity
+          break
+      }
+    }
 
     return {
       deadline: deadline?.toISOString() ?? null,
@@ -70,15 +87,19 @@ export class ProductionNumbersService {
       items: (await this.items.list(editionId)).map((item) => ({
         itemId: item.id,
         name: item.name,
-        variants: item.variants.map((variant) => ({
-          variantId: variant.id,
-          labels: item.axes.flatMap(
-            (axis) => axis.values.find((value) => variant.valueIds.includes(value.id))?.label ?? [],
-          ),
-          paid: count(variant.id, 'paid', 'paid-manual'),
-          awaitingPayment: count(variant.id, 'awaiting-payment'),
-          needsReview: count(variant.id, 'needs-review'),
-        })),
+        variants: item.variants.map((variant) => {
+          const totals = totalsByVariant.get(variant.id)
+          return {
+            variantId: variant.id,
+            labels: item.axes.flatMap(
+              (axis) =>
+                axis.values.find((value) => variant.valueIds.includes(value.id))?.label ?? [],
+            ),
+            paid: totals?.paid ?? 0,
+            awaitingPayment: totals?.awaitingPayment ?? 0,
+            needsReview: totals?.needsReview ?? 0,
+          }
+        }),
       })),
     }
   }

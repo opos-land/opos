@@ -4,11 +4,11 @@ terraform {
   required_providers {
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "3.5.0"
+      version = "3.6.0"
     }
     scaleway = {
       source  = "scaleway/scaleway"
-      version = "2.93.0"
+      version = "2.94.1"
     }
   }
 }

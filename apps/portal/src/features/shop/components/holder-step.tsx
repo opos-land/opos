@@ -6,6 +6,7 @@ import {
   AlertTitle,
   Button,
   ChoiceGroup,
+  FormattedText,
   FormField,
   Input,
   linkClass,
@@ -116,7 +117,7 @@ export function HolderStep({
     <div className="flex flex-col gap-7 lg:gap-8">
       {type && aboutType && (
         <Section level={3} title={type.name} className={card}>
-          {type.longDescription && <p>{type.longDescription}</p>}
+          {type.longDescription && <FormattedText text={type.longDescription} />}
           {type.perks.length > 0 && (
             <ul className="list-disc pl-5">
               {type.perks.map((perk) => (

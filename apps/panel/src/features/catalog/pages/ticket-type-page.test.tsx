@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FORMATTING } from '../../../../test/hint'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
 import { TicketTypePage } from './ticket-type-page'
@@ -146,6 +147,15 @@ describe('a new ticket type', () => {
 
     await screen.findByLabelText('Name')
     expect(['Child', 'Teen', 'Adult', 'Senior'].map(ticked)).toEqual([true, true, true, true])
+    // The long description stands formatted in the shop, the short one as it is
+    // (docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md).
+    expect(
+      screen.getByRole('textbox', { name: 'Long description', description: FORMATTING }),
+    ).toBeDefined()
+    expect(
+      screen.queryByRole('textbox', { name: 'Short description', description: FORMATTING }),
+    ).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Short description' })).toBeDefined()
     expect(field('Name').value).toBe('')
     expect(screen.queryByLabelText(/^Price/)).toBeNull()
   })

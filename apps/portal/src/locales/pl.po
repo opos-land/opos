@@ -59,9 +59,13 @@ msgctxt "a mark on the map"
 msgid "{kind}: {name}"
 msgstr "{kind}: {name}"
 
-#: src/features/shop/components/merch-step.tsx
+#: src/shared/ui/option-pills.tsx
 msgid "{label} (unavailable)"
-msgstr "{label} (niedostępny)"
+msgstr "{label} (opcja niedostępna)"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "{limit, plural, one {Up to # per order.} other {Up to # per order.}}"
+msgstr "{limit, plural, one {Najwyżej # sztuka w jednym zamówieniu.} few {Najwyżej # sztuki w jednym zamówieniu.} many {Najwyżej # sztuk w jednym zamówieniu.} other {Najwyżej # sztuki w jednym zamówieniu.}}"
 
 #: src/features/conventions/components/edition-getting-there.tsx
 msgctxt "a walk"
@@ -203,6 +207,10 @@ msgstr "Dodaj do zamówienia"
 #: src/features/shop/components/steps-nav.tsx
 msgid "Add-ons"
 msgstr "Dodatki"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Added to your order: {count} × {name}"
+msgstr "Dodano do zamówienia: {count} × {name}"
 
 #: src/features/shop/model/age-bands.ts
 msgid "Adult"
@@ -417,7 +425,6 @@ msgid "Child"
 msgstr "Dziecko"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/components/merch-step.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Choose"
 msgstr "Wybierz"
@@ -432,10 +439,6 @@ msgstr "Wybierz: {0}"
 msgid "Choose a JPEG, PNG or WebP image."
 msgstr "Wybierz obraz JPEG, PNG lub WebP."
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Choose a variant first."
-msgstr "Najpierw wybierz wariant."
-
 #: src/features/conventions/components/editions-map.tsx
 msgid "Choose an edition to show it on the map."
 msgstr "Wybierz edycję, aby pokazać ją na mapie."
@@ -447,6 +450,10 @@ msgstr "Wybierz obraz do {MAX_AVATAR_MB} MB."
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Choose at least one add-on or item to order."
 msgstr "Wybierz co najmniej jeden dodatek lub gadżet."
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Choose one."
+msgstr "Wybierz jedną z opcji."
 
 #: src/features/consent/components/consent-settings.tsx
 msgid "Choose which optional tools OPOS may use in this browser. OPOS works the same without them."
@@ -587,11 +594,6 @@ msgstr "Usunięcie konta"
 #: src/features/account/components/delete-account.tsx
 msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
-
-#. The credit the licence of Magnific asks for: keep it in English, word for word
-#: src/features/landing/components/hero-artwork.tsx
-msgid "designed by {author} - Magnific.com"
-msgstr "designed by {author} - Magnific.com"
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -2119,15 +2121,6 @@ msgstr "Użyj najwyżej 72 bajtów; niektóre znaki liczą się za więcej niż 
 msgid "Use the code of the app"
 msgstr "Użyj kodu z aplikacji"
 
-#: src/features/shop/components/merch-step.tsx
-msgid "Variant"
-msgstr "Wariant"
-
-#. placeholder {0}: item.name
-#: src/features/shop/components/merch-step.tsx
-msgid "Variant of {0}"
-msgstr "Wariant: {0}"
-
 #: src/features/shop/pages/order-link-page.tsx
 msgid "We cannot open this order"
 msgstr "Nie możemy otworzyć tego zamówienia"
@@ -2373,6 +2366,14 @@ msgstr "Twoje imię i nazwisko albo pseudonim (opcjonalnie)"
 #: src/server/routes.ts
 msgid "Your order"
 msgstr "Twoje zamówienie"
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Your order holds all of this variant there is to order."
+msgstr "Masz w zamówieniu wszystkie sztuki tego wariantu, jakie można zamówić."
+
+#: src/features/shop/components/merch-step.tsx
+msgid "Your order holds as many of this item as one order takes. Remove one from the list below to choose again."
+msgstr "Masz w zamówieniu tyle sztuk tego gadżetu, ile mieści jedno zamówienie. Usuń coś z listy poniżej, żeby wybrać od nowa."
 
 #: src/features/landing/pages/landing-page.tsx
 msgid "Your orders from every convention wait in your account, with their QR codes, and in the confirmation email."

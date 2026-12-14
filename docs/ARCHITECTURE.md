@@ -496,6 +496,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A picture someone uploaded comes from the API's own URL, in a variant its kind declares, and
   takes its width and height from the API, so that the page keeps its place before it loads. A
   deployed application's content security policy allows pictures from the API alone beside its own.
+- A text an organizer wrote that the portal shows formatted goes through `FormattedText` of the
+  portal's `shared/ui`, which reads its subset of Markdown into React elements, HTML as the text it
+  was typed as, pictures left out and links to http, https and mailto URLs alone; no screen sets
+  HTML from a text it was given
+  ([0174](adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md)).
 - The browser holds no session state: no token, no cookie read, the account from `GET /me`. A `401`
   brings one refresh shared by the tabs; only a refresh answered `401` signs out, `unavailable` never
   does, and `mfa-required` shows no account data. The one token a browser keeps is a scanner's, on

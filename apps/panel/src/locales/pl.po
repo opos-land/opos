@@ -864,6 +864,13 @@ msgstr "Kod"
 msgid "Code from the app"
 msgstr "Kod z aplikacji"
 
+#. placeholder {0}: i18n.number(offset + 1)
+#. placeholder {1}: i18n.number(end)
+#. placeholder {2}: i18n.number(grid.count)
+#: src/features/catalog/components/variants-editor.tsx
+msgid "Combinations {0}–{1} of {2}"
+msgstr "Kombinacje {0}–{1} z {2}"
+
 #: src/features/orders/model/labels.ts
 msgid "Commission"
 msgstr "Prowizja"
@@ -2528,6 +2535,7 @@ msgstr "Najnowsza wersja"
 msgid "Next month"
 msgstr "Następny miesiąc"
 
+#: src/features/catalog/components/variants-editor.tsx
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Next page"
@@ -3071,10 +3079,6 @@ msgstr "Złożone od"
 msgid "Placed until"
 msgstr "Złożone do"
 
-#: src/features/faq/components/question-form.tsx
-msgid "Plain text. An empty line starts a new paragraph, and a web address starting with https:// or http:// becomes a link that opens in a new tab."
-msgstr "Zwykły tekst. Pusty wiersz zaczyna nowy akapit, a adres internetowy zaczynający się od https:// lub http:// staje się linkiem otwieranym w nowej karcie."
-
 #: src/features/shop/model/providers.ts
 msgid "Point of sale ID"
 msgstr "ID sklepu"
@@ -3115,6 +3119,7 @@ msgstr "Obrazek podglądu"
 msgid "Previous month"
 msgstr "Poprzedni miesiąc"
 
+#: src/features/catalog/components/variants-editor.tsx
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/orders-page.tsx
 msgid "Previous page"
@@ -4045,6 +4050,10 @@ msgctxt "sales, on a day"
 msgid "That day"
 msgstr "Tego dnia"
 
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "The add-on “{added}” is added. Set its picture."
+msgstr "Dodatek „{added}” został dodany. Ustaw jego zdjęcie."
+
 #: src/features/catalog/pages/add-on-page.tsx
 msgid "The add-on “{name}” is deleted."
 msgstr "Dodatek „{name}” został usunięty."
@@ -4052,10 +4061,6 @@ msgstr "Dodatek „{name}” został usunięty."
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "The add-on has no picture."
 msgstr "Dodatek nie ma zdjęcia."
-
-#: src/features/catalog/pages/new-add-on-page.tsx
-msgid "The add-on is added."
-msgstr "Dodatek został dodany."
 
 #: src/features/catalog/pages/add-on-page.tsx
 #: src/features/catalog/pages/add-ons-page.tsx
@@ -5594,6 +5599,10 @@ msgstr "U konwentu"
 #: src/features/team/components/members-table.tsx
 msgid "Write"
 msgstr "Zapis"
+
+#: src/shared/ui/formatting-hint.tsx
+msgid "Write **bold** and *italics* between asterisks, start a line of a list with “- ” and leave an empty line before a new paragraph; a web address becomes a link."
+msgstr "Ujmij **pogrubienie** i *kursywę* w gwiazdki, zacznij wiersz listy od „- ”, a przed nowym akapitem zostaw pusty wiersz; adres internetowy staje się linkiem."
 
 #: src/features/team/components/edition-access-row.tsx
 #: src/features/team/components/members-table.tsx

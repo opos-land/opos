@@ -1,14 +1,13 @@
 import { type PublicQuestion } from '@opos/contract'
 import { cn } from 'cn'
-import { linkClass } from '../../../shared/ui'
-import { answerParagraphs } from '../model/answer'
-import { ExpandIcon } from '../../../shared/ui'
+import { ExpandIcon, FormattedText } from '../../../shared/ui'
 
 /**
  * The questions of an edition's FAQ, in the organizers' order (docs/specs/0019-edition-faq.md,
  * D1-D3): each one's wording opens to its answer and closes again, with the keyboard as with a
- * pointer, all closed when the page opens. An answer stands in its paragraphs, its addresses as
- * links that open in a new tab; nothing is fetched from them.
+ * pointer, all closed when the page opens. An answer stands formatted as the organizers wrote it
+ * (docs/adr/0174-write-the-texts-of-the-organizers-in-a-subset-of-markdown.md), its links opening
+ * in a new tab; nothing is fetched from them.
  */
 export function EditionQuestions({ questions }: { questions: PublicQuestion[] }) {
   return (
@@ -25,27 +24,7 @@ export function EditionQuestions({ questions }: { questions: PublicQuestion[] })
             <span className="min-w-0">{question.question}</span>
             <ExpandIcon className="text-muted-foreground size-5 rotate-90 group-open:-rotate-90 motion-safe:transition-transform" />
           </summary>
-          <div className="flex max-w-prose flex-col gap-3 pb-5">
-            {answerParagraphs(question.answer).map((paragraph, at) => (
-              <p key={at} className="break-words whitespace-pre-line">
-                {paragraph.map((piece, index) =>
-                  'url' in piece ? (
-                    <a
-                      key={index}
-                      href={piece.url}
-                      className={linkClass}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {piece.url}
-                    </a>
-                  ) : (
-                    <span key={index}>{piece.text}</span>
-                  ),
-                )}
-              </p>
-            ))}
-          </div>
+          <FormattedText text={question.answer} className="max-w-prose pb-5" />
         </details>
       ))}
     </div>

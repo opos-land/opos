@@ -359,7 +359,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
 - A deployed environment's database is tens of milliseconds from the API, so a request is as slow
   as its round trips to it. Every statement is prepared on its connection and costs one
-  ([0175](adr/0175-prepare-the-statements-drizzle-sends-to-postgres.md)); what a request makes
+  ([0176](adr/0176-prepare-the-statements-drizzle-sends-to-postgres.md)); what a request makes
   around its handler is counted in [round-trips.test.ts](../apps/api/test/round-trips.test.ts),
   which fails on one more.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the

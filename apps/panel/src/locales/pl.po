@@ -4050,6 +4050,10 @@ msgctxt "sales, on a day"
 msgid "That day"
 msgstr "Tego dnia"
 
+#: src/features/catalog/pages/new-add-on-page.tsx
+msgid "The add-on “{added}” is added. Set its picture."
+msgstr "Dodatek „{added}” został dodany. Ustaw jego zdjęcie."
+
 #: src/features/catalog/pages/add-on-page.tsx
 msgid "The add-on “{name}” is deleted."
 msgstr "Dodatek „{name}” został usunięty."
@@ -4057,10 +4061,6 @@ msgstr "Dodatek „{name}” został usunięty."
 #: src/features/catalog/components/add-on-picture.tsx
 msgid "The add-on has no picture."
 msgstr "Dodatek nie ma zdjęcia."
-
-#: src/features/catalog/pages/new-add-on-page.tsx
-msgid "The add-on is added."
-msgstr "Dodatek został dodany."
 
 #: src/features/catalog/pages/add-on-page.tsx
 #: src/features/catalog/pages/add-ons-page.tsx

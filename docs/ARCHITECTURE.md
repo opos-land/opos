@@ -359,15 +359,15 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
 - A deployed environment's database is tens of milliseconds from the API, so a request is as slow
   as its round trips to it. Every statement is prepared on its connection and costs one
-  ([0175](adr/0175-prepare-the-statements-drizzle-sends-to-postgres.md)). Statements that do not
+  ([0176](adr/0176-prepare-the-statements-drizzle-sends-to-postgres.md)). Statements that do not
   wait for each other's answer are sent together and cost one between them: the server runs them
   in the order sent, their answers are judged in that order, and nothing a later one answered is
   used when an earlier one failed. What opens a tenant transaction travels so, the tenant context,
   the suspension, the tenant's write lock and the actor's access, and the tenant is looked up
   beside the account
-  ([0176](adr/0176-send-what-opens-a-tenant-transaction-together.md)). A batch costs one round
+  ([0177](adr/0177-send-what-opens-a-tenant-transaction-together.md)). A batch costs one round
   trip whatever its length: the sockets of the pools have Nagle's algorithm off
-  ([0177](adr/0177-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
+  ([0178](adr/0178-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
   makes around its handler is counted in
   [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
   order of a batch carries a rule, as a lock sent before what is counted under it, the same test

@@ -22,6 +22,17 @@ describe('PageHeader', () => {
 })
 
 describe('Section', () => {
+  it('sets what its card holds as running text, at the step a page reads at', () => {
+    render(
+      <Section title="Orders of the edition">
+        <p>No order matches.</p>
+      </Section>,
+    )
+    const card = screen.getByText('No order matches.').closest('.index-card')!
+    expect(card.className.split(' ')).toContain('text-body')
+    expect(card.className).not.toMatch(/\btext-sm\b/)
+  })
+
   it('is a region named by its title, a second-level heading', () => {
     render(
       <Section title="Orders of the edition">

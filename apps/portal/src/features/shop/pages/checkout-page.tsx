@@ -122,7 +122,7 @@ function CheckoutSkeleton({ extending }: { extending: boolean }) {
       width="wide"
       extra={
         <Blocks>
-          <Skeleton data-slot="skeleton-extra" className="h-5 w-40" />
+          <Skeleton data-slot="skeleton-extra" className="h-6 w-40" />
         </Blocks>
       }
       tabs={

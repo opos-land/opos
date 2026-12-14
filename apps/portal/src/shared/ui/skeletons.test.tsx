@@ -72,7 +72,8 @@ describe('PageSkeleton', () => {
     expect(
       container.querySelector('[data-width=wide]')?.querySelector('[data-slot=skeleton-text]'),
     ).not.toBeNull()
-    expect(container.querySelector('[data-slot=skeleton-back]')).not.toBeNull()
+    // As tall as the line of running text the way back stands in, so the page does not shift.
+    expect(container.querySelector('[data-slot=skeleton-back]')?.className).toMatch(/\bh-6\b/)
   })
 
   it('stands in the frame of Page: the same hero, heading column and body', () => {

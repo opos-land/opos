@@ -38,7 +38,7 @@ export function EditionContacts({
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] items-stretch gap-x-6 gap-y-5">
       {(documents.length > 0 || consentForm) && (
-        <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2 text-body">
+        <Section title={<Trans>Documents</Trans>} className="flex-1 gap-0 px-5 py-2">
           <ul className="flex flex-col">
             {documents.map((document) => (
               <li key={document.versionId}>
@@ -63,7 +63,7 @@ export function EditionContacts({
         </Section>
       )}
       {others.length > 0 && (
-        <Section title={<Trans>Other editions</Trans>} className="flex-1 gap-0 px-5 py-2 text-body">
+        <Section title={<Trans>Other editions</Trans>} className="flex-1 gap-0 px-5 py-2">
           <ul className="flex flex-col">
             {others.map((edition) => (
               <li key={edition.id}>

@@ -151,4 +151,15 @@ describe('Section', () => {
     // The tab stands right before its card.
     expect(heading.nextElementSibling).toBe(card)
   })
+
+  it('sets what its card holds as running text, at the step a page reads at', () => {
+    render(
+      <Section title="Your orders">
+        <p>Nothing ordered yet.</p>
+      </Section>,
+    )
+    const card = screen.getByText('Nothing ordered yet.').closest('.index-card')!
+    expect(card.className.split(' ')).toContain('text-body')
+    expect(card.className).not.toMatch(/\btext-sm\b/)
+  })
 })

@@ -12,7 +12,7 @@ export const keyDateRowClass =
 
 /** A block standing in one line of a key date's text, as tall as the line. */
 function LineBlock({ className }: { className: string }) {
-  return <span className={cn(SKELETON_CLASSES, 'inline-block h-4 align-middle', className)} />
+  return <span className={cn(SKELETON_CLASSES, 'inline-block h-5 align-middle', className)} />
 }
 
 /**

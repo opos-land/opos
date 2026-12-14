@@ -216,6 +216,8 @@ describe('theme.css', () => {
     it('keeps each heading larger than the text it heads', () => {
       expect(size('subheading')).toBeGreaterThanOrEqual(size('body'))
       expect(size('heading')).toBeGreaterThan(size('body'))
+      // The month heads a list of editions, each named at the heading's step.
+      expect(size('month')).toBeGreaterThan(size('heading'))
       expect(size('section')).toBeGreaterThan(size('heading'))
       expect(size('title')).toBeGreaterThan(size('section'))
       expect(size('display')).toBeGreaterThan(size('title'))

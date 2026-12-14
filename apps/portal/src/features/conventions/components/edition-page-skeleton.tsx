@@ -23,8 +23,8 @@ function EditionLeadSkeleton() {
   const block = cn(SKELETON_CLASSES, 'max-w-full')
   return (
     <Blocks inline>
-      <span data-slot="skeleton-lead" className={cn(block, 'inline-block h-4 w-64 align-middle')} />
-      <span data-slot="skeleton-lead" className={cn(block, 'my-1 block h-4 w-40 sm:hidden')} />
+      <span data-slot="skeleton-lead" className={cn(block, 'inline-block h-5 w-64 align-middle')} />
+      <span data-slot="skeleton-lead" className={cn(block, 'my-1 block h-5 w-40 sm:hidden')} />
     </Blocks>
   )
 }

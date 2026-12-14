@@ -55,6 +55,11 @@ test("an org sets what a link to the edition's page shows, and its shop's link s
   await expect(card.getByText('Three days of games in Poznań')).toBeVisible()
   await page.getByRole('button', { name: 'Save the description' }).click()
   await expect(notification(page, 'success', 'The description is saved.')).toBeVisible()
+  // The form fills anew from the page once it is read back, after the notification: a picture
+  // chosen before then would be emptied with it.
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue(
+    'Three days of games in Poznań',
+  )
 
   // A picture below 1200 × 630 is refused, saying the size it needs; one of that size is taken.
   await choose(page, 1000, 600)

@@ -122,6 +122,15 @@ describe('FormattedText', () => {
     expect(second!.style.counterReset).toBe('list-item 0')
   })
 
+  it('keeps the items of a list inline out of the count of the list around it', () => {
+    const root = view('1. First\n   - Inner\n2. Second', true)
+
+    const [outer, inner] = within(root).getAllByRole('list')
+    expect(within(outer!).getAllByRole('list')).toEqual([inner])
+    // A bullet is an item to the browser too: its list counts its own.
+    expect(inner!.style.counterReset).toBe('list-item 0')
+  })
+
   it('holds no block element inline, for a text that stands in a label', () => {
     const root = view('First **one**.\n\nSecond:\n\n- a\n- b', true)
 

@@ -36,15 +36,16 @@ const BLOCK: Components = {
 
 /**
  * The same, of phrasing content alone: a paragraph or a list stands in a span shown as one, a list
- * read as one by its role. A span counts no items of its own: each numbered list starts its count
- * at its first number.
+ * read as one by its role. A span counts no items of its own: each list starts a count of its own,
+ * a numbered one at its first number, so that the items of one inside another leave the count of
+ * the outer one as it is.
  */
 const INLINE: Components = {
   a: link,
   strong,
   p: ({ children }) => <span className="block">{children}</span>,
   ul: ({ children }) => (
-    <span role="list" className="block list-disc pl-5">
+    <span role="list" className="block list-disc pl-5" style={{ counterReset: 'list-item' }}>
       {children}
     </span>
   ),

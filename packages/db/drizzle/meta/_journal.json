@@ -715,6 +715,13 @@
       "when": 1797070834691,
       "tag": "0101_age_band_messages_and_blocks_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797288028573,
+      "tag": "0102_stripe_payment_provider",
+      "breakpoints": true
     }
   ]
 }

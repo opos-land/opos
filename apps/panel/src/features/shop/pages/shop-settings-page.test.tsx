@@ -78,15 +78,28 @@ beforeEach(() => {
     .mockImplementation(({ body }: { body: object }) =>
       Promise.resolve({ ...body, currency: 'PLN', complete: true }),
     )
-  readAccount.mockReset().mockResolvedValue({ account: null, providers: ['fake'], callsFrom: null })
-  connect.mockReset().mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
+  readAccount.mockReset().mockResolvedValue({
+    account: null,
+    notificationAddresses: {},
+    providers: ['fake'],
+    callsFrom: null,
+  })
+  connect
+    .mockReset()
+    .mockResolvedValue({ account, notificationAddresses: {}, providers: ['fake'], callsFrom: null })
   disconnect.mockReset().mockResolvedValue(undefined)
-  readTestAccount
-    .mockReset()
-    .mockResolvedValue({ account: null, providers: ['fake', 'przelewy24'], callsFrom: null })
-  connectTest
-    .mockReset()
-    .mockResolvedValue({ account, providers: ['fake', 'przelewy24'], callsFrom: null })
+  readTestAccount.mockReset().mockResolvedValue({
+    account: null,
+    notificationAddresses: {},
+    providers: ['fake', 'przelewy24'],
+    callsFrom: null,
+  })
+  connectTest.mockReset().mockResolvedValue({
+    account,
+    notificationAddresses: {},
+    providers: ['fake', 'przelewy24'],
+    callsFrom: null,
+  })
   disconnectTest.mockReset().mockResolvedValue(undefined)
 })
 
@@ -161,7 +174,12 @@ describe('ShopSettingsPage', () => {
   it('shows everything to a member who reads the shop, with nothing to change it', async () => {
     state.shop = 'read'
     readSeller.mockResolvedValue(seller)
-    readAccount.mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
+    readAccount.mockResolvedValue({
+      account,
+      notificationAddresses: {},
+      providers: ['fake'],
+      callsFrom: null,
+    })
     view()
 
     await screen.findByDisplayValue('Convention A Foundation')
@@ -174,8 +192,18 @@ describe('ShopSettingsPage', () => {
   it('connects an account with the credentials its provider asks for', async () => {
     state.shop = 'write'
     readAccount
-      .mockResolvedValueOnce({ account: null, providers: ['fake'], callsFrom: null })
-      .mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
+      .mockResolvedValueOnce({
+        account: null,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
+      .mockResolvedValue({
+        account,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
     view()
     const provider = section('Payment provider account')
     expect(await provider.findByText('No payment provider account is connected.')).toBeDefined()
@@ -196,7 +224,11 @@ describe('ShopSettingsPage', () => {
 
   it('asks Przelewy24 for its identifiers and keys, and the org for its two answers', async () => {
     state.shop = 'write'
-    const around = { providers: ['fake', 'przelewy24'], callsFrom: '203.0.113.7' }
+    const around = {
+      notificationAddresses: {},
+      providers: ['fake', 'przelewy24'],
+      callsFrom: '203.0.113.7',
+    }
     readAccount
       .mockResolvedValueOnce({ account: null, ...around })
       .mockResolvedValue({ account, ...around })
@@ -235,9 +267,62 @@ describe('ShopSettingsPage', () => {
     })
   })
 
+  // Stripe sends every notification of an account to the one address its dashboard names: the
+  // org reads which, and gives a restricted key and the signing secret of that endpoint
+  // (docs/specs/0030-stripe.md, A1).
+  it('asks Stripe for a restricted key and a signing secret, and shows where Stripe sends its notifications', async () => {
+    state.shop = 'write'
+    const around = {
+      providers: ['fake', 'stripe'],
+      callsFrom: '203.0.113.7',
+      notificationAddresses: { stripe: 'https://api.opos.test/payments/stripe/notifications' },
+    }
+    const stripe = { ...account, provider: 'stripe' }
+    readAccount
+      .mockResolvedValueOnce({ account: null, ...around })
+      .mockResolvedValue({ account: stripe, ...around })
+    connect.mockResolvedValue({ account: stripe, ...around })
+    view()
+    const provider = section('Payment provider account')
+    // The fake provider has no such address.
+    await provider.findByLabelText('Provider')
+    expect(provider.queryByText(/payments\/stripe\/notifications/)).toBeNull()
+    fireEvent.change(provider.getByLabelText('Provider'), { target: { value: 'stripe' } })
+
+    expect(
+      provider.getByText(/https:\/\/api\.opos\.test\/payments\/stripe\/notifications/),
+    ).toBeDefined()
+    // Stripe answers any address: none is to be entered for its calls.
+    expect(provider.queryByText(/203\.0\.113\.7/)).toBeNull()
+    expect(screen.getByLabelText<HTMLInputElement>('Restricted API key').type).toBe('password')
+    expect(screen.getByLabelText<HTMLInputElement>('Webhook signing secret').type).toBe('password')
+    type('Restricted API key', 'restricted-key')
+    type('Webhook signing secret', 'signing-secret')
+    fireEvent.click(provider.getByRole('button', { name: 'Connect the account' }))
+
+    await provider.findByText('Ready to sell')
+    expect(connect.mock.calls[0]?.[0]).toEqual({
+      body: {
+        provider: 'stripe',
+        credentials: { apiKey: 'restricted-key', webhookSecret: 'signing-secret' },
+      },
+    })
+    // What only the first payment proves, and what is corrected when.
+    expect(
+      provider.getByText(
+        /The signing secret and the key’s other permissions are confirmed only by the first payment/,
+      ),
+    ).toBeDefined()
+  })
+
   it('tells where the address to enter comes from when the environment has none set', async () => {
     state.shop = 'write'
-    readAccount.mockResolvedValue({ account: null, providers: ['przelewy24'], callsFrom: null })
+    readAccount.mockResolvedValue({
+      account: null,
+      notificationAddresses: {},
+      providers: ['przelewy24'],
+      callsFrom: null,
+    })
     view()
     const provider = section('Payment provider account')
 
@@ -248,6 +333,7 @@ describe('ShopSettingsPage', () => {
     state.shop = 'read'
     readAccount.mockResolvedValue({
       account: { ...account, ready: false, missing: ['fake.not-ready', 'p24.unknown'] },
+      notificationAddresses: {},
       providers: ['fake'],
     })
     view()
@@ -271,7 +357,12 @@ describe('ShopSettingsPage', () => {
     const p24 = { ...account, provider: 'przelewy24' }
     const note =
       'The CRC key and the merchant ID are confirmed only by the first payment a buyer starts. You can correct the API key and the CRC key of this account at any time. A different merchant ID or point of sale ID is a different account: like any other account, you can give it only when no payment is under way.'
-    readAccount.mockResolvedValue({ account: p24, providers: ['przelewy24'], callsFrom: null })
+    readAccount.mockResolvedValue({
+      account: p24,
+      notificationAddresses: {},
+      providers: ['przelewy24'],
+      callsFrom: null,
+    })
     const { unmount } = view()
 
     expect(await section('Payment provider account').findByText(note)).toBeDefined()
@@ -280,6 +371,7 @@ describe('ShopSettingsPage', () => {
     unmount()
     readAccount.mockResolvedValue({
       account: { ...p24, ready: false, missing: ['przelewy24.abandoned-payment-email-on'] },
+      notificationAddresses: {},
       providers: ['przelewy24'],
       callsFrom: null,
     })
@@ -290,7 +382,12 @@ describe('ShopSettingsPage', () => {
 
   it('says nothing of the kind of an account whose provider checks all it is given', async () => {
     state.shop = 'read'
-    readAccount.mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
+    readAccount.mockResolvedValue({
+      account,
+      notificationAddresses: {},
+      providers: ['fake'],
+      callsFrom: null,
+    })
     view()
 
     await section('Payment provider account').findByText('Ready to sell')
@@ -299,7 +396,7 @@ describe('ShopSettingsPage', () => {
 
   it('offers no account to connect where the environment has no provider', async () => {
     state.shop = 'write'
-    readAccount.mockResolvedValue({ account: null, providers: [] })
+    readAccount.mockResolvedValue({ account: null, notificationAddresses: {}, providers: [] })
     view()
     const provider = section('Payment provider account')
 
@@ -311,7 +408,12 @@ describe('ShopSettingsPage', () => {
 
   it('asks in a modal before new credentials take the place of the stored ones', async () => {
     state.shop = 'write'
-    readAccount.mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
+    readAccount.mockResolvedValue({
+      account,
+      notificationAddresses: {},
+      providers: ['fake'],
+      callsFrom: null,
+    })
     view()
     const provider = section('Payment provider account')
     await provider.findByText('Ready to sell')
@@ -334,8 +436,18 @@ describe('ShopSettingsPage', () => {
   it('disconnects the account once its modal is confirmed', async () => {
     state.shop = 'write'
     readAccount
-      .mockResolvedValueOnce({ account, providers: ['fake'], callsFrom: null })
-      .mockResolvedValue({ account: null, providers: ['fake'], callsFrom: null })
+      .mockResolvedValueOnce({
+        account,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
+      .mockResolvedValue({
+        account: null,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
     view()
     const provider = section('Payment provider account')
     await provider.findByText('Ready to sell')
@@ -355,7 +467,11 @@ describe('ShopSettingsPage', () => {
   // docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T4.
   it('connects a test account beside the real one, a Przelewy24 one as a sandbox account', async () => {
     state.shop = 'write'
-    const around = { providers: ['fake', 'przelewy24'], callsFrom: '203.0.113.7' }
+    const around = {
+      notificationAddresses: {},
+      providers: ['fake', 'przelewy24'],
+      callsFrom: '203.0.113.7',
+    }
     readTestAccount
       .mockResolvedValueOnce({ account: null, ...around })
       .mockResolvedValue({ account: { ...account, provider: 'przelewy24' }, ...around })
@@ -397,8 +513,18 @@ describe('ShopSettingsPage', () => {
   it('disconnects the test account once its modal is confirmed', async () => {
     state.shop = 'write'
     readTestAccount
-      .mockResolvedValueOnce({ account, providers: ['fake'], callsFrom: null })
-      .mockResolvedValue({ account: null, providers: ['fake'], callsFrom: null })
+      .mockResolvedValueOnce({
+        account,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
+      .mockResolvedValue({
+        account: null,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
     view()
     const test = section('Test account')
     await test.findByText('Ready to sell')

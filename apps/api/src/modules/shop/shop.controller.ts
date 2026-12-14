@@ -42,15 +42,24 @@ export class ShopController {
     private readonly providers: PaymentProviders,
     private readonly vault: CredentialsVault,
     private readonly context: TenantContextService,
-    @Inject(ENV) private readonly env: Pick<Env, 'API_EGRESS_ADDRESS'>,
+    @Inject(ENV) private readonly env: Pick<Env, 'API_EGRESS_ADDRESS' | 'API_URL'>,
   ) {}
 
   /** What the provider account's screen shows beside the account itself. */
   private around(mode: ProviderAccountMode) {
+    const providers = this.providers.names(mode)
+    const api = this.env.API_URL.replace(/\/+$/, '')
     return {
-      providers: this.providers.names(mode),
+      providers,
       // For a provider that answers only to the addresses entered in its panel.
       callsFrom: this.env.API_EGRESS_ADDRESS ?? null,
+      // For a provider that sends every notification of an account to the one address entered
+      // in its dashboard (docs/specs/0030-stripe.md, A1).
+      notificationAddresses: Object.fromEntries(
+        providers
+          .filter((provider) => this.providers.notifiesPerAccount(provider))
+          .map((provider) => [provider, `${api}/payments/${provider}/notifications`]),
+      ),
     }
   }
 

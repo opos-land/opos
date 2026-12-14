@@ -1970,8 +1970,8 @@ msgid "Ticket holder’s name or nickname (optional)"
 msgstr "Imię i nazwisko albo pseudonim posiadacza akredytacji (opcjonalnie)"
 
 #: src/features/landing/pages/organizers-page.tsx
-msgid "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
-msgstr "Płatności za akredytacje trafiają prosto na własne konto konwentu w Przelewy24. OPOS nigdy nie przechowuje tych pieniędzy i nie pobiera prowizji."
+msgid "Ticket payments go straight to your convention’s own Przelewy24 or Stripe account. OPOS never holds the money and charges no fees."
+msgstr "Płatności za akredytacje trafiają prosto na własne konto konwentu w Przelewy24 albo w Stripe. OPOS nigdy nie przechowuje tych pieniędzy i nie pobiera prowizji."
 
 #: src/features/conventions/components/edition-card.tsx
 msgid "Ticket sales are over"

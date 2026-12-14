@@ -117,6 +117,23 @@ describe('loadEnv', () => {
     })
   })
 
+  // Stripe answers at one address of its own; another stands in for it in the tests of its module
+  // alone, as for Przelewy24.
+  describe('STRIPE_URL', () => {
+    it('is unset by default, and takes an address on local', () => {
+      expect(loadEnv(valid).STRIPE_URL).toBeUndefined()
+      expect(loadEnv({ ...valid, STRIPE_URL: 'http://127.0.0.1:9003' })).toMatchObject({
+        STRIPE_URL: 'http://127.0.0.1:9003',
+      })
+    })
+
+    it.each(['dev', 'production'])('is refused where OPOS_ENV is %s', (OPOS_ENV) => {
+      expect(() => loadEnv({ ...valid, OPOS_ENV, STRIPE_URL: 'http://127.0.0.1:9003' })).toThrow(
+        /STRIPE_URL/,
+      )
+    })
+  })
+
   // The address the API calls a payment provider from, which a convention enters in the
   // provider's panel: shown on the provider account's screen where it is set.
   describe('API_EGRESS_ADDRESS', () => {

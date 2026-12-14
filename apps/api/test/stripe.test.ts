@@ -1,0 +1,732 @@
+import { Logger } from '@nestjs/common'
+import { type NestExpressApplication } from '@nestjs/platform-express'
+import {
+  type Offer,
+  type PlacedOrder,
+  RESULT_TOKEN_HEADER,
+  type StartedAttempt,
+} from '@opos/contract'
+import request from 'supertest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { loadEnv } from '../src/config/env'
+import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
+import { OrderEmailsOutbox } from '../src/modules/checkout/order-emails.service'
+import { OrderExpiry } from '../src/modules/checkout/order-expiry.service'
+import { STRIPE_VERSION } from '../src/modules/payments/stripe/client'
+import { createApp } from './app'
+import { deleteCreatedAccounts, session, testEmail } from './auth'
+import { deleteMail, waitForMail } from './mailpit'
+import { delivered, type StandInEvent, stripeKey, StripeStandIn } from './stripe-stand-in'
+import {
+  addEdition,
+  addEditionAccess,
+  addOrg,
+  addTicketType,
+  closeTenantDb,
+  connectAccount,
+  deleteCreatedTenants,
+  jobTime,
+  makeShopReady,
+  member,
+  openShop,
+  setColumn,
+  setPublished,
+  storedRows,
+  tenantWithHead,
+} from './tenants'
+
+// Stripe behind the port of a payment provider (docs/specs/0030-stripe.md), against a stand-in
+// for its API that answers as its documentation says. The rules of the order are those of
+// checkout and orders: here is only what is Stripe's own.
+
+let app: NestExpressApplication
+let stripe: StripeStandIn
+const env = loadEnv()
+const api = env.API_URL.replace(/\/+$/, '')
+const addresses: string[] = []
+
+beforeAll(async () => {
+  stripe = await StripeStandIn.start()
+  app = await createApp({ STRIPE_URL: stripe.url })
+  await app.listen(0, '127.0.0.1')
+})
+
+afterEach(() => {
+  stripe.down = false
+  stripe.captureDown = false
+})
+
+afterAll(async () => {
+  await Promise.all(addresses.map((address) => deleteMail(address)))
+  await deleteCreatedTenants()
+  await deleteCreatedAccounts()
+  await closeTenantDb()
+  await app.close()
+  await stripe.close()
+})
+
+const MINUTE = 60_000
+let nextSecret = 1
+
+/** An account Stripe knows, and its credentials as an org gives them. */
+function account(mode: 'live' | 'test' = 'live') {
+  const credentials = {
+    apiKey: stripe.key(mode),
+    webhookSecret: `whsec_standin${nextSecret++}x${Date.now()}`,
+  }
+  return { credentials, secret: credentials.webhookSecret }
+}
+
+type Tenant = Awaited<ReturnType<typeof tenantWithHead>>
+
+/** A published edition with an open shop paid into a Stripe account, and one ticket type. */
+async function shop() {
+  const t = await tenantWithHead()
+  const edition = await addEdition(t.id)
+  await setPublished(edition, true)
+  await makeShopReady(t.id, edition)
+  const { credentials, secret } = account()
+  await connectAccount(t.id, 'stripe', credentials)
+  await openShop(t.id, edition)
+  const standard = await addTicketType(t.id, edition, { name: 'Standard' })
+  const editions = await request(app.getHttpServer()).get(`/public/tenants/${t.slug}/editions`)
+  const slug = (editions.body as { slug: string }[])[0]!.slug
+  const order = (email: string) =>
+    request(app.getHttpServer())
+      .post(`/public/tenants/${t.slug}/editions/${slug}/shop/orders`)
+      .send({
+        cart: { ticket: { ticketTypeId: standard } },
+        holderName: 'Ada Lovelace',
+        ageBand: 'adult',
+        email,
+        emailConfirmation: email,
+        // Stripe asks no consent in the shop.
+        providerConsentAccepted: false,
+        expectedTotalMinor: 10000,
+        botCheckToken: STAND_IN_TOKEN,
+      })
+  const place = async (email = 'buyer@example.test') =>
+    (await order(email).expect(201)).body as PlacedOrder
+  const start = (placed: PlacedOrder) =>
+    request(app.getHttpServer())
+      .post(`/public/tenants/${t.slug}/orders/${placed.orderId}/payment-attempts`)
+      .set(RESULT_TOKEN_HEADER, placed.resultToken)
+  /** Starts an attempt and answers its identifier: the reference of its session. */
+  const started = async (placed: PlacedOrder) => {
+    await start(placed).expect(201)
+    const attempts = await storedRows('payment_attempts', t.id)
+    return String(attempts.findLast((attempt) => attempt.order_id === placed.orderId)!.id)
+  }
+  const stored = async (placed: PlacedOrder) =>
+    (await storedRows('orders', t.id)).find((row) => row.id === placed.orderId)!
+  const attempts = () => storedRows('payment_attempts', t.id)
+  const emails = async (kind: string) =>
+    (await storedRows('order_emails', t.id))
+      .filter((row) => row.kind === kind)
+      .map((row) => String(row.recipient))
+      .sort()
+  const offer = async () =>
+    (await request(app.getHttpServer()).get(`/public/tenants/${t.slug}/editions/${slug}/shop`))
+      .body as Offer
+  /** Stripe sends an event of this convention's account, signed with its endpoint's secret. */
+  const notify = (event: StandInEvent, at = new Date()) => deliver(event, secret, at)
+  return {
+    t,
+    edition,
+    credentials,
+    secret,
+    order,
+    place,
+    start,
+    started,
+    stored,
+    attempts,
+    emails,
+    offer,
+    notify,
+  }
+}
+
+/** Stripe sends an event to the one address of its notifications, signed with a secret. */
+const deliver = (event: object, secret: string, at = new Date()) => {
+  const { raw, header } = delivered(event, secret, at)
+  return request(app.getHttpServer())
+    .post('/payments/stripe/notifications')
+    .set('Content-Type', 'application/json; charset=utf-8')
+    .set('Stripe-Signature', header)
+    .send(raw)
+}
+
+const captures = (paymentId: string) =>
+  stripe.calls('POST', `/v1/payment_intents/${paymentId}/capture`)
+const cancels = (paymentId: string) =>
+  stripe.calls('POST', `/v1/payment_intents/${paymentId}/cancel`)
+
+describe('connecting a Stripe account', () => {
+  const connect = (t: Tenant, credentials: object, path = '/shop/provider-account') =>
+    request(app.getHttpServer())
+      .put(path)
+      .use(session(t.head.token))
+      .set('X-Tenant-Slug', t.slug)
+      .send({ provider: 'stripe', credentials })
+
+  it('checks the key by reading the account’s sessions, and is ready at once', async () => {
+    const t = await tenantWithHead()
+    const { credentials } = account()
+
+    const res = await connect(t, credentials).expect(200)
+
+    expect(res.body).toMatchObject({ account: { provider: 'stripe', ready: true, missing: [] } })
+    const [call] = stripe.received.slice(-1)
+    expect(call).toMatchObject({
+      method: 'GET',
+      path: '/v1/checkout/sessions',
+      fields: { limit: '1' },
+    })
+    expect(call!.headers.authorization).toBe(`Bearer ${credentials.apiKey}`)
+    expect(call!.headers['stripe-version']).toBe(STRIPE_VERSION)
+    // Stored sealed, and never answered.
+    const [row] = await storedRows('payment_provider_accounts', t.id)
+    for (const secret of Object.values(credentials)) {
+      expect(JSON.stringify(res.body)).not.toContain(secret)
+      expect(JSON.stringify(row)).not.toContain(secret)
+    }
+  })
+
+  // The org enters this address in Stripe's dashboard, as the endpoint of its signing secret.
+  it('shows the org the address Stripe sends its notifications to', async () => {
+    const t = await tenantWithHead()
+
+    const res = await request(app.getHttpServer())
+      .get('/shop/provider-account')
+      .use(session(t.head.token))
+      .set('X-Tenant-Slug', t.slug)
+      .expect(200)
+
+    expect(res.body).toMatchObject({
+      providers: ['fake', 'przelewy24', 'stripe'],
+      notificationAddresses: { stripe: `${api}/payments/stripe/notifications` },
+    })
+  })
+
+  it('refuses a full-access key, or credentials short of the secret, without sending them', async () => {
+    const t = await tenantWithHead()
+    const { credentials } = account()
+    const before = stripe.received.length
+
+    for (const refused of [
+      { ...credentials, apiKey: ['sk', 'live', 'a1B2c3D4e5F6'].join('_') },
+      { ...credentials, webhookSecret: 'not-a-signing-secret' },
+      { apiKey: credentials.apiKey },
+    ]) {
+      const res = await connect(t, refused).expect(422)
+      expect(res.body).toMatchObject({ code: 'provider.credentials-refused' })
+    }
+    expect(stripe.received.length).toBe(before)
+    expect(await storedRows('payment_provider_accounts', t.id)).toEqual([])
+  })
+
+  it('stores nothing of a key Stripe refuses, and logs why, with none of the key', async () => {
+    const t = await tenantWithHead()
+    const unknown = { ...account().credentials, apiKey: stripeKey('live') }
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await connect(t, unknown).expect(422)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        'PUT /shop/provider-account: The provider refused the credentials: Stripe answered 401 to checkout/sessions',
+      ])
+      for (const secret of Object.values(unknown)) {
+        expect(JSON.stringify(warn.mock.calls)).not.toContain(secret)
+      }
+    } finally {
+      warn.mockRestore()
+    }
+    expect(await storedRows('payment_provider_accounts', t.id)).toEqual([])
+  })
+
+  it('stores nothing while Stripe does not answer, and says so', async () => {
+    const t = await tenantWithHead()
+    stripe.down = true
+
+    const res = await connect(t, account().credentials).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+    expect(await storedRows('payment_provider_accounts', t.id)).toEqual([])
+  })
+
+  // A sandbox key takes no money: it connects as the test account (docs/specs/0023, T3).
+  it('connects a sandbox key as the test account, and a live one not', async () => {
+    const t = await tenantWithHead()
+
+    await connect(t, account('test').credentials, '/shop/test-provider-account').expect(200)
+    const live = await connect(t, account('live').credentials, '/shop/test-provider-account')
+    expect(live.status).toBe(422)
+  })
+})
+
+describe('the shop of a convention paid through Stripe', () => {
+  it('names two methods and asks no consent of the provider', async () => {
+    const s = await shop()
+
+    expect((await s.offer()).provider).toEqual({
+      name: 'stripe',
+      methods: ['blik', 'card'],
+      consent: null,
+      maxEmailLength: 254,
+    })
+  })
+})
+
+describe('a payment attempt at Stripe', () => {
+  it('opens a session of its own, saved first and kept by its identifier, and sends the buyer to it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const before = Date.now()
+
+    const res = await s.start(placed).set('Accept-Language', 'pl').expect(201)
+
+    const [attempt] = await s.attempts()
+    const attemptId = String(attempt!.id)
+    const session = stripe.sessionOf(attemptId)
+    expect((res.body as StartedAttempt).redirectUrl).toBe(`${stripe.url}/pay/${session.id}`)
+    const [call] = stripe.calls('POST', '/v1/checkout/sessions').slice(-1)
+    expect(call!.headers['idempotency-key']).toBe(`opos-attempt-${attemptId}`)
+    const { fields } = call!
+    expect(fields).toEqual({
+      mode: 'payment',
+      client_reference_id: attemptId,
+      'metadata[opos_attempt]': attemptId,
+      'line_items[0][quantity]': '1',
+      'line_items[0][price_data][currency]': 'pln',
+      'line_items[0][price_data][unit_amount]': '10000',
+      'line_items[0][price_data][product_data][name]': expect.stringContaining(
+        placed.number,
+      ) as string,
+      // A card payment is held; BLIK is taken at once.
+      'payment_method_types[0]': 'card',
+      'payment_method_types[1]': 'blik',
+      'payment_method_options[card][capture_method]': 'manual',
+      'payment_intent_data[description]': expect.stringContaining(placed.number) as string,
+      'payment_intent_data[metadata][opos_attempt]': attemptId,
+      customer_email: 'buyer@example.test',
+      locale: 'pl',
+      success_url: expect.stringContaining(`/shop/result/${placed.orderId}#token=`) as string,
+      cancel_url: fields.success_url,
+      expires_at: expect.any(String) as string,
+    })
+    // Stripe's shortest time and a minute for the clocks.
+    const closes = Number(fields.expires_at) * 1000
+    expect(closes).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000 + 31 * MINUTE)
+    expect(closes).toBeLessThanOrEqual(Date.now() + 31 * MINUTE)
+    // The buyer's name is not sent.
+    expect(JSON.stringify(fields)).not.toContain('Ada')
+    expect(attempt).toMatchObject({
+      provider: 'stripe',
+      status: 'started',
+      amount_minor: 10000,
+      provider_reference: session.id,
+    })
+  })
+
+  it('ends an attempt whose session Stripe did not answer, and keeps no session for it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    stripe.down = true
+
+    const res = await s.start(placed).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+    expect(await s.attempts()).toMatchObject([
+      { status: 'ended', rechecked_at: null, provider_reference: null },
+    ])
+  })
+
+  // Stripe answered that the request is at fault: no session was created.
+  it('ends an attempt Stripe refused as one nobody is asked about again', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    stripe.forget(s.credentials.apiKey)
+
+    await s.start(placed).expect(503)
+
+    const [attempt] = await s.attempts()
+    expect(attempt).toMatchObject({ status: 'ended', confirmed_at: null })
+    expect(attempt!.rechecked_at).not.toBeNull()
+  })
+})
+
+describe('a card payment Stripe reports', () => {
+  it('is captured at once, and only then pays the order', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+
+    await s.notify(stripe.pay(attemptId, 'card')).expect(200)
+
+    const payment = stripe.paymentOf(attemptId)!
+    expect(captures(payment.id)).toHaveLength(1)
+    expect(payment.status).toBe('succeeded')
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    // The attempt keeps Stripe's identifier of the payment, and Stripe's fee.
+    expect(await s.attempts()).toMatchObject([
+      {
+        status: 'paid',
+        paid_amount_minor: 10000,
+        money_with: 'convention',
+        provider_reference: payment.id,
+        information: { transaction: payment.id, commissionMinor: '129' },
+      },
+    ])
+  })
+
+  it('changes nothing when it is repeated, and is not captured again', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.pay(attemptId, 'card')
+
+    await s.notify(event).expect(200)
+    await s.notify(event).expect(200)
+
+    expect(captures(stripe.paymentOf(attemptId)!.id)).toHaveLength(1)
+    expect(await storedRows('order_qr_codes', s.t.id)).toHaveLength(1)
+  })
+
+  it('is taken again when the capture did not answer', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.pay(attemptId, 'card')
+    stripe.captureDown = true
+
+    const res = await s.notify(event).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+
+    // Stripe repeats an event it was not answered well for.
+    stripe.captureDown = false
+    await s.notify(event).expect(200)
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+  })
+})
+
+describe('a BLIK payment Stripe reports', () => {
+  it('was taken at once, and pays the order with no capture', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+
+    await s.notify(stripe.pay(attemptId, 'blik')).expect(200)
+
+    const payment = stripe.paymentOf(attemptId)!
+    expect(captures(payment.id)).toEqual([])
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(await s.attempts()).toMatchObject([
+      { status: 'paid', money_with: 'convention', provider_reference: payment.id },
+    ])
+  })
+})
+
+describe('a notification of Stripe', () => {
+  it('counts only once its signature holds, with the secret of its own convention, and is recent', async () => {
+    const [s, other] = [await shop(), await shop()]
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.pay(attemptId, 'card')
+
+    // Another convention's secret, a secret nobody has, and a signature five minutes too old.
+    await deliver(event, other.secret).expect(404)
+    await deliver(event, 'whsec_nobodys').expect(404)
+    await s.notify(event, new Date(Date.now() - 6 * MINUTE)).expect(404)
+    // Signed, and with bytes other than the ones signed.
+    const { header } = delivered(event, s.secret)
+    await request(app.getHttpServer())
+      .post('/payments/stripe/notifications')
+      .set('Content-Type', 'application/json')
+      .set('Stripe-Signature', header)
+      .send(JSON.stringify(event, null, 1))
+      .expect(404)
+    // Unsigned.
+    await request(app.getHttpServer())
+      .post('/payments/stripe/notifications')
+      .send(event)
+      .expect(404)
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+    expect(captures(stripe.paymentOf(attemptId)!.id)).toEqual([])
+  })
+
+  it('of another convention’s attempt changes nothing, signed with this convention’s secret', async () => {
+    const [s, other] = [await shop(), await shop()]
+    const theirs = await other.started(await other.place())
+    const event = stripe.pay(theirs, 'blik')
+
+    await s.notify(event).expect(404)
+
+    expect(await other.attempts()).toMatchObject([{ status: 'started', confirmed_at: null }])
+  })
+
+  // An event of the account that no attempt of OPOS made: Stripe is answered well, so that it
+  // neither repeats it nor turns the endpoint off.
+  it('that names no attempt is answered and changes nothing', async () => {
+    const s = await shop()
+
+    await s
+      .notify(stripe.event('customer.created', { id: 'cus_1', object: 'customer' }))
+      .expect(200)
+    await s
+      .notify(
+        stripe.event('checkout.session.completed', {
+          id: 'cs_elsewhere',
+          object: 'checkout.session',
+          client_reference_id: null,
+          metadata: {},
+        }),
+      )
+      .expect(200)
+    await request(app.getHttpServer())
+      .post('/payments/stripe/notifications')
+      .send({ hello: 'world' })
+      .expect(200)
+  })
+
+  it('is taken at the address of its provider alone', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const { raw, header } = delivered(stripe.pay(attemptId, 'blik'), s.secret)
+
+    // At the address of an attempt, which Stripe never sends to.
+    await request(app.getHttpServer())
+      .post(`/payments/stripe/notifications/${attemptId}`)
+      .set('Content-Type', 'application/json')
+      .set('Stripe-Signature', header)
+      .send(raw)
+      .expect(404)
+    // At the one address of a provider that has none.
+    await request(app.getHttpServer())
+      .post('/payments/przelewy24/notifications')
+      .set('Content-Type', 'application/json')
+      .set('Stripe-Signature', header)
+      .send(raw)
+      .expect(404)
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+  })
+
+  it('of another event of the attempt changes nothing', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const session = stripe.sessionOf(attemptId)
+
+    await s
+      .notify(
+        stripe.event('checkout.session.expired', {
+          id: session.id,
+          object: 'checkout.session',
+          client_reference_id: attemptId,
+          metadata: { opos_attempt: attemptId },
+        }),
+      )
+      .expect(200)
+
+    expect(await s.attempts()).toMatchObject([{ status: 'started', confirmed_at: null }])
+  })
+})
+
+describe('a payment an order no longer needs', () => {
+  async function orgs(s: Awaited<ReturnType<typeof shop>>) {
+    const writer = await member()
+    const writes = await addOrg(s.t.id, writer)
+    await addEditionAccess(s.t.id, writes, s.edition, { tickets: 'write' })
+    return [s.t.head.email, writer.email].map((email) => email.toLowerCase()).sort()
+  }
+
+  it('by card is canceled, and its buyer is told the money stays with them', async () => {
+    const s = await shop()
+    const to = testEmail('buyer')
+    addresses.push(to)
+    const placed = await s.place(to)
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+
+    await s.notify(stripe.pay(first, 'card')).expect(200)
+    await s.notify(stripe.pay(second, 'card')).expect(200)
+
+    const refused = stripe.paymentOf(second)!
+    expect(captures(refused.id)).toEqual([])
+    expect(cancels(refused.id)).toHaveLength(1)
+    expect(refused.status).toBe('canceled')
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid', money_with: 'convention' },
+      { id: second, status: 'refused', money_with: 'buyer' },
+    ])
+    await setColumn('tenants', s.t.id, 'default_locale', 'en')
+    await app.get(OrderEmailsOutbox).run(jobTime(), { tenantId: s.t.id })
+    const mails = await waitForMail(to, 2)
+    const notNeeded = mails.find((mail) => mail.Subject.includes('does not need'))!
+    expect(notNeeded.Text).toContain('your bank releases the money held on your card')
+  })
+
+  it('by BLIK cannot be refused: it stays with the convention, and its orgs are alerted', async () => {
+    const s = await shop()
+    const alerted = await orgs(s)
+    const placed = await s.place()
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+
+    await s.notify(stripe.pay(first, 'blik')).expect(200)
+    await s.notify(stripe.pay(second, 'blik')).expect(200)
+
+    expect(cancels(stripe.paymentOf(second)!.id)).toEqual([])
+    // No refund is asked for.
+    expect(stripe.calls('POST', '/v1/refunds')).toEqual([])
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid', money_with: 'convention' },
+      { id: second, status: 'paid', money_with: 'convention' },
+    ])
+    expect(await s.emails('payment-not-needed-orgs')).toEqual(alerted)
+  })
+})
+
+describe('the state of an attempt at Stripe', () => {
+  const endHold = (orderId: string, ago = MINUTE) =>
+    setColumn('orders', orderId, 'hold_ends_at', new Date(Date.now() - ago).toISOString())
+
+  // A payment made within the hold counts whenever it is found, also when its notification never
+  // came: the expiry reads the session and its payment, then captures it.
+  it('finds a payment whose notification never came, and captures it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    stripe.pay(attemptId, 'card', new Date('2026-05-01T08:30:00Z'))
+    await endHold(placed.orderId)
+
+    await app.get(OrderExpiry).run(new Date(), { tenantId: s.t.id })
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(captures(stripe.paymentOf(attemptId)!.id)).toHaveLength(1)
+    const [attempt] = await s.attempts()
+    // Made at Stripe's own time of its charge.
+    expect(new Date(String(attempt!.paid_at)).toISOString()).toBe('2026-05-01T08:30:00.000Z')
+  })
+
+  it('expires an order nobody paid, and one whose session Stripe never opened', async () => {
+    const s = await shop()
+    const [unpaid, unopened] = [await s.place(), await s.place('other@example.test')]
+    await s.started(unpaid)
+    stripe.down = true
+    await s.start(unopened).expect(503)
+    stripe.down = false
+    await endHold(unpaid.orderId)
+    await endHold(unopened.orderId)
+
+    await app.get(OrderExpiry).run(new Date(), { tenantId: s.t.id })
+
+    expect(await s.stored(unpaid)).toMatchObject({ status: 'expired' })
+    expect(await s.stored(unopened)).toMatchObject({ status: 'expired' })
+  })
+
+  it('leaves an order whose provider does not answer', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    await s.started(placed)
+    await endHold(placed.orderId)
+    stripe.down = true
+
+    await app.get(OrderExpiry).run(new Date(), { tenantId: s.t.id })
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+  })
+
+  it('confirms an earlier attempt that was paid instead of starting another', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const first = await s.started(placed)
+    stripe.pay(first, 'blik')
+    const opened = stripe.calls('POST', '/v1/checkout/sessions').length
+
+    const res = await s.start(placed).expect(409)
+
+    expect(res.body).toMatchObject({ code: 'order.already-paid' })
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(stripe.calls('POST', '/v1/checkout/sessions')).toHaveLength(opened)
+  })
+})
+
+describe('a failed payment Stripe reports', () => {
+  it.each([
+    [
+      { code: 'card_declined', declineCode: 'insufficient_funds' },
+      'insufficient-funds',
+      'insufficient_funds',
+    ],
+    [{ code: 'card_declined', declineCode: 'generic_decline' }, 'declined', 'generic_decline'],
+    [{ code: 'incorrect_cvc' }, 'wrong-code', 'incorrect_cvc'],
+    // A code the module does not know is the general failure.
+    [{ code: 'something_new' }, 'failed', 'something_new'],
+  ])(
+    'fails the attempt with %o as %s, with Stripe’s code kept and nothing of the card',
+    async (failure, reason, code) => {
+      const s = await shop()
+      const placed = await s.place()
+      const attemptId = await s.started(placed)
+
+      await s.notify(stripe.fail(attemptId, { ...failure, message: 'Odmowa banku' })).expect(200)
+
+      expect(await s.attempts()).toMatchObject([
+        {
+          status: 'failed',
+          failure_reason: reason,
+          failure_code: code,
+          failure_message: 'Odmowa banku',
+        },
+      ])
+      expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment', holds: true })
+      expect(JSON.stringify(await s.attempts())).not.toContain('4242')
+    },
+  )
+
+  // A failure does not close the attempt: a payment confirmed for it later still counts.
+  it('does not close the attempt: a payment for it afterwards still pays the order', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    await s.notify(stripe.fail(attemptId, { code: 'card_declined' })).expect(200)
+
+    await s.notify(stripe.pay(attemptId, 'card')).expect(200)
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+  })
+})
+
+describe('the keys of a Stripe account', () => {
+  it('are in no column and no log line, whatever the payment did', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const log = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      const attemptId = await s.started(placed)
+      stripe.captureDown = true
+      await s.notify(stripe.pay(attemptId, 'card')).expect(503)
+      stripe.captureDown = false
+      await s.notify(stripe.pay(attemptId, 'card')).expect(200)
+
+      const kept = JSON.stringify([
+        await s.attempts(),
+        await s.stored(placed),
+        await storedRows('payment_provider_accounts', s.t.id),
+        log.mock.calls,
+      ])
+      for (const secret of Object.values(s.credentials)) expect(kept).not.toContain(secret)
+      expect(log.mock.calls.map((call) => String(call[0]))).toEqual([
+        'POST /payments/stripe/notifications: The payment provider is unavailable: Stripe answered 503 to payment_intents/capture',
+      ])
+    } finally {
+      log.mockRestore()
+    }
+  })
+})

@@ -68,8 +68,8 @@ export function OrganizersPage() {
           <Section title={<Trans>Payments</Trans>}>
             <p className="text-body">
               <Trans>
-                Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never
-                holds the money and charges no fees.
+                Ticket payments go straight to your convention’s own Przelewy24 or Stripe account.
+                OPOS never holds the money and charges no fees.
               </Trans>
             </p>
           </Section>

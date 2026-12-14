@@ -177,7 +177,7 @@ export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | '
  */
 export async function connectAccount(
   tenantId: string,
-  provider: 'fake' | 'przelewy24',
+  provider: 'fake' | 'przelewy24' | 'stripe',
   credentials: Record<string, string>,
   mode: 'live' | 'test' = 'live',
 ) {

@@ -95,6 +95,9 @@ const envSchema = z
     // alone, and only on local, where no real account is connected.
     PRZELEWY24_URL: optionalUrl,
     PRZELEWY24_SANDBOX_URL: optionalUrl,
+    // Where Stripe answers, in place of its own address: for the tests of its module alone, and
+    // only on local.
+    STRIPE_URL: optionalUrl,
     // The address the API calls a payment provider from, which never changes: a convention
     // enters it in its provider's panel, and the provider account's screen shows it.
     API_EGRESS_ADDRESS: z.union([z.ipv4(), z.ipv6()]).optional(),
@@ -113,6 +116,10 @@ const envSchema = z
   .refine((env) => env.PRZELEWY24_SANDBOX_URL === undefined || env.OPOS_ENV === 'local', {
     message: 'PRZELEWY24_SANDBOX_URL is allowed only when OPOS_ENV is local',
     path: ['PRZELEWY24_SANDBOX_URL'],
+  })
+  .refine((env) => env.STRIPE_URL === undefined || env.OPOS_ENV === 'local', {
+    message: 'STRIPE_URL is allowed only when OPOS_ENV is local',
+    path: ['STRIPE_URL'],
   })
   .refine((env) => env.GOOGLE_REDIRECT_URI === undefined || env.OPOS_ENV === 'local', {
     message: 'GOOGLE_REDIRECT_URI is allowed only when OPOS_ENV is local',

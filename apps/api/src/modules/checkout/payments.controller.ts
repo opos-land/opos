@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common'
+import { Controller, HttpCode, Param, Post, Req } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
 import { contract, RESULT_TOKEN_HEADER } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
@@ -7,11 +7,18 @@ import { GlobalDbService } from '../../common/database/global-db.service'
 import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
-import { type Credentials } from '../payments/provider'
+import { type Credentials, type Delivery } from '../payments/provider'
 import { PublicConvention } from '../public/public-convention'
 import { PaymentAttempts } from './payment-attempts.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
 import { modeOf, PaymentsRepository } from './payments.repository'
+
+/** A request to the one address of a provider's notifications, with the bytes it came with. */
+interface NotificationRequest {
+  headers: Record<string, string | string[] | undefined>
+  body?: unknown
+  rawBody?: Buffer
+}
 
 /**
  * Paying for an order, without sign-in (docs/specs/0004-checkout-and-orders.md): the result page
@@ -76,6 +83,31 @@ export class PaymentsController {
   }
 
   /**
+   * What a provider that sends every notification of an account to one address tells the API
+   * (docs/specs/0030-stripe.md, Notifications). Outside the oRPC contract, as the send-email hook
+   * is: the signature is judged over the bytes as they came, which only the request keeps. The
+   * provider's module reads the attempt the body names before anything is judged, and from there
+   * it is taken as at the attempt's own address. A notification of no attempt changes nothing and
+   * is answered well, so that the provider neither repeats it nor stops sending.
+   */
+  @Post('payments/:provider/notifications')
+  @HttpCode(200)
+  @SkipThrottle()
+  async accountNotification(
+    @Param('provider') provider: string,
+    @Req() req: NotificationRequest,
+  ): Promise<Record<string, never>> {
+    await this.limiter.consume('providerNotifications', `ip:${this.context.clientAddress()}`)
+    if (!this.providers.notifiesPerAccount(provider)) throw notFound('address')
+    const attemptId = this.providers.addressed(provider, req.body)
+    if (attemptId === undefined) return {}
+    return this.taken({ provider, attemptId }, req.body, false, {
+      raw: req.rawBody,
+      headers: req.headers,
+    })
+  }
+
+  /**
    * Takes what a provider tells of an attempt. The address names the attempt alone, so its tenant
    * comes from one cross-tenant lookup that answers nothing else; nothing counts before the
    * signature holds, which the module judges with the credentials of the tenant's own account.
@@ -92,6 +124,16 @@ export class PaymentsController {
     additional: boolean,
   ) {
     await this.limiter.consume('providerNotifications', `ip:${this.context.clientAddress()}`)
+    return this.taken(address, body, additional)
+  }
+
+  /** Takes a notification already counted against the limit of its client address. */
+  private async taken(
+    address: { provider: string; attemptId: string },
+    body: unknown,
+    additional: boolean,
+    delivery?: Delivery,
+  ): Promise<Record<string, never>> {
     const found = await this.global.paymentAttempt(address.attemptId)
     if (!found || found.provider !== address.provider) throw notFound('address')
     const { tenantId } = found
@@ -119,6 +161,7 @@ export class PaymentsController {
           attemptOf(order, attempt),
           body,
           additional,
+          delivery,
         )
         if (read?.kind === 'failure') await this.payments.fail(attempt.id, read)
         return read

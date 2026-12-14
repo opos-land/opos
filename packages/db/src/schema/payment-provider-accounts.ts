@@ -7,7 +7,7 @@ import { tenants } from './tenants'
  * account on every environment, and the real account off production
  * (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
  */
-export const PAYMENT_PROVIDERS = ['fake', 'przelewy24'] as const
+export const PAYMENT_PROVIDERS = ['fake', 'przelewy24', 'stripe'] as const
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 

@@ -128,6 +128,12 @@ describe('payment_provider_accounts', () => {
     )
   })
 
+  it.each(['fake', 'przelewy24', 'stripe'])('takes an account of %s', async (provider) => {
+    const tenant = await createTenant()
+
+    await account(tenant.id, provider)
+  })
+
   it('refuses a provider OPOS has no module of, and empty credentials', async () => {
     const [a, b] = await Promise.all([createTenant(), createTenant()])
 

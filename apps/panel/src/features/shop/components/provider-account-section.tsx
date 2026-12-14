@@ -175,7 +175,7 @@ function Account({ state: { account }, mode }: { state: ProviderAccountState; mo
 
 /** Connecting an account, giving its credentials again, and disconnecting it. */
 function Credentials({
-  state: { account, providers, callsFrom },
+  state: { account, providers, callsFrom, notificationAddresses },
   mode,
 }: {
   state: ProviderAccountState
@@ -220,6 +220,8 @@ function Credentials({
         ? account.provider
         : providers[0]!
   const body = credentialsBody(provider, values, mode)
+  // For a provider that sends every notification of an account to one address.
+  const notifiedAt = notificationAddresses[provider]
 
   return (
     <div className="flex max-w-lg flex-col gap-4">
@@ -256,6 +258,15 @@ function Credentials({
               OPOS administrators for the IP address to enter there before you connect the account.
             </Trans>
           )}
+        </p>
+      )}
+      {notifiedAt && (
+        <p className="text-sm">
+          <Trans>
+            This provider sends its notifications to the web address entered in its dashboard. Enter
+            this one there before you connect the account:{' '}
+            <strong className="break-all">{notifiedAt}</strong>
+          </Trans>
         </p>
       )}
       {askedFields(provider, mode).map((field) =>

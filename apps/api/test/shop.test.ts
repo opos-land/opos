@@ -32,6 +32,14 @@ type Tenant = Awaited<ReturnType<typeof tenantWithHead>>
 type Method = 'get' | 'put' | 'delete'
 
 const env = loadEnv()
+/** What the provider account's screen shows beside the account, on this environment. */
+const around = {
+  providers: ['fake', 'przelewy24', 'stripe'],
+  callsFrom: null,
+  notificationAddresses: {
+    stripe: `${env.API_URL.replace(/\/+$/, '')}/payments/stripe/notifications`,
+  },
+}
 let app: NestExpressApplication
 let a: Tenant
 let b: Tenant
@@ -90,7 +98,7 @@ describe('the test account', () => {
       200,
     )
 
-    expect(res.body).toEqual({ account: null, providers: ['fake', 'przelewy24'], callsFrom: null })
+    expect(res.body).toEqual({ account: null, ...around })
   })
 
   it('connects beside the real account, sealed apart, and leaves the real one as it was', async () => {
@@ -248,7 +256,7 @@ describe('the provider account', () => {
 
     const res = await call(t.head, 'get', '/shop/provider-account', undefined, t.slug).expect(200)
 
-    expect(res.body).toEqual({ account: null, providers: ['fake', 'przelewy24'], callsFrom: null })
+    expect(res.body).toEqual({ account: null, ...around })
   })
 
   it('connects with credentials the provider accepts, ready to sell, and never answers them', async () => {
@@ -263,9 +271,9 @@ describe('the provider account', () => {
         ready: true,
         missing: [],
       },
-      // The providers this environment has a module of: what the panel offers to connect.
-      providers: ['fake', 'przelewy24'],
-      callsFrom: null,
+      // The providers this environment has a module of: what the panel offers to connect, and
+      // where a provider that needs it is told to send its notifications.
+      ...around,
     })
     expect(JSON.stringify(res.body)).not.toContain('my-secret-account')
     const read = await call(t.head, 'get', '/shop/provider-account', undefined, t.slug).expect(200)
@@ -385,11 +393,7 @@ describe('the provider account', () => {
 
     const other = await call(b.head, 'get', '/shop/provider-account', undefined, b.slug)
 
-    expect(other.body).toEqual({
-      account: null,
-      providers: ['fake', 'przelewy24'],
-      callsFrom: null,
-    })
+    expect(other.body).toEqual({ account: null, ...around })
   })
 
   it('is disconnected with 204, its credentials removed, and disconnecting none answers the same', async () => {

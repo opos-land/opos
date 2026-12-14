@@ -7,7 +7,7 @@ import { consentRoutes, documentRoutes, editionShopRoutes } from './edition-shop
 // What each edition sets, behind its tickets permission, is in edition-shop.ts.
 
 /** The payment providers OPOS has a module of; the fake one is loaded on local and dev alone. */
-export const PAYMENT_PROVIDERS = ['fake', 'przelewy24'] as const
+export const PAYMENT_PROVIDERS = ['fake', 'przelewy24', 'stripe'] as const
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
@@ -75,13 +75,16 @@ export type ProviderAccount = z.infer<typeof providerAccountSchema>
 
 /**
  * The convention's account, or none while it has connected none; the providers this environment
- * has a module of, those an account may be connected to here; and the address the API calls a
- * provider from, for a provider that answers only to the addresses entered in its panel.
+ * has a module of, those an account may be connected to here; the address the API calls a
+ * provider from, for a provider that answers only to the addresses entered in its panel; and the
+ * address a provider sends its notifications to, for a provider that sends every notification of
+ * an account to the one address entered in its dashboard.
  */
 export const providerAccountStateSchema = z.object({
   account: providerAccountSchema.nullable(),
   providers: z.array(z.enum(PAYMENT_PROVIDERS)),
   callsFrom: z.string().nullable(),
+  notificationAddresses: z.partialRecord(z.enum(PAYMENT_PROVIDERS), z.string()),
 })
 
 export type ProviderAccountState = z.infer<typeof providerAccountStateSchema>

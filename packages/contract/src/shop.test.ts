@@ -58,7 +58,7 @@ describe("the seller's details", () => {
 
 describe('the provider account', () => {
   it('names a provider OPOS has a module of', () => {
-    expect([...PAYMENT_PROVIDERS]).toEqual(['fake', 'przelewy24'])
+    expect([...PAYMENT_PROVIDERS]).toEqual(['fake', 'przelewy24', 'stripe'])
     refused(putProviderAccountSchema.safeParse({ provider: 'cash', credentials: { key: 'value' } }))
   })
 
@@ -116,21 +116,47 @@ describe('the state of the provider account', () => {
     expect(Object.keys(providerAccountStateSchema.shape).sort()).toEqual([
       'account',
       'callsFrom',
+      'notificationAddresses',
       'providers',
     ])
-    const state = { account: null, providers: ['fake'], callsFrom: null }
+    const state = { account: null, providers: ['fake'], callsFrom: null, notificationAddresses: {} }
     expect(providerAccountStateSchema.parse(state)).toEqual(state)
     refused(providerAccountStateSchema.safeParse({ ...state, providers: ['cash'] }))
     refused(providerAccountStateSchema.safeParse({ account: null, callsFrom: null }))
+    refused(providerAccountStateSchema.safeParse({ ...state, notificationAddresses: undefined }))
   })
 
   // A provider that answers only to the addresses entered in its panel: the org reads here which
   // one to enter, where the environment has one.
   it('tells the address the API calls a provider from, or none', () => {
-    const state = { account: null, providers: ['przelewy24'], callsFrom: '203.0.113.7' }
+    const state = {
+      account: null,
+      providers: ['przelewy24'],
+      callsFrom: '203.0.113.7',
+      notificationAddresses: {},
+    }
 
     expect(providerAccountStateSchema.parse(state)).toEqual(state)
     refused(providerAccountStateSchema.safeParse({ account: null, providers: [] }))
+  })
+
+  // A provider that sends every notification of an account to the one address the org enters in
+  // its dashboard (docs/specs/0030-stripe.md, A1): the org reads here which one.
+  it('tells the address a provider sends its notifications to, for those that need one', () => {
+    const state = {
+      account: null,
+      providers: ['fake', 'stripe'],
+      callsFrom: null,
+      notificationAddresses: { stripe: 'https://api.test/payments/stripe/notifications' },
+    }
+
+    expect(providerAccountStateSchema.parse(state)).toEqual(state)
+    refused(
+      providerAccountStateSchema.safeParse({
+        ...state,
+        notificationAddresses: { cash: 'https://api.test/payments/cash/notifications' },
+      }),
+    )
   })
 })
 

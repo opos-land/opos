@@ -473,6 +473,12 @@ describe('payment_attempts', () => {
     await expect(attempt(at, await order(at), values)).rejects.toThrow(constraint)
   })
 
+  it.each(['fake', 'przelewy24', 'stripe'])('is an attempt of %s', async (provider) => {
+    const at = await place()
+
+    await attempt(at, await order(at), { provider })
+  })
+
   it('keeps what its provider said of it', async () => {
     const at = await place()
     const id = await attempt(at, await order(at), {

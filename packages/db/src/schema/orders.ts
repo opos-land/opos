@@ -23,7 +23,7 @@ import { editionCustomFields } from './edition-custom-fields'
 import { editionConsents, editionDocumentVersions } from './edition-documents'
 import { editions } from './editions'
 import { merchandiseItems, merchandiseVariants } from './merchandise'
-import { type PaymentProvider } from './payment-provider-accounts'
+import { PAYMENT_PROVIDERS, type PaymentProvider } from './payment-provider-accounts'
 import { scannerDevices } from './scanner-devices'
 import { ticketTypes } from './ticket-types'
 
@@ -515,7 +515,10 @@ export const paymentAttempts = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
-    check('payment_attempts_provider', sql`${t.provider} in ('fake', 'przelewy24')`),
+    check(
+      'payment_attempts_provider',
+      sql`${t.provider} in (${sql.raw(PAYMENT_PROVIDERS.map((name) => `'${name}'`).join(', '))})`,
+    ),
     check('payment_attempts_amount', sql`${t.amountMinor} >= 1`),
   ],
 )

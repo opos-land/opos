@@ -24,6 +24,11 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('przelewy24')
   })
 
+  // The second real provider, beside the first (docs/adr/0179-take-payments-through-stripe-beside-przelewy24.md).
+  it.each(['local', 'dev', 'production'] as const)('loads Stripe on %s', (OPOS_ENV) => {
+    expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('stripe')
+  })
+
   it('says which accounts take money: none of the fake provider, a sandbox none', () => {
     const modules = providerModules({ OPOS_ENV: 'production', API_URL })
     const merchant = { merchantId: '1', posId: '1', crc: 'c', apiKey: 'k' }
@@ -31,6 +36,9 @@ describe('providerModules', () => {
     expect(modules.get('fake')!.takesMoney({ account: 'demo' })).toBe(false)
     expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'true' })).toBe(false)
     expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'false' })).toBe(true)
+    const key = (mode: string) => ['rk', mode, 'a1B2c3D4'].join('_')
+    expect(modules.get('stripe')!.takesMoney({ apiKey: key('test') })).toBe(false)
+    expect(modules.get('stripe')!.takesMoney({ apiKey: key('live') })).toBe(true)
   })
 })
 
@@ -162,12 +170,12 @@ describe('PaymentProviders', () => {
   // docs/specs/0023-test-a-shop-with-a-test-account.md, T3: production connects the fake
   // provider as the test account alone.
   it('names the providers each account can connect to, the fake one on production for the test account alone', () => {
-    expect(providers.names('live')).toEqual(['fake', 'przelewy24'])
-    expect(providers.names('test')).toEqual(['fake', 'przelewy24'])
+    expect(providers.names('live')).toEqual(['fake', 'przelewy24', 'stripe'])
+    expect(providers.names('test')).toEqual(['fake', 'przelewy24', 'stripe'])
     const production = { OPOS_ENV: 'production', API_URL } as const
     const there = new PaymentProviders(providerModules(production), production)
-    expect(there.names('live')).toEqual(['przelewy24'])
-    expect(there.names('test')).toEqual(['fake', 'przelewy24'])
+    expect(there.names('live')).toEqual(['przelewy24', 'stripe'])
+    expect(there.names('test')).toEqual(['fake', 'przelewy24', 'stripe'])
   })
 
   // T3: on production a real account of a provider that never takes money sells nothing, however

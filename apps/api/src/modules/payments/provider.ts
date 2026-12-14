@@ -44,6 +44,11 @@ export interface AttemptOf {
   currency: string
   /** The order's number: the reference of the payment at the provider. */
   reference: string
+  /**
+   * The provider's own identifier of the attempt or its payment, where it gave one: what `start`
+   * answered, and once a payment is confirmed the payment's.
+   */
+  providerReference?: string | null
 }
 
 /** What starting an attempt carries (docs/specs/0004-checkout-and-orders.md, Y2). */
@@ -64,7 +69,11 @@ export interface StartRequest extends AttemptOf {
 }
 
 export type StartAnswer =
-  | { outcome: 'started'; redirectUrl: string }
+  /**
+   * `providerReference` is the provider's own identifier of the attempt, for a provider that finds
+   * it by nothing else: the attempt keeps it, and `AttemptOf` carries it back.
+   */
+  | { outcome: 'started'; redirectUrl: string; providerReference?: string }
   /**
    * The provider answered, and registered nothing: it knows no such attempt and will never
    * confirm a payment of it. `reason` goes to the log alone.
@@ -84,6 +93,15 @@ export interface ReportedPayment {
   paidAt: Date
   /** The provider's own number of the transaction. */
   providerReference: string | null
+}
+
+/**
+ * The request a notification came in, as it came: for a provider that signs the bytes it sends
+ * rather than fields of its body.
+ */
+export interface Delivery {
+  raw: Buffer | undefined
+  headers: Readonly<Record<string, string | string[] | undefined>>
 }
 
 /** What a notification says, once its signature held. */
@@ -149,13 +167,22 @@ export interface PaymentProviderModule {
    * Reads a notification of the provider about the attempt, with no call: a payment made, or a
    * failure and its reason on the address of the additional ones. Undefined when its signature
    * does not hold or it is not about the attempt: such a notification changes nothing.
+   * `delivery` is the request as it came, where the API has it.
    */
   read(
     credentials: Credentials,
     attempt: AttemptOf,
     body: unknown,
     additional: boolean,
+    delivery?: Delivery,
   ): Notification | undefined
+  /**
+   * The attempt a notification names in its body, for a provider that sends every notification
+   * of an account to one address: read before anything is judged, so that the API finds the
+   * attempt's tenant and its credentials. Undefined for a notification of no attempt. A provider
+   * without it is notified at the address of each attempt alone.
+   */
+  addressed?(body: unknown): string | undefined
   /** Finishes the provider's process for a payment the order takes; a repeat changes nothing. */
   settle(
     credentials: Credentials,

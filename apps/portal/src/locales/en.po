@@ -1970,8 +1970,8 @@ msgid "Ticket holder’s name or nickname (optional)"
 msgstr "Ticket holder’s name or nickname (optional)"
 
 #: src/features/landing/pages/organizers-page.tsx
-msgid "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
-msgstr "Ticket payments go straight to your convention’s own Przelewy24 account. OPOS never holds the money and charges no fees."
+msgid "Ticket payments go straight to your convention’s own Przelewy24 or Stripe account. OPOS never holds the money and charges no fees."
+msgstr "Ticket payments go straight to your convention’s own Przelewy24 or Stripe account. OPOS never holds the money and charges no fees."
 
 #: src/features/conventions/components/edition-card.tsx
 msgid "Ticket sales are over"

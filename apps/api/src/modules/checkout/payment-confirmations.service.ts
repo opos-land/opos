@@ -32,6 +32,7 @@ export const attemptOf = (order: PayableOrder, attempt: StoredAttempt): AttemptO
   amountMinor: attempt.amountMinor,
   currency: order.currency,
   reference: order.number,
+  providerReference: attempt.providerReference,
 })
 
 /**

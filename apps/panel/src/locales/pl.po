@@ -197,6 +197,10 @@ msgstr "Kod QR ma 32 znaki: litery i cyfry."
 msgid "A removed value takes its size chart."
 msgstr "Usunięta wartość zabiera swoją tabelę rozmiarów."
 
+#: src/features/shop/model/providers.ts
+msgid "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused."
+msgstr "Klucz ograniczony z panelu Stripe, zaczynający się od rk_live_, albo od rk_test_ dla sandboxa, który nie pobiera prawdziwych pieniędzy. Potrzebuje uprawnień do zapisu Checkout Sessions i PaymentIntents oraz do odczytu obciążeń (charges) i salda. Tajny klucz z pełnym dostępem zostanie odrzucony."
+
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "A route is the way from a place visitors know, such as the main station. It has no point of its own."
 msgstr "Trasa to droga z miejsca, które odwiedzający znają, na przykład z dworca głównego. Nie ma własnego położenia na mapie."
@@ -1946,6 +1950,10 @@ msgstr "Jeśli adres e-mail został potwierdzony w innej przeglądarce albo kto�
 msgid "In minutes. Optional."
 msgstr "W minutach. Opcjonalnie."
 
+#: src/features/shop/model/providers.ts
+msgid "In Stripe’s dashboard, add a webhook endpoint at the web address above, listening to the events checkout.session.completed and payment_intent.payment_failed, and paste its signing secret here. It starts with whsec_."
+msgstr "W panelu Stripe dodaj webhook pod adresem internetowym podanym wyżej, nasłuchujący zdarzeń checkout.session.completed i payment_intent.payment_failed, i wklej tutaj jego sekret podpisu. Zaczyna się od whsec_."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "In test mode, the organizers order in the portal, each order a test order."
 msgstr "W trybie testowym organizatorzy zamawiają w portalu, a każde ich zamówienie jest zamówieniem testowym."
@@ -3466,6 +3474,10 @@ msgstr "Wyślij kod QR ponownie"
 msgid "Reset your password"
 msgstr "Zresetuj hasło"
 
+#: src/features/shop/model/providers.ts
+msgid "Restricted API key"
+msgstr "Ograniczony klucz API"
+
 #: src/features/sales/pages/sales-page.tsx
 msgid "Revenue"
 msgstr "Przychód"
@@ -3980,6 +3992,10 @@ msgstr "Zatrzymany: jego organizator odszedł z zespołu"
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Stops, stations, car parks, bike racks and routes from places visitors know, in the order the edition’s page lists them."
 msgstr "Przystanki, stacje, parkingi, stojaki rowerowe i trasy z miejsc, które odwiedzający znają, w kolejności, w jakiej pokazuje je strona edycji."
+
+#: src/features/shop/model/providers.ts
+msgid "Stripe"
+msgstr "Stripe"
 
 #: src/features/orders/pages/email-page.tsx
 msgid "Subject"
@@ -4849,6 +4865,10 @@ msgstr "Regulamin sklepu ma opublikowaną wersję."
 msgid "The shop was not opened. These conditions are not met yet:"
 msgstr "Sklep nie został otwarty. Te warunki nie są jeszcze spełnione:"
 
+#: src/features/shop/model/providers.ts
+msgid "The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way."
+msgstr "Sekret podpisu i pozostałe uprawnienia klucza potwierdza dopiero pierwsza płatność rozpoczęta przez kupującego: sprawdź je na koncie testowym, zanim otworzysz sklep. Sekret podpisu tego konta możesz poprawić w każdej chwili. Inny klucz API to już inne konto: tak jak każde inne konto podasz je dopiero wtedy, gdy żadna płatność nie jest w toku."
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "The size chart is removed."
 msgstr "Tabela rozmiarów została usunięta."
@@ -4881,6 +4901,10 @@ msgstr "Zapisanych danych dostępowych nie da się już odczytać. Podaj je pono
 #: src/features/shop/model/providers.ts
 msgid "The stored credentials do not name a Przelewy24 account. Give them again."
 msgstr "Zapisane dane dostępowe nie wskazują konta Przelewy24. Podaj je ponownie."
+
+#: src/features/shop/model/providers.ts
+msgid "The stored credentials do not name a Stripe account. Give them again."
+msgstr "Zapisane dane dostępowe nie wskazują konta Stripe. Podaj je ponownie."
 
 #: src/features/account/pages/account-page.tsx
 msgid "The system's theme"
@@ -5052,6 +5076,10 @@ msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jeg
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
 msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, wpisz tam ten adres IP: <0>{callsFrom}</0>"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "This provider sends its notifications to the web address entered in its dashboard. Enter this one there before you connect the account: <0>{notifiedAt}</0>"
+msgstr "Ten dostawca wysyła powiadomienia na adres internetowy wpisany w jego panelu. Zanim podłączysz konto, wpisz tam ten adres internetowy: <0>{notifiedAt}</0>"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
@@ -5470,6 +5498,10 @@ msgstr "Adres internetowy"
 #: src/features/catalog/pages/ticket-holders-page.tsx
 msgid "Web address of the guardian consent form"
 msgstr "Adres internetowy formularza zgody opiekuna"
+
+#: src/features/shop/model/providers.ts
+msgid "Webhook signing secret"
+msgstr "Sekret podpisu webhooka"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."

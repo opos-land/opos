@@ -437,13 +437,17 @@ export function withTicketType(
     offeredItems(offer, next).flatMap((item) => item.variants.map((variant) => variant.id)),
   )
   const sameType = ticketTypeId === draft.ticketTypeId
+  const ageBand =
+    ticketTypeId === null ? null : (draft.ageBand ?? startingAgeBand(offer, ticketTypeId))
   return {
     draft: {
       ...draft,
       ticketTypeId,
       supporterPriceMinor: sameType ? draft.supporterPriceMinor : null,
-      ageBand:
-        ticketTypeId === null ? null : (draft.ageBand ?? startingAgeBand(offer, ticketTypeId)),
+      ageBand,
+      // A teen's acknowledgement is for the ticket holder it was given for: a band the checkout
+      // drops, or chooses for the buyer, asks for it again.
+      guardianAcknowledged: ageBand === draft.ageBand && draft.guardianAcknowledged,
       addOnIds: draft.addOnIds.filter((id) => addOns.has(id)),
       items: keepMerchandise ? draft.items.filter((item) => variants.has(item.variantId)) : [],
       step: 'holder',

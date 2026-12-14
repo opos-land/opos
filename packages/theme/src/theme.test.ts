@@ -184,4 +184,20 @@ describe('theme.css', () => {
     expect(rule(':root')).toMatch(/color-scheme: light;/)
     expect(rule('.dark')).toMatch(/color-scheme: dark;/)
   })
+
+  // Text under 14 px is hard to read for many visitors, whatever its contrast; running text keeps
+  // the browser's own 16 px.
+  it('sets no step of the type scale below 14 px, and running text at 16 px', () => {
+    const steps = [...stylesheet.matchAll(/^\s*--text-([a-z]+):\s*([\d.]+)rem;/gm)].map(
+      ([, step, size]) => ({ step, size: Number(size) }),
+    )
+    expect(steps.map(({ step }) => step)).toContain('caption')
+    for (const { step, size } of steps) expect(size, step).toBeGreaterThanOrEqual(0.875)
+    expect(steps.find(({ step }) => step === 'body')?.size).toBe(1)
+    // Large headings may sit tight; text up to 18 px gets a line height of at least 1.2.
+    for (const { step, size } of steps.filter(({ size }) => size <= 1.125)) {
+      const height = new RegExp(`--text-${step}--line-height:\\s*([\\d.]+)rem;`).exec(stylesheet)
+      expect(Number(height?.[1]), step).toBeGreaterThanOrEqual(size * 1.2)
+    }
+  })
 })

@@ -19,6 +19,7 @@ import { useCurrentTenant } from '../../tenants'
 import { catalogKey, putStockOptions, putVariantsOptions } from '../api/catalog'
 import {
   knownVariants,
+  refusedStock,
   stockWrites,
   type VariantRow,
   variantGrid,
@@ -31,11 +32,12 @@ const PAGE_SIZE = 100
 const SAVED = { success: msg`The variants and their stock are saved.` }
 
 /**
- * The variants of an item and the stock of each: the combinations of its axes, shown one page at a
- * time and ticked while they exist. Saving sets which variants exist, then the stock of each one whose number was
- * changed here; the outcome is told once, when all of it is done. The save names the variants the
- * rows were filled with: where someone changed them since, the API refuses it, the refusal is told
- * as every failed write is, and the rows are filled anew with the variants as they are.
+ * The variants of an item and the stock of each: the combinations of its axes, a page of them at a
+ * time, each ticked while it exists. Saving sets which variants exist, then the stock of each one
+ * whose number was changed here; the outcome is told once, when all of it is done. A stock saving
+ * refuses opens its page and marks its field. The save names the variants the rows were filled
+ * with: where someone changed them since, the API refuses it, the refusal is told as every failed
+ * write is, and the rows are filled anew with the variants as they are.
  */
 export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canWrite: boolean }) {
   const { t, i18n } = useLingui()
@@ -151,6 +153,7 @@ export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canW
                 <TableCell>
                   <Input
                     aria-label={t`${name}: stock`}
+                    aria-invalid={(problem === 'stock' && refusedStock(row)) || undefined}
                     inputMode="numeric"
                     className="w-24"
                     value={row.unlimited ? '' : row.stock}
@@ -184,7 +187,7 @@ export function VariantsEditor({ item, canWrite }: { item: MerchandiseItem; canW
         </TableBody>
       </Table>
       {grid.count > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className="flex items-center gap-3 text-sm">
           <Button
             variant="outline"
             disabled={offset === 0}

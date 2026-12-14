@@ -380,36 +380,79 @@ describe('the variants of an item', () => {
     name: 'Size',
     values: Array.from({ length: 30 }, (_, index) => value(`size-${index}`, `Size ${index}`)),
   }
-  // 2 cuts × 30 sizes: an item a convention sells, which fits on one page.
-  const sizedShirt = { ...shirt, axes: [shirt.axes[0]!, sizes], variants: [] }
-  // 2 cuts × 30 sizes × 4 colours: 240 combinations, three pages of 100.
-  const pagedShirt = {
+  const colours = {
+    id: 'colour',
+    name: 'Colour',
+    values: ['Black', 'White', 'Red', 'Blue'].map((label) => value(label.toLowerCase(), label)),
+  }
+  // 2 cuts × 25 sizes × 2 colours: 100 combinations, the most one page shows.
+  const sizedShirt = {
     ...shirt,
     axes: [
       shirt.axes[0]!,
-      sizes,
-      {
-        id: 'colour',
-        name: 'Colour',
-        values: ['Black', 'White', 'Red', 'Blue'].map((label) => value(label.toLowerCase(), label)),
-      },
+      { ...sizes, values: sizes.values.slice(0, 25) },
+      { ...colours, values: colours.values.slice(0, 2) },
     ],
+    variants: [],
+  }
+  // 2 cuts × 30 sizes × 4 colours: 240 combinations, three pages of 100. The variants come out of
+  // the order of the combinations, as the API may list them.
+  const pagedShirt = {
+    ...shirt,
+    axes: [shirt.axes[0]!, sizes, colours],
     variants: [
+      variant('last', ['m', 'size-29', 'white'], 8),
       variant('first', ['size-0', 'w', 'black'], 12),
       variant('middle', ['m', 'size-1', 'black'], 5),
-      variant('last', ['m', 'size-29', 'white'], 8),
     ],
   }
+  const pageStatus = (first: number, last: number) =>
+    screen.getByText(`Combinations ${first}–${last} of 240`)
 
   it('shows every combination of an item of up to 100 on one page, with no pages', async () => {
     readItems.mockResolvedValue([sizedShirt])
     view('shirt')
 
-    await screen.findByRole('checkbox', { name: "Women's · Size 0: exists" })
+    await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
     const table = screen.getByRole('table')
-    expect(within(table).getAllByRole('row')).toHaveLength(61)
-    expect(box("Men's · Size 29: exists")).toBeDefined()
+    expect(within(table).getAllByRole('row')).toHaveLength(101)
+    expect(box("Men's · Size 24 · White: exists")).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Previous page' })).toBeNull()
+  })
+
+  it('moves through the pages and opens the one of a stock it refuses, marking the field', async () => {
+    readItems.mockResolvedValue([pagedShirt])
+    view('shirt')
+    const user = userEvent.setup()
+    await screen.findByRole('checkbox', { name: "Women's · Size 0 · Black: exists" })
+    const previous = () => screen.getByRole('button', { name: 'Previous page' })
+    const next = () => screen.getByRole('button', { name: 'Next page' })
+
+    expect(pageStatus(1, 100)).toBeDefined()
+    expect(previous()).toHaveProperty('disabled', true)
+    await user.click(next())
+    expect(pageStatus(101, 200)).toBeDefined()
+    await user.click(next())
+    expect(pageStatus(201, 240)).toBeDefined()
+    expect(next()).toHaveProperty('disabled', true)
+    const last = field("Men's · Size 29 · White: stock")
+    await user.clear(last)
+    await user.type(last, 'bad')
+    await user.click(previous())
+    await user.click(previous())
+    expect(pageStatus(1, 100)).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Save the variants and their stock' }))
+
+    expect(pageStatus(201, 240)).toBeDefined()
+    const refused = field("Men's · Size 29 · White: stock")
+    expect(refused.value).toBe('bad')
+    expect(refused.getAttribute('aria-invalid')).toBe('true')
+    expect(field("Men's · Size 29 · Black: stock").getAttribute('aria-invalid')).toBeNull()
+    expect(putVariants).not.toHaveBeenCalled()
+    await user.clear(refused)
+    await user.type(refused, '5')
+    expect(refused.getAttribute('aria-invalid')).toBeNull()
   })
 
   it('bounds the number of controls shown to a reader', async () => {

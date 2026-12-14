@@ -71,10 +71,14 @@ export function variantGrid(item: MerchandiseItem) {
   return { count, stored, rowAt: (index: number) => rowAt(index) }
 }
 
+/** Whether saving refuses the row's stock: the variant exists and is limited by no whole number. */
+export const refusedStock = (row: VariantRow) =>
+  row.exists && !row.unlimited && wholeNumber(row.stock) === null
+
 /**
  * What saving the rows asks the API for: the variants that exist, and the stock of each, set once
- * the variants are there. Or what is wrong: a stock that is no whole number, or more variants
- * than an item holds.
+ * the variants are there. Or what is wrong: the first row whose stock is no whole number, or more
+ * variants than an item holds.
  */
 export function variantsPlan(
   rows: readonly VariantRow[],
@@ -84,16 +88,14 @@ export function variantsPlan(
   | { problem: 'limit' } {
   const wanted = rows.filter((row) => row.exists)
   if (wanted.length > MAX_ITEM_VARIANTS) return { problem: 'limit' }
-  const stocks = wanted.map((row) => ({
-    valueIds: row.valueIds,
-    stock: row.unlimited ? null : wholeNumber(row.stock),
-    unlimited: row.unlimited,
-  }))
-  const invalid = stocks.findIndex((row) => !row.unlimited && row.stock === null)
-  if (invalid >= 0) return { problem: 'stock', row: wanted[invalid]! }
+  const refused = wanted.find(refusedStock)
+  if (refused) return { problem: 'stock', row: refused }
   return {
     variants: wanted.map((row) => ({ valueIds: row.valueIds, hidden: row.hidden })),
-    stocks: stocks.map(({ valueIds, stock }) => ({ valueIds, stock })),
+    stocks: wanted.map((row) => ({
+      valueIds: row.valueIds,
+      stock: row.unlimited ? null : wholeNumber(row.stock),
+    })),
   }
 }
 
@@ -151,8 +153,9 @@ export const axesFields = (item: MerchandiseItem): AxisFields[] =>
 export const axesKey = (item: MerchandiseItem) => JSON.stringify([item.id, axesFields(item)])
 
 /**
- * What fills the editor of the variants anew once it changes: the item, the ordered axis values and the
- * stored variants with their stock and visibility.
+ * What fills the editor of the variants anew once it changes: the item, the values of its axes in
+ * their order, and the variants it holds with their stock and whether each is hidden. A size
+ * chart is no part of it.
  */
 export const variantsKey = (item: MerchandiseItem) =>
   JSON.stringify([

@@ -555,17 +555,27 @@ describe('CheckoutPage', () => {
         }
       }
       const next = () => screen.getByRole('button', { name: 'Next' })
+      type User = ReturnType<typeof userEvent.setup>
+      const click = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
+      const pick = (user: User, band: RegExp) =>
+        user.click(within(group('Age band')).getByRole('radio', { name: band }))
+      /** The first step of a visitor, as far as its fields. */
+      const begin = async (search?: string) => {
+        const user = userEvent.setup()
+        view(search)
+        await stepHeading('Ticket holder')
+        await click(user, 'Continue without an account')
+        return user
+      }
       const NOT_SOLD = /This ticket type is not sold for this age band\./
 
       // C9: refused, naming the ticket types that allow it, before the buyer fills in the rest.
       it('is stopped as soon as it is chosen, naming the ticket types sold for it', async () => {
         api.offer.mockResolvedValue(notForSeniors())
-        view()
-        await stepHeading('Ticket holder')
-        press('Continue without an account')
+        const user = await begin()
         expect(next().hasAttribute('disabled')).toBe(false)
 
-        choose('Age band', /^Senior/)
+        await pick(user, /^Senior/)
         expect(
           screen.getByText(
             'This ticket type is not sold for this age band. Ticket types sold for it: Senior pass.',
@@ -577,7 +587,7 @@ describe('CheckoutPage', () => {
         // No other field shows an error before the buyer tried to go on.
         expect(screen.queryByText('Fill in this field.')).toBeNull()
 
-        choose('Age band', ADULT)
+        await pick(user, ADULT)
         expect(screen.queryByText(NOT_SOLD)).toBeNull()
         expect(next().hasAttribute('disabled')).toBe(false)
       })
@@ -586,11 +596,9 @@ describe('CheckoutPage', () => {
         api.offer.mockResolvedValue(
           offer({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }),
         )
-        view()
-        await stepHeading('Ticket holder')
-        press('Continue without an account')
+        const user = await begin()
 
-        choose('Age band', /^Senior/)
+        await pick(user, /^Senior/)
         expect(screen.getByText('This ticket type is not sold for this age band.')).toBeDefined()
         expect(next().hasAttribute('disabled')).toBe(true)
       })
@@ -598,13 +606,11 @@ describe('CheckoutPage', () => {
       // A8: the paid ticket type cannot be kept for a band it is not sold for.
       it('is offered the free ticket type to switch to, and not the paid one to keep', async () => {
         api.offer.mockResolvedValue(notForSeniors())
-        view()
-        await stepHeading('Ticket holder')
-        press('Continue without an account')
+        const user = await begin()
 
-        choose('Age band', /^Senior/)
+        await pick(user, /^Senior/)
         expect(screen.queryByRole('button', { name: 'Keep Standard' })).toBeNull()
-        press('Switch to Senior pass')
+        await click(user, 'Switch to Senior pass')
 
         expect(screen.getByRole('heading', { name: 'Senior pass', level: 3 })).toBeDefined()
         expect(screen.queryByText(NOT_SOLD)).toBeNull()
@@ -618,11 +624,9 @@ describe('CheckoutPage', () => {
           ...seniors,
           ticketTypes: [...seniors.ticketTypes, { ...free, id: 'free-day', name: 'Senior day' }],
         })
-        view()
-        await stepHeading('Ticket holder')
-        press('Continue without an account')
+        const user = await begin()
 
-        choose('Age band', /^Senior/)
+        await pick(user, /^Senior/)
         expect(
           screen.getAllByRole('button', { name: /^Switch to/ }).map((button) => button.ariaLabel),
         ).toEqual(['Switch to Senior pass', 'Switch to Senior day'])
@@ -632,9 +636,10 @@ describe('CheckoutPage', () => {
 
     it('starts on the only age band the ticket type is sold for', async () => {
       api.offer.mockResolvedValue(withSeniors())
+      const user = userEvent.setup()
       view('?ticketType=free-senior')
       await stepHeading('Ticket holder')
-      press('Continue without an account')
+      await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
 
       expect(checked(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))).toBe(true)
       expect(loadDraft('convention-a', '2027')).toMatchObject({ ageBand: 'senior' })

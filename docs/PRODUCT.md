@@ -172,7 +172,8 @@ An org holds permissions **per resource** on two levels, each **none** (the defa
 
 A permission on one level grants none on the other: an org with the tickets of an edition opens
 its shop, and learns of the convention's provider account only whether it is ready, and of the
-seller's details whether they are ready and what the shop's preview shows buyers of them; an org with the shop permission alone opens no shop. The preview of a page's link
+seller's details whether they are ready and what the shop's preview shows buyers of them
+([0180](adr/0180-show-the-sellers-details-in-the-shops-preview-and-test.md)); an org with the shop permission alone opens no shop. The preview of a page's link
 shows what it takes from another page, the edition's page or the convention's page, to whoever
 reads that preview, with nothing to change in it
 ([0149](adr/0149-let-the-orgs-choose-the-picture-and-the-description-of-a-shared-link.md)). Until the programme is rebuilt,

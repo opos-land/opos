@@ -910,7 +910,7 @@ steps of [adding a feature](#adding-a-feature).
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
   in test mode, where its orgs with tickets read access are named the test account's provider.
   The edition's preview and its test show those orgs the seller as buyers will see it, the shop
-  open or not, and an order but a test order names its seller on its pages, its shop open or not,
+  open or not ([0180](adr/0180-show-the-sellers-details-in-the-shops-preview-and-test.md)), and an order but a test order names its seller on its pages, its shop open or not,
   while the seller's details are complete
   ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
@@ -966,7 +966,7 @@ steps of [adding a feature](#adding-a-feature).
   holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
   made at the moment the org asks for among those it changes at
   ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller as buyers
-  will see it ([0029](specs/0029-seller-details-on-the-shops-pages.md)) and the provider only
+  will see it ([0180](adr/0180-show-the-sellers-details-in-the-shops-preview-and-test.md)) and the provider only
   while it is open, and offers no discount code. No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, and the public routes read no session

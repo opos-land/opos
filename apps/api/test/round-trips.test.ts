@@ -253,7 +253,16 @@ describe('the round trips of the shop', () => {
     const locks = statements.flatMap((statement, at) =>
       /pg_advisory_xact_lock\(| for update/.test(statement) ? at : [],
     )
-    expect(locks).toEqual([steps[4], steps[6], steps[7], steps[8], steps[11], steps[14]! - 1])
+    expect(locks).toEqual([
+      steps[4],
+      // The order the key placed before, were there one: none here, so nothing is locked.
+      steps[5],
+      steps[6],
+      steps[7],
+      steps[8],
+      steps[11],
+      steps[14]! - 1,
+    ])
   })
 
   /** Where the locks of a run are among its statements, each named by what it locks. */
@@ -265,6 +274,32 @@ describe('the round trips of the shop', () => {
       if (row) return `${row[1]} for ${row[2]}`
       return /pg_advisory_xact_lock(_shared)?\(/.exec(statement)?.[0] ?? []
     })
+
+  it('locks the order a checkout sent again placed before, behind its key and before any limit', async () => {
+    // A checkout sent again writes its order's row, for the new result token: as every change
+    // of an order, it locks that row before the limits of what the order holds.
+    const order = (await (await placing((sent) => Promise.resolve(sent)))()) as object
+    const email = `${randomUUID().slice(0, 8)}@example.test`
+    const send = () =>
+      request(app.getHttpServer())
+        .post(`${offer}/orders`)
+        .send({ ...order, email, emailConfirmation: email })
+        .expect(201)
+    const placed = (await send()).body as { orderId: string }
+
+    const statements = await proxy.statements(send)
+
+    expect(locksOf(statements)).toEqual([
+      'pg_advisory_xact_lock(',
+      'orders for update',
+      'ticket_types for update',
+      'add_ons for update',
+      'merchandise_variants for update',
+      'discount_codes for update',
+      'pg_advisory_xact_lock(',
+    ])
+    expect((await send()).body).toMatchObject({ orderId: placed.orderId })
+  })
 
   it('locks the order a "Buy more" order adds to after the placement key and before any limit', async () => {
     const shown = (await read()).body as Offer
@@ -300,6 +335,8 @@ describe('the round trips of the shop', () => {
 
     expect(locksOf(await proxy.statements(adding))).toEqual([
       'pg_advisory_xact_lock(',
+      // The order the key placed before, were there one, then the order added to.
+      'orders for update',
       'orders for update',
       'add_ons for update',
       // The buyer's unpaid orders, then the provider account kept as it is.
@@ -338,6 +375,7 @@ describe('the round trips of the shop', () => {
     expect(locksOf(await proxy.statements(order))).toEqual([
       'edition_shops for share',
       'pg_advisory_xact_lock(',
+      'orders for update',
       'ticket_types for update',
       'pg_advisory_xact_lock_shared(',
     ])

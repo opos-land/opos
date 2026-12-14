@@ -1044,7 +1044,9 @@ steps of [adding a feature](#adding-a-feature).
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
-  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)).
+  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)). The row of the
+  order a key placed is locked with that lookup, before any limit, as every change of an order
+  locks its row first.
   `opos_app` never updates an order's number, its
   prices or what a line sells, but for a merchandise line's variant
   ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)).

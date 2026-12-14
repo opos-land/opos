@@ -1,4 +1,4 @@
-# 0177. Turn Nagle's algorithm off on the connections to Postgres
+# 0178. Turn Nagle's algorithm off on the connections to Postgres
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -6,8 +6,8 @@
 ## Context
 
 Statements that do not wait for each other's answer are sent together and cost one round trip
-between them ([0175](0175-prepare-the-statements-drizzle-sends-to-postgres.md),
-[0176](0176-send-what-opens-a-tenant-transaction-together.md)). postgres-js writes what it holds to
+between them ([0176](0176-prepare-the-statements-drizzle-sends-to-postgres.md),
+[0177](0177-send-what-opens-a-tenant-transaction-together.md)). postgres-js writes what it holds to
 its socket as soon as that is over a kilobyte, and the rest behind it, so a long batch leaves in
 several writes.
 

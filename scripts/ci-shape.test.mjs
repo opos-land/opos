@@ -823,6 +823,13 @@ test('the repository allows the merge commit and the squash that the rulesets as
     allow_merge_commit: true,
     allow_squash_merge: true,
     allow_rebase_merge: true,
+    // Both commits take the pull request's title and description: a squash into develop and a
+    // release's merge into main, whose description becomes the release's notes
+    // (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
+    merge_commit_title: 'PR_TITLE',
+    merge_commit_message: 'PR_BODY',
+    squash_merge_commit_title: 'PR_TITLE',
+    squash_merge_commit_message: 'PR_BODY',
   })
 })
 
@@ -1297,9 +1304,12 @@ test('the production release names a release on GitHub once production runs it',
   )
   assert.match(step, /gh release edit "\$earlier" --latest/)
   assert.match(step, /git tag --list \| node scripts\/release-tag\.mjs next/)
+  // The merge commit's description, the release pull request's notes, stands above GitHub's list
+  // (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
+  assert.match(step, /^ {10}git log -1 --format=%b "\$COMMIT" > "\$RUNNER_TEMP\/notes\.md"$/m)
   assert.match(
     step,
-    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --generate-notes --latest/,
+    /gh release create "\$tag" --target "\$COMMIT" --title "\$tag" --notes-file "\$RUNNER_TEMP\/notes\.md" --generate-notes --latest/,
   )
 })
 

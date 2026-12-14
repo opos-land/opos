@@ -15,7 +15,10 @@ live in [ARCHITECTURE.md, CI](../../../docs/ARCHITECTURE.md#ci) and
 and [0126](../../../docs/adr/0126-release-a-merge-of-develop-on-the-checks-its-push-to-develop-passed.md);
 the operator's side is in [infra/README.md](../../../infra/README.md), Production. This skill
 writes the PR. Its notes are read by the administrator who merges and by the operators who apply
-what the release needs, and they stay as the record of what each release held.
+what the release needs, and they stay as the record of what each release held: the merge commit
+takes them as its description, and the release on GitHub opens with them
+([0175](../../../docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
+What the PR says when it is merged is what the release keeps, so refresh it before then.
 
 ## What the agent does and never does
 

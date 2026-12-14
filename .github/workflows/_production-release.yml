@@ -204,7 +204,9 @@ jobs:
         # Once production runs it, a release is GitHub's latest: a commit released before, as a
         # rollback, is its earlier release again; a new one takes the tag of its day, with GitHub's
         # notes of the pull requests since the previous release
-        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md)
+        # (docs/adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md) under the merge
+        # commit's description, which is the release pull request's notes
+        # (docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)
         if: env.SKIP != 'true'
         shell: bash
         env:
@@ -221,5 +223,6 @@ jobs:
             exit 0
           fi
           tag=$(git tag --list | node scripts/release-tag.mjs next)
-          gh release create "$tag" --target "$COMMIT" --title "$tag" --generate-notes --latest
+          git log -1 --format=%b "$COMMIT" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$COMMIT" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --latest
           echo "$COMMIT is the release $tag"

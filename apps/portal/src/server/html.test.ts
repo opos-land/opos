@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { escapeHtml, excerpt, fillDocument, headTags, oneLine, type PageHead } from './html'
 
@@ -202,6 +204,15 @@ describe('fillDocument', () => {
 
     expect(html).toContain('<title>Shop · Convention A 2027 · OPOS</title>')
     expect(html.indexOf('<title>')).toBeLessThan(html.indexOf('</head>'))
+  })
+
+  // The licence of the home page's artwork asks for its credit, which the portal's own document
+  // carries in its head (NOTICE.md): no page's head may drop it.
+  it("keeps the credit of the portal's artwork that the document carries", () => {
+    const index = readFileSync(join(import.meta.dirname, '../../index.html'), 'utf8')
+    const credit = /<meta\s+name="credits"[^>]*>/.exec(index)?.[0]
+    expect(credit).toContain('Magnific.com')
+    expect(fillDocument(index, head(), ORIGIN)).toContain(credit)
   })
 
   it('leaves a document with no head as it is', () => {

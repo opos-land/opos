@@ -1,6 +1,6 @@
 import { type Offer, type PreviewOffer } from '@opos/contract'
 import { partialMatchKey, useQuery, useQueryClient } from '@tanstack/react-query'
-import { isNotFound } from '../../../shared/lib/errors'
+import { isNotFound, isPermissionDenied } from '../../../shared/lib/errors'
 import { previewOfferOptions, usePreviewEdition } from '../../preview'
 import { offerOptions } from '../api/shop'
 
@@ -58,8 +58,13 @@ export function useShownOffer(
       previousQuery && partialMatchKey(previousQuery.queryKey, editionKey) ? previous : undefined,
   })
 
+  // A preview the API now refuses is not shown from the cache, the seller it names included
+  // (docs/specs/0029-seller-details-on-the-shops-pages.md); another failure keeps it shown.
+  const refused =
+    preview.isError && (isPermissionDenied(preview.error) || isNotFound(preview.error))
+
   if (needed) {
-    if (preview.data) return { status: 'ready', offer: preview.data, preview: true }
+    if (preview.data && !refused) return { status: 'ready', offer: preview.data, preview: true }
     if (preview.isPending) return { status: 'pending' }
     // A preview that cannot be read, as after the org's permission was taken away, leaves the
     // shop as anyone sees it.

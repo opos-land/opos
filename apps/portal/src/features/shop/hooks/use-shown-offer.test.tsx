@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
-import { renderHook, waitFor } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
 import type * as preview from '../../preview'
@@ -160,6 +161,40 @@ describe('useShownOffer', () => {
     api.seen = { settled: true, edition: undefined }
     const unseen = shown()
     await waitFor(() => expect(unseen.current).toEqual({ status: 'not-found' }))
+  })
+
+  // A preview read before the org's permission was taken away is not shown from the cache once
+  // the API refuses it: it names the seller (docs/specs/0029-seller-details-on-the-shops-pages.md).
+  it.each([
+    ['refused', () => new ORPCError('permission.denied', { status: 403 })],
+    ['not found', notFound],
+  ])('leaves the shop as anyone sees it once the preview is %s', async (_, refusal) => {
+    api.offer.mockResolvedValue(closed)
+    api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const result = shown(undefined, createWrapper({ client }).wrapper)
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+
+    api.preview.mockRejectedValue(refusal())
+    await act(() => client.refetchQueries())
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
+    )
+  })
+
+  it('keeps the preview shown when reading it again fails for another reason', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const result = shown(undefined, createWrapper({ client }).wrapper)
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+
+    api.preview.mockRejectedValue(new ORPCError('server.unavailable', { status: 503 }))
+    await act(() => client.refetchQueries())
+
+    expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true })
   })
 
   // No one reads the shop of an unpublished edition: the public route can only answer 404.

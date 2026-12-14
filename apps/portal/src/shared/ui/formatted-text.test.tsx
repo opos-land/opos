@@ -44,12 +44,19 @@ describe('FormattedText', () => {
     const [bullets, numbers] = screen.getAllByRole('list')
     expect(bullets!.tagName).toBe('UL')
     expect(numbers!.tagName).toBe('OL')
+    expect(numbers!.hasAttribute('start')).toBe(false)
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'S',
       'M',
       'Pay',
       'Collect',
     ])
+  })
+
+  it('numbers a list from the number its first line has', () => {
+    view('3. Collect the badge\n4. Enter the hall')
+
+    expect(screen.getByRole('list').getAttribute('start')).toBe('3')
   })
 
   it('links an address written out or in brackets, in a new tab', () => {
@@ -107,10 +114,25 @@ describe('FormattedText', () => {
     expect(root.textContent).not.toContain('<b>')
   })
 
+  it('numbers a list inline from its first number, each list from its own', () => {
+    const root = view('3. Collect\n4. Enter\n\nThen:\n\n1. Sit', true)
+
+    const [first, second] = within(root).getAllByRole('list')
+    expect(first!.style.counterReset).toBe('list-item 2')
+    expect(second!.style.counterReset).toBe('list-item 0')
+  })
+
   it('holds no block element inline, for a text that stands in a label', () => {
     const root = view('First **one**.\n\nSecond:\n\n- a\n- b', true)
 
     expect(root.querySelector('p, ul, ol, li, div')).toBeNull()
+    // The list is still read as one.
+    const list = within(root).getByRole('list')
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['a', 'b'])
     expect(within(root).getByRole('strong').textContent).toBe('one')
     expect(root.textContent.replace(/\s+/g, ' ').trim()).toBe('First one. Second: a b')
   })

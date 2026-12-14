@@ -27,17 +27,41 @@ const BLOCK: Components = {
   a: link,
   strong,
   ul: ({ children }) => <ul className="list-disc pl-5">{children}</ul>,
-  ol: ({ children }) => <ol className="list-decimal pl-5">{children}</ol>,
+  ol: ({ children, start }) => (
+    <ol start={start} className="list-decimal pl-5">
+      {children}
+    </ol>
+  ),
 }
 
-/** The same, of phrasing content alone: a paragraph or a list stands in a span shown as one. */
+/**
+ * The same, of phrasing content alone: a paragraph or a list stands in a span shown as one, a list
+ * read as one by its role. A span counts no items of its own: each numbered list starts its count
+ * at its first number.
+ */
 const INLINE: Components = {
   a: link,
   strong,
   p: ({ children }) => <span className="block">{children}</span>,
-  ul: ({ children }) => <span className="block list-disc pl-5">{children}</span>,
-  ol: ({ children }) => <span className="block list-decimal pl-5">{children}</span>,
-  li: ({ children }) => <span className="list-item">{children}</span>,
+  ul: ({ children }) => (
+    <span role="list" className="block list-disc pl-5">
+      {children}
+    </span>
+  ),
+  ol: ({ children, start }) => (
+    <span
+      role="list"
+      className="block list-decimal pl-5"
+      style={{ counterReset: `list-item ${(start ?? 1) - 1}` }}
+    >
+      {children}
+    </span>
+  ),
+  li: ({ children }) => (
+    <span role="listitem" className="list-item">
+      {children}
+    </span>
+  ),
 }
 
 /**

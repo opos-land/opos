@@ -410,10 +410,13 @@ under Custom.
 
 ## The repository on GitHub
 
-The merge methods the repository allows and the rulesets of its branches and tags are files in
-[.github](../.github), which an administrator of the repository applies; OpenTofu does not hold
-them. The merge methods, with every other setting left as it is:
-`gh api --method PATCH repos/opos-land/opos --input .github/repository.json`. A new ruleset:
+The merge methods the repository allows, with the messages of their commits, and the rulesets of
+its branches and tags are files in [.github](../.github), which an administrator of the repository
+applies; OpenTofu does not hold them. The merge methods and their messages, with every other
+setting left as it is:
+`gh api --method PATCH repos/opos-land/opos --input .github/repository.json`. A release's merge
+commit then carries its pull request's notes, which the release on GitHub carries below its list of pull requests
+([0175](../docs/adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)). A new ruleset:
 `gh api --method POST repos/opos-land/opos/rulesets --input .github/rulesets/<name>.json`; a
 changed one replaces the ruleset of its name, whose id
 `gh api repos/opos-land/opos/rulesets --jq '.[] | "\(.id) \(.name)"'` lists:

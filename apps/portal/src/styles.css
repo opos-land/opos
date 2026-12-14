@@ -8,15 +8,6 @@
  * grow with the window. The header and the footer run across the window and hold what they show in
  * this column, as a page does its hero and its content.
  */
-/* The fade of an artwork at a side of the home page's hero into the paper, towards the words,
- * at the stops of the designer's brief. */
-@utility artwork-fade-left {
-  background: linear-gradient(90deg, transparent 17.28%, var(--background) 79.37%);
-}
-@utility artwork-fade-right {
-  background: linear-gradient(270deg, transparent 12.8%, var(--background) 81.93%);
-}
-
 @utility page-column {
   --page-gutter: clamp(1rem, 4vw, 2.5rem);
   width: 100%;

@@ -77,15 +77,12 @@ describe('LandingPage', () => {
     ).toBeDefined()
   })
 
-  it('reads the credits of the hero’s artwork after the hero, not before its heading', () => {
-    view()
+  it('stands its hero on the plain paper, with no picture and no credit of one', () => {
+    const { container } = view()
 
-    const credits = screen.getAllByRole('link', { name: /^designed by .* - Magnific\.com$/ })
-    expect(credits).toHaveLength(2)
-    for (const credit of credits) {
-      expect(hero().compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(hero().contains(credit)).toBe(false)
-    }
+    // A decorative picture has no role to find it by, so the page is searched for any image.
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.queryAllByRole('link', { name: /designed by/i })).toHaveLength(0)
   })
 
   it('shows its content and keeps registration and sign-in when the API cannot be asked', () => {

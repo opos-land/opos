@@ -11,6 +11,7 @@ import {
 } from '@opos/contract'
 import { answered, inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
+import { isUuid } from '../../common/uuid'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { providerUnavailable } from '../shop/shop.errors'
 import {
@@ -253,7 +254,13 @@ export class OrderPlacement {
     lock = false,
   ): Promise<{ first: OwnOrder; extending: Extending }> {
     if (!buyer.accountId) throw notExtendable()
-    const own = await this.orders.own(tenantId, buyer.accountId, orderId, lock)
+    if (!isUuid(orderId)) throw notFound('order')
+    // What was bought on the order's QR code is read behind its row, with no wait between: it
+    // is thrown away for an order that is not the account's.
+    const [own, extending] = await inOrder(
+      this.orders.own(tenantId, buyer.accountId, orderId, lock),
+      this.orders.boughtWith(tenantId, orderId),
+    )
     if (!own) throw notFound('order')
     // An order whose email an org changed passed to another person: the account it stays on
     // adds nothing to it, and so never comes by the QR code its new holder was sent.
@@ -264,7 +271,7 @@ export class OrderPlacement {
     ) {
       throw notExtendable()
     }
-    return { first: own, extending: await this.orders.boughtWith(tenantId, own.id) }
+    return { first: own, extending }
   }
 
   /**

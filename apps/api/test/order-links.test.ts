@@ -207,6 +207,8 @@ describe('an order link', () => {
     for (const d of [suspended, unpublished]) {
       const placed = await d.paid()
       tokens.push(await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId))
+      // An expired link of theirs is unknown too: it tells not even that it expired.
+      tokens.push(await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId, 'expired'))
     }
     await suspend(suspended.t.id)
     await setPublished(unpublished.edition, false)

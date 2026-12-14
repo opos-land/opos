@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common'
 import { type OrderStatus } from '@opos/contract'
 import { editions, orderAccounts, orders } from '@opos/db'
-import { and, desc, eq, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { type OrdersNamed } from '../checkout/orders.repository'
 
 /** An order of an account as the list of its orders reads it. */
 export interface ListedOrder {
@@ -31,6 +32,19 @@ export interface ListedOrder {
 @Injectable()
 export class MyOrdersRepository {
   constructor(private readonly context: TenantContextService) {}
+
+  /** The orders of the tenant the account is on, of an edition published or not. */
+  ofAccount(tenantId: string, accountId: string): OrdersNamed {
+    return (orderId) =>
+      inArray(
+        orderId,
+        this.context
+          .tx()
+          .select({ id: orderAccounts.orderId })
+          .from(orderAccounts)
+          .where(and(eq(orderAccounts.tenantId, tenantId), eq(orderAccounts.accountId, accountId))),
+      )
+  }
 
   /** The account's orders in the published editions of the tenant, the newest first. */
   list(tenantId: string, accountId: string): Promise<ListedOrder[]> {

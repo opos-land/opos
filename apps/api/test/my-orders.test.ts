@@ -477,6 +477,86 @@ describe("the QR code and the hand-outs of an account's order", () => {
     expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
   })
 
+  // Everything of the list is read for all the account's orders at once: each order is told
+  // what is its own.
+  it('tells each of two orders its own lines, QR code, hand-outs and what was bought on its code', async () => {
+    const { d, workshop, pin } = await deskWithExtras()
+    const buyer = await member()
+    const ticket = { ticket: { ticketTypeId: d.standard } }
+    const withPins = await bought(d, buyer, {
+      cart: { ...ticket, items: [{ variantId: pin.variantId, quantity: 2 }] },
+      expectedTotalMinor: 20000,
+    })
+    const withWorkshop = await bought(d, buyer, {
+      cart: { ...ticket, addOnIds: [workshop] },
+      expectedTotalMinor: 14000,
+    })
+    const both = async () => [
+      await ofOrder(d, buyer, withPins.orderId),
+      await ofOrder(d, buyer, withWorkshop.orderId),
+    ]
+    const told = (order: MyOrder) =>
+      order.lines.map((line) => [line.kind, line.name, line.quantity])
+
+    const [pins, workshops] = await both()
+    expect(told(pins!)).toEqual([
+      ['ticket', 'Standard', 1],
+      ['merchandise', 'Pin', 2],
+    ])
+    expect(told(workshops!)).toEqual([
+      ['ticket', 'Standard', 1],
+      ['add_on', 'Workshop', 1],
+    ])
+    expect(sha256(pins!.qrCode!)).toBe(await carriedHash(d, withPins.orderId))
+    expect(sha256(workshops!.qrCode!)).toBe(await carriedHash(d, withWorkshop.orderId))
+    expect(pins!.qrCode).not.toBe(workshops!.qrCode)
+    expect(pins!.bought).toEqual({ ticketTypeId: d.standard, addOnIds: [], itemIds: [pin.id] })
+    expect(workshops!.bought).toEqual({
+      ticketTypeId: d.standard,
+      addOnIds: [workshop],
+      itemIds: [],
+    })
+
+    const line = (await linesOf(d, withPins.orderId)).find((row) => row.kind === 'merchandise')!
+    await d
+      .head('post', `/orders/${withPins.orderId}/hand-outs`, { lineIds: [String(line.id)] })
+      .expect(200)
+    const [handedOut, untouched] = await both()
+    expect(handedOut!.lines.map((told) => told.handedOutAt !== null)).toEqual([false, true])
+    expect(untouched!.lines.map((told) => told.handedOutAt)).toEqual([null, null])
+  })
+
+  it('tells the pick-up information of each order’s own edition, and none of an edition that gives none', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    /** A paid order of the buyer with an item to pick up, in an edition of its own. */
+    const waiting = async (pickupInformation?: string, isPublished = true) => {
+      const edition = await addEdition(d.t.id, { isPublished })
+      const item = await addMerchandiseItem(d.t.id, edition, { stock: 5 })
+      if (pickupInformation) await setCatalogSettings(d.t.id, edition, { pickupInformation })
+      const order = await addOrder(d.t.id, edition, {
+        status: 'paid',
+        email: buyer.email.toLowerCase(),
+        variants: [{ itemId: item.id, variantId: item.variantId, quantity: 1 }],
+      })
+      await attachOrder(d.t.id, edition, order.id, buyer.id)
+      return order.id
+    }
+    const hallA = await waiting('In hall A.')
+    const hallB = await waiting('In hall B.')
+    const silent = await waiting()
+    // An order of an edition taken back is read with the others, and left out of the list.
+    await waiting('In the cellar.', false)
+
+    const listed = await mine(d, buyer)
+
+    expect(Object.fromEntries(listed.map((order) => [order.id, order.pickupInformation]))).toEqual({
+      [hallA]: 'In hall A.',
+      [hallB]: 'In hall B.',
+      [silent]: null,
+    })
+  })
+
   it('tells no pick-up information of an edition that gives none, nor of a test order', async () => {
     const { d, buyer, order } = await withPins()
     expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
@@ -624,6 +704,99 @@ describe('"Buy more"', () => {
     const pins = { items: [{ variantId: pin.variantId, quantity: 1 }] }
     await more(d, buyer, first, pins, 5000).expect(201)
     await more(d, buyer, first, pins, 5000).expect(201)
+  })
+
+  it('tells what an order still awaiting payment holds, whichever paid order on the code it adds to, until it holds no more', async () => {
+    const { d, workshop, pin } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const second = (
+      await more(d, buyer, first, { items: [{ variantId: pin.variantId, quantity: 1 }] }, 5000)
+    ).body as PlacedOrder
+    await d.pay(second)
+    // Added to the second order on the code, and not paid yet.
+    const pending = (await more(d, buyer, second, { addOnIds: [workshop] }, 4000).expect(201))
+      .body as PlacedOrder
+    const boughtOf = async () =>
+      Object.fromEntries((await mine(d, buyer)).map((order) => [order.id, order.bought]))
+
+    const held = { ticketTypeId: d.standard, addOnIds: [workshop], itemIds: [pin.id] }
+    expect(await boughtOf()).toEqual({
+      [first.orderId]: held,
+      [second.orderId]: held,
+      [pending.orderId]: null,
+    })
+    const again = await more(d, buyer, first, { addOnIds: [workshop] }, 4000).expect(409)
+    expect(again.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'add-on', id: workshop },
+    })
+
+    // It holds no more: the add-on is nobody's again.
+    await setColumn('orders', pending.orderId, 'holds', false)
+    const released = { ...held, addOnIds: [] }
+    expect(await boughtOf()).toEqual({
+      [first.orderId]: released,
+      [second.orderId]: released,
+      [pending.orderId]: null,
+    })
+    await setColumn('orders', pending.orderId, 'status', 'expired')
+    await more(d, buyer, first, { addOnIds: [workshop] }, 4000).expect(201)
+  })
+
+  it('tells nothing of an order on the code that was canceled', async () => {
+    const { d, room } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const added = (await more(d, buyer, first, { addOnIds: [room] }, 0).expect(201))
+      .body as PlacedOrder
+    const boughtWithFirst = async () =>
+      (await mine(d, buyer)).find((order) => order.id === first.orderId)!.bought
+    expect(await boughtWithFirst()).toEqual({
+      ticketTypeId: d.standard,
+      addOnIds: [room],
+      itemIds: [],
+    })
+
+    await d.head('post', `/orders/${added.orderId}/cancel`, { reason: 'Asked to' }).expect(200)
+
+    expect(await boughtWithFirst()).toEqual({
+      ticketTypeId: d.standard,
+      addOnIds: [],
+      itemIds: [],
+    })
+    const adding = { ticket: null, addOnIds: [room], extendsOrderId: first.orderId }
+    expect((await quote(d, buyer, adding).expect(200)).body).toMatchObject({
+      lines: [{ kind: 'add_on' }],
+    })
+  })
+
+  it('opens each order of a code by its own link: its own lines, the code they share', async () => {
+    const { d, pin } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const added = (
+      await more(d, buyer, first, { items: [{ variantId: pin.variantId, quantity: 1 }] }, 5000)
+    ).body as PlacedOrder
+    await d.pay(added)
+    const opened = async (orderId: string) => {
+      const token = await addOrderLinkWithToken(d.t.id, d.edition, orderId)
+      const res = await request(app.getHttpServer())
+        .post('/public/order-links/open')
+        .send({ token })
+        .expect(200)
+      const link = res.body as OpenedOrderLink
+      if (link.state !== 'valid') throw new Error('The link opens nothing')
+      return link.order
+    }
+
+    const [ofFirst, ofAdded] = [await opened(first.orderId), await opened(added.orderId)]
+
+    expect([ofFirst.number, ofAdded.number]).toEqual([first.number, added.number])
+    expect(ofFirst.lines.map((line) => [line.kind, line.name])).toEqual([['ticket', 'Standard']])
+    expect(ofAdded.lines.map((line) => [line.kind, line.name])).toEqual([['merchandise', 'Pin']])
+    expect(ofFirst.qrCode).toMatch(/^[A-Z2-7]{32}$/)
+    expect(ofAdded.qrCode).toBe(ofFirst.qrCode)
   })
 
   it('sells no ticket, and nothing at all for an empty cart', async () => {
@@ -886,6 +1059,28 @@ describe('"Buy more"', () => {
       .set('X-Tenant-Slug', d.t.slug)
       .send(cart)
       .expect(401)
+  })
+
+  // The order added to is read beside the offer: what refuses it is still told first.
+  it('tells what refuses the order added to before anything of the cart', async () => {
+    const { d, workshop } = await deskWithExtras()
+    const [buyer, other] = [await member(), await member()]
+    const paid = await bought(d, buyer)
+    const unpaid = await placed(d, buyer)
+    // A cart with nothing in it, which is refused of an order that can be added to.
+    const empty = { ticket: null }
+
+    const foreign = await quote(d, other, { ...empty, extendsOrderId: paid.orderId }).expect(404)
+    expect(foreign.body).toMatchObject({ code: 'request.not-found' })
+    const notPaid = await quote(d, buyer, { ...empty, extendsOrderId: unpaid.orderId }).expect(409)
+    expect(notPaid.body).toMatchObject({ code: 'order.not-extendable' })
+    // An order nobody placed is not there, for a quote and for an order of a cart that could
+    // be had.
+    const nobody = { orderId: randomUUID() } as PlacedOrder
+    const cart = { addOnIds: [workshop] }
+    await quote(d, buyer, { ticket: null, ...cart, extendsOrderId: nobody.orderId }).expect(404)
+    const ordered = await more(d, buyer, nobody, cart, 4000).expect(404)
+    expect(ordered.body).toMatchObject({ code: 'request.not-found' })
   })
 
   // The tries of a discount code are one count of an address, whichever quote or order spends

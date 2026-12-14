@@ -20,7 +20,6 @@ import {
   SKELETON_CLASSES,
 } from '../../../shared/ui'
 import { EditionDirectory, EditionsOnMap } from '../../conventions'
-import { HERO_ARTWORK, HeroArtwork } from '../components/hero-artwork'
 import { PeriodTimeline } from '../components/period-timeline'
 import { ArrowRightIcon, PersonIcon, TicketIcon } from '../../../shared/ui'
 
@@ -134,50 +133,45 @@ export function LandingPage() {
 
   return (
     <div data-slot="page" className="flex flex-col">
-      {/* The artwork at the sides stands behind the hero, from the window's edges; it comes
-          after the hero, so that its credits are read and reached after the hero's words. */}
-      <div className="relative isolate">
-        <header data-slot="hero" className={heroClass}>
-          {/* The brief stands the card right beside the words, at the heading's own width. */}
-          <div className={cn(heroColumnClass, 'lg:w-112 lg:flex-none')}>
-            <h1 className={pageHeadingClass}>
-              <Trans>Fantasy conventions, in one place</Trans>
-            </h1>
-            {loading ? (
-              <LeadBlocks />
-            ) : (
-              visitor && (
-                <p className={heroLeadClass}>
-                  <Trans>
-                    See what is coming, find a convention near you and buy a ticket. One account for
-                    every convention.
-                  </Trans>
-                </p>
-              )
-            )}
-            {(loading || visitor) && (
-              <div className={heroActionsClass}>
-                {loading ? (
-                  <ActionBlocks />
-                ) : (
-                  <>
-                    <Link to="/register" className={callToActionClass}>
-                      <ArrowRightIcon aria-hidden />
-                      <Trans>Create an account</Trans>
-                    </Link>
-                    <Link to="/login" className={secondaryActionClass}>
-                      <PersonIcon aria-hidden />
-                      <Trans>Sign in</Trans>
-                    </Link>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          {loading ? <BenefitBlocks /> : visitor && <AccountBenefits />}
-        </header>
-        <HeroArtwork artwork={HERO_ARTWORK} />
-      </div>
+      <header data-slot="hero" className={heroClass}>
+        {/* The brief stands the card right beside the words, at the heading's own width. */}
+        <div className={cn(heroColumnClass, 'lg:w-112 lg:flex-none')}>
+          <h1 className={pageHeadingClass}>
+            <Trans>Fantasy conventions, in one place</Trans>
+          </h1>
+          {loading ? (
+            <LeadBlocks />
+          ) : (
+            visitor && (
+              <p className={heroLeadClass}>
+                <Trans>
+                  See what is coming, find a convention near you and buy a ticket. One account for
+                  every convention.
+                </Trans>
+              </p>
+            )
+          )}
+          {(loading || visitor) && (
+            <div className={heroActionsClass}>
+              {loading ? (
+                <ActionBlocks />
+              ) : (
+                <>
+                  <Link to="/register" className={callToActionClass}>
+                    <ArrowRightIcon aria-hidden />
+                    <Trans>Create an account</Trans>
+                  </Link>
+                  <Link to="/login" className={secondaryActionClass}>
+                    <PersonIcon aria-hidden />
+                    <Trans>Sign in</Trans>
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {loading ? <BenefitBlocks /> : visitor && <AccountBenefits />}
+      </header>
       {/* Named by what it holds: its visible heading only invites to explore. */}
       <section
         aria-label={t`Convention editions`}

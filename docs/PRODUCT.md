@@ -499,8 +499,6 @@ OPOS's public image matters as much as its features.
   imagery comes from a designer or a licensed source, never from a generative model; icons come
   from a licensed icon set. The rule covers what the public sees, not the design work
   ([0106](adr/0106-keep-generative-models-out-of-the-public-image-not-out-of-the-design-work.md)).
-  An image whose licence asks for a credit shows it beside the image, and is listed in
-  [NOTICE.md](../NOTICE.md), outside the repository's own licence.
 - **No template look**: screens follow the team's own design, not a component library's defaults.
 - **Designed by the team**: the team designs the interface itself and builds every screen to that
   design, with real copy; no screen is a placeholder waiting for the designer, who joins at the

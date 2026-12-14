@@ -595,11 +595,6 @@ msgstr "Deleting your account"
 msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
 
-#. The credit the licence of Magnific asks for: keep it in English, word for word
-#: src/features/landing/components/hero-artwork.tsx
-msgid "designed by {author} - Magnific.com"
-msgstr "designed by {author} - Magnific.com"
-
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
 msgstr "Discount"

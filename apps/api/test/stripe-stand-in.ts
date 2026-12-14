@@ -37,6 +37,10 @@ interface Payment {
   charged?: number
   /** Stripe's fee of its charge, in minor units. */
   fee: number
+  /** The currency of the charge's balance transaction, when it is not the payment's own. */
+  balanceCurrency?: string
+  /** While true the charge has no balance transaction yet, as in the first moments. */
+  noBalance?: boolean
 }
 
 /** An event of Stripe, as it is sent to a webhook endpoint. */
@@ -78,6 +82,10 @@ export class StripeStandIn {
   down = false
   /** While true a capture does not answer well, and everything else does. */
   captureDown = false
+  /** While true a cancel does not answer well, and everything else does. */
+  cancelDown = false
+  /** While set a capture answers 200 with the payment in this status, and takes nothing. */
+  captureAnswersStatus: string | undefined
   private readonly keys = new Set<string>()
   private readonly sessions = new Map<string, Session>()
   private readonly payments = new Map<string, Payment>()
@@ -161,6 +169,11 @@ export class StripeStandIn {
     return this.event('checkout.session.completed', this.sessionView(session, false), at)
   }
 
+  /** The session runs out unpaid, as Stripe ends it once its time is over. */
+  expire(attemptId: string) {
+    this.sessionOf(attemptId).status = 'expired'
+  }
+
   /** A payment on the session's page fails: the event Stripe sends of it. */
   fail(
     attemptId: string,
@@ -224,14 +237,16 @@ export class StripeStandIn {
       id: `ch_${payment.id}`,
       object: 'charge',
       created: payment.charged,
-      balance_transaction: expanded
-        ? {
-            id: `txn_${payment.id}`,
-            object: 'balance_transaction',
-            currency: 'pln',
-            fee: payment.fee,
-          }
-        : `txn_${payment.id}`,
+      balance_transaction: payment.noBalance
+        ? null
+        : expanded
+          ? {
+              id: `txn_${payment.id}`,
+              object: 'balance_transaction',
+              currency: payment.balanceCurrency ?? 'pln',
+              fee: payment.fee,
+            }
+          : `txn_${payment.id}`,
     }
     return {
       id: payment.id,
@@ -321,10 +336,17 @@ export class StripeStandIn {
       if (payment.status !== 'requires_capture') {
         return error(400, `This PaymentIntent could not be captured: it is ${payment.status}`)
       }
+      if (this.captureAnswersStatus) {
+        return {
+          status: 200,
+          body: { ...this.paymentView(payment, false), status: this.captureAnswersStatus },
+        }
+      }
       payment.status = 'succeeded'
       return { status: 200, body: this.paymentView(payment, false) }
     }
     if (method === 'POST' && payment && paymentPath[2] === '/cancel') {
+      if (this.cancelDown) return error(503, 'Service unavailable')
       if (payment.status !== 'requires_capture' && payment.status !== 'requires_payment_method') {
         return error(400, `This PaymentIntent could not be canceled: it is ${payment.status}`)
       }

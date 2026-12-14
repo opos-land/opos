@@ -20,6 +20,8 @@ beforeAll(async () => {
 afterEach(() => {
   stripe.down = false
   stripe.captureDown = false
+  stripe.cancelDown = false
+  stripe.captureAnswersStatus = undefined
 })
 
 afterAll(() => stripe.close())
@@ -27,8 +29,8 @@ afterAll(() => stripe.close())
 let next = 1
 
 /** An account Stripe knows, its credentials, and an attempt to start with it. */
-function setup() {
-  const credentials = { apiKey: stripe.key(), webhookSecret: `whsec_unit${next}` }
+function setup(own?: { apiKey: string; webhookSecret: string }) {
+  const credentials = own ?? { apiKey: stripe.key(), webhookSecret: `whsec_unit${next}` }
   const id = `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`
   const request: StartRequest = {
     id,
@@ -47,8 +49,8 @@ function setup() {
 }
 
 /** Starts the attempt and answers it as checkout then names it to the module. */
-async function started() {
-  const { credentials, request } = setup()
+async function started(own?: { apiKey: string; webhookSecret: string }) {
+  const { credentials, request } = setup(own)
   const answer = await provider.start(credentials, request)
   if (answer.outcome !== 'started') throw new Error(`not started: ${answer.outcome}`)
   const attempt: AttemptOf = {
@@ -246,6 +248,25 @@ describe('read', () => {
   })
 })
 
+describe('read, completed', () => {
+  it('reads a session that is not complete, or not of a payment, as not the attempt’s', async () => {
+    const { credentials, attempt } = await started()
+    const event = stripe.pay(attempt.id, 'card', NOW)
+    const session = event.data.object
+    const read = (object: Record<string, unknown>) => {
+      const { body, delivery: sent } = delivery(
+        { ...event, data: { object } },
+        credentials.webhookSecret,
+      )
+      return provider.read(credentials, attempt, body, false, sent)
+    }
+
+    expect(read(session)).toMatchObject({ kind: 'payment' })
+    expect(read({ ...session, status: 'open' })).toBeUndefined()
+    expect(read({ ...session, mode: 'setup' })).toBeUndefined()
+  })
+})
+
 describe('settle', () => {
   it('captures a held card payment', async () => {
     const { credentials, attempt } = await started()
@@ -281,6 +302,76 @@ describe('settle', () => {
     expect(
       await provider.settle(credentials, attempt, { ...reported, providerReference: 'cs_x' }),
     ).toMatchObject({ outcome: 'unavailable' })
+  })
+})
+
+describe('settle, what is not settled', () => {
+  /** A held card payment of an attempt, and a second attempt of the same account. */
+  async function held() {
+    const { credentials, attempt } = await started()
+    const other = await started(credentials)
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+    return { credentials, attempt, other, payment, reported }
+  }
+
+  it('is unavailable for a payment of the same account that names another attempt', async () => {
+    const { credentials, other, payment, reported } = await held()
+
+    expect(await provider.settle(credentials, other.attempt, reported)).toEqual({
+      outcome: 'unavailable',
+      reason: 'the payment at Stripe is of another attempt',
+    })
+    expect(payment.status).toBe('requires_capture')
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)).toEqual([])
+  })
+
+  it('is unavailable for a payment that is neither held nor taken', async () => {
+    const { credentials, attempt, payment, reported } = await held()
+    payment.status = 'canceled'
+
+    expect(await provider.settle(credentials, attempt, reported)).toEqual({
+      outcome: 'unavailable',
+      reason: 'the payment is canceled at Stripe',
+    })
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)).toEqual([])
+  })
+
+  it('is unavailable when a capture answers well but the payment is not taken', async () => {
+    const { credentials, attempt, reported } = await held()
+    stripe.captureAnswersStatus = 'processing'
+
+    expect(await provider.settle(credentials, attempt, reported)).toEqual({
+      outcome: 'unavailable',
+      reason: 'Stripe answered 200 to payment_intents/capture',
+    })
+  })
+})
+
+describe('refuse, what is not refused', () => {
+  it('refuses nothing of a payment of the same account that names another attempt', async () => {
+    const { credentials, attempt } = await started()
+    const other = await started(credentials)
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+
+    expect(await provider.refuse(credentials, other.attempt, reported)).toEqual({ refused: false })
+    expect(payment.status).toBe('requires_capture')
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toEqual([])
+  })
+
+  it('says the payment was not refused when its cancel does not answer well', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+    stripe.cancelDown = true
+
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({ refused: false })
+    expect(payment.status).toBe('requires_capture')
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toHaveLength(1)
   })
 })
 
@@ -354,6 +445,35 @@ describe('state', () => {
   })
 })
 
+describe('state, of a session that ran out and of a payment Stripe does not know', () => {
+  it('is not paid for a session that expired', async () => {
+    const { credentials, attempt } = await started()
+    stripe.expire(attempt.id)
+
+    expect(await provider.state(credentials, attempt)).toEqual({ state: 'not-paid' })
+  })
+
+  it('is not paid for a session that is not complete, whatever payment it carries', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'card', NOW)
+    stripe.expire(attempt.id)
+
+    expect(await provider.state(credentials, attempt)).toEqual({ state: 'not-paid' })
+  })
+
+  it('is not paid for a payment Stripe does not know, and unavailable while Stripe is down', async () => {
+    const { credentials, attempt } = await started()
+    const named = { ...attempt, providerReference: 'pi_unknown' }
+
+    expect(await provider.state(credentials, named)).toEqual({ state: 'not-paid' })
+    stripe.down = true
+    expect(await provider.state(credentials, named)).toEqual({
+      state: 'unavailable',
+      reason: 'Stripe answered 503 to payment_intents',
+    })
+  })
+})
+
 describe('information', () => {
   it('keeps the payment’s identifier, and Stripe’s fee once its charge gives it', async () => {
     const { credentials, attempt } = await started()
@@ -375,5 +495,41 @@ describe('information', () => {
         providerReference: id,
       }),
     ).toEqual({ transaction: id })
+  })
+
+  describe('of a fee Stripe does not give in the shop’s currency', () => {
+    /** A BLIK payment taken, its charge changed by `change`, and what the module keeps of it. */
+    async function kept(
+      change: (payment: NonNullable<ReturnType<typeof stripe.paymentOf>>) => void,
+    ) {
+      const { credentials, attempt } = await started()
+      stripe.pay(attempt.id, 'blik', NOW)
+      const payment = stripe.paymentOf(attempt.id)!
+      change(payment)
+      const information = await provider.information(credentials, attempt, {
+        paidAmountMinor: 10000,
+        paidAt: NOW,
+        providerReference: payment.id,
+      })
+      return { information, id: payment.id }
+    }
+
+    it('keeps no commission while the charge has no balance transaction yet', async () => {
+      const { information, id } = await kept((payment) => (payment.noBalance = true))
+
+      expect(information).toEqual({ transaction: id })
+    })
+
+    it('keeps no commission of a balance transaction in another currency', async () => {
+      const { information, id } = await kept((payment) => (payment.balanceCurrency = 'eur'))
+
+      expect(information).toEqual({ transaction: id })
+    })
+
+    it('keeps no commission of a fee of nothing', async () => {
+      const { information, id } = await kept((payment) => (payment.fee = 0))
+
+      expect(information).toEqual({ transaction: id })
+    })
   })
 })

@@ -42,6 +42,68 @@ describe('providerModules', () => {
   })
 })
 
+// docs/specs/0030-stripe.md: Stripe alone has one address for every account, so a notification to
+// it names its attempt in the body.
+describe('notifiesPerAccount and addressed', () => {
+  const event = (object: unknown) => ({ data: { object } })
+
+  it.each(['stripe'])('says %s notifies one address for every account', (name) => {
+    expect(providers.notifiesPerAccount(name)).toBe(true)
+  })
+
+  it.each(['fake', 'przelewy24', 'unknown'])('says %s does not', (name) => {
+    expect(providers.notifiesPerAccount(name)).toBe(false)
+  })
+
+  it('names the attempt in the metadata of the object of a Stripe event', () => {
+    const body = event({ object: 'payment_intent', metadata: { opos_attempt: 'attempt-1' } })
+
+    expect(providers.addressed('stripe', body)).toBe('attempt-1')
+  })
+
+  it('prefers the client reference of a checkout session to its metadata', () => {
+    const session = (extra: object) =>
+      event({
+        object: 'checkout.session',
+        metadata: { opos_attempt: 'from-metadata' },
+        ...extra,
+      })
+
+    expect(providers.addressed('stripe', session({ client_reference_id: 'from-reference' }))).toBe(
+      'from-reference',
+    )
+    expect(providers.addressed('stripe', session({}))).toBe('from-metadata')
+  })
+
+  it('ignores the client reference of an object that is not a checkout session', () => {
+    const body = event({
+      object: 'payment_intent',
+      client_reference_id: 'from-reference',
+      metadata: { opos_attempt: 'from-metadata' },
+    })
+
+    expect(providers.addressed('stripe', body)).toBe('from-metadata')
+  })
+
+  it.each([
+    ['an event whose object names no attempt', event({ object: 'payment_intent', metadata: {} })],
+    ['an event without an object', { data: {} }],
+    ['an event without data', {}],
+    ['a body that is a string', 'checkout.session.completed'],
+    ['a body that is null', null],
+    ['a body that is an array', []],
+  ])('answers nothing for %s', (_name, body) => {
+    expect(providers.addressed('stripe', body)).toBeUndefined()
+  })
+
+  it('answers nothing for a provider that has no such address', () => {
+    const body = event({ object: 'payment_intent', metadata: { opos_attempt: 'attempt-1' } })
+
+    for (const name of ['fake', 'przelewy24', 'unknown'])
+      expect(providers.addressed(name, body)).toBeUndefined()
+  })
+})
+
 // docs/specs/0023-test-a-shop-with-a-test-account.md, T3: the test account takes only an account
 // that takes no money, and on production the real one only an account that does.
 describe('the accounts a mode takes', () => {

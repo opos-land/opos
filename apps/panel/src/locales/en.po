@@ -5608,8 +5608,8 @@ msgid "Where the money is"
 msgstr "Where the money is"
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
-msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 or Stripe sandbox account."
+msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 or Stripe sandbox account."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"

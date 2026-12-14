@@ -479,7 +479,8 @@ describe('ShopSettingsPage', () => {
     view()
     const test = section('Test account')
     expect(await test.findByText('No test account is connected.')).toBeDefined()
-    expect(test.getByText(/takes no money/)).toBeDefined()
+    // Every provider that has a sandbox is named for it.
+    expect(test.getByText(/takes no money.*a Przelewy24 or Stripe sandbox account/)).toBeDefined()
 
     fireEvent.change(test.getByLabelText('Provider'), { target: { value: 'przelewy24' } })
     // A Przelewy24 sandbox answers only the addresses entered in its panel too.

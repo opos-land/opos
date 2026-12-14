@@ -85,8 +85,8 @@ export function ProviderAccountSection({
         ) : (
           <Trans>
             While a shop of the convention is in test mode, the organizers pay their test orders
-            through this account. It takes no money: connect the fake provider or a Przelewy24
-            sandbox account.
+            through this account. It takes no money: connect the fake provider or a Przelewy24 or
+            Stripe sandbox account.
           </Trans>
         )}
       </p>

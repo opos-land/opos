@@ -684,6 +684,44 @@ describe('a payment an order no longer needs', () => {
     ])
   })
 
+  // Each email of a payment the order does not need tells of that payment, not of the one
+  // confirmed last (docs/specs/0030-stripe.md, N10): the orgs return the BLIK payment, and the
+  // buyer reads where each payment's money is.
+  it('tells of each payment its emails are about, a BLIK one kept and a card one canceled', async () => {
+    const s = await shop()
+    const alerted = await orgs(s)
+    addresses.push(...alerted)
+    const to = testEmail('buyer')
+    addresses.push(to)
+    const placed = await s.place(to)
+    const [first, blik, card] = [
+      await s.started(placed),
+      await s.started(placed),
+      await s.started(placed),
+    ]
+    await s.notify(stripe.pay(first, 'card')).expect(200)
+    await s.notify(stripe.pay(blik, 'blik')).expect(200)
+    await s.notify(stripe.pay(card, 'card')).expect(200)
+
+    await setColumn('tenants', s.t.id, 'default_locale', 'en')
+    await app.get(OrderEmailsOutbox).run(jobTime(), { tenantId: s.t.id })
+
+    const rows = await storedRows('order_emails', s.t.id)
+    const kept = stripe.paymentOf(blik)!.id
+    const toOrgs = rows.filter((row) => row.kind === 'payment-not-needed-orgs')
+    expect(toOrgs.map((row) => String(row.recipient)).sort()).toEqual(alerted)
+    for (const row of toOrgs) {
+      expect(row.payment_attempt_id).toBe(blik)
+      expect(String(row.body)).toContain(kept)
+    }
+    const toBuyer = rows.filter((row) => row.kind === 'payment-not-needed')
+    const about = (attemptId: string) =>
+      String(toBuyer.find((row) => row.payment_attempt_id === attemptId)?.body)
+    expect(toBuyer).toHaveLength(2)
+    expect(about(blik)).toContain('the money is with the convention')
+    expect(about(card)).toContain('your bank releases the money held on your card')
+  })
+
   it('by BLIK cannot be refused: it stays with the convention, and its orgs are alerted', async () => {
     const s = await shop()
     const alerted = await orgs(s)

@@ -722,6 +722,13 @@
       "when": 1797288028573,
       "tag": "0102_stripe_payment_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797347848694,
+      "tag": "0103_order_emails_payment_attempt",
+      "breakpoints": true
     }
   ]
 }

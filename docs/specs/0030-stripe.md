@@ -70,6 +70,7 @@ Stripe needs that Przelewy24 had no counterpart of.
 | N7  | The money of a payment taken is with the convention. The money of a held card payment that was canceled is with the buyer: the card's bank releases it. The buyer's email says so.                                                                                                                                                                                                                                                                                            | 0005 N7; docs: refunds           |
 | N8  | An attempt keeps Stripe's identifier of its payment, by which an org finds it in Stripe's dashboard, and Stripe's fee once Stripe gives it.                                                                                                                                                                                                                                                                                                                                   | 0005 N8                          |
 | N9  | OPOS asks Stripe for no refund.                                                                                                                                                                                                                                                                                                                                                                                                                                               | 0005 N9                          |
+| N10 | An email of a payment tells of the payment that queued it, whatever the order took before or after it: with BLIK taken and a held card canceled for one order, the orgs are told of the BLIK payment and the buyer of each where its money is.                                                                                                                                                                                                                                | new                              |
 
 ## Shape
 
@@ -165,7 +166,8 @@ documentation says:
   nothing.
 - A payment an order no longer needs: a card payment canceled and the buyer told the money is with
   them; a cancel that does not answer, then the repeated notification; a BLIK payment kept, the
-  orgs alerted.
+  orgs alerted; a BLIK payment kept and a card one canceled for one order, each email telling of
+  its own.
 - A payment made within the hold whose notification never came: found through `state`, then
   finished; an earlier attempt paid instead of starting another.
 - A failed payment: the attempt failed with Stripe's code, the buyer's reason from the list, the

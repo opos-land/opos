@@ -128,6 +128,8 @@ export class PaymentConfirmations {
               throw error
             })
       const of = { tenantId, editionId: order.editionId, orderId: order.id }
+      // The emails of this payment tell of it, whatever the order takes after it.
+      const told = attempt.id
       if (decision === 'paid') {
         // An expired order takes again what it held; one awaiting payment holds it already.
         await inOrder(
@@ -156,17 +158,21 @@ export class PaymentConfirmations {
       )
       if (decision === 'review') {
         await inOrder(
-          order.email ? this.orders.queueEmail(of, 'payment-under-review', order.email) : undefined,
-          ...orgs.map((org) => this.orders.queueEmail(of, 'needs-review', org)),
+          order.email
+            ? this.orders.queueEmail(of, 'payment-under-review', order.email, told)
+            : undefined,
+          ...orgs.map((org) => this.orders.queueEmail(of, 'needs-review', org, told)),
         )
         return 'review'
       }
       // A payment the order does not need changes nothing of it. The buyer is told where the
       // money is; the orgs are alerted when it is with the convention, for them to return.
       await inOrder(
-        order.email ? this.orders.queueEmail(of, 'payment-not-needed', order.email) : undefined,
+        order.email
+          ? this.orders.queueEmail(of, 'payment-not-needed', order.email, told)
+          : undefined,
         ...(taken
-          ? orgs.map((org) => this.orders.queueEmail(of, 'payment-not-needed-orgs', org))
+          ? orgs.map((org) => this.orders.queueEmail(of, 'payment-not-needed-orgs', org, told))
           : []),
       )
       return 'not-needed'

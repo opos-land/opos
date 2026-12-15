@@ -625,6 +625,25 @@ describe('order_emails and order_links', () => {
     )
   })
 
+  // An email of a payment names the payment it tells of (docs/specs/0030-stripe.md, N10): one of
+  // its own tenant and edition, or none for an email of the order alone.
+  it('names the payment attempt it tells of, of its own tenant and edition alone', async () => {
+    const [a, b] = await Promise.all([place(), place()])
+    const mine = await order(a)
+    const paid = await attempt(a, mine)
+
+    const id = await email(a, mine, { kind: 'payment-not-needed-orgs', payment_attempt_id: paid })
+    expect(await migrator`select payment_attempt_id from order_emails where id = ${id}`).toEqual([
+      { payment_attempt_id: paid },
+    ])
+    for (const foreign of [b, await sibling(a)]) {
+      const elsewhere = await attempt(foreign, await order(foreign))
+      await expect(
+        email(a, mine, { kind: 'payment-not-needed-orgs', payment_attempt_id: elsewhere }),
+      ).rejects.toThrow(/order_emails_payment_attempt_fk/)
+    }
+  })
+
   // Order management (docs/specs/0006-order-management.md, F4): what a sent email said.
   it('keeps what an email said once it is sent: its subject and its text together', async () => {
     const at = await place()

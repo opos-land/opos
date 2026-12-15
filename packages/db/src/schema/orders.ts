@@ -578,9 +578,18 @@ export const orderEmails = pgTable(
      */
     subject: text(),
     body: text(),
+    /**
+     * The payment an email of a payment tells of, which it is written from: an order may take
+     * more than one (docs/specs/0030-stripe.md, N10). None for an email of the order alone.
+     */
+    paymentAttemptId: uuid(),
   },
   (t) => [
     index('order_emails_tenant_order_idx').on(t.tenantId, t.orderId),
+    // What deleting a payment attempt looks for: the emails that tell of it.
+    index('order_emails_payment_attempt_idx')
+      .on(t.paymentAttemptId)
+      .where(sql`${t.paymentAttemptId} is not null`),
     // The list of an edition's emails, the newest first.
     index('order_emails_edition_queued_idx').on(t.tenantId, t.editionId, t.queuedAt),
     // What the outbox reads: the emails not sent yet, by when they are due.
@@ -592,6 +601,11 @@ export const orderEmails = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
+    foreignKey({
+      name: 'order_emails_payment_attempt_fk',
+      columns: [t.paymentAttemptId, t.tenantId, t.editionId],
+      foreignColumns: [paymentAttempts.id, paymentAttempts.tenantId, paymentAttempts.editionId],
+    }),
     check('order_emails_recipient', sql`${t.recipient} <> ''`),
     check('order_emails_failed_attempts', sql`${t.failedAttempts} >= 0`),
     check('order_emails_said', sql`(${t.subject} is null) = (${t.body} is null)`),

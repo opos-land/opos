@@ -1991,6 +1991,7 @@ async function seedProviderAccount(
       provider: paymentProviderAccounts.provider,
       credentials: paymentProviderAccounts.credentials,
       readyAt: paymentProviderAccounts.readyAt,
+      activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
     })
     .from(paymentProviderAccounts)
     .where(
@@ -2006,7 +2007,14 @@ async function seedProviderAccount(
       return false
     }
   }
-  if (account?.provider === 'fake' && account.readyAt && opens(account.credentials)) return
+  if (
+    account?.provider === 'fake' &&
+    account.readyAt &&
+    account.activationConfirmedAt &&
+    opens(account.credentials)
+  ) {
+    return
+  }
   await tx
     .delete(paymentProviderAccounts)
     .where(
@@ -2018,6 +2026,8 @@ async function seedProviderAccount(
     provider: 'fake',
     credentials: seal(credentialsKey, wanted, sealedFor),
     readyAt: new Date(),
+    // The fake provider asks no confirmation that it activated the account.
+    activationConfirmedAt: new Date(),
   })
 }
 

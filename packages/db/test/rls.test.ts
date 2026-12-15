@@ -61,6 +61,7 @@ const covered = [
   ['order_emails', 'tenant_id'],
   ['order_links', 'tenant_id'],
   ['scanner_devices', 'tenant_id'],
+  ['shop_verification_links', 'tenant_id'],
   ['discount_codes', 'tenant_id'],
   ['discount_code_ticket_types', 'tenant_id'],
   ['discount_code_add_ons', 'tenant_id'],
@@ -407,6 +408,10 @@ async function order(
     token_hash: `${id}-token`,
     expires_at: '2099-01-01',
   })
+  await add('shop_verification_links', {
+    token_hash: `${id}-verification`,
+    expires_at: '2099-01-01',
+  })
   await add('scanner_devices', {
     name: 'Gate',
     pairing_code_hash: `${id}-pairing`,
@@ -558,6 +563,8 @@ async function foreignOrderRows(tenantId: string, edition: string) {
      values (${at}, '${order}', 'order-expired', 'foreign@example.test')`,
     `insert into order_links (tenant_id, edition_id, order_id, token_hash, expires_at)
      values (${at}, '${order}', 'foreign-token', '2099-01-01')`,
+    `insert into shop_verification_links (tenant_id, edition_id, token_hash, expires_at)
+     values (${at}, 'foreign-verification', '2099-01-01')`,
     `insert into scanner_devices (tenant_id, edition_id, name, pairing_code_hash,
        pairing_expires_at, expires_at)
      values (${at}, 'Foreign gate', 'foreign-pairing', '2099-01-01', '2099-01-01')`,

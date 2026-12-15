@@ -126,6 +126,14 @@ export class Przelewy24Provider implements PaymentProviderModule {
     return credentials[FIELDS.sandbox] !== 'true'
   }
 
+  /**
+   * Przelewy24 activates an account only after it verified the shop, so the org says when it did;
+   * a sandbox account is active at once.
+   */
+  needsActivationConfirmation(credentials: Credentials): boolean {
+    return credentials[FIELDS.sandbox] !== 'true'
+  }
+
   /** The consent to Przelewy24's terms is asked on its own page: the shop shows none. */
   requirements(): ProviderRequirements {
     return { consent: null, maxEmailLength: 50, minTotalMinor: null }

@@ -1,0 +1,1 @@
+ALTER TABLE "payment_provider_accounts" ADD COLUMN "activation_confirmed_at" timestamp with time zone;

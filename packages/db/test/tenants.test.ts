@@ -115,6 +115,7 @@ describe.each(Object.entries(pools))('as %s', (_, db) => {
       [{ slug: 'register' }, 'tenant.slug-reserved'],
       [{ slug: 'profiles' }, 'tenant.slug-reserved'],
       [{ slug: 'order' }, 'tenant.slug-reserved'],
+      [{ slug: 'verify' }, 'tenant.slug-reserved'],
       [{ slug: 'assets' }, 'tenant.slug-reserved'],
       [{ slug: 'healthz' }, 'tenant.slug-reserved'],
       [{ slug: 'conventions' }, 'tenant.slug-reserved'],

@@ -12,7 +12,7 @@ import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { resultPath, shopPath } from '../../../shared/config/routes'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
@@ -88,6 +88,7 @@ import {
   stepsOf,
   summaryIssues,
   ticketTypeOf,
+  verificationDrafts,
   withTicketType,
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
@@ -264,7 +265,7 @@ export function CheckoutPage() {
  * once on every change. What the buyer entered is kept in the tab until the order is placed, so
  * Back and a reload lose nothing. The API enforces every rule again when the order is placed.
  */
-function Checkout({
+export function Checkout({
   tenantSlug,
   editionSlug,
   editionId,
@@ -277,6 +278,7 @@ function Checkout({
   account,
   wanted,
   extending,
+  verification,
 }: {
   tenantSlug: string
   editionSlug: string
@@ -302,6 +304,12 @@ function Checkout({
   wanted: string | null | undefined
   /** The account's paid order "Buy more" adds to. */
   extending?: MyOrder
+  /**
+   * Set for the holder of a shop's verification link, who walks the checkout to the Summary as a
+   * buyer will and orders nothing: no account is asked, no discount code is priced, and its notice
+   * stands where the organizers' does (docs/specs/0030-shop-verification-link.md, V5, V6, V8).
+   */
+  verification?: { notice: ReactNode }
 }) {
   const { i18n, t } = useLingui()
   // A preview is priced as the open shop will price it; its order is never placed.
@@ -313,9 +321,15 @@ function Checkout({
    * Whether the orgs order in a shop in test mode, through its account routes, each order a test
    * order (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
    */
-  const testing = preview && shownOffer.testing
-  // A preview's checkout, and a test's, is kept apart, so that it never carries into a buyer's.
-  const keptAs = preview ? previewDrafts(editionSlug) : editionSlug
+  const verifying = verification !== undefined
+  const testing = preview && !verifying && shownOffer.testing
+  // A preview's checkout, and a test's, is kept apart, so that it never carries into a buyer's;
+  // a verification link's apart from both.
+  const keptAs = verifying
+    ? verificationDrafts(editionSlug)
+    : preview
+      ? previewDrafts(editionSlug)
+      : editionSlug
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -644,12 +658,12 @@ function Checkout({
 
   // A buyer who is not signed in is offered, before the email is asked, to go on without an
   // account or to sign in or create one.
-  const gate = current === 'holder' && !signedIn && !draft.asVisitor
+  const gate = !verifying && current === 'holder' && !signedIn && !draft.asVisitor
   /**
    * An order with nothing to pay is placed only from an account (docs/PRODUCT.md, Checkout and
    * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
    */
-  const needsAccount = !signedIn && totalMinor === 0
+  const needsAccount = !verifying && !signedIn && totalMinor === 0
   // Asked at the Summary in the place of the order, while nothing else stands in its way.
   const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
   const signIn = (
@@ -716,7 +730,8 @@ function Checkout({
         offer.seller ? (
           <SellerBand tenantSlug={tenantSlug} seller={offer.seller} documents={offer.documents} />
         ) : (
-          preview && <SellerMissing />
+          // A verification link names no seller while it has none, and says nothing in its place.
+          preview && !verifying && <SellerMissing />
         )
       }
       title={
@@ -744,14 +759,16 @@ function Checkout({
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
         <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:flex-[999_1_32.5rem]">
-          {preview && (
-            <PreviewNotice
-              unpublished={unpublished}
-              shopClosed={!shownOffer.open}
-              testing={testing}
-              moment={later && formatMoment(later, locale, timeZone)}
-            />
-          )}
+          {verifying
+            ? verification.notice
+            : preview && (
+                <PreviewNotice
+                  unpublished={unpublished}
+                  shopClosed={!shownOffer.open}
+                  testing={testing}
+                  moment={later && formatMoment(later, locale, timeZone)}
+                />
+              )}
           {removed.length > 0 && (
             <Notice>
               <Trans>
@@ -985,6 +1002,10 @@ function Checkout({
                   ) : (
                     signIn
                   )
+                ) : verifying ? (
+                  <p className="text-muted-foreground text-body lg:text-center">
+                    <Trans>The shop does not sell yet. Nothing can be ordered.</Trans>
+                  </p>
                 ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
                   <p className="text-muted-foreground text-body lg:text-center">

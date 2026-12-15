@@ -640,6 +640,10 @@ msgid "No confirmed account uses the email address {email}. Ask the speaker to c
 msgstr "Żadne potwierdzone konto nie używa adresu e-mail {email}. Poproś prelegenta o założenie konta, jeśli jeszcze go nie ma, i potwierdzenie tego adresu e-mail."
 
 #: src/errors.ts
+msgid "No payment provider account is connected. Connect one first."
+msgstr "Żadne konto u dostawcy płatności nie jest podłączone. Najpierw je podłącz."
+
+#: src/errors.ts
 msgid "Nothing can be added to this order: you buy more only for your own paid order."
 msgstr "Do tego zamówienia nie można nic dokupić: dokupuje się tylko do własnego, opłaconego zamówienia."
 
@@ -1111,6 +1115,10 @@ msgid "The payment for your order {number} was declined"
 msgstr "Płatność za zamówienie {number} została odrzucona"
 
 #: src/errors.ts
+msgid "The payment provider account was connected again in the meantime. Refresh the page and confirm the activation of the right account."
+msgstr "Konto u dostawcy płatności zostało w międzyczasie podłączone na nowo. Odśwież stronę i potwierdź aktywację właściwego konta."
+
+#: src/errors.ts
 msgid "The payment provider cannot take this email address. Use a shorter one."
 msgstr "Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego."
 
@@ -1151,6 +1159,10 @@ msgid "The service is temporarily unavailable. Try again in a moment."
 msgstr "Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę."
 
 #: src/errors.ts
+msgid "The shop already has a verification link. Issue a new one if it should replace it."
+msgstr "Sklep ma już działający link weryfikacyjny. Wygeneruj nowy, jeśli ma go zastąpić."
+
+#: src/errors.ts
 msgid "The shop cannot be opened yet: something it needs is missing."
 msgstr "Sklepu nie można jeszcze otworzyć: brakuje czegoś, czego potrzebuje."
 
@@ -1185,6 +1197,10 @@ msgstr "Uwierzytelnianie dwuskładnikowe tego konta zmieniło się od nadania ro
 #: src/errors.ts
 msgid "The variants of this merchandise item have changed since this page read them. The form shows them as they are now: make your changes again and save."
 msgstr "Warianty tego gadżetu zmieniły się, odkąd ta strona je wczytała. Formularz pokazuje je teraz w obecnej postaci: wprowadź swoje zmiany ponownie i zapisz."
+
+#: src/errors.ts
+msgid "The verification link cannot be issued yet: something it needs is missing."
+msgstr "Linku weryfikacyjnego nie można jeszcze wygenerować: brakuje czegoś, czego potrzebuje."
 
 #: src/errors.ts
 msgid "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
@@ -1371,6 +1387,10 @@ msgid "This pairing code does not work: it was already used or it expired. Ask a
 msgstr "Ten kod parowania nie działa: został już użyty albo wygasł. Poproś organizatora o nowy."
 
 #: src/errors.ts
+msgid "This payment provider asks no confirmation that it activated the account."
+msgstr "Ten dostawca płatności nie wymaga potwierdzenia, że aktywował konto."
+
+#: src/errors.ts
 msgid "This person is already in the team. Change their membership on the team screen."
 msgstr "Ta osoba już należy do zespołu. Zmień jej członkostwo na ekranie zespołu."
 
@@ -1537,6 +1557,12 @@ msgstr "Wariant"
 msgctxt "glossary"
 msgid "venue"
 msgstr "miejsce"
+
+#. Glossary term: verification link (a link that shows a shop not yet open to whoever verifies it)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "verification link"
+msgstr "link weryfikacyjny"
 
 #: src/profiles.ts
 msgid "Video games"

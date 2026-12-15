@@ -15,6 +15,7 @@ import {
   orders,
   paymentAttempts,
   scannerDevices,
+  shopVerificationLinks,
   programItemLikes,
   programItems,
   tenantLogos,
@@ -633,6 +634,19 @@ export class GlobalDbService {
       .select({ tenantId: orderLinks.tenantId })
       .from(orderLinks)
       .where(eq(orderLinks.tokenHash, tokenHash))
+    return row?.tenantId
+  }
+
+  /**
+   * The tenant of a shop's verification link, by the hash of its token: a link's address names
+   * nothing else. It answers the tenant alone; the link, whether it still opens and the edition
+   * it opens are read in that tenant's own transaction.
+   */
+  async shopVerificationLinkTenant(tokenHash: string): Promise<string | undefined> {
+    const [row] = await this.db
+      .select({ tenantId: shopVerificationLinks.tenantId })
+      .from(shopVerificationLinks)
+      .where(eq(shopVerificationLinks.tokenHash, tokenHash))
     return row?.tenantId
   }
 

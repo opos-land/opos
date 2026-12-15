@@ -22,6 +22,8 @@ import {
   saveDraft,
   stepsOf,
   summaryIssues,
+  verificationDrafts,
+  previewDrafts,
   withTicketType,
 } from './checkout'
 
@@ -1122,5 +1124,23 @@ describe('an unfinished checkout', () => {
     expect(loadDraft('convention-a', '2026')).toBeNull()
     window.sessionStorage.setItem('opos-checkout:convention-a:2026', 'not json')
     expect(loadDraft('convention-a', '2026')).toBeNull()
+  })
+})
+
+// docs/specs/0030-shop-verification-link.md, V8: what a verification link's checkout keeps in the
+// tab is kept apart from a buyer's and from an org's preview.
+describe('where the tab keeps a checkout', () => {
+  it('keeps a verification link’s apart from a buyer’s and an org’s preview', () => {
+    const draft = emptyDraft(standard!)
+    saveDraft('convention-a', verificationDrafts('2027'), { ...draft, holderName: 'Verifier' })
+
+    expect(loadDraft('convention-a', '2027')).toBeNull()
+    expect(loadDraft('convention-a', previewDrafts('2027'))).toBeNull()
+    expect(loadDraft('convention-a', verificationDrafts('2027'))?.holderName).toBe('Verifier')
+  })
+
+  it('names the edition by a key no slug can take, as a preview’s does', () => {
+    expect(verificationDrafts('2027')).toBe('2027:verify')
+    expect(verificationDrafts('2027')).not.toBe(previewDrafts('2027'))
   })
 })

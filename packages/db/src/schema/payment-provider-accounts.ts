@@ -23,7 +23,7 @@ export type ProviderAccountMode = (typeof PROVIDER_ACCOUNT_MODES)[number]
  * The convention's own accounts with a payment provider, one of each mode a tenant
  * (docs/specs/0002-shop-setup.md, docs/specs/0023-test-a-shop-with-a-test-account.md). The credentials are sealed with a key the API alone holds and
  * leave it in no answer. Giving credentials again is a new row in place of the old: the row is
- * added and removed, never changed.
+ * added and removed, never changed but for the confirmation of its activation.
  */
 export const paymentProviderAccounts = pgTable(
   'payment_provider_accounts',
@@ -34,7 +34,21 @@ export const paymentProviderAccounts = pgTable(
     credentials: text().notNull(),
     // Empty while the account is connected but not ready to sell.
     readyAt: timestamp({ withTimezone: true }),
+    // When the org confirmed that the provider activated the account, or when it was connected
+    // for an account that needs none; empty while the confirmation is awaited. An account is
+    // ready to sell with this and readyAt both set
+    // (docs/specs/0031-confirm-a-provider-accounts-activation.md). The one column the row
+    // changes in place. The default is a compatibility measure for the release before the
+    // confirmation, whose inserts name no such column and whose accounts count as confirmed, as
+    // they did; the API names the column on every insert it makes, null for an unconfirmed
+    // account. A follow-up drops the default once that release is gone.
+    activationConfirmedAt: timestamp({ withTimezone: true }).defaultNow(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // The identity of this row, new with every replacement: the confirmation of an activation
+    // names the account the org saw by it, which no moment can, as two replacements may start
+    // in the same one (docs/specs/0031-confirm-a-provider-accounts-activation.md). The default
+    // gives the row of a release that names no such column its own.
+    version: uuid().notNull().defaultRandom(),
   },
   (t) => [
     primaryKey({ name: 'payment_provider_accounts_pkey', columns: [t.tenantId, t.mode] }),

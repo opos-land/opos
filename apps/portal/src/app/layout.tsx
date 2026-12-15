@@ -7,7 +7,13 @@ import { ConsentBanner, ConsentSettingsLink } from '../features/consent'
 import { LanguageSwitcher } from '../features/language'
 import { useOrganizer } from '../features/preview'
 import { AccountTheme, ThemeToggle } from '../features/theme'
-import { MY_ORDERS_PATH, ORGANIZERS_PATH, PRIVACY_PATH, TERMS_PATH } from '../shared/config/routes'
+import {
+  MY_ORDERS_PATH,
+  ORGANIZERS_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+  VERIFY_PATH,
+} from '../shared/config/routes'
 import { panelUrl } from '../shared/lib/panel'
 import { useSession } from '../shared/lib/session'
 import { barActionClass, barLinkClass, LinkSkeleton, Logo, quietLinkClass } from '../shared/ui'
@@ -29,6 +35,9 @@ export function Layout() {
   const organizer = useOrganizer()
   // No account is signed in, and that is known: a session waiting for its code is none yet.
   const visitor = status !== 'loading' && !account
+  // Under a shop's verification link no account is offered, and none is asked for.
+  const verifying =
+    location.pathname === VERIFY_PATH || location.pathname.startsWith(`${VERIFY_PATH}/`)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -45,7 +54,7 @@ export function Layout() {
             </span>
           </Link>
           <div className="flex items-center gap-2 whitespace-nowrap">
-            {status === 'loading' ? (
+            {verifying ? null : status === 'loading' ? (
               <LinkSkeleton />
             ) : account ? (
               <>

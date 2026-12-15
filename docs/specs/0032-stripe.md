@@ -32,6 +32,7 @@ Stripe needs that Przelewy24 had no counterpart of.
 | A4  | The key is checked by reading the account's Checkout Sessions with it. The signing secret and the key's other permissions are proven only by the first payment a buyer starts: the provider account's screen says so, and that a test account proves them before a sale.                                                              | 0005 A4; docs: restricted keys       |
 | A5  | Two sets of credentials name one account only when their key is the same. A new key gives way to the stored one as any other account does: once no payment is under way, or once Stripe refuses the stored one.                                                                                                                       | 0005 A1; ARCHITECTURE.md             |
 | A6  | The account sells in PLN.                                                                                                                                                                                                                                                                                                             | 0005 A6                              |
+| A7  | A live key's account is not ready until an org confirms that Stripe activated it, as for Przelewy24: reading with the key does not tell an activated account from one Stripe has not activated. A sandbox key needs no confirmation.                                                                                                  | spec 0031 A1; 0005                   |
 
 ### The shop's pages
 

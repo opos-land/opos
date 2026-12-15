@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
@@ -19,8 +20,11 @@ import { deleteCreatedAccounts, session, testEmail } from './auth'
 import { deleteMail, waitForMail } from './mailpit'
 import { Przelewy24StandIn, type StandInAccount } from './przelewy24-stand-in'
 import {
+  addDocument,
   addEdition,
+  addSeller,
   addTicketType,
+  closeShop,
   closeTenantDb,
   connectAccount,
   deleteCreatedTenants,
@@ -28,6 +32,7 @@ import {
   openShop,
   setColumn,
   setPublished,
+  storedProviderAccount,
   storedRows,
   tenantWithHead,
   jobTime,
@@ -172,7 +177,8 @@ describe('connecting a Przelewy24 account', () => {
 
   it('checks the credentials by asking for the payment methods, and is ready once the org confirmed the email is off', async () => {
     const t = await tenantWithHead()
-    const { account, credentials } = merchant()
+    // A sandbox account needs no confirmation of its activation.
+    const { account, credentials } = merchant({ sandbox: 'true' })
 
     const res = await connect(t, credentials).expect(200)
 
@@ -214,7 +220,10 @@ describe('connecting a Przelewy24 account', () => {
     const res = await connect(t, credentials).expect(200)
 
     expect(res.body).toMatchObject({
-      account: { ready: false, missing: ['przelewy24.abandoned-payment-email-on'] },
+      account: {
+        ready: false,
+        missing: ['przelewy24.abandoned-payment-email-on', 'provider.activation-unconfirmed'],
+      },
     })
   })
 
@@ -278,6 +287,217 @@ describe('connecting a Przelewy24 account', () => {
     expect(module.takesMoney(merchant({ sandbox: 'false' }).credentials)).toBe(true)
     const t = await tenantWithHead()
     await connect(t, credentials).expect(200)
+  })
+})
+
+// docs/specs/0031-confirm-a-provider-accounts-activation.md: Przelewy24 activates an account only
+// after it verified the shop, so an account that is not a sandbox waits for the org's word.
+describe('confirming that Przelewy24 activated the account', () => {
+  const as =
+    (t: Awaited<ReturnType<typeof tenantWithHead>>, method: 'put' | 'post' | 'delete') =>
+    (path: string, body?: object) => {
+      const agent = request(app.getHttpServer())
+      const req = agent[method](path).use(session(t.head.token)).set('X-Tenant-Slug', t.slug)
+      return body ? req.send(body) : req
+    }
+  const connect = (t: Awaited<ReturnType<typeof tenantWithHead>>, credentials: object) =>
+    as(t, 'put')('/shop/provider-account', { provider: 'przelewy24', credentials })
+  const confirm = async (t: Awaited<ReturnType<typeof tenantWithHead>>, confirmed: boolean) =>
+    as(t, 'put')('/shop/provider-account/activation', {
+      confirmed,
+      version: (await storedProviderAccount(t.id))?.version ?? randomUUID(),
+    })
+  /** The confirmation of the account as the org saw it, which the API takes. */
+  const confirmed = async (t: Awaited<ReturnType<typeof tenantWithHead>>, given: boolean) => {
+    const res = await confirm(t, given)
+    expect(res.status).toBe(200)
+    return res
+  }
+
+  /** A convention with everything to open its shop but a provider account. */
+  async function unopened() {
+    const t = await tenantWithHead()
+    const edition = await addEdition(t.id)
+    await addSeller(t.id)
+    await addDocument(t.id, edition, 'shop-terms')
+    await addDocument(t.id, edition, 'privacy-policy')
+    return { t, edition, open: () => as(t, 'post')(`/editions/${edition}/shop/open`) }
+  }
+
+  it('leaves an account that is not a sandbox not ready, names the confirmation, and opens no shop', async () => {
+    const { t, open } = await unopened()
+    const { credentials } = merchant()
+
+    const res = await connect(t, credentials).expect(200)
+
+    expect(res.body).toMatchObject({
+      account: {
+        provider: 'przelewy24',
+        ready: false,
+        missing: ['provider.activation-unconfirmed'],
+        activationNeeded: true,
+        activationConfirmedAt: null,
+      },
+    })
+    // The column is written null on purpose: its database default confirms an account for the
+    // release before the confirmation, whose inserts name none.
+    expect((await storedProviderAccount(t.id))!.activationConfirmedAt).toBeNull()
+    const refused = await open()
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({
+      code: 'shop.not-ready',
+      params: { 'provider-account': 'missing' },
+    })
+  })
+
+  it('is ready once the org confirmed it, with when, and the shop opens', async () => {
+    const { t, open } = await unopened()
+    await connect(t, merchant().credentials).expect(200)
+
+    const res = await confirmed(t, true)
+
+    expect(res.body).toMatchObject({
+      account: {
+        ready: true,
+        missing: [],
+        activationNeeded: true,
+        activationConfirmedAt: expect.any(String) as string,
+      },
+    })
+    const read = await request(app.getHttpServer())
+      .get('/shop/provider-account')
+      .use(session(t.head.token))
+      .set('X-Tenant-Slug', t.slug)
+      .expect(200)
+    expect(read.body).toMatchObject({ account: { ready: true } })
+    await open().expect(200)
+  })
+
+  it('keeps the first moment when it is given again, and takes it back while no shop is open', async () => {
+    const { t } = await unopened()
+    await connect(t, merchant().credentials).expect(200)
+    const first = await confirmed(t, true)
+    const again = await confirmed(t, true)
+    const given = (res: { body: unknown }) =>
+      (res.body as { account: { activationConfirmedAt: string } }).account.activationConfirmedAt
+    expect(given(again)).toBe(given(first))
+
+    const back = await confirmed(t, false)
+
+    expect(back.body).toMatchObject({
+      account: { ready: false, activationConfirmedAt: null },
+    })
+  })
+
+  it('takes a sandbox account as ready with no confirmation, and refuses to confirm it', async () => {
+    const { t } = await unopened()
+    const res = await connect(t, merchant({ sandbox: 'true' }).credentials).expect(200)
+
+    expect(res.body).toMatchObject({
+      account: { ready: true, missing: [], activationNeeded: false },
+    })
+    const refused = await confirm(t, true)
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({ code: 'provider.activation-not-asked' })
+  })
+
+  it('refuses to confirm with no account connected', async () => {
+    const t = await tenantWithHead()
+
+    const refused = await confirm(t, true)
+
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({ code: 'provider.not-connected' })
+  })
+
+  it('does not take the confirmation back while a shop of the convention is open', async () => {
+    const { t, edition, open } = await unopened()
+    await connect(t, merchant().credentials).expect(200)
+    await confirmed(t, true)
+    await open().expect(200)
+
+    const refused = await confirm(t, false)
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({ code: 'shop.open' })
+    expect((await storedProviderAccount(t.id))!.activationConfirmedAt).not.toBeNull()
+    // Confirming again changes nothing and is no refusal.
+    await confirmed(t, true)
+
+    await as(t, 'post')(`/editions/${edition}/shop/close`).expect(200)
+    await confirmed(t, false)
+  })
+
+  it('keeps the confirmation for credentials of the same account, and drops it for another', async () => {
+    const { t } = await unopened()
+    const { credentials } = merchant()
+    await connect(t, credentials).expect(200)
+    await confirmed(t, true)
+    const given = (await storedProviderAccount(t.id))!.activationConfirmedAt
+
+    // A new key and a new answer are the same merchant and point of sale.
+    const same = await connect(t, { ...credentials, abandonedPaymentEmailOff: 'true' }).expect(200)
+    expect(same.body).toMatchObject({ account: { ready: true } })
+    expect((await storedProviderAccount(t.id))!.activationConfirmedAt).toEqual(given)
+
+    const other = await connect(t, merchant().credentials).expect(200)
+    expect(other.body).toMatchObject({
+      account: { ready: false, missing: ['provider.activation-unconfirmed'] },
+    })
+    expect((await storedProviderAccount(t.id))!.activationConfirmedAt).toBeNull()
+  })
+
+  it('refuses, while a shop is open, credentials of another account that leave it unconfirmed', async () => {
+    const { t, open } = await unopened()
+    const { credentials } = merchant()
+    await connect(t, credentials).expect(200)
+    await confirmed(t, true)
+    await open().expect(200)
+    const before = await storedProviderAccount(t.id)
+
+    const refused = await connect(t, merchant().credentials)
+    expect(refused.status).toBe(409)
+    expect(refused.body).toMatchObject({ code: 'shop.open' })
+    expect(await storedProviderAccount(t.id)).toEqual(before)
+    // The same account keeps its confirmation, so it stays ready and is accepted.
+    await connect(t, { ...credentials, apiKey: credentials.apiKey }).expect(200)
+    // A sandbox account needs none and leaves the shop with a ready account.
+    await connect(t, merchant({ sandbox: 'true' }).credentials).expect(200)
+  })
+
+  it('drops the confirmation with the account', async () => {
+    const { t } = await unopened()
+    const { credentials } = merchant()
+    await connect(t, credentials).expect(200)
+    await confirmed(t, true)
+
+    await as(t, 'delete')('/shop/provider-account').expect(204)
+    const again = await connect(t, credentials).expect(200)
+
+    expect(again.body).toMatchObject({ account: { ready: false, activationConfirmedAt: null } })
+  })
+
+  it('asks no confirmation of a test account, which takes no money', async () => {
+    const t = await tenantWithHead()
+
+    const res = await as(t, 'put')('/shop/test-provider-account', {
+      provider: 'przelewy24',
+      credentials: merchant({ sandbox: 'true' }).credentials,
+    }).expect(200)
+
+    expect(res.body).toMatchObject({
+      account: { ready: true, missing: [], activationNeeded: false },
+    })
+  })
+
+  it('names no provider in the offer of an open shop while the account awaits the confirmation', async () => {
+    const s = await shop()
+    expect((await s.offer()).provider).toMatchObject({ name: 'przelewy24' })
+
+    await connectAccount(s.t.id, 'przelewy24', s.credentials, 'live', false)
+    expect((await s.offer()).provider).toBeNull()
+
+    await connectAccount(s.t.id, 'przelewy24', s.credentials, 'live', true)
+    expect((await s.offer()).provider).toMatchObject({ name: 'przelewy24' })
   })
 })
 
@@ -725,6 +945,10 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
     await connect(s.t, 'przelewy24', another.credentials).expect(409)
     p24.down = false
 
+    // Credentials of another account that wait for its confirmation leave an open shop with no
+    // ready account: they wait for the shop to close (docs/specs/0031-confirm-a-provider-accounts-activation.md, P8).
+    await connect(s.t, 'przelewy24', another.credentials).expect(409)
+    await closeShop(s.edition)
     await connect(s.t, 'przelewy24', another.credentials).expect(200)
 
     // The new account knows no such transaction: nothing was paid into it.
@@ -752,7 +976,19 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
     await setColumn('orders', placed.orderId, 'hold_ends_at', new Date().toISOString())
     expect(await expiry(s.t.id)).toMatchObject({ expired: 1 })
 
+    await closeShop(s.edition)
     await connect(s.t, 'przelewy24', s.credentials).expect(200)
+    // The corrected merchant is another account: its activation is confirmed again.
+    await request(app.getHttpServer())
+      .put('/shop/provider-account/activation')
+      .use(session(s.t.head.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send({
+        confirmed: true,
+        version: (await storedProviderAccount(s.t.id))!.version,
+      })
+      .expect(200)
+    await openShop(s.t.id, s.edition)
     // The next buyer pays.
     await s.started(await s.place('next@example.test'))
   })

@@ -22,14 +22,20 @@ export interface StoredProviderAccount {
   /** Sealed: opened by CredentialsVault alone, and carried by no answer. */
   credentials: string
   readyAt: Date | null
+  /** When the org confirmed the provider activated the account; set at connecting if none is asked. */
+  activationConfirmedAt: Date | null
   createdAt: Date
+  /** Names this row: a replacement has another, whatever moment it is created in. */
+  version: string
 }
 
 const columns = {
   provider: paymentProviderAccounts.provider,
   credentials: paymentProviderAccounts.credentials,
   readyAt: paymentProviderAccounts.readyAt,
+  activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
   createdAt: paymentProviderAccounts.createdAt,
+  version: paymentProviderAccounts.version,
 }
 
 /**
@@ -59,15 +65,21 @@ export class ProviderAccountRepository {
   }
 
   /**
-   * What opening a shop asks of the account, without its credentials: its provider, and whether
-   * it was ready to sell when it was connected.
+   * What opening a shop asks of the account, without its credentials: its provider, whether it
+   * was ready to sell when it was connected, and whether its activation is confirmed.
    */
   async readiness(
     mode: ProviderAccountMode = 'live',
-  ): Promise<Pick<StoredProviderAccount, 'provider' | 'readyAt'> | undefined> {
+  ): Promise<
+    Pick<StoredProviderAccount, 'provider' | 'readyAt' | 'activationConfirmedAt'> | undefined
+  > {
     const [row] = await this.context
       .tx()
-      .select({ provider: columns.provider, readyAt: columns.readyAt })
+      .select({
+        provider: columns.provider,
+        readyAt: columns.readyAt,
+        activationConfirmedAt: columns.activationConfirmedAt,
+      })
       .from(paymentProviderAccounts)
       .where(this.own(mode))
     return row
@@ -135,8 +147,30 @@ export class ProviderAccountRepository {
     return gone.length > 0
   }
 
+  /**
+   * Gives the activation of the account in `mode` as confirmed at `at`, or takes it back with
+   * null; the one change a stored account takes. Answers the account, or undefined with none.
+   */
+  async confirmActivation(
+    at: Date | null,
+    mode: ProviderAccountMode = 'live',
+  ): Promise<StoredProviderAccount | undefined> {
+    const [row] = await this.context
+      .tx()
+      .update(paymentProviderAccounts)
+      .set({ activationConfirmedAt: at })
+      .where(this.own(mode))
+      .returning(columns)
+    return row
+  }
+
   async replace(
-    account: { provider: PaymentProvider; credentials: string; readyAt: Date | null },
+    account: {
+      provider: PaymentProvider
+      credentials: string
+      readyAt: Date | null
+      activationConfirmedAt: Date | null
+    },
     mode: ProviderAccountMode = 'live',
   ): Promise<StoredProviderAccount> {
     await this.remove(mode)

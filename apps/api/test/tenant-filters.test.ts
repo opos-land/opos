@@ -20,6 +20,7 @@ import { RemindersRepository } from '../src/modules/reminders/reminders.reposito
 import { ScannersRepository } from '../src/modules/scanner/scanners.repository'
 import { ScansRepository } from '../src/modules/scanner/scans.repository'
 import { DocumentsRepository } from '../src/modules/shop/documents.repository'
+import { ShopVerificationLinksRepository } from '../src/modules/shop/shop-verification-links.repository'
 import { InvitationsRepository } from '../src/modules/tenants/invitations.repository'
 import { deleteCreatedAccounts } from './auth'
 import { createHash, randomUUID } from 'node:crypto'
@@ -40,6 +41,7 @@ import {
   addQrCode,
   addScanner,
   addTicketType,
+  addVerificationLinkWithToken,
   aQrCode,
   closeTenantDb,
   connectFake,
@@ -276,6 +278,51 @@ describe('what a scanner opens', () => {
       mark: { scanner: expect.any(String) as string },
     })
     expect(await used()).not.toBeNull()
+  })
+})
+
+// What a verification link opens (docs/specs/0030-shop-verification-link.md): its routes name no
+// tenant, so every read of the link and of what it shows names the tenant its hash answered.
+describe('a verification link', () => {
+  it("reads no link, edition or picture of another tenant in this tenant's transaction", async () => {
+    const token = await addVerificationLinkWithToken(b.id, editionOfB)
+    const hash = createHash('sha256').update(token).digest('hex')
+    const addOn = await addAddOn(b.id, editionOfB)
+    const fileId = await addAddOnPicture(b.id, editionOfB, addOn)
+    const read = (tenantId: string) =>
+      withoutRls(a.id, async (tx) => {
+        const links = new ShopVerificationLinksRepository(contextOf(tx))
+        return {
+          opened: await links.opened(tenantId, hash, new Date()),
+          picture: await new AddOnsRepository(contextOf(tx)).shownPictureFile(
+            tenantId,
+            fileId,
+            editionOfB,
+          ),
+        }
+      })
+
+    expect(await read(a.id)).toEqual({ opened: undefined, picture: undefined })
+    const found = await read(b.id)
+    expect(found.opened?.edition.id).toBe(editionOfB)
+    expect(found.picture).toEqual({ fileId, editionId: editionOfB })
+  })
+
+  it("finds the current link of an edition for its own tenant alone, in either tenant's transaction", async () => {
+    // A link of its own: this test names none of another's. `current` names the tenant of the
+    // transaction itself, in a context that says whose it is.
+    const edition = await addEdition(b.id)
+    await addVerificationLinkWithToken(b.id, edition)
+    const current = (tenantId: string) =>
+      withoutRls(tenantId, (tx) =>
+        new ShopVerificationLinksRepository({
+          tx: () => tx,
+          tenant: () => ({ id: tenantId }),
+        } as unknown as TenantContextService).current(edition, new Date()),
+      )
+
+    expect(await current(b.id)).toEqual({ expiresAt: expect.any(Date) as Date })
+    expect(await current(a.id)).toBeUndefined()
   })
 })
 

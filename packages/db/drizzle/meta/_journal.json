@@ -719,15 +719,64 @@
     {
       "idx": 102,
       "version": "7",
-      "when": 1797288028573,
-      "tag": "0102_stripe_payment_provider",
+      "when": 1797348650110,
+      "tag": "0102_provider_activation_confirmation",
       "breakpoints": true
     },
     {
       "idx": 103,
       "version": "7",
-      "when": 1797347848694,
-      "tag": "0103_order_emails_payment_attempt",
+      "when": 1797348651234,
+      "tag": "0103_provider_activation_confirmation_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797348652609,
+      "tag": "0104_confirm_activation_of_ready_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797350098430,
+      "tag": "0105_shop_verification_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797350103085,
+      "tag": "0106_shop_verification_links_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797359360927,
+      "tag": "0107_provider_activation_confirmation_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797364145741,
+      "tag": "0108_provider_account_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797366373808,
+      "tag": "0109_stripe_payment_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797366377669,
+      "tag": "0110_order_emails_payment_attempt",
       "breakpoints": true
     }
   ]

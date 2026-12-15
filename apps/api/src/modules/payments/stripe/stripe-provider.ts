@@ -164,6 +164,14 @@ export class StripeProvider implements PaymentProviderModule {
   }
 
   /**
+   * Stripe takes real money only from an account it activated, which reading with the key does
+   * not tell, so the org says it did (docs/specs/0032-stripe.md, A7). A sandbox takes none.
+   */
+  needsActivationConfirmation(credentials: Credentials): boolean {
+    return takesMoney(credentials)
+  }
+
+  /**
    * No consent of Stripe's is asked in the shop. Stripe charges no less than 2.00 PLN
    * (docs/specs/0032-stripe.md, G5).
    */

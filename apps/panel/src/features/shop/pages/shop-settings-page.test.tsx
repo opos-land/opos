@@ -15,6 +15,7 @@ const disconnect = vi.hoisted(() => vi.fn())
 const readTestAccount = vi.hoisted(() => vi.fn())
 const connectTest = vi.hoisted(() => vi.fn())
 const disconnectTest = vi.hoisted(() => vi.fn())
+const confirmActivation = vi.hoisted(() => vi.fn())
 
 vi.mock('../../tenants', async () =>
   (await import('../../../../test/tenant')).tenantsMock({ access: state }),
@@ -25,6 +26,7 @@ vi.mock('../api/shop', () => ({
   providerAccountOptions: () => ({ queryKey: ['shop', 'account'], queryFn: readAccount }),
   connectProviderAccountOptions: () => ({ mutationFn: connect }),
   disconnectProviderAccountOptions: () => ({ mutationFn: disconnect }),
+  confirmProviderActivationOptions: () => ({ mutationFn: confirmActivation }),
   testProviderAccountOptions: () => ({
     queryKey: ['shop', 'test-account'],
     queryFn: readTestAccount,
@@ -53,8 +55,11 @@ const nothing = {
 const account = {
   provider: 'fake',
   connectedAt: '2027-06-01T08:00:00.000Z',
+  version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10',
   ready: true,
   missing: [],
+  activationNeeded: false,
+  activationConfirmedAt: '2027-06-01T08:00:00.000Z',
 }
 
 const view = () => renderWithProviders(<ShopSettingsPage />)
@@ -102,6 +107,7 @@ beforeEach(() => {
     callsFrom: null,
   })
   disconnectTest.mockReset().mockResolvedValue(undefined)
+  confirmActivation.mockReset()
 })
 
 afterEach(cleanup)
@@ -385,6 +391,129 @@ describe('ShopSettingsPage', () => {
     view()
     await section('Payment provider account').findByText('Not ready to sell')
     expect(screen.queryByText(note)).toBeNull()
+  })
+
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2, A3 and A6.
+  describe('the activation of the account', () => {
+    const waiting = {
+      ...account,
+      provider: 'przelewy24',
+      ready: false,
+      missing: ['provider.activation-unconfirmed'],
+      activationNeeded: true,
+      activationConfirmedAt: null,
+    }
+    const around = { providers: ['przelewy24'], callsFrom: null, notificationAddresses: {} }
+    const box = (provider: ReturnType<typeof section>) =>
+      provider.getByRole('checkbox', {
+        name: 'Przelewy24 has verified this shop’s web address and activated the account',
+      })
+
+    it('names the missing confirmation, and offers a checkbox of the provider’s name for it', async () => {
+      state.shop = 'write'
+      readAccount.mockResolvedValue({ account: waiting, ...around })
+      view()
+      const provider = section('Payment provider account')
+
+      expect(await provider.findByText('Not ready to sell')).toBeDefined()
+      expect(
+        provider.getByText(
+          'It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has.',
+        ),
+      ).toBeDefined()
+      expect(box(provider).getAttribute('aria-checked')).toBe('false')
+    })
+
+    it('gives the confirmation with no modal, says so, and shows the account ready with when', async () => {
+      state.shop = 'write'
+      const given = {
+        account: {
+          ...waiting,
+          ready: true,
+          missing: [],
+          activationConfirmedAt: '2027-06-02T09:30:00.000Z',
+        },
+        ...around,
+      }
+      readAccount.mockResolvedValueOnce({ account: waiting, ...around }).mockResolvedValue(given)
+      confirmActivation.mockResolvedValue(given)
+      view()
+      const provider = section('Payment provider account')
+      await provider.findByText('Not ready to sell')
+
+      await userEvent.setup().click(box(provider))
+
+      await provider.findByText('Ready to sell')
+      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
+        body: { confirmed: true, version: waiting.version },
+      })
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(box(provider).getAttribute('aria-checked')).toBe('true')
+      expect(provider.getByText(/Confirmed on/)).toBeDefined()
+    })
+
+    it('takes it back with the same box', async () => {
+      state.shop = 'write'
+      readAccount
+        .mockResolvedValueOnce({
+          account: {
+            ...waiting,
+            ready: true,
+            missing: [],
+            activationConfirmedAt: '2027-06-02T09:30:00.000Z',
+          },
+          ...around,
+        })
+        .mockResolvedValue({ account: waiting, ...around })
+      confirmActivation.mockResolvedValue({ account: waiting, ...around })
+      view()
+      const provider = section('Payment provider account')
+      await provider.findByText('Ready to sell')
+
+      await userEvent.setup().click(box(provider))
+
+      await provider.findByText('Not ready to sell')
+      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
+        body: { confirmed: false, version: waiting.version },
+      })
+    })
+
+    it('shows the box to a member who may only read, who cannot change it', async () => {
+      state.shop = 'read'
+      readAccount.mockResolvedValue({ account: waiting, ...around })
+      view()
+      const provider = section('Payment provider account')
+      await provider.findByText('Not ready to sell')
+
+      expect(box(provider).getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it('has no box for an account that needs no confirmation', async () => {
+      state.shop = 'write'
+      readAccount.mockResolvedValue({
+        account,
+        notificationAddresses: {},
+        providers: ['fake'],
+        callsFrom: null,
+      })
+      view()
+      await section('Payment provider account').findByText('Ready to sell')
+
+      expect(screen.queryByRole('checkbox', { name: /activated the account/ })).toBeNull()
+    })
+
+    it('has no box for the test account, even one that asks for confirmation', async () => {
+      state.shop = 'write'
+      readAccount.mockResolvedValue({ account: waiting, ...around })
+      readTestAccount.mockResolvedValue({ account: waiting, ...around })
+      view()
+      const live = section('Payment provider account')
+      await live.findByText('Not ready to sell')
+      await section('Test account').findByText('Not ready to sell')
+
+      expect(box(live)).toBeDefined()
+      expect(screen.getAllByRole('checkbox', { name: /activated the account/ })).toHaveLength(1)
+    })
   })
 
   it('says nothing of the kind of an account whose provider checks all it is given', async () => {

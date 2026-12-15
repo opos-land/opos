@@ -69,12 +69,19 @@ export const errorCodes = [
   'images.too-small',
   'shop.open',
   'shop.not-ready',
+  // docs/specs/0030-shop-verification-link.md, I2.
+  'shop.verification-not-ready',
+  'shop.verification-link-exists',
   // docs/specs/0023-test-a-shop-with-a-test-account.md, S1 and T5.
   'shop.test-account-not-ready',
   'shop.testing',
   'order.test',
   'provider.credentials-refused',
   'provider.unavailable',
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
+  'provider.not-connected',
+  'provider.activation-not-asked',
+  'provider.account-changed',
   'document.in-use',
   'document.too-many',
   'document.too-many-versions',

@@ -145,6 +145,7 @@ const MISSING: Record<string, MessageDescriptor> = {
   'provider.not-loaded': msg`This environment cannot reach the provider of this account.`,
   'credentials.unreadable': msg`The stored credentials can no longer be read. Give them again.`,
   'przelewy24.abandoned-payment-email-on': msg`It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is.`,
+  'provider.activation-unconfirmed': msg`It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has.`,
   'przelewy24.credentials-invalid': msg`The stored credentials do not name a Przelewy24 account. Give them again.`,
   'stripe.credentials-invalid': msg`The stored credentials do not name a Stripe account. Give them again.`,
 }

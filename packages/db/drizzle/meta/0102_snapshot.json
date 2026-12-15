@@ -1,5 +1,5 @@
 {
-  "id": "3e1130f2-87c0-4a52-bc25-8b0de0000b65",
+  "id": "02fcaf01-c823-44d2-9e5c-1cdeae951265",
   "prevId": "dc933fd4-381b-4242-a5e1-5b59df36843c",
   "version": "7",
   "dialect": "postgresql",
@@ -6205,7 +6205,7 @@
       "checkConstraints": {
         "payment_attempts_provider": {
           "name": "payment_attempts_provider",
-          "value": "\"payment_attempts\".\"provider\" in ('fake', 'przelewy24', 'stripe')"
+          "value": "\"payment_attempts\".\"provider\" in ('fake', 'przelewy24')"
         },
         "payment_attempts_amount": {
           "name": "payment_attempts_amount",
@@ -6641,6 +6641,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "activation_confirmed_at": {
+          "name": "activation_confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -6679,7 +6685,7 @@
       "checkConstraints": {
         "payment_provider_accounts_provider": {
           "name": "payment_provider_accounts_provider",
-          "value": "\"payment_provider_accounts\".\"provider\" in ('fake', 'przelewy24', 'stripe')"
+          "value": "\"payment_provider_accounts\".\"provider\" in ('fake', 'przelewy24')"
         },
         "payment_provider_accounts_credentials": {
           "name": "payment_provider_accounts_credentials",

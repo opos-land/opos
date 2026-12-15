@@ -107,6 +107,19 @@ describe('connect', () => {
   })
 })
 
+// docs/specs/0032-stripe.md, A7: Stripe takes real money only from an account it activated, which
+// the key alone does not tell, so the org says it did.
+describe('the confirmation that Stripe activated the account', () => {
+  it('is asked of a live key', () => {
+    expect(provider.needsActivationConfirmation(setup().credentials)).toBe(true)
+  })
+
+  it('is not asked of a sandbox key, which takes no money', () => {
+    const credentials = { apiKey: stripe.key('test'), webhookSecret: 'whsec_unit_sandbox' }
+    expect(provider.needsActivationConfirmation(credentials)).toBe(false)
+  })
+})
+
 describe('requirements', () => {
   // docs/specs/0032-stripe.md, G3 and G5.
   it('asks no consent, and no total below the lowest charge Stripe takes in PLN', () => {

@@ -32,6 +32,7 @@ import {
   openShop,
   setColumn,
   setPublished,
+  storedProviderAccount,
   storedRows,
   tenantWithHead,
 } from './tenants'
@@ -178,13 +179,22 @@ describe('connecting a Stripe account', () => {
       .set('X-Tenant-Slug', t.slug)
       .send({ provider: 'stripe', credentials })
 
-  it('checks the key by reading the account’s sessions, and is ready at once', async () => {
+  // A live key waits for the org's word that Stripe activated the account (A7).
+  it('checks the key by reading the account’s sessions, and waits for the activation to be confirmed', async () => {
     const t = await tenantWithHead()
     const { credentials } = account()
 
     const res = await connect(t, credentials).expect(200)
 
-    expect(res.body).toMatchObject({ account: { provider: 'stripe', ready: true, missing: [] } })
+    expect(res.body).toMatchObject({
+      account: {
+        provider: 'stripe',
+        ready: false,
+        missing: ['provider.activation-unconfirmed'],
+        activationNeeded: true,
+        activationConfirmedAt: null,
+      },
+    })
     const [call] = stripe.received.slice(-1)
     expect(call).toMatchObject({
       method: 'GET',
@@ -272,6 +282,32 @@ describe('connecting a Stripe account', () => {
 
     await connect(t, account('test').credentials, '/shop/test-provider-account').expect(200)
     await connect(t, account('test').credentials).expect(200)
+  })
+
+  it('is ready once the org confirmed that Stripe activated the account', async () => {
+    const t = await tenantWithHead()
+    await connect(t, account().credentials).expect(200)
+
+    const res = await request(app.getHttpServer())
+      .put('/shop/provider-account/activation')
+      .use(session(t.head.token))
+      .set('X-Tenant-Slug', t.slug)
+      .send({ confirmed: true, version: (await storedProviderAccount(t.id))!.version })
+      .expect(200)
+
+    expect(res.body).toMatchObject({
+      account: { ready: true, missing: [], activationNeeded: true },
+    })
+  })
+
+  it('is ready at once with a sandbox key, which takes no money', async () => {
+    const t = await tenantWithHead()
+
+    const res = await connect(t, account('test').credentials).expect(200)
+
+    expect(res.body).toMatchObject({
+      account: { provider: 'stripe', ready: true, missing: [], activationNeeded: false },
+    })
   })
 
   it('refuses a live key as the test account, without sending it to Stripe', async () => {

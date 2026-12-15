@@ -2,6 +2,7 @@ import { adminContract } from './admin'
 import { authContract } from './auth'
 import { brandingContract } from './branding'
 import { myOrdersContract, orderLinksContract } from './buyer-orders'
+import { shopVerificationContract } from './shop-verification'
 import { catalogContract } from './catalog'
 import { checkoutContract, paymentsContract } from './checkout'
 import { discountCodesContract } from './discount-codes'
@@ -48,6 +49,7 @@ export const contract = {
   checkout: checkoutContract,
   orders: ordersContract,
   orderLinks: orderLinksContract,
+  shopVerification: shopVerificationContract,
   myOrders: myOrdersContract,
   discountCodes: discountCodesContract,
   sales: salesContract,
@@ -90,5 +92,6 @@ export * from './public'
 export * from './sales'
 export * from './scanner'
 export * from './shop'
+export * from './shop-verification'
 export * from './tenants'
 export * from './text'

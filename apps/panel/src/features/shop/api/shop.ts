@@ -13,6 +13,11 @@ export const connectProviderAccountOptions = (api: Api) =>
 export const disconnectProviderAccountOptions = (api: Api) =>
   api.shop.providerAccount.remove.mutationOptions()
 
+// The org's word that the provider activated the live account
+// (docs/specs/0031-confirm-a-provider-accounts-activation.md).
+export const confirmProviderActivationOptions = (api: Api) =>
+  api.shop.providerAccount.confirmActivation.mutationOptions()
+
 // The test account, which takes no money (docs/specs/0023-test-a-shop-with-a-test-account.md).
 export const testProviderAccountOptions = (api: Api) =>
   api.shop.testProviderAccount.get.queryOptions()
@@ -63,3 +68,14 @@ export const removeConsentOptions = (api: Api) => api.shop.consents.remove.mutat
 
 /** Every query of an edition's shop: its state, its documents and its consents. */
 export const shopKey = (api: Api) => api.shop.key()
+
+// The verification link of an edition's shop (docs/specs/0030-shop-verification-link.md): read
+// with tickets>=read, issued and ended with tickets=write.
+export const verificationLinkOptions = (api: Api, editionId: string) =>
+  api.shop.edition.verificationLink.queryOptions({ input: { params: { editionId } } })
+
+export const issueVerificationLinkOptions = (api: Api) =>
+  api.shop.edition.issueVerificationLink.mutationOptions()
+
+export const endVerificationLinkOptions = (api: Api) =>
+  api.shop.edition.endVerificationLink.mutationOptions()

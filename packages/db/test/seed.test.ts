@@ -491,8 +491,16 @@ describe('db:seed shop', () => {
     )[0]!.id
   const account = async (tenant: string, mode = 'live') =>
     (
-      await migrator<{ provider: string; credentials: string; ready_at: Date | null }[]>`
-        select provider, credentials, ready_at from payment_provider_accounts
+      await migrator<
+        {
+          provider: string
+          credentials: string
+          ready_at: Date | null
+          activation_confirmed_at: Date | null
+        }[]
+      >`
+        select provider, credentials, ready_at, activation_confirmed_at
+        from payment_provider_accounts
         where tenant_id = ${tenant} and mode = ${mode}
       `
     )[0]
@@ -529,6 +537,8 @@ describe('db:seed shop', () => {
       const stored = (await account(a))!
       expect(stored.provider).toBe('fake')
       expect(stored.ready_at).toBeInstanceOf(Date)
+      // The fake provider asks no confirmation of activation: its account is stored confirmed.
+      expect(stored.activation_confirmed_at).toBeInstanceOf(Date)
       expect(stored.credentials).not.toContain('demo')
       expect(
         JSON.parse(
@@ -545,6 +555,7 @@ describe('db:seed shop', () => {
       const test = (await account(a, 'test'))!
       expect(test.provider).toBe('fake')
       expect(test.ready_at).toBeInstanceOf(Date)
+      expect(test.activation_confirmed_at).toBeInstanceOf(Date)
       expect(
         JSON.parse(
           open(

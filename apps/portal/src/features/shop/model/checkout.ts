@@ -552,6 +552,13 @@ export function orderBody(
  */
 export const previewDrafts = (editionSlug: string) => `${editionSlug}:preview`
 
+/**
+ * Where the tab keeps the checkout the holder of a shop's verification link walks
+ * (docs/specs/0030-shop-verification-link.md, V8): apart from a buyer's and from an org's preview,
+ * and never under the token.
+ */
+export const verificationDrafts = (editionSlug: string) => `${editionSlug}:verify`
+
 const PREFIX = 'opos-checkout:'
 /** A "Buy more" checkout is kept apart, under the order it adds to. */
 const keyOf = (tenantSlug: string, editionSlug: string, extendsOrderId?: string | null) =>

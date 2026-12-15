@@ -1,0 +1,1 @@
+ALTER TABLE "payment_provider_accounts" ADD COLUMN "version" uuid DEFAULT gen_random_uuid() NOT NULL;

@@ -27,6 +27,7 @@ export const RESERVED_TENANT_SLUGS = [
   'register',
   'scanner',
   'terms',
+  'verify',
   'www',
 ] as const
 

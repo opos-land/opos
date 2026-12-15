@@ -1,8 +1,19 @@
 diff --git a/cf/src/connection.js b/cf/src/connection.js
-index f4ee205eea39ded1589b56e2c46d65afea70393a..2931fc96f65ff346e5ce9279d585392e621977d8 100644
+index f4ee205eea39ded1589b56e2c46d65afea70393a..54d102786c1dc98a07d8595750bf528505c38df0 100644
 --- a/cf/src/connection.js
 +++ b/cf/src/connection.js
-@@ -369,6 +369,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -240,7 +240,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     q.onlyDescribe && (delete statements[q.signature])
+     q.parameters = q.parameters || parameters
+     q.prepared = q.prepare && q.signature in statements
+-    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared)
++    // An unprepared statement asked with describe: false goes in one round trip: Parse, Describe,
++    // Bind and Execute at once, its values serialized by the types inferred from them.
++    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared && (q.prepare || q.options.describe !== false))
+     q.statement = q.prepared
+       ? statements[q.signature]
+       : { string, types, name: q.prepare ? statementId + statementCount++ : '' }
+@@ -369,6 +371,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
    function connected() {
      try {
@@ -76,10 +87,21 @@ index ffbe7aef075d6037c540cbd5e8f7e298d4345cc3..f86e52f73497ec5f4b6058664a88ff75
            ? queries.push(q)
            : c.execute(q) || move(c, full)
 diff --git a/cjs/src/connection.js b/cjs/src/connection.js
-index ed8e9a8e8cb6096700e2a929cdc8b74d6f1ec094..501000838b54a4ed7f2951a5ca9936f387a0f9a6 100644
+index ed8e9a8e8cb6096700e2a929cdc8b74d6f1ec094..f5713f66afbaabe477e51be186f264d0636f2960 100644
 --- a/cjs/src/connection.js
 +++ b/cjs/src/connection.js
-@@ -367,6 +367,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -238,7 +238,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     q.onlyDescribe && (delete statements[q.signature])
+     q.parameters = q.parameters || parameters
+     q.prepared = q.prepare && q.signature in statements
+-    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared)
++    // An unprepared statement asked with describe: false goes in one round trip: Parse, Describe,
++    // Bind and Execute at once, its values serialized by the types inferred from them.
++    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared && (q.prepare || q.options.describe !== false))
+     q.statement = q.prepared
+       ? statements[q.signature]
+       : { string, types, name: q.prepare ? statementId + statementCount++ : '' }
+@@ -367,6 +369,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
    function connected() {
      try {
@@ -153,10 +175,21 @@ index f09c61c7e998f411560b95c9a8e1ed6a97972c11..7fb7b42b02d172474ccc606cfb0db074
            ? queries.push(q)
            : c.execute(q) || move(c, full)
 diff --git a/src/connection.js b/src/connection.js
-index bceefe862713d30cf878bed9444be3f971a102be..4deb79fe112cc6bbd44ef45edd128ad4d57d9739 100644
+index bceefe862713d30cf878bed9444be3f971a102be..af63a91ea7fb74df0800a89cbfaea647d1e33afb 100644
 --- a/src/connection.js
 +++ b/src/connection.js
-@@ -367,6 +367,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -238,7 +238,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     q.onlyDescribe && (delete statements[q.signature])
+     q.parameters = q.parameters || parameters
+     q.prepared = q.prepare && q.signature in statements
+-    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared)
++    // An unprepared statement asked with describe: false goes in one round trip: Parse, Describe,
++    // Bind and Execute at once, its values serialized by the types inferred from them.
++    q.describeFirst = q.onlyDescribe || (parameters.length && !q.prepared && (q.prepare || q.options.describe !== false))
+     q.statement = q.prepared
+       ? statements[q.signature]
+       : { string, types, name: q.prepare ? statementId + statementCount++ : '' }
+@@ -367,6 +369,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
    function connected() {
      try {
@@ -229,3 +262,21 @@ index c7fba3dace20173f4cb13f3f138bb6d213b43683..0ba6b0641f4c319e6c98db932d5f5b3d
          c.queue === full
            ? queries.push(q)
            : c.execute(q) || move(c, full)
+diff --git a/types/index.d.ts b/types/index.d.ts
+index 13c3432f761e2c2ee5b7dc1bdafe93e49f993dc7..43cd4c63a3090f87a85ef0677579702e757ea0fd 100644
+--- a/types/index.d.ts
++++ b/types/index.d.ts
+@@ -664,6 +664,13 @@ declare namespace postgres {
+      * @default false
+      */
+     prepare?: boolean | undefined;
++    /**
++     * When false, an unprepared query with parameters is sent without being described first:
++     * one round trip, each value serialized by the type inferred from it, the others typed by
++     * the server.
++     * @default true
++     */
++    describe?: boolean | undefined;
+   }
+ 
+   interface ISql<TTypes extends Record<string, unknown> = {}> {

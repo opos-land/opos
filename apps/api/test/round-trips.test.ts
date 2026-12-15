@@ -19,7 +19,8 @@ import {
 
 // What a request waits for before and around its handler, in round trips to the database. A
 // deployed environment's database is tens of milliseconds away, so each one is felt: a change
-// that adds one fails here and says so on purpose.
+// that adds one fails here and says so on purpose, and test/setup.ts fails a statement sent
+// described first, which costs one more wherever it runs.
 
 let app: NestExpressApplication
 let proxy: Awaited<ReturnType<typeof countingProxy>>

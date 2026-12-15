@@ -79,9 +79,11 @@ overrides:
   # Drop when ajv requires fast-uri >= 3.1.7.
   'ajv>fast-uri': ^3.1.7
 
-# Fixes carried in a dependency, each made for its exact version and moved with it by hand
+# Changes carried in a dependency, each made for its exact version and moved with it by hand
 # (docs/adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md).
 patchedDependencies:
   # A transaction or a reserved connection whose session ended runs no further statement, and a
-  # new session takes no error of the one it replaces.
+  # new session takes no error of the one it replaces. unsafe takes describe: false, which sends an
+  # unprepared statement in one round trip
+  # (docs/adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md).
   postgres@3.4.10: patches/postgres@3.4.10.patch

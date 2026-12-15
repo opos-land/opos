@@ -202,10 +202,6 @@ and no runtime role may execute it; constraints have explicit names, since error
 them. `pnpm db:verify` checks the policies, grants, roles, functions and triggers, each check with a
 case in [verify.test.ts](../packages/db/test/verify.test.ts);
 [check-migrations.mjs](../scripts/check-migrations.mjs) refuses a change to a merged migration.
-A migration keeps the release still running working ([environments](#environments)), whose
-statements stay prepared on their connections: it never changes the type of a column or of a
-function's argument in place, but adds the new one beside it, and a later release drops the old
-one ([0176](adr/0176-prepare-the-statements-drizzle-sends-to-postgres.md)).
 
 ## Invariants
 
@@ -362,10 +358,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   the response waits for the commit
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
 - A deployed environment's database is tens of milliseconds from the API, so a request is as slow
-  as its round trips to it. Every statement is prepared on its connection and costs one
-  ([0176](adr/0176-prepare-the-statements-drizzle-sends-to-postgres.md)); what a request makes
-  around its handler is counted in [round-trips.test.ts](../apps/api/test/round-trips.test.ts),
-  which fails on one more.
+  as its round trips to it. Every statement Drizzle sends costs one from its first run, and none is
+  kept on a connection, where a migration would leave it stale
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). A statement holding
+  an array, a date or an object as a value is described first, a round trip more, and holds back
+  the statements issued behind it, so the API sends none and every API test fails on one; what a
+  request makes around its handler is counted in
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
@@ -757,7 +756,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A dependency patched through `patchedDependencies` of pnpm-workspace.yaml, its patch in
   `patches/`, is pinned to the exact version the patch was made for and moves with it by hand,
   never through Dependabot. postgres-js is, so that a session Postgres ends fails only what ran in
-  it ([0177](adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)).
+  it ([0177](adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)), and so that a
+  statement Drizzle sends goes in one round trip
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and

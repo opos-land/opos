@@ -82,6 +82,11 @@ Every business question the domain owner answered for Przelewy24 is answered the
   ([ARCHITECTURE.md, Tenant isolation](../ARCHITECTURE.md#tenant-isolation)).
 - A held card payment whose cancel Stripe never answers stays unconfirmed, and Stripe lets the
   hold go back to the buyer once it lapses.
+- A rollback of production to a release before this one leaves the schema as it is and an API
+  with no module of Stripe: it starts no Stripe payment and answers Stripe's notifications as an
+  unknown address, which Stripe repeats for three days, while the expiry leaves the orders of
+  those attempts waiting. A release with the module back within those three days takes them all;
+  after them, a payment is found in Stripe's dashboard and settled by hand.
 - The module is tested against a stand-in for Stripe's API. What Stripe's documentation does not
   settle is checked in a Stripe sandbox before the first convention sells through it
   ([issue 363](https://github.com/opos-land/opos/issues/363)).

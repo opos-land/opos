@@ -906,8 +906,12 @@ steps of [adding a feature](#adding-a-feature).
   the answer's HTTP status, or the code of the error of a call that could not be made, which say why
   credentials were refused or the provider was out of reach. Whether an account takes money decides
   the mode it connects as: the test account takes only one that takes none, the fake provider's or a
-  sandbox's, and on production the real account only one that does. An order says whether it is a
-  test order, and every step of its payment reads the account of that mode, inside the tenant's
+  sandbox's, and on production the real account only one that does. A rollback to a release whose
+  API has no module of a provider an account uses starts no payment through it, as for a provider
+  out of reach, and leaves its notifications unanswered and its attempts waiting: a release with the
+  module is back within the time the provider repeats a notification, three days for Stripe, or an
+  org settles those payments at the provider by hand. An order says whether it is a test order, and
+  every step of its payment reads the account of that mode, inside the tenant's
   transaction; the fake provider keeps what it started in a tenant table, so that any process of the
   API answers its pay page. That page finds its attempt as a notification does, by the identifier
   its URL holds, which only the buyer sent there knows; it answers a suspended convention's attempt

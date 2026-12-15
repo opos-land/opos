@@ -939,6 +939,20 @@ describe('the rate limits', () => {
     for (let tried = 0; tried < limit + 5; tried += 1) await open(token, ip).expect(200)
   })
 
+  it('spend nothing of the address on a token that opens, whichever file it asks for', async () => {
+    const c = await convention()
+    const token = tokenOf(await c.issue())
+    const ip = from()
+    const { limit } = ROUTE_RATE_LIMITS.shopVerificationOpens
+    const unknown = '00000000-0000-4000-8000-000000000000'
+
+    for (let tried = 0; tried < limit + 5; tried += 1) {
+      await picture('add-on', unknown, token, ip).expect(404)
+    }
+
+    await open(token, ip).expect(200)
+  })
+
   it('count a picture route and the open route against the same address', async () => {
     const ip = from()
     const { limit } = ROUTE_RATE_LIMITS.shopVerificationOpens

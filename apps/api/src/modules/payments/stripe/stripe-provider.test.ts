@@ -108,6 +108,30 @@ describe('connect', () => {
 })
 
 describe('start', () => {
+  // Stripe removed payment_method_types from a session's creation in 2026-09-30.endive and answers
+  // it 400 on the version the module pins; the stand-in answers it so too, which every other test
+  // of start relies on.
+  it('names the methods in the field of the pinned version, never the removed one', async () => {
+    const { request } = await started()
+    const [call] = stripe.calls('POST', '/v1/checkout/sessions').slice(-1)
+
+    expect(stripe.sessionOf(request.id)).toBeDefined()
+    expect(call!.fields).toMatchObject({
+      'allowed_payment_method_types[0]': 'card',
+      'allowed_payment_method_types[1]': 'blik',
+    })
+    expect(
+      Object.keys(call!.fields).filter((name) => name.startsWith('payment_method_types')),
+    ).toEqual([])
+    const removed = await new StripeClient(stripe.url).call(
+      stripe.key(),
+      'POST',
+      '/v1/checkout/sessions',
+      { mode: 'payment', payment_method_types: ['card', 'blik'] },
+    )
+    expect(removed.status).toBe(400)
+  })
+
   it('answers the page of the session and its identifier', async () => {
     const { answer, request } = await started()
     const session = stripe.sessionOf(request.id)

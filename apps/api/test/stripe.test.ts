@@ -23,6 +23,7 @@ import {
   addEditionAccess,
   addOrg,
   addTicketType,
+  closeShop,
   closeTenantDb,
   connectAccount,
   deleteCreatedTenants,
@@ -994,6 +995,11 @@ describe('the credentials of a Stripe account with a payment under way', () => {
     await connect(s.t, another).expect(409)
     stripe.down = false
 
+    // A live key of another account waits for its activation to be confirmed (A7), so it leaves an
+    // open shop with no ready account: it waits for the shop to close
+    // (docs/specs/0031-confirm-a-provider-accounts-activation.md, P8).
+    await connect(s.t, another).expect(409)
+    await closeShop(s.edition)
     await connect(s.t, another).expect(200)
 
     // The new account knows no such session: nothing was paid into it.

@@ -1,4 +1,4 @@
-# 0180. Show the seller's details in the shop's preview and test
+# 0176. Show the seller's details in the shop's preview and test
 
 - Status: Accepted
 - Date: 2026-12-14

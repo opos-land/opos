@@ -2,7 +2,7 @@
 
 - Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
-- Decisions: [0180](../adr/0180-show-the-sellers-details-in-the-shops-preview-and-test.md); the domain owner of tickets accepted this spec and that
+- Decisions: [0176](../adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md); the domain owner of tickets accepted this spec and that
   record on 2026-12-14
 
 ## Goal

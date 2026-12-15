@@ -8,6 +8,7 @@ import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { ENV, type Env } from '../../config/env'
 import { hashOf } from '../checkout/codes'
+import { OrderSellers } from '../checkout/order-sellers.service'
 import { type OrdersNamed, OrdersRepository } from '../checkout/orders.repository'
 import { OrderLinksRepository, type OrderOfLink, type SealedQrCode } from './order-links.repository'
 
@@ -34,6 +35,7 @@ export class OrderLinks {
     private readonly orders: OrdersRepository,
     private readonly context: TenantContextService,
     private readonly limiter: RouteRateLimiter,
+    private readonly sellers: OrderSellers,
     @Inject(ENV) env: Pick<Env, 'PAYMENT_CREDENTIALS_KEY'>,
   ) {
     // The key that seals what the API alone opens; a QR code is sealed for its own row.
@@ -81,6 +83,11 @@ export class OrderLinks {
     )
   }
 
+  /** What an order link's page shows beside its order, with its seller, sent with the link. */
+  private opening(tenantId: string, named: OrdersNamed) {
+    return inOrder(this.shown(tenantId, named), this.sellers.ofOrders(tenantId, named))
+  }
+
   /**
    * A QR code opened from its seal, as its text; null for an order that carries none. Its
    * caller decides who may see it.
@@ -95,9 +102,9 @@ export class OrderLinks {
    * one that finds nothing is refused as `opensNothing` tells, for the route to count.
    */
   async open(token: string, now = new Date()): Promise<OpenedOrderLink> {
-    const opened = await this.found<OpenedOrderLink, Awaited<ReturnType<OrderLinks['shown']>>>(
+    const opened = await this.found<OpenedOrderLink, Awaited<ReturnType<OrderLinks['opening']>>>(
       token,
-      async (order, expired, [lines, qrCodes, pickup]) => {
+      async (order, expired, [[lines, qrCodes, pickup], sellerOf]) => {
         await this.limiter.consume('orderLinkOpensOfLink', `link:${hashOf(token)}`)
         if (expired) return { state: 'expired' }
         const { id, tenantId, editionId } = order
@@ -119,11 +126,12 @@ export class OrderLinks {
             lines: paid ? mine : mine.map((line) => ({ ...line, handedOutAt: null })),
             qrCode: paid ? this.unsealed(tenantId, qrCodes.get(id)) : null,
             pickupInformation: pickup.get(editionId) ?? null,
+            seller: sellerOf(order),
           },
         }
       },
       now,
-      { beside: (tenantId, named) => this.shown(tenantId, named) },
+      { beside: (tenantId, named) => this.opening(tenantId, named) },
     ).catch(suspendedAsNotFound('order link'))
     if (!opened) throw notFound('order link')
     return opened

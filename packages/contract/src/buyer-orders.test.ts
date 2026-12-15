@@ -37,6 +37,7 @@ const order = {
   qrCode: 'A'.repeat(32),
   pickupInformation: null,
   test: false,
+  seller: null,
 }
 
 describe('the token of an order link', () => {
@@ -77,6 +78,12 @@ describe('what an order link opens', () => {
     })
     const untold = { ...order, lines: [{ ...line, handedOutAt: undefined }] }
     expect(openedOrderLinkSchema.safeParse({ state: 'valid', order: untold }).success).toBe(false)
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R6: the order names its seller, or none.
+  it('tells the seller of the order, or that it names none', () => {
+    const unnamed = { ...order, seller: undefined }
+    expect(openedOrderLinkSchema.safeParse({ state: 'valid', order: unnamed }).success).toBe(false)
   })
 
   // K2 and the spec's tests: the page of a link carries no email address.
@@ -124,12 +131,15 @@ describe("an account's orders in a convention", () => {
     test: false,
     qrCode: null,
     pickupInformation: null,
+    seller: null,
   }
 
   it('are listed with what each holds and what "Buy more" would add to', () => {
     expect(myOrderSchema.parse(mine)).toEqual(mine)
     // A test order is marked (docs/specs/0023-test-a-shop-with-a-test-account.md, O4).
     expect(myOrderSchema.safeParse({ ...mine, test: undefined }).success).toBe(false)
+    // The order names its seller, or none (docs/specs/0029-seller-details-on-the-shops-pages.md, R6).
+    expect(myOrderSchema.safeParse({ ...mine, seller: undefined }).success).toBe(false)
     // An order that is not paid adds to nothing.
     const awaiting = {
       ...mine,

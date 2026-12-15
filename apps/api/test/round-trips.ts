@@ -252,10 +252,10 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       return proxied.toString()
     },
     /**
-     * The round trips of one `run`, once its connections are open and its statements prepared: a
-     * statement not yet prepared on its connection costs a round trip more, and a pool hands out
-     * its open connections in turn, so the run is repeated until `SETTLED_RUNS` in a row count the
-     * same. That is more runs than a pool of the test has connections (`POOL_MAX`).
+     * The round trips of one `run`, once its connections are open: a pool opens a connection when
+     * it needs one more, which costs round trips of its own, and hands out its open connections in
+     * turn, so the run is repeated until `SETTLED_RUNS` in a row count the same. That is more runs
+     * than a pool of the test has connections (`POOL_MAX`).
      */
     async roundTrips(run: () => Promise<unknown>) {
       const counts: number[] = []

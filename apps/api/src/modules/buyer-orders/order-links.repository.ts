@@ -24,7 +24,10 @@ import { inOrder } from '../../common/database/in-order'
 import { type OrdersNamed } from '../checkout/orders.repository'
 
 /** An order as its link reads it: what its page shows, and what a fresh link is sent to. */
-export interface OrderOfLink extends Omit<LinkedOrder, 'qrCode' | 'pickupInformation' | 'lines'> {
+export interface OrderOfLink extends Omit<
+  LinkedOrder,
+  'qrCode' | 'pickupInformation' | 'lines' | 'seller'
+> {
   id: string
   tenantId: string
   editionId: string

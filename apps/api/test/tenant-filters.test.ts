@@ -308,17 +308,21 @@ describe('a verification link', () => {
     expect(found.picture).toEqual({ fileId, editionId: editionOfB })
   })
 
-  it("finds no current link of another tenant's edition in this tenant's transaction", async () => {
-    // `current` names the tenant of the transaction itself: a context that says it is a's.
-    const asA = { tx: () => undefined, tenant: () => ({ id: a.id }) }
-    const current = await withoutRls(a.id, (tx) =>
-      new ShopVerificationLinksRepository({
-        ...asA,
-        tx: () => tx,
-      } as unknown as TenantContextService).current(editionOfB, new Date()),
-    )
+  it("finds the current link of an edition for its own tenant alone, in either tenant's transaction", async () => {
+    // A link of its own: this test names none of another's. `current` names the tenant of the
+    // transaction itself, in a context that says whose it is.
+    const edition = await addEdition(b.id)
+    await addVerificationLinkWithToken(b.id, edition)
+    const current = (tenantId: string) =>
+      withoutRls(tenantId, (tx) =>
+        new ShopVerificationLinksRepository({
+          tx: () => tx,
+          tenant: () => ({ id: tenantId }),
+        } as unknown as TenantContextService).current(edition, new Date()),
+      )
 
-    expect(current).toBeUndefined()
+    expect(await current(b.id)).toEqual({ expiresAt: expect.any(Date) as Date })
+    expect(await current(a.id)).toBeUndefined()
   })
 })
 

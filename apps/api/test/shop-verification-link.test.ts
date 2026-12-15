@@ -8,7 +8,7 @@ import {
 } from '@opos/contract'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ROUTE_RATE_LIMITS } from '../src/common/rate-limit/route-rate-limit'
+import { ROUTE_RATE_LIMITS, RouteRateLimiter } from '../src/common/rate-limit/route-rate-limit'
 import { loadEnv } from '../src/config/env'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
@@ -224,8 +224,12 @@ describe('issuing a link', () => {
 
     const issued = await c.issue()
 
-    const portal = loadEnv().PORTAL_URL.replace(/\/+$/, '')
-    expect(issued.link).toMatch(new RegExp(`^${portal}/verify#[A-Za-z0-9_-]{43}$`))
+    // Compared as an address: the configured one may hold characters a pattern would read.
+    const link = new URL(issued.link)
+    expect(link.origin).toBe(new URL(loadEnv().PORTAL_URL).origin)
+    expect(link.pathname).toBe('/verify')
+    expect(link.search).toBe('')
+    expect(link.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/)
     const lasts = new Date(issued.expiresAt).getTime() - before
     expect(lasts).toBeGreaterThan(14 * 86_400_000 - 60_000)
     expect(lasts).toBeLessThan(14 * 86_400_000 + 60_000)
@@ -469,6 +473,37 @@ describe('who issues, reads and ends a link', () => {
           403,
         )
       }
+    },
+  )
+
+  // The grant of an org is on one edition: the same convention's other edition and another
+  // convention's are none of its routes.
+  it.each(routes)(
+    'refuses an org with tickets write on another edition on %s, a sibling and a foreign one',
+    async (method) => {
+      const c = await convention()
+      const foreign = await convention()
+      const who = await orgWith(c, { tickets: 'write' })
+      const kept = await addVerificationLinkWithToken(c.t.id, c.sibling)
+      const reach = (edition: string) => {
+        const agent = request(app.getHttpServer())
+        const req = agent[method](`/editions/${edition}/shop/verification-link`)
+          .use(session(who.token))
+          .set('X-Tenant-Slug', c.t.slug)
+        return method === 'post' ? req.send({ replace: true }) : req
+      }
+
+      const sibling = await reach(c.sibling)
+      const other = await reach(foreign.edition)
+
+      expect(sibling.status).toBe(403)
+      expect([403, 404]).toContain(other.status)
+      // The sibling's live link and the foreign edition's stay as they were.
+      expect(await storedVerificationLinks(foreign.edition)).toEqual([])
+      const stored = await storedVerificationLinks(c.sibling)
+      expect(stored).toHaveLength(1)
+      expect(stored[0]!.endedAt).toBeNull()
+      await open(kept).expect(200)
     },
   )
 
@@ -938,9 +973,21 @@ describe('the rate limits', () => {
     const files = await withPictures(c)
     const token = tokenOf(await c.issue())
     const { limit } = ROUTE_RATE_LIMITS.shopVerificationFilesOfLink
-    expect(limit).toBeGreaterThan(ROUTE_RATE_LIMITS.shopVerificationOpensOfLink.limit)
+    // The limit is the production one, too many to drive over HTTP: the counter of the link is
+    // spent through the limiter the route counts with, and the route itself is asked next.
+    const limiter = app.get(RouteRateLimiter)
+    for (let spent = 0; spent < limit; spent += 1) {
+      await limiter.consume('shopVerificationFilesOfLink', `link:${hashOf(token)}`)
+    }
 
-    await picture('add-on', files['add-on'], token).expect(200)
+    const refused = await picture('add-on', files['add-on'], token)
+
+    expect(refused.status).toBe(429)
+    expect(refused.body).toMatchObject({ code: 'request.rate-limited' })
+    // The opens of the link are counted apart, and the pictures of another link are its own.
     await open(token).expect(200)
+    const other = await convention()
+    const otherFiles = await withPictures(other)
+    await picture('add-on', otherFiles['add-on'], tokenOf(await other.issue())).expect(200)
   })
 })

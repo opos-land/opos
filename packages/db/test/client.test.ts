@@ -1,6 +1,7 @@
+import { type AddressInfo, connect, createServer, type Server, Socket } from 'node:net'
 import { eq, sql } from 'drizzle-orm'
 import { integer, pgTable, text } from 'drizzle-orm/pg-core'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
   adminDb,
   appDb,
@@ -309,4 +310,146 @@ describe('statements in one round trip', () => {
       expect((await broken).error).toBeInstanceOf(Error)
       expect(await after).toEqual({ rows: [{ value: 'after' }] })
     }))
+})
+
+// A statement leaves in one write, and a batch of statements in several once it is long. With
+// Nagle's algorithm on, the kernel keeps a later write back until the database acknowledged the
+// first, which it does with its answer: one round trip more for every long batch.
+describe('the sockets of a pool', () => {
+  const appUrl = url('opos_app', appPassword)
+
+  const opening = {
+    opos_app: () => appDb(appUrl, { max: 1 }),
+    opos_app_global: () => globalDb(url('opos_app_global', appGlobalPassword), { max: 1 }),
+    opos_admin: () => adminDb(url('opos_admin', adminPassword), { max: 1 }),
+    postgres: () => migrationDb(migrationUrl()),
+  }
+
+  it.each(Object.keys(opening) as (keyof typeof opening)[])(
+    "opens the socket of %s with Nagle's algorithm off, naming its host",
+    async (role) => {
+      const noDelay = vi.spyOn(Socket.prototype, 'setNoDelay')
+      const db = opening[role]()
+      try {
+        await db.execute(sql`select 1`)
+
+        const database = new URL(migrationUrl())
+        expect(noDelay).toHaveBeenCalledTimes(1)
+        expect(noDelay).toHaveBeenCalledWith(true)
+        // The host is what postgres.js names to TLS as the server it expects.
+        expect(noDelay.mock.contexts[0]).toMatchObject({
+          host: database.hostname,
+          port: Number(database.port || 5432),
+        })
+      } finally {
+        noDelay.mockRestore()
+        await db.$client.end()
+      }
+    },
+  )
+
+  // A pool's sockets connect to one host on its port: a list of hosts or a Unix socket would be
+  // connected to the first host alone, again and again.
+  it('is refused for a list of hosts or a Unix socket, before anything connects', () => {
+    const { host, hostname } = new URL(appUrl)
+    const several = appUrl.replace(`@${host}`, `@${hostname}:1,${host}`)
+    expect(() => appDb(several)).toThrow(/one host/)
+
+    // A URL with no host takes PGHOST, which may name the directory of a Unix socket.
+    vi.stubEnv('PGHOST', '/var/run/postgresql')
+    try {
+      expect(() => appDb('postgres:///postgres')).toThrow(/one host/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('fails each statement of a pool whose address the network refuses at once', async () => {
+    // An address the kernel refuses as the socket connects, where a port nothing listens on is
+    // refused a moment later: the error is there before postgres.js could listen for it, unless
+    // the socket connects only once postgres.js has it. Every statement, the first too, opens its
+    // connection from a timer, where such an error would otherwise end the process.
+    const refused = new URL(appUrl)
+    refused.hostname = '255.255.255.255'
+    const db = appDb(refused.toString(), { max: 1 })
+    try {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        // Refused as the socket connects, whatever code the system gives it: Linux answers
+        // ENETUNREACH, macOS EAFNOSUPPORT.
+        await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
+          cause: { syscall: 'connect' },
+        })
+      }
+    } finally {
+      // Nothing is open to wait for.
+      await db.$client.end({ timeout: 1 })
+    }
+  })
+
+  it('fails each statement of a pool whose port cannot be connected to at all', async () => {
+    // Node refuses a port out of range by throwing from the connect itself, where any other
+    // failure of the connect is raised on the socket: thrown from the microtask the socket
+    // connects in, it would end the process and leave the statement waiting. A URL names no such
+    // port, but PGPORT does for a URL that names none.
+    const noPort = new URL(appUrl)
+    noPort.port = ''
+    vi.stubEnv('PGPORT', '65536')
+    let db: ReturnType<typeof appDb> | undefined
+    try {
+      db = appDb(noPort.toString(), { max: 1 })
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
+          cause: { code: 'ERR_SOCKET_BAD_PORT' },
+        })
+      }
+    } finally {
+      vi.unstubAllEnvs()
+      // Nothing is open to wait for.
+      await db?.$client.end({ timeout: 1 })
+    }
+  })
+
+  it('serves a statement again once the database it could not reach is back', async () => {
+    const database = new URL(appUrl)
+    /** Hands every connection on to the database. */
+    const forwarding = (port: number) =>
+      new Promise<Server>((resolve) => {
+        const server = createServer((client) => {
+          const onward = connect(Number(database.port || 5432), database.hostname)
+          client.pipe(onward).pipe(client)
+          for (const [socket, other] of [
+            [client, onward],
+            [onward, client],
+          ] as const) {
+            socket.on('error', () => other.destroy()).on('close', () => other.destroy())
+          }
+        }).listen(port, '127.0.0.1', () => resolve(server))
+      })
+    // A port nothing listens on: taken once, then given back.
+    const first = await forwarding(0)
+    const { port } = first.address() as AddressInfo
+    await new Promise((resolve) => first.close(resolve))
+    const through = new URL(appUrl)
+    through.hostname = '127.0.0.1'
+    through.port = String(port)
+    // One connection: a failed attempt that kept it would leave the pool with none.
+    const db = appDb(through.toString(), { max: 1 })
+    let server: Server | undefined
+    try {
+      await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
+        cause: { code: 'ECONNREFUSED' },
+      })
+      await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
+        cause: { code: 'ECONNREFUSED' },
+      })
+
+      server = await forwarding(port)
+
+      expect(await db.execute(sql`select 1 as one`)).toEqual([{ one: 1 }])
+    } finally {
+      // After a failed assertion the pool may still be trying to connect: not waited for.
+      await db.$client.end({ timeout: 1 })
+      await new Promise((resolve) => (server ? server.close(resolve) : resolve(undefined)))
+    }
+  })
 })

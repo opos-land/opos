@@ -368,9 +368,11 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   are judged in that order, and nothing a later one answered is used when an earlier one failed.
   What opens a tenant transaction travels so, the tenant context, the suspension, the tenant's
   write lock and the actor's access, and the tenant is looked up beside the account
-  ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). What a request makes
-  around its handler is counted in [round-trips.test.ts](../apps/api/test/round-trips.test.ts),
-  which fails on one more.
+  ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). A batch costs no round
+  trip more for being too long for one write: the sockets of the pools have Nagle's algorithm off
+  ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
+  makes around its handler is counted in
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own

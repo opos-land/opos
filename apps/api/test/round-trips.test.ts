@@ -1,4 +1,6 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
+import { appDb } from '@opos/db'
+import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -78,12 +80,12 @@ describe('the round trips of a request', () => {
     expect(await proxy.roundTrips(() => as(org).get(`/probe/editions/${edition}`))).toBe(4)
   })
 
-  it('an edition write: 8, checked in a transaction of its own and again under the lock', async () => {
+  it('an edition write: 7, checked in a transaction of its own and again under the lock', async () => {
     // The account beside the tenant, then the check (BEGIN, what opens it, COMMIT), then the
     // write's own transaction, the same with the tenant's write lock in what opens it. What opens
-    // the write's own transaction is too long for one write of postgres.js, and Nagle's algorithm
-    // holds its second piece until the first is acknowledged: one round trip more.
-    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(8)
+    // the write's own transaction is too long for one write of postgres.js, and goes in one round
+    // trip only with Nagle's algorithm off.
+    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(7)
   })
 
   it('a transaction opened for a tenant found by its slug: 6 with its one statement', async () => {
@@ -107,6 +109,24 @@ describe('the count itself', () => {
       expect(await proxy.roundTrips(() => Promise.all([one(), one(), one()]))).toBe(1)
     } finally {
       await sql.end()
+    }
+  })
+
+  it('counts a batch too long for one write once', async () => {
+    // postgres.js writes what it holds once that is over a kilobyte, and the rest behind it. The
+    // kernel would keep the second write back until the first is acknowledged, were Nagle's
+    // algorithm left on: a round trip more for every long batch.
+    const db = appDb(proxy.through(process.env.DATABASE_URL!), { max: 1 })
+    try {
+      const long = 'x'.repeat(60)
+      const batch = () =>
+        db.transaction((tx) =>
+          Promise.all(Array.from({ length: 40 }, () => tx.execute(sql`select ${long}::text`))),
+        )
+      // BEGIN, the batch, COMMIT.
+      expect(await proxy.roundTrips(batch)).toBe(3)
+    } finally {
+      await db.$client.end()
     }
   })
 

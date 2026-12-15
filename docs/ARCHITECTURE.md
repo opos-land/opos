@@ -366,15 +366,18 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Statements that do not wait for each other's answer are sent together and cost one between them,
   up to a hundred unanswered on a connection: the server runs them in the order sent, their answers
   are judged in that order, and nothing a later one answered is used when an earlier one failed.
-  What opens a tenant transaction travels so, the tenant context, the suspension, the tenant's
-  write lock and the actor's access, and the tenant is looked up beside the account
-  ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). A batch costs no round
-  trip more for being too long for one write: the sockets of the pools have Nagle's algorithm off
-  ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
+  Each runs in a snapshot of its own, and another transaction may commit between any two: the read
+  that decides how the others are judged goes first, and one that must agree with it states the
+  same condition itself. What opens a tenant transaction travels so, the tenant context, the
+  suspension, the tenant's write lock and the actor's access, and the tenant is looked up beside
+  the account ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). A batch costs
+  no round trip more for being too long for one write: the sockets of the pools have Nagle's
+  algorithm off ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)).
+  What a request
   makes around its handler is counted in
   [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
-  order of a batch carries a rule, as a lock sent before what is counted under it, the same test
-  names the statements in the order sent.
+  order of a batch carries a rule, as a lock sent before what is counted under it or a read before
+  those it decides, the same test names the statements in the order sent.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own

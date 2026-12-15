@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { type OrderSeller } from '@opos/contract'
+import { inOrder } from '../../common/database/in-order'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { sellerDocuments, shownDocuments } from './offer'
 import { OfferRepository } from './offer.repository'
+import { type OrdersNamed } from './orders.repository'
 
 /**
  * What an order's pages name of its seller (docs/specs/0029-seller-details-on-the-shops-pages.md,
@@ -29,5 +31,24 @@ export class OrderSellers {
     if (!seller) return null
     const documents = shownDocuments(await this.documents.list(order.editionId))
     return { ...seller, documents: sellerDocuments(documents) }
+  }
+
+  /**
+   * What `of` answers, for each order `named` names: the seller and the documents of the orders'
+   * editions are read together, by the orders alone, so the read waits for no read of them.
+   */
+  async ofOrders(tenantId: string, named: OrdersNamed) {
+    const [seller, documents] = await inOrder(
+      this.offers.seller(tenantId),
+      this.documents.ofOrders(tenantId, named),
+    )
+    const byEdition = Map.groupBy(documents, (document) => document.editionId)
+    return (order: { editionId: string; test: boolean }): OrderSeller | null =>
+      order.test || !seller
+        ? null
+        : {
+            ...seller,
+            documents: sellerDocuments(shownDocuments(byEdition.get(order.editionId) ?? [])),
+          }
   }
 }

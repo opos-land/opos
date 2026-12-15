@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
-import { type Offer } from '@opos/contract'
+import { type MyOrder, type Offer, type OpenedOrderLink, type PlacedOrder } from '@opos/contract'
 import { appDb } from '@opos/db'
 import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
+import { type OrderDesk, orderDesk } from './order-desk'
 import { ProbeModule } from './probe'
 import { countingProxy, POOL_MAX } from './round-trips'
 import {
@@ -20,7 +21,10 @@ import {
   addEditionAccess,
   addMerchandiseItem,
   addOrder,
+  addOrderLinkWithToken,
   addOrg,
+  addQrCode,
+  aQrCode,
   attachOrder,
   addTicketType,
   closeShop,
@@ -32,6 +36,7 @@ import {
   type Member,
   offerWith,
   openShop,
+  setCatalogSettings,
   startTesting,
   tenantWithHead,
 } from './tenants'
@@ -304,21 +309,29 @@ describe('the round trips of the shop', () => {
     expect((await send()).body).toMatchObject({ orderId: placed.orderId })
   })
 
-  it('locks the order a "Buy more" order adds to after the placement key and before any limit', async () => {
+  /** A buyer with a paid order of their own on a QR code: an order is added to once. */
+  const withPaidOrder = async () => {
+    const buyer = await member()
+    const first = await addOrder(tenant.id, shop, {
+      status: 'paid',
+      email: buyer.email.toLowerCase(),
+      ticketTypeId: ticketType,
+    })
+    await attachOrder(tenant.id, shop, first.id, buyer.id)
+    await addQrCode(tenant.id, shop, first.id, aQrCode())
+    return { buyer, first }
+  }
+  const more = (buyer: Member, path: string) =>
+    request(app.getHttpServer())
+      .post(`/editions/${shop}/shop/${path}`)
+      .use(session(buyer.token))
+      .set('X-Tenant-Slug', tenant.slug)
+  /** A "Buy more" order of a buyer of its own at each call, with the room. */
+  const adding = async () => {
     const shown = (await read()).body as Offer
-    // A buyer and a paid order of their own for each run: an order is added to once.
-    const adding = async () => {
-      const buyer = await member()
-      const first = await addOrder(tenant.id, shop, {
-        status: 'paid',
-        email: buyer.email.toLowerCase(),
-        ticketTypeId: ticketType,
-      })
-      await attachOrder(tenant.id, shop, first.id, buyer.id)
-      return request(app.getHttpServer())
-        .post(`/editions/${shop}/shop/orders`)
-        .use(session(buyer.token))
-        .set('X-Tenant-Slug', tenant.slug)
+    return async () => {
+      const { buyer, first } = await withPaidOrder()
+      return more(buyer, 'orders')
         .send({
           cart: { ticket: null, addOnIds: [room] },
           holderName: 'Ada',
@@ -335,8 +348,28 @@ describe('the round trips of the shop', () => {
         })
         .expect(201)
     }
+  }
 
-    expect(locksOf(await proxy.statements(adding))).toEqual([
+  it('the price of what "Buy more" adds: 6, the order added to read beside the offer', async () => {
+    // The account beside the tenant, BEGIN, what opens the transaction, the published edition,
+    // the offer with the account's order and what was bought on its QR code, COMMIT.
+    const { buyer, first } = await withPaidOrder()
+    const price = () =>
+      more(buyer, 'quote')
+        .send({ ticket: null, addOnIds: [room], extendsOrderId: first.id })
+        .expect(200)
+    // The room is sold with the ticket type of the order added to alone.
+    expect((await price()).body).toMatchObject({ totalMinor: 3000, lines: [{ kind: 'add_on' }] })
+    expect(await proxy.roundTrips(price)).toBe(6)
+  })
+
+  it('a "Buy more" order: 8, as any order', async () => {
+    expect(await proxy.roundTrips(await adding())).toBe(8)
+  })
+
+  it('locks the order a "Buy more" order adds to after the placement key and before any limit', async () => {
+    const statements = await proxy.statements(await adding())
+    expect(locksOf(statements)).toEqual([
       'pg_advisory_xact_lock(',
       // The order the key placed before, were there one, then the order added to.
       'orders for update',
@@ -346,6 +379,15 @@ describe('the round trips of the shop', () => {
       'pg_advisory_xact_lock(',
       'pg_advisory_xact_lock_shared(',
     ])
+    // What was bought on the order's QR code is read right behind the lock of its row and the
+    // locks of the limits: once they are held, and with no wait for their answer. An add-on of
+    // the cart another order on the code took meanwhile is committed by then.
+    const locked = statements.findIndex((statement) =>
+      / from "orders" inner join "order_accounts" .* for update/.test(statement),
+    )
+    expect(locked).toBeGreaterThan(-1)
+    expect(statements[locked + 1]).toMatch(/ from "add_ons" where .* for update/)
+    expect(statements[locked + 2]).toMatch(/^with "paid" as /)
   })
 
   it('shares the lock of a tested shop before any other lock of a test order, and counts no unpaid order', async () => {
@@ -440,6 +482,164 @@ describe('the round trips of the shop', () => {
       )
       expect(await proxy.roundTrips(place)).toBe(8)
     })
+  })
+})
+
+describe("the round trips of a buyer's orders", () => {
+  let d: OrderDesk
+  let buyer: Member
+  let first: PlacedOrder
+  let workshop: string
+  let shirt: Awaited<ReturnType<typeof addMerchandiseItem>>
+
+  const as = (who: Member) => ({
+    order: async (body: object) =>
+      (
+        await request(app.getHttpServer())
+          .post(`/editions/${d.edition}/shop/orders`)
+          .use(session(who.token))
+          .set('X-Tenant-Slug', d.t.slug)
+          .send({
+            holderName: 'Ada',
+            ageBand: null,
+            providerConsentAccepted: true,
+            botCheckToken: STAND_IN_TOKEN,
+            ...body,
+          })
+          .expect(201)
+      ).body as PlacedOrder,
+    orders: () =>
+      request(app.getHttpServer())
+        .get('/orders/mine')
+        .use(session(who.token))
+        .set('X-Tenant-Slug', d.t.slug)
+        .expect(200),
+  })
+  const ticket = (d: OrderDesk) => ({ ticket: { ticketTypeId: d.standard } })
+
+  beforeAll(async () => {
+    d = await orderDesk(app)
+    workshop = await addAddOn(d.t.id, d.edition, { name: 'Workshop', amountMinor: 4000 })
+    shirt = await addMerchandiseItem(d.t.id, d.edition, { name: 'Shirt', sized: true, stock: 50 })
+    await offerWith(d.t.id, d.edition, d.standard, { addOnIds: [workshop], itemIds: [shirt.id] })
+    await setCatalogSettings(d.t.id, d.edition, { pickupInformation: 'At the desk in hall A.' })
+    // Three orders of one buyer, so that a read made for each order shows: a paid one with a
+    // ticket and a shirt of a size, a paid "Buy more" order on its QR code, and one more that
+    // still awaits its payment.
+    buyer = await member()
+    first = await as(buyer).order({
+      cart: { ...ticket(d), items: [{ variantId: shirt.variantId, quantity: 2 }] },
+      ageBand: 'adult',
+      expectedTotalMinor: 20000,
+    })
+    await d.pay(first)
+    const more = { ticket: null }
+    await d.pay(
+      await as(buyer).order({
+        cart: { ...more, addOnIds: [workshop] },
+        expectedTotalMinor: 4000,
+        extendsOrderId: first.orderId,
+      }),
+    )
+    await as(buyer).order({
+      cart: { ...more, items: [{ variantId: shirt.variantId, quantity: 1 }] },
+      expectedTotalMinor: 5000,
+      extendsOrderId: first.orderId,
+    })
+  })
+
+  it('the orders of an account: 5, however many it has', async () => {
+    // The account beside the tenant, BEGIN, what opens the transaction, the orders with their
+    // lines, QR codes, pick-up information and what was bought on each code, COMMIT.
+    const listed = (await as(buyer).orders()).body as MyOrder[]
+    const onCode = { ticketTypeId: d.standard, addOnIds: [workshop], itemIds: [shirt.id] }
+    const told = (order: MyOrder) => ({
+      status: order.status,
+      lines: order.lines.map((line) => [line.kind, line.name, line.quantity, ...line.variant]),
+      bought: order.bought,
+      pickupInformation: order.pickupInformation,
+    })
+    // The newest first, each with what is its own.
+    expect(listed.map(told)).toEqual([
+      {
+        status: 'awaiting-payment',
+        lines: [['merchandise', 'Shirt', 1, 'M']],
+        bought: null,
+        pickupInformation: null,
+      },
+      {
+        status: 'paid',
+        lines: [['add_on', 'Workshop', 1]],
+        bought: onCode,
+        pickupInformation: null,
+      },
+      {
+        status: 'paid',
+        lines: [
+          ['ticket', 'Standard', 1],
+          ['merchandise', 'Shirt', 2, 'M'],
+        ],
+        bought: onCode,
+        pickupInformation: 'At the desk in hall A.',
+      },
+    ])
+    expect(listed[0]!.qrCode).toBeNull()
+    expect(listed[1]!.qrCode).toMatch(/^[A-Z2-7]{32}$/)
+    expect(listed[2]!.qrCode).toBe(listed[1]!.qrCode)
+    expect(await proxy.roundTrips(() => as(buyer).orders())).toBe(5)
+
+    const other = await member()
+    await d.pay(
+      await as(other).order({ cart: ticket(d), ageBand: 'adult', expectedTotalMinor: 10000 }),
+    )
+    expect(await proxy.roundTrips(() => as(other).orders())).toBe(5)
+  })
+
+  it('sends the list of the orders first, before anything shown of each', async () => {
+    // What is shown of an order is decided by the list: every read behind it sees at least what
+    // it saw, so a payment that lands meanwhile is shown with its QR code or not yet at all.
+    const statements = await proxy.statements(() => as(buyer).orders())
+    const at = (pattern: RegExp) => {
+      const found = statements.findIndex((statement) => pattern.test(statement))
+      expect(found, `${String(pattern)} in ${statements.join('\n')}`).toBeGreaterThan(-1)
+      return found
+    }
+    const list = at(/ from "orders" inner join "order_accounts" .* inner join "editions" /)
+    // Right behind what opens the transaction, the account's membership the last of it.
+    expect(statements[list - 1]).toMatch(/ from "tenant_memberships" /)
+    const shown = [
+      / from "order_lines" inner join "orders" /,
+      / from "merchandise_variant_values" /,
+      /"order_qr_codes"\."code" from "order_qr_code_orders" /,
+      / from "edition_shops" /,
+      /^with "paid" as /,
+      / from "shop_sellers" /,
+      / from "edition_documents" /,
+      / from "edition_document_versions" /,
+    ].map(at)
+    expect(Math.min(...shown)).toBe(list + 1)
+  })
+
+  it('an order opened by its link: 5, everything of it read by the hash of the token', async () => {
+    // The tenant of the link, BEGIN, what opens the transaction, the link with its order, the
+    // lines, the QR code and the pick-up information, COMMIT.
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, first.orderId)
+    const open = () =>
+      request(app.getHttpServer()).post('/public/order-links/open').send({ token }).expect(200)
+    expect((await open()).body as OpenedOrderLink).toMatchObject({
+      state: 'valid',
+      order: {
+        number: first.number,
+        status: 'paid',
+        qrCode: expect.stringMatching(/^[A-Z2-7]{32}$/) as string,
+        pickupInformation: 'At the desk in hall A.',
+        lines: [
+          { kind: 'ticket', name: 'Standard', quantity: 1, handedOutAt: null },
+          { kind: 'merchandise', name: 'Shirt', variant: ['M'], quantity: 2, handedOutAt: null },
+        ],
+      },
+    })
+    expect(await proxy.roundTrips(open)).toBe(5)
   })
 })
 

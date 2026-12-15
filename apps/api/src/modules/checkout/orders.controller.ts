@@ -84,18 +84,23 @@ export class OrdersController {
       const { extendsOrderId, ...request } = input.body
       // A test has no "Buy more": there is no paid order of the shop to add to.
       if (test && extendsOrderId !== undefined) throw notExtendable()
-      const price = async () => {
-        const more =
+      const price = () =>
+        this.quotes.of(
+          tenantId,
+          edition.id,
+          request,
           extendsOrderId === undefined
             ? undefined
-            : await this.placement.extended(
-                tenantId,
-                edition.id,
-                { email: account.email, accountId: account.id },
-                extendsOrderId,
-              )
-        return this.quotes.of(tenantId, edition.id, request, more?.extending, test)
-      }
+            : this.placement
+                .extended(
+                  tenantId,
+                  edition.id,
+                  { email: account.email, accountId: account.id },
+                  extendsOrderId,
+                )
+                .then((more) => more.extending),
+          test,
+        )
       if (request.discountCode === undefined) return price()
       // A code that is refused is a try of one, counted with an order's and with the quote for
       // anyone; one that can be used is none.

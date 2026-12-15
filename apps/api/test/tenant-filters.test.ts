@@ -8,7 +8,11 @@ import { DiscountsRepository } from '../src/modules/checkout/discounts.repositor
 import { MyOrdersRepository } from '../src/modules/buyer-orders/my-orders.repository'
 import { OrderLinksRepository } from '../src/modules/buyer-orders/order-links.repository'
 import { OfferRepository } from '../src/modules/checkout/offer.repository'
-import { OrdersRepository } from '../src/modules/checkout/orders.repository'
+import {
+  type OrdersNamed,
+  OrdersRepository,
+  theOrder,
+} from '../src/modules/checkout/orders.repository'
 import { LinkPreviewsRepository } from '../src/modules/link-previews/link-previews.repository'
 import { PartnersRepository } from '../src/modules/partners/partners.repository'
 import { PaymentsRepository } from '../src/modules/checkout/payments.repository'
@@ -276,7 +280,7 @@ describe('what a scanner opens', () => {
 // What an order link opens (docs/specs/0009-buyer-self-service.md): its routes name no tenant,
 // so every read of the link and its order names the tenant the link's hash answered.
 describe('an order link', () => {
-  it("reads no link, order, line or QR code of another tenant in this tenant's transaction", async () => {
+  it("reads no link, order, line, QR code or document of another tenant in this tenant's transaction", async () => {
     await setPublished(editionOfB, true)
     const ticketTypeId = await addTicketType(b.id, editionOfB)
     const order = await addOrder(b.id, editionOfB, { status: 'paid', ticketTypeId })
@@ -285,33 +289,47 @@ describe('an order link', () => {
     const hash = createHash('sha256').update(token).digest('hex')
     await queueOrderEmail(b.id, editionOfB, order.id, 'order-link', 'buyer@example.test')
     await setCatalogSettings(b.id, editionOfB, { pickupInformation: 'At the desk.' })
+    const document = await addDocument(b.id, editionOfB, 'shop-terms')
     const read = (tenantId: string) =>
       withoutRls(a.id, async (tx) => {
         const links = new OrderLinksRepository(contextOf(tx))
+        const documents = new DocumentsRepository(contextOf(tx))
+        // Each read by the order's identifier, which names no tenant, and by the link's hash.
+        const reads = async (named: OrdersNamed) => ({
+          lines: [...(await links.linesOf(tenantId, named))],
+          qrCode: [...(await links.qrCodesOf(tenantId, named))],
+          pickUp: [...(await links.pickupOf(tenantId, named))],
+          documents: (await documents.ofOrders(tenantId, named)).map(({ id }) => id),
+        })
         return {
-          link: await links.byHash(tenantId, hash),
-          order: await links.order(tenantId, order.id),
-          lines: await links.lines(tenantId, order.id),
-          qrCode: await links.qrCode(tenantId, order.id),
-          pickUp: await links.pickupInformation(tenantId, editionOfB),
+          link: await links.opened(tenantId, hash),
+          ofOrder: await reads(theOrder(order.id)),
+          ofLink: await reads(links.ofLink(tenantId, hash)),
           queued: await links.linkQueuedSince(tenantId, order.id, new Date(0)),
         }
       })
 
+    const nothing = { lines: [], qrCode: [], pickUp: [], documents: [] }
     expect(await read(a.id)).toEqual({
       link: undefined,
-      order: undefined,
-      lines: [],
-      qrCode: undefined,
-      pickUp: null,
+      ofOrder: nothing,
+      ofLink: nothing,
       queued: false,
     })
-    expect(await read(b.id)).toMatchObject({
-      link: { orderId: order.id },
-      order: { id: order.id, tenantId: b.id },
-      lines: [{ kind: 'ticket' }],
-      qrCode: { code: 'sealed' },
-      pickUp: 'At the desk.',
+    const everything = {
+      lines: [[order.id, [expect.objectContaining({ kind: 'ticket' })]]],
+      qrCode: [[order.id, expect.objectContaining({ code: 'sealed' })]],
+      pickUp: [[editionOfB, 'At the desk.']],
+      // Other tests of this file add documents to the same edition.
+      documents: expect.arrayContaining([document.id]) as string[],
+    }
+    expect(await read(b.id)).toEqual({
+      link: {
+        expiresAt: expect.any(Date) as Date,
+        order: expect.objectContaining({ id: order.id, tenantId: b.id }) as object,
+      },
+      ofOrder: everything,
+      ofLink: everything,
       queued: true,
     })
   })
@@ -352,6 +370,10 @@ describe("an account's own orders", () => {
     await addQrCode(b.id, editionOfB, order.id, aQrCode())
     const more = await addOrder(b.id, editionOfB, { status: 'paid' })
     await setColumn('orders', more.id, 'extends_order_id', order.id)
+    // A "Buy more" order that still awaits payment, and holds an add-on meanwhile.
+    const addOnId = await addAddOn(b.id, editionOfB)
+    const pending = await addOrder(b.id, editionOfB, { addOnIds: [addOnId] })
+    await setColumn('orders', pending.id, 'extends_order_id', order.id)
     const buyer = await member()
     const of = { tenantId: b.id, editionId: editionOfB }
     await withoutRls(b.id, async (tx) => {
@@ -362,10 +384,21 @@ describe("an account's own orders", () => {
     const read = (tenantId: string) =>
       withoutRls(a.id, async (tx) => {
         const orders = new OrdersRepository(contextOf(tx))
+        const mine = new MyOrdersRepository(contextOf(tx))
+        const links = new OrderLinksRepository(contextOf(tx))
         return {
-          listed: (await new MyOrdersRepository(contextOf(tx)).list(tenantId, buyer.id)).length,
+          listed: (await mine.list(tenantId, buyer.id)).length,
           own: await orders.own(tenantId, buyer.id, order.id),
-          bought: await orders.boughtWith(tenantId, order.id),
+          bought: await orders.boughtWith(tenantId, buyer.id, order.id),
+          // What was bought on the codes of the account's orders, each by its identifier.
+          boughtOn: [...(await orders.boughtOn(tenantId, mine.ofAccount(tenantId, buyer.id)))],
+          // The QR codes of the orders the account still holds.
+          held: [
+            ...(await links.qrCodesOf(
+              tenantId,
+              mine.heldBy(tenantId, buyer.id, 'buyer@example.test'),
+            )),
+          ],
           code: await orders.codeToJoin({ tenantId, orderId: more.id }),
         }
       })
@@ -374,14 +407,35 @@ describe("an account's own orders", () => {
       listed: 0,
       own: undefined,
       bought: { ticketTypeId: null, addOnIds: [], itemIds: [] },
+      boughtOn: [],
+      held: [],
       code: undefined,
     })
     expect(await read(b.id)).toMatchObject({
       listed: 2,
       own: { id: order.id, status: 'paid' },
-      bought: { ticketTypeId },
+      bought: { ticketTypeId, addOnIds: [addOnId], itemIds: [] },
+      boughtOn: [[order.id, { ticketTypeId, addOnIds: [addOnId], itemIds: [] }]],
+      held: [[order.id, expect.objectContaining({ code: 'sealed' })]],
       code: expect.any(String) as string,
     })
+  })
+
+  it('reads nothing bought on the QR code of an order on another account', async () => {
+    await setPublished(editionOfB, true)
+    const ticketTypeId = await addTicketType(b.id, editionOfB)
+    const order = await addOrder(b.id, editionOfB, { status: 'paid', ticketTypeId })
+    await addQrCode(b.id, editionOfB, order.id, aQrCode())
+    const [buyer, other] = [await member(), await member()]
+    const boughtBy = (accountId: string) =>
+      withoutRls(b.id, async (tx) => {
+        const orders = new OrdersRepository(contextOf(tx))
+        await orders.attach({ tenantId: b.id, editionId: editionOfB, orderId: order.id }, buyer.id)
+        return orders.boughtWith(b.id, accountId, order.id)
+      })
+
+    expect(await boughtBy(other.id)).toEqual({ ticketTypeId: null, addOnIds: [], itemIds: [] })
+    expect(await boughtBy(buyer.id)).toEqual({ ticketTypeId, addOnIds: [], itemIds: [] })
   })
 })
 

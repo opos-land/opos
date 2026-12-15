@@ -33,13 +33,32 @@ function delayed(deliver: (data: Buffer) => void) {
 const PROTOCOL_3 = 196608
 
 /**
- * Reads the statements out of what the API sends on one connection and hands each to `sent` as
- * it is run: a simple query by its text, one of the extended protocol by the text it was parsed
- * from.
+ * Splits what one side sends into whole messages and hands each to `take` with its type: a
+ * message is its type, its length and its body, and the length counts itself. A message sent
+ * before `typed` holds has no type.
  */
-function statementsOf(sent: (text: string) => void) {
+function messagesOf(typed: () => boolean, take: (type: string, message: Buffer) => void) {
   let rest: Buffer = Buffer.alloc(0)
-  let started = false
+  return (chunk: Buffer) => {
+    rest = Buffer.concat([rest, chunk])
+    for (;;) {
+      const head = typed() ? 1 : 0
+      if (rest.length < head + 4) return
+      const end = head + rest.readInt32BE(head)
+      if (rest.length < end) return
+      const message = rest.subarray(0, end)
+      rest = rest.subarray(end)
+      take(head ? String.fromCharCode(message[0]!) : '', message)
+    }
+  }
+}
+
+/**
+ * Names the statement a message of the API runs, among the messages it sends on one connection:
+ * a simple query by its text, one of the extended protocol by the text it was parsed from;
+ * undefined for a message that runs none.
+ */
+function statementsOf() {
   const parsed = new Map<string, string>()
   const texts = (body: Buffer, count: number) => {
     const found: string[] = []
@@ -50,24 +69,23 @@ function statementsOf(sent: (text: string) => void) {
     }
     return found
   }
-  return (chunk: Buffer) => {
-    rest = Buffer.concat([rest, chunk])
-    for (;;) {
-      // A message is its type, its length and its body; the length counts itself.
-      const head = started ? 1 : 0
-      if (rest.length < head + 4) return
-      const end = head + rest.readInt32BE(head)
-      if (rest.length < end) return
-      const type = started ? String.fromCharCode(rest[0]!) : ''
-      const body = rest.subarray(head + 4, end)
-      if (!started) started = body.readInt32BE(0) === PROTOCOL_3
-      else if (type === 'Q') sent(texts(body, 1)[0]!)
-      else if (type === 'P') parsed.set(...(texts(body, 2) as [string, string]))
-      // Bind names its portal, then the statement it runs.
-      else if (type === 'B') sent(parsed.get(texts(body, 2)[1]!) ?? '')
-      rest = rest.subarray(end)
-    }
+  return (type: string, body: Buffer): string | undefined => {
+    if (type === 'Q') return texts(body, 1)[0]!
+    if (type === 'P') parsed.set(...(texts(body, 2) as [string, string]))
+    // Bind names its portal, then the statement it runs.
+    if (type === 'B') return parsed.get(texts(body, 2)[1]!) ?? ''
+    return undefined
   }
+}
+
+/**
+ * A statement to hold back at: what follows it, or the statement itself too when `itself`.
+ * `held` is handed what lets the rest go on.
+ */
+interface Hold {
+  at: RegExp
+  itself: boolean
+  held: (release: () => void) => void
 }
 
 /**
@@ -91,6 +109,9 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
   let lastPassed = performance.now()
   const passed = () => (lastPassed = performance.now())
 
+  /** The hold of the next statement that matches it, on whichever connection. */
+  let hold: Hold | undefined
+
   const server = createServer((client) => {
     const database = connect(Number(target.port), target.hostname)
     for (const socket of [client, database]) {
@@ -108,14 +129,72 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       passed()
       client.write(data)
     })
-    const read = statementsOf((text) => ran.push(text.trim()))
+    let started = false
+    /** How often Postgres is still to say it is ready: for the startup, each Sync, each query. */
+    let owed = 0
+    /** The hold a statement sent here matched, with what is kept back once it is sent whole. */
+    let holding: { hold: Hold; kept?: [string, Buffer][]; told?: boolean } | undefined
+    const forward = (type: string, message: Buffer) => {
+      if (type === 'S' || type === 'Q') owed += 1
+      toDatabase.take(message)
+    }
+    const release = () => {
+      const kept = holding?.kept ?? []
+      holding = undefined
+      for (const [type, message] of kept) forward(type, message)
+    }
+    // Once everything sent so far is answered, a statement held behind with it, the hold is told.
+    const tell = () => {
+      if (owed === 0 && holding?.kept && !holding.told) {
+        holding.told = true
+        holding.hold.held(release)
+      }
+    }
+    const named = statementsOf()
+    const fromClient = messagesOf(
+      () => started,
+      (type, message) => {
+        const body = message.subarray(type ? 5 : 4)
+        if (!type) {
+          started = body.readInt32BE(0) === PROTOCOL_3
+          if (started) owed += 1
+        }
+        const text = named(type, body)
+        if (text !== undefined) {
+          ran.push(text.trim())
+          if (hold?.at.test(text)) {
+            holding = hold.itself ? { hold, kept: [] } : { hold }
+            hold = undefined
+          }
+        }
+        if (holding?.kept) {
+          holding.kept.push([type, message])
+          // Held from the statement itself, it may be all that is still to be answered.
+          tell()
+          return
+        }
+        forward(type, message)
+        // What follows the statement's Sync, or the simple query itself, is kept back.
+        if (holding && (type === 'S' || type === 'Q')) holding.kept = []
+      },
+    )
+    // Of what Postgres answers, only that it is ready again is read, from the startup on: what
+    // comes before it is no message of the protocol.
+    const fromDatabase = messagesOf(
+      () => true,
+      (type) => {
+        if (type !== 'Z') return
+        owed -= 1
+        tell()
+      },
+    )
     client.on('data', (chunk: Buffer) => {
       passed()
-      read(chunk)
-      toDatabase.take(chunk)
+      fromClient(chunk)
     })
     database.on('data', (chunk: Buffer) => {
       passed()
+      if (started) fromDatabase(chunk)
       toClient.take(chunk)
     })
     const end = (other: Socket, last: { flush: () => void }) => () => {
@@ -139,6 +218,29 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
     await run()
     await quiet()
     return trips - before
+  }
+
+  /** What `run` answers with what it sends held back at `at` while `meanwhile` runs. */
+  const heldAt = async <T>(
+    at: RegExp,
+    itself: boolean,
+    run: () => Promise<T>,
+    meanwhile: () => Promise<unknown>,
+  ) => {
+    const reached = new Promise<() => void>((held) => {
+      hold = { at, itself, held }
+    })
+    const running = run()
+    const release = await Promise.race([reached, running.then(() => undefined)]).finally(
+      () => (hold = undefined),
+    )
+    if (!release) throw new Error(`No statement matched ${String(at)}`)
+    try {
+      await meanwhile()
+    } finally {
+      release()
+    }
+    return running
   }
 
   return {
@@ -178,6 +280,26 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       await run()
       await quiet()
       return ran.slice(before)
+    },
+    /**
+     * What `run` answers when a change lands between two of its statements. Statements sent
+     * together run one after the other, each in a snapshot of its own, so what another
+     * transaction commits meanwhile may fall between any two: here it falls behind the first that
+     * matches `after`, for certain. What the API sends behind that statement is held back until
+     * the statement is answered and `meanwhile`, which commits on a connection of its own, is
+     * done. Throws when `run` sends no such statement.
+     */
+    between<T>(after: RegExp, run: () => Promise<T>, meanwhile: () => Promise<unknown>) {
+      return heldAt(after, false, run, meanwhile)
+    },
+    /**
+     * What `run` answers when a change lands right before one of its statements: before the
+     * first that matches `statement`, for certain. That statement and what the API sends behind
+     * it are held back until what it sent before is answered and `meanwhile`, which commits on a
+     * connection of its own, is done. Throws when `run` sends no such statement.
+     */
+    before<T>(statement: RegExp, run: () => Promise<T>, meanwhile: () => Promise<unknown>) {
+      return heldAt(statement, true, run, meanwhile)
     },
     async close() {
       for (const socket of sockets) socket.destroy()

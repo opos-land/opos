@@ -253,8 +253,8 @@ describe('the sockets of a pool', () => {
   it('fails each statement of a pool whose address the network refuses at once', async () => {
     // An address the kernel refuses as the socket connects, where a port nothing listens on is
     // refused a moment later: the error is there before postgres.js could listen for it, unless
-    // the socket connects only once postgres.js has it. The second statement connects from a
-    // timer, where such an error would otherwise end the process.
+    // the socket connects only once postgres.js has it. Every statement, the first too, opens its
+    // connection from a timer, where such an error would otherwise end the process.
     const refused = new URL(appUrl)
     refused.hostname = '255.255.255.255'
     const db = appDb(refused.toString(), { max: 1 })
@@ -269,6 +269,29 @@ describe('the sockets of a pool', () => {
     } finally {
       // Nothing is open to wait for.
       await db.$client.end({ timeout: 1 })
+    }
+  })
+
+  it('fails each statement of a pool whose port cannot be connected to at all', async () => {
+    // Node refuses a port out of range by throwing from the connect itself, where any other
+    // failure of the connect is raised on the socket: thrown from the microtask the socket
+    // connects in, it would end the process and leave the statement waiting. A URL names no such
+    // port, but PGPORT does for a URL that names none.
+    const noPort = new URL(appUrl)
+    noPort.port = ''
+    vi.stubEnv('PGPORT', '65536')
+    let db: ReturnType<typeof appDb> | undefined
+    try {
+      db = appDb(noPort.toString(), { max: 1 })
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
+          cause: { code: 'ERR_SOCKET_BAD_PORT' },
+        })
+      }
+    } finally {
+      vi.unstubAllEnvs()
+      // Nothing is open to wait for.
+      await db?.$client.end({ timeout: 1 })
     }
   })
 

@@ -146,6 +146,12 @@ export const glossary = {
     context: 'glossary',
     comment: 'Glossary term: order link (an emailed link that opens one order without a sign-in)',
   }),
+  verificationLink: msg({
+    message: 'verification link',
+    context: 'glossary',
+    comment:
+      'Glossary term: verification link (a link that shows a shop not yet open to whoever verifies it)',
+  }),
   manualOrder: msg({
     message: 'manual order',
     context: 'glossary',

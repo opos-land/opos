@@ -1546,6 +1546,12 @@ msgctxt "glossary"
 msgid "venue"
 msgstr "miejsce"
 
+#. Glossary term: verification link (a link that shows a shop not yet open to whoever verifies it)
+#: src/glossary.ts
+msgctxt "glossary"
+msgid "verification link"
+msgstr "link weryfikacyjny"
+
 #: src/profiles.ts
 msgid "Video games"
 msgstr "Gry wideo"

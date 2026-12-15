@@ -9,8 +9,8 @@ import { useScrollToPart } from './use-scroll-to-part'
 
 const scrolled = vi.fn<(this: Element) => void>()
 
-function Page({ shown }: { shown: boolean }) {
-  useScrollToPart()
+function Page({ shown, part }: { shown: boolean; part?: string | null }) {
+  useScrollToPart(part)
   return (
     <>
       <div id="about">About</div>
@@ -48,6 +48,18 @@ describe('scrolling to a part of the page', () => {
 
   it('scrolls nowhere without a part in the address', () => {
     renderWithProviders(<Page shown />, { url: '/a/2027' })
+
+    expect(scrolled).not.toHaveBeenCalled()
+  })
+
+  // docs/specs/0031-shop-verification-link.md, V9: the `#` of a verification link holds its token.
+  it('scrolls to the part the page names, and not to the `#` of the address', () => {
+    renderWithProviders(<Page shown part="questions" />, { url: '/verify#questions' })
+    expect(scrolled.mock.contexts[0]).toBe(document.getElementById('questions'))
+  })
+
+  it('scrolls nowhere for a page that names none, whatever the `#` holds', () => {
+    renderWithProviders(<Page shown part={null} />, { url: '/verify#about' })
 
     expect(scrolled).not.toHaveBeenCalled()
   })

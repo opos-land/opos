@@ -176,11 +176,11 @@ msgstr "A ticket is your admission. Once it is paid, an email brings the QR code
 msgid "A web address that starts with https://. It is shown as it is, and opens in a new tab."
 msgstr "A web address that starts with https://. It is shown as it is, and opens in a new tab."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "About"
 msgstr "About"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "About the edition"
 msgstr "About the edition"
 
@@ -220,7 +220,7 @@ msgstr "Address"
 msgid "Adult"
 msgstr "Adult"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Age"
 msgstr "Age"
 
@@ -331,7 +331,7 @@ msgstr "Back to the profile"
 msgid "Back to the shop"
 msgstr "Back to the shop"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "bank transfer"
 msgstr "bank transfer"
 
@@ -350,7 +350,7 @@ msgctxt "a travel option"
 msgid "Bus"
 msgstr "Bus"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Buy a ticket"
 msgstr "Buy a ticket"
 
@@ -429,13 +429,13 @@ msgid "Child"
 msgstr "Child"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Choose"
 msgstr "Choose"
 
 #. placeholder {0}: type.name
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Choose {0}"
 msgstr "Choose {0}"
 
@@ -624,7 +624,7 @@ msgid "Dismiss"
 msgstr "Dismiss"
 
 #: src/features/conventions/components/edition-contacts.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Documents"
 msgstr "Documents"
 
@@ -741,7 +741,7 @@ msgid "Entrance"
 msgstr "Entrance"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Every price is a gross amount."
 msgstr "Every price is a gross amount."
 
@@ -818,8 +818,8 @@ msgstr "Forgot your password?"
 msgid "Free"
 msgstr "Free"
 
-#: src/features/conventions/pages/edition-page.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/conventions/components/edition-view.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Frequently asked questions"
 msgstr "Frequently asked questions"
 
@@ -831,7 +831,7 @@ msgstr "From {price}"
 msgid "From every convention, by edition, the latest first."
 msgstr "From every convention, by edition, the latest first."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Getting there"
 msgstr "Getting there"
 
@@ -1006,7 +1006,7 @@ msgstr "Links"
 msgid "Loading…"
 msgstr "Loading…"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Map"
 msgstr "Map"
 
@@ -1034,8 +1034,8 @@ msgstr "Measuring the results of advertising campaigns and showing advertising o
 msgid "Merch"
 msgstr "Merch"
 
+#: src/features/shop/components/shop-view.tsx
 #: src/features/shop/pages/checkout-page.tsx
-#: src/features/shop/pages/shop-page.tsx
 msgid "Merch only"
 msgstr "Merch only"
 
@@ -1068,7 +1068,7 @@ msgstr "More for the order {firstNumber}"
 msgid "My orders"
 msgstr "My orders"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "My ticket"
 msgstr "My ticket"
 
@@ -1148,7 +1148,7 @@ msgstr "Now"
 msgid "On site"
 msgstr "On site"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "On this page"
 msgstr "On this page"
 
@@ -1225,7 +1225,7 @@ msgid "Order and pay"
 msgstr "Order and pay"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Order merchandise"
 msgstr "Order merchandise"
 
@@ -1233,7 +1233,7 @@ msgstr "Order merchandise"
 msgid "Order merchandise by {preorderDeadline} to be sure of getting it. After that it sells only while stock lasts."
 msgstr "Order merchandise by {preorderDeadline} to be sure of getting it. After that it sells only while stock lasts."
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Order merchandise without a ticket and pick it up at the convention."
 msgstr "Order merchandise without a ticket and pick it up at the convention."
 
@@ -1305,15 +1305,15 @@ msgstr "Past editions"
 msgid "Pay now"
 msgstr "Pay now"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment"
 msgstr "Payment"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment and documents"
 msgstr "Payment and documents"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "payment card"
 msgstr "payment card"
 
@@ -1322,7 +1322,7 @@ msgctxt "the status of an order"
 msgid "Payment declined"
 msgstr "Payment declined"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment methods: {methods}"
 msgstr "Payment methods: {methods}"
 
@@ -1335,11 +1335,11 @@ msgstr "Payment under review"
 msgid "Payments"
 msgstr "Payments"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payments are handled by {provider}."
 msgstr "Payments are handled by {provider}."
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payments are handled by a fake provider that takes no money."
 msgstr "Payments are handled by a fake provider that takes no money."
 
@@ -1425,7 +1425,7 @@ msgstr "Quantity"
 msgid "Quantity of {0}"
 msgstr "Quantity of {0}"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Questions"
 msgstr "Questions"
 
@@ -1524,7 +1524,7 @@ msgid "Running a convention?"
 msgstr "Running a convention?"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Sales are closed for now."
 msgstr "Sales are closed for now."
 
@@ -1604,6 +1604,7 @@ msgstr "Send the report"
 msgid "Senior"
 msgstr "Senior"
 
+#: src/features/shop/components/shop-view.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Shop"
 msgstr "Shop"
@@ -1710,7 +1711,7 @@ msgstr "Take me there"
 msgid "Teen"
 msgstr "Teen"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
 msgstr "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
 
@@ -2002,7 +2003,7 @@ msgstr "Ticket sales have not started yet"
 msgid "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
 msgstr "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 #: src/features/shop/components/edition-tickets.tsx
 msgid "Tickets"
 msgstr "Tickets"
@@ -2225,7 +2226,7 @@ msgid "What your profile holds"
 msgstr "What your profile holds"
 
 #: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "When"
 msgstr "When"
 
@@ -2238,11 +2239,11 @@ msgid "When you help organize a convention: your membership in its team and your
 msgstr "When you help organize a convention: your membership in its team and your permissions."
 
 #: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Where"
 msgstr "Where"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Where the edition takes place, how to get there and what you find on site."
 msgstr "Where the edition takes place, how to get there and what you find on site."
 

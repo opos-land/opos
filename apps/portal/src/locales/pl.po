@@ -176,11 +176,11 @@ msgstr "Akredytacja to wstęp na konwent. Po opłaceniu dostaniesz e-mail z kode
 msgid "A web address that starts with https://. It is shown as it is, and opens in a new tab."
 msgstr "Adres internetowy zaczynający się od https://. Pokazujemy go w całości i otwiera się w nowej karcie."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "About"
 msgstr "O edycji"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "About the edition"
 msgstr "O edycji"
 
@@ -220,7 +220,7 @@ msgstr "Adres"
 msgid "Adult"
 msgstr "Dorosły"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Age"
 msgstr "Wiek"
 
@@ -331,7 +331,7 @@ msgstr "Wróć do profilu"
 msgid "Back to the shop"
 msgstr "Wróć do sklepu"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "bank transfer"
 msgstr "przelew bankowy"
 
@@ -350,7 +350,7 @@ msgctxt "a travel option"
 msgid "Bus"
 msgstr "Autobus"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Buy a ticket"
 msgstr "Kup akredytację"
 
@@ -429,13 +429,13 @@ msgid "Child"
 msgstr "Dziecko"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Choose"
 msgstr "Wybierz"
 
 #. placeholder {0}: type.name
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Choose {0}"
 msgstr "Wybierz: {0}"
 
@@ -624,7 +624,7 @@ msgid "Dismiss"
 msgstr "Zamknij"
 
 #: src/features/conventions/components/edition-contacts.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Documents"
 msgstr "Dokumenty"
 
@@ -741,7 +741,7 @@ msgid "Entrance"
 msgstr "Wejście"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Every price is a gross amount."
 msgstr "Wszystkie ceny są cenami brutto."
 
@@ -818,8 +818,8 @@ msgstr "Nie pamiętasz hasła?"
 msgid "Free"
 msgstr "Bezpłatnie"
 
-#: src/features/conventions/pages/edition-page.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/conventions/components/edition-view.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Frequently asked questions"
 msgstr "Najczęstsze pytania"
 
@@ -831,7 +831,7 @@ msgstr "Od {price}"
 msgid "From every convention, by edition, the latest first."
 msgstr "Ze wszystkich konwentów, według edycji, od najnowszych."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Getting there"
 msgstr "Dojazd"
 
@@ -1006,7 +1006,7 @@ msgstr "Linki"
 msgid "Loading…"
 msgstr "Wczytywanie…"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Map"
 msgstr "Mapa"
 
@@ -1034,8 +1034,8 @@ msgstr "Mierzenie skuteczności kampanii reklamowych i wyświetlanie reklam w in
 msgid "Merch"
 msgstr "Gadżety"
 
+#: src/features/shop/components/shop-view.tsx
 #: src/features/shop/pages/checkout-page.tsx
-#: src/features/shop/pages/shop-page.tsx
 msgid "Merch only"
 msgstr "Same gadżety"
 
@@ -1068,7 +1068,7 @@ msgstr "Dokupujesz do zamówienia {firstNumber}"
 msgid "My orders"
 msgstr "Moje zamówienia"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "My ticket"
 msgstr "Moja akredytacja"
 
@@ -1148,7 +1148,7 @@ msgstr "Teraz"
 msgid "On site"
 msgstr "Na miejscu"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "On this page"
 msgstr "Na tej stronie"
 
@@ -1225,7 +1225,7 @@ msgid "Order and pay"
 msgstr "Zamawiam i płacę"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Order merchandise"
 msgstr "Zamów gadżety"
 
@@ -1233,7 +1233,7 @@ msgstr "Zamów gadżety"
 msgid "Order merchandise by {preorderDeadline} to be sure of getting it. After that it sells only while stock lasts."
 msgstr "Zamów gadżety do {preorderDeadline}, żeby mieć pewność, że je dostaniesz. Później sprzedajemy je tylko do wyczerpania zapasów."
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Order merchandise without a ticket and pick it up at the convention."
 msgstr "Zamów gadżety bez akredytacji i odbierz je na konwencie."
 
@@ -1305,15 +1305,15 @@ msgstr "Minione edycje"
 msgid "Pay now"
 msgstr "Zapłać teraz"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment"
 msgstr "Płatność"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment and documents"
 msgstr "Płatność i dokumenty"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "payment card"
 msgstr "karta płatnicza"
 
@@ -1322,7 +1322,7 @@ msgctxt "the status of an order"
 msgid "Payment declined"
 msgstr "Płatność odrzucona"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payment methods: {methods}"
 msgstr "Metody płatności: {methods}"
 
@@ -1335,11 +1335,11 @@ msgstr "Płatność jest wyjaśniana"
 msgid "Payments"
 msgstr "Płatności"
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payments are handled by {provider}."
 msgstr "Płatności obsługuje {provider}."
 
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Payments are handled by a fake provider that takes no money."
 msgstr "Płatności obsługuje testowy dostawca, który nie pobiera pieniędzy."
 
@@ -1425,7 +1425,7 @@ msgstr "Liczba sztuk"
 msgid "Quantity of {0}"
 msgstr "Liczba sztuk: {0}"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Questions"
 msgstr "Pytania"
 
@@ -1524,7 +1524,7 @@ msgid "Running a convention?"
 msgstr "Organizujesz konwent?"
 
 #: src/features/shop/components/edition-tickets.tsx
-#: src/features/shop/pages/shop-page.tsx
+#: src/features/shop/components/shop-view.tsx
 msgid "Sales are closed for now."
 msgstr "Sprzedaż jest na razie zamknięta."
 
@@ -1604,6 +1604,7 @@ msgstr "Wyślij zgłoszenie"
 msgid "Senior"
 msgstr "Senior"
 
+#: src/features/shop/components/shop-view.tsx
 #: src/features/shop/pages/shop-page.tsx
 msgid "Shop"
 msgstr "Sklep"
@@ -1710,7 +1711,7 @@ msgstr "Prowadź mnie"
 msgid "Teen"
 msgstr "Nastolatek"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Teens from {teensFrom} to {teensTo} bring a guardian’s written consent."
 msgstr "Osoby w wieku od {teensFrom} do {teensTo} lat przynoszą pisemną zgodę opiekuna."
 
@@ -2002,7 +2003,7 @@ msgstr "Sprzedaż akredytacji jeszcze się nie zaczęła"
 msgid "Ticket sales: ticket types with price tiers, add-ons, merchandise, discount codes, and manual orders for a sale at a desk or by invoice."
 msgstr "Sprzedaż akredytacji: rodzaje akredytacji z progami cenowymi, dodatki, gadżety, kody rabatowe i zamówienia ręczne na sprzedaż przy stanowisku albo na fakturę."
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 #: src/features/shop/components/edition-tickets.tsx
 msgid "Tickets"
 msgstr "Akredytacje"
@@ -2225,7 +2226,7 @@ msgid "What your profile holds"
 msgstr "Zawartość profilu"
 
 #: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "When"
 msgstr "Kiedy"
 
@@ -2238,11 +2239,11 @@ msgid "When you help organize a convention: your membership in its team and your
 msgstr "Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia."
 
 #: src/features/conventions/components/edition-summary.tsx
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Where"
 msgstr "Gdzie"
 
-#: src/features/conventions/pages/edition-page.tsx
+#: src/features/conventions/components/edition-view.tsx
 msgid "Where the edition takes place, how to get there and what you find on site."
 msgstr "Gdzie odbywa się edycja, jak tam dojechać i co znajdziesz na miejscu."
 

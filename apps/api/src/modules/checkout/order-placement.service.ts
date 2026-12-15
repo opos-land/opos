@@ -11,6 +11,7 @@ import {
 } from '@opos/contract'
 import { answered, inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
+import { isUuid } from '../../common/uuid'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { providerUnavailable } from '../shop/shop.errors'
 import {
@@ -85,18 +86,22 @@ export class OrderPlacement {
     // of it waits for another's answer: one round trip. The database runs the statements in the
     // order sent, each once the one before it ended, so the locks are taken in their one order
     // and what is read behind a lock is read once it is held.
+    let locking: Promise<void> | undefined
+    const lockLimits = () => (locking ??= this.orders.lockLimits(editionId, input.cart))
     const sent = {
       // Under the shared lock of the shop's row: a test ended meanwhile places nothing.
       testing: test ? this.orders.testing(tenantId, editionId, true) : true,
       // The key first, before any lock of a row and any limit.
       before: keyHash === null ? undefined : this.orders.placedWith(tenantId, editionId, keyHash),
-      // "Buy more": the row of the order added to is locked before any limit.
+      // "Buy more": the row of the order added to is locked before any limit, and what was
+      // bought on its QR code is read behind the limits. An add-on of the cart that another
+      // order on the code took is then committed, whichever of the code's orders it adds to.
       more:
         input.extendsOrderId === undefined
           ? undefined
-          : this.extended(tenantId, editionId, buyer, input.extendsOrderId, true),
+          : this.extended(tenantId, editionId, buyer, input.extendsOrderId, true, lockLimits),
       // The limits next: what the offer then counts of them, no other order changes meanwhile.
-      limits: this.orders.lockLimits(editionId, input.cart),
+      limits: lockLimits(),
       offer: test
         ? this.offers.test(tenantId, editionId, at)
         : this.offers.of(tenantId, editionId, at),
@@ -243,7 +248,8 @@ export class OrderPlacement {
   /**
    * What "Buy more" adds to (docs/specs/0009-buyer-self-service.md, B1-B3): the account's own
    * paid order of the edition, and what was bought on its QR code. Another account's order is
-   * not there. A quote reads it as placing does, which also locks its row.
+   * not there. A quote reads it as placing does, which also locks its row. `under` sends what
+   * is to be held before what was bought is read.
    */
   async extended(
     tenantId: string,
@@ -251,9 +257,18 @@ export class OrderPlacement {
     buyer: Buyer,
     orderId: string,
     lock = false,
+    under?: () => Promise<unknown>,
   ): Promise<{ first: OwnOrder; extending: Extending }> {
     if (!buyer.accountId) throw notExtendable()
-    const own = await this.orders.own(tenantId, buyer.accountId, orderId, lock)
+    if (!isUuid(orderId)) throw notFound('order')
+    // What was bought on the order's QR code is read behind its row and what `under` sends,
+    // with no wait between: of an order that is not the account's nothing is, and it is thrown
+    // away for one that cannot be added to.
+    const [own, , extending] = await inOrder(
+      this.orders.own(tenantId, buyer.accountId, orderId, lock),
+      under?.(),
+      this.orders.boughtWith(tenantId, buyer.accountId, orderId),
+    )
     if (!own) throw notFound('order')
     // An order whose email an org changed passed to another person: the account it stays on
     // adds nothing to it, and so never comes by the QR code its new holder was sent.
@@ -264,7 +279,7 @@ export class OrderPlacement {
     ) {
       throw notExtendable()
     }
-    return { first: own, extending: await this.orders.boughtWith(tenantId, own.id) }
+    return { first: own, extending }
   }
 
   /**

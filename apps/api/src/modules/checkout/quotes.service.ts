@@ -27,19 +27,22 @@ export class Quotes {
    * A cart is priced against the offer as it stands now, by the function the portal runs too. A
    * discount code is looked up here alone: its terms never leave the API, and the quote carries
    * what it takes off as a line. Every code that cannot be used is refused alike. With
-   * `extending` the cart adds to a paid order, and is priced as that order is added to.
+   * `more` the cart adds to a paid order, and is priced as that order is added to: what was
+   * bought with it, still being read, and whatever refuses it is told before anything of the
+   * cart.
    */
   async of(
     tenantId: string,
     editionId: string,
     { discountCode, ...cart }: QuoteRequest,
-    extending?: Extending,
+    more?: Promise<Extending>,
     test = false,
   ): Promise<Quote> {
-    // The offer and the code are sent together: neither waits for the other's answer. A test's
-    // cart is priced on the offer its orgs order from
+    // The order added to, the offer and the code are sent together: none waits for another's
+    // answer. A test's cart is priced on the offer its orgs order from
     // (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
-    const [offer, code] = await inOrder(
+    const [extending, offer, code] = await inOrder(
+      more,
       test ? this.offers.test(tenantId, editionId) : this.offers.of(tenantId, editionId),
       discountCode === undefined
         ? undefined

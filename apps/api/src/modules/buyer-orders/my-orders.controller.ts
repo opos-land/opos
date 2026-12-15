@@ -2,12 +2,12 @@ import { Controller } from '@nestjs/common'
 import { contract, type MyOrder } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { InTenant } from '../../common/decorators/require-tenant.decorator'
 import { withinHold } from '../checkout/hold'
 import { OrderSellers } from '../checkout/order-sellers.service'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { MyOrdersRepository } from './my-orders.repository'
-import { OrderLinksRepository } from './order-links.repository'
 import { OrderLinks } from './order-links.service'
 
 /**
@@ -23,7 +23,6 @@ export class MyOrdersController {
   constructor(
     private readonly mine: MyOrdersRepository,
     private readonly orders: OrdersRepository,
-    private readonly read: OrderLinksRepository,
     private readonly links: OrderLinks,
     private readonly context: TenantContextService,
     private readonly sellers: OrderSellers,
@@ -36,36 +35,35 @@ export class MyOrdersController {
       const tenantId = this.context.tenant().id
       const account = this.context.account()
       const email = account.email.trim().toLowerCase()
-      const listed = await this.mine.list(tenantId, account.id)
+      // The orders and everything shown of each are sent together, the rest by the account
+      // alone: nothing waits for the list, however long it is. Each statement runs in a
+      // snapshot of its own, so the list goes out first: what is shown of an order is decided by
+      // it, and every read behind it sees at least what it saw. A payment that lands meanwhile
+      // is shown on the next read, with its QR code.
+      const named = this.mine.ofAccount(tenantId, account.id)
+      const [listed, [linesOf, qrCodes, pickup], boughtOn, sellerOf] = await inOrder(
+        this.mine.list(tenantId, account.id),
+        // The QR codes of the orders the account still holds by their own read: the code of an
+        // order an org moved to another address after the list was read is the new holder's.
+        this.links.shown(tenantId, named, this.mine.heldBy(tenantId, account.id, email)),
+        this.orders.boughtOn(tenantId, named),
+        // No seller sold a test order (docs/specs/0029-seller-details-on-the-shops-pages.md, R6).
+        this.sellers.ofOrders(tenantId, named),
+      )
       const at = new Date()
-      const shown: MyOrder[] = []
-      const pickup = new Map<string, Promise<string | null>>()
-      const pickupOf = (editionId: string) => {
-        if (!pickup.has(editionId)) {
-          pickup.set(editionId, this.read.pickupInformation(tenantId, editionId))
-        }
-        return pickup.get(editionId)!
-      }
-      // The seller and the documents beside it are the same for every order of an edition.
-      const sellers = new Map<string, ReturnType<OrderSellers['of']>>()
-      const sellerOf = (editionId: string) => {
-        if (!sellers.has(editionId)) {
-          sellers.set(editionId, this.sellers.of({ tenantId, editionId, test: false }))
-        }
-        return sellers.get(editionId)!
-      }
-      for (const order of listed) {
+      const nothing = { ticketTypeId: null, addOnIds: [], itemIds: [] }
+      return listed.map((order): MyOrder => {
         // The QR code and "Buy more" are for a paid order alone, and for none an org moved to
         // another address: that order passed to another person, with its QR code and what is
         // handed out of it from then on.
         const held = order.status === 'paid' && order.email === email
-        const lines = await this.read.lines(tenantId, order.id)
+        const lines = linesOf.get(order.id) ?? []
         // Nothing is handed out of a test order, so none of its items waits to be picked up.
         const waiting =
           held &&
           !order.test &&
           lines.some((line) => line.kind === 'merchandise' && line.handedOutAt === null)
-        shown.push({
+        return {
           id: order.id,
           number: order.number,
           status: order.status,
@@ -80,14 +78,12 @@ export class MyOrdersController {
           totalMinor: order.totalMinor,
           currency: order.currency,
           // A test has no "Buy more" (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
-          bought: held && !order.test ? await this.orders.boughtWith(tenantId, order.id) : null,
-          qrCode: held ? await this.links.qrCode(tenantId, order.id) : null,
-          pickupInformation: waiting ? await pickupOf(order.editionId) : null,
-          // No seller sold a test order (docs/specs/0029-seller-details-on-the-shops-pages.md, R6).
-          seller: order.test ? null : await sellerOf(order.editionId),
-        })
-      }
-      return shown
+          bought: held && !order.test ? (boughtOn.get(order.id) ?? nothing) : null,
+          qrCode: held ? this.links.unsealed(tenantId, qrCodes.get(order.id)) : null,
+          pickupInformation: waiting ? (pickup.get(order.editionId) ?? null) : null,
+          seller: sellerOf(order),
+        }
+      })
     })
   }
 }

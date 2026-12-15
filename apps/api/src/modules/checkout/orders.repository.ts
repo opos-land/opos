@@ -33,9 +33,10 @@ import {
   isNotNull,
   isNull,
   notExists,
+  type SQL,
   sql,
 } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/pg-core'
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { inOrder } from '../../common/database/in-order'
 import { isUuid } from '../../common/uuid'
@@ -43,6 +44,19 @@ import { providerAccountLockKey } from '../shop/provider-account-lock'
 import { orderNumber } from './codes'
 import { placementKeyLockKey } from './placement-key-lock'
 import { type UnpaidOrdersOf, unpaidOrdersLockKey } from './unpaid-orders-lock'
+
+/**
+ * Which orders a read is of, as a condition on the column that holds an order's identifier:
+ * one order, or those a subselect finds from what the request knows. A read of orders named so
+ * waits for no other read's answer, and its statement has one text however many it finds.
+ */
+export type OrdersNamed = (orderId: AnyPgColumn) => SQL
+
+/** The one order of the identifier. */
+export const theOrder =
+  (id: string): OrdersNamed =>
+  (orderId) =>
+    eq(orderId, id)
 
 /** An order as it is written when it is placed. */
 export interface NewOrder {
@@ -426,59 +440,101 @@ export class OrdersRepository {
    * What was bought on the QR code the order carries (docs/specs/0009-buyer-self-service.md,
    * B1 and B3): the ticket type of its ticket, its add-ons and its merchandise items, over the
    * paid orders on the code and the "Buy more" orders of theirs that still hold what they took.
+   * Of the account's own order alone: of another account's nothing is read.
    */
-  async boughtWith(tenantId: string, orderId: string): Promise<Bought> {
+  async boughtWith(tenantId: string, accountId: string, orderId: string): Promise<Bought> {
+    const ofAccount = this.context
+      .tx()
+      .select({ id: orderAccounts.orderId })
+      .from(orderAccounts)
+      .where(and(eq(orderAccounts.tenantId, tenantId), eq(orderAccounts.accountId, accountId)))
+    const bought = await this.boughtOn(tenantId, (column) =>
+      and(theOrder(orderId)(column), inArray(column, ofAccount))!,
+    )
+    // Keyed as the database answers an identifier: in lowercase, whatever the request sent.
+    return bought.get(orderId.toLowerCase()) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
+  }
+
+  /**
+   * What was bought on the QR code of each order named, as `boughtWith` tells it of one, by the
+   * order's identifier. One statement, which waits for no answer: an order with no line is not
+   * in it.
+   */
+  async boughtOn(tenantId: string, named: OrdersNamed): Promise<Map<string, Bought>> {
     const tx = this.context.tx()
-    const [carried] = await tx
-      .select({ qrCodeId: orderQrCodeOrders.qrCodeId })
-      .from(orderQrCodeOrders)
-      .where(and(eq(orderQrCodeOrders.tenantId, tenantId), eq(orderQrCodeOrders.orderId, orderId)))
-    const onCode = carried
-      ? await tx
-          .select({ id: orders.id })
-          .from(orderQrCodeOrders)
-          .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))
-          .where(
-            and(
-              eq(orderQrCodeOrders.tenantId, tenantId),
-              eq(orderQrCodeOrders.qrCodeId, carried.qrCodeId),
-              eq(orders.status, 'paid'),
-            ),
-          )
-      : []
-    const paid = [...new Set([orderId, ...onCode.map((order) => order.id)])]
-    const pending = await tx
-      .select({ id: orders.id })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.tenantId, tenantId),
-          inArray(orders.extendsOrderId, paid),
-          eq(orders.holds, true),
-          inArray(orders.status, ['awaiting-payment', 'needs-review']),
+    const first = alias(orders, 'first')
+    const own = alias(orderQrCodeOrders, 'own')
+    const other = alias(orderQrCodeOrders, 'other')
+    const onCode = alias(orders, 'on_code')
+    // Each order named with itself and with the paid orders on the QR code it carries. The
+    // columns of the two lists have names no table here has: they are written without their
+    // list's name.
+    const paid = tx.$with('paid').as(
+      tx
+        .select({
+          of: sql<string>`${first.id}`.as('of_order'),
+          id: sql<string>`${first.id}`.as('paid_order'),
+        })
+        .from(first)
+        .where(and(eq(first.tenantId, tenantId), named(first.id)))
+        .union(
+          tx
+            .select({
+              of: sql<string>`${own.orderId}`.as('of_order'),
+              id: sql<string>`${other.orderId}`.as('paid_order'),
+            })
+            .from(own)
+            .innerJoin(
+              other,
+              and(eq(other.tenantId, own.tenantId), eq(other.qrCodeId, own.qrCodeId)),
+            )
+            .innerJoin(onCode, and(eq(onCode.tenantId, own.tenantId), eq(onCode.id, other.orderId)))
+            .where(and(eq(own.tenantId, tenantId), named(own.orderId), eq(onCode.status, 'paid'))),
         ),
-      )
+    )
+    // And with the "Buy more" orders of those that still hold what they took.
+    const pending = alias(orders, 'pending')
+    const related = tx.$with('related').as(
+      tx
+        .select({ of: paid.of, id: sql<string>`${paid.id}`.as('related_order') })
+        .from(paid)
+        .union(
+          tx
+            .select({ of: paid.of, id: sql<string>`${pending.id}`.as('related_order') })
+            .from(pending)
+            .innerJoin(paid, eq(pending.extendsOrderId, paid.id))
+            .where(
+              and(
+                eq(pending.tenantId, tenantId),
+                eq(pending.holds, true),
+                inArray(pending.status, ['awaiting-payment', 'needs-review']),
+              ),
+            ),
+        ),
+    )
     const lines = await tx
+      .with(paid, related)
       .select({
-        orderId: orderLines.orderId,
+        of: related.of,
         kind: orderLines.kind,
         ticketTypeId: orderLines.ticketTypeId,
         addOnId: orderLines.addOnId,
         itemId: orderLines.merchandiseItemId,
       })
       .from(orderLines)
-      .where(
-        and(
-          eq(orderLines.tenantId, tenantId),
-          inArray(orderLines.orderId, [...paid, ...pending.map((order) => order.id)]),
-        ),
-      )
+      .innerJoin(related, eq(orderLines.orderId, related.id))
+      .where(eq(orderLines.tenantId, tenantId))
     const ids = (values: (string | null)[]) => [...new Set(values.flatMap((id) => id ?? []))].sort()
-    return {
-      ticketTypeId: lines.find((line) => line.kind === 'ticket')?.ticketTypeId ?? null,
-      addOnIds: ids(lines.map((line) => line.addOnId)),
-      itemIds: ids(lines.map((line) => line.itemId)),
+    const bought = new Map<string, Bought>()
+    for (const of of new Set(lines.map((line) => line.of))) {
+      const on = lines.filter((line) => line.of === of)
+      bought.set(of, {
+        ticketTypeId: on.find((line) => line.kind === 'ticket')?.ticketTypeId ?? null,
+        addOnIds: ids(on.map((line) => line.addOnId)),
+        itemIds: ids(on.map((line) => line.itemId)),
+      })
     }
+    return bought
   }
 
   /**
@@ -488,13 +544,18 @@ export class OrdersRepository {
    * and never waits for it while it holds a limit.
    */
   async lockExtended(order: { tenantId: string; orderId: string }) {
+    await this.lockExtendedOf(order.tenantId, theOrder(order.orderId))
+  }
+
+  /** `lockExtended` of the order named by a condition: it waits for no read of an identifier. */
+  async lockExtendedOf(tenantId: string, named: OrdersNamed) {
     const first = alias(orders, 'first')
     await this.context
       .tx()
       .select({ id: first.id })
       .from(orders)
       .innerJoin(first, eq(first.id, orders.extendsOrderId))
-      .where(and(eq(orders.tenantId, order.tenantId), eq(orders.id, order.orderId)))
+      .where(and(eq(orders.tenantId, tenantId), named(orders.id)))
       .for('update', { of: first })
   }
 
@@ -546,8 +607,11 @@ export class OrdersRepository {
   ) {
     const tx = this.context.tx()
     const { orderId, ...at } = order
-    await tx.insert(orderQrCodes).values({ ...at, ...code })
-    await tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id })
+    // Sent together: the server writes the code before the row that points at it.
+    await inOrder(
+      tx.insert(orderQrCodes).values({ ...at, ...code }),
+      tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id }),
+    )
   }
 
   /** Queues an email of the order: the outbox sends it once the transaction is committed. */

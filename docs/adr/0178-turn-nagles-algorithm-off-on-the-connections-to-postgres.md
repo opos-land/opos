@@ -55,9 +55,11 @@ connection, which then opens the socket itself.
   an acknowledgement, so two statements issued one after the other in different turns of the event
   loop leave as two packets where they might have left as one: more small packets, on a connection
   that is mostly a statement and its answer.
-- The client opens the socket in place of postgres-js: the first host and port of the URL only,
-  with no turn through a list of hosts. The time to connect stays bound by postgres-js, which
-  starts its bound when it has the socket.
+- The client opens the socket in place of postgres-js, to one host and port, with no turn through
+  a list of hosts and no Unix socket. A pool whose URL names a list of hosts, or no host where
+  `PGHOST` names a socket's directory, is refused when it is created: its sockets would connect
+  to the first host again and again. The time to connect stays bound by postgres-js, which starts
+  its bound when it has the socket.
 - An update of postgres-js that changes how it takes a socket fails the tests above. The TLS of
   a deployed environment is not run by them: after such an update the first release to Dev shows
   it, in the API's health check, which asks the database.

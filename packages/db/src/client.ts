@@ -110,6 +110,15 @@ function connect(url: string, applicationName: string, options: ConnectionOption
     // Not among the options postgres.js types, though it documents it ("Custom socket").
     socket: withoutDelay,
   } as postgres.Options<Record<string, never>>)
+  // The sockets connect to the first host on its port alone, where postgres.js would go on to the
+  // next host or open a Unix socket: refused before a connection opens. The URL holds a password,
+  // so the error names neither.
+  const { host, path } = client.options as { host: string[]; path?: string | false }
+  if (host.length !== 1 || path) {
+    throw new Error(
+      `The ${applicationName} pool takes a URL of one host and port, not a list of hosts or a Unix socket`,
+    )
+  }
   return drizzle({ client: preparing(client), schema, casing: 'snake_case' })
 }
 

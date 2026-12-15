@@ -43,6 +43,7 @@ test(
     const guest = await visitor.newPage()
     await guest.goto(portalUrl(`/${tenant.slug}/${edition.slug}`))
     await expect(guest.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expectAccessible(guest)
 
     // The link opens the edition's page with its notice.
     await guest.goto(link)
@@ -72,9 +73,11 @@ test(
     await guest.getByLabel('Email address', { exact: true }).fill(email)
     await guest.getByLabel('Repeat the email address').fill(email)
     await guest.getByLabel('City you travel from').fill('Poznań')
+    await expectAccessible(guest)
     for (const step of ['Add-ons', 'Merch', 'Summary']) {
       await guest.getByRole('button', { name: 'Next' }).click()
       await expect(guest.getByRole('heading', { name: step, level: 2 })).toBeVisible()
+      await expectAccessible(guest)
     }
     await expect(
       guest.getByText('The shop does not sell yet. Nothing can be ordered.'),
@@ -82,7 +85,6 @@ test(
     await expect(guest.getByRole('button', { name: /Order/ })).toBeHidden()
     await expect(guest.getByRole('region', { name: 'Seller' }).getByText(SELLER.name)).toBeVisible()
     await expect(guest.getByRole('status').first()).toHaveText(notice)
-    await expectAccessible(guest)
     expect(await tenants.orders(tenant.id)).toEqual([])
 
     // The org ends the link: it asks first, and the link says it does not work.
@@ -94,6 +96,7 @@ test(
 
     await guest.goto(link)
     await expect(guest.getByRole('heading', { name: 'This link does not work.' })).toBeVisible()
+    await expectAccessible(guest)
     await expect(guest.getByText(edition.name)).toBeHidden()
   },
 )

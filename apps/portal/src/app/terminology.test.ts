@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 // "Address" alone names a physical address; a web address, an email address and an IP address
 // are always named so, in both languages (docs/PRODUCT.md, 3. Glossary).
 const PHYSICAL = new Set([
+  // The seller's postal address on the Summary (docs/specs/0029-seller-details-on-the-shops-pages.md).
+  'Address',
   'This browser cannot draw the map. The address and the way there are beside it.',
 ])
 

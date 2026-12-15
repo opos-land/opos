@@ -85,8 +85,8 @@ catalogs:
       specifier: ^1.86.0
       version: 1.86.0
     postgres:
-      specifier: ^3.4.9
-      version: 3.4.9
+      specifier: 3.4.10
+      version: 3.4.10
     shadcn:
       specifier: ^4.24.1
       version: 4.24.1
@@ -115,6 +115,9 @@ overrides:
   '@nestjs/platform-express>multer': ^2.5.0
   express>body-parser: ^2.4.0
   ajv>fast-uri: ^3.1.7
+
+patchedDependencies:
+  postgres@3.4.10: b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67
 
 importers:
 
@@ -333,7 +336,7 @@ importers:
         version: 2.118.0
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(postgres@3.4.9)
+        version: 0.45.4(postgres@3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67))
       express:
         specifier: ^5.2.1
         version: 5.2.1(supports-color@7.2.0)
@@ -345,7 +348,7 @@ importers:
         version: 10.6.1
       postgres:
         specifier: 'catalog:'
-        version: 3.4.9
+        version: 3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67)
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -768,7 +771,7 @@ importers:
         version: 24.19.2
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(postgres@3.4.9)
+        version: 0.45.4(postgres@3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67))
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -823,10 +826,10 @@ importers:
         version: link:../i18n
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(postgres@3.4.9)
+        version: 0.45.4(postgres@3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67))
       postgres:
         specifier: 'catalog:'
-        version: 3.4.9
+        version: 3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67)
     devDependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.1185.0
@@ -5886,8 +5889,8 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgres@3.4.9:
-    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
+  postgres@3.4.10:
+    resolution: {integrity: sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ==}
     engines: {node: '>=12'}
 
   potpack@2.1.0:
@@ -9963,9 +9966,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(postgres@3.4.9):
+  drizzle-orm@0.45.4(postgres@3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67)):
     optionalDependencies:
-      postgres: 3.4.9
+      postgres: 3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67)
 
   dts-resolver@3.0.0: {}
 
@@ -11996,7 +11999,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  postgres@3.4.9: {}
+  postgres@3.4.10(patch_hash=b2432474f01c97235643a846200c71c1f8fe88d4704b2bb8a00a18af5e8b1f67): {}
 
   potpack@2.1.0: {}
 

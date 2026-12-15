@@ -67,6 +67,14 @@ msgstr "{minutes} min"
 msgid "{name} (suspended)"
 msgstr "{name} (suspended)"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} activates the account only after it has verified the shop. Until you confirm it, buyers cannot pay and no shop can open."
+msgstr "{name} activates the account only after it has verified the shop. Until you confirm it, buyers cannot pay and no shop can open."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} has verified this shop’s web address and activated the account"
+msgstr "{name} has verified this shop’s web address and activated the account"
+
 #: src/features/team/components/remove-member.tsx
 msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
 msgstr "{name} loses access to the convention at once. Coming back takes a new invitation."
@@ -898,6 +906,15 @@ msgstr "Confirmation link"
 #: src/features/orders/model/labels.ts
 msgid "Confirmation with the QR code"
 msgstr "Confirmation with the QR code"
+
+#. placeholder {0}: time.format(account.activationConfirmedAt)
+#: src/features/shop/components/provider-account-section.tsx
+#~ msgid "Confirmed on {0}."
+#~ msgstr "Confirmed on {0}."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Confirmed on {confirmedOn}."
+msgstr "Confirmed on {confirmedOn}."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
@@ -1990,6 +2007,10 @@ msgstr "Invite to the team"
 #: src/features/shop/model/providers.ts
 msgid "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
 msgstr "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
+
+#: src/features/shop/model/providers.ts
+msgid "It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has."
+msgstr "It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has."
 
 #: src/features/shop/model/providers.ts
 msgid "It is off unless Przelewy24’s account manager turned it on. With it on, a buyer could pay for an order after its time ran out, so the account is ready to sell only once you confirm it is off."
@@ -4118,6 +4139,10 @@ msgstr "The code was wrong."
 #: src/features/orders/components/order-changes.tsx
 msgid "The confirmation is on its way to the order’s email."
 msgstr "The confirmation is on its way to the order’s email."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The confirmation is saved."
+msgstr "The confirmation is saved."
 
 #: src/features/shop/pages/new-consent-page.tsx
 msgid "The consent is added."

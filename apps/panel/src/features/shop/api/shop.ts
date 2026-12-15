@@ -13,6 +13,11 @@ export const connectProviderAccountOptions = (api: Api) =>
 export const disconnectProviderAccountOptions = (api: Api) =>
   api.shop.providerAccount.remove.mutationOptions()
 
+// The org's word that the provider activated the live account
+// (docs/specs/0032-confirm-a-provider-accounts-activation.md).
+export const confirmProviderActivationOptions = (api: Api) =>
+  api.shop.providerAccount.confirmActivation.mutationOptions()
+
 // The test account, which takes no money (docs/specs/0023-test-a-shop-with-a-test-account.md).
 export const testProviderAccountOptions = (api: Api) =>
   api.shop.testProviderAccount.get.queryOptions()

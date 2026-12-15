@@ -67,6 +67,14 @@ msgstr "{minutes} min"
 msgid "{name} (suspended)"
 msgstr "{name} (konwent zawieszony)"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} activates the account only after it has verified the shop. Until you confirm it, buyers cannot pay and no shop can open."
+msgstr "{name} aktywuje konto dopiero po zweryfikowaniu sklepu. Dopóki tego nie potwierdzisz, kupujący nie mogą płacić, a żaden sklep nie może się otworzyć."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} has verified this shop’s web address and activated the account"
+msgstr "{name} zweryfikował adres internetowy tego sklepu i aktywował konto"
+
 #: src/features/team/components/remove-member.tsx
 msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
 msgstr "{name} od razu straci dostęp do konwentu. Powrót do zespołu wymaga nowego zaproszenia."
@@ -898,6 +906,10 @@ msgstr "Link potwierdzający"
 #: src/features/orders/model/labels.ts
 msgid "Confirmation with the QR code"
 msgstr "Potwierdzenie z kodem QR"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "Confirmed on {confirmedOn}."
+msgstr "Potwierdzono {confirmedOn}."
 
 #: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
@@ -1990,6 +2002,10 @@ msgstr "Zaproś do zespołu"
 #: src/features/shop/model/providers.ts
 msgid "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
 msgstr "Nie potwierdzono, że własny e-mail Przelewy24 o porzuconej płatności jest wyłączony. Podaj dane dostępowe ponownie, gdy będzie wyłączony."
+
+#: src/features/shop/model/providers.ts
+msgid "It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has."
+msgstr "Nie potwierdzono, że dostawca zweryfikował adres internetowy sklepu i aktywował konto. Potwierdź to poniżej, gdy to zrobi."
 
 #: src/features/shop/model/providers.ts
 msgid "It is off unless Przelewy24’s account manager turned it on. With it on, a buyer could pay for an order after its time ran out, so the account is ready to sell only once you confirm it is off."
@@ -4118,6 +4134,10 @@ msgstr "Kod był błędny."
 #: src/features/orders/components/order-changes.tsx
 msgid "The confirmation is on its way to the order’s email."
 msgstr "Potwierdzenie jest w drodze na adres e-mail zamówienia."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The confirmation is saved."
+msgstr "Potwierdzenie zostało zapisane."
 
 #: src/features/shop/pages/new-consent-page.tsx
 msgid "The consent is added."

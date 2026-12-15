@@ -72,6 +72,7 @@ import {
   clearDraft,
   type Draft,
   extensionDraft,
+  type FieldIssue,
   fitToOffer,
   holderIssues,
   loadDraft,
@@ -609,6 +610,14 @@ function Checkout({
   const issues = holderIssues(offer, draft, account?.email ?? null)
   // A band the edition blocks shows its message in place of the step, and the buyer goes no further.
   const bandBlocked = !merchOnly && isBlocked(offer, draft.ageBand)
+  // A band the ticket type is not sold for stops the buyer too, and says so as soon as it is
+  // chosen: no other field shows what is wrong with it before the buyer tried to go on.
+  const bandNotSold = issues.ageBand === 'not-allowed'
+  const shownIssues: Record<string, FieldIssue> = tried.has('holder')
+    ? issues
+    : bandNotSold
+      ? { ageBand: 'not-allowed' }
+      : {}
   /** The free ticket type the buyer takes in place of the paid one, with what was entered kept. */
   const switchTicketType = (ticketTypeId: string) => {
     const next = withTicketType(offer, draft, ticketTypeId, true)
@@ -794,7 +803,7 @@ function Checkout({
                 <HolderStep
                   offer={offer}
                   draft={draft}
-                  issues={tried.has('holder') ? issues : {}}
+                  issues={shownIssues}
                   accountEmail={account?.email ?? null}
                   change={change}
                   switchTicketType={switchTicketType}
@@ -952,7 +961,7 @@ function Checkout({
                   <Button
                     type="submit"
                     form={formId}
-                    disabled={current === 'holder' && bandBlocked}
+                    disabled={current === 'holder' && (bandBlocked || bandNotSold)}
                   >
                     <Trans>Next</Trans>
                   </Button>

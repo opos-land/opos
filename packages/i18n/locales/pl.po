@@ -1192,7 +1192,7 @@ msgstr "Warianty tego gadżetu zmieniły się, odkąd ta strona je wczytała. Fo
 
 #: src/errors.ts
 msgid "The verification link cannot be issued yet: something it needs is missing."
-msgstr "Linku weryfikacyjnego nie można jeszcze wydać: brakuje czegoś, czego potrzebuje."
+msgstr "Linku weryfikacyjnego nie można jeszcze wygenerować: brakuje czegoś, czego potrzebuje."
 
 #: src/errors.ts
 msgid "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."

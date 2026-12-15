@@ -98,7 +98,7 @@ describe('errorMessage', () => {
     ['shop.not-ready', 'Sklepu nie można jeszcze otworzyć: brakuje czegoś, czego potrzebuje.'],
     [
       'shop.verification-not-ready',
-      'Linku weryfikacyjnego nie można jeszcze wydać: brakuje czegoś, czego potrzebuje.',
+      'Linku weryfikacyjnego nie można jeszcze wygenerować: brakuje czegoś, czego potrzebuje.',
     ],
     [
       'provider.credentials-refused',

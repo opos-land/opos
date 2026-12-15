@@ -113,7 +113,8 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
   let hold: Hold | undefined
 
   const server = createServer((client) => {
-    const database = connect(Number(target.port), target.hostname)
+    // A URL without a port means Postgres's own, as in packages/db/test/flights.ts.
+    const database = connect(Number(target.port || 5432), target.hostname)
     for (const socket of [client, database]) {
       sockets.add(socket)
       socket.on('close', () => sockets.delete(socket))

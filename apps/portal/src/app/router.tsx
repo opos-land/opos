@@ -19,6 +19,7 @@ import {
   ResultPage,
   ShopPage,
 } from '../features/shop'
+import { VerifyCheckoutPage, VerifyEditionPage, VerifyShopPage } from '../features/verification'
 import { NotFoundView } from '../shared/ui'
 import { Layout } from './layout'
 
@@ -79,6 +80,11 @@ export const router = createBrowserRouter([
       { path: '/:tenantSlug/:editionSlug/shop/result/:orderId', element: <ResultPage /> },
       // An order opened by the link from its email: the token comes after the `#`.
       { path: '/order', element: <OrderLinkPage /> },
+      // The shop of an edition not open yet, shown to the holder of a verification link: the
+      // token comes after the `#` of each address.
+      { path: '/verify', element: <VerifyEditionPage /> },
+      { path: '/verify/shop', element: <VerifyShopPage /> },
+      { path: '/verify/checkout', element: <VerifyCheckoutPage /> },
       { path: '*', element: <NotFoundView /> },
     ],
   },

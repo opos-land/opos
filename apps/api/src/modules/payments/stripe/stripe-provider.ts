@@ -182,7 +182,7 @@ export class StripeProvider implements PaymentProviderModule {
           description: request.description,
           metadata: { [ATTEMPT_KEY]: request.id },
         },
-        customer_email: request.email,
+        customer_email: request.email || undefined,
         locale: LANGUAGES.has(request.locale) ? request.locale : 'en',
         success_url: request.returnUrl,
         cancel_url: request.returnUrl,
@@ -328,7 +328,8 @@ export class StripeProvider implements PaymentProviderModule {
       'POST',
       `/v1/payment_intents/${encodeURIComponent(id)}/capture`,
       {},
-      `opos-capture-${attempt.id}`,
+      // No idempotency key: Stripe would answer every repeat with an error of its own for 24
+      // hours, and the payment just read says whether it is still held.
     )
     if (
       captured.status === 200 &&
@@ -362,7 +363,7 @@ export class StripeProvider implements PaymentProviderModule {
       'POST',
       `/v1/payment_intents/${encodeURIComponent(id)}/cancel`,
       {},
-      `opos-cancel-${attempt.id}`,
+      // No idempotency key, as for a capture.
     )
     return {
       refused:

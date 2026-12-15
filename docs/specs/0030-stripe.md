@@ -78,7 +78,9 @@ Stripe needs that Przelewy24 had no counterpart of.
 `apps/api/src/modules/payments/stripe` implements the port of
 [checkout and orders](0004-checkout-and-orders.md) and holds no table of its own. It calls
 Stripe's REST API with `fetch`, form-encoded, with the key as a bearer token, a pinned API
-version, and the attempt's identifier as the idempotency key of a write.
+version, and the attempt's identifier as the idempotency key of the session it opens. A capture
+and a cancel carry no key: Stripe answers a key with its first answer for 24 hours, an error of its
+own included, while the payment read before each says whether it is still held.
 
 | Operation      | For Stripe                                                                                                                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

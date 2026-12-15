@@ -297,7 +297,8 @@ export class StripeStandIn {
     const remembered = typeof idempotency === 'string' && this.repeated.get(`${key} ${idempotency}`)
     if (method === 'POST' && remembered) return remembered
     const answer = this.route(method, path, fields, key)
-    if (method === 'POST' && typeof idempotency === 'string' && answer.status < 500) {
+    // Stripe keeps the answer of a key for 24 hours, an error of its own (500) included.
+    if (method === 'POST' && typeof idempotency === 'string' && answer.status <= 500) {
       this.repeated.set(`${key} ${idempotency}`, answer)
     }
     return answer
@@ -332,7 +333,7 @@ export class StripeStandIn {
       return { status: 200, body: this.paymentView(payment, true) }
     }
     if (method === 'POST' && payment && paymentPath[2] === '/capture') {
-      if (this.captureDown) return error(503, 'Service unavailable')
+      if (this.captureDown) return error(500, 'An unknown error occurred')
       if (payment.status !== 'requires_capture') {
         return error(400, `This PaymentIntent could not be captured: it is ${payment.status}`)
       }
@@ -346,7 +347,7 @@ export class StripeStandIn {
       return { status: 200, body: this.paymentView(payment, false) }
     }
     if (method === 'POST' && payment && paymentPath[2] === '/cancel') {
-      if (this.cancelDown) return error(503, 'Service unavailable')
+      if (this.cancelDown) return error(500, 'An unknown error occurred')
       if (payment.status !== 'requires_capture' && payment.status !== 'requires_payment_method') {
         return error(400, `This PaymentIntent could not be canceled: it is ${payment.status}`)
       }

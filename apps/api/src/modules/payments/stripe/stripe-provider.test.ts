@@ -139,6 +139,16 @@ describe('start', () => {
     expect(stripe.sessionOf(request.id).fields.locale).toBe('en')
   })
 
+  it('names no email of the buyer to Stripe when the order holds none', async () => {
+    const { credentials, request } = setup()
+
+    expect(await provider.start(credentials, { ...request, email: '' })).toMatchObject({
+      outcome: 'started',
+    })
+    const [create] = stripe.calls('POST', '/v1/checkout/sessions').slice(-1)
+    expect(create!.fields).not.toHaveProperty('customer_email')
+  })
+
   it('is refused for a key Stripe does not know, and unavailable while Stripe is', async () => {
     const { credentials, request } = setup()
 
@@ -276,8 +286,10 @@ describe('settle', () => {
 
     expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
     expect(payment.status).toBe('succeeded')
+    // With no idempotency key: Stripe would answer a repeat with the error of the first call for
+    // 24 hours, and the payment is read before each capture anyway.
     const [capture] = stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)
-    expect(capture!.headers['idempotency-key']).toBe(`opos-capture-${attempt.id}`)
+    expect(capture!.headers['idempotency-key']).toBeUndefined()
     // Taken already: settled as it is, with no second capture.
     expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
     expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)).toHaveLength(1)
@@ -293,9 +305,12 @@ describe('settle', () => {
 
     expect(await provider.settle(credentials, attempt, reported)).toEqual({
       outcome: 'unavailable',
-      reason: 'Stripe answered 503 to payment_intents/capture',
+      reason: 'Stripe answered 500 to payment_intents/capture',
     })
     stripe.captureDown = false
+    // Stripe's notification repeated: the capture is tried again, and takes the payment.
+    expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
+    expect(payment.status).toBe('succeeded')
     expect(await provider.settle(other.credentials, other.attempt, reported)).toMatchObject({
       outcome: 'unavailable',
     })
@@ -372,6 +387,10 @@ describe('refuse, what is not refused', () => {
     expect(await provider.refuse(credentials, attempt, reported)).toEqual({ refused: false })
     expect(payment.status).toBe('requires_capture')
     expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toHaveLength(1)
+    // Asked again, the cancel is tried again rather than answered with the first error.
+    stripe.cancelDown = false
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({ refused: true })
+    expect(payment.status).toBe('canceled')
   })
 })
 

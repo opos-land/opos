@@ -912,7 +912,7 @@ describe('the keys of a Stripe account', () => {
       for (const secret of Object.values(s.credentials)) expect(kept).not.toContain(secret)
       for (const detail of CARD_DETAILS) expect(logged).not.toContain(detail)
       expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
-        'POST /payments/stripe/notifications: The payment provider is unavailable: Stripe answered 503 to payment_intents/capture',
+        'POST /payments/stripe/notifications: The payment provider is unavailable: Stripe answered 500 to payment_intents/capture',
       ])
     } finally {
       log.mockRestore()

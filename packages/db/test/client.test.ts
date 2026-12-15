@@ -234,6 +234,22 @@ describe('the sockets of a pool', () => {
     },
   )
 
+  // A pool's sockets connect to one host on its port: a list of hosts or a Unix socket would be
+  // connected to the first host alone, again and again.
+  it('is refused for a list of hosts or a Unix socket, before anything connects', () => {
+    const { host, hostname } = new URL(appUrl)
+    const several = appUrl.replace(`@${host}`, `@${hostname}:1,${host}`)
+    expect(() => appDb(several)).toThrow(/one host/)
+
+    // A URL with no host takes PGHOST, which may name the directory of a Unix socket.
+    vi.stubEnv('PGHOST', '/var/run/postgresql')
+    try {
+      expect(() => appDb('postgres:///postgres')).toThrow(/one host/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('fails each statement of a pool whose address the network refuses at once', async () => {
     // An address the kernel refuses as the socket connects, where a port nothing listens on is
     // refused a moment later: the error is there before postgres.js could listen for it, unless
@@ -244,8 +260,10 @@ describe('the sockets of a pool', () => {
     const db = appDb(refused.toString(), { max: 1 })
     try {
       for (let attempt = 0; attempt < 3; attempt += 1) {
+        // Refused as the socket connects, whatever code the system gives it: Linux answers
+        // ENETUNREACH, macOS EAFNOSUPPORT.
         await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
-          cause: { code: 'ENETUNREACH' },
+          cause: { syscall: 'connect' },
         })
       }
     } finally {

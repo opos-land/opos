@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import { QueryClient } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { type ComponentProps, type ReactNode, StrictMode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
@@ -55,7 +55,11 @@ beforeEach(() => {
   URL.revokeObjectURL = revoke.mockReset()
 })
 
-afterEach(() => {
+afterEach(async () => {
+  // No global cleanup runs here: the hooks mounted by a test hold query subscriptions and URLs.
+  // The copies they give back leave on a timer of their own, which runs before the next test.
+  cleanup()
+  await new Promise((done) => setTimeout(done, 0))
   vi.restoreAllMocks()
 })
 

@@ -1,8 +1,9 @@
 import { i18n } from '@lingui/core'
+import { QueryClient } from '@tanstack/react-query'
 import { ORPCError } from '@orpc/client'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
@@ -14,11 +15,17 @@ import { VerifyShopPage } from './verify-shop-page'
 // docs/specs/0030-shop-verification-link.md: the holder of a verification link, with no sign-in,
 // reads the edition's page, walks its shop to the Summary and orders nothing.
 
-const api = vi.hoisted(() => ({ open: vi.fn(), picture: vi.fn() }))
+const api = vi.hoisted(() => ({ open: vi.fn(), picture: vi.fn(), place: vi.fn() }))
 
 vi.mock('../api/verification', () => ({
   openVerification: api.open,
   verificationPicture: api.picture,
+}))
+
+// What places an order is the one thing a verification link must never reach.
+vi.mock('../../shop/api/shop', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  placeOrder: api.place,
 }))
 
 // A made-up token with little entropy, so that no secret scanner mistakes it for a key.
@@ -66,6 +73,7 @@ beforeEach(() => {
   useSession.setState({ status: 'ready', account: null })
   api.open.mockReset().mockResolvedValue(opened())
   api.picture.mockReset()
+  api.place.mockReset()
 })
 
 afterEach(cleanup)
@@ -274,12 +282,17 @@ describe('the checkout under a link', () => {
     view(checkout)
     await toSummary()
 
+    // What the Summary asks of a buyer is accepted, so that the submit reaches the guard of a
+    // preview and not the check of the consents before it.
+    await user.click(screen.getByRole('checkbox', { name: /I accept the shop terms/ }))
+    await user.click(screen.getByRole('checkbox', { name: /I accept the terms of the provider/ }))
     // The Summary of a shop that sells nothing has no button that submits: the form's own
     // submit is what must place nothing.
     fireEvent.submit(document.querySelector('form')!)
 
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(checkout))
+    expect(api.place).not.toHaveBeenCalled()
     expect(screen.queryByRole('status', { name: /placed/ })).toBeNull()
-    expect(screen.getByTestId('where').textContent).toBe(checkout)
   })
 
   it('goes on with no account for a free order too', async () => {
@@ -312,6 +325,54 @@ describe('the checkout under a link', () => {
       expect(key).not.toContain(TOKEN)
       expect(window.sessionStorage.getItem(key)).not.toContain(TOKEN)
     }
+  })
+
+  // Two links may be held in the tab: the checkout of one edition never carries over what a buyer
+  // typed into another's, though the ticket type asked for is the same.
+  it('begins the checkout anew for another edition, under another link', async () => {
+    const OTHER = 'other-token-'.repeat(3)
+    // Both links were opened in the tab already: moving between them shows no wait between.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(
+      ['shop-verification', OTHER],
+      opened({
+        edition: {
+          ...opened().edition,
+          id: '00000000-0000-4000-8000-000000000099',
+          slug: '2028',
+        },
+      }),
+    )
+    const Go = () => {
+      const navigate = useNavigate()
+      return (
+        <button
+          onClick={() => void navigate(`/verify/checkout?ticketType=${ids.standard}#${OTHER}`)}
+        >
+          Open the other link
+        </button>
+      )
+    }
+    renderWithProviders(
+      <>
+        <Routes>
+          <Route path="/verify/checkout" element={<VerifyCheckoutPage />} />
+        </Routes>
+        <Go />
+      </>,
+      { url: checkout, client },
+    )
+    await stepHeading('Ticket holder')
+    await type(/name or nickname/, 'Ada')
+    await press('Next')
+
+    await user.click(screen.getByRole('button', { name: 'Open the other link' }))
+
+    expect(api.open).not.toHaveBeenCalledWith(OTHER)
+    await stepHeading('Ticket holder')
+    await waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>(/name or nickname/).value).toBe(''),
+    )
   })
 
   it('sends a ticket type the offer does not hold back to the shop, with the token', async () => {

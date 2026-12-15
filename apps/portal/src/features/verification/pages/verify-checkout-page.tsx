@@ -51,8 +51,8 @@ export function VerifyCheckoutPage() {
   return (
     <PictureSource value={pictures}>
       <Checkout
-        // Another ticket type asked for begins the checkout anew from what the tab kept.
-        key={`verify:${ticketType ?? ''}`}
+        // Another edition, or another ticket type asked for, begins the checkout anew from what the tab kept.
+        key={`verify:${edition.id}:${ticketType ?? ''}`}
         tenantSlug={convention.slug}
         editionSlug={edition.slug}
         editionId={edition.id}

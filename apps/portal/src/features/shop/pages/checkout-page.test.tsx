@@ -836,7 +836,7 @@ describe('CheckoutPage', () => {
     ).toBeDefined()
   })
 
-  // docs/specs/0029-seller-details-on-the-shops-pages.md, R2, R3 and R9.
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R2, R3, R9 and R10.
   it('shows the seller on the Summary, between what is ordered and the consents', async () => {
     const shown = offer()
     api.offer.mockResolvedValue(
@@ -854,9 +854,10 @@ describe('CheckoutPage', () => {
     expect(address.textContent).toBe('1 Main St\n00-001 Warszawa')
     expect(address.classList.contains('whitespace-pre-line')).toBe(true)
     expect(told('Register or tax number')?.textContent).toBe('KRS 0000000000')
-    expect(within(card).getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
-      'mailto:shop@seller.test',
-    )
+    const email = within(card).getByRole('link', { name: 'shop@seller.test' })
+    expect(email.getAttribute('href')).toBe('mailto:shop@seller.test')
+    // Tall enough for a finger on a phone.
+    expect(email.className).toContain('min-h-11')
     expect(
       within(card).getByText(
         'Your contract is with the seller, who runs the convention, not with OPOS.',

@@ -878,10 +878,13 @@ describe('the database the count reaches', () => {
   })
 
   it("is the one on the URL's own port, whatever PGPORT says", async () => {
+    // The URL names the port the database is on, before PGPORT names another.
+    const own = new URL(process.env.DATABASE_URL!)
+    own.port ||= process.env.PGPORT || '5432'
     const database = await standIn()
     vi.stubEnv('PGPORT', String(database.port))
-    const counting = await countingProxy(process.env.DATABASE_URL)
-    const sql = postgres(counting.through(process.env.DATABASE_URL!), {
+    const counting = await countingProxy(own.toString())
+    const sql = postgres(counting.through(own.toString()), {
       max: 1,
       onnotice: () => {},
     })

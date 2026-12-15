@@ -4,7 +4,7 @@ import { type AttemptOf, type StartRequest } from '../provider'
 import { StripeClient } from './client'
 import { StripeProvider } from './stripe-provider'
 
-// The module behind the port (docs/specs/0030-stripe.md), each operation against the stand-in
+// The module behind the port (docs/specs/0032-stripe.md), each operation against the stand-in
 // for Stripe's API, with no API around it: what checkout makes of the answers is tested in
 // test/stripe.test.ts.
 
@@ -108,7 +108,7 @@ describe('connect', () => {
 })
 
 describe('requirements', () => {
-  // docs/specs/0030-stripe.md, G3 and G5.
+  // docs/specs/0032-stripe.md, G3 and G5.
   it('asks no consent, and no total below the lowest charge Stripe takes in PLN', () => {
     expect(provider.requirements()).toEqual({
       consent: null,

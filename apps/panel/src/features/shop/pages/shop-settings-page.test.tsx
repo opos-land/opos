@@ -270,7 +270,7 @@ describe('ShopSettingsPage', () => {
 
   // Stripe sends every notification of an account to the one address its dashboard names: the
   // org reads which, and gives a restricted key and the signing secret of that endpoint
-  // (docs/specs/0030-stripe.md, A1).
+  // (docs/specs/0032-stripe.md, A1).
   it('asks Stripe for a restricted key and a signing secret, and shows where Stripe sends its notifications', async () => {
     state.shop = 'write'
     const around = {

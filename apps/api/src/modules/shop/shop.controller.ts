@@ -54,7 +54,7 @@ export class ShopController {
       // For a provider that answers only to the addresses entered in its panel.
       callsFrom: this.env.API_EGRESS_ADDRESS ?? null,
       // For a provider that sends every notification of an account to the one address entered
-      // in its dashboard (docs/specs/0030-stripe.md, A1).
+      // in its dashboard (docs/specs/0032-stripe.md, A1).
       notificationAddresses: Object.fromEntries(
         providers
           .filter((provider) => this.providers.notifiesPerAccount(provider))

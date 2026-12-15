@@ -27,7 +27,7 @@ export const totalTooHigh = () =>
 
 /**
  * The cart comes to less than the lowest total its provider takes a payment of: nothing is
- * placed, and the buyer adds to it (docs/specs/0030-stripe.md, G5).
+ * placed, and the buyer adds to it (docs/specs/0032-stripe.md, G5).
  */
 export const totalTooLow = (minTotalMinor: number) =>
   new ApiError(422, 'order.total-too-low', 'The order comes to less than its provider takes', {

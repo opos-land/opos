@@ -374,7 +374,7 @@ describe('the summary', () => {
   })
 })
 
-// docs/specs/0030-stripe.md, G5: a provider takes no payment below its lowest charge.
+// docs/specs/0032-stripe.md, G5: a provider takes no payment below its lowest charge.
 describe('the lowest charge of the provider', () => {
   const charging = (minTotalMinor: number | null) =>
     offer({ provider: { ...offer().provider!, minTotalMinor } })

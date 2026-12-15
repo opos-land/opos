@@ -32,7 +32,7 @@ describe('the account of the recipient of an order’s email', () => {
   })
 })
 
-// docs/specs/0030-stripe.md, N10: an email of a payment is written from the payment it names.
+// docs/specs/0032-stripe.md, N10: an email of a payment is written from the payment it names.
 describe('the payment an order’s email tells of', () => {
   it('is the one the email names, of its order and confirmed', async () => {
     const { emails, queries } = asked()

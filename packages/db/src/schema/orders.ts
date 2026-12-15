@@ -580,7 +580,7 @@ export const orderEmails = pgTable(
     body: text(),
     /**
      * The payment an email of a payment tells of, which it is written from: an order may take
-     * more than one (docs/specs/0030-stripe.md, N10). None for an email of the order alone.
+     * more than one (docs/specs/0032-stripe.md, N10). None for an email of the order alone.
      */
     paymentAttemptId: uuid(),
   },

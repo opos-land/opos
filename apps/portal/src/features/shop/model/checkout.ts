@@ -422,7 +422,7 @@ export function summaryIssues(offer: Offer, draft: Draft, totalMinor: number) {
 
 /**
  * Whether the total is above nothing and below the lowest one the provider takes a payment of:
- * no order is placed until the buyer adds to it (docs/specs/0030-stripe.md, G5).
+ * no order is placed until the buyer adds to it (docs/specs/0032-stripe.md, G5).
  */
 export function belowLowestCharge(offer: Offer, totalMinor: number) {
   const lowest = offer.provider?.minTotalMinor ?? null

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { accountOf, FIELDS, reasonOf, sameAccount, takesMoney } from './account'
 
-// The credentials of a Stripe account (docs/specs/0030-stripe.md, A1, A3, A5) and the reasons a
+// The credentials of a Stripe account (docs/specs/0032-stripe.md, A1, A3, A5) and the reasons a
 // buyer reads (T9). Keys are built from their parts, so that no string here looks like one.
 
 const key = (mode: string, rest = 'a1B2c3D4e5F6g7H8') => ['rk', mode, rest].join('_')

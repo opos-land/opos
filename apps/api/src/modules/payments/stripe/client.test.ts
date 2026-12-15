@@ -3,7 +3,7 @@ import { type AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { formOf, STRIPE_VERSION, StripeClient } from './client'
 
-// How the module calls Stripe's API (docs/specs/0030-stripe.md, The module): form-encoded, with
+// How the module calls Stripe's API (docs/specs/0032-stripe.md, The module): form-encoded, with
 // the key as a bearer token, a pinned version and an idempotency key on a write.
 
 describe('the form of a request to Stripe', () => {

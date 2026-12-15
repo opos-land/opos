@@ -141,7 +141,7 @@ describe('the state of the provider account', () => {
   })
 
   // A provider that sends every notification of an account to the one address the org enters in
-  // its dashboard (docs/specs/0030-stripe.md, A1): the org reads here which one.
+  // its dashboard (docs/specs/0032-stripe.md, A1): the org reads here which one.
   it('tells the address a provider sends its notifications to, for those that need one', () => {
     const state = {
       account: null,

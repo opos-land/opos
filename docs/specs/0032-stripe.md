@@ -2,7 +2,7 @@
 
 - Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
-- Decisions: [0181](../adr/0181-take-payments-through-stripe-beside-przelewy24.md); every business
+- Decisions: [0183](../adr/0183-take-payments-through-stripe-beside-przelewy24.md); every business
   decision of [Przelewy24](0005-przelewy24.md) holds for Stripe as it was taken there; read
   against Stripe's API reference and its guides of Checkout, BLIK, P24, placing a hold, webhooks,
   restricted keys and refunds, on 2026-12-14

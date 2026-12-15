@@ -36,7 +36,7 @@ import {
   tenantWithHead,
 } from './tenants'
 
-// Stripe behind the port of a payment provider (docs/specs/0030-stripe.md), against a stand-in
+// Stripe behind the port of a payment provider (docs/specs/0032-stripe.md), against a stand-in
 // for its API that answers as its documentation says. The rules of the order are those of
 // checkout and orders: here is only what is Stripe's own.
 
@@ -729,7 +729,7 @@ describe('a payment an order no longer needs', () => {
   })
 
   // Each email of a payment the order does not need tells of that payment, not of the one
-  // confirmed last (docs/specs/0030-stripe.md, N10): the orgs return the BLIK payment, and the
+  // confirmed last (docs/specs/0032-stripe.md, N10): the orgs return the BLIK payment, and the
   // buyer reads where each payment's money is.
   it('tells of each payment its emails are about, a BLIK one kept and a card one canceled', async () => {
     const s = await shop()

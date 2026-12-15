@@ -86,7 +86,7 @@ describe('errorCodes', () => {
     },
   )
 
-  // docs/specs/0030-stripe.md, G5: a total its provider takes no payment of.
+  // docs/specs/0032-stripe.md, G5: a total its provider takes no payment of.
   it('lists the code of an order below the lowest total its provider takes', () => {
     expect(errorCodes).toContain('order.total-too-low')
   })

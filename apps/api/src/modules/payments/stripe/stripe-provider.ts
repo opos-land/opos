@@ -33,7 +33,7 @@ const LANGUAGES = new Set(['pl', 'en'])
 
 /**
  * How long a session stays open: Stripe's shortest, 30 minutes, and a minute for the clocks
- * (docs/specs/0030-stripe.md, T3).
+ * (docs/specs/0032-stripe.md, T3).
  */
 export const SESSION_SECONDS = 31 * 60
 
@@ -95,14 +95,14 @@ function reportedOf(payment: Fields, fallback: Date): ReportedPayment | undefine
   const created = isWhole(charge?.created) ? charge.created : payment.created
   return {
     paidAmountMinor: amount,
-    // Made at Stripe's own time of its charge (docs/specs/0030-stripe.md, N6).
+    // Made at Stripe's own time of its charge (docs/specs/0032-stripe.md, N6).
     paidAt: isWhole(created) ? new Date(created * 1000) : fallback,
     providerReference: id,
   }
 }
 
 /**
- * Stripe behind the port of a payment provider (docs/specs/0030-stripe.md): a convention connects
+ * Stripe behind the port of a payment provider (docs/specs/0032-stripe.md): a convention connects
  * its own account with a restricted key, and its buyers pay by card or BLIK on Stripe's page. A
  * card payment is held until the order takes it; a BLIK payment is taken at once. The module holds
  * nothing: an attempt keeps Stripe's identifier of its session, and of its payment once confirmed.
@@ -165,7 +165,7 @@ export class StripeProvider implements PaymentProviderModule {
 
   /**
    * No consent of Stripe's is asked in the shop. Stripe charges no less than 2.00 PLN
-   * (docs/specs/0030-stripe.md, G5).
+   * (docs/specs/0032-stripe.md, G5).
    */
   requirements(): ProviderRequirements {
     return { consent: null, maxEmailLength: MAX_EMAIL_LENGTH, minTotalMinor: MIN_TOTAL_MINOR }

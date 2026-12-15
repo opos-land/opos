@@ -1669,7 +1669,7 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
   })
 
-  // docs/specs/0030-stripe.md, G5: the provider takes no payment below its lowest charge. The
+  // docs/specs/0032-stripe.md, G5: the provider takes no payment below its lowest charge. The
   // Summary stays, for the buyer to see the total and change the discount code.
   it('says at the Summary that the order comes to less than the provider can take, and offers none to place', async () => {
     const cheap = offer()

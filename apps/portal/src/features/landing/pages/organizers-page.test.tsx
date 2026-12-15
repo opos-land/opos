@@ -40,7 +40,7 @@ describe('OrganizersPage', () => {
     view()
 
     expect(part('Payments').textContent).toMatch(/straight to your convention’s own .* account/)
-    // Either provider OPOS has a module of (docs/adr/0181-take-payments-through-stripe-beside-przelewy24.md).
+    // Either provider OPOS has a module of (docs/adr/0183-take-payments-through-stripe-beside-przelewy24.md).
     expect(part('Payments').textContent).toContain('Przelewy24 or Stripe account')
     expect(part('Payments').textContent).toContain('never holds the money and charges no fees')
   })

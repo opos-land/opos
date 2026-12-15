@@ -14,7 +14,7 @@ export function signatureHeader(raw: Buffer, secret: string, timestamp: number):
 
 /**
  * The event a notification carries, once its signature holds
- * (docs/specs/0030-stripe.md, N1): one of its `v1` signatures is the HMAC with SHA-256 of its
+ * (docs/specs/0032-stripe.md, N1): one of its `v1` signatures is the HMAC with SHA-256 of its
  * timestamp and the bytes as they came, with the endpoint's signing secret, and the timestamp is
  * within five minutes of `now`. Undefined otherwise, or when the bytes are not JSON. Nothing of
  * the header or the bytes is logged.

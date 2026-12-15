@@ -625,7 +625,7 @@ describe('order_emails and order_links', () => {
     )
   })
 
-  // An email of a payment names the payment it tells of (docs/specs/0030-stripe.md, N10): one of
+  // An email of a payment names the payment it tells of (docs/specs/0032-stripe.md, N10): one of
   // its own tenant and edition, or none for an email of the order alone.
   it('names the payment attempt it tells of, of its own tenant and edition alone', async () => {
     const [a, b] = await Promise.all([place(), place()])

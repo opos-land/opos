@@ -24,7 +24,7 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('przelewy24')
   })
 
-  // The second real provider, beside the first (docs/adr/0181-take-payments-through-stripe-beside-przelewy24.md).
+  // The second real provider, beside the first (docs/adr/0183-take-payments-through-stripe-beside-przelewy24.md).
   it.each(['local', 'dev', 'production'] as const)('loads Stripe on %s', (OPOS_ENV) => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('stripe')
   })
@@ -42,7 +42,7 @@ describe('providerModules', () => {
   })
 })
 
-// docs/specs/0030-stripe.md: Stripe alone has one address for every account, so a notification to
+// docs/specs/0032-stripe.md: Stripe alone has one address for every account, so a notification to
 // it names its attempt in the body.
 describe('notifiesPerAccount and addressed', () => {
   const event = (object: unknown) => ({ data: { object } })

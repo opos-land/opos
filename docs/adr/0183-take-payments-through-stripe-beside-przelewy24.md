@@ -1,4 +1,4 @@
-# 0181. Take payments through Stripe beside Przelewy24
+# 0183. Take payments through Stripe beside Przelewy24
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -21,7 +21,7 @@ Stripe does several things differently from what the port was shaped by:
 - a Checkout Session stays open at least 30 minutes, as long as an order's whole hold.
 
 Every business question the domain owner answered for Przelewy24 is answered the same for Stripe
-([Stripe](../specs/0030-stripe.md)).
+([Stripe](../specs/0032-stripe.md)).
 
 ## Decision
 

@@ -91,7 +91,7 @@ export const PROVIDERS: Record<
   stripe: {
     name: msg`Stripe`,
     // Its check reads the account with the key alone. The key is the account: another key waits
-    // until no payment is under way (docs/specs/0030-stripe.md, A4 and A5).
+    // until no payment is under way (docs/specs/0032-stripe.md, A4 and A5).
     readyNote: msg`The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way.`,
     fields: [
       {

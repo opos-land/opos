@@ -31,7 +31,7 @@ describe('the payment providers the panel knows', () => {
     expect(credentialsBody('fake', {})).toBeNull()
   })
 
-  // A restricted key and the signing secret of the endpoint (docs/specs/0030-stripe.md, A1),
+  // A restricted key and the signing secret of the endpoint (docs/specs/0032-stripe.md, A1),
   // both typed blind; whether it takes money is the key's prefix, so a test account asks the same.
   it('asks Stripe for a restricted key and a signing secret alone', () => {
     expect(PROVIDERS.stripe.fields.map((field) => [field.name, field.kind ?? 'secret'])).toEqual([

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { signatureHeader, signedEvent, TOLERANCE_SECONDS } from './signature'
 
-// The signature of a Stripe webhook (docs/specs/0030-stripe.md, N1): an HMAC with SHA-256 over
+// The signature of a Stripe webhook (docs/specs/0032-stripe.md, N1): an HMAC with SHA-256 over
 // the timestamp, a dot and the bytes of the request as they came, with the endpoint's secret.
 
 const SECRET = 'whsec_documented_example'

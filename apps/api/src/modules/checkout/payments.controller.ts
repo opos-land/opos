@@ -87,7 +87,7 @@ export class PaymentsController {
 
   /**
    * What a provider that sends every notification of an account to one address tells the API
-   * (docs/specs/0030-stripe.md, Notifications). Outside the oRPC contract, as the send-email hook
+   * (docs/specs/0032-stripe.md, Notifications). Outside the oRPC contract, as the send-email hook
    * is: the signature is judged over the bytes as they came, which only the request keeps. The
    * provider's module reads the attempt the body names before anything is judged, and from there
    * it is taken as at the attempt's own address. One this API does not take changes nothing and

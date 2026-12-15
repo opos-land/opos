@@ -21,7 +21,7 @@ const SIGNING_SECRET = /^whsec_[A-Za-z0-9+/=_-]+$/
 
 /**
  * Reads the credentials an org gave, or undefined when they do not name an account: a restricted
- * key and a signing secret (docs/specs/0030-stripe.md, A1).
+ * key and a signing secret (docs/specs/0032-stripe.md, A1).
  */
 export function accountOf(credentials: Credentials): StripeAccount | undefined {
   const apiKey = credentials[FIELDS.apiKey]?.trim()

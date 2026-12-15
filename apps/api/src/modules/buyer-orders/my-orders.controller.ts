@@ -4,6 +4,7 @@ import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { InTenant } from '../../common/decorators/require-tenant.decorator'
 import { withinHold } from '../checkout/hold'
+import { OrderSellers } from '../checkout/order-sellers.service'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { MyOrdersRepository } from './my-orders.repository'
 import { OrderLinksRepository } from './order-links.repository'
@@ -25,6 +26,7 @@ export class MyOrdersController {
     private readonly read: OrderLinksRepository,
     private readonly links: OrderLinks,
     private readonly context: TenantContextService,
+    private readonly sellers: OrderSellers,
   ) {}
 
   @Implement(contract.myOrders.list)
@@ -43,6 +45,14 @@ export class MyOrdersController {
           pickup.set(editionId, this.read.pickupInformation(tenantId, editionId))
         }
         return pickup.get(editionId)!
+      }
+      // The seller and the documents beside it are the same for every order of an edition.
+      const sellers = new Map<string, ReturnType<OrderSellers['of']>>()
+      const sellerOf = (editionId: string) => {
+        if (!sellers.has(editionId)) {
+          sellers.set(editionId, this.sellers.of({ tenantId, editionId, test: false }))
+        }
+        return sellers.get(editionId)!
       }
       for (const order of listed) {
         // The QR code and "Buy more" are for a paid order alone, and for none an org moved to
@@ -73,6 +83,8 @@ export class MyOrdersController {
           bought: held && !order.test ? await this.orders.boughtWith(tenantId, order.id) : null,
           qrCode: held ? await this.links.qrCode(tenantId, order.id) : null,
           pickupInformation: waiting ? await pickupOf(order.editionId) : null,
+          // No seller sold a test order (docs/specs/0029-seller-details-on-the-shops-pages.md, R6).
+          seller: order.test ? null : await sellerOf(order.editionId),
         })
       }
       return shown

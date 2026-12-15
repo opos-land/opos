@@ -10,6 +10,7 @@ import { Button, ErrorMessage, PageSkeleton, Notice, Page, linkClass } from '../
 import { openOrderLink, renewOrderLink } from '../api/shop'
 import { OrderBody } from '../components/order-body'
 import { OrderBodySkeleton } from '../components/order-body-skeleton'
+import { SellerBand } from '../components/seller-band'
 import { tokenFromHash } from '../model/order-link'
 
 /**
@@ -60,11 +61,17 @@ export function OrderLinkPage() {
 
 /** The order itself, read-only. */
 function Opened({ order }: { order: LinkedOrder }) {
-  const { number, convention, edition } = order
+  const { number, convention, edition, seller } = order
 
   return (
     <Page
       title={<Trans>Order {number}</Trans>}
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R6: none of a test order.
+        seller && (
+          <SellerBand tenantSlug={convention.slug} seller={seller} documents={seller.documents} />
+        )
+      }
       lead={
         <Link to={editionPath(convention.slug, edition.slug)} className={linkClass}>
           {edition.name}

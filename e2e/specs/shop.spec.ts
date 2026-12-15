@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { PASSWORD } from '../fixtures/auth-admin'
 import { confirmLinkIn, waitForMail } from '../fixtures/mailpit'
-import { type TenantFactory } from '../fixtures/tenants'
+import { SELLER, type TenantFactory } from '../fixtures/tenants'
 import {
   ageBandChoice,
   expectAccessible,
@@ -37,6 +37,20 @@ async function selling(
   const catalog = await tenants.sellingShop(tenant.id, edition.id, options)
   const shop = portalUrl(`/${tenant.slug}/${edition.slug}/shop`)
   return { tenant, edition, catalog, shop }
+}
+
+/**
+ * The seller band that ends every page of the shop
+ * (docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R11): the seller, the shop terms
+ * and the privacy policy.
+ */
+async function expectSellerBand(page: Page) {
+  const band = page.getByRole('complementary', { name: 'Seller' })
+  await expect(band.getByText(SELLER.name)).toBeVisible()
+  await expect(band.getByText(SELLER.registrationNumber)).toBeVisible()
+  await expect(band.getByRole('link', { name: SELLER.contactEmail })).toBeVisible()
+  await expect(band.getByRole('link', { name: 'Shop terms' })).toBeVisible()
+  await expect(band.getByRole('link', { name: 'Privacy policy' })).toBeVisible()
 }
 
 const step = (page: Page, name: string) =>
@@ -79,11 +93,13 @@ test(
     await page.goto(shop)
     await expect(page.getByRole('heading', { name: 'Shop', level: 1 })).toBeVisible()
     await expect(page.getByText('Every price is a gross amount.')).toBeVisible()
+    await expectSellerBand(page)
     await expectAccessible(page)
     await page.getByRole('link', { name: 'Choose Standard' }).click()
 
     await step(page, 'Ticket holder')
     await fillHolder(page, email)
+    await expectSellerBand(page)
     await expectAccessible(page)
     await next(page)
 
@@ -107,6 +123,10 @@ test(
     await expect(page.getByText(email)).toBeVisible()
     await expect(page.getByRole('rowheader', { name: 'T-shirt (M)' })).toBeVisible()
     await expect(page.getByText('Merchandise is picked up at the convention.')).toBeVisible()
+    // docs/specs/0029-seller-details-on-the-shops-pages.md, R2 and R3.
+    const seller = page.getByRole('region', { name: 'Seller' })
+    await expect(seller.getByText(SELLER.name)).toBeVisible()
+    await expect(seller.getByText(/Your contract is with the seller/)).toBeVisible()
     await accept(page)
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Order and pay' }).click()
@@ -115,6 +135,7 @@ test(
 
     await expect(page.getByRole('heading', { name: 'Paid', level: 1 })).toBeVisible()
     await expect(page.getByText('Order number:')).toBeVisible()
+    await expectSellerBand(page)
     await expectAccessible(page)
     // The address the buyer returned to no longer carries the token.
     expect(new URL(page.url()).search).toBe('')

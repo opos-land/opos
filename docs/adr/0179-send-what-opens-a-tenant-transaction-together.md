@@ -1,4 +1,4 @@
-# 0177. Send what opens a tenant transaction together
+# 0179. Send what opens a tenant transaction together
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -6,7 +6,7 @@
 ## Context
 
 A request's time is its round trips to a database tens of milliseconds away
-([0176](0176-prepare-the-statements-drizzle-sends-to-postgres.md)). Before its handler ran, a tenant
+([0178](0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). Before its handler ran, a tenant
 request awaited each of its opening statements in turn: the account, the tenant by its slug,
 `BEGIN`, the tenant context, the suspension, the membership and, under an edition, the access to
 it. A write did it twice, in the transaction that checks and in its own, with the three statements

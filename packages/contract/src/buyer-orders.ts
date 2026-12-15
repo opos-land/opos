@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ORDER_STATUSES } from './checkout'
+import { ORDER_STATUSES, orderSellerSchema } from './checkout'
 import { publicRoute, tenantRoute, timestamp } from './common'
 
 // What a buyer does with an order once it is placed (docs/specs/0009-buyer-self-service.md).
@@ -52,6 +52,8 @@ export const linkedOrderSchema = z.object({
   qrCode: z.string().nullable(),
   /** Where and when merchandise is handed over, when the edition says. */
   pickupInformation: z.string().nullable(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type LinkedOrder = z.infer<typeof linkedOrderSchema>
@@ -140,6 +142,8 @@ export const myOrderSchema = z.object({
    * pick up; null otherwise, and when the edition says nothing.
    */
   pickupInformation: z.string().nullable(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type MyOrder = z.infer<typeof myOrderSchema>

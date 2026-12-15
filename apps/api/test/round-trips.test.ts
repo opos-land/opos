@@ -80,12 +80,12 @@ describe('the round trips of a request', () => {
     expect(await proxy.roundTrips(() => as(org).get(`/probe/editions/${edition}`))).toBe(4)
   })
 
-  it('an edition write: 8, checked in a transaction of its own and again under the lock', async () => {
+  it('an edition write: 7, checked in a transaction of its own and again under the lock', async () => {
     // The account beside the tenant, then the check (BEGIN, what opens it, COMMIT), then the
     // write's own transaction, the same with the tenant's write lock in what opens it. What opens
-    // the write's own transaction is too long for one write of postgres.js, and Nagle's algorithm
-    // holds its second piece until the first is acknowledged: one round trip more.
-    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(8)
+    // the write's own transaction is too long for one write of postgres.js, and goes in one round
+    // trip only with Nagle's algorithm off.
+    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(7)
   })
 
   it('a transaction opened for a tenant found by its slug: 6 with its one statement', async () => {

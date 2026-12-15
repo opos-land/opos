@@ -59,6 +59,12 @@ never made.
 - Postgres may run a prepared statement on a generic plan after its fifth run. Should a statement
   suffer from it, `plan_cache_mode` as a setting of the runtime roles brings custom plans back for
   every statement.
-- A process that kept a statement whose result type a migration then changed fails that statement
-  once before it is prepared again; a migration that only adds changes no statement's result.
+- A statement keeps the types Postgres gave its parameters when it was prepared. postgres-js
+  prepares a statement again only after the errors Postgres raises for a changed result type, so a
+  statement whose result type a migration changed is prepared again at once. One whose parameter a
+  migration gave another type, as a text column turned into an enum, fails on every run on that
+  connection until it closes. The release still running keeps its connections across the
+  migrations of the next, so a migration never changes the type of a column or of a function's
+  argument in place: it adds the new one, and a later release drops the old. A migration that only
+  adds changes no statement.
 - Supavisor's transaction mode stays refused: it would now break every statement.

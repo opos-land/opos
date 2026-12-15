@@ -1,0 +1,231 @@
+diff --git a/cf/src/connection.js b/cf/src/connection.js
+index f4ee205eea39ded1589b56e2c46d65afea70393a..2931fc96f65ff346e5ce9279d585392e621977d8 100644
+--- a/cf/src/connection.js
++++ b/cf/src/connection.js
+@@ -369,6 +369,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+ 
+   function connected() {
+     try {
++      // An error the ended session left belongs to no statement of the new one.
++      errorResponse = null
+       statements = {}
+       needsTypes = options.fetch_types
+       statementId = Math.random().toString(36).slice(2)
+diff --git a/cf/src/index.js b/cf/src/index.js
+index ffbe7aef075d6037c540cbd5e8f7e298d4345cc3..f86e52f73497ec5f4b6058664a88ff75463e24ae 100644
+--- a/cf/src/index.js
++++ b/cf/src/index.js
+@@ -203,6 +203,7 @@ function Postgres(a, b) {
+ 
+   async function reserve() {
+     const queue = Queue()
++    let lost = null
+     const c = open.length
+       ? open.shift()
+       : await new Promise((resolve, reject) => {
+@@ -216,9 +217,14 @@ function Postgres(a, b) {
+       ? c.execute(queue.shift())
+       : move(c, reserved)
+     c.reserved.release = true
++    c.onclose = e => lost = e
+ 
+     const sql = Sql(handler)
+     sql.release = () => {
++      // A reserved connection that closed went back to the pool then.
++      if (lost)
++        return
++      c.onclose = null
+       c.reserved = null
+       onopen(c)
+     }
+@@ -226,6 +232,10 @@ function Postgres(a, b) {
+     return sql
+ 
+     function handler(q) {
++      // Once the reserved connection closed, it may open another session for the pool: no
++      // statement may run there, nor be written on the closed socket.
++      if (lost)
++        return q.reject(lost)
+       c.queue === full
+         ? queue.push(q)
+         : c.execute(q) || move(c, full)
+@@ -238,12 +248,13 @@ function Postgres(a, b) {
+     let savepoints = 0
+       , connection
+       , prepare = null
++      , lost = null
+ 
+     try {
+       await sql.unsafe('begin ' + options.replace(/[^a-z ]/ig, ''), [], { onexecute }).execute()
+       return await Promise.race([
+         scope(connection, fn),
+-        new Promise((_, reject) => connection.onclose = reject)
++        new Promise((_, reject) => connection.onclose = e => reject(lost = e))
+       ])
+     } catch (error) {
+       throw error
+@@ -291,6 +302,10 @@ function Postgres(a, b) {
+ 
+       function handler(q) {
+         q.catch(e => uncaughtError || (uncaughtError = e))
++        // Once the transaction's connection closed, it opens another session: no statement of the
++        // transaction may run there, nor be written on the closed socket.
++        if (lost)
++          return q.reject(lost)
+         c.queue === full
+           ? queries.push(q)
+           : c.execute(q) || move(c, full)
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index ed8e9a8e8cb6096700e2a929cdc8b74d6f1ec094..501000838b54a4ed7f2951a5ca9936f387a0f9a6 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -367,6 +367,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+ 
+   function connected() {
+     try {
++      // An error the ended session left belongs to no statement of the new one.
++      errorResponse = null
+       statements = {}
+       needsTypes = options.fetch_types
+       statementId = Math.random().toString(36).slice(2)
+diff --git a/cjs/src/index.js b/cjs/src/index.js
+index f09c61c7e998f411560b95c9a8e1ed6a97972c11..7fb7b42b02d172474ccc606cfb0db0741362c329 100644
+--- a/cjs/src/index.js
++++ b/cjs/src/index.js
+@@ -202,6 +202,7 @@ function Postgres(a, b) {
+ 
+   async function reserve() {
+     const queue = Queue()
++    let lost = null
+     const c = open.length
+       ? open.shift()
+       : await new Promise((resolve, reject) => {
+@@ -215,9 +216,14 @@ function Postgres(a, b) {
+       ? c.execute(queue.shift())
+       : move(c, reserved)
+     c.reserved.release = true
++    c.onclose = e => lost = e
+ 
+     const sql = Sql(handler)
+     sql.release = () => {
++      // A reserved connection that closed went back to the pool then.
++      if (lost)
++        return
++      c.onclose = null
+       c.reserved = null
+       onopen(c)
+     }
+@@ -225,6 +231,10 @@ function Postgres(a, b) {
+     return sql
+ 
+     function handler(q) {
++      // Once the reserved connection closed, it may open another session for the pool: no
++      // statement may run there, nor be written on the closed socket.
++      if (lost)
++        return q.reject(lost)
+       c.queue === full
+         ? queue.push(q)
+         : c.execute(q) || move(c, full)
+@@ -237,12 +247,13 @@ function Postgres(a, b) {
+     let savepoints = 0
+       , connection
+       , prepare = null
++      , lost = null
+ 
+     try {
+       await sql.unsafe('begin ' + options.replace(/[^a-z ]/ig, ''), [], { onexecute }).execute()
+       return await Promise.race([
+         scope(connection, fn),
+-        new Promise((_, reject) => connection.onclose = reject)
++        new Promise((_, reject) => connection.onclose = e => reject(lost = e))
+       ])
+     } catch (error) {
+       throw error
+@@ -290,6 +301,10 @@ function Postgres(a, b) {
+ 
+       function handler(q) {
+         q.catch(e => uncaughtError || (uncaughtError = e))
++        // Once the transaction's connection closed, it opens another session: no statement of the
++        // transaction may run there, nor be written on the closed socket.
++        if (lost)
++          return q.reject(lost)
+         c.queue === full
+           ? queries.push(q)
+           : c.execute(q) || move(c, full)
+diff --git a/src/connection.js b/src/connection.js
+index bceefe862713d30cf878bed9444be3f971a102be..4deb79fe112cc6bbd44ef45edd128ad4d57d9739 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -367,6 +367,8 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+ 
+   function connected() {
+     try {
++      // An error the ended session left belongs to no statement of the new one.
++      errorResponse = null
+       statements = {}
+       needsTypes = options.fetch_types
+       statementId = Math.random().toString(36).slice(2)
+diff --git a/src/index.js b/src/index.js
+index c7fba3dace20173f4cb13f3f138bb6d213b43683..0ba6b0641f4c319e6c98db932d5f5b3dee6ed8b2 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -202,6 +202,7 @@ function Postgres(a, b) {
+ 
+   async function reserve() {
+     const queue = Queue()
++    let lost = null
+     const c = open.length
+       ? open.shift()
+       : await new Promise((resolve, reject) => {
+@@ -215,9 +216,14 @@ function Postgres(a, b) {
+       ? c.execute(queue.shift())
+       : move(c, reserved)
+     c.reserved.release = true
++    c.onclose = e => lost = e
+ 
+     const sql = Sql(handler)
+     sql.release = () => {
++      // A reserved connection that closed went back to the pool then.
++      if (lost)
++        return
++      c.onclose = null
+       c.reserved = null
+       onopen(c)
+     }
+@@ -225,6 +231,10 @@ function Postgres(a, b) {
+     return sql
+ 
+     function handler(q) {
++      // Once the reserved connection closed, it may open another session for the pool: no
++      // statement may run there, nor be written on the closed socket.
++      if (lost)
++        return q.reject(lost)
+       c.queue === full
+         ? queue.push(q)
+         : c.execute(q) || move(c, full)
+@@ -237,12 +247,13 @@ function Postgres(a, b) {
+     let savepoints = 0
+       , connection
+       , prepare = null
++      , lost = null
+ 
+     try {
+       await sql.unsafe('begin ' + options.replace(/[^a-z ]/ig, ''), [], { onexecute }).execute()
+       return await Promise.race([
+         scope(connection, fn),
+-        new Promise((_, reject) => connection.onclose = reject)
++        new Promise((_, reject) => connection.onclose = e => reject(lost = e))
+       ])
+     } catch (error) {
+       throw error
+@@ -290,6 +301,10 @@ function Postgres(a, b) {
+ 
+       function handler(q) {
+         q.catch(e => uncaughtError || (uncaughtError = e))
++        // Once the transaction's connection closed, it opens another session: no statement of the
++        // transaction may run there, nor be written on the closed socket.
++        if (lost)
++          return q.reject(lost)
+         c.queue === full
+           ? queries.push(q)
+           : c.execute(q) || move(c, full)

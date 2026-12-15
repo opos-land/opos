@@ -745,6 +745,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - `minimumReleaseAge` refuses a version younger than 7 days; an urgent fix is a deliberate
   `minimumReleaseAgeExclude`, a transitive one a scoped `overrides` entry naming the advisory
   ([0015](adr/0015-run-a-pnpm-turborepo-monorepo-with-pinned-tools.md)).
+- A dependency patched through `patchedDependencies` of pnpm-workspace.yaml, its patch in
+  `patches/`, is pinned to the exact version the patch was made for and moves with it by hand,
+  never through Dependabot. postgres-js is, so that a session Postgres ends fails only what ran in
+  it ([0177](adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and

@@ -376,13 +376,15 @@ describe('the round trips of the shop', () => {
       'pg_advisory_xact_lock(',
       'pg_advisory_xact_lock_shared(',
     ])
-    // What was bought on the order's QR code is read right behind the lock of its row: once
-    // it is held, and with no wait for its answer.
+    // What was bought on the order's QR code is read right behind the lock of its row and the
+    // locks of the limits: once they are held, and with no wait for their answer. An add-on of
+    // the cart another order on the code took meanwhile is committed by then.
     const locked = statements.findIndex((statement) =>
       / from "orders" inner join "order_accounts" .* for update/.test(statement),
     )
     expect(locked).toBeGreaterThan(-1)
-    expect(statements[locked + 1]).toMatch(/^with "paid" as /)
+    expect(statements[locked + 1]).toMatch(/ from "add_ons" where .* for update/)
+    expect(statements[locked + 2]).toMatch(/^with "paid" as /)
   })
 
   it('shares the lock of a tested shop before any other lock of a test order, and counts no unpaid order', async () => {

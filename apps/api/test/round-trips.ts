@@ -78,9 +78,13 @@ function statementsOf() {
   }
 }
 
-/** A statement to hold back behind: `held` is handed what lets the rest go on. */
+/**
+ * A statement to hold back at: what follows it, or the statement itself too when `itself`.
+ * `held` is handed what lets the rest go on.
+ */
 interface Hold {
-  after: RegExp
+  at: RegExp
+  itself: boolean
   held: (release: () => void) => void
 }
 
@@ -139,6 +143,13 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       holding = undefined
       for (const [type, message] of kept) forward(type, message)
     }
+    // Once everything sent so far is answered, a statement held behind with it, the hold is told.
+    const tell = () => {
+      if (owed === 0 && holding?.kept && !holding.told) {
+        holding.told = true
+        holding.hold.held(release)
+      }
+    }
     const named = statementsOf()
     const fromClient = messagesOf(
       () => started,
@@ -151,13 +162,15 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
         const text = named(type, body)
         if (text !== undefined) {
           ran.push(text.trim())
-          if (hold?.after.test(text)) {
-            holding = { hold }
+          if (hold?.at.test(text)) {
+            holding = hold.itself ? { hold, kept: [] } : { hold }
             hold = undefined
           }
         }
         if (holding?.kept) {
           holding.kept.push([type, message])
+          // Held from the statement itself, it may be all that is still to be answered.
+          tell()
           return
         }
         forward(type, message)
@@ -172,11 +185,7 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       (type) => {
         if (type !== 'Z') return
         owed -= 1
-        // Everything sent so far is answered, the statement held behind with it: it ran.
-        if (owed === 0 && holding?.kept && !holding.told) {
-          holding.told = true
-          holding.hold.held(release)
-        }
+        tell()
       },
     )
     client.on('data', (chunk: Buffer) => {
@@ -209,6 +218,29 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
     await run()
     await quiet()
     return trips - before
+  }
+
+  /** What `run` answers with what it sends held back at `at` while `meanwhile` runs. */
+  const heldAt = async <T>(
+    at: RegExp,
+    itself: boolean,
+    run: () => Promise<T>,
+    meanwhile: () => Promise<unknown>,
+  ) => {
+    const reached = new Promise<() => void>((held) => {
+      hold = { at, itself, held }
+    })
+    const running = run()
+    const release = await Promise.race([reached, running.then(() => undefined)]).finally(
+      () => (hold = undefined),
+    )
+    if (!release) throw new Error(`No statement matched ${String(at)}`)
+    try {
+      await meanwhile()
+    } finally {
+      release()
+    }
+    return running
   }
 
   return {
@@ -257,21 +289,17 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
      * the statement is answered and `meanwhile`, which commits on a connection of its own, is
      * done. Throws when `run` sends no such statement.
      */
-    async between<T>(after: RegExp, run: () => Promise<T>, meanwhile: () => Promise<unknown>) {
-      const reached = new Promise<() => void>((held) => {
-        hold = { after, held }
-      })
-      const running = run()
-      const release = await Promise.race([reached, running.then(() => undefined)]).finally(
-        () => (hold = undefined),
-      )
-      if (!release) throw new Error(`No statement matched ${String(after)}`)
-      try {
-        await meanwhile()
-      } finally {
-        release()
-      }
-      return running
+    between<T>(after: RegExp, run: () => Promise<T>, meanwhile: () => Promise<unknown>) {
+      return heldAt(after, false, run, meanwhile)
+    },
+    /**
+     * What `run` answers when a change lands right before one of its statements: before the
+     * first that matches `statement`, for certain. That statement and what the API sends behind
+     * it are held back until what it sent before is answered and `meanwhile`, which commits on a
+     * connection of its own, is done. Throws when `run` sends no such statement.
+     */
+    before<T>(statement: RegExp, run: () => Promise<T>, meanwhile: () => Promise<unknown>) {
+      return heldAt(statement, true, run, meanwhile)
     },
     async close() {
       for (const socket of sockets) socket.destroy()

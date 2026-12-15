@@ -70,24 +70,41 @@ const env = loadEnv()
 
 const fake = () => app.get<Map<string, FakeProvider>>(PROVIDER_MODULES).get('fake')!
 
-/** A route of the convention called as a signed-in account that has no place in its team. */
-const as = (d: OrderDesk, who: Member, method: 'get' | 'post', path: string, body?: object) => {
-  const agent = request(app.getHttpServer())
+/**
+ * A route of the convention called as a signed-in account that has no place in its team, of the
+ * API the tests use unless `on` names another.
+ */
+const as = (
+  d: OrderDesk,
+  who: Member,
+  method: 'get' | 'post',
+  path: string,
+  body?: object,
+  on = app,
+) => {
+  const agent = request(on.getHttpServer())
   const req = agent[method](path).use(session(who.token)).set('X-Tenant-Slug', d.t.slug)
   return body ? req.send(body) : req
 }
 
 /** The account's order in the edition's shop: a ticket, unless the body says otherwise. */
-const place = (d: OrderDesk, who: Member, changes: Row = {}) =>
-  as(d, who, 'post', `/editions/${d.edition}/shop/orders`, {
-    cart: { ticket: { ticketTypeId: d.standard } },
-    holderName: 'Ada Lovelace',
-    ageBand: 'adult',
-    providerConsentAccepted: true,
-    expectedTotalMinor: 10000,
-    botCheckToken: STAND_IN_TOKEN,
-    ...changes,
-  })
+const place = (d: OrderDesk, who: Member, changes: Row = {}, on = app) =>
+  as(
+    d,
+    who,
+    'post',
+    `/editions/${d.edition}/shop/orders`,
+    {
+      cart: { ticket: { ticketTypeId: d.standard } },
+      holderName: 'Ada Lovelace',
+      ageBand: 'adult',
+      providerConsentAccepted: true,
+      expectedTotalMinor: 10000,
+      botCheckToken: STAND_IN_TOKEN,
+      ...changes,
+    },
+    on,
+  )
 const placed = async (d: OrderDesk, who: Member, changes: Row = {}) =>
   (await place(d, who, changes).expect(201)).body as PlacedOrder
 /** The account's order, placed and paid at the fake provider. */
@@ -100,14 +117,26 @@ const mine = async (d: OrderDesk, who: Member) =>
   (await as(d, who, 'get', '/orders/mine').expect(200)).body as MyOrder[]
 
 /** What "Buy more" sends: no ticket, and the order it adds to. */
-const more = (d: OrderDesk, who: Member, to: PlacedOrder, cart: Row, expectedTotalMinor: number) =>
-  place(d, who, {
-    cart: { ticket: null, ...cart },
-    holderName: 'Somebody Else',
-    ageBand: null,
-    expectedTotalMinor,
-    extendsOrderId: to.orderId,
-  })
+const more = (
+  d: OrderDesk,
+  who: Member,
+  to: PlacedOrder,
+  cart: Row,
+  expectedTotalMinor: number,
+  on = app,
+) =>
+  place(
+    d,
+    who,
+    {
+      cart: { ticket: null, ...cart },
+      holderName: 'Somebody Else',
+      ageBand: null,
+      expectedTotalMinor,
+      extendsOrderId: to.orderId,
+    },
+    on,
+  )
 
 /** The account's quote of a cart in the edition's shop: for "Buy more", with the order added to. */
 const quote = (d: OrderDesk, who: Member, body: Row, edition = d.edition) =>
@@ -636,6 +665,54 @@ describe("the QR code of an account's order changed while the list is read", () 
     // after it, and the order carries the new holder's from then on: none is shown.
     expect(before).toMatch(/^[A-Z2-7]{32}$/)
     expect(shown).toMatchObject({ id: order.orderId, status: 'paid', qrCode: null })
+  })
+})
+
+// What was bought on the QR code of the order a "Buy more" order adds to is read in a snapshot of
+// its own, while another "Buy more" order on the same code, added to another of its paid orders,
+// may take an add-on of the cart. An API behind the proxy makes that order commit at one place,
+// for certain; it goes through the API the other tests use.
+describe('"Buy more" of an add-on another order on its QR code takes meanwhile', () => {
+  /** The lock of the add-ons of the cart. */
+  const ADD_ON_LOCK = / from "add_ons" where .* for update/
+  let proxy: Awaited<ReturnType<typeof countingProxy>>
+  let raced: NestExpressApplication
+
+  beforeAll(async () => {
+    proxy = await countingProxy()
+    raced = await createApp({
+      DATABASE_URL: proxy.through(process.env.DATABASE_URL!),
+      DATABASE_GLOBAL_URL: proxy.through(process.env.DATABASE_GLOBAL_URL!),
+    })
+    await raced.listen(0, '127.0.0.1')
+  })
+
+  afterAll(async () => {
+    await raced.close()
+    await proxy.close()
+  })
+
+  it('is refused: an add-on is taken once on a code, whichever of its paid orders each adds to', async () => {
+    const { d, workshop, pin } = await deskWithExtras()
+    const buyer = await member()
+    const first = await bought(d, buyer)
+    const second = (
+      await more(d, buyer, first, { items: [{ variantId: pin.variantId, quantity: 1 }] }, 5000)
+    ).body as PlacedOrder
+    await d.pay(second)
+
+    // The workshop is added to the first order right before it is locked for the second's.
+    const res = await proxy.before(
+      ADD_ON_LOCK,
+      () => more(d, buyer, second, { addOnIds: [workshop] }, 4000, raced),
+      () => more(d, buyer, first, { addOnIds: [workshop] }, 4000).expect(201),
+    )
+
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'add-on', id: workshop },
+    })
   })
 })
 

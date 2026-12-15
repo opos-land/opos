@@ -24,14 +24,14 @@ Stripe needs that Przelewy24 had no counterpart of.
 
 ### The account
 
-| #   | Rule                                                                                                                                                                                                                                                                     | Source                               |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| A1  | An org connects the convention's account by giving a restricted API key of the account and the signing secret of a webhook endpoint it created in Stripe's dashboard, for the address the provider account's screen shows. A full-access secret key is refused.          | docs: restricted keys, webhooks; new |
-| A2  | The endpoint listens to two events: `checkout.session.completed` and `payment_intent.payment_failed`. The key reads and writes Checkout Sessions and PaymentIntents, and reads charges and the balance.                                                                  | docs: permissions; new               |
-| A3  | A sandbox key takes no money: it connects as the test account anywhere, and as the real account only where no real money is taken. The key's prefix says which it is.                                                                                                    | 0005 A2; spec 0023 T3                |
-| A4  | The key is checked by reading the account's Checkout Sessions with it. The signing secret and the key's other permissions are proven only by the first payment a buyer starts: the provider account's screen says so, and that a test account proves them before a sale. | 0005 A4; docs: restricted keys       |
-| A5  | Two sets of credentials name one account only when their key is the same. A new key gives way to the stored one as any other account does: once no payment is under way, or once Stripe refuses the stored one.                                                          | 0005 A1; ARCHITECTURE.md             |
-| A6  | The account sells in PLN.                                                                                                                                                                                                                                                | 0005 A6                              |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                  | Source                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| A1  | An org connects the convention's account by giving a restricted API key of the account and the signing secret of a webhook endpoint it created in Stripe's dashboard, for the address the provider account's screen shows, and turns card and BLIK on in the account's payment methods settings. A full-access secret key is refused. | docs: restricted keys, webhooks; new |
+| A2  | The endpoint listens to two events: `checkout.session.completed` and `payment_intent.payment_failed`. The key reads and writes Checkout Sessions and PaymentIntents, and reads charges and the balance.                                                                                                                               | docs: permissions; new               |
+| A3  | A sandbox key takes no money: it connects as the test account anywhere, and as the real account only where no real money is taken. The key's prefix says which it is.                                                                                                                                                                 | 0005 A2; spec 0023 T3                |
+| A4  | The key is checked by reading the account's Checkout Sessions with it. The signing secret and the key's other permissions are proven only by the first payment a buyer starts: the provider account's screen says so, and that a test account proves them before a sale.                                                              | 0005 A4; docs: restricted keys       |
+| A5  | Two sets of credentials name one account only when their key is the same. A new key gives way to the stored one as any other account does: once no payment is under way, or once Stripe refuses the stored one.                                                                                                                       | 0005 A1; ARCHITECTURE.md             |
+| A6  | The account sells in PLN.                                                                                                                                                                                                                                                                                                             | 0005 A6                              |
 
 ### The shop's pages
 
@@ -59,17 +59,17 @@ Stripe needs that Przelewy24 had no counterpart of.
 
 ### Confirming a payment
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                         | Source                           |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| N1  | A notification counts only once its signature holds: an HMAC with SHA-256 over its timestamp and its exact bytes, with the convention's own signing secret, no older than five minutes. A completed session names the attempt, the amount, Stripe's identifier of the payment and when the event was made.                   | 0005 N1; docs: webhooks          |
-| N2  | A payment its order takes is finished with Stripe at once: a held card payment is captured, and only a payment Stripe answers as taken makes the order "Paid".                                                                                                                                                               | 0005 N2                          |
-| N3  | A payment that sends its order to "Needs review" is finished too: the money is then with the convention, and declining the order leaves returning it to the org, in Stripe's dashboard.                                                                                                                                      | 0005 N3                          |
-| N4  | A payment its order no longer needs is refused where Stripe can: a held card payment is canceled, which costs nothing and leaves the money with the buyer. A BLIK payment was taken at once and cannot be refused: its money is with the convention, and the orgs are alerted, as for any payment that could not be refused. | 0005 N4; checkout and orders Y10 |
-| N5  | Stripe repeats a notification it was not answered well for up to three days. Each repeat is answered as the first was and changes nothing.                                                                                                                                                                                   | 0005 N5; docs: webhooks          |
-| N6  | Asked for an attempt's state, the module reads its session and the session's payment. A payment held or taken counts as made at Stripe's own time of its charge; a session open, expired or whose payment was canceled is not paid.                                                                                          | 0005 N6                          |
-| N7  | The money of a payment taken is with the convention. The money of a held card payment that was canceled is with the buyer: the card's bank releases it. The buyer's email says so.                                                                                                                                           | 0005 N7; docs: refunds           |
-| N8  | An attempt keeps Stripe's identifier of its payment, by which an org finds it in Stripe's dashboard, and Stripe's fee once Stripe gives it.                                                                                                                                                                                  | 0005 N8                          |
-| N9  | OPOS asks Stripe for no refund.                                                                                                                                                                                                                                                                                              | 0005 N9                          |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Source                           |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| N1  | A notification counts only once its signature holds: an HMAC with SHA-256 over its timestamp and its exact bytes, with the convention's own signing secret, no older than five minutes. A completed session names the attempt, the amount, Stripe's identifier of the payment and when the event was made.                                                                                                                                                                    | 0005 N1; docs: webhooks          |
+| N2  | A payment its order takes is finished with Stripe at once: a held card payment is captured, and only a payment Stripe answers as taken makes the order "Paid". The order is decided on what Stripe took, which a capture for less in Stripe's dashboard makes less than the session's total.                                                                                                                                                                                  | 0005 N2                          |
+| N3  | A payment that sends its order to "Needs review" is finished too: the money is then with the convention, and declining the order leaves returning it to the org, in Stripe's dashboard.                                                                                                                                                                                                                                                                                       | 0005 N3                          |
+| N4  | A payment its order no longer needs is refused where Stripe can: a held card payment is canceled, which costs nothing and leaves the money with the buyer. A BLIK payment was taken at once and cannot be refused: its money is with the convention, and the orgs are alerted, as for any payment that could not be refused. A payment Stripe does not say is held or taken, such as one whose cancel did not answer, is confirmed only when Stripe repeats its notification. | 0005 N4; checkout and orders Y10 |
+| N5  | Stripe repeats a notification it was not answered well for up to three days. Each repeat is answered as the first was and changes nothing.                                                                                                                                                                                                                                                                                                                                    | 0005 N5; docs: webhooks          |
+| N6  | Asked for an attempt's state, the module reads its session and the session's payment. A payment held or taken counts as made at Stripe's own time of its charge; a session open, expired or whose payment was canceled is not paid.                                                                                                                                                                                                                                           | 0005 N6                          |
+| N7  | The money of a payment taken is with the convention. The money of a held card payment that was canceled is with the buyer: the card's bank releases it. The buyer's email says so.                                                                                                                                                                                                                                                                                            | 0005 N7; docs: refunds           |
+| N8  | An attempt keeps Stripe's identifier of its payment, by which an org finds it in Stripe's dashboard, and Stripe's fee once Stripe gives it.                                                                                                                                                                                                                                                                                                                                   | 0005 N8                          |
+| N9  | OPOS asks Stripe for no refund.                                                                                                                                                                                                                                                                                                                                                                                                                                               | 0005 N9                          |
 
 ## Shape
 
@@ -89,8 +89,8 @@ own included, while the payment read before each says whether it is still held.
 | `methods`      | the two of G1                                                                                                                                                                                 |
 | `start`        | creates the session with T1–T4, the card held and BLIK taken; answers its page, and its identifier for the attempt to keep (T7)                                                               |
 | `read`         | checks the signature over the bytes as they came, then reads a completed session as a payment (N1), a failed payment as a failure (T8), and any other event of the attempt as nothing         |
-| `settle`       | reads the payment: captures it while it is held, answers it settled once taken, and unavailable otherwise, for Stripe to repeat its notification                                              |
-| `refuse`       | cancels a held payment and says it was refused; says a payment already taken was not                                                                                                          |
+| `settle`       | reads the payment: captures it while it is held, answers it settled once taken, with what Stripe took (N2), and unavailable otherwise, for Stripe to repeat its notification                  |
+| `refuse`       | cancels a held payment and says it was refused; says a payment already taken was not; unavailable otherwise (N4)                                                                              |
 | `state`        | reads the session with its payment and its charge (N6); an attempt with no session is not paid (T7)                                                                                           |
 | `moneyWith`    | N7                                                                                                                                                                                            |
 | `information`  | N8: the payment's identifier, and the fee from its charge's balance transaction when it is in PLN, read after the payment was finished and again by the payments export while it is not there |
@@ -157,22 +157,23 @@ documentation says:
 - An attempt: a session of its own, saved first, its identifier kept, the buyer sent to Stripe's
   page; an attempt Stripe did not answer, and one it refused.
 - A card payment: captured, and only then the order paid; a repeat changes nothing; a capture
-  that does not answer, then the repeated notification.
+  that does not answer, then the repeated notification; one captured for less in Stripe's
+  dashboard, its order sent to review.
 - A BLIK payment: taken, the order paid with no capture.
 - A notification with a bad signature, too old, for another convention's attempt, one that names
   no attempt and one that names an attempt this API does not hold: each answered `200`, changing
   nothing.
 - A payment an order no longer needs: a card payment canceled and the buyer told the money is with
-  them; a BLIK payment kept, the orgs alerted.
+  them; a cancel that does not answer, then the repeated notification; a BLIK payment kept, the
+  orgs alerted.
 - A payment made within the hold whose notification never came: found through `state`, then
   finished; an earlier attempt paid instead of starting another.
 - A failed payment: the attempt failed with Stripe's code, the buyer's reason from the list, the
   general one for a code the module does not know; a payment confirmed afterwards still counts.
 - No column and no log line holds a key, a secret or a card's details.
 
-In a Stripe sandbox, by hand, before the first convention sells: a restricted key with the
-permissions of A2; one payment by each method; a payment canceled at Stripe's page; a card
-refused and a BLIK code refused; a second payment for a paid order; a payment after the hold.
+In a Stripe sandbox, by hand, before the first convention sells: what Stripe's documentation does
+not settle, as [issue 363](https://github.com/opos-land/opos/issues/363) lists it.
 
 ## Out of scope
 
@@ -182,22 +183,3 @@ refused and a BLIK code refused; a second payment for a paid order; a payment af
 - Stripe Connect, and an endpoint OPOS creates in the convention's account.
 - Closing a session at the end of the order's hold.
 
-## Open questions
-
-To check in a Stripe sandbox; the documentation does not settle them:
-
-- that a session holds a card payment beside BLIK, which Stripe takes at once, as the per-method
-  capture of the API's version this module pins says;
-- the `status` and `payment_status` of a completed session whose card payment is held;
-- that the address the buyer returns to keeps its `#token=` part;
-- that the metadata of a session's payment reaches `payment_intent.payment_failed`;
-- the decline codes of a refused card and the error codes of a refused BLIK code, for the reasons
-  of T9;
-- the permissions a restricted key needs for each call of A2.
-
-For the domain owner, answered as for Przelewy24:
-
-- **A payment an order no longer needs (N4):** refused where the provider can, as for Przelewy24.
-  Stripe can refuse a held card payment at no cost; a BLIK payment it cannot, and OPOS asks for no
-  refund, so the org returns it.
-- **A payment after the hold (T3):** taken as checkout and orders takes one, as for Przelewy24.

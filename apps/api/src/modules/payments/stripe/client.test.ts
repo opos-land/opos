@@ -12,7 +12,7 @@ describe('the form of a request to Stripe', () => {
       formOf({
         mode: 'payment',
         metadata: { opos_attempt: 'a1' },
-        payment_method_types: ['card', 'blik'],
+        allowed_payment_method_types: ['card', 'blik'],
         line_items: [{ quantity: 1, price_data: { unit_amount: 10000, currency: 'pln' } }],
         expand: ['payment_intent.latest_charge'],
         skipped: undefined,
@@ -22,8 +22,8 @@ describe('the form of a request to Stripe', () => {
       [
         'mode=payment',
         'metadata[opos_attempt]=a1',
-        'payment_method_types[0]=card',
-        'payment_method_types[1]=blik',
+        'allowed_payment_method_types[0]=card',
+        'allowed_payment_method_types[1]=blik',
         'line_items[0][quantity]=1',
         'line_items[0][price_data][unit_amount]=10000',
         'line_items[0][price_data][currency]=pln',
@@ -60,6 +60,13 @@ describe('a call to Stripe', () => {
           body: Buffer.concat(chunks).toString('utf8'),
         })
         if (request.url?.startsWith('/slow')) return
+        // An answer whose body stops after its headers: cut off, or never finished.
+        if (request.url?.startsWith('/cut') || request.url?.startsWith('/stalled')) {
+          response.writeHead(200, { 'content-type': 'application/json' })
+          response.write('{"object":')
+          if (request.url.startsWith('/cut')) response.socket?.destroy()
+          return
+        }
         response.writeHead(request.url?.startsWith('/text') ? 502 : 200, {
           'content-type': 'application/json',
         })
@@ -106,6 +113,13 @@ describe('a call to Stripe', () => {
       status: 502,
       body: undefined,
     })
+  })
+
+  // Only a body that came whole and is not JSON is answered as none: one that did not come whole
+  // is a call that did not answer, whatever its status said.
+  it('throws when the body of an answer is cut off, or does not come in time', async () => {
+    await expect(new StripeClient(base).call('secret-key', 'GET', '/cut')).rejects.toThrow()
+    await expect(new StripeClient(base, 50).call('secret-key', 'GET', '/stalled')).rejects.toThrow()
   })
 
   it('throws when Stripe does not answer in time', async () => {

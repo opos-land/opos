@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
@@ -282,23 +283,29 @@ describe('ShopSettingsPage', () => {
       .mockResolvedValueOnce({ account: null, ...around })
       .mockResolvedValue({ account: stripe, ...around })
     connect.mockResolvedValue({ account: stripe, ...around })
+    const user = userEvent.setup()
     view()
     const provider = section('Payment provider account')
     // The fake provider has no such address.
     await provider.findByLabelText('Provider')
     expect(provider.queryByText(/payments\/stripe\/notifications/)).toBeNull()
-    fireEvent.change(provider.getByLabelText('Provider'), { target: { value: 'stripe' } })
+    await user.selectOptions(provider.getByLabelText('Provider'), 'stripe')
 
     expect(
       provider.getByText(/https:\/\/api\.opos\.test\/payments\/stripe\/notifications/),
     ).toBeDefined()
     // Stripe answers any address: none is to be entered for its calls.
     expect(provider.queryByText(/203\.0\.113\.7/)).toBeNull()
+    // Stripe offers of the two methods only those the account turned on, and says nothing of
+    // the others.
+    expect(
+      provider.getByText(/turn on cards and BLIK in its payment methods settings/),
+    ).toBeDefined()
     expect(screen.getByLabelText<HTMLInputElement>('Restricted API key').type).toBe('password')
     expect(screen.getByLabelText<HTMLInputElement>('Webhook signing secret').type).toBe('password')
-    type('Restricted API key', 'restricted-key')
-    type('Webhook signing secret', 'signing-secret')
-    fireEvent.click(provider.getByRole('button', { name: 'Connect the account' }))
+    await user.type(screen.getByLabelText('Restricted API key'), 'restricted-key')
+    await user.type(screen.getByLabelText('Webhook signing secret'), 'signing-secret')
+    await user.click(provider.getByRole('button', { name: 'Connect the account' }))
 
     await provider.findByText('Ready to sell')
     expect(connect.mock.calls[0]?.[0]).toEqual({

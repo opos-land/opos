@@ -208,6 +208,22 @@ describe('PaymentProviders', () => {
     expect(JSON.stringify(answer)).not.toContain('my-secret')
   })
 
+  // A refusal that did not answer may or may not have reached the provider: it is asked again
+  // when the notification repeats, never counted as money the convention took.
+  it('answers a refusal whose module throws as one out of reach, not as a payment kept', async () => {
+    const module = Object.assign(new FakeProvider(), {
+      refuse: () => Promise.reject(new TypeError('fetch failed')),
+    })
+    const failing = new PaymentProviders(new Map([['fake', module]]), LOCAL)
+    const attempt = { id: 'a1', amountMinor: 100, currency: 'PLN', reference: 'K1' }
+    const payment = { paidAmountMinor: 100, paidAt: new Date(), providerReference: 'p1' }
+
+    expect(await failing.refuse('fake', { account: 'x' }, attempt, payment)).toEqual({
+      refused: false,
+      unavailable: "the provider's module threw TypeError",
+    })
+  })
+
   // A call that could not be made: fetch says why in the code of its cause, such as a refused
   // connection or an address that does not resolve. The code goes on, never the cause's message.
   it.each([
@@ -400,9 +416,11 @@ describe('a payment asked of a provider', () => {
     const state = await outside(() => providers.state('fake', demo, attempt))
     expect(state).toMatchObject({ state: 'unavailable' })
     expect(JSON.stringify(state)).not.toContain('secret-key')
-    // A payment that could not be refused stays with the convention; no information is none.
-    expect(await outside(() => providers.refuse('fake', demo, attempt, payment))).toEqual({
+    // A refusal that did not answer is asked again, never counted as money kept; no information
+    // is none.
+    expect(await outside(() => providers.refuse('fake', demo, attempt, payment))).toMatchObject({
       refused: false,
+      unavailable: expect.any(String) as string,
     })
     expect(await outside(() => providers.information('fake', demo, attempt, payment))).toEqual({})
   })
@@ -417,8 +435,9 @@ describe('a payment asked of a provider', () => {
     expect(await outside(() => none.state('fake', demo, attempt))).toMatchObject({
       state: 'unavailable',
     })
-    expect(await outside(() => none.refuse('fake', demo, attempt, payment))).toEqual({
+    expect(await outside(() => none.refuse('fake', demo, attempt, payment))).toMatchObject({
       refused: false,
+      unavailable: expect.any(String) as string,
     })
     expect(none.moneyWith('fake', 'buyer')).toBeUndefined()
   })

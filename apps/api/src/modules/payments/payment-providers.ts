@@ -224,8 +224,8 @@ export class PaymentProviders {
   }
 
   /**
-   * Refuses a payment its order no longer needs. A provider that did not answer did not refuse
-   * it: its money counts as the convention's until someone finds otherwise.
+   * Refuses a payment its order no longer needs. A provider that did not answer may or may not
+   * have refused it: it is asked again when the notification repeats.
    */
   refuse(
     provider: PaymentProvider,
@@ -236,7 +236,7 @@ export class PaymentProviders {
     return this.ask<RefuseAnswer>(
       provider,
       (module) => module.refuse(credentials, attempt, payment),
-      () => ({ refused: false }),
+      (reason) => ({ refused: false, unavailable: reason }),
     )
   }
 

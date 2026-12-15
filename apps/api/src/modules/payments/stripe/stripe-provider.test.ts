@@ -278,20 +278,23 @@ describe('read, completed', () => {
 })
 
 describe('settle', () => {
+  /** Settled, with what Stripe took: the whole amount of the attempt. */
+  const SETTLED = { outcome: 'settled', paidAmountMinor: 10000 }
+
   it('captures a held card payment', async () => {
     const { credentials, attempt } = await started()
     stripe.pay(attempt.id, 'card', NOW)
     const payment = stripe.paymentOf(attempt.id)!
     const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
 
-    expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
+    expect(await provider.settle(credentials, attempt, reported)).toEqual(SETTLED)
     expect(payment.status).toBe('succeeded')
     // With no idempotency key: Stripe would answer a repeat with the error of the first call for
     // 24 hours, and the payment is read before each capture anyway.
     const [capture] = stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)
     expect(capture!.headers['idempotency-key']).toBeUndefined()
     // Taken already: settled as it is, with no second capture.
-    expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
+    expect(await provider.settle(credentials, attempt, reported)).toEqual(SETTLED)
     expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)).toHaveLength(1)
   })
 
@@ -309,7 +312,7 @@ describe('settle', () => {
     })
     stripe.captureDown = false
     // Stripe's notification repeated: the capture is tried again, and takes the payment.
-    expect(await provider.settle(credentials, attempt, reported)).toEqual({ outcome: 'settled' })
+    expect(await provider.settle(credentials, attempt, reported)).toEqual(SETTLED)
     expect(payment.status).toBe('succeeded')
     expect(await provider.settle(other.credentials, other.attempt, reported)).toMatchObject({
       outcome: 'unavailable',
@@ -317,6 +320,23 @@ describe('settle', () => {
     expect(
       await provider.settle(credentials, attempt, { ...reported, providerReference: 'cs_x' }),
     ).toMatchObject({ outcome: 'unavailable' })
+  })
+
+  // A capture for less made in Stripe's dashboard before the notification was taken: the order
+  // is decided on what Stripe took, not on the session's total.
+  it('answers what Stripe took of a payment captured for less already', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    payment.status = 'succeeded'
+    payment.received = 9000
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+
+    expect(await provider.settle(credentials, attempt, reported)).toEqual({
+      outcome: 'settled',
+      paidAmountMinor: 9000,
+    })
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/capture`)).toEqual([])
   })
 })
 
@@ -364,33 +384,61 @@ describe('settle, what is not settled', () => {
   })
 })
 
+// What Stripe did not say of a payment is asked again when its notification repeats: the money of
+// a card payment no cancel reached is still held, and Stripe lets it go to the buyer in the end.
 describe('refuse, what is not refused', () => {
-  it('refuses nothing of a payment of the same account that names another attempt', async () => {
+  it('is unavailable for a payment of the same account that names another attempt', async () => {
     const { credentials, attempt } = await started()
     const other = await started(credentials)
     stripe.pay(attempt.id, 'card', NOW)
     const payment = stripe.paymentOf(attempt.id)!
     const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
 
-    expect(await provider.refuse(credentials, other.attempt, reported)).toEqual({ refused: false })
+    expect(await provider.refuse(credentials, other.attempt, reported)).toEqual({
+      refused: false,
+      unavailable: 'the payment at Stripe is of another attempt',
+    })
     expect(payment.status).toBe('requires_capture')
     expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toEqual([])
   })
 
-  it('says the payment was not refused when its cancel does not answer well', async () => {
+  it('is unavailable while its cancel does not answer well, and cancels it when asked again', async () => {
     const { credentials, attempt } = await started()
     stripe.pay(attempt.id, 'card', NOW)
     const payment = stripe.paymentOf(attempt.id)!
     const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
     stripe.cancelDown = true
 
-    expect(await provider.refuse(credentials, attempt, reported)).toEqual({ refused: false })
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({
+      refused: false,
+      unavailable: 'Stripe answered 500 to payment_intents/cancel',
+    })
     expect(payment.status).toBe('requires_capture')
     expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toHaveLength(1)
     // Asked again, the cancel is tried again rather than answered with the first error.
     stripe.cancelDown = false
     expect(await provider.refuse(credentials, attempt, reported)).toEqual({ refused: true })
     expect(payment.status).toBe('canceled')
+  })
+
+  it('is unavailable while Stripe does not answer, and for a payment neither held nor settled', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+    stripe.down = true
+
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({
+      refused: false,
+      unavailable: 'Stripe answered 503 to payment_intents',
+    })
+    stripe.down = false
+    payment.status = 'requires_payment_method'
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({
+      refused: false,
+      unavailable: 'the payment is requires_payment_method at Stripe',
+    })
+    expect(stripe.calls('POST', `/v1/payment_intents/${payment.id}/cancel`)).toEqual([])
   })
 })
 

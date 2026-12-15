@@ -104,11 +104,14 @@ export class PaymentsController {
     await this.limiter.consume('providerNotifications', `ip:${this.context.clientAddress()}`)
     if (!this.providers.notifiesPerAccount(provider)) throw notFound('address')
     const attemptId = this.providers.addressed(provider, req.body)
-    if (attemptId === undefined) return {}
-    const why = await this.taken({ provider, attemptId }, req.body, false, {
-      raw: req.rawBody,
-      headers: req.headers,
-    })
+    // Nothing of a body no signature was judged for is logged: the reason alone.
+    const why =
+      attemptId === undefined
+        ? 'it names no attempt'
+        : await this.taken({ provider, attemptId }, req.body, false, {
+            raw: req.rawBody,
+            headers: req.headers,
+          })
     if (why !== undefined) {
       this.logger.warn(
         `POST /payments/${provider}/notifications: The notification was not taken: ${why}`,

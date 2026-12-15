@@ -73,7 +73,9 @@ export class StripeClient {
     let parsed: unknown
     try {
       parsed = await response.json()
-    } catch {
+    } catch (error) {
+      // A body that came whole and is not JSON is none; one cut off or late is no answer.
+      if (!(error instanceof SyntaxError)) throw error
       parsed = undefined
     }
     return { status: response.status, body: parsed }

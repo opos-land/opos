@@ -58,9 +58,10 @@ export class PaymentConfirmations {
   async take(
     tenantId: string,
     attemptId: string,
-    payment: ReportedPayment,
+    reported: ReportedPayment,
     at = new Date(),
   ): Promise<Confirmation> {
+    let payment = reported
     const first = await this.context.withTenant(tenantId, async () => {
       const found = await this.locked(tenantId, attemptId)
       if (!found) return undefined
@@ -73,13 +74,20 @@ export class PaymentConfirmations {
     const of = attemptOf(first.order, first.attempt)
     let refused = false
     if (first.decision === 'not-needed') {
-      // Refused where the provider can: the money then stays with the buyer.
-      refused = (await this.providers.refuse(provider, first.credentials, of, payment)).refused
+      // Refused where the provider can: the money then stays with the buyer. One the provider
+      // did not say it refused or kept is taken again when the notification repeats.
+      const answer = await this.providers.refuse(provider, first.credentials, of, payment)
+      if ('unavailable' in answer) throw providerUnavailable(answer.unavailable)
+      refused = answer.refused
     } else {
       // Also for a payment that sends its order to review: the money is then with the
       // convention, for an org to settle.
       const answer = await this.providers.settle(provider, first.credentials, of, payment)
       if (answer.outcome !== 'settled') throw providerUnavailable(answer.reason)
+      // What the provider took, when it says: the order is decided on it again below.
+      if (answer.paidAmountMinor !== undefined) {
+        payment = { ...payment, paidAmountMinor: answer.paidAmountMinor }
+      }
     }
     const taken = first.decision !== 'not-needed' || !refused
     const information = taken

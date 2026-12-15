@@ -97,7 +97,7 @@ export const PROVIDERS: Record<
       {
         name: 'apiKey',
         label: msg`Restricted API key`,
-        hint: msg`A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused.`,
+        hint: msg`A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on.`,
       },
       {
         name: 'webhookSecret',

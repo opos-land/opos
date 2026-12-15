@@ -35,6 +35,8 @@ interface Payment {
   /** When it was created and when its charge was made, in seconds since the epoch. */
   created: number
   charged?: number
+  /** What it took, when less than its amount: a capture for less made in Stripe's dashboard. */
+  received?: number
   /** Stripe's fee of its charge, in minor units. */
   fee: number
   /** The currency of the charge's balance transaction, when it is not the payment's own. */
@@ -254,7 +256,7 @@ export class StripeStandIn {
       status: payment.status,
       amount: payment.amount,
       amount_capturable: payment.status === 'requires_capture' ? payment.amount : 0,
-      amount_received: payment.status === 'succeeded' ? payment.amount : 0,
+      amount_received: payment.status === 'succeeded' ? (payment.received ?? payment.amount) : 0,
       currency: payment.currency,
       capture_method: 'manual',
       created: payment.created,
@@ -314,6 +316,11 @@ export class StripeStandIn {
       return { status: 200, body: { object: 'list', data: [], has_more: false } }
     }
     if (method === 'POST' && path === '/v1/checkout/sessions') {
+      // Removed from a session's creation in 2026-09-30.endive: allowed_payment_method_types
+      // took its place.
+      if (Object.keys(fields).some((name) => name.startsWith('payment_method_types'))) {
+        return error(400, 'Received unknown parameter: payment_method_types')
+      }
       const session: Session = { id: `cs_standin_${this.next++}`, key, fields, status: 'open' }
       this.sessions.set(session.id, session)
       return { status: 200, body: this.sessionView(session, false) }

@@ -55,6 +55,7 @@ beforeAll(async () => {
 afterEach(() => {
   stripe.down = false
   stripe.captureDown = false
+  stripe.cancelDown = false
 })
 
 afterAll(async () => {
@@ -320,8 +321,8 @@ describe('a payment attempt at Stripe', () => {
         placed.number,
       ) as string,
       // A card payment is held; BLIK is taken at once.
-      'payment_method_types[0]': 'card',
-      'payment_method_types[1]': 'blik',
+      'allowed_payment_method_types[0]': 'card',
+      'allowed_payment_method_types[1]': 'blik',
       'payment_method_options[card][capture_method]': 'manual',
       'payment_intent_data[description]': expect.stringContaining(placed.number) as string,
       'payment_intent_data[metadata][opos_attempt]': attemptId,
@@ -538,6 +539,9 @@ describe('a notification of Stripe', () => {
       await s.notify(completed('attempt-of-another-shop')).expect(200)
 
       expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        'POST /payments/stripe/notifications: The notification was not taken: it names no attempt',
+        'POST /payments/stripe/notifications: The notification was not taken: it names no attempt',
+        'POST /payments/stripe/notifications: The notification was not taken: it names no attempt',
         'POST /payments/stripe/notifications: The notification was not taken: no attempt of this API has its identifier',
         'POST /payments/stripe/notifications: The notification was not taken: no attempt of this API has its identifier',
       ])
@@ -625,6 +629,38 @@ describe('a payment an order no longer needs', () => {
     const mails = await waitForMail(to, 2)
     const notNeeded = mails.find((mail) => mail.Subject.includes('does not need'))!
     expect(notNeeded.Text).toContain('your bank releases the money held on your card')
+  })
+
+  // A cancel that did not answer may or may not have reached Stripe, and a hold no cancel reached
+  // is still the buyer's money: nothing is confirmed until Stripe repeats the notification.
+  it('by card whose cancel does not answer is canceled when Stripe repeats it', async () => {
+    const s = await shop()
+    // Orgs who would be alerted of a payment kept.
+    await orgs(s)
+    const placed = await s.place()
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+    await s.notify(stripe.pay(first, 'card')).expect(200)
+    const event = stripe.pay(second, 'card')
+    stripe.cancelDown = true
+
+    const res = await s.notify(event).expect(503)
+
+    expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid' },
+      { id: second, confirmed_at: null, money_with: null },
+    ])
+    expect(await s.emails('payment-not-needed-orgs')).toEqual([])
+
+    stripe.cancelDown = false
+    await s.notify(event).expect(200)
+
+    expect(stripe.paymentOf(second)!.status).toBe('canceled')
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid' },
+      { id: second, status: 'refused', money_with: 'buyer' },
+    ])
+    expect(await s.emails('payment-not-needed-orgs')).toEqual([])
   })
 
   it('by BLIK cannot be refused: it stays with the convention, and its orgs are alerted', async () => {
@@ -736,6 +772,29 @@ describe('a payment of another amount than its order’s total at Stripe', () =>
     expect(captures(payment.id)).toHaveLength(1)
     expect(payment.status).toBe('succeeded')
     expect(await s.stored(placed)).toMatchObject({ status: 'needs-review' })
+    expect(await s.attempts()).toMatchObject([
+      { status: 'paid', paid_amount_minor: 9000, money_with: 'convention' },
+    ])
+  })
+
+  // An org may capture a held payment for less in Stripe's dashboard before its notification is
+  // taken: the order is decided on what Stripe took, not on the session's total.
+  it('captured for less in Stripe’s dashboard, sends the order to review with what was taken', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.pay(attemptId, 'card')
+    const payment = stripe.paymentOf(attemptId)!
+    payment.status = 'succeeded'
+    payment.received = 9000
+
+    await s.notify(event).expect(200)
+
+    expect(captures(payment.id)).toEqual([])
+    expect(await s.stored(placed)).toMatchObject({
+      status: 'needs-review',
+      review_cause: 'amount',
+    })
     expect(await s.attempts()).toMatchObject([
       { status: 'paid', paid_amount_minor: 9000, money_with: 'convention' },
     ])

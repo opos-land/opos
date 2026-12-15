@@ -198,8 +198,8 @@ msgid "A removed value takes its size chart."
 msgstr "Usunięta wartość zabiera swoją tabelę rozmiarów."
 
 #: src/features/shop/model/providers.ts
-msgid "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused."
-msgstr "Klucz ograniczony z panelu Stripe, zaczynający się od rk_live_, albo od rk_test_ dla sandboxa, który nie pobiera prawdziwych pieniędzy. Potrzebuje uprawnień do zapisu Checkout Sessions i PaymentIntents oraz do odczytu obciążeń (charges) i salda. Tajny klucz z pełnym dostępem zostanie odrzucony."
+msgid "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on."
+msgstr "Klucz ograniczony z panelu Stripe, zaczynający się od rk_live_, albo od rk_test_ dla sandboxa, który nie pobiera prawdziwych pieniędzy. Potrzebuje uprawnień do zapisu Checkout Sessions i PaymentIntents oraz do odczytu obciążeń (charges) i salda. Tajny klucz z pełnym dostępem zostanie odrzucony. Na tym samym koncie włącz karty i BLIK w ustawieniach metod płatności: strona Stripe oferuje tylko te z nich, które są włączone."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "A route is the way from a place visitors know, such as the main station. It has no point of its own."

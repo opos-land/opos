@@ -54,6 +54,12 @@ const text = (value: unknown) => (typeof value === 'string' && value !== '' ? va
  */
 const answered = (call: string, status: number) => `Stripe answered ${status} to ${call}`
 
+/** A payment Stripe took, with what it took when its answer says. */
+const settled = (payment: Fields): SettleAnswer =>
+  isWhole(payment.amount_received)
+    ? { outcome: 'settled', paidAmountMinor: payment.amount_received }
+    : { outcome: 'settled' }
+
 /** The identifier an object answers, or the object an expanded field holds, by its own `id`. */
 const idOf = (value: unknown) => (isRecord(value) ? text(value.id) : text(value))
 
@@ -176,7 +182,8 @@ export class StripeProvider implements PaymentProviderModule {
           },
         ],
         // A card payment is held until the order takes it; BLIK cannot be, and is taken at once.
-        payment_method_types: ['card', 'blik'],
+        // Of the two, Stripe offers those the account has turned on in its dashboard.
+        allowed_payment_method_types: ['card', 'blik'],
         payment_method_options: { card: { capture_method: 'manual' } },
         payment_intent_data: {
           description: request.description,
@@ -297,8 +304,9 @@ export class StripeProvider implements PaymentProviderModule {
 
   /**
    * Finishes the payment with Stripe: a held card payment is captured, a payment taken already is
-   * settled as it is (N2, N3). Anything else is not settled, for Stripe to repeat its
-   * notification.
+   * settled as it is (N2, N3), each with what Stripe took of it, which a capture for less in
+   * Stripe's dashboard makes less than the session's total. Anything else is not settled, for
+   * Stripe to repeat its notification.
    */
   async settle(
     credentials: Credentials,
@@ -316,7 +324,7 @@ export class StripeProvider implements PaymentProviderModule {
     if (attemptNamedBy(payment) !== attempt.id) {
       return { outcome: 'unavailable', reason: 'the payment at Stripe is of another attempt' }
     }
-    if (payment.status === 'succeeded') return { outcome: 'settled' }
+    if (payment.status === 'succeeded') return settled(payment)
     if (payment.status !== 'requires_capture') {
       return {
         outcome: 'unavailable',
@@ -336,7 +344,7 @@ export class StripeProvider implements PaymentProviderModule {
       isRecord(captured.body) &&
       captured.body.status === 'succeeded'
     ) {
-      return { outcome: 'settled' }
+      return settled(captured.body)
     }
     return { outcome: 'unavailable', reason: answered('payment_intents/capture', captured.status) }
   }
@@ -344,7 +352,9 @@ export class StripeProvider implements PaymentProviderModule {
   /**
    * Refuses a payment its order no longer needs where Stripe can: a held card payment is canceled,
    * which costs nothing and leaves the money with the buyer. A payment taken already, BLIK's,
-   * cannot be refused, and OPOS asks for no refund (N4, N9).
+   * cannot be refused, and OPOS asks for no refund (N4, N9). A payment Stripe does not say is
+   * one or the other is unavailable, for Stripe to repeat its notification: a hold no cancel
+   * reached is still the buyer's money.
    */
   async refuse(
     credentials: Credentials,
@@ -353,11 +363,21 @@ export class StripeProvider implements PaymentProviderModule {
   ): Promise<RefuseAnswer> {
     const account = this.account(credentials)
     const id = reported.providerReference
-    if (!id?.startsWith('pi_')) return { refused: false }
-    const { payment } = await this.payment(account, id)
-    if (!payment || attemptNamedBy(payment) !== attempt.id) return { refused: false }
+    if (!id?.startsWith('pi_')) {
+      return { refused: false, unavailable: 'the payment names no payment of Stripe' }
+    }
+    const { answer, payment } = await this.payment(account, id)
+    if (!payment) {
+      return { refused: false, unavailable: answered('payment_intents', answer.status) }
+    }
+    if (attemptNamedBy(payment) !== attempt.id) {
+      return { refused: false, unavailable: 'the payment at Stripe is of another attempt' }
+    }
     if (payment.status === 'canceled') return { refused: true }
-    if (payment.status !== 'requires_capture') return { refused: false }
+    if (payment.status === 'succeeded') return { refused: false }
+    if (payment.status !== 'requires_capture') {
+      return { refused: false, unavailable: `the payment is ${String(payment.status)} at Stripe` }
+    }
     const canceled = await this.client.call(
       account.apiKey,
       'POST',
@@ -365,10 +385,10 @@ export class StripeProvider implements PaymentProviderModule {
       {},
       // No idempotency key, as for a capture.
     )
-    return {
-      refused:
-        canceled.status === 200 && isRecord(canceled.body) && canceled.body.status === 'canceled',
+    if (canceled.status === 200 && isRecord(canceled.body) && canceled.body.status === 'canceled') {
+      return { refused: true }
     }
+    return { refused: false, unavailable: answered('payment_intents/cancel', canceled.status) }
   }
 
   /**

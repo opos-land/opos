@@ -31,11 +31,14 @@ Every business question the domain owner answered for Przelewy24 is answered the
 - Its buyers pay by card and BLIK on Stripe's page. A card payment is held and captured when the
   order takes it, canceled when the order no longer needs it; a BLIK payment is taken at once,
   and one its order no longer needs stays with the convention, the orgs alerted.
-- The port changes in three places: `start` answers the provider's identifier of the attempt,
+- The port changes in five places: `start` answers the provider's identifier of the attempt,
   which the attempt keeps and `AttemptOf` carries back to the module; `read` may judge the bytes
   and headers of the request as they came; a module may read the attempt a notification names
   from its body, which the API then takes at one address for the provider beside the addresses of
-  an attempt.
+  an attempt; `settle` may answer what the provider took, on which the order is decided; `refuse`
+  may answer that the provider did not say whether it refused, as a module that did not answer
+  does, and the payment is then taken again when its notification repeats, never counted as the
+  convention's money.
 - A notification at the provider's own address that the API does not take is answered `200`,
   changes nothing and is logged with why: one that names no attempt of this API, and one whose
   signature does not hold under its attempt's account. Every endpoint of an account receives
@@ -77,5 +80,8 @@ Every business question the domain owner answered for Przelewy24 is answered the
 - A notification may be taken at the address of its attempt or at the provider's own, and both
   reach the attempt through the same cross-tenant query
   ([ARCHITECTURE.md, Tenant isolation](../ARCHITECTURE.md#tenant-isolation)).
-- The module is tested against a stand-in for Stripe's API. The open questions of its spec are
-  checked in a Stripe sandbox before the first convention sells through it.
+- A held card payment whose cancel Stripe never answers stays unconfirmed, and Stripe lets the
+  hold go back to the buyer once it lapses.
+- The module is tested against a stand-in for Stripe's API. What Stripe's documentation does not
+  settle is checked in a Stripe sandbox before the first convention sells through it
+  ([issue 363](https://github.com/opos-land/opos/issues/363)).

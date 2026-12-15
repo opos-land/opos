@@ -17,9 +17,10 @@ import {
   ticketTypes,
   ticketTypeSupporterPrices,
 } from '@opos/db'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, type SQL } from 'drizzle-orm'
 import { type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { moved } from '../../common/order'
 import { isUuid } from '../../common/uuid'
@@ -43,26 +44,6 @@ const columns = {
   shownOutsideSaleWindow: ticketTypes.shownOutsideSaleWindow,
   position: ticketTypes.position,
   hiddenAt: ticketTypes.hiddenAt,
-}
-
-/** A ticket type as its row holds it: its age bands a column each, its moments as dates. */
-interface Row {
-  id: string
-  editionId: string
-  name: string
-  shortDescription: string
-  longDescription: string
-  capacity: number | null
-  saleStartsAt: Date
-  saleEndsAt: Date
-  allowsChild: boolean
-  allowsTeen: boolean
-  allowsAdult: boolean
-  allowsSenior: boolean
-  discountsExcluded: boolean
-  shownOutsideSaleWindow: boolean
-  position: number
-  hiddenAt: Date | null
 }
 
 /** The lists that travel with a ticket type, each replaced as a whole. */
@@ -92,60 +73,70 @@ export class TicketTypesRepository {
     return and(eq(ticketTypes.editionId, editionId), eq(ticketTypes.id, id))
   }
 
-  private async assembled(rows: Row[]): Promise<TicketType[]> {
-    if (rows.length === 0) return []
+  /**
+   * The ticket types `of` selects, in their order, each with its lists. The rows and the lists
+   * are read by the same condition and sent together, so they cost one round trip whatever the
+   * ticket types are.
+   */
+  private async assembled(of: SQL | undefined): Promise<TicketType[]> {
     const tx = this.context.tx()
-    const ids = rows.map((row) => row.id)
-    const tiers = await tx
-      .select({
-        ticketTypeId: ticketTypePriceTiers.ticketTypeId,
-        amountMinor: ticketTypePriceTiers.amountMinor,
-        startsAt: ticketTypePriceTiers.startsAt,
-        endsAt: ticketTypePriceTiers.endsAt,
-      })
-      .from(ticketTypePriceTiers)
-      .where(inArray(ticketTypePriceTiers.ticketTypeId, ids))
-      .orderBy(asc(ticketTypePriceTiers.startsAt))
-    const supporterPrices = await tx
-      .select({
-        ticketTypeId: ticketTypeSupporterPrices.ticketTypeId,
-        amountMinor: ticketTypeSupporterPrices.amountMinor,
-      })
-      .from(ticketTypeSupporterPrices)
-      .where(inArray(ticketTypeSupporterPrices.ticketTypeId, ids))
-      .orderBy(asc(ticketTypeSupporterPrices.amountMinor))
-    const perks = await tx
-      .select({ ticketTypeId: ticketTypePerks.ticketTypeId, name: ticketTypePerks.name })
-      .from(ticketTypePerks)
-      .where(inArray(ticketTypePerks.ticketTypeId, ids))
-      .orderBy(asc(ticketTypePerks.position), asc(ticketTypePerks.id))
-    const offeredAddOns = await tx
-      .select({ ticketTypeId: ticketTypeAddOns.ticketTypeId, id: ticketTypeAddOns.addOnId })
-      .from(ticketTypeAddOns)
-      .innerJoin(addOns, eq(addOns.id, ticketTypeAddOns.addOnId))
-      .where(inArray(ticketTypeAddOns.ticketTypeId, ids))
-      .orderBy(asc(addOns.position), asc(addOns.id))
-    const offeredItems = await tx
-      .select({
-        ticketTypeId: ticketTypeMerchandiseItems.ticketTypeId,
-        id: ticketTypeMerchandiseItems.merchandiseItemId,
-      })
-      .from(ticketTypeMerchandiseItems)
-      .innerJoin(
-        merchandiseItems,
-        eq(merchandiseItems.id, ticketTypeMerchandiseItems.merchandiseItemId),
-      )
-      .where(inArray(ticketTypeMerchandiseItems.ticketTypeId, ids))
-      .orderBy(asc(merchandiseItems.position), asc(merchandiseItems.id))
-
-    const of = <Row extends { ticketTypeId: string }>(list: Row[]) =>
+    const ids = tx.select({ id: ticketTypes.id }).from(ticketTypes).where(of)
+    const [rows, tiers, supporterPrices, perks, offeredAddOns, offeredItems] = await inOrder(
+      tx
+        .select(columns)
+        .from(ticketTypes)
+        .where(of)
+        .orderBy(asc(ticketTypes.position), asc(ticketTypes.id)),
+      tx
+        .select({
+          ticketTypeId: ticketTypePriceTiers.ticketTypeId,
+          amountMinor: ticketTypePriceTiers.amountMinor,
+          startsAt: ticketTypePriceTiers.startsAt,
+          endsAt: ticketTypePriceTiers.endsAt,
+        })
+        .from(ticketTypePriceTiers)
+        .where(inArray(ticketTypePriceTiers.ticketTypeId, ids))
+        .orderBy(asc(ticketTypePriceTiers.startsAt)),
+      tx
+        .select({
+          ticketTypeId: ticketTypeSupporterPrices.ticketTypeId,
+          amountMinor: ticketTypeSupporterPrices.amountMinor,
+        })
+        .from(ticketTypeSupporterPrices)
+        .where(inArray(ticketTypeSupporterPrices.ticketTypeId, ids))
+        .orderBy(asc(ticketTypeSupporterPrices.amountMinor)),
+      tx
+        .select({ ticketTypeId: ticketTypePerks.ticketTypeId, name: ticketTypePerks.name })
+        .from(ticketTypePerks)
+        .where(inArray(ticketTypePerks.ticketTypeId, ids))
+        .orderBy(asc(ticketTypePerks.position), asc(ticketTypePerks.id)),
+      tx
+        .select({ ticketTypeId: ticketTypeAddOns.ticketTypeId, id: ticketTypeAddOns.addOnId })
+        .from(ticketTypeAddOns)
+        .innerJoin(addOns, eq(addOns.id, ticketTypeAddOns.addOnId))
+        .where(inArray(ticketTypeAddOns.ticketTypeId, ids))
+        .orderBy(asc(addOns.position), asc(addOns.id)),
+      tx
+        .select({
+          ticketTypeId: ticketTypeMerchandiseItems.ticketTypeId,
+          id: ticketTypeMerchandiseItems.merchandiseItemId,
+        })
+        .from(ticketTypeMerchandiseItems)
+        .innerJoin(
+          merchandiseItems,
+          eq(merchandiseItems.id, ticketTypeMerchandiseItems.merchandiseItemId),
+        )
+        .where(inArray(ticketTypeMerchandiseItems.ticketTypeId, ids))
+        .orderBy(asc(merchandiseItems.position), asc(merchandiseItems.id)),
+    )
+    const byType = <Row extends { ticketTypeId: string }>(list: Row[]) =>
       Map.groupBy(list, (row) => row.ticketTypeId)
     const [tiersOf, pricesOf, perksOf, addOnsOf, itemsOf] = [
-      of(tiers),
-      of(supporterPrices),
-      of(perks),
-      of(offeredAddOns),
-      of(offeredItems),
+      byType(tiers),
+      byType(supporterPrices),
+      byType(perks),
+      byType(offeredAddOns),
+      byType(offeredItems),
     ] as const
 
     return rows.map(
@@ -196,25 +187,14 @@ export class TicketTypesRepository {
     return rows.map((row) => row.name)
   }
 
-  async list(editionId: string): Promise<TicketType[]> {
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(ticketTypes)
-      .where(eq(ticketTypes.editionId, editionId))
-      .orderBy(asc(ticketTypes.position), asc(ticketTypes.id))
-    return this.assembled(rows)
+  list(editionId: string): Promise<TicketType[]> {
+    return this.assembled(eq(ticketTypes.editionId, editionId))
   }
 
   /** The ticket type, or 404; one of another edition or another tenant is none of this path. */
   async get(editionId: string, id: string): Promise<TicketType> {
     if (!isUuid(id)) throw notFound('ticket type')
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(ticketTypes)
-      .where(this.inEdition(editionId, id))
-    const [ticketType] = await this.assembled(rows)
+    const [ticketType] = await this.assembled(this.inEdition(editionId, id))
     if (!ticketType) throw notFound('ticket type')
     return ticketType
   }

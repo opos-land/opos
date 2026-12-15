@@ -244,8 +244,10 @@ describe('the sockets of a pool', () => {
     const db = appDb(refused.toString(), { max: 1 })
     try {
       for (let attempt = 0; attempt < 3; attempt += 1) {
+        // Refused as the socket connects, whatever code the system gives it: Linux answers
+        // ENETUNREACH, macOS EAFNOSUPPORT.
         await expect(db.execute(sql`select 1`)).rejects.toMatchObject({
-          cause: { code: 'ENETUNREACH' },
+          cause: { syscall: 'connect' },
         })
       }
     } finally {

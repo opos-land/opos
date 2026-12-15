@@ -122,6 +122,8 @@ export const offerSchema = z.object({
         .nullable(),
       /** The longest email its module takes. */
       maxEmailLength: z.number().int().positive(),
+      /** The lowest total its module takes a payment of; null for none but a grosz. */
+      minTotalMinor: z.number().int().positive().nullable(),
     })
     .nullable(),
   /** The newest version of each document of the edition the shop shows. */

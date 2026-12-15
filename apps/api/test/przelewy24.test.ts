@@ -290,6 +290,7 @@ describe('the shop of a convention paid through Przelewy24', () => {
       methods: ['blik', 'transfer', 'card'],
       consent: null,
       maxEmailLength: 50,
+      minTotalMinor: null,
     })
     const fifty = `${'a'.repeat(37)}@example.test`
     expect(fifty).toHaveLength(50)

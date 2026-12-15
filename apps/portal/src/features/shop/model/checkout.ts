@@ -421,6 +421,15 @@ export function summaryIssues(offer: Offer, draft: Draft, totalMinor: number) {
 }
 
 /**
+ * Whether the total is above nothing and below the lowest one the provider takes a payment of:
+ * no order is placed until the buyer adds to it (docs/specs/0030-stripe.md, G5).
+ */
+export function belowLowestCharge(offer: Offer, totalMinor: number) {
+  const lowest = offer.provider?.minTotalMinor ?? null
+  return totalMinor > 0 && lowest !== null && totalMinor < lowest
+}
+
+/**
  * The checkout with another ticket type: the add-ons the new one does not offer are removed and
  * named, and the merchandise is kept, as far as the new one offers it, when the buyer says so.
  * The age band chosen stays, and a checkout that had none starts with the new ticket type's.

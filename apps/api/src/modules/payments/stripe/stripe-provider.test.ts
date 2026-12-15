@@ -107,6 +107,17 @@ describe('connect', () => {
   })
 })
 
+describe('requirements', () => {
+  // docs/specs/0030-stripe.md, G3 and G5.
+  it('asks no consent, and no total below the lowest charge Stripe takes in PLN', () => {
+    expect(provider.requirements()).toEqual({
+      consent: null,
+      maxEmailLength: 254,
+      minTotalMinor: 200,
+    })
+  })
+})
+
 describe('start', () => {
   // Stripe removed payment_method_types from a session's creation in 2026-09-30.endive and answers
   // it 400 on the version the module pins; the stand-in answers it so too, which every other test

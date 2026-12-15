@@ -1669,6 +1669,30 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
   })
 
+  // docs/specs/0030-stripe.md, G5: the provider takes no payment below its lowest charge. The
+  // Summary stays, for the buyer to see the total and change the discount code.
+  it('says at the Summary that the order comes to less than the provider can take, and offers none to place', async () => {
+    const cheap = offer()
+    cheap.provider = { ...cheap.provider!, minTotalMinor: 1_000_000 }
+    api.offer.mockResolvedValue(cheap)
+    saveDraft(
+      'convention-a',
+      '2027',
+      kept({ step: 'summary', consents: [termsAccepted], providerConsent: true }),
+    )
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /This order comes to less than the payment provider can take\. Add something to it\./,
+    )
+    const ordered = screen.getByRole('region', { name: 'In your order' })
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    // Enter in a field of the Summary sends its form all the same.
+    fireEvent.submit(ordered.closest('form')!)
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
   // The tab keeps a checkout for days, and the shop changes meanwhile: what it no longer
   // offers is on no step, so the buyer could not take it out.
   it('takes out of a kept checkout what the shop no longer offers, and says so', async () => {

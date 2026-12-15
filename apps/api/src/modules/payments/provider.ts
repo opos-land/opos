@@ -30,6 +30,8 @@ export interface ProviderRequirements {
   } | null
   /** The longest email it takes. */
   maxEmailLength: number
+  /** The lowest total it takes a payment of, in minor units; null for no lowest but its own. */
+  minTotalMinor: number | null
 }
 
 /** Why an attempt failed, as a buyer reads it: one of the shop's own short list. */

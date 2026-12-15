@@ -83,8 +83,11 @@ function account(mode: 'live' | 'test' = 'live') {
 
 type Tenant = Awaited<ReturnType<typeof tenantWithHead>>
 
-/** A published edition with an open shop paid into a Stripe account, and one ticket type. */
-async function shop() {
+/**
+ * A published edition with an open shop paid into a Stripe account, and one ticket type at the
+ * price given.
+ */
+async function shop(price = 10000) {
   const t = await tenantWithHead()
   const edition = await addEdition(t.id)
   await setPublished(edition, true)
@@ -92,7 +95,7 @@ async function shop() {
   const { credentials, secret } = account()
   await connectAccount(t.id, 'stripe', credentials)
   await openShop(t.id, edition)
-  const standard = await addTicketType(t.id, edition, { name: 'Standard' })
+  const standard = await addTicketType(t.id, edition, { name: 'Standard', amountMinor: price })
   const editions = await request(app.getHttpServer()).get(`/public/tenants/${t.slug}/editions`)
   const slug = (editions.body as { slug: string }[])[0]!.slug
   const order = (email: string) =>
@@ -106,7 +109,7 @@ async function shop() {
         emailConfirmation: email,
         // Stripe asks no consent in the shop.
         providerConsentAccepted: false,
-        expectedTotalMinor: 10000,
+        expectedTotalMinor: price,
         botCheckToken: STAND_IN_TOKEN,
       })
   const place = async (email = 'buyer@example.test') =>
@@ -291,7 +294,24 @@ describe('the shop of a convention paid through Stripe', () => {
       methods: ['blik', 'card'],
       consent: null,
       maxEmailLength: 254,
+      minTotalMinor: 200,
     })
+  })
+
+  it('refuses an order below the lowest charge Stripe takes, writing nothing', async () => {
+    const s = await shop(199)
+
+    const res = await s.order('buyer@example.test')
+
+    expect(res.status).toBe(422)
+    expect(res.body).toMatchObject({ code: 'order.total-too-low' })
+    expect(await storedRows('orders', s.t.id)).toEqual([])
+  })
+
+  it('places an order of the lowest charge Stripe takes', async () => {
+    const s = await shop(200)
+
+    await s.place()
   })
 })
 

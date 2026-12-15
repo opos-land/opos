@@ -35,12 +35,13 @@ Stripe needs that Przelewy24 had no counterpart of.
 
 ### The shop's pages
 
-| #   | Rule                                                                                                                             | Source  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| G1  | The shop names two methods: BLIK and card. Przelewy24 through Stripe is not offered.                                             | new     |
-| G2  | The module limits the email to no fewer characters than the shop itself does.                                                    | 0005 G2 |
-| G3  | The shop shows no consent of Stripe's, and the module requires none of checkout.                                                 | 0005 G3 |
-| G4  | The shop's footer names Stripe as the payment provider. It shows no logo until the designer places one from Stripe's own assets. | 0005 G4 |
+| #   | Rule                                                                                                                                                                       | Source                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| G1  | The shop names two methods: BLIK and card. Przelewy24 through Stripe is not offered.                                                                                       | new                       |
+| G2  | The module limits the email to no fewer characters than the shop itself does.                                                                                              | 0005 G2                   |
+| G3  | The shop shows no consent of Stripe's, and the module requires none of checkout.                                                                                           | 0005 G3                   |
+| G4  | The shop's footer names Stripe as the payment provider. It shows no logo until the designer places one from Stripe's own assets.                                           | 0005 G4                   |
+| G5  | An order whose total is above nothing and below Stripe's lowest charge, 2.00 PLN, is refused before it is placed, and the shop's summary says so before the buyer goes on. | new; docs: minimum charge |
 
 ### A payment attempt
 
@@ -154,7 +155,8 @@ documentation says:
 
 - Connecting: a key read well, a key Stripe refuses, a full-access key refused before it is sent,
   a sandbox key as the test account, Stripe out of reach.
-- The shop names two methods and asks no consent.
+- The shop names two methods and asks no consent; an order below Stripe's lowest charge is refused
+  before anything is written, and one of the lowest charge is placed.
 - An attempt: a session of its own, saved first, its identifier kept, the buyer sent to Stripe's
   page; an attempt Stripe did not answer, and one it refused.
 - A card payment: captured, and only then the order paid; a repeat changes nothing; a capture

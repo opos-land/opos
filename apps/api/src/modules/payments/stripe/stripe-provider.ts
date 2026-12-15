@@ -40,6 +40,9 @@ export const SESSION_SECONDS = 31 * 60
 /** The longest email the shop itself takes, which Stripe's own limit is well above. */
 const MAX_EMAIL_LENGTH = 254
 
+/** The lowest charge Stripe takes in PLN: 2.00 zł. */
+const MIN_TOTAL_MINOR = 200
+
 type Fields = Record<string, unknown>
 
 const isRecord = (value: unknown): value is Fields =>
@@ -160,9 +163,12 @@ export class StripeProvider implements PaymentProviderModule {
     return takesMoney(credentials)
   }
 
-  /** No consent of Stripe's is asked in the shop. */
+  /**
+   * No consent of Stripe's is asked in the shop. Stripe charges no less than 2.00 PLN
+   * (docs/specs/0030-stripe.md, G5).
+   */
   requirements(): ProviderRequirements {
-    return { consent: null, maxEmailLength: MAX_EMAIL_LENGTH }
+    return { consent: null, maxEmailLength: MAX_EMAIL_LENGTH, minTotalMinor: MIN_TOTAL_MINOR }
   }
 
   methods(): string[] {

@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { QueryClient } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { type ReactNode, StrictMode } from 'react'
+import { type ComponentProps, type ReactNode, StrictMode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
 import { PictureSource, usePictureUrls } from './use-picture-urls'
@@ -28,7 +28,7 @@ const files = [
 const publicUrl = (file: { fileId: string; variant: string }) =>
   `/public/${file.fileId}/${file.variant}`
 
-function wrapper(source?: { tenantSlug: string; editionId: string }, client?: QueryClient) {
+function wrapper(source?: ComponentProps<typeof PictureSource>['value'], client?: QueryClient) {
   const { wrapper: Providers } = createWrapper({ client })
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
@@ -112,5 +112,42 @@ describe('usePictureUrls', () => {
     unmount()
 
     await waitFor(() => expect(revoke.mock.calls.map(([url]) => url)).toEqual(shown))
+  })
+
+  // docs/specs/0031-shop-verification-link.md, V7: the holder of a verification link reads the
+  // pictures with the token, which no address carries, so the source reads them itself.
+  it('reads the pictures through a source that reads them itself, and shows the browser’s copies', async () => {
+    const read = vi.fn((kind: string, file: { fileId: string; variant: string }) =>
+      Promise.resolve({ body: new Blob([`${kind}/${file.fileId}/${file.variant}`]) }),
+    )
+    const { result } = renderHook(() => usePictureUrls('merchandise', files, publicUrl), {
+      wrapper: wrapper({ scope: ['verification', 'abc'], read }),
+    })
+
+    expect(result.current).toEqual([undefined, undefined])
+    await waitFor(() => expect(result.current.every((url) => url?.startsWith('blob:'))).toBe(true))
+    expect(read.mock.calls).toEqual([
+      ['merchandise', files[0]],
+      ['merchandise', files[1]],
+    ])
+    expect(api.file).not.toHaveBeenCalled()
+  })
+
+  it('keeps the bytes of a file once read, for as long as the page is open', async () => {
+    const read = vi.fn(() => Promise.resolve({ body: new Blob(['x']) }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const source = { scope: ['verification', 'abc'], read }
+    const first = renderHook(() => usePictureUrls('merchandise', files, publicUrl), {
+      wrapper: wrapper(source, client),
+    })
+    await waitFor(() => expect(first.result.current.every(Boolean)).toBe(true))
+    first.unmount()
+
+    const again = renderHook(() => usePictureUrls('merchandise', files, publicUrl), {
+      wrapper: wrapper(source, client),
+    })
+
+    await waitFor(() => expect(again.result.current.every(Boolean)).toBe(true))
+    expect(read).toHaveBeenCalledTimes(2)
   })
 })

@@ -148,6 +148,14 @@ export class PaymentAttempts {
       )
       throw providerUnavailable(answer.reason)
     }
+    // Kept before the buyer is sent there: a provider that finds the attempt by its own
+    // identifier alone is asked with it from then on.
+    if (answer.providerReference) {
+      const providerReference = answer.providerReference
+      await this.context.withTenant(tenant.id, () =>
+        this.payments.changeAttempt(attemptId, { providerReference }),
+      )
+    }
     return { redirectUrl: answer.redirectUrl }
   }
 

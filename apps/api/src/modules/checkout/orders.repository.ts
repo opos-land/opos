@@ -614,15 +614,19 @@ export class OrdersRepository {
     )
   }
 
-  /** Queues an email of the order: the outbox sends it once the transaction is committed. */
+  /**
+   * Queues an email of the order: the outbox sends it once the transaction is committed. An
+   * email of a payment names the payment it tells of, which it is written from.
+   */
   async queueEmail(
     order: { tenantId: string; editionId: string; orderId: string },
     kind: OrderEmailKind,
     recipient: string,
+    paymentAttemptId?: string,
   ) {
     await this.context
       .tx()
       .insert(orderEmails)
-      .values({ ...order, kind, recipient })
+      .values({ ...order, kind, recipient, paymentAttemptId })
   }
 }

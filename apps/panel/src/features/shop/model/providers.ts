@@ -88,6 +88,24 @@ export const PROVIDERS: Record<
       },
     ],
   },
+  stripe: {
+    name: msg`Stripe`,
+    // Its check reads the account with the key alone. The key is the account: another key waits
+    // until no payment is under way (docs/specs/0032-stripe.md, A4 and A5).
+    readyNote: msg`The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way.`,
+    fields: [
+      {
+        name: 'apiKey',
+        label: msg`Restricted API key`,
+        hint: msg`A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on.`,
+      },
+      {
+        name: 'webhookSecret',
+        label: msg`Webhook signing secret`,
+        hint: msg`In Stripe’s dashboard, add a webhook endpoint at the web address above, listening to the events checkout.session.completed and payment_intent.payment_failed, and paste its signing secret here. It starts with whsec_.`,
+      },
+    ],
+  },
 }
 
 export const emptyCredentials = (provider: PaymentProvider): Record<string, string> =>
@@ -129,6 +147,7 @@ const MISSING: Record<string, MessageDescriptor> = {
   'przelewy24.abandoned-payment-email-on': msg`It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is.`,
   'provider.activation-unconfirmed': msg`It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has.`,
   'przelewy24.credentials-invalid': msg`The stored credentials do not name a Przelewy24 account. Give them again.`,
+  'stripe.credentials-invalid': msg`The stored credentials do not name a Stripe account. Give them again.`,
 }
 
 /** What a condition of readiness says, or null for one this panel does not know yet. */

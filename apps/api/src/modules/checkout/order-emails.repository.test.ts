@@ -31,3 +31,29 @@ describe('the account of the recipient of an order’s email', () => {
     expect(queries[0]).toMatch(/"order_accounts"\."order_id" = \$\d/)
   })
 })
+
+// docs/specs/0032-stripe.md, N10: an email of a payment is written from the payment it names.
+describe('the payment an order’s email tells of', () => {
+  it('is the one the email names, of its order and confirmed', async () => {
+    const { emails, queries } = asked()
+
+    expect(await emails.payment('an-order', 'an-attempt')).toBeUndefined()
+
+    expect(queries).toHaveLength(1)
+    expect(queries[0]).toMatch(/"payment_attempts"\."order_id" = \$\d/)
+    expect(queries[0]).toContain('"payment_attempts"."confirmed_at" is not null')
+    expect(queries[0]).toMatch(/"payment_attempts"\."id" = \$\d/)
+  })
+
+  it('is the one of its order confirmed last for an email that names none', async () => {
+    const { emails, queries } = asked()
+
+    expect(await emails.payment('an-order', null)).toBeUndefined()
+
+    expect(queries).toHaveLength(1)
+    expect(queries[0]).toMatch(/"payment_attempts"\."order_id" = \$\d/)
+    expect(queries[0]).toContain('"payment_attempts"."confirmed_at" is not null')
+    expect(queries[0]).not.toContain('"payment_attempts"."id" =')
+    expect(queries[0]).toContain('order by "payment_attempts"."confirmed_at" desc')
+  })
+})

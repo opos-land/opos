@@ -244,13 +244,16 @@ describe('ShopPage', () => {
   })
 
   // The footer names the convention's payment provider; it shows no logo.
-  it('names the payment provider', async () => {
+  it.each([
+    ['przelewy24', 'Przelewy24'],
+    ['stripe', 'Stripe'],
+  ] as const)('names the payment provider %s', async (name, brand) => {
     const shown = offer()
-    shown.provider!.name = 'przelewy24'
+    shown.provider!.name = name
     api.offer.mockResolvedValue(shown)
     view()
 
-    expect(await screen.findByText('Payments are handled by Przelewy24.')).toBeDefined()
+    expect(await screen.findByText(`Payments are handled by ${brand}.`)).toBeDefined()
     expect(document.querySelector('footer img')).toBeNull()
   })
 

@@ -205,6 +205,10 @@ msgstr "A QR code has 32 characters: letters and digits."
 msgid "A removed value takes its size chart."
 msgstr "A removed value takes its size chart."
 
+#: src/features/shop/model/providers.ts
+msgid "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on."
+msgstr "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on."
+
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "A route is the way from a place visitors know, such as the main station. It has no point of its own."
 msgstr "A route is the way from a place visitors know, such as the main station. It has no point of its own."
@@ -1979,6 +1983,10 @@ msgstr "If you confirmed your email address in another browser, or someone else 
 msgid "In minutes. Optional."
 msgstr "In minutes. Optional."
 
+#: src/features/shop/model/providers.ts
+msgid "In Stripe’s dashboard, add a webhook endpoint at the web address above, listening to the events checkout.session.completed and payment_intent.payment_failed, and paste its signing secret here. It starts with whsec_."
+msgstr "In Stripe’s dashboard, add a webhook endpoint at the web address above, listening to the events checkout.session.completed and payment_intent.payment_failed, and paste its signing secret here. It starts with whsec_."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "In test mode, the organizers order in the portal, each order a test order."
 msgstr "In test mode, the organizers order in the portal, each order a test order."
@@ -3517,6 +3525,10 @@ msgstr "Resend the QR code"
 msgid "Reset your password"
 msgstr "Reset your password"
 
+#: src/features/shop/model/providers.ts
+msgid "Restricted API key"
+msgstr "Restricted API key"
+
 #: src/features/sales/pages/sales-page.tsx
 msgid "Revenue"
 msgstr "Revenue"
@@ -4031,6 +4043,10 @@ msgstr "Stopped: its organizer left the team"
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Stops, stations, car parks, bike racks and routes from places visitors know, in the order the edition’s page lists them."
 msgstr "Stops, stations, car parks, bike racks and routes from places visitors know, in the order the edition’s page lists them."
+
+#: src/features/shop/model/providers.ts
+msgid "Stripe"
+msgstr "Stripe"
 
 #: src/features/orders/pages/email-page.tsx
 msgid "Subject"
@@ -4925,6 +4941,10 @@ msgstr "The shop under the link lacks what it needs:"
 msgid "The shop was not opened. These conditions are not met yet:"
 msgstr "The shop was not opened. These conditions are not met yet:"
 
+#: src/features/shop/model/providers.ts
+msgid "The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way."
+msgstr "The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way."
+
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "The size chart is removed."
 msgstr "The size chart is removed."
@@ -4957,6 +4977,10 @@ msgstr "The stored credentials can no longer be read. Give them again."
 #: src/features/shop/model/providers.ts
 msgid "The stored credentials do not name a Przelewy24 account. Give them again."
 msgstr "The stored credentials do not name a Przelewy24 account. Give them again."
+
+#: src/features/shop/model/providers.ts
+msgid "The stored credentials do not name a Stripe account. Give them again."
+msgstr "The stored credentials do not name a Stripe account. Give them again."
 
 #: src/features/account/pages/account-page.tsx
 msgid "The system's theme"
@@ -5145,6 +5169,10 @@ msgstr "This provider answers only calls from the IP addresses entered in its pa
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
 msgstr "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "This provider sends its notifications to the web address entered in its dashboard. Enter this one there before you connect the account: <0>{notifiedAt}</0>"
+msgstr "This provider sends its notifications to the web address entered in its dashboard. Enter this one there before you connect the account: <0>{notifiedAt}</0>"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
@@ -5568,6 +5596,10 @@ msgstr "Web address"
 msgid "Web address of the guardian consent form"
 msgstr "Web address of the guardian consent form"
 
+#: src/features/shop/model/providers.ts
+msgid "Webhook signing secret"
+msgstr "Webhook signing secret"
+
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
 msgstr "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
@@ -5677,8 +5709,8 @@ msgid "Where the money is"
 msgstr "Where the money is"
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
-msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 or Stripe sandbox account."
+msgstr "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 or Stripe sandbox account."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"

@@ -144,7 +144,7 @@ and after every restore.
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
+| a payment attempt by its identifier     | a provider's notification, by its URL or, from a provider that notifies one address an account, by its body; or the URL of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                       |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
@@ -910,32 +910,42 @@ steps of [adding a feature](#adding-a-feature).
 | attendee registrations | invariant 7                                                                                     |
 
 - **Payments.** The money goes to the convention's own provider account
-  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
-  keeps what the provider's module gives for the orgs, the amount, the time and the provider's
-  number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
-  logged or read by a route outside the shop permission
+  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)).
+  Of a payment OPOS keeps what the provider's module gives for the orgs, the amount, the time and
+  the provider's number of the transaction, and nothing of a card or a bank account; provider
+  credentials are sealed with a key of the API's environment for their tenant, their provider and
+  their mode, never returned, logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
-  transaction. A notification names its attempt alone and counts once its signature holds: one
-  whose signature does not hold answers as an unknown URL. A confirmation is taken in three
-  steps, a transaction that locks the order and decides, the module's call, a transaction that
-  writes the outcome, and the order is paid only in the last
+  transaction. A notification names its attempt alone, in its URL or, from a provider that tells of
+  every payment of an account at one address, in its body, and counts once its signature holds under
+  the secret of the attempt's own convention: one whose signature does not hold answers as an
+  unknown URL at an attempt's address, and is answered well, changing nothing, at the one address of
+  a provider's account, where each endpoint of a shared account receives the others' events
+  ([0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)); one whose convention's
+  credentials the API cannot open is refused as unavailable, for the provider to repeat it. A
+  confirmation is taken in three steps, a transaction that locks the order and decides, the
+  module's call, a transaction that writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
-  nothing, and another amount than the total never pays the order. Przelewy24 is the first real
-  provider, loaded everywhere
-  ([0054](adr/0054-take-the-first-payments-through-przelewy24.md)): its module holds no table,
-  finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
-  the log but the call and the answer's HTTP status, or the code of the error of a call that
-  could not be made, which say why credentials were refused or the provider was out of reach.
-  Whether an account takes money decides the mode it connects as: the test account takes only
-  one that takes none, the fake provider's or a sandbox's, and on production the real account
-  only one that does. An order says whether it is a test order, and every step of its payment
-  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
-  it started in a tenant table, so that any process of the API answers its pay page. That page
-  finds its attempt as a notification does, by the identifier its URL holds, which only the
-  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
-  production a test order's alone
+  nothing, and another amount than the total never pays the order. Przelewy24 and Stripe are the
+  real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
+  [0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table
+  and find a payment by the attempt's identifier or by the reference the provider gave its start,
+  which the attempt keeps, and nothing of a request or an answer reaches the log but the call and
+  the answer's HTTP status, or the code of the error of a call that could not be made, which say why
+  credentials were refused or the provider was out of reach. Whether an account takes money decides
+  the mode it connects as: the test account takes only one that takes none, the fake provider's or a
+  sandbox's, and on production the real account only one that does. A rollback to a release whose
+  API has no module of a provider an account uses starts no payment through it, as for a provider
+  out of reach, and leaves its notifications unanswered and its attempts waiting: a release with the
+  module back while the provider still repeats them, up to three days for Stripe, takes what it
+  sends; a payment the API has not confirmed by then is found and settled at the provider by hand.
+  An order says whether it is a test order, and every step of its payment reads the account of that
+  mode, inside the tenant's
+  transaction; the fake provider keeps what it started in a tenant table, so that any process of the
+  API answers its pay page. That page finds its attempt as a notification does, by the identifier
+  its URL holds, which only the buyer sent there knows; it answers a suspended convention's attempt
+  as an unknown URL, and on production a test order's alone
   ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,

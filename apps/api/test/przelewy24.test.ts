@@ -206,9 +206,9 @@ describe('connecting a Przelewy24 account', () => {
       .set('X-Tenant-Slug', t.slug)
       .expect(200)
 
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       account: null,
-      providers: ['fake', 'przelewy24'],
+      providers: ['fake', 'przelewy24', 'stripe'],
       callsFrom: '203.0.113.7',
     })
   })
@@ -510,6 +510,7 @@ describe('the shop of a convention paid through Przelewy24', () => {
       methods: ['blik', 'transfer', 'card'],
       consent: null,
       maxEmailLength: 50,
+      minTotalMinor: null,
     })
     const fifty = `${'a'.repeat(37)}@example.test`
     expect(fifty).toHaveLength(50)

@@ -35,6 +35,8 @@ export interface ClaimedEmail {
   orderId: string
   failedAttempts: number
   queuedAt: Date
+  /** The payment an email of a payment tells of; null for one of the order alone. */
+  paymentAttemptId: string | null
 }
 
 /**
@@ -60,6 +62,7 @@ export class OrderEmailsRepository {
         orderId: orderEmails.orderId,
         failedAttempts: orderEmails.failedAttempts,
         queuedAt: orderEmails.queuedAt,
+        paymentAttemptId: orderEmails.paymentAttemptId,
       })
       .from(orderEmails)
       .where(
@@ -330,8 +333,11 @@ export class OrderEmailsRepository {
     return row
   }
 
-  /** The payment confirmed last for the order: what its emails say of a payment. */
-  async lastPayment(orderId: string) {
+  /**
+   * What an email says of a payment: the one it names, or for an email that names none, the one
+   * confirmed last for the order.
+   */
+  async payment(orderId: string, attemptId: string | null) {
     const [row] = await this.context
       .tx()
       .select({
@@ -341,7 +347,13 @@ export class OrderEmailsRepository {
         providerReference: paymentAttempts.providerReference,
       })
       .from(paymentAttempts)
-      .where(and(eq(paymentAttempts.orderId, orderId), isNotNull(paymentAttempts.confirmedAt)))
+      .where(
+        and(
+          eq(paymentAttempts.orderId, orderId),
+          isNotNull(paymentAttempts.confirmedAt),
+          attemptId === null ? undefined : eq(paymentAttempts.id, attemptId),
+        ),
+      )
       .orderBy(desc(paymentAttempts.confirmedAt))
       .limit(1)
     return row

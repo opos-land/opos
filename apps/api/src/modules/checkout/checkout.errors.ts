@@ -25,6 +25,15 @@ export const totalTooHigh = () =>
     limitMinor: MAX_ORDER_TOTAL_MINOR,
   })
 
+/**
+ * The cart comes to less than the lowest total its provider takes a payment of: nothing is
+ * placed, and the buyer adds to it (docs/specs/0032-stripe.md, G5).
+ */
+export const totalTooLow = (minTotalMinor: number) =>
+  new ApiError(422, 'order.total-too-low', 'The order comes to less than its provider takes', {
+    minTotalMinor,
+  })
+
 /** Whether an order was refused for its discount code, which cannot be used. */
 export const refusedForDiscountCode = (error: unknown) =>
   error instanceof ApiError &&

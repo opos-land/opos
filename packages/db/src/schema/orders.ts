@@ -23,7 +23,7 @@ import { editionCustomFields } from './edition-custom-fields'
 import { editionConsents, editionDocumentVersions } from './edition-documents'
 import { editions } from './editions'
 import { merchandiseItems, merchandiseVariants } from './merchandise'
-import { type PaymentProvider } from './payment-provider-accounts'
+import { PAYMENT_PROVIDERS, type PaymentProvider } from './payment-provider-accounts'
 import { scannerDevices } from './scanner-devices'
 import { ticketTypes } from './ticket-types'
 
@@ -515,7 +515,10 @@ export const paymentAttempts = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
-    check('payment_attempts_provider', sql`${t.provider} in ('fake', 'przelewy24')`),
+    check(
+      'payment_attempts_provider',
+      sql`${t.provider} in (${sql.raw(PAYMENT_PROVIDERS.map((name) => `'${name}'`).join(', '))})`,
+    ),
     check('payment_attempts_amount', sql`${t.amountMinor} >= 1`),
   ],
 )
@@ -575,9 +578,18 @@ export const orderEmails = pgTable(
      */
     subject: text(),
     body: text(),
+    /**
+     * The payment an email of a payment tells of, which it is written from: an order may take
+     * more than one (docs/specs/0032-stripe.md, N10). None for an email of the order alone.
+     */
+    paymentAttemptId: uuid(),
   },
   (t) => [
     index('order_emails_tenant_order_idx').on(t.tenantId, t.orderId),
+    // What deleting a payment attempt looks for: the emails that tell of it.
+    index('order_emails_payment_attempt_idx')
+      .on(t.paymentAttemptId)
+      .where(sql`${t.paymentAttemptId} is not null`),
     // The list of an edition's emails, the newest first.
     index('order_emails_edition_queued_idx').on(t.tenantId, t.editionId, t.queuedAt),
     // What the outbox reads: the emails not sent yet, by when they are due.
@@ -589,6 +601,11 @@ export const orderEmails = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
+    foreignKey({
+      name: 'order_emails_payment_attempt_fk',
+      columns: [t.paymentAttemptId, t.tenantId, t.editionId],
+      foreignColumns: [paymentAttempts.id, paymentAttempts.tenantId, paymentAttempts.editionId],
+    }),
     check('order_emails_recipient', sql`${t.recipient} <> ''`),
     check('order_emails_failed_attempts', sql`${t.failedAttempts} >= 0`),
     check('order_emails_said', sql`(${t.subject} is null) = (${t.body} is null)`),

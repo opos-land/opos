@@ -27,6 +27,7 @@ function useMethodName() {
 /** The brand of a payment provider; none for the fake one, which has a sentence of its own. */
 const PROVIDER_BRANDS: Partial<Record<NonNullable<Offer['provider']>['name'], string>> = {
   przelewy24: 'Przelewy24',
+  stripe: 'Stripe',
 }
 
 /**

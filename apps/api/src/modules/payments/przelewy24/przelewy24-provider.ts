@@ -136,7 +136,7 @@ export class Przelewy24Provider implements PaymentProviderModule {
 
   /** The consent to Przelewy24's terms is asked on its own page: the shop shows none. */
   requirements(): ProviderRequirements {
-    return { consent: null, maxEmailLength: 50 }
+    return { consent: null, maxEmailLength: 50, minTotalMinor: null }
   }
 
   methods(): string[] {

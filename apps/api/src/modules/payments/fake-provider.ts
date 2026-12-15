@@ -218,6 +218,7 @@ export class FakeProvider implements PaymentProviderModule {
         selectAllAllowed: false,
       },
       maxEmailLength: 50,
+      minTotalMinor: null,
     }
   }
 

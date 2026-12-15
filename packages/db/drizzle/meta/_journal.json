@@ -764,6 +764,20 @@
       "when": 1797364145741,
       "tag": "0108_provider_account_version",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797366373808,
+      "tag": "0109_stripe_payment_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797366377669,
+      "tag": "0110_order_emails_payment_attempt",
+      "breakpoints": true
     }
   ]
 }

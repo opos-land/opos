@@ -281,8 +281,8 @@ export class OrderEmailsOutbox implements OnApplicationBootstrap, OnApplicationS
     const of = { conventionName: order.conventionName, number: order.number }
     const seller = await this.offers.seller(order.tenantId)
     const contactEmail = seller?.contactEmail ?? null
-    const payment = await this.emails.lastPayment(order.id)
-    /** Where the money of the last payment is, as its provider's module words it. */
+    const payment = await this.emails.payment(order.id, email.paymentAttemptId)
+    /** Where the money of the payment is, as its provider's module words it. */
     const moneyWith = (locale: Locale) => {
       const sentence =
         payment?.moneyWith && this.providers.moneyWith(payment.provider, payment.moneyWith)

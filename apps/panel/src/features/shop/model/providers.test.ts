@@ -31,6 +31,23 @@ describe('the payment providers the panel knows', () => {
     expect(credentialsBody('fake', {})).toBeNull()
   })
 
+  // A restricted key and the signing secret of the endpoint (docs/specs/0032-stripe.md, A1),
+  // both typed blind; whether it takes money is the key's prefix, so a test account asks the same.
+  it('asks Stripe for a restricted key and a signing secret alone', () => {
+    expect(PROVIDERS.stripe.fields.map((field) => [field.name, field.kind ?? 'secret'])).toEqual([
+      ['apiKey', 'secret'],
+      ['webhookSecret', 'secret'],
+    ])
+    expect(askedFields('stripe', 'test')).toEqual(askedFields('stripe', 'live'))
+    expect(credentialsBody('stripe', { apiKey: ' key ', webhookSecret: 'secret' }, 'test')).toEqual(
+      { provider: 'stripe', credentials: { apiKey: 'key', webhookSecret: 'secret' } },
+    )
+    // Stripe answers any address: none is entered in its dashboard for its calls.
+    expect(PROVIDERS.stripe.needsAddress).toBeFalsy()
+    expect(PROVIDERS.stripe.readyNote).toBeTruthy()
+    expect(missingMessage('stripe.credentials-invalid')).not.toBeNull()
+  })
+
   // The merchant's and the point of sale's identifiers, the two keys, and the org's two answers.
   it('asks Przelewy24 for its identifiers, its keys and two answers of the org', () => {
     expect(

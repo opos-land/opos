@@ -150,6 +150,10 @@ describe('errorMessage', () => {
       'order.total-too-high',
       'Kwota tego zamówienia jest większa, niż może mieć jedno zamówienie. Usuń z niego coś albo podziel je na kilka zamówień.',
     ],
+    [
+      'order.total-too-low',
+      'Kwota tego zamówienia jest mniejsza, niż dostawca płatności może pobrać. Dodaj coś do zamówienia.',
+    ],
     ['order.consent-missing', 'Zaakceptuj każdą wymaganą zgodę, żeby złożyć zamówienie.'],
     [
       'order.account-required',

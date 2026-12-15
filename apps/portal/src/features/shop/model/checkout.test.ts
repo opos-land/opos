@@ -2,6 +2,7 @@ import { type MyOrder, type Offer, placeVisitorOrderSchema } from '@opos/contrac
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   beginCheckout,
+  belowLowestCharge,
   cartOf,
   clearDraft,
   clearDrafts,
@@ -65,6 +66,7 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
     methods: ['blik'],
     consent: { text: { en: 'Provider terms' }, links: [], selectAllAllowed: false },
     maxEmailLength: 50,
+    minTotalMinor: null,
   },
   documents: [],
   consents: [
@@ -371,6 +373,28 @@ describe('the summary', () => {
       provider: false,
       guardian: false,
     })
+  })
+})
+
+// docs/specs/0032-stripe.md, G5: a provider takes no payment below its lowest charge.
+describe('the lowest charge of the provider', () => {
+  const charging = (minTotalMinor: number | null) =>
+    offer({ provider: { ...offer().provider!, minTotalMinor } })
+
+  it('stops a total above nothing and below it', () => {
+    expect(belowLowestCharge(charging(200), 199)).toBe(true)
+    expect(belowLowestCharge(charging(200), 1)).toBe(true)
+  })
+
+  it('lets through the lowest charge itself, a total above it and an order with nothing to pay', () => {
+    expect(belowLowestCharge(charging(200), 200)).toBe(false)
+    expect(belowLowestCharge(charging(200), 10000)).toBe(false)
+    expect(belowLowestCharge(charging(200), 0)).toBe(false)
+  })
+
+  it('stops nothing where the provider has no lowest charge, or there is no provider', () => {
+    expect(belowLowestCharge(charging(null), 1)).toBe(false)
+    expect(belowLowestCharge(offer({ provider: null }), 1)).toBe(false)
   })
 })
 

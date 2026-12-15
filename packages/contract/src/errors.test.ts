@@ -86,6 +86,11 @@ describe('errorCodes', () => {
     },
   )
 
+  // docs/specs/0032-stripe.md, G5: a total its provider takes no payment of.
+  it('lists the code of an order below the lowest total its provider takes', () => {
+    expect(errorCodes).toContain('order.total-too-low')
+  })
+
   // docs/PRODUCT.md, Checkout and orders: an order with nothing to pay is an account's alone.
   it('lists the code of a visitor’s order with nothing to pay', () => {
     expect(errorCodes).toContain('order.account-required')

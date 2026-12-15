@@ -129,6 +129,12 @@ describe('payment_provider_accounts', () => {
     )
   })
 
+  it.each(['fake', 'przelewy24', 'stripe'])('takes an account of %s', async (provider) => {
+    const tenant = await createTenant()
+
+    await account(tenant.id, provider)
+  })
+
   // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2: a version names an account,
   // which a replacement changes whatever moment it is created in.
   it('gives each account a version of its own, and a replacement a new one', async () => {

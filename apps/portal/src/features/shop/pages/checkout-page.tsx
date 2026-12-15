@@ -68,6 +68,7 @@ import { useMoney } from '../hooks/use-money'
 import { useShownOffer } from '../hooks/use-shown-offer'
 import {
   beginCheckout,
+  belowLowestCharge,
   cartOf,
   clearDraft,
   type Draft,
@@ -622,6 +623,9 @@ export function Checkout({
     failure: entered !== '' && coded.isError && !refused ? coded.error : null,
   }
   const issues = holderIssues(offer, draft, account?.email ?? null)
+  // The Summary stays, for the buyer to see the total and change the discount code, but places
+  // nothing the provider cannot take.
+  const tooLow = belowLowestCharge(offer, totalMinor)
   // A band the edition blocks shows its message in place of the step, and the buyer goes no further.
   const bandBlocked = !merchOnly && isBlocked(offer, draft.ageBand)
   // A band the ticket type is not sold for stops the buyer too, and says so as soon as it is
@@ -701,7 +705,7 @@ export function Checkout({
       }
       const missing = summaryIssues(offer, draft, totalMinor)
       if (missing.consents.length > 0 || missing.provider || missing.guardian) return
-      if ('problem' in quote || needsAccount) return
+      if ('problem' in quote || needsAccount || tooLow) return
       // Never at a price the buyer has not seen: the code's is still being asked.
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
@@ -909,6 +913,11 @@ export function Checkout({
                       {createAccount}
                     </div>
                   )}
+                  {tooLow && (
+                    <p className="text-destructive" role="alert">
+                      {i18n._(errorMessage('order.total-too-low'))}
+                    </p>
+                  )}
                   {nothingMore && tried.has('summary') && (
                     <p className="text-destructive" role="alert">
                       <Trans>Choose at least one add-on or item to order.</Trans>
@@ -982,7 +991,7 @@ export function Checkout({
                   >
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : needsAccount ? (
+                ) : problem || emptyMerchOnly || tooLow ? null : needsAccount ? (
                   // The order this visitor cannot place is placed once they sign in. Both lead
                   // back to this checkout, which the tab keeps for the account signed in to.
                   wide ? (

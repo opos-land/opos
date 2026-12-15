@@ -34,6 +34,7 @@ export const attemptOf = (order: PayableOrder, attempt: StoredAttempt): AttemptO
   amountMinor: attempt.amountMinor,
   currency: order.currency,
   reference: order.number,
+  providerReference: attempt.providerReference,
 })
 
 /**
@@ -59,9 +60,10 @@ export class PaymentConfirmations {
   async take(
     tenantId: string,
     attemptId: string,
-    payment: ReportedPayment,
+    reported: ReportedPayment,
     at = new Date(),
   ): Promise<Confirmation> {
+    let payment = reported
     const first = await this.context.withTenant(tenantId, async () => {
       const found = await this.locked(tenantId, attemptId)
       if (!found) return undefined
@@ -74,13 +76,24 @@ export class PaymentConfirmations {
     const of = attemptOf(first.order, first.attempt)
     let refused = false
     if (first.decision === 'not-needed') {
-      // Refused where the provider can: the money then stays with the buyer.
-      refused = (await this.providers.refuse(provider, first.credentials, of, payment)).refused
+      // Refused where the provider can: the money then stays with the buyer. One the provider
+      // did not say it refused or kept is taken again when the notification repeats.
+      const answer = await this.providers.refuse(provider, first.credentials, of, payment)
+      if ('unavailable' in answer) throw providerUnavailable(answer.unavailable)
+      refused = answer.refused
+      // Kept at what the provider took, when it says.
+      if (!answer.refused && answer.paidAmountMinor !== undefined) {
+        payment = { ...payment, paidAmountMinor: answer.paidAmountMinor }
+      }
     } else {
       // Also for a payment that sends its order to review: the money is then with the
       // convention, for an org to settle.
       const answer = await this.providers.settle(provider, first.credentials, of, payment)
       if (answer.outcome !== 'settled') throw providerUnavailable(answer.reason)
+      // What the provider took, when it says: the order is decided on it again below.
+      if (answer.paidAmountMinor !== undefined) {
+        payment = { ...payment, paidAmountMinor: answer.paidAmountMinor }
+      }
     }
     const taken = first.decision !== 'not-needed' || !refused
     const information = taken
@@ -115,6 +128,8 @@ export class PaymentConfirmations {
               throw error
             })
       const of = { tenantId, editionId: order.editionId, orderId: order.id }
+      // The emails of this payment tell of it, whatever the order takes after it.
+      const told = attempt.id
       if (decision === 'paid') {
         // An expired order takes again what it held; one awaiting payment holds it already.
         await inOrder(
@@ -143,17 +158,21 @@ export class PaymentConfirmations {
       )
       if (decision === 'review') {
         await inOrder(
-          order.email ? this.orders.queueEmail(of, 'payment-under-review', order.email) : undefined,
-          ...orgs.map((org) => this.orders.queueEmail(of, 'needs-review', org)),
+          order.email
+            ? this.orders.queueEmail(of, 'payment-under-review', order.email, told)
+            : undefined,
+          ...orgs.map((org) => this.orders.queueEmail(of, 'needs-review', org, told)),
         )
         return 'review'
       }
       // A payment the order does not need changes nothing of it. The buyer is told where the
       // money is; the orgs are alerted when it is with the convention, for them to return.
       await inOrder(
-        order.email ? this.orders.queueEmail(of, 'payment-not-needed', order.email) : undefined,
+        order.email
+          ? this.orders.queueEmail(of, 'payment-not-needed', order.email, told)
+          : undefined,
         ...(taken
-          ? orgs.map((org) => this.orders.queueEmail(of, 'payment-not-needed-orgs', org))
+          ? orgs.map((org) => this.orders.queueEmail(of, 'payment-not-needed-orgs', org, told))
           : []),
       )
       return 'not-needed'

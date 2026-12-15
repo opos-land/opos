@@ -26,6 +26,7 @@ import {
   shopClosed,
   tooManyUnpaid,
   totalChanged,
+  totalTooLow,
 } from './checkout.errors'
 import { checkAgeBand } from './age-band'
 import { hashOf, secretToken } from './codes'
@@ -159,6 +160,8 @@ export class OrderPlacement {
     if (totalMinor > 0 && !offer.provider) {
       throw providerUnavailable('no module of the provider is loaded in this environment')
     }
+    const lowest = offer.provider?.minTotalMinor ?? null
+    if (totalMinor > 0 && lowest !== null && totalMinor < lowest) throw totalTooLow(lowest)
     if ((await sent.unpaid) >= MAX_UNPAID_ORDERS) throw tooManyUnpaid(MAX_UNPAID_ORDERS)
 
     const paid = totalMinor === 0

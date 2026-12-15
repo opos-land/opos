@@ -44,6 +44,7 @@ export const offer = (changes: Partial<Offer> = {}): Offer => ({
       selectAllAllowed: false,
     },
     maxEmailLength: 50,
+    minTotalMinor: null,
   },
   documents: [
     { kind: 'shop-terms', title: 'Shop terms', versionId: ids.termsVersion },

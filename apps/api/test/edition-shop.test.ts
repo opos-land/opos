@@ -227,7 +227,7 @@ describe('the shop of an edition', () => {
     expect(res.body).toMatchObject({ conditions: nothingMet })
   })
 
-  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A3.
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A3.
   it('counts an account that needs the confirmation of its activation only once it is given', async () => {
     const c = await convention()
     const credentials = {

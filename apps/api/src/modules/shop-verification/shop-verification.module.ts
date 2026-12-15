@@ -12,7 +12,7 @@ import { ShopVerification } from './shop-verification.service'
 
 /**
  * What the holder of a shop's verification link sees of its edition and its shop
- * (docs/specs/0031-shop-verification-link.md); the routes that issue and end a link are the
+ * (docs/specs/0030-shop-verification-link.md); the routes that issue and end a link are the
  * edition shop's.
  */
 @Module({

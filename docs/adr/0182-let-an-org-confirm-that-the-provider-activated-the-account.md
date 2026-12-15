@@ -1,4 +1,4 @@
-# 0183. Let an org confirm that the provider activated the account
+# 0182. Let an org confirm that the provider activated the account
 
 - Status: Accepted
 - Date: 2026-12-15
@@ -28,7 +28,7 @@ shop in which every payment fails.
 - Accounts ready before the rule count as confirmed.
 
 The domain owner of tickets decided it
-([spec 0032](../specs/0032-confirm-a-provider-accounts-activation.md)).
+([spec 0031](../specs/0031-confirm-a-provider-accounts-activation.md)).
 
 ## Alternatives
 

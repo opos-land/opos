@@ -129,7 +129,7 @@ describe('payment_provider_accounts', () => {
     )
   })
 
-  // docs/specs/0032-confirm-a-provider-accounts-activation.md: the confirmation is the one
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md: the confirmation is the one
   // column of the row the application role changes.
   it('holds no confirmation of activation until one is given, and lets the app change it alone', async () => {
     const tenant = await createTenant()

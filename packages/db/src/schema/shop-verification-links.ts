@@ -13,7 +13,7 @@ import { id } from './columns'
 import { editions } from './editions'
 
 /**
- * The verification link of an edition's shop (docs/specs/0031-shop-verification-link.md): whoever
+ * The verification link of an edition's shop (docs/specs/0030-shop-verification-link.md): whoever
  * holds its token sees the shop before it opens. Only the hash of the token is kept; the lookup
  * of the hash across tenants answers the link's tenant and nothing else. A link is ended in
  * place, never changed otherwise, and at most one link of an edition has not ended.

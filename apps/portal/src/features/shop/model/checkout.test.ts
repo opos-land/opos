@@ -1103,7 +1103,7 @@ describe('an unfinished checkout', () => {
   })
 })
 
-// docs/specs/0031-shop-verification-link.md, V8: what a verification link's checkout keeps in the
+// docs/specs/0030-shop-verification-link.md, V8: what a verification link's checkout keeps in the
 // tab is kept apart from a buyer's and from an org's preview.
 describe('where the tab keeps a checkout', () => {
   it('keeps a verification link’s apart from a buyer’s and an org’s preview', () => {

@@ -47,7 +47,7 @@ import {
   tenantWithHead,
 } from './tenants'
 
-// The verification link of a shop (docs/specs/0031-shop-verification-link.md): an org issues it
+// The verification link of a shop (docs/specs/0030-shop-verification-link.md): an org issues it
 // through tenant routes under the edition; its holder opens it without a sign-in through public
 // routes whose body carries the token.
 

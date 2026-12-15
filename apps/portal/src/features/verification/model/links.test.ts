@@ -8,7 +8,7 @@ vi.mock('../api/verification', () => ({ verificationPicture: api.picture }))
 // A made-up token with little entropy, so that no secret scanner mistakes it for a key.
 const TOKEN = 'verify-token-'.repeat(3)
 
-// docs/specs/0031-shop-verification-link.md, V9: the address of each page carries the token.
+// docs/specs/0030-shop-verification-link.md, V9: the address of each page carries the token.
 describe('the addresses under a verification link', () => {
   it('carry the token after the # of each page', () => {
     expect(verifyPath(TOKEN)).toBe(`/verify#${TOKEN}`)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { globalReads } from '../src/verify'
 import { app, createEdition, createTenant, global, inTenant, migrator } from './db'
 
-// The verification link of a shop (docs/specs/0031-shop-verification-link.md): a token kept as a
+// The verification link of a shop (docs/specs/0030-shop-verification-link.md): a token kept as a
 // hash, found across tenants by it, and ended in place.
 
 interface Place {

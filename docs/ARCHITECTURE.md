@@ -150,7 +150,7 @@ and after every restore.
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
 | a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                                                                                                                                                                                                        |
 | an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                                                                                                                                                                                                          |
-| a shop verification link by a hash      | the token the caller sent, by its hash; it answers the link's tenant alone, its two columns joining `globalReads`, and the link and everything it shows are read in that tenant's transaction by queries that filter on the tenant themselves ([0182](adr/0182-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md))                                                                                     |
+| a shop verification link by a hash      | the token the caller sent, by its hash; it answers the link's tenant alone, its two columns joining `globalReads`, and the link and everything it shows are read in that tenant's transaction by queries that filter on the tenant themselves ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md))                                                                                     |
 | the editions whose reminder may be due  | the API's own job; identifiers, the tenant's time zone and the start a page continues from alone, of published editions of tenants not suspended                                                                                                                                                                                                                                                                      |
 | a published profile by its identifier   | the account's own publication: the public name and what the profile's page shows, of a profile published and not taken down, and nothing that names the account                                                                                                                                                                                                                                                       |
 | whose avatar a file is                  | the avatar is public from its upload; it answers the account to the API alone, which then serves the file                                                                                                                                                                                                                                                                                                             |
@@ -956,13 +956,13 @@ steps of [adding a feature](#adding-a-feature).
   the confirmation is a column beside the account, not part of its sealed credentials, kept when
   credentials of the same account are given again and dropped with another's, and taking it back
   is one more write refused while a shop is open, as any that would take a condition of opening
-  away from it ([0183](adr/0183-let-an-org-confirm-that-the-provider-activated-the-account.md)).
+  away from it ([0182](adr/0182-let-an-org-confirm-that-the-provider-activated-the-account.md)).
   A shop's verification link is issued, read and ended behind `tickets` and asks no provider
   account; it needs the seller's details and the two documents, and ends when the shop opens, so
   a condition that stops holding afterwards leaves it open and the panel warns. It is a table of
   its own under row security, at most one link of a shop standing, and the lookup by hash of
   its token is the only read across tenants it makes
-  ([0182](adr/0182-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
@@ -1019,7 +1019,7 @@ steps of [adding a feature](#adding-a-feature).
   not found, with the seller and the provider of the convention's live account, ready or not,
   named as an open shop names it, no moment to choose and no code: the portal's `/verify` pages
   walk the checkout to the Summary under a notice, with a head that names nothing of the edition
-  ([0182](adr/0182-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)). No route
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)). No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, the holder of a verification link included, and the public routes
   read no session
@@ -1174,7 +1174,7 @@ steps of [adding a feature](#adding-a-feature).
   client IP address when the token finds nothing and against the link's own hash when it does.
   The slug `verify` is one no convention takes, and each of its public routes is named in
   `reached` of the portal's origin test
-  ([0182](adr/0182-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
 - **Buyer self-service.** An order link's token travels after the `#` of the portal's URL
   and in the body of a request, never in a path or a query; its routes name no tenant, so every
   read behind them filters on the tenant the link's hash answered

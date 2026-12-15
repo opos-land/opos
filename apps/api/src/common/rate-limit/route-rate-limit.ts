@@ -91,7 +91,7 @@ export const ROUTE_RATE_LIMITS = {
   /**
    * `POST /public/shop-verification/open` and the picture routes beside it with a token that
    * opens nothing, per client address: a token is guessed by nobody. A token that opens spends
-   * nothing of its address (docs/specs/0031-shop-verification-link.md, E5).
+   * nothing of its address (docs/specs/0030-shop-verification-link.md, E5).
    */
   shopVerificationOpens: { limit: 60, ttl: 3_600_000 },
   /**

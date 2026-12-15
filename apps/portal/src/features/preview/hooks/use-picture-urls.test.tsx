@@ -114,7 +114,7 @@ describe('usePictureUrls', () => {
     await waitFor(() => expect(revoke.mock.calls.map(([url]) => url)).toEqual(shown))
   })
 
-  // docs/specs/0031-shop-verification-link.md, V7: the holder of a verification link reads the
+  // docs/specs/0030-shop-verification-link.md, V7: the holder of a verification link reads the
   // pictures with the token, which no address carries, so the source reads them itself.
   it('reads the pictures through a source that reads them itself, and shows the browser’s copies', async () => {
     const read = vi.fn((kind: string, file: { fileId: string; variant: string }) =>

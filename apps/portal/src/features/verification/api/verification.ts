@@ -1,7 +1,7 @@
 import { accountApi } from '../../../shared/lib/api'
 
 // What the holder of a shop's verification link asks of the API
-// (docs/specs/0031-shop-verification-link.md). The token goes in the body of every request: no
+// (docs/specs/0030-shop-verification-link.md). The token goes in the body of every request: no
 // address of the API carries it.
 
 /** What the link opens: the edition's page, its shop and the offer, or not found. */

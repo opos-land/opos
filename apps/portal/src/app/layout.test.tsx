@@ -168,7 +168,7 @@ describe('Layout', () => {
     }
   })
 
-  // docs/specs/0031-shop-verification-link.md, V5: no sign-in is offered under a verification link.
+  // docs/specs/0030-shop-verification-link.md, V5: no sign-in is offered under a verification link.
   it.each(['/verify', '/verify/shop', '/verify/checkout'])(
     'offers no sign-in and no account under the verification link at %s',
     (path) => {

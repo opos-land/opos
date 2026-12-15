@@ -289,7 +289,7 @@ describe('connecting a Przelewy24 account', () => {
   })
 })
 
-// docs/specs/0032-confirm-a-provider-accounts-activation.md: Przelewy24 activates an account only
+// docs/specs/0031-confirm-a-provider-accounts-activation.md: Przelewy24 activates an account only
 // after it verified the shop, so an account that is not a sandbox waits for the org's word.
 describe('confirming that Przelewy24 activated the account', () => {
   const as =
@@ -943,7 +943,7 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
     p24.down = false
 
     // Credentials of another account that wait for its confirmation leave an open shop with no
-    // ready account: they wait for the shop to close (docs/specs/0032, P8).
+    // ready account: they wait for the shop to close (docs/specs/0031-confirm-a-provider-accounts-activation.md, P8).
     await connect(s.t, 'przelewy24', another.credentials).expect(409)
     await closeShop(s.edition)
     await connect(s.t, 'przelewy24', another.credentials).expect(200)

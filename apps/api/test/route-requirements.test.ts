@@ -70,7 +70,7 @@ const publicRoutes = [
   // An order link opens with its token alone (docs/specs/0009-buyer-self-service.md).
   'orderLinks.open',
   'orderLinks.renew',
-  // A verification link opens a shop with its token alone (docs/specs/0031-shop-verification-link.md).
+  // A verification link opens a shop with its token alone (docs/specs/0030-shop-verification-link.md).
   'shopVerification.open',
   'shopVerification.merchandiseFile',
   'shopVerification.addOnFile',

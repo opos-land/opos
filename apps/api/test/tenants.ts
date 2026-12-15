@@ -176,7 +176,7 @@ export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | '
  * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
  * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md). It is stored
  * confirmed as activated unless `confirmed` is false, as an account that needs the confirmation
- * is stored (docs/specs/0032-confirm-a-provider-accounts-activation.md).
+ * is stored (docs/specs/0031-confirm-a-provider-accounts-activation.md).
  */
 export async function connectAccount(
   tenantId: string,

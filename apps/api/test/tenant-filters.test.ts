@@ -281,7 +281,7 @@ describe('what a scanner opens', () => {
   })
 })
 
-// What a verification link opens (docs/specs/0031-shop-verification-link.md): its routes name no
+// What a verification link opens (docs/specs/0030-shop-verification-link.md): its routes name no
 // tenant, so every read of the link and of what it shows names the tenant its hash answered.
 describe('a verification link', () => {
   it("reads no link, edition or picture of another tenant in this tenant's transaction", async () => {

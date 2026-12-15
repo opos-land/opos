@@ -94,7 +94,7 @@ export class OfferRepository {
   /**
    * The provider of the convention's live account while one is connected, ready to sell or not,
    * its activation confirmed or not: what a verification link names
-   * (docs/specs/0031-shop-verification-link.md, V4). Never the test account, never its credentials.
+   * (docs/specs/0030-shop-verification-link.md, V4). Never the test account, never its credentials.
    */
   async connectedProvider(tenantId: string): Promise<PaymentProvider | undefined> {
     const [row] = await this.context

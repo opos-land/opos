@@ -13,7 +13,7 @@ const opensNothing = (error: unknown) =>
   error instanceof ApiError && error.code === 'request.not-found'
 
 /**
- * The routes of a shop's verification link (docs/specs/0031-shop-verification-link.md), open to
+ * The routes of a shop's verification link (docs/specs/0030-shop-verification-link.md), open to
  * whoever holds the token. It travels in the body, so no address of the API carries it. A token
  * that opens nothing is counted against the client's address; one that opens, against its link.
  */

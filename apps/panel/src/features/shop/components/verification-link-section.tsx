@@ -33,7 +33,7 @@ interface Issued {
 }
 
 /**
- * The verification link of the edition's shop (docs/specs/0031-shop-verification-link.md, N1-N3):
+ * The verification link of the edition's shop (docs/specs/0030-shop-verification-link.md, N1-N3):
  * whether the shop has one and until when it opens, each condition of issuing one as met or
  * missing, a warning while a link opens and a condition no longer holds, and, with tickets=write,
  * the buttons that issue and end it. An issued link is shown once, with a button that copies it.

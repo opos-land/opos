@@ -4,7 +4,7 @@ import { verificationPicture } from '../api/verification'
 
 // The address of each page under a shop's verification link carries the token after its `#`, so
 // that a reload stays under the link and an address copied from any of those pages opens it
-// (docs/specs/0031-shop-verification-link.md, V9). A browser sends that part to no server, and
+// (docs/specs/0030-shop-verification-link.md, V9). A browser sends that part to no server, and
 // router links drop it unless they are given it, so every link between these pages is built here.
 
 /** The edition's page under the link. */

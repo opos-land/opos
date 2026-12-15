@@ -294,7 +294,7 @@ describe('ShopSettingsPage', () => {
     expect(screen.queryByText(note)).toBeNull()
   })
 
-  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A2, A3 and A6.
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2, A3 and A6.
   describe('the activation of the account', () => {
     const waiting = {
       ...account,

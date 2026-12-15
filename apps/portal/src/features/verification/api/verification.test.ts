@@ -20,7 +20,7 @@ const TOKEN = 'a'.repeat(43)
 
 beforeEach(() => vi.clearAllMocks())
 
-// docs/specs/0031-shop-verification-link.md: the token goes in the body of every request.
+// docs/specs/0030-shop-verification-link.md: the token goes in the body of every request.
 describe('what a verification link asks of the API', () => {
   it('opens with the token in the body', async () => {
     api.open.mockResolvedValue({ expiresAt: 'x' })

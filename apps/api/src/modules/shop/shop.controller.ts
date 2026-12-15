@@ -105,7 +105,7 @@ export class ShopController {
    * The org's word that the provider verified the shop and activated the account, for a provider
    * whose module asks it; taking it back is refused while a shop is open, as any write that would
    * take a condition of opening from an open shop is
-   * (docs/specs/0032-confirm-a-provider-accounts-activation.md, A2 and A4).
+   * (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2 and A4).
    */
   @Implement(contract.shop.providerAccount.confirmActivation)
   @RequireTenant('shop', 'write')
@@ -196,7 +196,7 @@ export class ShopController {
   /**
    * When the activation of the account these credentials make counts as confirmed: now for one
    * that needs no confirmation, the confirmation of the account it replaces when that is the same
-   * account at the provider, and none otherwise (docs/specs/0032-confirm-a-provider-accounts-activation.md, A5).
+   * account at the provider, and none otherwise (docs/specs/0031-confirm-a-provider-accounts-activation.md, A5).
    */
   private activationOf(
     provider: PaymentProvider,

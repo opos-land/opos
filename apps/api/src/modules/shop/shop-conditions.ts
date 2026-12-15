@@ -25,7 +25,7 @@ export const missingForVerification = (
 /**
  * What opening the shop of an edition asks for (docs/specs/0002-shop-setup.md, O2 and O3), each
  * condition as a yes or a no: the convention's provider account ready to sell, its activation
- * confirmed when it needs that (docs/specs/0032-confirm-a-provider-accounts-activation.md), its seller's
+ * confirmed when it needs that (docs/specs/0031-confirm-a-provider-accounts-activation.md), its seller's
  * details complete, and a published version of the edition's shop terms and privacy policy. It
  * reads no credentials, and answers nothing more of the account or the details: an org with the
  * tickets permission alone learns only that much.
@@ -71,7 +71,7 @@ export class ShopConditions {
 
   /**
    * What issuing a verification link of the edition's shop asks for, each condition a yes or a no
-   * (docs/specs/0031-shop-verification-link.md, I2): the seller's details complete and a
+   * (docs/specs/0030-shop-verification-link.md, I2): the seller's details complete and a
    * published version of the shop terms and of the privacy policy. It asks for no provider
    * account.
    */

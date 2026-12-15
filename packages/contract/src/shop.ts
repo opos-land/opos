@@ -13,7 +13,7 @@ export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
 /**
  * The condition of readiness an account that needs the org's confirmation that its provider
- * activated it misses until it is given (docs/specs/0032-confirm-a-provider-accounts-activation.md, A3).
+ * activated it misses until it is given (docs/specs/0031-confirm-a-provider-accounts-activation.md, A3).
  */
 export const ACTIVATION_UNCONFIRMED = 'provider.activation-unconfirmed'
 
@@ -77,7 +77,7 @@ export const providerAccountSchema = z.object({
   missing: z.array(z.string()),
   /**
    * Whether the account needs the org's confirmation that its provider activated it, and when it
-   * was given (docs/specs/0032-confirm-a-provider-accounts-activation.md); an account that needs
+   * was given (docs/specs/0031-confirm-a-provider-accounts-activation.md); an account that needs
    * none is stored confirmed from when it was connected.
    */
   activationNeeded: z.boolean(),

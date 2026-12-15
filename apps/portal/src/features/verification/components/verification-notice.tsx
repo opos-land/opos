@@ -2,7 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { Alert, AlertDescription } from '../../../shared/ui'
 
 /**
- * Every page under a verification link says so (docs/specs/0031-shop-verification-link.md, V6):
+ * Every page under a verification link says so (docs/specs/0030-shop-verification-link.md, V6):
  * it is shown for verification, and the shop does not sell yet. It speaks to whoever holds the
  * link, not to the convention's organizers.
  */

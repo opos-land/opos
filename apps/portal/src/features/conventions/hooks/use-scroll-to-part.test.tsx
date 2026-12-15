@@ -52,7 +52,7 @@ describe('scrolling to a part of the page', () => {
     expect(scrolled).not.toHaveBeenCalled()
   })
 
-  // docs/specs/0031-shop-verification-link.md, V9: the `#` of a verification link holds its token.
+  // docs/specs/0030-shop-verification-link.md, V9: the `#` of a verification link holds its token.
   it('scrolls to the part the page names, and not to the `#` of the address', () => {
     renderWithProviders(<Page shown part="questions" />, { url: '/verify#questions' })
     expect(scrolled.mock.contexts[0]).toBe(document.getElementById('questions'))

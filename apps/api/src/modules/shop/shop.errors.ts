@@ -56,11 +56,11 @@ export const providerUnavailable = (reason: string) =>
     { expected: true, reason },
   )
 
-/** The activation of an account is confirmed with an account connected (docs/specs/0032, A2). */
+/** The activation of an account is confirmed with an account connected (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2). */
 export const providerNotConnected = () =>
   new ApiError(409, 'provider.not-connected', 'No provider account is connected')
 
-/** The provider's module asks no confirmation of its account's activation (docs/specs/0032, A1). */
+/** The provider's module asks no confirmation of its account's activation (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1). */
 export const activationNotAsked = () =>
   new ApiError(
     409,
@@ -79,7 +79,7 @@ export const shopNotReady = (missing: readonly ShopCondition[]) =>
 
 /**
  * A verification link is issued only once what it needs is there: the params name each condition
- * that is missing (docs/specs/0031-shop-verification-link.md, I2).
+ * that is missing (docs/specs/0030-shop-verification-link.md, I2).
  */
 export const shopVerificationNotReady = (missing: readonly VerificationCondition[]) =>
   new ApiError(

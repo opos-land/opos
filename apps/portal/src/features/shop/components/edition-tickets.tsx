@@ -43,7 +43,7 @@ export function EditionTickets({
 /**
  * The tickets of an edition's page for an offer already known, each with the address of its
  * checkout: the part of the page the holder of a verification link reads as buyers do
- * (docs/specs/0031-shop-verification-link.md, V1).
+ * (docs/specs/0030-shop-verification-link.md, V1).
  */
 export function EditionTicketsView({
   offer: data,

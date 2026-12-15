@@ -139,7 +139,7 @@ describe('the state of the provider account', () => {
   })
 })
 
-// docs/specs/0032-confirm-a-provider-accounts-activation.md, A2.
+// docs/specs/0031-confirm-a-provider-accounts-activation.md, A2.
 describe("the confirmation of an account's activation", () => {
   it('is given or taken back with a yes or a no, and nothing else', () => {
     expect(putActivationSchema.parse({ confirmed: true })).toEqual({ confirmed: true })

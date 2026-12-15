@@ -33,7 +33,7 @@ export type PictureKind = 'merchandise' | 'add-on' | 'partner'
 
 /**
  * What the holder of a shop's verification link sees
- * (docs/specs/0031-shop-verification-link.md). A token names no tenant: the link is found across
+ * (docs/specs/0030-shop-verification-link.md). A token names no tenant: the link is found across
  * tenants by the hash of its token, which answers its tenant alone, and the link, its edition and
  * everything the page shows are read in that tenant's own transaction, by reads that filter on
  * the tenant themselves. A token that opens nothing, for whatever reason, is not found alike.

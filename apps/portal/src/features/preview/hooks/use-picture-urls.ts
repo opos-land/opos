@@ -20,7 +20,7 @@ export type PictureSourceValue =
  * around an unpublished edition, whose pictures are its orgs' alone
  * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P4). The holder of a shop's
  * verification link has a source that reads them with its token, which no address carries
- * (docs/specs/0031-shop-verification-link.md, V7).
+ * (docs/specs/0030-shop-verification-link.md, V7).
  */
 const PictureSourceContext = createContext<PictureSourceValue | null>(null)
 

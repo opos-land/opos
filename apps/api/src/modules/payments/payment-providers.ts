@@ -271,7 +271,7 @@ export class PaymentProviders {
   /**
    * Whether an account of the mode needs the org's confirmation that its provider activated it,
    * with no call: a real account of a provider whose module asks it, and no test account, which
-   * takes no money (docs/specs/0032-confirm-a-provider-accounts-activation.md, A1).
+   * takes no money (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1).
    */
   needsActivation(
     provider: PaymentProvider,

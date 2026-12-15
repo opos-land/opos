@@ -9,7 +9,7 @@ import {
   signInToPanel,
 } from '../fixtures/ui'
 
-// The verification link of a shop (docs/specs/0031-shop-verification-link.md, e2e): an org issues
+// The verification link of a shop (docs/specs/0030-shop-verification-link.md, e2e): an org issues
 // it in the panel for an unpublished edition whose shop is not open, a visitor with no session
 // walks the shop under it to the Summary and finds nothing to order, and it stops working once
 // the org ends it.

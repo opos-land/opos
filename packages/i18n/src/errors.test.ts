@@ -245,7 +245,7 @@ describe('errorMessage', () => {
     expect(i18n._({ ...errorMessage(code), values: { limit: 30 } })).toBe(text)
   })
 
-  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A1 and A2.
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
   it.each([
     [
       'provider.not-connected',

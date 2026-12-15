@@ -95,7 +95,7 @@ export class OfferService {
 
   /**
    * What the holder of a verification link sees of the shop before it opens
-   * (docs/specs/0031-shop-verification-link.md, V2-V5): the preview's offer at its default
+   * (docs/specs/0030-shop-verification-link.md, V2-V5): the preview's offer at its default
    * moment, with no moment to choose, naming the seller and the provider of the convention's live
    * account while one is connected, ready or not; never the test account, also in test mode. No
    * discount code is entered, and the shop is not open. Its caller found the link, and with it

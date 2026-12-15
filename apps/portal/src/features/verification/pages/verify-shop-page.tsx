@@ -9,7 +9,7 @@ import { useVerification } from '../hooks/use-verification'
 import { verifyCheckoutPath, verifyPath } from '../model/links'
 
 /**
- * The shop under a shop's verification link (docs/specs/0031-shop-verification-link.md, V2-V6):
+ * The shop under a shop's verification link (docs/specs/0030-shop-verification-link.md, V2-V6):
  * the offer the link opens, as buyers read it, with the seller band while the offer names a seller
  * and the provider while it names one. Nothing is chosen but the ticket type: the moment is the
  * first at which one is on sale.

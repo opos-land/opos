@@ -256,7 +256,7 @@ export const writes: Record<string, (s: Setup) => Request> = {
     method: 'post',
     path: `/editions/${s.edition}/shop/end-testing`,
   }),
-  // docs/specs/0031-shop-verification-link.md: setup()'s shop is closed with every condition met.
+  // docs/specs/0030-shop-verification-link.md: setup()'s shop is closed with every condition met.
   'shop.edition.issueVerificationLink': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/shop/verification-link`,
@@ -636,7 +636,7 @@ export function writeRaces(app: NestExpressApplication) {
     await addLogo(t.id)
     await makeShopReady(t.id, edition)
     // A live account that needs the confirmation of its activation, which is given
-    // (docs/specs/0032-confirm-a-provider-accounts-activation.md).
+    // (docs/specs/0031-confirm-a-provider-accounts-activation.md).
     await connectAccount(t.id, 'przelewy24', {
       merchantId: '1',
       posId: '1',

@@ -14,7 +14,7 @@ export type Verification =
   | { status: 'ready'; token: string; data: OpenedShopVerification }
 
 /**
- * What the link of the address opens (docs/specs/0031-shop-verification-link.md): the token is read
+ * What the link of the address opens (docs/specs/0030-shop-verification-link.md): the token is read
  * from the address after the `#` and sent to the API in a body, once for the pages of a tab, kept
  * in memory alone. Each opening counts against a limit, so nothing asks again by itself.
  */

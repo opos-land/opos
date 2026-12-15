@@ -15,7 +15,7 @@ const asked = (value: string | null) =>
   value === null ? undefined : value === 'none' ? null : value
 
 /**
- * The checkout under a shop's verification link (docs/specs/0031-shop-verification-link.md,
+ * The checkout under a shop's verification link (docs/specs/0030-shop-verification-link.md,
  * V5-V8): the buyers' checkout walked to the Summary, where the sentence that the shop does not
  * sell yet stands in place of the order. No account is asked, no discount code is priced, and what
  * the tab keeps of it is kept apart from a buyer's and from an org's preview.

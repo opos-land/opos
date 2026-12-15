@@ -642,7 +642,7 @@ export class MerchandiseRepository {
    * since what it answers decides which file anyone may read. The identifier is the one the row
    * holds, as in `file`. With `within`, the edition of a verification link, it is a file of that
    * edition alone, published or not
-   * (docs/specs/0031-shop-verification-link.md, V7).
+   * (docs/specs/0030-shop-verification-link.md, V7).
    */
   async shownFile(
     tenantId: string,

@@ -11,7 +11,7 @@ import { VerifyCheckoutPage } from './verify-checkout-page'
 import { VerifyEditionPage } from './verify-edition-page'
 import { VerifyShopPage } from './verify-shop-page'
 
-// docs/specs/0031-shop-verification-link.md: the holder of a verification link, with no sign-in,
+// docs/specs/0030-shop-verification-link.md: the holder of a verification link, with no sign-in,
 // reads the edition's page, walks its shop to the Summary and orders nothing.
 
 const api = vi.hoisted(() => ({ open: vi.fn(), picture: vi.fn() }))

@@ -185,7 +185,7 @@ function Account({ state: { account }, mode }: { state: ProviderAccountState; mo
  * The org's word that the provider verified the shop's address and activated the account, for a
  * provider that asks it: until it is given the account is not ready to sell. Ticking and
  * unticking it is undone on the same screen, so it asks nothing
- * (docs/specs/0032-confirm-a-provider-accounts-activation.md).
+ * (docs/specs/0031-confirm-a-provider-accounts-activation.md).
  */
 function Activation({ account, canWrite }: { account: ProviderAccount; canWrite: boolean }) {
   const { t, i18n } = useLingui()

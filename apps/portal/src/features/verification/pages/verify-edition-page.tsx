@@ -15,7 +15,7 @@ import { useVerification } from '../hooks/use-verification'
 import { pictureSourceOf, verifyCheckoutPath, verifyShopPath } from '../model/links'
 
 /**
- * The edition's page under a shop's verification link (docs/specs/0031-shop-verification-link.md,
+ * The edition's page under a shop's verification link (docs/specs/0030-shop-verification-link.md,
  * V1-V9): the page buyers read, fed by what the link opens, with the notice and with no way out of
  * the link: no convention page, no other edition, no ticket of an account. Its tab names nothing
  * of the edition.

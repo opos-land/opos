@@ -327,7 +327,7 @@ export class PartnersRepository {
    * published edition. The query names the tenant itself besides RLS, since what it answers
    * decides which file anyone may read. The identifier is the one the row holds, as in
    * `logoFile`. With `within`, the edition of a verification link, it is a logo of that edition
-   * alone, published or not (docs/specs/0031-shop-verification-link.md, V7).
+   * alone, published or not (docs/specs/0030-shop-verification-link.md, V7).
    */
   async shownLogoFile(
     tenantId: string,

@@ -1,4 +1,4 @@
-# 0182. Show a shop not yet open to the holder of a verification link
+# 0181. Show a shop not yet open to the holder of a verification link
 
 - Status: Accepted
 - Date: 2026-12-15
@@ -39,7 +39,7 @@ outside the team, and has no sign-in to be told by.
 - The public routes there were do not change, and neither does what anyone without the link
   sees.
 
-The domain owner of tickets decided it ([spec 0031](../specs/0031-shop-verification-link.md)).
+The domain owner of tickets decided it ([spec 0030](../specs/0030-shop-verification-link.md)).
 
 ## Alternatives
 

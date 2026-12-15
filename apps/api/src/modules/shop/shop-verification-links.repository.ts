@@ -12,7 +12,7 @@ export interface OpenedVerificationLink {
 }
 
 /**
- * The verification links of an edition's shop (docs/specs/0031-shop-verification-link.md): the
+ * The verification links of an edition's shop (docs/specs/0030-shop-verification-link.md): the
  * hash of each token, until when it opens and when it ended. A link is ended in place and never
  * deleted but with its edition. Every query names the tenant itself besides RLS: which link
  * opens a shop is decided by them.

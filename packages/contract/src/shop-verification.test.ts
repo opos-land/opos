@@ -8,7 +8,7 @@ import {
 import { openedShopVerificationSchema, shopVerificationContract } from './shop-verification'
 import { errorCodes } from './errors'
 
-// docs/specs/0031-shop-verification-link.md.
+// docs/specs/0030-shop-verification-link.md.
 
 describe('the conditions of issuing a link', () => {
   it('are the seller, the shop terms and the privacy policy, and no provider account', () => {

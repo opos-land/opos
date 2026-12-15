@@ -538,7 +538,7 @@ describe('the provider account', () => {
     await connect(t, FAKE_ACCOUNT.notReady).expect(200)
   })
 
-  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A1 and A2.
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
   describe('its activation', () => {
     const confirm = (tenant: Tenant, confirmed: boolean) =>
       call(tenant.head, 'put', '/shop/provider-account/activation', { confirmed }, tenant.slug)

@@ -306,7 +306,7 @@ export function Checkout({
   /**
    * Set for the holder of a shop's verification link, who walks the checkout to the Summary as a
    * buyer will and orders nothing: no account is asked, no discount code is priced, and its notice
-   * stands where the organizers' does (docs/specs/0031-shop-verification-link.md, V5, V6, V8).
+   * stands where the organizers' does (docs/specs/0030-shop-verification-link.md, V5, V6, V8).
    */
   verification?: { notice: ReactNode }
 }) {

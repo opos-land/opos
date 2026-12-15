@@ -172,7 +172,7 @@ describe('pageHead', () => {
     ['/con-a/2027/shop/checkout', 'Checkout'],
     [`/con-a/2027/shop/result/${ITEM}`, 'Your order'],
     ['/order', 'Your order'],
-    // docs/specs/0031-shop-verification-link.md: a title that names nothing of the edition.
+    // docs/specs/0030-shop-verification-link.md: a title that names nothing of the edition.
     ['/verify', 'Shop verification'],
     ['/verify/shop', 'Shop verification'],
     ['/verify/checkout', 'Shop verification'],

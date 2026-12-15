@@ -80,7 +80,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-// docs/specs/0031-shop-verification-link.md, N1-N3.
+// docs/specs/0030-shop-verification-link.md, N1-N3.
 describe('VerificationLinkSection', () => {
   it('is no part of a shop that is open: no link can be issued then', () => {
     state.tickets = 'write'

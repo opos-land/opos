@@ -20,7 +20,7 @@ import {
   testAccountNotReady,
 } from './shop.errors'
 
-/** A verification link opens for this long from when it is issued (docs/specs/0031, E1). */
+/** A verification link opens for this long from when it is issued (docs/specs/0030-shop-verification-link.md, E1). */
 export const VERIFICATION_LINK_DAYS = 14
 
 /**
@@ -152,7 +152,7 @@ export class EditionShopController {
       // Opening ends a test, with its test orders (docs/specs/0023-test-a-shop-with-a-test-account.md, S2).
       await this.shops.endTesting(editionId)
       await this.shops.open(editionId)
-      // The shop's verification link ends when it opens (docs/specs/0031-shop-verification-link.md, E2).
+      // The shop's verification link ends when it opens (docs/specs/0030-shop-verification-link.md, E2).
       await this.verificationLinks.end(editionId)
       return this.shown(editionId)
     })

@@ -140,7 +140,7 @@ export interface PaymentProviderModule {
   /**
    * Whether an account of these credentials needs the org's confirmation that the provider
    * verified the shop and activated it, with no call: the account is then not ready to sell
-   * until it is given (docs/specs/0032-confirm-a-provider-accounts-activation.md, A1).
+   * until it is given (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1).
    */
   needsActivationConfirmation(credentials: Credentials): boolean
   /** Whether no credentials of it ever take money: it then connects as a test account alone. */

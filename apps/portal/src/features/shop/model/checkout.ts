@@ -545,7 +545,7 @@ export const previewDrafts = (editionSlug: string) => `${editionSlug}:preview`
 
 /**
  * Where the tab keeps the checkout the holder of a shop's verification link walks
- * (docs/specs/0031-shop-verification-link.md, V8): apart from a buyer's and from an org's preview,
+ * (docs/specs/0030-shop-verification-link.md, V8): apart from a buyer's and from an org's preview,
  * and never under the token.
  */
 export const verificationDrafts = (editionSlug: string) => `${editionSlug}:verify`

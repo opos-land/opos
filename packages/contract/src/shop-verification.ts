@@ -9,7 +9,7 @@ import {
   publicTenantSchema,
 } from './public'
 
-// The verification link of an edition's shop (docs/specs/0031-shop-verification-link.md): whoever
+// The verification link of an edition's shop (docs/specs/0030-shop-verification-link.md): whoever
 // holds it sees the edition's page and its shop before the shop opens. The issuing routes and
 // their shapes sit with the edition's shop (edition-shop.ts); the routes here are the holder's,
 // public, with the token in the body of each request.

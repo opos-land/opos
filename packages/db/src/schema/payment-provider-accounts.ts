@@ -37,7 +37,7 @@ export const paymentProviderAccounts = pgTable(
     // When the org confirmed that the provider activated the account, or when it was connected
     // for an account that needs none; empty while the confirmation is awaited. An account is
     // ready to sell with this and readyAt both set
-    // (docs/specs/0032-confirm-a-provider-accounts-activation.md). The one column the row
+    // (docs/specs/0031-confirm-a-provider-accounts-activation.md). The one column the row
     // changes in place.
     activationConfirmedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

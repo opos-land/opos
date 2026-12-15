@@ -32,7 +32,7 @@ import { useConventionTime } from '../hooks/use-convention-time'
  * The edition's page for what is known of it already: the page that reads it says what stands
  * around it, the notice, the tickets, the ways on and what is shown of the convention's other
  * editions. The holder of a verification link reads the edition through the same view
- * (docs/specs/0031-shop-verification-link.md, V1).
+ * (docs/specs/0030-shop-verification-link.md, V1).
  */
 export function EditionView({
   tenantSlug,

@@ -3,7 +3,7 @@
 - Status: Implemented
 - Domain owner: the domain owner of tickets for the shop and its checkout
   ([CONTRIBUTORS.md](../../CONTRIBUTORS.md)); the team for the edition's page, part of the core
-- Decisions: [0182](../adr/0182-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md);
+- Decisions: [0181](../adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md);
   the domain owner of tickets accepted this spec and that record on 2026-12-15
 
 ## Goal
@@ -236,5 +236,5 @@ is a page not there; after the org ends the link, it says that it does not work.
   ([#350](https://github.com/opos-land/opos/issues/350)).
 - A picture of a ticket type: Przelewy24 asks for none.
 - Telling a ready account from one its provider has activated: the
-  [confirmation of a provider account's activation](0032-confirm-a-provider-accounts-activation.md).
+  [confirmation of a provider account's activation](0031-confirm-a-provider-accounts-activation.md).
 - A record of who opened the link and when.

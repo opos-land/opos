@@ -28,6 +28,7 @@ import {
   connectAccount,
   deleteCreatedTenants,
   jobTime,
+  loseCredentials,
   makeShopReady,
   member,
   openShop,
@@ -535,15 +536,13 @@ describe('a notification of Stripe', () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    const [stored] = await storedRows('payment_provider_accounts', s.t.id)
-    const sealed = stored!.credentials
-    await setColumn('payment_provider_accounts', String(stored!.id), 'credentials', 'unopenable')
+    await loseCredentials(s.t.id)
     const event = stripe.pay(attemptId, 'blik')
 
     await s.notify(event).expect(503)
 
     expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
-    await setColumn('payment_provider_accounts', String(stored!.id), 'credentials', sealed)
+    await connectAccount(s.t.id, 'stripe', s.credentials)
     await s.notify(event).expect(200)
     expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
   })

@@ -38,8 +38,11 @@ export const paymentProviderAccounts = pgTable(
     // for an account that needs none; empty while the confirmation is awaited. An account is
     // ready to sell with this and readyAt both set
     // (docs/specs/0031-confirm-a-provider-accounts-activation.md). The one column the row
-    // changes in place.
-    activationConfirmedAt: timestamp({ withTimezone: true }),
+    // changes in place. The default is a compatibility measure for the release before the
+    // confirmation, whose inserts name no such column and whose accounts count as confirmed, as
+    // they did; the API names the column on every insert it makes, null for an unconfirmed
+    // account. A follow-up drops the default once that release is gone.
+    activationConfirmedAt: timestamp({ withTimezone: true }).defaultNow(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

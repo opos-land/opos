@@ -329,6 +329,9 @@ describe('confirming that Przelewy24 activated the account', () => {
         activationConfirmedAt: null,
       },
     })
+    // The column is written null on purpose: its database default confirms an account for the
+    // release before the confirmation, whose inserts name none.
+    expect((await storedProviderAccount(t.id))!.activationConfirmedAt).toBeNull()
     const refused = await open()
     expect(refused.status).toBe(409)
     expect(refused.body).toMatchObject({
@@ -485,17 +488,6 @@ describe('confirming that Przelewy24 activated the account', () => {
 
     await connectAccount(s.t.id, 'przelewy24', s.credentials, 'live', true)
     expect((await s.offer()).provider).toMatchObject({ name: 'przelewy24' })
-  })
-
-  it('says only a non-sandbox account needs it', () => {
-    const module = new Przelewy24Provider()
-
-    expect(module.needsActivationConfirmation(merchant({ sandbox: 'false' }).credentials)).toBe(
-      true,
-    )
-    expect(module.needsActivationConfirmation(merchant({ sandbox: 'true' }).credentials)).toBe(
-      false,
-    )
   })
 })
 

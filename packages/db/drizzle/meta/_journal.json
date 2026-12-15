@@ -750,6 +750,13 @@
       "when": 1797350103085,
       "tag": "0106_shop_verification_links_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797359360927,
+      "tag": "0107_provider_activation_confirmation_default",
+      "breakpoints": true
     }
   ]
 }

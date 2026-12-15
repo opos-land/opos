@@ -131,9 +131,12 @@ describe('payment_provider_accounts', () => {
 
   // docs/specs/0031-confirm-a-provider-accounts-activation.md: the confirmation is the one
   // column of the row the application role changes.
-  it('holds no confirmation of activation until one is given, and lets the app change it alone', async () => {
+  it('holds no confirmation of activation while the writer names it null, and lets the app change it alone', async () => {
     const tenant = await createTenant()
-    await account(tenant.id)
+    await migrator`
+      insert into payment_provider_accounts (tenant_id, provider, credentials, activation_confirmed_at)
+      values (${tenant.id}, 'fake', 'sealed', null)
+    `
     const [row] = await migrator`
       select activation_confirmed_at from payment_provider_accounts where tenant_id = ${tenant.id}
     `
@@ -152,6 +155,18 @@ describe('payment_provider_accounts', () => {
         inTenant(tenant.id, (sql) => sql.unsafe(`update payment_provider_accounts set ${set}`)),
       ).rejects.toThrow(/permission denied/)
     }
+  })
+
+  // A compatibility measure for the release before the confirmation: its inserts name no such
+  // column, and an account it connects counts as confirmed, as it did.
+  it('counts an account inserted without naming the confirmation as confirmed', async () => {
+    const tenant = await createTenant()
+    await account(tenant.id)
+
+    const [row] = await migrator`
+      select activation_confirmed_at from payment_provider_accounts where tenant_id = ${tenant.id}
+    `
+    expect(row!.activation_confirmed_at).toBeInstanceOf(Date)
   })
 
   it('refuses a provider OPOS has no module of, and empty credentials', async () => {
@@ -398,12 +413,13 @@ describe('the activation_confirmed_at backfill', () => {
     const ready = await createTenant()
     const waiting = await createTenant()
     await migrator`
-      insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-      values (${ready.id}, 'fake', 'sealed', '2026-01-02T03:04:05Z')
+      insert into payment_provider_accounts
+        (tenant_id, provider, credentials, ready_at, activation_confirmed_at)
+      values (${ready.id}, 'fake', 'sealed', '2026-01-02T03:04:05Z', null)
     `
     await migrator`
-      insert into payment_provider_accounts (tenant_id, provider, credentials)
-      values (${waiting.id}, 'fake', 'sealed')
+      insert into payment_provider_accounts (tenant_id, provider, credentials, activation_confirmed_at)
+      values (${waiting.id}, 'fake', 'sealed', null)
     `
 
     await migrator.unsafe(backfill)

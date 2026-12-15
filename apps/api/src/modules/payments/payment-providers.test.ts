@@ -380,3 +380,30 @@ describe('a payment asked of a provider', () => {
 function providerOf(providers: PaymentProviders) {
   return (providers as unknown as { modules: Map<string, FakeProvider> }).modules.get('fake')!
 }
+
+// docs/specs/0031-confirm-a-provider-accounts-activation.md, A1: only a real account of a provider
+// whose module asks the confirmation needs it; the test account takes no money.
+describe('whether an account needs the confirmation of its activation', () => {
+  const merchant = { merchantId: '1', posId: '1', crc: 'c', apiKey: 'k', sandbox: 'false' }
+
+  it('is asked of a live account of a provider whose module asks it', () => {
+    expect(providers.needsActivation('przelewy24', merchant, 'live')).toBe(true)
+  })
+
+  it('is not asked of a live sandbox account, nor of the fake provider', () => {
+    expect(providers.needsActivation('przelewy24', { ...merchant, sandbox: 'true' }, 'live')).toBe(
+      false,
+    )
+    expect(providers.needsActivation('fake', { account: 'demo' }, 'live')).toBe(false)
+  })
+
+  it('is never asked of a test account, whatever its credentials', () => {
+    expect(providers.needsActivation('przelewy24', merchant, 'test')).toBe(false)
+  })
+
+  it('is not asked of a provider with no module here', () => {
+    const fakeAlone = new PaymentProviders(new Map([['fake', new FakeProvider()]]), LOCAL)
+
+    expect(fakeAlone.needsActivation('przelewy24', merchant, 'live')).toBe(false)
+  })
+})

@@ -1688,8 +1688,12 @@ describe('CheckoutPage', () => {
     )
     const ordered = screen.getByRole('region', { name: 'In your order' })
     expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
-    // Enter in a field of the Summary sends its form all the same.
-    fireEvent.submit(ordered.closest('form')!)
+    // Enter in a field of the Summary sends its form all the same. A placement would reach the
+    // shop only after the mutation's queued work, which the check waits for.
+    await act(async () => {
+      fireEvent.submit(ordered.closest('form')!)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
     expect(api.place).not.toHaveBeenCalled()
   })
 

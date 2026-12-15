@@ -305,5 +305,13 @@ describe('VerificationLinkSection', () => {
 
     await waitFor(() => expect(scope.queryByDisplayValue(issued.link)).toBeNull())
     expect(scope.queryByRole('button', { name: 'Copy the link' })).toBeNull()
+
+    // A refresh that fails afterwards brings back no address the server said is gone.
+    read.mockRejectedValue(new Error('network down'))
+    await client.invalidateQueries({ queryKey: ['shop', 'verification-link', 'edition-2026'] })
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    expect(screen.queryByDisplayValue(issued.link)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy the link' })).toBeNull()
   })
 })

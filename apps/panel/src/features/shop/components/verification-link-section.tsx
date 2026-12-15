@@ -107,13 +107,15 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
   }
   // A status read after the address was issued is the one that says whether it still opens: one
   // that no link opens, or one that opens until another moment, retires the address. What was
-  // read before it, and a read that failed, say nothing of it.
+  // read before it, and a read that failed, say nothing of it. A retired address is forgotten, so
+  // that a refresh failing later does not bring it back.
   const retired =
     issued !== null &&
     link.isSuccess &&
     link.dataUpdatedAt >= issued.at &&
     (!link.data.opens || link.data.expiresAt !== issued.expiresAt)
-  const shown = issued && !retired ? issued : null
+  if (retired) setIssued(null)
+  const shown = retired ? null : issued
   const address = shown && (
     <div className="flex max-w-2xl flex-col gap-2">
       <p className="text-sm font-medium">

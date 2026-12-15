@@ -1,7 +1,8 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { QueryClient } from '@tanstack/react-query'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
@@ -60,11 +61,15 @@ const conditions = (scope: Awaited<ReturnType<typeof section>>) =>
     .getAllByRole('listitem')
     .map((item) => item.textContent)
 
+let user: ReturnType<typeof userEvent.setup>
+
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
 
 beforeEach(() => {
+  // Set up first: user-event installs a clipboard of its own, which the stub below replaces.
+  user = userEvent.setup()
   state.tickets = 'none'
   read.mockReset().mockResolvedValue(none)
   issue.mockReset().mockResolvedValue(issued)
@@ -110,7 +115,7 @@ describe('VerificationLinkSection', () => {
     const scope = await section()
     expect(await scope.findByText('The shop has no verification link.')).toBeDefined()
 
-    fireEvent.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
 
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(await scope.findByDisplayValue('https://opos.test/verify#secret-token')).toBeDefined()
@@ -118,7 +123,7 @@ describe('VerificationLinkSection', () => {
     expect(scope.getByText(/will not be shown again/)).toBeDefined()
     expect(scope.getByText(/Whoever holds it sees the shop/)).toBeDefined()
 
-    fireEvent.click(scope.getByRole('button', { name: 'Copy the link' }))
+    await user.click(scope.getByRole('button', { name: 'Copy the link' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(issued.link))
     expect(await scope.findByRole('button', { name: 'Copied' })).toBeDefined()
   })
@@ -127,7 +132,7 @@ describe('VerificationLinkSection', () => {
     state.tickets = 'write'
     const { unmount } = view()
     const scope = await section()
-    fireEvent.click(await scope.findByRole('button', { name: 'Issue a verification link' }))
+    await user.click(await scope.findByRole('button', { name: 'Issue a verification link' }))
     await scope.findByDisplayValue(issued.link)
     unmount()
     read.mockResolvedValue(opening)
@@ -144,22 +149,22 @@ describe('VerificationLinkSection', () => {
     view()
     const scope = await section()
 
-    fireEvent.click(await scope.findByRole('button', { name: 'Issue a new link' }))
+    await user.click(await scope.findByRole('button', { name: 'Issue a new link' }))
     let dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/The link now in use stops working/)).toBeDefined()
     expect(within(dialog).getByText(/This action cannot be undone/)).toBeDefined()
     expect(issue).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Issue a new link' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Issue a new link' }))
     expect(await scope.findByDisplayValue(issued.link)).toBeDefined()
     expect(issue).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
-    fireEvent.click(scope.getByRole('button', { name: 'End the link' }))
+    await user.click(scope.getByRole('button', { name: 'End the link' }))
     dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/Whoever was handed the link loses it/)).toBeDefined()
     expect(end).not.toHaveBeenCalled()
     read.mockResolvedValue(none)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'End the link' }))
+    await user.click(within(dialog).getByRole('button', { name: 'End the link' }))
 
     await waitFor(() => expect(end).toHaveBeenCalledTimes(1))
     expect(end.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
@@ -217,7 +222,7 @@ describe('VerificationLinkSection', () => {
     await scope.findByText('The shop has no verification link.')
     read.mockResolvedValue({ ...none, conditions: { ...met, 'shop-terms': false } })
 
-    fireEvent.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
 
     await waitFor(() => expect(conditions(scope)[1]).toMatch(/Missing$/))
     expect(scope.queryByDisplayValue(issued.link)).toBeNull()

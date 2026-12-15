@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { type Levels } from '../../../../test/tenant'
@@ -341,7 +342,7 @@ describe('ShopSettingsPage', () => {
       const provider = section('Payment provider account')
       await provider.findByText('Not ready to sell')
 
-      fireEvent.click(box(provider))
+      await userEvent.setup().click(box(provider))
 
       await provider.findByText('Ready to sell')
       expect(confirmActivation.mock.calls[0]?.[0]).toEqual({ body: { confirmed: true } })
@@ -368,7 +369,7 @@ describe('ShopSettingsPage', () => {
       const provider = section('Payment provider account')
       await provider.findByText('Ready to sell')
 
-      fireEvent.click(box(provider))
+      await userEvent.setup().click(box(provider))
 
       await provider.findByText('Not ready to sell')
       expect(confirmActivation.mock.calls[0]?.[0]).toEqual({ body: { confirmed: false } })

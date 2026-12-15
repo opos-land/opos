@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
@@ -47,15 +48,20 @@ const view = (url: string) =>
 /** The shop once its offer is drawn: its skeleton names the page too. */
 const shopDrawn = () => screen.findByText('Every price is a gross amount.')
 const hrefs = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'))
-const type = (label: string | RegExp, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+let user: ReturnType<typeof userEvent.setup>
+const type = async (label: string | RegExp, value: string) => {
+  const field = screen.getByLabelText(label)
+  await user.clear(field)
+  await user.type(field, value)
+}
+const press = (name: string | RegExp) => user.click(screen.getByRole('button', { name }))
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
 
 beforeEach(() => {
+  user = userEvent.setup()
   window.sessionStorage.clear()
   useSession.setState({ status: 'ready', account: null })
   api.open.mockReset().mockResolvedValue(opened())
@@ -143,7 +149,7 @@ describe('the edition page under a link', () => {
     await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
 
     const parts = within(screen.getByRole('navigation', { name: 'On this page' }))
-    fireEvent.click(parts.getByRole('button', { name: 'Questions' }))
+    await user.click(parts.getByRole('button', { name: 'Questions' }))
 
     expect(scroll).toHaveBeenCalled()
     expect(screen.getByTestId('where').textContent).toBe(hashed('/verify'))
@@ -210,7 +216,7 @@ describe('the shop under a link', () => {
     view(hashed('/verify'))
     await screen.findByRole('heading', { name: 'Convention A 2027', level: 1 })
 
-    fireEvent.click(screen.getByRole('link', { name: 'Buy a ticket' }))
+    await user.click(screen.getByRole('link', { name: 'Buy a ticket' }))
 
     expect(await shopDrawn()).toBeDefined()
     expect(screen.getByTestId('where').textContent).toBe(hashed('/verify/shop'))
@@ -225,11 +231,11 @@ describe('the checkout under a link', () => {
   /** Walks the steps of a visitor with no account to the Summary. */
   async function toSummary() {
     await stepHeading('Ticket holder')
-    type(/name or nickname/, 'Ada')
-    type('Email address', 'ada@example.test')
-    type('Repeat the email address', 'ada@example.test')
-    type('City you travel from', 'Poznań')
-    press('Next')
+    await type(/name or nickname/, 'Ada')
+    await type('Email address', 'ada@example.test')
+    await type('Repeat the email address', 'ada@example.test')
+    await type('City you travel from', 'Poznań')
+    await press('Next')
     await stepHeading('Summary')
   }
 
@@ -268,6 +274,8 @@ describe('the checkout under a link', () => {
     view(checkout)
     await toSummary()
 
+    // The Summary of a shop that sells nothing has no button that submits: the form's own
+    // submit is what must place nothing.
     fireEvent.submit(document.querySelector('form')!)
 
     expect(screen.queryByRole('status', { name: /placed/ })).toBeNull()
@@ -293,8 +301,8 @@ describe('the checkout under a link', () => {
   it("keeps what it holds in the tab apart from a buyer's and an org's preview", async () => {
     view(checkout)
     await stepHeading('Ticket holder')
-    type(/name or nickname/, 'Ada')
-    press('Next')
+    await type(/name or nickname/, 'Ada')
+    await press('Next')
     await waitFor(() => {
       const kept = Object.keys(window.sessionStorage)
       expect(kept).toEqual(['opos-checkout:convention-a:2027:verify'])

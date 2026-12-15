@@ -17,6 +17,12 @@ const endTesting = vi.hoisted(() => vi.fn())
 
 // The preview of the shop's link has tests of its own.
 vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
+// The verification link has tests of its own.
+vi.mock('../components/verification-link-section', () => ({
+  VerificationLinkSection: ({ shopOpen, canWrite }: { shopOpen: boolean; canWrite: boolean }) => (
+    <p>{`Verification link: shop ${shopOpen ? 'open' : 'closed'}, ${canWrite ? 'write' : 'read'}`}</p>
+  ),
+}))
 vi.mock('../../tenants', async () =>
   (await import('../../../../test/tenant')).tenantsMock({ access: state }),
 )
@@ -113,6 +119,18 @@ describe('EditionShopPage', () => {
 
     expect(screen.getByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('holds the verification link beside the opening, with the shop and the access it was given', async () => {
+    state.tickets = 'read'
+    view()
+    expect(await screen.findByText('Verification link: shop closed, read')).toBeDefined()
+
+    cleanup()
+    state.tickets = 'write'
+    read.mockResolvedValue(opened)
+    view()
+    expect(await screen.findByText('Verification link: shop open, write')).toBeDefined()
   })
 
   it('names itself, and shows each condition of opening as met or missing', async () => {

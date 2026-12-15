@@ -68,3 +68,14 @@ export const removeConsentOptions = (api: Api) => api.shop.consents.remove.mutat
 
 /** Every query of an edition's shop: its state, its documents and its consents. */
 export const shopKey = (api: Api) => api.shop.key()
+
+// The verification link of an edition's shop (docs/specs/0031-shop-verification-link.md): read
+// with tickets>=read, issued and ended with tickets=write.
+export const verificationLinkOptions = (api: Api, editionId: string) =>
+  api.shop.edition.verificationLink.queryOptions({ input: { params: { editionId } } })
+
+export const issueVerificationLinkOptions = (api: Api) =>
+  api.shop.edition.issueVerificationLink.mutationOptions()
+
+export const endVerificationLinkOptions = (api: Api) =>
+  api.shop.edition.endVerificationLink.mutationOptions()

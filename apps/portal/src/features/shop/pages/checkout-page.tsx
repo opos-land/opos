@@ -60,6 +60,7 @@ import { AddOnsStep } from '../components/add-ons-step'
 import { isBlocked } from '../model/age-bands'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { SellerBand, SellerMissing } from '../components/seller-band'
 import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
@@ -705,6 +706,15 @@ function Checkout({
   return (
     <Page
       width="wide"
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R5: a preview or a test
+        // without a seller says its details are incomplete.
+        offer.seller ? (
+          <SellerBand tenantSlug={tenantSlug} seller={offer.seller} documents={offer.documents} />
+        ) : (
+          preview && <SellerMissing />
+        )
+      }
       title={
         // The button that leads here says the same in English, and another form in Polish.
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>

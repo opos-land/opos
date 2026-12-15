@@ -31,6 +31,45 @@ const image = z.object({
 })
 
 /**
+ * The seller's details as the shop's pages show them: the legal entity a buyer's contract is with,
+ * and where buyers write.
+ */
+export const shownSellerSchema = z.object({
+  name: z.string(),
+  address: z.string(),
+  registrationNumber: z.string(),
+  contactEmail: z.string(),
+})
+
+export type ShownSeller = z.infer<typeof shownSellerSchema>
+
+/** A document the shop links: the newest version of a document of the edition it shows. */
+export const shopDocumentSchema = z.object({
+  kind: z.enum(DOCUMENT_KINDS),
+  title: z.string(),
+  versionId: z.uuid(),
+})
+
+export type ShopDocument = z.infer<typeof shopDocumentSchema>
+
+/**
+ * The kinds of document the seller band links beside the seller
+ * (docs/specs/0029-seller-details-on-the-shops-pages.md, R11).
+ */
+export const SELLER_DOCUMENT_KINDS = ['shop-terms', 'privacy-policy'] as const
+
+/**
+ * What an order's pages name of its seller (docs/specs/0029-seller-details-on-the-shops-pages.md,
+ * R6-R8, R11): the seller's details as they stand now, and the shop terms and the privacy policy
+ * of the order's edition as its shop shows them now.
+ */
+export const orderSellerSchema = shownSellerSchema.extend({
+  documents: z.array(shopDocumentSchema),
+})
+
+export type OrderSeller = z.infer<typeof orderSellerSchema>
+
+/**
  * The offer of an edition's shop, for anyone. It never says how much stock or capacity is left:
  * of a ticket type only that it is sold out, of a variant the most one order may take of it, and
  * of an add-on the places left once they are below its threshold.
@@ -64,15 +103,8 @@ export const offerSchema = z.object({
    * its window and with a use left. It names no code, and says nothing of what one applies to.
    */
   discountCodesUsable: z.boolean(),
-  /** The seller's details, which the shop's footer shows. */
-  seller: z
-    .object({
-      name: z.string(),
-      address: z.string(),
-      registrationNumber: z.string(),
-      contactEmail: z.string(),
-    })
-    .nullable(),
+  /** The seller's details, which every page of the shop shows while it is open. */
+  seller: shownSellerSchema.nullable(),
   /** The convention's payment provider, as far as the shop's pages name it. */
   provider: z
     .object({
@@ -93,9 +125,7 @@ export const offerSchema = z.object({
     })
     .nullable(),
   /** The newest version of each document of the edition the shop shows. */
-  documents: z.array(
-    z.object({ kind: z.enum(DOCUMENT_KINDS), title: z.string(), versionId: z.uuid() }),
-  ),
+  documents: z.array(shopDocumentSchema),
   consents: z.array(
     z.object({
       id: z.uuid(),
@@ -643,6 +673,8 @@ export const orderResultSchema = z.object({
   moneyWith: sentence.nullable(),
   /** The edition of the order, for the way back to its shop. */
   editionSlug: z.string(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type OrderResult = z.infer<typeof orderResultSchema>

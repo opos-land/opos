@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
 import { linkClass } from '../../../shared/ui'
+import { orderSeller } from './offer.fixture'
 import { OrderLinkPage } from './order-link-page'
 
 const api = vi.hoisted(() => ({ open: vi.fn(), renew: vi.fn(), draw: vi.fn() }))
@@ -57,6 +58,7 @@ const order = (changes: Partial<LinkedOrder> = {}): LinkedOrder => ({
   currency: 'PLN',
   qrCode: CODE,
   pickupInformation: 'At the merchandise desk in hall A.\nEvery day from 10 to 18.',
+  seller: orderSeller(),
   ...changes,
 })
 
@@ -143,6 +145,26 @@ describe('the page an order link opens', () => {
     // Nothing on the page changes the order.
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R6 and R11.
+  it('ends with the seller band of the order’s convention', async () => {
+    view()
+
+    const band = await screen.findByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'shop@seller.test' })).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Shop terms' }).getAttribute('href')).toMatch(
+      /\/public\/tenants\/convention-a\/document-versions\/.+$/,
+    )
+  })
+
+  it('names no seller of a test order', async () => {
+    api.open.mockResolvedValue({ state: 'valid', order: order({ test: true, seller: null }) })
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Order ABCDEFGHJK', level: 1 })).toBeDefined()
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
   })
 
   // docs/specs/0025-account-orders-across-conventions.md, Q9 with Q3 and Q6.

@@ -758,6 +758,7 @@ describe('a checkout that adds to a paid order', () => {
     bought: { ticketTypeId: standard!, addOnIds: [room!], itemIds: [pin!] },
     qrCode: null,
     pickupInformation: null,
+    seller: null,
     ...changes,
   })
   const merchAlone = { ticketTypeId: null, addOnIds: [], itemIds: [pin!] }

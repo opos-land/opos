@@ -5043,7 +5043,7 @@ msgstr "Link weryfikacyjny został zakończony."
 msgid "The verification link is issued."
 msgstr "Link weryfikacyjny został wygenerowany."
 
-#. placeholder {0}: time.format(issued.expiresAt)
+#. placeholder {0}: time.format(shown.expiresAt)
 #: src/features/shop/components/verification-link-section.tsx
 msgid "The verification link, until {0}:"
 msgstr "Link weryfikacyjny, do {0}:"

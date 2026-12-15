@@ -384,18 +384,26 @@ describe('ShopSettingsPage', () => {
       expect(box(provider).getAttribute('aria-disabled')).toBe('true')
     })
 
-    it('has no box for an account that needs no confirmation, nor for the test account', async () => {
+    it('has no box for an account that needs no confirmation', async () => {
       state.shop = 'write'
       readAccount.mockResolvedValue({ account, providers: ['fake'], callsFrom: null })
-      readTestAccount.mockResolvedValue({
-        account: { ...waiting, ready: true, missing: [], activationNeeded: false },
-        ...around,
-      })
       view()
       await section('Payment provider account').findByText('Ready to sell')
-      await section('Test account').findByText('Ready to sell')
 
       expect(screen.queryByRole('checkbox', { name: /activated the account/ })).toBeNull()
+    })
+
+    it('has no box for the test account, even one that asks for confirmation', async () => {
+      state.shop = 'write'
+      readAccount.mockResolvedValue({ account: waiting, ...around })
+      readTestAccount.mockResolvedValue({ account: waiting, ...around })
+      view()
+      const live = section('Payment provider account')
+      await live.findByText('Not ready to sell')
+      await section('Test account').findByText('Not ready to sell')
+
+      expect(box(live)).toBeDefined()
+      expect(screen.getAllByRole('checkbox', { name: /activated the account/ })).toHaveLength(1)
     })
   })
 

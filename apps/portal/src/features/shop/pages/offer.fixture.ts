@@ -1,4 +1,4 @@
-import { type Offer } from '@opos/contract'
+import { type Offer, type OrderSeller } from '@opos/contract'
 
 // An offer for the tests of the shop's pages: two ticket types, two add-ons and two items.
 
@@ -22,6 +22,7 @@ export const ids = {
   news: id(15),
   termsVersion: id(16),
   size: id(17),
+  policyVersion: id(18),
 }
 
 export const offer = (changes: Partial<Offer> = {}): Offer => ({
@@ -158,6 +159,22 @@ export const offer = (changes: Partial<Offer> = {}): Offer => ({
         { id: ids.shirtL, valueIds: [ids.sizeL], maxQuantity: 0 },
       ],
     },
+  ],
+  ...changes,
+})
+
+/**
+ * The seller an order's pages name, with the shop terms and the privacy policy beside it
+ * (docs/specs/0029-seller-details-on-the-shops-pages.md, R6 and R11).
+ */
+export const orderSeller = (changes: Partial<OrderSeller> = {}): OrderSeller => ({
+  name: 'Seller Ltd',
+  address: '1 Main St\n00-001 Warszawa',
+  registrationNumber: 'KRS 0000000000',
+  contactEmail: 'shop@seller.test',
+  documents: [
+    { kind: 'shop-terms', title: 'Shop terms', versionId: ids.termsVersion },
+    { kind: 'privacy-policy', title: 'Privacy policy', versionId: ids.policyVersion },
   ],
   ...changes,
 })

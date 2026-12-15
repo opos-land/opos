@@ -1,9 +1,10 @@
 import { i18n } from '@lingui/core'
 import { type OrderResult } from '@opos/contract'
 import { ORPCError } from '@orpc/client'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../../test/render'
+import { orderSeller } from './offer.fixture'
 import { ResultPage } from './result-page'
 
 const api = vi.hoisted(() => ({ result: vi.fn(), start: vi.fn(), leave: vi.fn() }))
@@ -27,6 +28,7 @@ const result = (changes: Partial<OrderResult> = {}): OrderResult => ({
   failureReason: null,
   moneyWith: null,
   editionSlug: '2027',
+  seller: orderSeller(),
   ...changes,
 })
 
@@ -63,6 +65,43 @@ describe('ResultPage', () => {
     expect(screen.getByText(/QR code.*email/i)).toBeDefined()
     expect(api.result).toHaveBeenCalledWith('convention-a', 'order-1', 'token-1')
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R9 and R11.
+  it('ends with the seller band: the seller, the shop terms and the privacy policy', async () => {
+    view()
+
+    const band = await screen.findByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByText('1 Main St, 00-001 Warszawa')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Shop terms' }).getAttribute('href')).toMatch(
+      /\/public\/tenants\/convention-a\/document-versions\/.+$/,
+    )
+    expect(within(band).getByRole('link', { name: 'Privacy policy' })).toBeDefined()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1.
+  it.each([
+    ['Paid', result({ status: 'paid', holdEndsAt: null, payable: false })],
+    ['Not paid yet', result()],
+    ['The order expired', result({ status: 'expired', holdEndsAt: null, payable: false })],
+    ['Your payment is under review', result({ status: 'needs-review', holdEndsAt: null })],
+    ['Canceled', result({ status: 'canceled', holdEndsAt: null, payable: false })],
+  ])('ends the page "%s" with the seller band', async (title, shown) => {
+    api.result.mockResolvedValue(shown)
+    view()
+
+    expect(await screen.findByRole('heading', { name: title, level: 1 })).toBeDefined()
+    expect(screen.getByRole('complementary', { name: 'Seller' })).toBeDefined()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R6.
+  it('names no seller of a test order', async () => {
+    api.result.mockResolvedValue(result({ test: true, seller: null }))
+    view()
+
+    expect(await screen.findByRole('heading', { name: 'Not paid yet', level: 1 })).toBeDefined()
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
   })
 
   // docs/specs/0023-test-a-shop-with-a-test-account.md, O4.

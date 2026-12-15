@@ -67,6 +67,7 @@ const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   bought: { ticketTypeId: 'standard', addOnIds: [], itemIds: [] },
   qrCode: null,
   pickupInformation: null,
+  seller: null,
   ...changes,
 })
 const awaiting = (number: string, minutesLeft: number) =>

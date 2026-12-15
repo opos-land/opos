@@ -36,7 +36,8 @@ export async function orderDesk(app: NestExpressApplication) {
   const t = await tenantWithHead()
   const edition = await addEdition(t.id)
   await setPublished(edition, true)
-  await makeShopReady(t.id, edition)
+  // The shop terms and the privacy policy opening the shop asks for, a version each.
+  const documents = await makeShopReady(t.id, edition)
   await connectFake(t.id)
   await openShop(t.id, edition)
   const standard = await addTicketType(t.id, edition, { name: 'Standard' })
@@ -138,6 +139,7 @@ export async function orderDesk(app: NestExpressApplication) {
     edition,
     slug,
     standard,
+    documents,
     as,
     head,
     place,

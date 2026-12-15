@@ -752,6 +752,7 @@ describe('the result of an order', () => {
     moneyWith: null,
     editionSlug: '2026',
     test: false,
+    seller: null,
   }
 
   // The result page shows no personal data: the order's status and number alone, with what the
@@ -765,12 +766,39 @@ describe('the result of an order', () => {
       'moneyWith',
       'number',
       'payable',
+      // docs/specs/0029-seller-details-on-the-shops-pages.md, R6: the convention's, not the buyer's.
+      'seller',
       'status',
       // docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the page marks a test order.
       'test',
     ])
     // Whether another try can start is the shop's to say, by its own clock.
     expect(orderResultSchema.safeParse({ ...result, payable: undefined }).success).toBe(false)
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R6 and R11: the seller of the order's
+  // convention with the documents the band links, or none, never left untold.
+  it('names the seller with its shop terms and privacy policy, or none', () => {
+    const seller = {
+      name: 'Convention Foundation',
+      address: '1 Main St\n00-001 Warsaw',
+      registrationNumber: 'KRS 0000000000',
+      contactEmail: 'shop@convention.test',
+      documents: [
+        {
+          kind: 'shop-terms',
+          title: 'Shop terms',
+          versionId: '0198c1a0-0000-7000-8000-000000000001',
+        },
+        {
+          kind: 'privacy-policy',
+          title: 'Privacy policy',
+          versionId: '0198c1a0-0000-7000-8000-000000000002',
+        },
+      ],
+    }
+    expect(orderResultSchema.parse({ ...result, seller })).toEqual({ ...result, seller })
+    expect(orderResultSchema.safeParse({ ...result, seller: undefined }).success).toBe(false)
   })
 
   it.each(ORDER_STATUSES)('takes the status %s', (status) => {

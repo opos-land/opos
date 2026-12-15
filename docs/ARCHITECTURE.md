@@ -912,7 +912,11 @@ steps of [adding a feature](#adding-a-feature).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
-  in test mode, where its orgs with tickets read access are named the test account's provider. The
+  in test mode, where its orgs with tickets read access are named the test account's provider.
+  The edition's preview and its test show those orgs the seller as buyers will see it, the shop
+  open or not ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)), and an order but a test order names its seller on its pages, its shop open or not,
+  while the seller's details are complete
+  ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL
@@ -965,8 +969,9 @@ steps of [adding a feature](#adding-a-feature).
   shop is read through tenant routes of its own, each part behind the edition permission that
   holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
   made at the moment the org asks for among those it changes at
-  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller and the
-  provider only while it is open, and offers no discount code. No route
+  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller as buyers
+  will see it ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)) and the provider only
+  while it is open, and offers no discount code. No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
   edition with an open shop, and the public routes read no session
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a

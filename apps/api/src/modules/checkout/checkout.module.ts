@@ -15,6 +15,7 @@ import { OrderEmailsRepository } from './order-emails.repository'
 import { OrderEmailsOutbox } from './order-emails.service'
 import { OrderExpiry } from './order-expiry.service'
 import { OrderPlacement } from './order-placement.service'
+import { OrderSellers } from './order-sellers.service'
 import { OrderSettlement } from './order-settlement.service'
 import { OrdersController } from './orders.controller'
 import { OrdersRepository } from './orders.repository'
@@ -44,11 +45,12 @@ import { ShopPublicController } from './shop.controller'
     OrderExpiry,
     OrderEmailsRepository,
     OrderEmailsOutbox,
+    OrderSellers,
     BotCheckPreparation,
     { provide: BOT_CHECK, inject: [ENV], useFactory: (env: Env) => botCheckOf(env) },
   ],
   // What an org does with an order goes through the same doors as a buyer's order: the locks of
   // the limits, the count of what is still there, and what follows from an order being paid.
-  exports: [OrdersRepository, PaymentsRepository, OrderSettlement, OfferService],
+  exports: [OrdersRepository, PaymentsRepository, OrderSettlement, OfferService, OrderSellers],
 })
 export class CheckoutModule {}

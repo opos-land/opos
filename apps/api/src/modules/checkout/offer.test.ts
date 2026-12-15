@@ -1,4 +1,9 @@
-import { type AddOn, type MerchandiseItem, type TicketType } from '@opos/contract'
+import {
+  type AddOn,
+  type EditionDocument,
+  type MerchandiseItem,
+  type TicketType,
+} from '@opos/contract'
 import { describe, expect, it } from 'vitest'
 import {
   firstMomentOnSale,
@@ -7,6 +12,8 @@ import {
   offeredTicketType,
   offerMoments,
   previewMoment,
+  sellerDocuments,
+  shownDocuments,
   ticketTypeStanding,
 } from './offer'
 
@@ -323,5 +330,42 @@ describe('an item as the shop offers it', () => {
 
   it('leaves a hidden variant out', () => {
     expect(offeredItem(item(10, true), now, null, new Map()).variants).toEqual([])
+  })
+})
+
+describe('the documents the shop links', () => {
+  const document = (
+    kind: EditionDocument['kind'],
+    versions: string[],
+    hidden = false,
+  ): Pick<EditionDocument, 'kind' | 'title' | 'hidden' | 'versions'> => ({
+    kind,
+    title: `A ${kind}`,
+    hidden,
+    versions: versions.map((id) => ({ id }) as EditionDocument['versions'][number]),
+  })
+
+  it('are the newest version of each document shown, and none of a hidden one or one with no version', () => {
+    expect(
+      shownDocuments([
+        document('shop-terms', ['v2', 'v1']),
+        document('privacy-policy', ['p1'], true),
+        document('other', []),
+        document('edition-rules', ['r1']),
+      ]),
+    ).toEqual([
+      { kind: 'shop-terms', title: 'A shop-terms', versionId: 'v2' },
+      { kind: 'edition-rules', title: 'A edition-rules', versionId: 'r1' },
+    ])
+  })
+
+  it('beside the seller are the shop terms and the privacy policy alone, in their order', () => {
+    const shown = shownDocuments([
+      document('shop-terms', ['t1']),
+      document('privacy-policy', ['p1']),
+      document('edition-rules', ['r1']),
+      document('other', ['o1']),
+    ])
+    expect(sellerDocuments(shown).map((shop) => shop.versionId)).toEqual(['t1', 'p1'])
   })
 })

@@ -21,6 +21,7 @@ import { conventionOptions, payNow } from '../api/shop'
 import { useMyOrders } from '../hooks/use-my-orders'
 import { OrderBody } from '../components/order-body'
 import { OrderBodySkeleton } from '../components/order-body-skeleton'
+import { SellerBand } from '../components/seller-band'
 import { leaveTo } from '../model/leave'
 
 /**
@@ -86,7 +87,7 @@ function OrderDetails({
   timeZone: string
   onChanged: () => void
 }) {
-  const { number, holderName, edition } = order
+  const { number, holderName, edition, seller } = order
 
   const pay = useMutation({
     mutationFn: () => payNow(tenantSlug, edition.id, order.id),
@@ -127,6 +128,12 @@ function OrderDetails({
     <Page
       title={<Trans>Order {number}</Trans>}
       back={<BackToOrders />}
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R6: none of a test order.
+        seller && (
+          <SellerBand tenantSlug={tenantSlug} seller={seller} documents={seller.documents} />
+        )
+      }
       lead={
         <Link to={editionPath(tenantSlug, edition.slug)} className={linkClass}>
           {edition.name}

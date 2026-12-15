@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { renderWithProviders } from '../../../../test/render'
 import { useSession } from '../../../shared/lib/session'
 import { MyOrderPage } from './my-order-page'
+import { orderSeller } from './offer.fixture'
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),
@@ -84,6 +85,7 @@ const order = (number: string, changes: Partial<MyOrder> = {}): MyOrder => ({
   bought: { ticketTypeId: 'standard', addOnIds: [], itemIds: [] },
   qrCode: null,
   pickupInformation: null,
+  seller: orderSeller(),
   ...changes,
 })
 const awaiting = (number: string, minutesLeft: number) =>
@@ -143,6 +145,25 @@ describe('the page of an account’s order', () => {
 
     expect(screen.queryByText(/OTHER22222/)).toBeNull()
     await waitFor(() => expect(document.title).toMatch(/^Order PAD2222222/))
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R6 and R11.
+  it('ends with the seller band of its convention, and none for a test order', async () => {
+    api.list.mockResolvedValue([
+      order('SOLD222222'),
+      order('TEST222222', { test: true, seller: null }),
+    ])
+    view('SOLD222222')
+
+    await heading('SOLD222222')
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Privacy policy' })).toBeDefined()
+
+    cleanup()
+    view('TEST222222')
+    await heading('TEST222222')
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
   })
 
   // The day it was placed, in the convention's time zone: 23:30 in UTC is the next day in Warsaw.

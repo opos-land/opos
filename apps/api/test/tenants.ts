@@ -210,6 +210,12 @@ export const addSeller = (tenantId: string) =>
     on conflict (tenant_id) do nothing
   `)
 
+/** Changes a column of a convention's seller's details as stored, past the rules of its route. */
+export const setSellerColumn = (tenantId: string, column: string, value: unknown) =>
+  db.execute(sql`
+    update shop_sellers set ${sql.identifier(column)} = ${value} where tenant_id = ${tenantId}
+  `)
+
 /**
  * A legal document of an edition as its rows alone, with nothing in the bucket: the document, and
  * as many versions as asked for, each pointing at a file's row of its own.

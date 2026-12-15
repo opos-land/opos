@@ -21,6 +21,7 @@ import {
 import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { conventionOptions, questionsOptions } from '../api/shop'
 import { BlockedBandNotices } from '../components/band-notice'
+import { SellerBand, SellerMissing } from '../components/seller-band'
 import { hasMomentToChoose, PreviewMoment } from '../components/preview-moment'
 import { TicketState } from '../components/ticket-state'
 import { useMoney, useSentence } from '../hooks/use-money'
@@ -87,6 +88,15 @@ export function ShopPage() {
     <Page
       width="wide"
       title={<Trans>Shop</Trans>}
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R4 and R5: the seller is named
+        // here as on every page of the shop; a preview without one says its details are incomplete.
+        data.seller ? (
+          <SellerBand tenantSlug={tenantSlug} seller={data.seller} documents={data.documents} />
+        ) : (
+          shown.preview && <SellerMissing />
+        )
+      }
       back={
         <Link to={base} className={linkClass}>
           <Trans>Back to the edition</Trans>
@@ -200,7 +210,7 @@ export function ShopPage() {
           )}
         </div>
         <section
-          aria-label={t`Payment, documents and the seller`}
+          aria-label={t`Payment and documents`}
           className="flex min-w-0 flex-col gap-4 border-t pt-4.5 text-body lg:flex-[1_1_17.5rem] lg:border-t-0 lg:pt-0"
         >
           {data.provider && (
@@ -260,22 +270,6 @@ export function ShopPage() {
                 )}
               </ul>
             </div>
-          )}
-          {data.seller && (
-            <address className="flex flex-col gap-0.5 not-italic">
-              <h2 className="mb-0.5 font-bold">
-                <Trans>Seller</Trans>
-              </h2>
-              <span>{data.seller.name}</span>
-              <span>{data.seller.address}</span>
-              <span>{data.seller.registrationNumber}</span>
-              <a
-                href={`mailto:${data.seller.contactEmail}`}
-                className={cn(rowLink, 'self-start [overflow-wrap:anywhere]')}
-              >
-                {data.seller.contactEmail}
-              </a>
-            </address>
           )}
         </section>
       </div>

@@ -23,6 +23,7 @@ import { orderResultOptions, startPaymentAttemptByToken } from '../api/shop'
 import { useSentence } from '../hooks/use-money'
 import { leaveTo } from '../model/leave'
 import { resultToken } from '../model/result-token'
+import { SellerBand } from '../components/seller-band'
 import { TestOrderNotice } from '../components/test-order-notice'
 
 /** How often the page asks again while the payment is not confirmed. */
@@ -96,7 +97,11 @@ export function ResultPage() {
 
   // `payable` is the shop's word, by its own clock, on whether another try would start: the
   // clock of this device is not asked. It is as fresh as the status, read every few seconds.
-  const { status, number, payable, failureReason, moneyWith, test } = result.data
+  const { status, number, payable, failureReason, moneyWith, test, seller } = result.data
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R6: none of a test order.
+  const band = seller && (
+    <SellerBand tenantSlug={tenantSlug} seller={seller} documents={seller.documents} />
+  )
   const numberLine = (
     <>
       <p>
@@ -110,7 +115,7 @@ export function ResultPage() {
 
   if (status === 'paid' || status === 'paid-manual') {
     return (
-      <Page title={<Trans>Paid</Trans>}>
+      <Page title={<Trans>Paid</Trans>} below={band}>
         {numberLine}
         <p>
           <Trans>We sent the QR code of your order to your email address.</Trans>
@@ -120,7 +125,7 @@ export function ResultPage() {
   }
   if (status === 'awaiting-payment' && payable) {
     return (
-      <Page title={<Trans>Not paid yet</Trans>}>
+      <Page title={<Trans>Not paid yet</Trans>} below={band}>
         {numberLine}
         {failureReason ? (
           <Notice>{i18n._(FAILURES[failureReason])}</Notice>
@@ -142,7 +147,7 @@ export function ResultPage() {
   }
   if (status === 'awaiting-payment' || status === 'expired') {
     return (
-      <Page title={<Trans>The order expired</Trans>}>
+      <Page title={<Trans>The order expired</Trans>} below={band}>
         {numberLine}
         <p>
           <Trans>The time to pay for this order has ended. Nothing was charged.</Trans>
@@ -157,7 +162,7 @@ export function ResultPage() {
   }
   if (status === 'needs-review') {
     return (
-      <Page title={<Trans>Your payment is under review</Trans>}>
+      <Page title={<Trans>Your payment is under review</Trans>} below={band}>
         {numberLine}
         <p>
           <Trans>Your payment arrived, but it could not confirm the order.</Trans>
@@ -170,7 +175,10 @@ export function ResultPage() {
     )
   }
   return (
-    <Page title={status === 'canceled' ? <Trans>Canceled</Trans> : <Trans>Declined</Trans>}>
+    <Page
+      title={status === 'canceled' ? <Trans>Canceled</Trans> : <Trans>Declined</Trans>}
+      below={band}
+    >
       {numberLine}
       <p>
         <Trans>This order is closed. If you have questions, contact the convention.</Trans>

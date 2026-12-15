@@ -7,6 +7,7 @@ import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { ENV, type Env } from '../../config/env'
 import { hashOf } from '../checkout/codes'
+import { OrderSellers } from '../checkout/order-sellers.service'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { OrderLinksRepository, type OrderOfLink } from './order-links.repository'
 
@@ -33,6 +34,7 @@ export class OrderLinks {
     private readonly orders: OrdersRepository,
     private readonly context: TenantContextService,
     private readonly limiter: RouteRateLimiter,
+    private readonly sellers: OrderSellers,
     @Inject(ENV) env: Pick<Env, 'PAYMENT_CREDENTIALS_KEY'>,
   ) {
     // The key that seals what the API alone opens; a QR code is sealed for its own row.
@@ -91,6 +93,7 @@ export class OrderLinks {
             lines: paid ? lines : lines.map((line) => ({ ...line, handedOutAt: null })),
             qrCode: paid ? await this.qrCode(tenantId, id) : null,
             pickupInformation: await this.links.pickupInformation(tenantId, editionId),
+            seller: await this.sellers.of(order),
           },
         }
       },

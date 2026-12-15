@@ -235,6 +235,23 @@ describe('read', () => {
     })
   })
 
+  // In an account two conventions share, either can open a session naming the other's attempt:
+  // only the session the attempt opened, or once confirmed its payment, is the attempt's.
+  it('reads nothing of another session of the account that names the attempt', async () => {
+    const { credentials, attempt } = await started()
+    const other = await started(credentials)
+    const event = stripe.pay(other.attempt.id, 'blik', NOW) as {
+      data: { object: Record<string, unknown> }
+    }
+    event.data.object.client_reference_id = attempt.id
+    event.data.object.metadata = { opos_attempt: attempt.id }
+    const { body, delivery: sent } = delivery(event, credentials.webhookSecret)
+    const confirmed = { ...attempt, providerReference: 'pi_of_its_own' }
+
+    expect(provider.read(credentials, attempt, body, false, sent)).toBeUndefined()
+    expect(provider.read(credentials, confirmed, body, false, sent)).toBeUndefined()
+  })
+
   it('reads nothing without the request as it came, on the address of the additional ones, or of another attempt', async () => {
     const { credentials, attempt } = await started()
     const other = await started()

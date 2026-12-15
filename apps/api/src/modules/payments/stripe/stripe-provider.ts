@@ -277,6 +277,10 @@ export class StripeProvider implements PaymentProviderModule {
     created: unknown,
   ): Notification | undefined {
     const payment = idOf(session.payment_intent)
+    // Only the session the attempt opened, or once confirmed its payment: in an account two
+    // conventions share, either can open a session naming the other's attempt.
+    const own = attempt.providerReference
+    if (!own || (own !== session.id && own !== payment)) return undefined
     if (
       session.status !== 'complete' ||
       session.mode !== 'payment' ||

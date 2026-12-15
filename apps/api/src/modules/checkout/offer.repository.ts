@@ -92,6 +92,25 @@ export class OfferRepository {
   }
 
   /**
+   * The provider of the convention's live account while one is connected, ready to sell or not,
+   * its activation confirmed or not: what a verification link names
+   * (docs/specs/0031-shop-verification-link.md, V4). Never the test account, never its credentials.
+   */
+  async connectedProvider(tenantId: string): Promise<PaymentProvider | undefined> {
+    const [row] = await this.context
+      .tx()
+      .select({ provider: paymentProviderAccounts.provider })
+      .from(paymentProviderAccounts)
+      .where(
+        and(
+          eq(paymentProviderAccounts.tenantId, tenantId),
+          eq(paymentProviderAccounts.mode, 'live'),
+        ),
+      )
+    return row?.provider
+  }
+
+  /**
    * What the orders that hold take of each ticket type, add-on and variant of the edition. A
    * reading for the offer alone: placing an order counts again, under the locks of the rows that
    * carry the limits.

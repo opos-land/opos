@@ -63,6 +63,10 @@ export const tenantRequirements: Record<string, Need> = {
   'shop.edition.close': tickets('write'),
   'shop.edition.startTesting': tickets('write'),
   'shop.edition.endTesting': tickets('write'),
+  // docs/specs/0031-shop-verification-link.md, I1.
+  'shop.edition.verificationLink': tickets('read'),
+  'shop.edition.issueVerificationLink': tickets('write'),
+  'shop.edition.endVerificationLink': tickets('write'),
   'shop.documents.list': tickets('read'),
   'shop.documents.create': tickets('write'),
   'shop.documents.update': tickets('write'),

@@ -256,6 +256,15 @@ export const writes: Record<string, (s: Setup) => Request> = {
     method: 'post',
     path: `/editions/${s.edition}/shop/end-testing`,
   }),
+  // docs/specs/0031-shop-verification-link.md: setup()'s shop is closed with every condition met.
+  'shop.edition.issueVerificationLink': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/verification-link`,
+  }),
+  'shop.edition.endVerificationLink': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/shop/verification-link`,
+  }),
   'shop.documents.create': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/documents`,

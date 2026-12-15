@@ -200,6 +200,17 @@ export async function connectAccount(
   `)
 }
 
+/** Takes the tenant's provider accounts away, as disconnecting them does. */
+export const removeProviderAccounts = (tenantId: string) =>
+  db.execute(sql`delete from payment_provider_accounts where tenant_id = ${tenantId}`)
+
+/** Leaves the tenant's provider account in `mode` connected but not ready to sell. */
+export const makeAccountNotReady = (tenantId: string, mode: 'live' | 'test' = 'live') =>
+  db.execute(sql`
+    update payment_provider_accounts set ready_at = null, activation_confirmed_at = null
+    where tenant_id = ${tenantId} and mode = ${mode}
+  `)
+
 /** Leaves the tenant's provider account with credentials nothing opens, as a replaced key does. */
 export const loseCredentials = (tenantId: string) =>
   db.execute(sql`
@@ -923,6 +934,39 @@ export async function addOrderLink(tenantId: string, editionId: string, orderId:
 }
 
 /**
+ * The verification link of an edition's shop under a token the test holds, as its row alone: one
+ * that opens, one that expired a day ago, or one that ended.
+ */
+export async function addVerificationLinkWithToken(
+  tenantId: string,
+  editionId: string,
+  state: 'valid' | 'expired' | 'ended' = 'valid',
+) {
+  const token = randomBytes(32).toString('base64url')
+  await db.execute(sql`
+    insert into shop_verification_links (tenant_id, edition_id, token_hash, expires_at, ended_at)
+    values (${tenantId}, ${editionId}, ${createHash('sha256').update(token).digest('hex')},
+      now() + ${state === 'expired' ? sql`interval '-1 day'` : sql`interval '14 days'`},
+      ${state === 'ended' ? sql`now()` : null})
+  `)
+  return token
+}
+
+/** The verification links of an edition, as stored, oldest first. */
+export const storedVerificationLinks = (editionId: string) =>
+  db.execute<{
+    id: string
+    tokenHash: string
+    expiresAt: string
+    endedAt: string | null
+    createdAt: string
+  }>(sql`
+    select id, token_hash as "tokenHash", expires_at as "expiresAt", ended_at as "endedAt",
+      created_at as "createdAt"
+    from shop_verification_links where edition_id = ${editionId} order by created_at, id
+  `)
+
+/**
  * An order link under a token the test holds, as its row alone: one that opens, one that expired
  * a day ago, or one that a changed email ended.
  */
@@ -1501,6 +1545,10 @@ export async function tenantState(tenantId: string) {
     select id, name, paired_at, revoked_at
     from scanner_devices where tenant_id = ${tenantId} order by id
   `)
+  const verificationLinks = await db.execute(sql`
+    select id, edition_id, token_hash, expires_at, ended_at
+    from shop_verification_links where tenant_id = ${tenantId} order by id
+  `)
   return {
     tenant,
     logos: [...logos],
@@ -1521,6 +1569,7 @@ export async function tenantState(tenantId: string) {
     orders: [...orders],
     orderLines: [...orderLines],
     scanners: [...scanners],
+    verificationLinks: [...verificationLinks],
   }
 }
 

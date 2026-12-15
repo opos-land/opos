@@ -4,6 +4,7 @@ import {
   MAX_EDITION_CONSENTS,
   MAX_EDITION_DOCUMENTS,
   type ShopCondition,
+  type VerificationCondition,
 } from '@opos/contract'
 import { ApiError } from '../../common/errors/api-error'
 
@@ -73,6 +74,18 @@ export const shopNotReady = (missing: readonly ShopCondition[]) =>
     409,
     'shop.not-ready',
     'The shop cannot be opened yet',
+    Object.fromEntries(missing.map((condition) => [condition, 'missing'])),
+  )
+
+/**
+ * A verification link is issued only once what it needs is there: the params name each condition
+ * that is missing (docs/specs/0031-shop-verification-link.md, I2).
+ */
+export const shopVerificationNotReady = (missing: readonly VerificationCondition[]) =>
+  new ApiError(
+    409,
+    'shop.verification-not-ready',
+    'The verification link cannot be issued yet',
     Object.fromEntries(missing.map((condition) => [condition, 'missing'])),
   )
 

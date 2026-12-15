@@ -13,6 +13,7 @@ import { EditionShopsRepository } from './edition-shops.repository'
 import { ProviderAccountRepository } from './provider-account.repository'
 import { SellerRepository } from './seller.repository'
 import { ShopConditions } from './shop-conditions'
+import { ShopVerificationLinksRepository } from './shop-verification-links.repository'
 import { ShopController } from './shop.controller'
 
 @Module({
@@ -23,6 +24,7 @@ import { ShopController } from './shop.controller'
     SellerRepository,
     ProviderAccountRepository,
     EditionShopsRepository,
+    ShopVerificationLinksRepository,
     DocumentsRepository,
     ConsentsRepository,
     ShopConditions,
@@ -31,6 +33,7 @@ import { ShopController } from './shop.controller'
   ],
   // The public route that serves a published version reads which file it points at; the shop's
   // offer reads the documents and the consents of an edition.
-  exports: [DocumentsRepository, ConsentsRepository],
+  // The public routes of a verification link read the link beside the documents.
+  exports: [DocumentsRepository, ConsentsRepository, ShopVerificationLinksRepository],
 })
 export class ShopModule {}

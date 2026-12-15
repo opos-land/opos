@@ -326,11 +326,13 @@ export class PartnersRepository {
    * The file of a partner's logo that is for everyone: of a partner that is not hidden, of a
    * published edition. The query names the tenant itself besides RLS, since what it answers
    * decides which file anyone may read. The identifier is the one the row holds, as in
-   * `logoFile`.
+   * `logoFile`. With `within`, the edition of a verification link, it is a logo of that edition
+   * alone, published or not (docs/specs/0031-shop-verification-link.md, V7).
    */
   async shownLogoFile(
     tenantId: string,
     fileId: string,
+    within?: string,
   ): Promise<{ fileId: string; editionId: string } | undefined> {
     const [logo] = await this.context
       .tx()
@@ -343,7 +345,7 @@ export class PartnersRepository {
           eq(partnerLogos.fileId, fileId),
           eq(partners.tenantId, tenantId),
           isNull(partners.hiddenAt),
-          eq(editions.isPublished, true),
+          within === undefined ? eq(editions.isPublished, true) : eq(editions.id, within),
         ),
       )
     return logo

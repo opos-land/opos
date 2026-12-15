@@ -23,8 +23,8 @@ import {
 } from './offer'
 import { OfferRepository } from './offer.repository'
 
-/** For whom an offer is made: the shop's buyers, the desk, the orgs' preview or their test. */
-type Mode = 'shop' | 'desk' | 'preview' | 'test'
+/** For whom an offer is made: the shop's buyers, the desk, the orgs' preview, the holder of a verification link or the orgs' test. */
+type Mode = 'shop' | 'desk' | 'preview' | 'verification' | 'test'
 
 /**
  * The offer of an edition's shop at a moment (docs/specs/0004-checkout-and-orders.md, S1-S6): what
@@ -94,6 +94,21 @@ export class OfferService {
   }
 
   /**
+   * What the holder of a verification link sees of the shop before it opens
+   * (docs/specs/0031-shop-verification-link.md, V2-V5): the preview's offer at its default
+   * moment, with no moment to choose, naming the seller and the provider of the convention's live
+   * account while one is connected, ready or not; never the test account, also in test mode. No
+   * discount code is entered, and the shop is not open. Its caller found the link, and with it
+   * the edition, published or not.
+   */
+  async verification(tenantId: string, editionId: string, now = new Date()): Promise<Offer> {
+    const read = await this.read(tenantId, editionId, 'verification', now)
+    const moments = offerMoments(read.types, read.shop?.merchPreorderDeadline ?? null, now)
+    const shown = previewMoment(read.types, moments)
+    return this.offered(read, shown, shown, 'verification')
+  }
+
+  /**
    * The offer the edition's orgs order from while its shop is in test mode
    * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the catalog as the open shop sells
    * it, paid through the convention's test account, naming the seller as the open shop will. Its
@@ -137,15 +152,20 @@ export class OfferService {
     ] = await inOrder(
       this.offers.shop(editionId),
       this.documents.list(editionId),
-      // A test is paid through the test account.
-      this.offers.provider(tenantId, testing ? 'test' : 'live'),
+      // A test is paid through the test account; a verification link names the live account
+      // however far it is from ready, and never the test account.
+      mode === 'verification'
+        ? this.offers.connectedProvider(tenantId)
+        : this.offers.provider(tenantId, testing ? 'test' : 'live'),
       this.offers.seller(tenantId),
       this.offers.held(editionId),
       this.ticketTypes.list(editionId),
       this.addOns.list(editionId),
       this.items.list(editionId),
       this.ageBandSettings.of(editionId),
-      mode === 'preview' ? false : this.discounts.anyUsable(editionId, at),
+      mode === 'preview' || mode === 'verification'
+        ? false
+        : this.discounts.anyUsable(editionId, at),
       this.consents.list(editionId),
       this.customFields.list(editionId),
     )
@@ -192,13 +212,14 @@ export class OfferService {
     // until the edition's shop is open, but for the orgs who see the shop as its buyers will, in
     // its preview and its test (docs/specs/0029-seller-details-on-the-shops-pages.md, R5). A test
     // is paid through the test account.
-    const provider = testing || open ? readyProvider : undefined
+    const named = mode === 'verification'
+    const provider = testing || open || named ? readyProvider : undefined
     const pages = provider && this.providers.pages(provider)
     const footer = {
       testing,
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      seller: open || mode === 'preview' || testing ? seller : null,
+      seller: open || mode === 'preview' || named || testing ? seller : null,
       provider:
         provider && pages
           ? { name: provider, methods: pages.methods, ...pages.requirements }
@@ -247,7 +268,8 @@ export class OfferService {
       ...footer,
       // The desk and a test sell from a shop that is not open as from an open one; a preview says
       // what the shop is.
-      open: mode === 'preview' ? open : true,
+      // A verification link is of a shop that is not open.
+      open: named ? false : mode === 'preview' ? open : true,
       onSale: merchOnly || ticketTypes.some((type) => type.state === 'on-sale'),
       ageBands:
         shop?.teenFromAge == null || shop.adultFromAge === null

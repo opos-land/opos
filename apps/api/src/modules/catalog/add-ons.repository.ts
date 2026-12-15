@@ -194,11 +194,13 @@ export class AddOnsRepository {
    * The file of an add-on's picture that is for everyone: of an add-on that is not hidden, of a
    * published edition. The query names the tenant itself besides RLS, since what it answers
    * decides which file anyone may read. The identifier is the one the row holds, as in
-   * `pictureFile`.
+   * `pictureFile`. With `within`, the edition of a verification link, it is a picture of that
+   * edition alone, published or not (docs/specs/0031-shop-verification-link.md, V7).
    */
   async shownPictureFile(
     tenantId: string,
     fileId: string,
+    within?: string,
   ): Promise<{ fileId: string; editionId: string } | undefined> {
     const [picture] = await this.context
       .tx()
@@ -211,7 +213,7 @@ export class AddOnsRepository {
           eq(addOnPictures.fileId, fileId),
           eq(addOns.tenantId, tenantId),
           isNull(addOns.hiddenAt),
-          eq(editions.isPublished, true),
+          within === undefined ? eq(editions.isPublished, true) : eq(editions.id, within),
         ),
       )
     return picture

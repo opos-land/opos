@@ -271,6 +271,37 @@ const edition = z.object({ params: z.object({ editionId: z.string() }) })
 const document = z.object({ params: z.object({ editionId: z.string(), documentId: z.string() }) })
 const consent = z.object({ params: z.object({ editionId: z.string(), consentId: z.string() }) })
 
+/**
+ * What issuing a link asks of a shop, beside it not being open (I2): the convention's seller's
+ * details complete, and a published version of the edition's shop terms and of its privacy
+ * policy. It asks for no provider account.
+ */
+export const VERIFICATION_CONDITIONS = ['seller-details', 'shop-terms', 'privacy-policy'] as const
+
+export type VerificationCondition = (typeof VERIFICATION_CONDITIONS)[number]
+
+/** Whether the shop has a link that opens, until when, and each condition of issuing one as met. */
+export const shopVerificationLinkSchema = z.object({
+  opens: z.boolean(),
+  /** Until when the link opens; null while the shop has none. */
+  expiresAt: timestamp.nullable(),
+  conditions: z.object({
+    'seller-details': z.boolean(),
+    'shop-terms': z.boolean(),
+    'privacy-policy': z.boolean(),
+  } satisfies Record<VerificationCondition, z.ZodBoolean>),
+})
+
+export type ShopVerificationLink = z.infer<typeof shopVerificationLinkSchema>
+
+/** A link just issued, with its whole address: shown once, and never read back (I4). */
+export const issuedVerificationLinkSchema = z.object({
+  link: z.string(),
+  expiresAt: timestamp,
+})
+
+export type IssuedVerificationLink = z.infer<typeof issuedVerificationLinkSchema>
+
 export const editionShopRoutes = {
   get: tenantRoute
     .route({
@@ -325,6 +356,32 @@ export const editionShopRoutes = {
     })
     .input(edition)
     .output(editionShopSchema),
+  verificationLink: tenantRoute
+    .route({
+      method: 'GET',
+      path: '/editions/{editionId}/shop/verification-link',
+      summary:
+        "Whether the edition's shop has a verification link that opens and until when, and each condition of issuing one as met or missing; the link itself is never read back; needs tickets>=read",
+    })
+    .input(edition)
+    .output(shopVerificationLinkSchema),
+  issueVerificationLink: tenantRoute
+    .route({
+      method: 'POST',
+      path: '/editions/{editionId}/shop/verification-link',
+      summary:
+        "Issue the verification link of the edition's shop, ending the one before: its whole address and until when it opens, this once; refused with shop.open for an open shop and shop.verification-not-ready, its params naming every condition that is missing; needs tickets=write",
+    })
+    .input(edition)
+    .output(issuedVerificationLinkSchema),
+  endVerificationLink: tenantRoute
+    .route({
+      method: 'DELETE',
+      path: '/editions/{editionId}/shop/verification-link',
+      successStatus: 204,
+      summary: "End the verification link of the edition's shop; needs tickets=write",
+    })
+    .input(edition),
 }
 
 export const documentRoutes = {

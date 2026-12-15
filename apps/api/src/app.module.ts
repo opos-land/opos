@@ -55,6 +55,7 @@ import { PublicModule } from './modules/public/public.module'
 import { QuestionsModule } from './modules/questions/questions.module'
 import { EditionMapModule } from './modules/edition-map/edition-map.module'
 import { ShopModule } from './modules/shop/shop.module'
+import { ShopVerificationModule } from './modules/shop-verification/shop-verification.module'
 import { TenantsModule } from './modules/tenants/tenants.module'
 
 @Module({})
@@ -97,6 +98,7 @@ export class AppModule implements NestModule, OnModuleInit, OnModuleDestroy {
         PublicModule,
         EngagementModule,
         ShopModule,
+        ShopVerificationModule,
         CatalogModule,
         PartnersModule,
         QuestionsModule,

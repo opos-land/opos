@@ -202,6 +202,10 @@ and no runtime role may execute it; constraints have explicit names, since error
 them. `pnpm db:verify` checks the policies, grants, roles, functions and triggers, each check with a
 case in [verify.test.ts](../packages/db/test/verify.test.ts);
 [check-migrations.mjs](../scripts/check-migrations.mjs) refuses a change to a merged migration.
+A migration keeps the release still running working ([environments](#environments)), whose
+statements stay prepared on their connections: it never changes the type of a column or of a
+function's argument in place, but adds the new one beside it, and a later release drops the old
+one ([0176](adr/0176-prepare-the-statements-drizzle-sends-to-postgres.md)).
 
 ## Invariants
 

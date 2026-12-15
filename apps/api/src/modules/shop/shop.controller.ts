@@ -115,7 +115,7 @@ export class ShopController {
       const account = await this.accounts.find('live')
       if (!account) throw providerNotConnected()
       // The org confirms the account it saw: one connected since is another account.
-      if (account.createdAt.toISOString() !== new Date(input.body.connectedAt).toISOString()) {
+      if (account.version !== input.body.version) {
         throw providerAccountChanged()
       }
       if (!this.needsActivation(account, 'live')) throw activationNotAsked()
@@ -271,6 +271,7 @@ export class ShopController {
     return {
       provider: account.provider,
       connectedAt: account.createdAt.toISOString(),
+      version: account.version,
       ready:
         account.readyAt !== null && account.activationConfirmedAt !== null && missing.length === 0,
       missing,

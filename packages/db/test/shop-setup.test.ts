@@ -129,6 +129,32 @@ describe('payment_provider_accounts', () => {
     )
   })
 
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2: a version names an account,
+  // which a replacement changes whatever moment it is created in.
+  it('gives each account a version of its own, and a replacement a new one', async () => {
+    const [first, second] = [await createTenant(), await createTenant()]
+    await account(first.id)
+    await account(second.id)
+    const versions = async (tenantId: string) =>
+      (
+        await migrator<{ version: string }[]>`
+          select version from payment_provider_accounts where tenant_id = ${tenantId}
+        `
+      ).map((row) => row.version)
+    const [one] = await versions(first.id)
+    const [other] = await versions(second.id)
+    expect(one).toMatch(/^[0-9a-f-]{36}$/)
+    expect(other).not.toBe(one)
+
+    await migrator`delete from payment_provider_accounts where tenant_id = ${first.id}`
+    await migrator`
+      insert into payment_provider_accounts (tenant_id, provider, credentials, created_at)
+      values (${first.id}, 'fake', 'sealed', now())
+    `
+    const [replaced] = await versions(first.id)
+    expect(replaced).not.toBe(one)
+  })
+
   // docs/specs/0031-confirm-a-provider-accounts-activation.md: the confirmation is the one
   // column of the row the application role changes.
   it('holds no confirmation of activation while the writer names it null, and lets the app change it alone', async () => {

@@ -71,8 +71,8 @@ export interface Setup {
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
-  /** When the live account was connected, as its confirmation names it. */
-  accountConnectedAt: string
+  /** The version of the live account, as its confirmation names it. */
+  accountVersion: string
   /**
    * An edition of its own for the orders, which keep their edition and their catalog in
    * place: a paid order of a ticket, handed out, and of a shirt, and an order in review.
@@ -222,7 +222,7 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.providerAccount.confirmActivation': (s) => ({
     method: 'put',
     path: '/shop/provider-account/activation',
-    body: { confirmed: true, connectedAt: s.accountConnectedAt },
+    body: { confirmed: true, version: s.accountVersion },
   }),
   'shop.testProviderAccount.put': () => ({
     method: 'put',
@@ -701,7 +701,7 @@ export function writeRaces(app: NestExpressApplication) {
       customField,
       merch,
       ticketType,
-      accountConnectedAt: (await storedProviderAccount(t.id))!.connectedAt,
+      accountVersion: (await storedProviderAccount(t.id))!.version,
       desk: {
         edition: desk,
         ticketType: deskType,

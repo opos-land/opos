@@ -176,7 +176,8 @@ export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | '
  * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
  * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md). It is stored
  * confirmed as activated unless `confirmed` is false, as an account that needs the confirmation
- * is stored (docs/specs/0031-confirm-a-provider-accounts-activation.md).
+ * is stored (docs/specs/0031-confirm-a-provider-accounts-activation.md). `createdAt` fixes the
+ * moment it was created, as another account created in the same moment has.
  */
 export async function connectAccount(
   tenantId: string,
@@ -184,6 +185,7 @@ export async function connectAccount(
   credentials: Record<string, string>,
   mode: 'live' | 'test' = 'live',
   confirmed = true,
+  createdAt?: string,
 ) {
   const sealed = seal(
     sealingKey(loadEnv().PAYMENT_CREDENTIALS_KEY),
@@ -195,8 +197,9 @@ export async function connectAccount(
   )
   await db.execute(sql`
     insert into payment_provider_accounts
-      (tenant_id, mode, provider, credentials, ready_at, activation_confirmed_at)
-    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now(), ${confirmed ? sql`now()` : null})
+      (tenant_id, mode, provider, credentials, ready_at, activation_confirmed_at, created_at)
+    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now(), ${confirmed ? sql`now()` : null},
+      ${createdAt ?? sql`now()`})
   `)
 }
 
@@ -1206,12 +1209,13 @@ export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'te
       credentials: string
       readyAt: string | null
       activationConfirmedAt: string | null
-      /** As the API answers it: when the account was connected, in milliseconds, in UTC. */
-      connectedAt: string
+      /** As the API answers it: the identity of this account, which a replacement changes. */
+      version: string
+      createdAt: string
     }>(sql`
       select provider, credentials, ready_at as "readyAt",
         activation_confirmed_at as "activationConfirmedAt",
-        to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "connectedAt"
+        version, created_at::text as "createdAt"
       from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]

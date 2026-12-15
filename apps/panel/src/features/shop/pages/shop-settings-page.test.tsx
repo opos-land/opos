@@ -55,6 +55,7 @@ const nothing = {
 const account = {
   provider: 'fake',
   connectedAt: '2027-06-01T08:00:00.000Z',
+  version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10',
   ready: true,
   missing: [],
   activationNeeded: false,
@@ -346,7 +347,7 @@ describe('ShopSettingsPage', () => {
 
       await provider.findByText('Ready to sell')
       expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
-        body: { confirmed: true, connectedAt: waiting.connectedAt },
+        body: { confirmed: true, version: waiting.version },
       })
       expect(screen.queryByRole('alertdialog')).toBeNull()
       expect(box(provider).getAttribute('aria-checked')).toBe('true')
@@ -375,7 +376,7 @@ describe('ShopSettingsPage', () => {
 
       await provider.findByText('Not ready to sell')
       expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
-        body: { confirmed: false, connectedAt: waiting.connectedAt },
+        body: { confirmed: false, version: waiting.version },
       })
     })
 

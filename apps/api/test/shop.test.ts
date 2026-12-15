@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { SHOP_CURRENCY } from '@opos/contract'
 import { open, providerAccountOf, sealingKey } from '@opos/db/sealed'
@@ -271,6 +272,7 @@ describe('the provider account', () => {
       account: {
         provider: 'fake',
         connectedAt: expect.any(String) as string,
+        version: expect.any(String) as string,
         ready: true,
         missing: [],
         // The fake provider asks no confirmation: the account is stored confirmed.
@@ -541,17 +543,14 @@ describe('the provider account', () => {
   // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
   describe('its activation', () => {
     /** The confirmation of the account as the org saw it connected, unless told another. */
-    const confirm = async (tenant: Tenant, confirmed: boolean, connectedAt?: string) =>
+    const confirm = async (tenant: Tenant, confirmed: boolean, version?: string) =>
       call(
         tenant.head,
         'put',
         '/shop/provider-account/activation',
         {
           confirmed,
-          connectedAt:
-            connectedAt ??
-            (await storedProviderAccount(tenant.id))?.connectedAt ??
-            new Date().toISOString(),
+          version: version ?? (await storedProviderAccount(tenant.id))?.version ?? randomUUID(),
         },
         tenant.slug,
       )
@@ -583,10 +582,7 @@ describe('the provider account', () => {
       const t = await tenantWithHead()
       await connect(t).expect(200)
 
-      for (const body of [
-        { confirmed: 'yes', connectedAt: '2027-06-01T08:00:00.000Z' },
-        { confirmed: true },
-      ]) {
+      for (const body of [{ confirmed: 'yes', version: randomUUID() }, { confirmed: true }]) {
         const res = await call(t.head, 'put', '/shop/provider-account/activation', body, t.slug)
         expect(res.status).toBe(400)
       }
@@ -596,8 +592,7 @@ describe('the provider account', () => {
     it('is refused for an account connected again since the org saw it, and changes nothing', async () => {
       const t = await tenantWithHead()
       await connectAccount(t.id, 'przelewy24', P24, 'live', false)
-      const seen = (await storedProviderAccount(t.id))!.connectedAt
-      await new Promise((done) => setTimeout(done, 20))
+      const seen = (await storedProviderAccount(t.id))!.version
       await connectAccount(t.id, 'przelewy24', { ...P24, merchantId: '2' }, 'live', false)
       const before = await storedProviderAccount(t.id)
 
@@ -607,6 +602,25 @@ describe('the provider account', () => {
       expect(res.body).toMatchObject({ code: 'provider.account-changed' })
       expect(await storedProviderAccount(t.id)).toEqual(before)
       expect((await confirm(t, true)).status).toBe(200)
+    })
+
+    // Two replacements can start in the same moment: the moment names no account.
+    it('is refused for an account created in the very moment of the one the org saw', async () => {
+      const t = await tenantWithHead()
+      const moment = '2027-06-01 08:00:00.123456+00'
+      await connectAccount(t.id, 'przelewy24', P24, 'live', false, moment)
+      const seen = (await storedProviderAccount(t.id))!
+      await connectAccount(t.id, 'przelewy24', { ...P24, merchantId: '2' }, 'live', false, moment)
+      const before = (await storedProviderAccount(t.id))!
+      expect(before.createdAt).toBe(seen.createdAt)
+
+      const stale = await confirm(t, true, seen.version)
+
+      expect(stale.status).toBe(409)
+      expect(stale.body).toMatchObject({ code: 'provider.account-changed' })
+      expect(await storedProviderAccount(t.id)).toEqual(before)
+      expect((await confirm(t, true, before.version)).status).toBe(200)
+      expect((await confirm(t, true, before.version)).status).toBe(200)
     })
 
     it('is given to the account of this convention alone', async () => {

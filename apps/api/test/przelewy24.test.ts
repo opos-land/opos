@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
@@ -304,7 +305,7 @@ describe('confirming that Przelewy24 activated the account', () => {
   const confirm = async (t: Awaited<ReturnType<typeof tenantWithHead>>, confirmed: boolean) =>
     as(t, 'put')('/shop/provider-account/activation', {
       confirmed,
-      connectedAt: (await storedProviderAccount(t.id))?.connectedAt ?? new Date().toISOString(),
+      version: (await storedProviderAccount(t.id))?.version ?? randomUUID(),
     })
   /** The confirmation of the account as the org saw it, which the API takes. */
   const confirmed = async (t: Awaited<ReturnType<typeof tenantWithHead>>, given: boolean) => {
@@ -983,7 +984,7 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
       .set('X-Tenant-Slug', s.t.slug)
       .send({
         confirmed: true,
-        connectedAt: (await storedProviderAccount(s.t.id))!.connectedAt,
+        version: (await storedProviderAccount(s.t.id))!.version,
       })
       .expect(200)
     await openShop(s.t.id, s.edition)

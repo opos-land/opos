@@ -218,9 +218,7 @@ function Activation({ account, canWrite }: { account: ProviderAccount; canWrite:
         }
         checked={account.activationConfirmedAt !== null}
         disabled={!canWrite || confirm.isPending}
-        onChange={(confirmed) =>
-          confirm.mutate({ body: { confirmed, connectedAt: account.connectedAt } })
-        }
+        onChange={(confirmed) => confirm.mutate({ body: { confirmed, version: account.version } })}
       />
     </div>
   )

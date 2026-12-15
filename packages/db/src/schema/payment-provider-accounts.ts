@@ -44,6 +44,11 @@ export const paymentProviderAccounts = pgTable(
     // account. A follow-up drops the default once that release is gone.
     activationConfirmedAt: timestamp({ withTimezone: true }).defaultNow(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // The identity of this row, new with every replacement: the confirmation of an activation
+    // names the account the org saw by it, which no moment can, as two replacements may start
+    // in the same one (docs/specs/0031-confirm-a-provider-accounts-activation.md). The default
+    // gives the row of a release that names no such column its own.
+    version: uuid().notNull().defaultRandom(),
   },
   (t) => [
     primaryKey({ name: 'payment_provider_accounts_pkey', columns: [t.tenantId, t.mode] }),

@@ -73,6 +73,8 @@ export const putProviderAccountSchema = z.strictObject({
 export const providerAccountSchema = z.object({
   provider: z.enum(PAYMENT_PROVIDERS),
   connectedAt: timestamp,
+  /** Names this account: a replacement of it, even in the same moment, has another. */
+  version: z.uuid(),
   ready: z.boolean(),
   missing: z.array(z.string()),
   /**
@@ -86,12 +88,12 @@ export const providerAccountSchema = z.object({
 
 /**
  * Gives or takes back the confirmation that the provider activated the live account, as the org
- * saw it: `connectedAt` names that account, and the confirmation of another, connected since, is
+ * saw it: `version` names that account, and the confirmation of another, connected since, is
  * refused (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2).
  */
 export const putActivationSchema = z.strictObject({
   confirmed: z.boolean(),
-  connectedAt: timestamp,
+  version: z.uuid(),
 })
 
 export type ProviderAccount = z.infer<typeof providerAccountSchema>

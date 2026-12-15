@@ -25,6 +25,8 @@ export interface StoredProviderAccount {
   /** When the org confirmed the provider activated the account; set at connecting if none is asked. */
   activationConfirmedAt: Date | null
   createdAt: Date
+  /** Names this row: a replacement has another, whatever moment it is created in. */
+  version: string
 }
 
 const columns = {
@@ -33,6 +35,7 @@ const columns = {
   readyAt: paymentProviderAccounts.readyAt,
   activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
   createdAt: paymentProviderAccounts.createdAt,
+  version: paymentProviderAccounts.version,
 }
 
 /**

@@ -102,10 +102,12 @@ describe('the provider account', () => {
       'missing',
       'provider',
       'ready',
+      'version',
     ])
     const parsed = providerAccountSchema.parse({
       provider: 'fake',
       connectedAt: '2027-06-01T08:00:00.000Z',
+      version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10',
       ready: true,
       missing: [],
       activationNeeded: false,
@@ -141,14 +143,14 @@ describe('the state of the provider account', () => {
 
 // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2.
 describe("the confirmation of an account's activation", () => {
-  const account = { confirmed: true, connectedAt: '2027-06-01T08:00:00.000Z' }
+  const account = { confirmed: true, version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10' }
 
-  it('is given or taken back with a yes or a no for the account it was connected as, and nothing else', () => {
+  it('is given or taken back with a yes or a no for the account version it was connected as, and nothing else', () => {
     expect(putActivationSchema.parse(account)).toEqual(account)
     refused(putActivationSchema.safeParse({ ...account, confirmed: 'yes' }))
     refused(putActivationSchema.safeParse({ confirmed: true }))
-    refused(putActivationSchema.safeParse({ connectedAt: account.connectedAt }))
-    refused(putActivationSchema.safeParse({ ...account, connectedAt: 'yesterday' }))
+    refused(putActivationSchema.safeParse({ version: account.version }))
+    refused(putActivationSchema.safeParse({ ...account, version: 'yesterday' }))
     refused(putActivationSchema.safeParse({ ...account, readyAt: null }))
   })
 

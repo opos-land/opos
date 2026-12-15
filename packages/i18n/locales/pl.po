@@ -1191,6 +1191,10 @@ msgid "The variants of this merchandise item have changed since this page read t
 msgstr "Warianty tego gadżetu zmieniły się, odkąd ta strona je wczytała. Formularz pokazuje je teraz w obecnej postaci: wprowadź swoje zmiany ponownie i zapisz."
 
 #: src/errors.ts
+msgid "The verification link cannot be issued yet: something it needs is missing."
+msgstr "Linku weryfikacyjnego nie można jeszcze wydać: brakuje czegoś, czego potrzebuje."
+
+#: src/errors.ts
 msgid "The web address may contain only lowercase letters, digits and hyphens, 3 to 40 characters."
 msgstr "Adres internetowy może zawierać tylko małe litery, cyfry i myślniki, od 3 do 40 znaków."
 

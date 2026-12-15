@@ -97,6 +97,10 @@ describe('errorMessage', () => {
     ['shop.open', 'Sklep jednej z edycji tego konwentu jest otwarty. Najpierw go zamknij.'],
     ['shop.not-ready', 'Sklepu nie można jeszcze otworzyć: brakuje czegoś, czego potrzebuje.'],
     [
+      'shop.verification-not-ready',
+      'Linku weryfikacyjnego nie można jeszcze wydać: brakuje czegoś, czego potrzebuje.',
+    ],
+    [
       'provider.credentials-refused',
       'Dostawca płatności odrzucił te dane dostępowe. Sprawdź je i spróbuj ponownie.',
     ],

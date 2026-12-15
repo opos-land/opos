@@ -4,7 +4,7 @@ terraform {
   required_providers {
     grafana = {
       source  = "grafana/grafana"
-      version = "4.57.0"
+      version = "5.1.0"
     }
     scaleway = {
       source  = "scaleway/scaleway"

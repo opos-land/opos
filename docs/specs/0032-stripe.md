@@ -116,6 +116,8 @@ the endpoint off: one that names no attempt or an attempt this API does not hold
 account no attempt of OPOS made, and one whose signature does not hold under its attempt's account,
 as each endpoint of an account two conventions or two environments share receives the other's
 events. A suspended convention's attempt answers as an unknown address, as at an attempt's own.
+One whose attempt's account this API cannot open the credentials of is answered `503`, so that
+Stripe repeats it once they open again.
 
 The route lies outside the oRPC contract, as the send-email hook does: its signature is judged
 over the bytes as Stripe sent them, which only the HTTP request keeps.

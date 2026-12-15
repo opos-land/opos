@@ -10,6 +10,7 @@ import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
 import { type Credentials, type Delivery } from '../payments/provider'
 import { PublicConvention } from '../public/public-convention'
+import { providerUnavailable } from '../shop/shop.errors'
 import { PaymentAttempts } from './payment-attempts.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
 import { modeOf, PaymentsRepository } from './payments.repository'
@@ -179,8 +180,12 @@ export class PaymentsController {
             account.credentials,
           )
         } catch {
-          // Credentials this API can no longer open judge no signature.
-          return 'the credentials of the account of its attempt cannot be opened'
+          // Credentials this API cannot open judge no signature, as after its key was replaced by
+          // mistake: the provider is answered with a failure, so that it repeats the notification
+          // once they open again (docs/specs/0032-stripe.md, N5).
+          throw providerUnavailable(
+            'the credentials of the account of its attempt cannot be opened',
+          )
         }
         const read = this.providers.read(
           attempt.provider,

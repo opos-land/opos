@@ -922,9 +922,10 @@ steps of [adding a feature](#adding-a-feature).
   the secret of the attempt's own convention: one whose signature does not hold answers as an
   unknown URL at an attempt's address, and is answered well, changing nothing, at the one address of
   a provider's account, where each endpoint of a shared account receives the others' events
-  ([0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)). A confirmation is taken in
-  three steps, a transaction that locks the order and decides, the module's call, a transaction that
-  writes the outcome, and the order is paid only in the last
+  ([0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)); one whose convention's
+  credentials the API cannot open is refused as unavailable, for the provider to repeat it. A
+  confirmation is taken in three steps, a transaction that locks the order and decides, the
+  module's call, a transaction that writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
   nothing, and another amount than the total never pays the order. Przelewy24 and Stripe are the
   real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),

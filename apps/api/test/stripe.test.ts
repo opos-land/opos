@@ -528,6 +528,26 @@ describe('a BLIK payment Stripe reports', () => {
 })
 
 describe('a notification of Stripe', () => {
+  // Stripe repeats only a notification it was not answered well for (N5). One the API cannot
+  // judge for want of its convention's credentials, as after the sealing key was replaced by
+  // mistake, is refused, to be taken once they open again.
+  it('is refused for Stripe to repeat while the credentials of its convention cannot be opened', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const [stored] = await storedRows('payment_provider_accounts', s.t.id)
+    const sealed = stored!.credentials
+    await setColumn('payment_provider_accounts', String(stored!.id), 'credentials', 'unopenable')
+    const event = stripe.pay(attemptId, 'blik')
+
+    await s.notify(event).expect(503)
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+    await setColumn('payment_provider_accounts', String(stored!.id), 'credentials', sealed)
+    await s.notify(event).expect(200)
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+  })
+
   it('counts only once its signature holds, with the secret of its own convention, and is recent', async () => {
     const [s, other] = [await shop(), await shop()]
     const placed = await s.place()

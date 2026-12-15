@@ -19,7 +19,7 @@ const isRefusal = (error: unknown) =>
 
 /** Whether the API last refused or read the preview of each edition a page shows. */
 interface Refusals {
-  editions: Map<string, { key: QueryKey; refused: boolean }>
+  followed: Map<string, { key: QueryKey; refused: boolean }>
   listeners: Set<() => void>
 }
 
@@ -33,7 +33,7 @@ const refusalsByClient = new WeakMap<QueryClient, Refusals>()
 function refusalsOf(client: QueryClient): Refusals {
   const known = refusalsByClient.get(client)
   if (known) return known
-  const refusals: Refusals = { editions: new Map(), listeners: new Set() }
+  const refusals: Refusals = { followed: new Map(), listeners: new Set() }
   client.getQueryCache().subscribe((event) => {
     if (event.type !== 'updated') return
     const { action } = event
@@ -43,7 +43,7 @@ function refusalsOf(client: QueryClient): Refusals {
       action.type === 'success' ? false : action.type === 'error' && isRefusal(action.error)
     if (action.type !== 'success' && !refused) return
     let changed = false
-    for (const edition of refusals.editions.values()) {
+    for (const edition of refusals.followed.values()) {
       if (edition.refused === refused || !partialMatchKey(queryKey, edition.key)) {
         continue
       }
@@ -61,7 +61,7 @@ function useRefused(editionKey: QueryKey) {
   const refusals = refusalsOf(useQueryClient())
   const hash = hashKey(editionKey)
   // An edition is followed from the page that first shows it, before its preview is asked.
-  if (!refusals.editions.has(hash)) refusals.editions.set(hash, { key: editionKey, refused: false })
+  if (!refusals.followed.has(hash)) refusals.followed.set(hash, { key: editionKey, refused: false })
   const subscribe = useCallback(
     (listener: () => void) => {
       refusals.listeners.add(listener)
@@ -69,7 +69,7 @@ function useRefused(editionKey: QueryKey) {
     },
     [refusals],
   )
-  return useSyncExternalStore(subscribe, () => refusals.editions.get(hash)?.refused === true)
+  return useSyncExternalStore(subscribe, () => refusals.followed.get(hash)?.refused === true)
 }
 
 /** The offer a page shows, once it is known. */

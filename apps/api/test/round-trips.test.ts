@@ -21,7 +21,8 @@ import {
 
 // What a request waits for before and around its handler, in round trips to the database. A
 // deployed environment's database is tens of milliseconds away, so each one is felt: a change
-// that adds one fails here and says so on purpose.
+// that adds one fails here and says so on purpose, and test/setup.ts fails a statement sent
+// described first, which costs one more wherever it runs.
 
 let app: NestExpressApplication
 let proxy: Awaited<ReturnType<typeof countingProxy>>
@@ -79,10 +80,12 @@ describe('the round trips of a request', () => {
     expect(await proxy.roundTrips(() => as(org).get(`/probe/editions/${edition}`))).toBe(4)
   })
 
-  it('an edition write: 7, checked in a transaction of its own and again under the lock', async () => {
+  it('an edition write: 8, checked in a transaction of its own and again under the lock', async () => {
     // The account beside the tenant, then the check (BEGIN, what opens it, COMMIT), then the
-    // write's own transaction, the same with the tenant's write lock in what opens it.
-    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(7)
+    // write's own transaction, the same with the tenant's write lock in what opens it. What opens
+    // the write's own transaction is too long for one write of postgres.js, and Nagle's algorithm
+    // holds its second piece until the first is acknowledged: one round trip more.
+    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(8)
   })
 
   it('a transaction opened for a tenant found by its slug: 6 with its one statement', async () => {

@@ -1,4 +1,4 @@
-# 0177. Send what opens a tenant transaction together
+# 0179. Send what opens a tenant transaction together
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -6,7 +6,7 @@
 ## Context
 
 A request's time is its round trips to a database tens of milliseconds away
-([0176](0176-prepare-the-statements-drizzle-sends-to-postgres.md)). Before its handler ran, a tenant
+([0178](0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). Before its handler ran, a tenant
 request awaited each of its opening statements in turn: the account, the tenant by its slug,
 `BEGIN`, the tenant context, the suspension, the membership and, under an edition, the access to
 it. A write did it twice, in the transaction that checks and in its own, with the three statements
@@ -52,8 +52,12 @@ and a `statement_timestamp()` of its own.
 
 ## Consequences
 
-- A read under an edition makes 4 round trips around its handler and a write 7; every other
-  tenant transaction, a public route's too, opens in one less than before.
+- A read under an edition makes 4 round trips around its handler and a write 8; every other
+  tenant transaction, a public route's too, opens in one less than before. One of the write's 8 is
+  Nagle's algorithm holding back the second piece of what opens its own transaction, which carries
+  the text of each statement
+  ([0178](0178-send-every-statement-drizzle-sends-in-one-round-trip.md)) and is too long for one
+  write.
 - The edition a non-member names is read before the answer is `403`. Nothing of it is used, and
   the membership's statement and the edition's run whatever they find, so the answer and its time
   tell nothing of the edition. An id that is no uuid is never sent, which follows from the id

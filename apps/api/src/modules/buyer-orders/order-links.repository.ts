@@ -29,7 +29,10 @@ export interface StoredLink {
 }
 
 /** An order as its link reads it: what its page shows, and what a fresh link is sent to. */
-export interface OrderOfLink extends Omit<LinkedOrder, 'qrCode' | 'pickupInformation' | 'lines'> {
+export interface OrderOfLink extends Omit<
+  LinkedOrder,
+  'qrCode' | 'pickupInformation' | 'lines' | 'seller'
+> {
   id: string
   tenantId: string
   editionId: string

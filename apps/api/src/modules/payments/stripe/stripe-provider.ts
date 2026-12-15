@@ -54,6 +54,15 @@ const text = (value: unknown) => (typeof value === 'string' && value !== '' ? va
  */
 const answered = (call: string, status: number) => `Stripe answered ${status} to ${call}`
 
+/**
+ * A payment Stripe is still taking may yet succeed: it is neither paid nor unpaid, and is asked
+ * about again.
+ */
+const STILL_PROCESSING: StateAnswer = {
+  state: 'unavailable',
+  reason: 'the payment is processing at Stripe',
+}
+
 /** A payment Stripe took, with what it took when its answer says. */
 const settled = (payment: Fields): SettleAnswer =>
   isWhole(payment.amount_received)
@@ -374,7 +383,12 @@ export class StripeProvider implements PaymentProviderModule {
       return { refused: false, unavailable: 'the payment at Stripe is of another attempt' }
     }
     if (payment.status === 'canceled') return { refused: true }
-    if (payment.status === 'succeeded') return { refused: false }
+    // Taken already, at what Stripe took of it.
+    if (payment.status === 'succeeded') {
+      return isWhole(payment.amount_received)
+        ? { refused: false, paidAmountMinor: payment.amount_received }
+        : { refused: false }
+    }
     if (payment.status !== 'requires_capture') {
       return { refused: false, unavailable: `the payment is ${String(payment.status)} at Stripe` }
     }
@@ -405,6 +419,7 @@ export class StripeProvider implements PaymentProviderModule {
       if (!payment) {
         return { state: 'unavailable', reason: answered('payment_intents', answer.status) }
       }
+      if (payment.status === 'processing') return STILL_PROCESSING
       const reported = reportedOf(payment, this.now())
       return reported ? { state: 'paid', payment: reported } : { state: 'not-paid' }
     }
@@ -423,6 +438,7 @@ export class StripeProvider implements PaymentProviderModule {
     if (session.status !== 'complete' || !isRecord(session.payment_intent)) {
       return { state: 'not-paid' }
     }
+    if (session.payment_intent.status === 'processing') return STILL_PROCESSING
     const reported = reportedOf(session.payment_intent, this.now())
     return reported ? { state: 'paid', payment: reported } : { state: 'not-paid' }
   }

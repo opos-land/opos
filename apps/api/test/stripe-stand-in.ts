@@ -28,7 +28,7 @@ interface Payment {
   id: string
   key: string
   session: string
-  status: 'requires_payment_method' | 'requires_capture' | 'succeeded' | 'canceled'
+  status: 'requires_payment_method' | 'requires_capture' | 'processing' | 'succeeded' | 'canceled'
   amount: number
   currency: string
   attempt: string

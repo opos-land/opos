@@ -467,6 +467,22 @@ describe('refuse, what is not refused', () => {
 })
 
 describe('refuse', () => {
+  // Captured for less in Stripe's dashboard after another attempt paid the order: the payment
+  // kept is recorded at what Stripe took.
+  it('answers what Stripe took of a payment it cannot refuse', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'card', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    payment.status = 'succeeded'
+    payment.received = 9000
+    const reported = { paidAmountMinor: 10000, paidAt: NOW, providerReference: payment.id }
+
+    expect(await provider.refuse(credentials, attempt, reported)).toEqual({
+      refused: false,
+      paidAmountMinor: 9000,
+    })
+  })
+
   it('cancels a held card payment, and says a BLIK payment could not be refused', async () => {
     const card = await started()
     const blik = await started()
@@ -486,14 +502,32 @@ describe('refuse', () => {
     expect(
       await provider.refuse(card.credentials, card.attempt, reported(card.attempt.id)),
     ).toEqual({ refused: true })
+    // Not refused, with what Stripe took of it.
     expect(
       await provider.refuse(blik.credentials, blik.attempt, reported(blik.attempt.id)),
-    ).toEqual({ refused: false })
+    ).toEqual({ refused: false, paidAmountMinor: 10000 })
     expect(stripe.calls('POST', '/v1/refunds')).toEqual([])
   })
 })
 
 describe('state', () => {
+  // A payment Stripe is still taking may yet succeed: answered unpaid, checkout would start
+  // another attempt and the expiry would stop asking.
+  it('is unavailable while the payment is still processing, by session and by payment', async () => {
+    const { credentials, attempt } = await started()
+    stripe.pay(attempt.id, 'blik', NOW)
+    const payment = stripe.paymentOf(attempt.id)!
+    payment.status = 'processing'
+
+    expect(await provider.state(credentials, attempt)).toEqual({
+      state: 'unavailable',
+      reason: 'the payment is processing at Stripe',
+    })
+    expect(
+      await provider.state(credentials, { ...attempt, providerReference: payment.id }),
+    ).toEqual({ state: 'unavailable', reason: 'the payment is processing at Stripe' })
+  })
+
   it('is not paid while the session is open, and paid once it holds or took a payment', async () => {
     const { credentials, attempt } = await started()
 

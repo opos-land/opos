@@ -663,6 +663,27 @@ describe('a payment an order no longer needs', () => {
     expect(await s.emails('payment-not-needed-orgs')).toEqual([])
   })
 
+  // Captured for less in Stripe's dashboard once another attempt paid the order: kept at what
+  // Stripe took, which the orgs' alert and the sales export then read.
+  it('by card captured for less already is kept at what Stripe took', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+    await s.notify(stripe.pay(first, 'card')).expect(200)
+    const event = stripe.pay(second, 'card')
+    const payment = stripe.paymentOf(second)!
+    payment.status = 'succeeded'
+    payment.received = 9000
+
+    await s.notify(event).expect(200)
+
+    expect(cancels(payment.id)).toEqual([])
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid', paid_amount_minor: 10000 },
+      { id: second, status: 'paid', paid_amount_minor: 9000, money_with: 'convention' },
+    ])
+  })
+
   it('by BLIK cannot be refused: it stays with the convention, and its orgs are alerted', async () => {
     const s = await shop()
     const alerted = await orgs(s)

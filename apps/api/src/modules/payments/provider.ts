@@ -123,10 +123,14 @@ export type SettleAnswer =
 
 /**
  * Whether the provider could refuse a payment: refused, its money is with the buyer; not
- * refused, with the convention. Unavailable, the provider did not say which, and the payment is
- * taken again when its notification repeats.
+ * refused, with the convention, with what the provider took of it when that can differ from what
+ * it reported. Unavailable, the provider did not say which, and the payment is taken again when
+ * its notification repeats.
  */
-export type RefuseAnswer = { refused: boolean } | { refused: false; unavailable: string }
+export type RefuseAnswer =
+  | { refused: true }
+  | { refused: false; paidAmountMinor?: number }
+  | { refused: false; unavailable: string }
 
 export type StateAnswer =
   | { state: 'paid'; payment: ReportedPayment }

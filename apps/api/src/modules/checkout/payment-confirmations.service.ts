@@ -81,6 +81,10 @@ export class PaymentConfirmations {
       const answer = await this.providers.refuse(provider, first.credentials, of, payment)
       if ('unavailable' in answer) throw providerUnavailable(answer.unavailable)
       refused = answer.refused
+      // Kept at what the provider took, when it says.
+      if (!answer.refused && answer.paidAmountMinor !== undefined) {
+        payment = { ...payment, paidAmountMinor: answer.paidAmountMinor }
+      }
     } else {
       // Also for a payment that sends its order to review: the money is then with the
       // convention, for an org to settle.

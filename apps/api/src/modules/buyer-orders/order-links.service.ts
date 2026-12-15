@@ -70,13 +70,13 @@ export class OrderLinks {
 
   /**
    * What the page of an order shows beside the order itself, of each order named: its lines,
-   * the QR code it carries, sealed, and where its edition hands merchandise over. Sent
-   * together.
+   * the QR code it carries, sealed, of each order `carrying` names, and where its edition hands
+   * merchandise over. Sent together.
    */
-  shown(tenantId: string, named: OrdersNamed) {
+  shown(tenantId: string, named: OrdersNamed, carrying = named) {
     return inOrder(
       this.links.linesOf(tenantId, named),
-      this.links.qrCodesOf(tenantId, named),
+      this.links.qrCodesOf(tenantId, carrying),
       this.links.pickupOf(tenantId, named),
     )
   }

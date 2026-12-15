@@ -380,12 +380,20 @@ describe("an account's own orders", () => {
       withoutRls(a.id, async (tx) => {
         const orders = new OrdersRepository(contextOf(tx))
         const mine = new MyOrdersRepository(contextOf(tx))
+        const links = new OrderLinksRepository(contextOf(tx))
         return {
           listed: (await mine.list(tenantId, buyer.id)).length,
           own: await orders.own(tenantId, buyer.id, order.id),
           bought: await orders.boughtWith(tenantId, order.id),
           // What was bought on the codes of the account's orders, each by its identifier.
           boughtOn: [...(await orders.boughtOn(tenantId, mine.ofAccount(tenantId, buyer.id)))],
+          // The QR codes of the orders the account still holds.
+          held: [
+            ...(await links.qrCodesOf(
+              tenantId,
+              mine.heldBy(tenantId, buyer.id, 'buyer@example.test'),
+            )),
+          ],
           code: await orders.codeToJoin({ tenantId, orderId: more.id }),
         }
       })
@@ -395,6 +403,7 @@ describe("an account's own orders", () => {
       own: undefined,
       bought: { ticketTypeId: null, addOnIds: [], itemIds: [] },
       boughtOn: [],
+      held: [],
       code: undefined,
     })
     expect(await read(b.id)).toMatchObject({
@@ -402,6 +411,7 @@ describe("an account's own orders", () => {
       own: { id: order.id, status: 'paid' },
       bought: { ticketTypeId, addOnIds: [addOnId], itemIds: [] },
       boughtOn: [[order.id, { ticketTypeId, addOnIds: [addOnId], itemIds: [] }]],
+      held: [[order.id, expect.objectContaining({ code: 'sealed' })]],
       code: expect.any(String) as string,
     })
   })

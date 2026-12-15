@@ -34,11 +34,16 @@ export class MyOrdersController {
       const account = this.context.account()
       const email = account.email.trim().toLowerCase()
       // The orders and everything shown of each are sent together, the rest by the account
-      // alone: nothing waits for the list, however long it is.
+      // alone: nothing waits for the list, however long it is. Each statement runs in a
+      // snapshot of its own, so the list goes out first: what is shown of an order is decided by
+      // it, and every read behind it sees at least what it saw. A payment that lands meanwhile
+      // is shown on the next read, with its QR code.
       const named = this.mine.ofAccount(tenantId, account.id)
       const [listed, [linesOf, qrCodes, pickup], boughtOn] = await inOrder(
         this.mine.list(tenantId, account.id),
-        this.links.shown(tenantId, named),
+        // The QR codes of the orders the account still holds by their own read: the code of an
+        // order an org moved to another address after the list was read is the new holder's.
+        this.links.shown(tenantId, named, this.mine.heldBy(tenantId, account.id, email)),
         this.orders.boughtOn(tenantId, named),
       )
       const at = new Date()

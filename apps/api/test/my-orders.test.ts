@@ -19,6 +19,7 @@ import { loadEnv } from '../src/config/env'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
 import { type OrderDesk, orderDesk } from './order-desk'
+import { countingProxy } from './round-trips'
 import {
   addAddOn,
   addDiscountCode,
@@ -564,6 +565,77 @@ describe("the QR code and the hand-outs of an account's order", () => {
     await setCatalogSettings(d.t.id, d.edition, { pickupInformation: 'At the desk in hall A.' })
     await setColumn('orders', order.orderId, 'test', true)
     expect((await ofOrder(d, buyer, order.orderId)).pickupInformation).toBeNull()
+  })
+})
+
+// The reads of the list are sent together and run one after the other, each in a snapshot of its
+// own: a payment or a move an org commits meanwhile may fall between any two. An API behind the
+// proxy makes it fall at one place, for certain; the change itself goes through the API the other
+// tests use.
+describe("the QR code of an account's order changed while the list is read", () => {
+  /** The account's orders: the statement of the list, and that of the QR codes. */
+  const LIST = / from "orders" inner join "order_accounts" .* inner join "editions" /
+  const QR_CODES = /"order_qr_codes"\."code" from "order_qr_code_orders" /
+  let proxy: Awaited<ReturnType<typeof countingProxy>>
+  let raced: NestExpressApplication
+
+  beforeAll(async () => {
+    proxy = await countingProxy()
+    raced = await createApp({
+      DATABASE_URL: proxy.through(process.env.DATABASE_URL!),
+      DATABASE_GLOBAL_URL: proxy.through(process.env.DATABASE_GLOBAL_URL!),
+    })
+    await raced.listen(0, '127.0.0.1')
+  })
+
+  afterAll(async () => {
+    await raced.close()
+    await proxy.close()
+  })
+
+  const read = (d: OrderDesk, who: Member) => async () =>
+    (
+      await request(raced.getHttpServer())
+        .get('/orders/mine')
+        .use(session(who.token))
+        .set('X-Tenant-Slug', d.t.slug)
+        .expect(200)
+    ).body as MyOrder[]
+
+  it('is shown with a payment that lands among the reads, or the payment is not shown yet', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const order = await placed(d, buyer)
+
+    // The payment commits right behind the read of the QR codes, before what is read after it.
+    const [shown] = await proxy.between(QR_CODES, read(d, buyer), () => d.pay(order))
+
+    // The portal stops asking once an order is paid: one it shows paid has its code, so this one
+    // still awaits its payment, and the next read has both.
+    expect(shown).toMatchObject({ id: order.orderId, status: 'awaiting-payment', qrCode: null })
+    expect((await mine(d, buyer))[0]).toMatchObject({
+      status: 'paid',
+      qrCode: expect.stringMatching(/^[A-Z2-7]{32}$/) as string,
+    })
+  })
+
+  it('is not that of an order an org moved to another email among the reads', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const order = await bought(d, buyer)
+    const before = (await mine(d, buyer))[0]!.qrCode
+
+    // The org moves the order right behind the read of the list, before its QR code is read.
+    const [shown] = await proxy.between(LIST, read(d, buyer), () =>
+      d
+        .head('put', `/orders/${order.orderId}/email`, { email: 'new-holder@example.test' })
+        .expect(200),
+    )
+
+    // The list, read before the move, still tells the order the account's; the code is read
+    // after it, and the order carries the new holder's from then on: none is shown.
+    expect(before).toMatch(/^[A-Z2-7]{32}$/)
+    expect(shown).toMatchObject({ id: order.orderId, status: 'paid', qrCode: null })
   })
 })
 

@@ -590,6 +590,28 @@ describe("the round trips of a buyer's orders", () => {
     expect(await proxy.roundTrips(() => as(other).orders())).toBe(5)
   })
 
+  it('sends the list of the orders first, before anything shown of each', async () => {
+    // What is shown of an order is decided by the list: every read behind it sees at least what
+    // it saw, so a payment that lands meanwhile is shown with its QR code or not yet at all.
+    const statements = await proxy.statements(() => as(buyer).orders())
+    const at = (pattern: RegExp) => {
+      const found = statements.findIndex((statement) => pattern.test(statement))
+      expect(found, `${String(pattern)} in ${statements.join('\n')}`).toBeGreaterThan(-1)
+      return found
+    }
+    const list = at(/ from "orders" inner join "order_accounts" .* inner join "editions" /)
+    // Right behind what opens the transaction, the account's membership the last of it.
+    expect(statements[list - 1]).toMatch(/ from "tenant_memberships" /)
+    const shown = [
+      / from "order_lines" inner join "orders" /,
+      / from "merchandise_variant_values" /,
+      /"order_qr_codes"\."code" from "order_qr_code_orders" /,
+      / from "edition_shops" /,
+      /^with "paid" as /,
+    ].map(at)
+    expect(Math.min(...shown)).toBe(list + 1)
+  })
+
   it('an order opened by its link: 5, everything of it read by the hash of the token', async () => {
     // The tenant of the link, BEGIN, what opens the transaction, the link with its order, the
     // lines, the QR code and the pick-up information, COMMIT.

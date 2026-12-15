@@ -7,8 +7,22 @@ import {
   type UpdateDocument,
 } from '@opos/contract'
 import { editionConsents, editionDocuments, editionDocumentVersions, uploadedFiles } from '@opos/db'
-import { and, asc, count, desc, eq, exists, inArray, isNull, max, ne, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  max,
+  ne,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { isUuid } from '../../common/uuid'
 import { tooManyDocuments, tooManyVersions } from './shop.errors'
@@ -19,14 +33,6 @@ const columns = {
   kind: editionDocuments.kind,
   title: editionDocuments.title,
   hiddenAt: editionDocuments.hiddenAt,
-}
-
-interface Row {
-  id: string
-  editionId: string
-  kind: DocumentKind
-  title: string
-  hiddenAt: Date | null
 }
 
 /**
@@ -42,28 +48,42 @@ export class DocumentsRepository {
     return and(eq(editionDocuments.editionId, editionId), eq(editionDocuments.id, id))
   }
 
-  /** The documents as the panel shows them, each with its versions from the newest. */
-  private async withVersions(rows: Row[]): Promise<EditionDocument[]> {
-    if (rows.length === 0) return []
-    const versions = await this.context
-      .tx()
-      .select({
-        documentId: editionDocumentVersions.documentId,
-        id: editionDocumentVersions.id,
-        number: editionDocumentVersions.number,
-        publishedAt: editionDocumentVersions.publishedAt,
-        name: uploadedFiles.name,
-        size: uploadedFiles.size,
-      })
-      .from(editionDocumentVersions)
-      .innerJoin(uploadedFiles, eq(uploadedFiles.id, editionDocumentVersions.fileId))
-      .where(
-        inArray(
-          editionDocumentVersions.documentId,
-          rows.map((row) => row.id),
+  /**
+   * The documents `of` selects as the panel shows them, each with its versions from the newest.
+   * The documents and the versions are read by the same condition and sent together.
+   */
+  private async withVersions(of: SQL | undefined): Promise<EditionDocument[]> {
+    const tx = this.context.tx()
+    const [rows, versions] = await inOrder(
+      tx
+        .select(columns)
+        .from(editionDocuments)
+        .where(of)
+        // By kind, in the order the kinds are declared, then as they were added.
+        .orderBy(
+          asc(editionDocuments.kind),
+          asc(editionDocuments.createdAt),
+          asc(editionDocuments.id),
         ),
-      )
-      .orderBy(desc(editionDocumentVersions.number))
+      tx
+        .select({
+          documentId: editionDocumentVersions.documentId,
+          id: editionDocumentVersions.id,
+          number: editionDocumentVersions.number,
+          publishedAt: editionDocumentVersions.publishedAt,
+          name: uploadedFiles.name,
+          size: uploadedFiles.size,
+        })
+        .from(editionDocumentVersions)
+        .innerJoin(uploadedFiles, eq(uploadedFiles.id, editionDocumentVersions.fileId))
+        .where(
+          inArray(
+            editionDocumentVersions.documentId,
+            tx.select({ id: editionDocuments.id }).from(editionDocuments).where(of),
+          ),
+        )
+        .orderBy(desc(editionDocumentVersions.number)),
+    )
     const byDocument = Map.groupBy(versions, (version) => version.documentId)
     return rows.map(({ hiddenAt, ...row }) => ({
       ...row,
@@ -77,30 +97,14 @@ export class DocumentsRepository {
     }))
   }
 
-  async list(editionId: string): Promise<EditionDocument[]> {
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(editionDocuments)
-      .where(eq(editionDocuments.editionId, editionId))
-      // By kind, in the order the kinds are declared, then as they were added.
-      .orderBy(
-        asc(editionDocuments.kind),
-        asc(editionDocuments.createdAt),
-        asc(editionDocuments.id),
-      )
-    return this.withVersions(rows)
+  list(editionId: string): Promise<EditionDocument[]> {
+    return this.withVersions(eq(editionDocuments.editionId, editionId))
   }
 
   /** The document, or 404; one of another edition or another tenant is no document of this path. */
   async get(editionId: string, id: string): Promise<EditionDocument> {
     if (!isUuid(id)) throw notFound('document')
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(editionDocuments)
-      .where(this.inEdition(editionId, id))
-    const [document] = await this.withVersions(rows)
+    const [document] = await this.withVersions(this.inEdition(editionId, id))
     if (!document) throw notFound('document')
     return document
   }
@@ -126,12 +130,14 @@ export class DocumentsRepository {
       .from(editionDocuments)
       .where(eq(editionDocuments.editionId, editionId))
     if (held!.documents >= MAX_EDITION_DOCUMENTS) throw tooManyDocuments()
-    const rows = await this.context
+    const [row] = await this.context
       .tx()
       .insert(editionDocuments)
       .values({ tenantId: this.context.tenant().id, editionId, ...values })
       .returning(columns)
-    return (await this.withVersions(rows))[0]!
+    const { hiddenAt, ...document } = row!
+    // A new document has no version yet.
+    return { ...document, hidden: hiddenAt !== null, versions: [] }
   }
 
   /** A document hidden again keeps the moment it was first hidden at. */

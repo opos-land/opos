@@ -246,9 +246,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.
-- A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
-  of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
-  row of another parent that a body names.
+- A non-member gets `403` whatever edition it names, one that does not exist too. For a member, a
+  row of another tenant or of another parent than the path names, and an identifier that is not a
+  uuid, are `404`; so is a row of another parent that a body names.
 - A tenant route takes exactly one of `@RequireTenant`, `@RequireEdition` or, as the exception,
   `@InTenant`: no membership, so the handler's filters are its only guard, and no write lock, so it
   lowers nobody's access. Each applies `JwtAuthGuard`.
@@ -357,6 +357,24 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - A tenant request is one transaction: an exception or a status of `300` or more rolls it back, and
   the response waits for the commit
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
+- A deployed environment's database is tens of milliseconds from the API, so a request is as slow
+  as its round trips to it. Every statement Drizzle sends costs one from its first run, and none is
+  kept on a connection, where a migration would leave it stale
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). A statement holding
+  an array, a date or an object as a value is described first, a round trip more, and holds back
+  the statements issued behind it, so the API sends none and every API test fails on one.
+  Statements that do not wait for each other's answer are sent together and cost one between them,
+  up to a hundred unanswered on a connection: the server runs them in the order sent, their answers
+  are judged in that order, and nothing a later one answered is used when an earlier one failed.
+  What opens a tenant transaction travels so, the tenant context, the suspension, the tenant's
+  write lock and the actor's access, and the tenant is looked up beside the account
+  ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). A batch costs no round
+  trip more for being too long for one write: the sockets of the pools have Nagle's algorithm off
+  ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
+  makes around its handler is counted in
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
+  order of a batch carries a rule, as a lock sent before what is counted under it, the same test
+  names the statements in the order sent.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
@@ -745,6 +763,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - `minimumReleaseAge` refuses a version younger than 7 days; an urgent fix is a deliberate
   `minimumReleaseAgeExclude`, a transitive one a scoped `overrides` entry naming the advisory
   ([0015](adr/0015-run-a-pnpm-turborepo-monorepo-with-pinned-tools.md)).
+- A dependency patched through `patchedDependencies` of pnpm-workspace.yaml, its patch in
+  `patches/`, is pinned to the exact version the patch was made for and moves with it by hand,
+  never through Dependabot. postgres-js is, so that a session Postgres ends fails only what ran in
+  it ([0177](adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)), and so that a
+  statement Drizzle sends goes in one round trip
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
@@ -1046,7 +1070,9 @@ steps of [adding a feature](#adding-a-feature).
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
-  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)).
+  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)). The row of the
+  order a key placed is locked with that lookup, before any limit, as every change of an order
+  locks its row first.
   `opos_app` never updates an order's number, its
   prices or what a line sells, but for a merchandise line's variant
   ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)).

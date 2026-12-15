@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { type AccountsRepository } from '../../modules/accounts/accounts.repository'
 import { ALLOW_MFA_PENDING, AllowMfaPending } from '../decorators/allow-mfa-pending.decorator'
 import { type TenantContextService } from '../als/tenant-context.service'
+import { type GlobalDbService } from '../database/global-db.service'
+import { TENANT_REQUIREMENT } from '../decorators/tenant-requirement'
 import { ApiError } from '../errors/api-error'
 import { toErrorResponse } from '../filters/http-exception.filter'
 import { type AccessTokenVerifier, type TokenCheck } from './access-token'
@@ -26,17 +28,20 @@ function guard(check: TokenCheck, found: unknown = account) {
     close: vi.fn(),
   }
   const accounts = { findForToken: vi.fn(() => Promise.resolve(found)) }
-  const context = { setAccount: vi.fn() }
+  const context = { setAccount: vi.fn(), setTenantLookup: vi.fn() }
+  const global = { tenantBySlug: vi.fn(() => Promise.resolve(undefined)) }
   return {
     verifier,
     accounts,
     context,
+    global,
     subject: new JwtAuthGuard(
       verifier,
       accounts as unknown as AccountsRepository,
       context as unknown as TenantContextService,
       env,
       new Reflector(),
+      global as unknown as GlobalDbService,
     ),
   }
 }
@@ -50,6 +55,11 @@ class Pending {
   open() {}
 }
 
+class OfTenant {
+  @SetMetadata(TENANT_REQUIREMENT, { kind: 'tenant' })
+  open() {}
+}
+
 /** The method a route would be: the decorator's metadata sits on it. */
 const handlerOf = (type: { prototype: object }) => Reflect.get(type.prototype, 'open') as object
 
@@ -57,6 +67,7 @@ const execution = (request: object, handler: object = handlerOf(Plain)) =>
   ({
     switchToHttp: () => ({ getRequest: () => request }),
     getHandler: () => handler,
+    getClass: () => Plain,
   }) as unknown as ExecutionContext
 
 const withCookie = (headers: Record<string, string | undefined>) => execution({ headers })
@@ -260,6 +271,77 @@ describe('JwtAuthGuard', () => {
       })
     }
     expect(verifier.verify).not.toHaveBeenCalled()
+  })
+
+  describe('the tenant a request names', () => {
+    const valid: TokenCheck = { status: 'valid', payload: { sub: account.id } }
+    const naming = (slug: string | undefined, handler: object) =>
+      execution(
+        { headers: { cookie: 'opos_access=abc', origin: env.PANEL_URL, 'x-tenant-slug': slug } },
+        handler,
+      )
+
+    it('is looked up beside the account, for a route that asks a tenant', async () => {
+      const { subject, accounts, context, global } = guard(valid)
+      let asked = false
+      accounts.findForToken.mockImplementation(() => {
+        // The lookup of the tenant has started by the time the account is asked for.
+        asked = global.tenantBySlug.mock.calls.length === 1
+        return Promise.resolve(account)
+      })
+
+      await subject.canActivate(naming('convention-a', handlerOf(OfTenant)))
+
+      expect(asked).toBe(true)
+      expect(global.tenantBySlug).toHaveBeenCalledWith('convention-a')
+      expect(context.setTenantLookup).toHaveBeenCalledWith(
+        'convention-a',
+        global.tenantBySlug.mock.results[0]!.value,
+      )
+    })
+
+    it('is not looked up for a route that asks none, or without the header', async () => {
+      const { subject, context, global } = guard(valid)
+
+      await subject.canActivate(naming('convention-a', handlerOf(Plain)))
+      await subject.canActivate(naming(undefined, handlerOf(OfTenant)))
+      await subject.canActivate(naming('', handlerOf(OfTenant)))
+
+      expect(global.tenantBySlug).not.toHaveBeenCalled()
+      expect(context.setTenantLookup).not.toHaveBeenCalled()
+    })
+
+    it('is not looked up for a token that is refused', async () => {
+      const { subject, global } = guard({ status: 'invalid' })
+
+      await refusal(subject.canActivate(naming('convention-a', handlerOf(OfTenant))))
+
+      expect(global.tenantBySlug).not.toHaveBeenCalled()
+    })
+
+    it('leaves a lookup that fails to whoever awaits it, when the account is refused first', async () => {
+      const { subject, context, global } = guard(valid, null)
+      // A plain function: a mock handles the rejection of a promise it returns, to record it.
+      Object.assign(global, {
+        tenantBySlug: () => Promise.reject(new Error('the database is out of reach')),
+      })
+      const unhandled = vi.fn()
+      process.on('unhandledRejection', unhandled)
+      try {
+        const error = await refusal(
+          subject.canActivate(naming('convention-a', handlerOf(OfTenant))),
+        )
+        expect(error).toBeInstanceOf(ApiError)
+        // Node reports a rejection nothing handled once the promise jobs are done: before this.
+        await new Promise((resolve) => setImmediate(resolve))
+        expect(unhandled).not.toHaveBeenCalled()
+      } finally {
+        process.off('unhandledRejection', unhandled)
+      }
+
+      const [, kept] = context.setTenantLookup.mock.calls[0] as unknown as [string, Promise<never>]
+      await expect(kept).rejects.toThrow('out of reach')
+    })
   })
 
   it('shares one verification with the rate limit, an unavailable outcome included', async () => {

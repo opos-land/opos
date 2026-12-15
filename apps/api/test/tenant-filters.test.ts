@@ -441,6 +441,52 @@ describe('editionAccess', () => {
   })
 })
 
+describe('editionAccessOf', () => {
+  const access = (tenantId: string, accountId: string, editionId: string) =>
+    withoutRls(tenantId, (tx) =>
+      new AccessRepository(contextOf(tx)).editionAccessOf(accountId, editionId),
+    )
+
+  it("finds no edition of another tenant in this tenant's transaction", async () => {
+    expect(await access(a.id, a.head.id, editionOfB)).toBeUndefined()
+    expect(await access(a.id, orgOfB.id, editionOfB)).toBeUndefined()
+    expect(await access(b.id, orgOfB.id, editionOfB)).toMatchObject({ programAccess: 'read' })
+  })
+
+  it('reads the membership of this tenant, of an account that is a member of another too', async () => {
+    const both = await member()
+    const editionOfA = await addEdition(a.id)
+    const inA = await addOrg(a.id, both)
+    const inB = await addOrg(b.id, both)
+    await addEditionAccess(a.id, inA, editionOfA, { program: 'write' })
+    await addEditionAccess(b.id, inB, editionOfB, { program: 'read' })
+
+    // Read without the tenant of the membership, one of the two would find the other tenant's
+    // membership first, which has no row for the edition.
+    expect(await access(a.id, both.id, editionOfA)).toMatchObject({ programAccess: 'write' })
+    expect(await access(b.id, both.id, editionOfB)).toMatchObject({ programAccess: 'read' })
+  })
+
+  it('gives a member of another tenant no access to an edition of this one', async () => {
+    const editionOfA = await addEdition(a.id)
+    expect(await access(a.id, orgOfB.id, editionOfA)).toBeNull()
+  })
+
+  it('gives an expired membership no access, whatever its row for the edition says', async () => {
+    const gone = await member()
+    const editionOfA = await addEdition(a.id)
+    const membership = await addOrg(a.id, gone, { expired: true })
+    await addEditionAccess(a.id, membership, editionOfA, { program: 'write' })
+
+    expect(await access(a.id, gone.id, editionOfA)).toBeNull()
+    // The row is there: read by the membership's id, which asks nothing of its expiry.
+    const byMembership = await withoutRls(a.id, (tx) =>
+      new AccessRepository(contextOf(tx)).editionAccess(membership, editionOfA),
+    )
+    expect(byMembership).toMatchObject({ programAccess: 'write' })
+  })
+})
+
 describe('editionRows', () => {
   it("lists no edition row of another tenant's membership", async () => {
     const rows = await withoutRls(a.id, (tx) =>

@@ -11,6 +11,7 @@ import {
 } from '@opos/db'
 import { eq } from 'drizzle-orm'
 import { mailFailure } from '../../modules/mail/mail-failure'
+import { inOrder } from '../database/in-order'
 import { APP_DB } from '../database/tokens'
 import { tenantSuspended } from '../errors/api-error'
 
@@ -27,6 +28,30 @@ export interface TenantMembership {
 }
 
 export type TenantInContext = Tenant
+
+/** A tenant found by its slug, and whether it is suspended. */
+export interface FoundTenant {
+  tenant: TenantInContext
+  suspended: boolean
+}
+
+/** What a tenant transaction takes beside the work it runs. */
+export interface TransactionOptions<T> {
+  /** Decides from the result whether to keep the transaction; kept when unset. */
+  commit?: (result: T) => boolean
+  /**
+   * Runs once the transaction has committed or rolled back, before the after-commit queue and the
+   * held response.
+   */
+  ended?: () => void
+  /**
+   * What the transaction asks before its work, such as the membership of the actor. It is called
+   * with the transaction open and sends its statements at once, without waiting for an answer:
+   * they travel with the statements that open the transaction, and the server runs them behind
+   * those. What it throws is thrown only after the tenant context and the suspension are judged.
+   */
+  opening?: () => Promise<void>
+}
 
 /** What one request knows about itself; the guards and the interceptor fill it. */
 /** A scanner as a request names it: found across tenants by the hash of its device's token. */
@@ -49,6 +74,11 @@ export interface RequestStore {
   /** Whether the access token is at `aal2`: its session gave the code of a second factor. */
   aal2?: boolean
   tenant?: TenantInContext
+  /**
+   * The lookup of the tenant a slug names, started beside the lookup of the account so that the
+   * two wait together; whoever needs the tenant awaits it.
+   */
+  tenantLookup?: { slug: string; found: Promise<FoundTenant | undefined> }
   membership?: TenantMembership | null
   /**
    * The scanner a device's token named, its tenant and the hash of that token: a caller with no
@@ -117,6 +147,17 @@ export class TenantContextService {
     store.signedInAt = signedInAt
     store.signInMethods = signInMethods
     store.aal2 = aal2
+  }
+
+  /** Keeps the lookup of the tenant `slug` names, already started, for whoever needs the tenant. */
+  setTenantLookup(slug: string, found: Promise<FoundTenant | undefined>) {
+    TenantContextService.store().tenantLookup = { slug, found }
+  }
+
+  /** The lookup kept for the tenant `slug` names: none when it was started for another slug. */
+  tenantLookup(slug: string): Promise<FoundTenant | undefined> | undefined {
+    const { tenantLookup } = TenantContextService.store()
+    return tenantLookup?.slug === slug ? tenantLookup.found : undefined
   }
 
   /** Whether the session of the verified account gave the code of a second factor. */
@@ -237,16 +278,11 @@ export class TenantContextService {
     return this.transaction(tenantId, fn)
   }
 
-  /**
-   * The tenant transaction itself; `commit` decides from the result whether to keep it. `ended`
-   * runs once the transaction has committed or rolled back, before the after-commit queue and the
-   * held response.
-   */
+  /** The tenant transaction itself, with what it takes beside its work (TransactionOptions). */
   async transaction<T>(
     tenantId: string,
     fn: () => Promise<T>,
-    commit: (result: T) => boolean = () => true,
-    ended: () => void = () => {},
+    { commit = () => true, ended = () => {}, opening }: TransactionOptions<T> = {},
   ): Promise<T> {
     const parent = storage.getStore()
     if (parent?.tx || parent?.accountTx) throw new Error('A transaction is already open')
@@ -258,8 +294,7 @@ export class TenantContextService {
         .run(store, () =>
           this.db.transaction(async (tx) => {
             store.tx = tx
-            await setTenantContext(tx, tenantId)
-            await refuseSuspended(tx, tenantId)
+            await open(tx, tenantId, opening)
             const value = await fn()
             if (!commit(value)) throw new Rollback(value)
             return value
@@ -279,6 +314,17 @@ export class TenantContextService {
     await sendDeferred(store)
     return result
   }
+}
+
+/**
+ * Opens a tenant transaction: the tenant context, the suspension and what the caller asks before
+ * its work. The three are sent without waiting for an answer between them, so they cost one round
+ * trip to the database together; the server runs them in the order sent, each statement after the
+ * one before it ended. They are judged in that order too: nothing a later one answered is used
+ * when an earlier one failed, and the first failure is the one thrown.
+ */
+async function open(tx: Transaction, tenantId: string, opening?: () => Promise<void>) {
+  await inOrder(setTenantContext(tx, tenantId), refuseSuspended(tx, tenantId), opening?.())
 }
 
 /**

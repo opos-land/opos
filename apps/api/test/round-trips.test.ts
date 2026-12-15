@@ -64,27 +64,32 @@ const as = (who: Member) => {
 }
 
 describe('the round trips of a request', () => {
-  it('a tenant read: 8 with its one statement', async () => {
-    // The account, the tenant by its slug, BEGIN, the tenant context, the suspension, the
-    // membership, the handler's statement, COMMIT.
-    expect(await proxy.roundTrips(() => as(tenant.head).get('/probe/editions'))).toBe(8)
-  })
+  // What opens a tenant transaction does not wait for its own answers: the tenant context, the
+  // suspension and, behind a requirement, the write lock, the membership and the edition access
+  // travel together, and the server runs them in that order.
 
-  it('an edition read: 8, the edition access in place of a statement of the handler', async () => {
-    expect(await proxy.roundTrips(() => as(org).get(`/probe/editions/${edition}`))).toBe(8)
-  })
-
-  it('an edition write: 17, checked in a transaction of its own and again under the lock', async () => {
-    // The account and the tenant, then the check (BEGIN, context, suspension, membership, edition
-    // access, COMMIT), then the write's own transaction, the same with the three statements of
-    // the tenant's write lock.
-    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(17)
-  })
-
-  it('a transaction opened for a tenant found by its slug: 7 with its one statement', async () => {
-    // The account and the tenant, then BEGIN, the tenant context, the suspension, the handler's
+  it('a tenant read: 5 with its one statement', async () => {
+    // The account beside the tenant by its slug, BEGIN, what opens the transaction, the handler's
     // statement, COMMIT.
-    expect(await proxy.roundTrips(() => as(org).get(`/probe/with-tenant/${tenant.slug}`))).toBe(7)
+    expect(await proxy.roundTrips(() => as(tenant.head).get('/probe/editions'))).toBe(5)
+  })
+
+  it('an edition read: 4, the edition access in what opens the transaction', async () => {
+    expect(await proxy.roundTrips(() => as(org).get(`/probe/editions/${edition}`))).toBe(4)
+  })
+
+  it('an edition write: 8, checked in a transaction of its own and again under the lock', async () => {
+    // The account beside the tenant, then the check (BEGIN, what opens it, COMMIT), then the
+    // write's own transaction, the same with the tenant's write lock in what opens it. What opens
+    // the write's own transaction is too long for one write of postgres.js, and Nagle's algorithm
+    // holds its second piece until the first is acknowledged: one round trip more.
+    expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(8)
+  })
+
+  it('a transaction opened for a tenant found by its slug: 6 with its one statement', async () => {
+    // The account, the tenant, then BEGIN, what opens the transaction, the handler's statement,
+    // COMMIT.
+    expect(await proxy.roundTrips(() => as(org).get(`/probe/with-tenant/${tenant.slug}`))).toBe(6)
   })
 })
 
@@ -102,6 +107,23 @@ describe('the count itself', () => {
       expect(await proxy.roundTrips(() => Promise.all([one(), one(), one()]))).toBe(1)
     } finally {
       await sql.end()
+    }
+  })
+
+  it('counts two pools that wait together once, and one after the other each', async () => {
+    const pool = () =>
+      postgres(proxy.through(process.env.DATABASE_URL!), { max: 1, onnotice: () => {} })
+    const [first, second] = [pool(), pool()]
+    try {
+      const one = (sql: postgres.Sql) => sql`select 1 as one`
+      const inTurn = async () => {
+        await one(first)
+        await one(second)
+      }
+      expect(await proxy.roundTrips(inTurn)).toBe(2)
+      expect(await proxy.roundTrips(() => Promise.all([one(first), one(second)]))).toBe(1)
+    } finally {
+      await Promise.all([first.end(), second.end()])
     }
   })
 })

@@ -19,8 +19,11 @@ import {
   type Member,
   openTransaction,
   sleep,
+  suspend,
   tenantWithHead,
 } from './tenants'
+import { TenantContextService } from '../src/common/als/tenant-context.service'
+import { forbidden } from '../src/common/errors/api-error'
 import { tenantWriteLockKey } from '../src/common/permissions/tenant-write-lock'
 
 let app: NestExpressApplication
@@ -304,6 +307,35 @@ describe('@RequireEdition', () => {
   it('answers 403 to an account outside the tenant whether the edition exists or not', async () => {
     await as(outsider, a.slug).get(`/probe/editions/${editionA}`).expect(403)
     await as(outsider, a.slug).get(`/probe/editions/${randomUUID()}`).expect(403)
+    await as(outsider, a.slug).get('/probe/editions/not-a-uuid').expect(403)
+  })
+})
+
+// What opens a tenant transaction is sent together and judged in the order sent: the tenant
+// context, the suspension, then what the caller asked.
+describe('what opens a tenant transaction', () => {
+  it('refuses a suspended tenant before what the caller asked, and runs no work', async () => {
+    const off = await tenantWithHead()
+    await suspend(off.id)
+    const work = vi.fn(() => Promise.resolve())
+
+    const refused = app
+      .get(TenantContextService)
+      .transaction(off.id, work, { opening: () => Promise.reject(forbidden()) })
+
+    await expect(refused).rejects.toMatchObject({ code: 'tenant.suspended' })
+    expect(work).not.toHaveBeenCalled()
+  })
+
+  it('refuses what the caller asked before any work runs', async () => {
+    const work = vi.fn(() => Promise.resolve())
+
+    const refused = app
+      .get(TenantContextService)
+      .transaction(a.id, work, { opening: () => Promise.reject(forbidden()) })
+
+    await expect(refused).rejects.toMatchObject({ code: 'permission.denied' })
+    expect(work).not.toHaveBeenCalled()
   })
 })
 

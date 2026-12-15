@@ -32,15 +32,18 @@ function delayed(deliver: (data: Buffer) => void) {
 /**
  * A proxy between the API and the local Postgres that stands in for the distance to a deployed
  * database and counts the round trips. It delays what each side sends by a few milliseconds, and
- * each time it hands Postgres something of the API's after the API got an answer on that
- * connection, the API has waited once. Statements sent without waiting for an answer between
- * them count once together, as they cost one wait of the network. That count, not the work of a
- * query, is what a request's time is made of.
+ * each time it hands Postgres something of the API's while the API waits for no answer on any
+ * connection, the API starts to wait once more. Statements sent without waiting for an answer
+ * between them count once together, on one connection or on several, as they cost one wait of
+ * the network. That count, not the work of a query, is what a request's time is made of; it is
+ * the count of one request at a time.
  */
 export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
   if (!databaseUrl) throw new Error('DATABASE_URL is not set')
   const target = new URL(databaseUrl)
   const sockets = new Set<Socket>()
+  /** The connections on which the API has sent and not yet got an answer. */
+  const waiting = new Set<Socket>()
   let trips = 0
   let lastPassed = performance.now()
   const passed = () => (lastPassed = performance.now())
@@ -51,19 +54,14 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       sockets.add(socket)
       socket.on('close', () => sockets.delete(socket))
     }
-    // A new connection waits for its first answer too.
-    let answered = true
-
     const toDatabase = delayed((data) => {
-      if (answered) {
-        trips += 1
-        answered = false
-      }
+      if (waiting.size === 0) trips += 1
+      waiting.add(client)
       passed()
       database.write(data)
     })
     const toClient = delayed((data) => {
-      answered = true
+      waiting.delete(client)
       passed()
       client.write(data)
     })
@@ -77,6 +75,7 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
     })
     const end = (other: Socket, last: { flush: () => void }) => () => {
       if (!other.destroyed) last.flush()
+      waiting.delete(client)
       other.destroy()
     }
     client.on('close', end(database, toDatabase)).on('error', end(database, toDatabase))

@@ -246,9 +246,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.
-- A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
-  of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
-  row of another parent that a body names.
+- A non-member gets `403` whatever edition it names, one that does not exist too. For a member, a
+  row of another tenant or of another parent than the path names, and an identifier that is not a
+  uuid, are `404`; so is a row of another parent that a body names.
 - A tenant route takes exactly one of `@RequireTenant`, `@RequireEdition` or, as the exception,
   `@InTenant`: no membership, so the handler's filters are its only guard, and no write lock, so it
   lowers nobody's access. Each applies `JwtAuthGuard`.
@@ -362,9 +362,15 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   kept on a connection, where a migration would leave it stale
   ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). A statement holding
   an array, a date or an object as a value is described first, a round trip more, and holds back
-  the statements issued behind it, so the API sends none and every API test fails on one; what a
-  request makes around its handler is counted in
-  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.
+  the statements issued behind it, so the API sends none and every API test fails on one.
+  Statements that do not wait for each other's answer are sent together and cost one between them,
+  up to a hundred unanswered on a connection: the server runs them in the order sent, their answers
+  are judged in that order, and nothing a later one answered is used when an earlier one failed.
+  What opens a tenant transaction travels so, the tenant context, the suspension, the tenant's
+  write lock and the actor's access, and the tenant is looked up beside the account
+  ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). What a request makes
+  around its handler is counted in [round-trips.test.ts](../apps/api/test/round-trips.test.ts),
+  which fails on one more.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own

@@ -35,6 +35,7 @@ import {
   makeAccountNotReady,
   makeShopReady,
   member,
+  openShop,
   removeProviderAccounts,
   restore,
   type Member,
@@ -360,6 +361,29 @@ describe('ending a link', () => {
     expect((await storedVerificationLinks(c.edition))[0]!.endedAt).not.toBeNull()
   })
 
+  // A writer that opens a shop without ending its link leaves one behind: closing the shop again
+  // must not bring it back.
+  it('ends a link that an opening left alive when the shop closes', async () => {
+    const c = await convention()
+    const issued = await c.issue()
+    await openShop(c.t.id, c.edition)
+    await open(tokenOf(issued)).expect(404)
+
+    await c.as('post', '/shop/close').expect(200)
+
+    await open(tokenOf(issued)).expect(404)
+    expect((await storedVerificationLinks(c.edition))[0]!.endedAt).not.toBeNull()
+  })
+
+  it('leaves a link alone when it closes a shop that was not open', async () => {
+    const c = await convention()
+    const issued = await c.issue()
+
+    await c.as('post', '/shop/close').expect(200)
+
+    await open(tokenOf(issued)).expect(200)
+  })
+
   it("leaves the links of the edition's sibling and of another convention alone", async () => {
     const c = await convention()
     const other = await convention()
@@ -636,6 +660,10 @@ describe('a link that opens nothing', () => {
     const openedShop = await convention()
     const forOpened = await openedShop.issue()
     await openedShop.as('post', '/shop/open').expect(200)
+    // A writer that does not end the link, as a release before it: only the row says it is open.
+    const openedBehind = await convention()
+    const forOpenedBehind = await openedBehind.issue()
+    await openShop(openedBehind.t.id, openedBehind.edition)
     const deleted = await convention()
     const forDeleted = await deleted.issue()
     await deleteEdition(deleted.edition)
@@ -650,6 +678,7 @@ describe('a link that opens nothing', () => {
         'an ended one': tokenOf(ended),
         'one replaced': tokenOf(replaced),
         'one of an opened shop': tokenOf(forOpened),
+        'one of a shop opened without ending it': tokenOf(forOpenedBehind),
         'one of a deleted edition': tokenOf(forDeleted),
         'one of a suspended convention': tokenOf(forSuspended),
       },

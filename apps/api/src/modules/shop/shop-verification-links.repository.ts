@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { type PublicEdition } from '@opos/contract'
-import { editions, shopVerificationLinks, tenants } from '@opos/db'
+import { editions, editionShops, shopVerificationLinks, tenants } from '@opos/db'
 import { and, eq, gt, isNull } from 'drizzle-orm'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 
@@ -63,8 +63,8 @@ export class ShopVerificationLinksRepository {
   }
 
   /**
-   * The link of the tenant by the hash of its token, while it has not ended and has not expired,
-   * with its edition, published or not, and its convention; undefined once the edition is gone.
+   * The link of the tenant by the hash of its token, while it has not ended and has not expired
+   * and its shop is not open, with its edition, published or not, and its convention; undefined once the edition is gone.
    */
   async opened(
     tenantId: string,
@@ -101,12 +101,22 @@ export class ShopVerificationLinksRepository {
         ),
       )
       .innerJoin(tenants, eq(tenants.id, shopVerificationLinks.tenantId))
+      .leftJoin(
+        editionShops,
+        and(
+          eq(editionShops.editionId, shopVerificationLinks.editionId),
+          eq(editionShops.tenantId, shopVerificationLinks.tenantId),
+        ),
+      )
       .where(
         and(
           eq(shopVerificationLinks.tenantId, tenantId),
           eq(shopVerificationLinks.tokenHash, tokenHash),
           isNull(shopVerificationLinks.endedAt),
           gt(shopVerificationLinks.expiresAt, now),
+          // A shop that is open shows itself: a writer that opened it without ending its link,
+          // as a release before the link, leaves one that must open nothing.
+          isNull(editionShops.openedAt),
         ),
       )
     if (!row) return undefined

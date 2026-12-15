@@ -185,13 +185,19 @@ export class EditionShopController {
     })
   }
 
-  /** Closing stops new orders alone; what the shop holds stays as it is. */
+  /**
+   * Closing stops new orders alone; what the shop holds stays as it is. A link that an opening
+   * left alive, by a writer that did not end it, ends here, so that closing brings none back.
+   */
   @Implement(contract.shop.edition.close)
   @RequireEdition('tickets', 'write')
   close() {
     return implement(contract.shop.edition.close).handler(async ({ input }) => {
-      await this.shops.close(input.params.editionId)
-      return this.shown(input.params.editionId)
+      const { editionId } = input.params
+      const wasOpen = (await this.shops.find(editionId)).openedAt !== null
+      await this.shops.close(editionId)
+      if (wasOpen) await this.verificationLinks.end(editionId)
+      return this.shown(editionId)
     })
   }
 

@@ -825,12 +825,17 @@ describe('"Buy more"', () => {
     // It holds no more: the add-on is nobody's again.
     await setColumn('orders', pending.orderId, 'holds', false)
     const released = { ...held, addOnIds: [] }
-    expect(await boughtOf()).toEqual({
+    const none = {
       [first.orderId]: released,
       [second.orderId]: released,
       [pending.orderId]: null,
-    })
+    }
+    expect(await boughtOf()).toEqual(none)
+    // Nor once it no longer awaits its payment, whatever it still marks as held.
+    await setColumn('orders', pending.orderId, 'holds', true)
     await setColumn('orders', pending.orderId, 'status', 'expired')
+    expect(await boughtOf()).toEqual(none)
+    await setColumn('orders', pending.orderId, 'holds', false)
     await more(d, buyer, first, { addOnIds: [workshop] }, 4000).expect(201)
   })
 

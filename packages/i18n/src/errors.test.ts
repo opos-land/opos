@@ -241,6 +241,24 @@ describe('errorMessage', () => {
     expect(i18n._({ ...errorMessage(code), values: { limit: 30 } })).toBe(text)
   })
 
+  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A1 and A2.
+  it.each([
+    [
+      'provider.not-connected',
+      'Żadne konto u dostawcy płatności nie jest podłączone. Najpierw je podłącz.',
+    ],
+    [
+      'provider.activation-not-asked',
+      'Ten dostawca płatności nie wymaga potwierdzenia, że aktywował konto.',
+    ],
+  ])('says in Polish why %s refuses the confirmation of an activation', async (code, rendered) => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    expect(errorMessage(code)).not.toBe(unknownError)
+    expect(i18n._(errorMessage(code))).toBe(rendered)
+  })
+
   it('says in Polish how much orders hold of a limit set below it', async () => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

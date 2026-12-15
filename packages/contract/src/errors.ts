@@ -75,6 +75,9 @@ export const errorCodes = [
   'order.test',
   'provider.credentials-refused',
   'provider.unavailable',
+  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A1 and A2.
+  'provider.not-connected',
+  'provider.activation-not-asked',
   'document.in-use',
   'document.too-many',
   'document.too-many-versions',

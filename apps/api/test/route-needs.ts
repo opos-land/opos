@@ -53,6 +53,7 @@ export const tenantRequirements: Record<string, Need> = {
   'shop.providerAccount.get': shop('read'),
   'shop.providerAccount.put': shop('write'),
   'shop.providerAccount.remove': shop('write'),
+  'shop.providerAccount.confirmActivation': shop('write'),
   'shop.testProviderAccount.get': shop('read'),
   'shop.testProviderAccount.put': shop('write'),
   'shop.testProviderAccount.remove': shop('write'),

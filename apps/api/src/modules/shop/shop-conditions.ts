@@ -11,7 +11,8 @@ export const missingOf = (conditions: EditionShop['conditions']): ShopCondition[
 
 /**
  * What opening the shop of an edition asks for (docs/specs/0002-shop-setup.md, O2 and O3), each
- * condition as a yes or a no: the convention's provider account ready to sell, its seller's
+ * condition as a yes or a no: the convention's provider account ready to sell, its activation
+ * confirmed when it needs that (docs/specs/0032-confirm-a-provider-accounts-activation.md), its seller's
  * details complete, and a published version of the edition's shop terms and privacy policy. It
  * reads no credentials, and answers nothing more of the account or the details: an org with the
  * tickets permission alone learns only that much.
@@ -47,6 +48,7 @@ export class ShopConditions {
       'provider-account':
         account !== undefined &&
         account.readyAt !== null &&
+        account.activationConfirmedAt !== null &&
         this.providers.loaded(account.provider),
       'seller-details': seller.complete,
       'shop-terms': published.has('shop-terms'),

@@ -269,6 +269,22 @@ export class PaymentProviders {
   }
 
   /**
+   * Whether an account of the mode needs the org's confirmation that its provider activated it,
+   * with no call: a real account of a provider whose module asks it, and no test account, which
+   * takes no money (docs/specs/0032-confirm-a-provider-accounts-activation.md, A1).
+   */
+  needsActivation(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    mode: ProviderAccountMode,
+  ): boolean {
+    return (
+      mode === 'live' &&
+      (this.modules.get(provider)?.needsActivationConfirmation(credentials) ?? false)
+    )
+  }
+
+  /**
    * Whether two sets of credentials name one account at the provider, with no call; never for a
    * provider with no module here, which nothing can be confirmed with.
    */

@@ -159,8 +159,9 @@ export const endTesting = (editionId: string) =>
  */
 export const addProviderAccount = (tenantId: string) =>
   db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-    values (${tenantId}, 'fake', 'sealed', now())
+    insert into payment_provider_accounts
+      (tenant_id, provider, credentials, ready_at, activation_confirmed_at)
+    values (${tenantId}, 'fake', 'sealed', now(), now())
   `)
 
 /**
@@ -173,13 +174,16 @@ export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | '
 
 /**
  * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
- * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md).
+ * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md). It is stored
+ * confirmed as activated unless `confirmed` is false, as an account that needs the confirmation
+ * is stored (docs/specs/0032-confirm-a-provider-accounts-activation.md).
  */
 export async function connectAccount(
   tenantId: string,
   provider: 'fake' | 'przelewy24',
   credentials: Record<string, string>,
   mode: 'live' | 'test' = 'live',
+  confirmed = true,
 ) {
   const sealed = seal(
     sealingKey(loadEnv().PAYMENT_CREDENTIALS_KEY),
@@ -190,8 +194,9 @@ export async function connectAccount(
     sql`delete from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}`,
   )
   await db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, mode, provider, credentials, ready_at)
-    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now())
+    insert into payment_provider_accounts
+      (tenant_id, mode, provider, credentials, ready_at, activation_confirmed_at)
+    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now(), ${confirmed ? sql`now()` : null})
   `)
 }
 
@@ -1152,8 +1157,14 @@ export const moveProviderAccount = (from: string, to: string) =>
 /** The provider account of the tenant, as stored. */
 export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'test' = 'live') =>
   (
-    await db.execute<{ provider: string; credentials: string; readyAt: string | null }>(sql`
-      select provider, credentials, ready_at as "readyAt"
+    await db.execute<{
+      provider: string
+      credentials: string
+      readyAt: string | null
+      activationConfirmedAt: string | null
+    }>(sql`
+      select provider, credentials, ready_at as "readyAt",
+        activation_confirmed_at as "activationConfirmedAt"
       from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]
@@ -1427,7 +1438,7 @@ export async function tenantState(tenantId: string) {
     from shop_sellers where tenant_id = ${tenantId}
   `)
   const providerAccounts = await db.execute(sql`
-    select provider, credentials, ready_at, created_at
+    select provider, credentials, ready_at, activation_confirmed_at, created_at
     from payment_provider_accounts where tenant_id = ${tenantId}
   `)
   const files = await db.execute(

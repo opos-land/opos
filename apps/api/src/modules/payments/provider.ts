@@ -137,6 +137,12 @@ export interface PaymentProviderModule {
    * only one that does not (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
    */
   takesMoney(credentials: Credentials): boolean
+  /**
+   * Whether an account of these credentials needs the org's confirmation that the provider
+   * verified the shop and activated it, with no call: the account is then not ready to sell
+   * until it is given (docs/specs/0032-confirm-a-provider-accounts-activation.md, A1).
+   */
+  needsActivationConfirmation(credentials: Credentials): boolean
   /** Whether no credentials of it ever take money: it then connects as a test account alone. */
   readonly takesNoMoneyEver: boolean
   /** What it requires of the shop's pages, with no call. */

@@ -55,6 +55,18 @@ export const providerUnavailable = (reason: string) =>
     { expected: true, reason },
   )
 
+/** The activation of an account is confirmed with an account connected (docs/specs/0032, A2). */
+export const providerNotConnected = () =>
+  new ApiError(409, 'provider.not-connected', 'No provider account is connected')
+
+/** The provider's module asks no confirmation of its account's activation (docs/specs/0032, A1). */
+export const activationNotAsked = () =>
+  new ApiError(
+    409,
+    'provider.activation-not-asked',
+    'The provider asks no confirmation that it activated the account',
+  )
+
 /** Opening is refused while a condition is missing: the params name each one that is. */
 export const shopNotReady = (missing: readonly ShopCondition[]) =>
   new ApiError(

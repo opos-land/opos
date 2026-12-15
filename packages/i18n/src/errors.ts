@@ -63,6 +63,8 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'order.test': msg`This is a test order: it admits nobody and nothing of it is handed out.`,
   'provider.credentials-refused': msg`The payment provider refused these credentials. Check them and try again.`,
   'provider.unavailable': msg`The payment provider did not answer. Try again in a moment.`,
+  'provider.not-connected': msg`No payment provider account is connected. Connect one first.`,
+  'provider.activation-not-asked': msg`This payment provider asks no confirmation that it activated the account.`,
   'document.in-use': msg`A consent links this document. Change or delete the consent first.`,
   'document.too-many': msg`This edition has reached the limit of documents: {limit}.`,
   'document.too-many-versions': msg`This document has reached the limit of versions: {limit}.`,

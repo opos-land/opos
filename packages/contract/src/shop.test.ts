@@ -6,6 +6,7 @@ import {
   PAYMENT_PROVIDERS,
   providerAccountSchema,
   providerAccountStateSchema,
+  putActivationSchema,
   putProviderAccountSchema,
   putSellerSchema,
   sellerSchema,
@@ -95,6 +96,8 @@ describe('the provider account', () => {
   // was connected and whether it is ready to sell.
   it('answers nothing of the credentials', () => {
     expect(Object.keys(providerAccountSchema.shape).sort()).toEqual([
+      'activationConfirmedAt',
+      'activationNeeded',
       'connectedAt',
       'missing',
       'provider',
@@ -105,6 +108,8 @@ describe('the provider account', () => {
       connectedAt: '2027-06-01T08:00:00.000Z',
       ready: true,
       missing: [],
+      activationNeeded: false,
+      activationConfirmedAt: '2027-06-01T08:00:00.000Z',
       credentials: { account: 'demo' },
     })
     expect(parsed).not.toHaveProperty('credentials')
@@ -131,6 +136,23 @@ describe('the state of the provider account', () => {
 
     expect(providerAccountStateSchema.parse(state)).toEqual(state)
     refused(providerAccountStateSchema.safeParse({ account: null, providers: [] }))
+  })
+})
+
+// docs/specs/0032-confirm-a-provider-accounts-activation.md, A2.
+describe("the confirmation of an account's activation", () => {
+  it('is given or taken back with a yes or a no, and nothing else', () => {
+    expect(putActivationSchema.parse({ confirmed: true })).toEqual({ confirmed: true })
+    refused(putActivationSchema.safeParse({ confirmed: 'yes' }))
+    refused(putActivationSchema.safeParse({}))
+    refused(putActivationSchema.safeParse({ confirmed: true, readyAt: null }))
+  })
+
+  it('is a route of the live account, and its refusals are listed', () => {
+    const route = contract.shop.providerAccount.confirmActivation['~orpc'].route
+    expect(`${route.method} ${route.path}`).toBe('PUT /shop/provider-account/activation')
+    expect(errorCodes).toContain('provider.not-connected')
+    expect(errorCodes).toContain('provider.activation-not-asked')
   })
 })
 

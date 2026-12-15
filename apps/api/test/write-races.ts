@@ -26,6 +26,7 @@ import {
   addScanner,
   addTicketType,
   addVariant,
+  connectAccount,
   connectFake,
   makeShopReady,
   type Member,
@@ -215,6 +216,11 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { provider: 'fake', credentials: { account: 'late' } },
   }),
   'shop.providerAccount.remove': () => ({ method: 'delete', path: '/shop/provider-account' }),
+  'shop.providerAccount.confirmActivation': () => ({
+    method: 'put',
+    path: '/shop/provider-account/activation',
+    body: { confirmed: true },
+  }),
   'shop.testProviderAccount.put': () => ({
     method: 'put',
     path: '/shop/test-provider-account',
@@ -620,6 +626,16 @@ export function writeRaces(app: NestExpressApplication) {
     const item = await addProgramItem(t.id, edition)
     await addLogo(t.id)
     await makeShopReady(t.id, edition)
+    // A live account that needs the confirmation of its activation, which is given
+    // (docs/specs/0032-confirm-a-provider-accounts-activation.md).
+    await connectAccount(t.id, 'przelewy24', {
+      merchantId: '1',
+      posId: '1',
+      crc: 'crc',
+      apiKey: 'key',
+      sandbox: 'false',
+      abandonedPaymentEmailOff: 'true',
+    })
     await connectFake(t.id, 'demo-test', 'test')
     const { id: document } = await addDocument(t.id, edition)
     const consent = await addConsent(t.id, edition)

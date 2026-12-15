@@ -70,8 +70,8 @@ export class OfferRepository {
   }
 
   /**
-   * The provider of the convention's account in `mode` while it is ready to sell; never its
-   * credentials.
+   * The provider of the convention's account in `mode` while it is ready to sell, its credentials
+   * checked and its activation confirmed when it needs that; never its credentials.
    */
   async provider(
     tenantId: string,
@@ -82,12 +82,13 @@ export class OfferRepository {
       .select({
         provider: paymentProviderAccounts.provider,
         readyAt: paymentProviderAccounts.readyAt,
+        activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
       })
       .from(paymentProviderAccounts)
       .where(
         and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
       )
-    return row?.readyAt ? row.provider : undefined
+    return row?.readyAt && row.activationConfirmedAt ? row.provider : undefined
   }
 
   /**

@@ -13,6 +13,7 @@ import {
   addOrg,
   addProviderAccount,
   closeShop,
+  connectAccount,
   closeTenantDb,
   deleteCreatedTenants,
   member,
@@ -53,6 +54,16 @@ const call = (who: Member, method: Method, path: string, body?: object, slug = a
   const agent = request(app.getHttpServer())
   const req = agent[method](path).use(session(who.token)).set('X-Tenant-Slug', slug)
   return body ? req.send(body) : req
+}
+
+/** Credentials of a Przelewy24 account that is not a sandbox, as an org gives them. */
+const P24 = {
+  merchantId: '1',
+  posId: '1',
+  crc: 'crc',
+  apiKey: 'key',
+  sandbox: 'false',
+  abandonedPaymentEmailOff: 'true',
 }
 
 const seller = {
@@ -262,6 +273,9 @@ describe('the provider account', () => {
         connectedAt: expect.any(String) as string,
         ready: true,
         missing: [],
+        // The fake provider asks no confirmation: the account is stored confirmed.
+        activationNeeded: false,
+        activationConfirmedAt: expect.any(String) as string,
       },
       // The providers this environment has a module of: what the panel offers to connect.
       providers: ['fake', 'przelewy24'],
@@ -281,6 +295,7 @@ describe('the provider account', () => {
 
     expect(stored.provider).toBe('fake')
     expect(stored.readyAt).not.toBeNull()
+    expect(stored.activationConfirmedAt).not.toBeNull()
     expect(stored.credentials).not.toContain('my-secret-account')
     expect(JSON.parse(opened(t.id, stored.credentials))).toEqual({
       account: 'my-secret-account',
@@ -521,6 +536,61 @@ describe('the provider account', () => {
 
     await closeShop(edition)
     await connect(t, FAKE_ACCOUNT.notReady).expect(200)
+  })
+
+  // docs/specs/0032-confirm-a-provider-accounts-activation.md, A1 and A2.
+  describe('its activation', () => {
+    const confirm = (tenant: Tenant, confirmed: boolean) =>
+      call(tenant.head, 'put', '/shop/provider-account/activation', { confirmed }, tenant.slug)
+
+    it('is refused with no account connected', async () => {
+      const t = await tenantWithHead()
+
+      const res = await confirm(t, true)
+
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'provider.not-connected' })
+    })
+
+    it('is refused for an account whose module asks no confirmation, and changes nothing', async () => {
+      const t = await tenantWithHead()
+      await connect(t).expect(200)
+      const before = await storedProviderAccount(t.id)
+
+      for (const confirmed of [true, false]) {
+        const res = await confirm(t, confirmed)
+        expect(res.status).toBe(409)
+        expect(res.body).toMatchObject({ code: 'provider.activation-not-asked' })
+      }
+
+      expect(await storedProviderAccount(t.id)).toEqual(before)
+    })
+
+    it('is refused for a malformed body', async () => {
+      const t = await tenantWithHead()
+      await connect(t).expect(200)
+
+      const res = await call(
+        t.head,
+        'put',
+        '/shop/provider-account/activation',
+        { confirmed: 'yes' },
+        t.slug,
+      )
+
+      expect(res.status).toBe(400)
+    })
+
+    it('is given to the account of this convention alone', async () => {
+      const [mine, theirs] = await Promise.all([tenantWithHead(), tenantWithHead()])
+      await connectAccount(mine.id, 'przelewy24', P24, 'live', false)
+      await connectAccount(theirs.id, 'przelewy24', P24, 'live', false)
+
+      await confirm(mine, true).expect(200)
+
+      expect((await storedProviderAccount(mine.id))!.activationConfirmedAt).not.toBeNull()
+      expect((await storedProviderAccount(theirs.id))!.activationConfirmedAt).toBeNull()
+    })
   })
 
   it('cannot be disconnected while a shop of the convention is open', async () => {

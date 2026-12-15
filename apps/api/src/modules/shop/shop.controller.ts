@@ -1,5 +1,10 @@
 import { Controller, Inject } from '@nestjs/common'
-import { contract, type ProviderAccount } from '@opos/contract'
+import {
+  ACTIVATION_UNCONFIRMED,
+  contract,
+  type PaymentProvider,
+  type ProviderAccount,
+} from '@opos/contract'
 import { type ProviderAccountMode } from '@opos/db'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
@@ -18,9 +23,12 @@ import {
   type StoredProviderAccount,
 } from './provider-account.repository'
 import { isComplete, SellerRepository } from './seller.repository'
+import { type Credentials } from '../payments/provider'
 import {
+  activationNotAsked,
   credentialsRefused,
   paymentsUnderWay,
+  providerNotConnected,
   providerUnavailable,
   shopOpen,
   shopTesting,
@@ -93,6 +101,31 @@ export class ShopController {
     return implement(contract.shop.providerAccount.remove).handler(() => this.disconnect('live'))
   }
 
+  /**
+   * The org's word that the provider verified the shop and activated the account, for a provider
+   * whose module asks it; taking it back is refused while a shop is open, as any write that would
+   * take a condition of opening from an open shop is
+   * (docs/specs/0032-confirm-a-provider-accounts-activation.md, A2 and A4).
+   */
+  @Implement(contract.shop.providerAccount.confirmActivation)
+  @RequireTenant('shop', 'write')
+  confirmProviderActivation() {
+    return implement(contract.shop.providerAccount.confirmActivation).handler(async ({ input }) => {
+      const account = await this.accounts.find('live')
+      if (!account) throw providerNotConnected()
+      if (!this.needsActivation(account, 'live')) throw activationNotAsked()
+      let confirmedAt: Date | null = null
+      if (input.body.confirmed) {
+        // Given again, it stays as it was first given.
+        confirmedAt = account.activationConfirmedAt ?? new Date()
+      } else if (await this.shops.anyOpen()) {
+        throw shopOpen()
+      }
+      const confirmed = await this.accounts.confirmActivation(confirmedAt)
+      return { account: this.shown(confirmed ?? account, 'live'), ...this.around('live') }
+    })
+  }
+
   /** The test account (docs/specs/0023-test-a-shop-with-a-test-account.md, T1-T5). */
   @Implement(contract.shop.testProviderAccount.get)
   @RequireTenant('shop', 'read')
@@ -141,17 +174,62 @@ export class ShopController {
     if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
     // An open shop keeps a ready real account, and a shop in test mode a ready test account:
     // credentials that leave it not ready wait for the shop to close, as disconnecting does.
-    if (answer.outcome !== 'ready' && (await this.inUse(mode))) throw inUseBy(mode)
     const tenantId = this.context.tenant().id
+    const current = await this.accounts.find(mode)
+    const activationConfirmedAt = this.activationOf(provider, credentials, mode, current)
+    // The confirmation is part of being ready: credentials of another account that needs it
+    // leave the account not ready until it is given.
+    const ready = answer.outcome === 'ready' && activationConfirmedAt !== null
+    if (!ready && (await this.inUse(mode))) throw inUseBy(mode)
     const account = await this.accounts.replace(
       {
         provider,
         credentials: this.vault.seal({ tenantId, provider, mode }, credentials),
         readyAt: answer.outcome === 'ready' ? new Date() : null,
+        activationConfirmedAt,
       },
       mode,
     )
     return { account: this.shown(account, mode), ...this.around(mode) }
+  }
+
+  /**
+   * When the activation of the account these credentials make counts as confirmed: now for one
+   * that needs no confirmation, the confirmation of the account it replaces when that is the same
+   * account at the provider, and none otherwise (docs/specs/0032-confirm-a-provider-accounts-activation.md, A5).
+   */
+  private activationOf(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    mode: ProviderAccountMode,
+    current: StoredProviderAccount | undefined,
+  ): Date | null {
+    if (!this.providers.needsActivation(provider, credentials, mode)) return new Date()
+    if (current?.provider !== provider || !current.activationConfirmedAt) return null
+    try {
+      const sealedFor = { tenantId: this.context.tenant().id, provider, mode }
+      const stored = this.vault.open(sealedFor, current.credentials)
+      return this.providers.sameAccount(provider, stored, credentials)
+        ? current.activationConfirmedAt
+        : null
+    } catch {
+      // Credentials nothing opens name no account that could be the same.
+      return null
+    }
+  }
+
+  /** Whether the stored account needs the confirmation; an account that cannot be opened asks none. */
+  private needsActivation(account: StoredProviderAccount, mode: ProviderAccountMode): boolean {
+    try {
+      const sealedFor = { tenantId: this.context.tenant().id, provider: account.provider, mode }
+      return this.providers.needsActivation(
+        account.provider,
+        this.vault.open(sealedFor, account.credentials),
+        mode,
+      )
+    } catch {
+      return false
+    }
   }
 
   private async disconnect(mode: ProviderAccountMode) {
@@ -172,20 +250,27 @@ export class ShopController {
    */
   private shown(account: StoredProviderAccount, mode: ProviderAccountMode): ProviderAccount {
     let missing: string[]
+    let activationNeeded = false
     try {
       const sealedFor = { tenantId: this.context.tenant().id, provider: account.provider, mode }
-      missing = this.providers.missing(
-        account.provider,
-        this.vault.open(sealedFor, account.credentials),
-      )
+      const credentials = this.vault.open(sealedFor, account.credentials)
+      missing = this.providers.missing(account.provider, credentials)
+      activationNeeded = this.providers.needsActivation(account.provider, credentials, mode)
     } catch {
       missing = ['credentials.unreadable']
+    }
+    // The org's word that the provider activated the account is part of what it misses.
+    if (activationNeeded && account.activationConfirmedAt === null) {
+      missing = [...missing, ACTIVATION_UNCONFIRMED]
     }
     return {
       provider: account.provider,
       connectedAt: account.createdAt.toISOString(),
-      ready: account.readyAt !== null && missing.length === 0,
+      ready:
+        account.readyAt !== null && account.activationConfirmedAt !== null && missing.length === 0,
       missing,
+      activationNeeded,
+      activationConfirmedAt: account.activationConfirmedAt?.toISOString() ?? null,
     }
   }
 }

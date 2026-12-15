@@ -11,6 +11,12 @@ export const PAYMENT_PROVIDERS = ['fake', 'przelewy24'] as const
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
+/**
+ * The condition of readiness an account that needs the org's confirmation that its provider
+ * activated it misses until it is given (docs/specs/0032-confirm-a-provider-accounts-activation.md, A3).
+ */
+export const ACTIVATION_UNCONFIRMED = 'provider.activation-unconfirmed'
+
 /** The one currency a convention sells in: every amount of its shop is of it. */
 export const SHOP_CURRENCY = 'PLN'
 
@@ -69,7 +75,17 @@ export const providerAccountSchema = z.object({
   connectedAt: timestamp,
   ready: z.boolean(),
   missing: z.array(z.string()),
+  /**
+   * Whether the account needs the org's confirmation that its provider activated it, and when it
+   * was given (docs/specs/0032-confirm-a-provider-accounts-activation.md); an account that needs
+   * none is stored confirmed from when it was connected.
+   */
+  activationNeeded: z.boolean(),
+  activationConfirmedAt: timestamp.nullable(),
 })
+
+/** Gives or takes back the confirmation that the provider activated the live account. */
+export const putActivationSchema = z.strictObject({ confirmed: z.boolean() })
 
 export type ProviderAccount = z.infer<typeof providerAccountSchema>
 
@@ -122,6 +138,15 @@ export const shopContract = {
           "Connect the convention's own payment provider account, in place of the one it had: the credentials are checked with the provider first; needs shop=write",
       })
       .input(z.object({ body: putProviderAccountSchema }))
+      .output(providerAccountStateSchema),
+    confirmActivation: tenantRoute
+      .route({
+        method: 'PUT',
+        path: '/shop/provider-account/activation',
+        summary:
+          "Give or take back the org's confirmation that the provider verified the shop and activated the live account, for a provider whose module asks it (refused with provider.not-connected, provider.activation-not-asked, and shop.open when taking it back while a shop is open); needs shop=write",
+      })
+      .input(z.object({ body: putActivationSchema }))
       .output(providerAccountStateSchema),
     remove: tenantRoute.route({
       method: 'DELETE',

@@ -640,6 +640,10 @@ msgid "No confirmed account uses the email address {email}. Ask the speaker to c
 msgstr "No confirmed account uses the email address {email}. Ask the speaker to create an account if they have none yet, and to confirm this email address."
 
 #: src/errors.ts
+msgid "No payment provider account is connected. Connect one first."
+msgstr "No payment provider account is connected. Connect one first."
+
+#: src/errors.ts
 msgid "Nothing can be added to this order: you buy more only for your own paid order."
 msgstr "Nothing can be added to this order: you buy more only for your own paid order."
 
@@ -1365,6 +1369,10 @@ msgstr "This order does not wait for a payment any more. Check its status."
 #: src/errors.ts
 msgid "This pairing code does not work: it was already used or it expired. Ask an organizer for a new one."
 msgstr "This pairing code does not work: it was already used or it expired. Ask an organizer for a new one."
+
+#: src/errors.ts
+msgid "This payment provider asks no confirmation that it activated the account."
+msgstr "This payment provider asks no confirmation that it activated the account."
 
 #: src/errors.ts
 msgid "This person is already in the team. Change their membership on the team screen."

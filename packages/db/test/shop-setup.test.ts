@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createEdition, createTenant, inTenant, migrator } from './db'
 
@@ -126,6 +127,31 @@ describe('payment_provider_accounts', () => {
     await expect(account(tenant.id, 'fake', 'trial')).rejects.toThrow(
       /payment_provider_accounts_mode/,
     )
+  })
+
+  // docs/specs/0032-confirm-a-provider-accounts-activation.md: the confirmation is the one
+  // column of the row the application role changes.
+  it('holds no confirmation of activation until one is given, and lets the app change it alone', async () => {
+    const tenant = await createTenant()
+    await account(tenant.id)
+    const [row] = await migrator`
+      select activation_confirmed_at from payment_provider_accounts where tenant_id = ${tenant.id}
+    `
+    expect(row).toEqual({ activation_confirmed_at: null })
+
+    await inTenant(
+      tenant.id,
+      (sql) => sql`update payment_provider_accounts set activation_confirmed_at = now()`,
+    )
+    const [after] = await migrator`
+      select activation_confirmed_at from payment_provider_accounts where tenant_id = ${tenant.id}
+    `
+    expect(after!.activation_confirmed_at).toBeInstanceOf(Date)
+    for (const set of ['ready_at = now()', "credentials = 'other'", "provider = 'przelewy24'"]) {
+      await expect(
+        inTenant(tenant.id, (sql) => sql.unsafe(`update payment_provider_accounts set ${set}`)),
+      ).rejects.toThrow(/permission denied/)
+    }
   })
 
   it('refuses a provider OPOS has no module of, and empty credentials', async () => {
@@ -352,5 +378,50 @@ describe('edition_consents', () => {
       `,
     ).rejects.toThrow(/edition_consents_text/)
     await expect(consent(tenant.id, edition, null, 0)).rejects.toThrow(/edition_consents_position/)
+  })
+})
+
+describe('the activation_confirmed_at backfill', () => {
+  const name = readdirSync(new URL('../drizzle', import.meta.url)).find((file) =>
+    file.endsWith('_confirm_activation_of_ready_accounts.sql'),
+  )
+  const backfill = readFileSync(new URL(`../drizzle/${name}`, import.meta.url), 'utf8')
+
+  const confirmedAt = async (tenantId: string) => {
+    const [row] = await migrator`
+      select activation_confirmed_at from payment_provider_accounts where tenant_id = ${tenantId}
+    `
+    return row!.activation_confirmed_at as Date | null
+  }
+
+  it('counts an account that was ready before as confirmed from when it became ready', async () => {
+    const ready = await createTenant()
+    const waiting = await createTenant()
+    await migrator`
+      insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
+      values (${ready.id}, 'fake', 'sealed', '2026-01-02T03:04:05Z')
+    `
+    await migrator`
+      insert into payment_provider_accounts (tenant_id, provider, credentials)
+      values (${waiting.id}, 'fake', 'sealed')
+    `
+
+    await migrator.unsafe(backfill)
+
+    expect(await confirmedAt(ready.id)).toEqual(new Date('2026-01-02T03:04:05Z'))
+    expect(await confirmedAt(waiting.id)).toBeNull()
+  })
+
+  it('keeps a confirmation that is already given', async () => {
+    const tenant = await createTenant()
+    await migrator`
+      insert into payment_provider_accounts
+        (tenant_id, provider, credentials, ready_at, activation_confirmed_at)
+      values (${tenant.id}, 'fake', 'sealed', '2026-01-02T03:04:05Z', '2026-02-03T04:05:06Z')
+    `
+
+    await migrator.unsafe(backfill)
+
+    expect(await confirmedAt(tenant.id)).toEqual(new Date('2026-02-03T04:05:06Z'))
   })
 })

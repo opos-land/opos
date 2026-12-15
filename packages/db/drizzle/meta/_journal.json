@@ -715,6 +715,27 @@
       "when": 1797070834691,
       "tag": "0101_age_band_messages_and_blocks_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797348650110,
+      "tag": "0102_provider_activation_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797348651234,
+      "tag": "0103_provider_activation_confirmation_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797348652609,
+      "tag": "0104_confirm_activation_of_ready_accounts",
+      "breakpoints": true
     }
   ]
 }

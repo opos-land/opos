@@ -355,6 +355,7 @@ const appUpdates = [
   'shop_sellers.seller_address',
   'shop_sellers.seller_registration_number',
   'shop_sellers.contact_email',
+  'payment_provider_accounts.activation_confirmed_at',
   'edition_shops.opened_at',
   'edition_documents.title',
   'edition_documents.hidden_at',

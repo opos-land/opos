@@ -12,7 +12,7 @@ services:
   # Versity Gateway serves the directories of its volume as buckets, the bucket of apps/api/.env
   # made on start. Its root key is the API's key of the bucket.
   s3:
-    image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+    image: versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
     entrypoint: ['/bin/sh', '-c', 'mkdir -p "/data/$$S3_BUCKET" && exec versitygw posix /data']
     restart: unless-stopped
     ports:

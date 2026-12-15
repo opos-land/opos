@@ -41,7 +41,7 @@ function job(due: { id: string; tenantId: string }[] = []) {
       attemptsToAskAgain: () => Promise.resolve(due.map((row) => ({ ...row, holdEndsAt }))),
     } as unknown as GlobalDbService,
     {
-      attempt: (id: string) =>
+      attempt: (_tenantId: string, id: string) =>
         Promise.resolve({
           id,
           orderId: `order-of-${id}`,

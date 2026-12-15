@@ -25,6 +25,7 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 import { isUuid } from '../../common/uuid'
 import { DiscountsRepository } from './discounts.repository'
 import { OfferRepository } from './offer.repository'
+import { type OrdersNamed, theOrder } from './orders.repository'
 
 /** An order, as paying for it reads it. */
 export interface PayableOrder {
@@ -108,6 +109,15 @@ export class PaymentsRepository {
    */
   async order(tenantId: string, orderId: string, lock = false): Promise<PayableOrder | undefined> {
     if (!isUuid(orderId)) return undefined
+    return this.orderOf(tenantId, theOrder(orderId), lock)
+  }
+
+  /** The order `order` reads, named by a condition: it waits for no read of an identifier. */
+  async orderOf(
+    tenantId: string,
+    named: OrdersNamed,
+    lock = false,
+  ): Promise<PayableOrder | undefined> {
     const query = this.context
       .tx()
       .select({
@@ -130,9 +140,22 @@ export class PaymentsRepository {
       })
       .from(orders)
       .innerJoin(editions, eq(editions.id, orders.editionId))
-      .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId)))
+      .where(and(eq(orders.tenantId, tenantId), named(orders.id)))
     const [row] = await (lock ? query.for('update', { of: orders }) : query)
     return row
+  }
+
+  /** The order of the tenant's attempt, by the attempt's identifier. */
+  ofAttempt(tenantId: string, attemptId: string): OrdersNamed {
+    return (orderId) =>
+      inArray(
+        orderId,
+        this.context
+          .tx()
+          .select({ id: paymentAttempts.orderId })
+          .from(paymentAttempts)
+          .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.id, attemptId))),
+      )
   }
 
   /** Whether the order of the tenant is attached to the account. */
@@ -151,23 +174,24 @@ export class PaymentsRepository {
     return row !== undefined
   }
 
-  /** The attempts of the order, the first started first. */
-  attempts(orderId: string): Promise<StoredAttempt[]> {
+  /** The attempts of the tenant's order, the first started first. */
+  attempts(tenantId: string, orderId: string): Promise<StoredAttempt[]> {
     return this.context
       .tx()
       .select()
       .from(paymentAttempts)
-      .where(eq(paymentAttempts.orderId, orderId))
+      .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.orderId, orderId)))
       .orderBy(asc(paymentAttempts.createdAt), asc(paymentAttempts.id))
   }
 
-  async attempt(attemptId: string): Promise<StoredAttempt | undefined> {
+  /** The tenant's attempt, or undefined. */
+  async attempt(tenantId: string, attemptId: string): Promise<StoredAttempt | undefined> {
     if (!isUuid(attemptId)) return undefined
     const [row] = await this.context
       .tx()
       .select()
       .from(paymentAttempts)
-      .where(eq(paymentAttempts.id, attemptId))
+      .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.id, attemptId)))
     return row
   }
 
@@ -235,6 +259,37 @@ export class PaymentsRepository {
       .from(paymentProviderAccounts)
       .where(
         and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+      )
+    return row
+  }
+
+  /**
+   * The provider account of the tenant the order named is paid into, as `modeOf` names it: it
+   * waits for no read of the order. Undefined for an order the tenant does not have.
+   */
+  async providerAccountOf(
+    tenantId: string,
+    named: OrdersNamed,
+  ): Promise<{ provider: PaymentProvider; credentials: string } | undefined> {
+    const [row] = await this.context
+      .tx()
+      .select({
+        provider: paymentProviderAccounts.provider,
+        credentials: paymentProviderAccounts.credentials,
+      })
+      .from(paymentProviderAccounts)
+      .innerJoin(
+        orders,
+        and(eq(orders.tenantId, paymentProviderAccounts.tenantId), named(orders.id)),
+      )
+      .where(
+        and(
+          eq(paymentProviderAccounts.tenantId, tenantId),
+          or(
+            and(eq(orders.test, true), eq(paymentProviderAccounts.mode, 'test')),
+            and(eq(orders.test, false), eq(paymentProviderAccounts.mode, 'live')),
+          ),
+        ),
       )
     return row
   }

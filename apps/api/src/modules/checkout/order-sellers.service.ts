@@ -20,21 +20,9 @@ export class OrderSellers {
     private readonly documents: DocumentsRepository,
   ) {}
 
-  /** Null for a test order, which no seller sold, and while the seller's details are incomplete. */
-  async of(order: {
-    tenantId: string
-    editionId: string
-    test: boolean
-  }): Promise<OrderSeller | null> {
-    if (order.test) return null
-    const seller = await this.offers.seller(order.tenantId)
-    if (!seller) return null
-    const documents = shownDocuments(await this.documents.list(order.editionId))
-    return { ...seller, documents: sellerDocuments(documents) }
-  }
-
   /**
-   * What `of` answers, for each order `named` names: the seller and the documents of the orders'
+   * The seller of each order `named` names: null for a test order, which no seller sold, and
+   * while the seller's details are incomplete. The seller and the documents of the orders'
    * editions are read together, by the orders alone, so the read waits for no read of them.
    */
   async ofOrders(tenantId: string, named: OrdersNamed) {

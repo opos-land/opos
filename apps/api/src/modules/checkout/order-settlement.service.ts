@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { orderQrCodeOf, seal, sealingKey } from '@opos/db/sealed'
+import { inOrder } from '../../common/database/in-order'
 import { ENV, type Env } from '../../config/env'
 import { hashOf, qrCode } from './codes'
 import { OrdersRepository } from './orders.repository'
@@ -25,15 +26,16 @@ export class OrderSettlement {
   async paid(order: { tenantId: string; editionId: string; orderId: string; email: string }) {
     const { email, ...of } = order
     // What was bought with "Buy more" joins the QR code of the order it adds to; any other
-    // order, and one whose first order was canceled meanwhile, gets a code of its own.
-    const shared = await this.orders.codeToJoin(of)
-    if (shared) await this.orders.joinQrCode(of, shared)
-    else await this.issueQrCode(of)
-    // A visitor's order under the confirmed email of an account is that account's from now on;
-    // one placed signed in is attached already.
-    const owner = await this.orders.accountOf(email)
-    if (owner) await this.orders.attach(of, owner)
-    await this.orders.queueEmail(of, 'order-confirmation', email)
+    // order, and one whose first order was canceled meanwhile, gets a code of its own. A
+    // visitor's order under the confirmed email of an account is that account's from now on;
+    // one placed signed in is attached already. Both are read together, and what they decide is
+    // written together with the confirmation.
+    const [shared, owner] = await inOrder(this.orders.codeToJoin(of), this.orders.accountOf(email))
+    await inOrder(
+      shared ? this.orders.joinQrCode(of, shared) : this.issueQrCode(of),
+      owner ? this.orders.attach(of, owner) : undefined,
+      this.orders.queueEmail(of, 'order-confirmation', email),
+    )
   }
 
   /**

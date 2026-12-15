@@ -161,7 +161,7 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
     const read = await this.context.withTenant(tenantId, async () => {
       const order = await this.payments.order(tenantId, orderId)
       if (order?.status !== 'awaiting-payment') return undefined
-      const open = (await this.payments.attempts(orderId)).filter(
+      const open = (await this.payments.attempts(tenantId, orderId)).filter(
         (attempt) => attempt.status === 'started' || attempt.status === 'failed',
       )
       const account =
@@ -274,7 +274,7 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
     round: AskAgainRound,
   ): Promise<keyof AskAgainResult | undefined> {
     const read = await this.context.withTenant(tenantId, async () => {
-      const attempt = await this.payments.attempt(attemptId)
+      const attempt = await this.payments.attempt(tenantId, attemptId)
       if (!attempt || attempt.confirmedAt || attempt.recheckedAt) return undefined
       const order = await this.payments.order(tenantId, attempt.orderId)
       if (order?.status !== 'expired') return undefined

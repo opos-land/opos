@@ -32,19 +32,11 @@ function sellers(found: ShownSeller | undefined) {
     },
   } as unknown as OfferRepository
   const documents = {
-    list: (editionId: string) => {
-      reads.push(`documents ${editionId}`)
-      return Promise.resolve([
-        document('shop-terms', ['t2', 't1']),
-        document('privacy-policy', ['p1']),
-        document('privacy-policy', ['p0'], true),
-        document('edition-rules', ['r1']),
-      ])
-    },
     ofOrders: (tenantId: string) => {
       reads.push(`documents of the orders ${tenantId}`)
       return Promise.resolve([
         { ...document('shop-terms', ['t2', 't1']), editionId: 'edition-1' },
+        { ...document('privacy-policy', ['p0'], true), editionId: 'edition-1' },
         { ...document('edition-rules', ['r1']), editionId: 'edition-1' },
         { ...document('privacy-policy', ['p9']), editionId: 'edition-2' },
       ])
@@ -55,39 +47,10 @@ function sellers(found: ShownSeller | undefined) {
 
 const order = { tenantId: 'tenant-a', editionId: 'edition-1', test: false }
 
-describe("the seller of an order's pages", () => {
-  it("is the convention's, with the newest shop terms and privacy policy shown", async () => {
-    const { orderSellers, reads } = sellers(seller)
-
-    expect(await orderSellers.of(order)).toEqual({
-      ...seller,
-      documents: [
-        { kind: 'shop-terms', title: 'A shop-terms', versionId: 't2' },
-        { kind: 'privacy-policy', title: 'A privacy-policy', versionId: 'p1' },
-      ],
-    })
-    expect(reads).toEqual(['seller tenant-a', 'documents edition-1'])
-  })
-
-  it('is none for a test order, which reads nothing', async () => {
-    const { orderSellers, reads } = sellers(seller)
-
-    expect(await orderSellers.of({ ...order, test: true })).toBeNull()
-    expect(reads).toEqual([])
-  })
-
-  it("is none while the seller's details are incomplete, and reads no document", async () => {
-    const { orderSellers, reads } = sellers(undefined)
-
-    expect(await orderSellers.of(order)).toBeNull()
-    expect(reads).toEqual(['seller tenant-a'])
-  })
-})
-
 describe('the sellers of the orders an account or a link names', () => {
   const named = () => sql`true`
 
-  it("reads the seller and every edition's documents, and answers each order", async () => {
+  it('answers each order its seller with the shop terms and privacy policy its edition shows', async () => {
     const { orderSellers, reads } = sellers(seller)
 
     const sellerOf = await orderSellers.ofOrders('tenant-a', named)

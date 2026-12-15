@@ -256,6 +256,11 @@ const ROUTES: readonly Route[] = [
   route('/:tenantSlug/:editionSlug/shop/checkout', unlisted(msg`Checkout`)),
   route('/:tenantSlug/:editionSlug/shop/result/:orderId', unlisted(msg`Your order`)),
   route('/order', unlisted(msg`Your order`)),
+  // A shop's verification link: a title that names nothing of the edition, which only its holder
+  // reads (docs/specs/0030-shop-verification-link.md, U4).
+  route('/verify', unlisted(msg`Shop verification`)),
+  route('/verify/shop', unlisted(msg`Shop verification`)),
+  route('/verify/checkout', unlisted(msg`Shop verification`)),
 ]
 
 /** The addresses the server knows, as the portal's router writes them. */

@@ -4,6 +4,7 @@ import {
   MAX_EDITION_CONSENTS,
   MAX_EDITION_DOCUMENTS,
   type ShopCondition,
+  type VerificationCondition,
 } from '@opos/contract'
 import { ApiError } from '../../common/errors/api-error'
 
@@ -55,6 +56,26 @@ export const providerUnavailable = (reason: string) =>
     { expected: true, reason },
   )
 
+/** The activation of an account is confirmed with an account connected (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2). */
+export const providerNotConnected = () =>
+  new ApiError(409, 'provider.not-connected', 'No provider account is connected')
+
+/** The provider's module asks no confirmation of its account's activation (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1). */
+export const activationNotAsked = () =>
+  new ApiError(
+    409,
+    'provider.activation-not-asked',
+    'The provider asks no confirmation that it activated the account',
+  )
+
+/** The account was connected again after the org saw the one it confirms (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2). */
+export const providerAccountChanged = () =>
+  new ApiError(
+    409,
+    'provider.account-changed',
+    'The provider account was connected again since the confirmation was read',
+  )
+
 /** Opening is refused while a condition is missing: the params name each one that is. */
 export const shopNotReady = (missing: readonly ShopCondition[]) =>
   new ApiError(
@@ -62,6 +83,29 @@ export const shopNotReady = (missing: readonly ShopCondition[]) =>
     'shop.not-ready',
     'The shop cannot be opened yet',
     Object.fromEntries(missing.map((condition) => [condition, 'missing'])),
+  )
+
+/**
+ * A verification link is issued only once what it needs is there: the params name each condition
+ * that is missing (docs/specs/0030-shop-verification-link.md, I2).
+ */
+export const shopVerificationNotReady = (missing: readonly VerificationCondition[]) =>
+  new ApiError(
+    409,
+    'shop.verification-not-ready',
+    'The verification link cannot be issued yet',
+    Object.fromEntries(missing.map((condition) => [condition, 'missing'])),
+  )
+
+/**
+ * A first issue is refused while the shop has a link that opens: ending one is asked for with
+ * `replace` (docs/specs/0030-shop-verification-link.md, I3).
+ */
+export const shopVerificationLinkExists = () =>
+  new ApiError(
+    409,
+    'shop.verification-link-exists',
+    'The shop already has a verification link: issue it with replace to end that one',
   )
 
 /** A document a consent links stays until the consent lets go of it. */

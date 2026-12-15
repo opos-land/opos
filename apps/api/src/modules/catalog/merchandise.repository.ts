@@ -640,17 +640,20 @@ export class MerchandiseRepository {
    * A file of the tenant's merchandise that is for everyone: a picture or a size chart of an item
    * that is not hidden, of a published edition. The query names the tenant itself besides RLS,
    * since what it answers decides which file anyone may read. The identifier is the one the row
-   * holds, as in `file`.
+   * holds, as in `file`. With `within`, the edition of a verification link, it is a file of that
+   * edition alone, published or not
+   * (docs/specs/0030-shop-verification-link.md, V7).
    */
   async shownFile(
     tenantId: string,
     fileId: string,
+    within?: string,
   ): Promise<{ kind: string; fileId: string; editionId: string } | undefined> {
     const tx = this.context.tx()
     const shown = and(
       eq(merchandiseItems.tenantId, tenantId),
       isNull(merchandiseItems.hiddenAt),
-      eq(editions.isPublished, true),
+      within === undefined ? eq(editions.isPublished, true) : eq(editions.id, within),
     )
     const [picture] = await tx
       .select({

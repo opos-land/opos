@@ -1,4 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
+import { type Offer } from '@opos/contract'
 import { cn } from 'cn'
 import { useId } from 'react'
 import { Link } from 'react-router'
@@ -26,16 +27,37 @@ export function EditionTickets({
   /** The section's own address on the page. */
   id?: string
 }) {
-  const { t } = useLingui()
   const shown = useShownOffer(tenantSlug, editionSlug)
-  const offer = shown.status === 'ready' ? shown.offer : undefined
-  const money = useMoney(offer?.currency ?? 'PLN')
-  const headingId = useId()
   if (shown.status !== 'ready' || !(shown.offer.open || shown.preview)) return null
-  const data = shown.offer
-  const checkout = (ticketType: string) =>
-    checkoutPath(tenantSlug, editionSlug, checkoutStart(ticketType, shown))
+  return (
+    <EditionTicketsView
+      offer={shown.offer}
+      checkout={(ticketType) =>
+        checkoutPath(tenantSlug, editionSlug, checkoutStart(ticketType, shown))
+      }
+      id={id}
+    />
+  )
+}
 
+/**
+ * The tickets of an edition's page for an offer already known, each with the address of its
+ * checkout: the part of the page the holder of a verification link reads as buyers do
+ * (docs/specs/0030-shop-verification-link.md, V1).
+ */
+export function EditionTicketsView({
+  offer: data,
+  checkout,
+  id,
+}: {
+  offer: Offer
+  /** The address of the checkout of a ticket type, `none` for merchandise alone. */
+  checkout: (ticketType: string) => string
+  id?: string
+}) {
+  const { t } = useLingui()
+  const money = useMoney(data.currency)
+  const headingId = useId()
   return (
     <section id={id} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-5">
       <div className="flex flex-col gap-2">

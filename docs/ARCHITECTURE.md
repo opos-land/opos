@@ -150,6 +150,7 @@ and after every restore.
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
 | a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                                                                                                                                                                                                        |
 | an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                                                                                                                                                                                                          |
+| a shop verification link by a hash      | the token the caller sent, by its hash; it answers the link's tenant alone, its two columns joining `globalReads`, and the link and everything it shows are read in that tenant's transaction by queries that filter on the tenant themselves ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md))                                                                                     |
 | the editions whose reminder may be due  | the API's own job; identifiers, the tenant's time zone and the start a page continues from alone, of published editions of tenants not suspended                                                                                                                                                                                                                                                                      |
 | a published profile by its identifier   | the account's own publication: the public name and what the profile's page shows, of a profile published and not taken down, and nothing that names the account                                                                                                                                                                                                                                                       |
 | whose avatar a file is                  | the avatar is public from its upload; it answers the account to the API alone, which then serves the file                                                                                                                                                                                                                                                                                                             |
@@ -939,15 +940,29 @@ steps of [adding a feature](#adding-a-feature).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
-  in test mode, where its orgs with tickets read access are named the test account's provider.
-  The edition's preview and its test show those orgs the seller as buyers will see it, the shop
-  open or not ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)), and an order but a test order names its seller on its pages, its shop open or not,
+  in test mode, where its orgs with tickets read access are named the test account's provider,
+  or is shown under its verification link, which names the provider of the live account, ready or
+  not, and never the test account. The edition's preview and its test show those orgs the seller
+  as buyers will see it, the shop open or not
+  ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)), and an order but a test order names its seller on its pages, its shop open or not,
   while the seller's details are complete
   ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL
   names; it is not bound by its edition's publication, since a buyer reads what they accepted.
+  An account is ready to sell once its credentials passed the provider's check and, where its
+  module asks it, an org with `shop` write access has confirmed that the provider activated it:
+  the confirmation is a column beside the account, not part of its sealed credentials, kept when
+  credentials of the same account are given again and dropped with another's, and taking it back
+  is one more write refused while a shop is open, as any that would take a condition of opening
+  away from it ([0182](adr/0182-let-an-org-confirm-that-the-provider-activated-the-account.md)).
+  A shop's verification link is issued, read and ended behind `tickets` and asks no provider
+  account; it needs the seller's details and the two documents, and ends when the shop opens, so
+  a condition that stops holding afterwards leaves it open and the panel warns. It is a table of
+  its own under row security, at most one link of a shop standing, and the lookup by hash of
+  its token is the only read across tenants it makes
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
@@ -998,9 +1013,16 @@ steps of [adding a feature](#adding-a-feature).
   made at the moment the org asks for among those it changes at
   ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller as buyers
   will see it ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)) and the provider only
-  while it is open, and offers no discount code. No route
+  while it is open, and offers no discount code. What the holder of a verification link reads is
+  that same offer at its default moment, through public routes of the link's own that take the
+  token in the body of the request and answer a link that does not open, however it stopped, as
+  not found, with the seller and the provider of the convention's live account, ready or not,
+  named as an open shop names it, no moment to choose and no code: the portal's `/verify` pages
+  walk the checkout to the Summary under a notice, with a head that names nothing of the edition
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)). No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
-  edition with an open shop, and the public routes read no session
+  edition with an open shop, the holder of a verification link included, and the public routes
+  read no session
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
   shop in test mode: the account's routes then place and price a test order for an org with
   tickets read access, decided in the handler, the edition published or not, and its result,
@@ -1146,6 +1168,13 @@ steps of [adding a feature](#adding-a-feature).
   device's `Authorization: Bearer` token, carry at least 128 random bits, stored as a hash; their
   lookup returns only the ids that open the tenant context. A device's access ends no later than
   that of the org who enabled it.
+- **A shop's verification link** is kept as an order link is: 32 random bytes stored as a hash,
+  carried after the `#` of the portal's `/verify` address and in the body of each request, never
+  in a path, a query or a log. Its routes name no tenant, and an opening counts against the
+  client IP address when the token finds nothing and against the link's own hash when it does.
+  The slug `verify` is one no convention takes, and each of its public routes is named in
+  `reached` of the portal's origin test
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
 - **Buyer self-service.** An order link's token travels after the `#` of the portal's URL
   and in the body of a request, never in a path or a query; its routes name no tenant, so every
   read behind them filters on the tenant the link's hash answered

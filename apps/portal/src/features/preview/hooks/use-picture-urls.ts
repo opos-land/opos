@@ -3,14 +3,37 @@ import { createContext, useContext, useEffect, useMemo } from 'react'
 import { type PictureFile, type PictureKind, pictureOptions } from '../api/preview'
 
 /**
+ * Where the pictures of the page are read, inside a picture source: through the routes of the
+ * edition's orgs with the session, or by a source that reads them itself.
+ */
+export type PictureSourceValue =
+  | { tenantSlug: string; editionId: string }
+  | {
+      /** What the bytes are kept under, beside the file's own name. */
+      scope: readonly unknown[]
+      read: (kind: PictureKind, file: PictureFile) => Promise<{ body: Blob }>
+    }
+
+/**
  * Where the pictures of the page are read: nowhere but their public URLs while it is
  * missing; with the session, through the routes of the edition's orgs, inside it. A page puts it
  * around an unpublished edition, whose pictures are its orgs' alone
- * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P4).
+ * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, P4). The holder of a shop's
+ * verification link has a source that reads them with its token, which no address carries
+ * (docs/specs/0030-shop-verification-link.md, V7).
  */
-const PictureSourceContext = createContext<{ tenantSlug: string; editionId: string } | null>(null)
+const PictureSourceContext = createContext<PictureSourceValue | null>(null)
 
 export const PictureSource = PictureSourceContext.Provider
+
+/** The query that reads one picture through the source. */
+const optionsOf = (source: PictureSourceValue, kind: PictureKind, file: PictureFile) =>
+  'read' in source
+    ? {
+        queryKey: [...source.scope, 'picture', kind, file.fileId, file.variant],
+        queryFn: () => source.read(kind, file),
+      }
+    : pictureOptions[kind](source.tenantSlug, source.editionId, file)
 
 /** The bytes each query read; kept the same while they are, so the copies are made once. */
 const bodiesOf = (results: QueryObserverResult<{ body: Blob }>[]) =>
@@ -53,7 +76,7 @@ export function usePictureUrls<File extends PictureFile>(
   const bodies = useQueries({
     queries: source
       ? files.map((file) => ({
-          ...pictureOptions[kind](source.tenantSlug, source.editionId, file),
+          ...optionsOf(source, kind, file),
           // A file never changes: its identifier names the same bytes for as long as it is there.
           staleTime: Infinity,
         }))

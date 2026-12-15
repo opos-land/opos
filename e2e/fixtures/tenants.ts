@@ -141,8 +141,9 @@ export class TenantFactory {
         providerAccountOf(tenantId, 'fake'),
       )
       await this.db.execute(sql`
-        insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-        values (${tenantId}, 'fake', ${sealed}, now())
+        insert into payment_provider_accounts
+          (tenant_id, provider, credentials, ready_at, activation_confirmed_at)
+        values (${tenantId}, 'fake', ${sealed}, now(), now())
       `)
     }
   }

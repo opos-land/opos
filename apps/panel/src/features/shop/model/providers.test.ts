@@ -99,6 +99,7 @@ describe('the payment providers the panel knows', () => {
     expect(missingMessage('credentials.unreadable')).not.toBeNull()
     expect(missingMessage('przelewy24.abandoned-payment-email-on')).not.toBeNull()
     expect(missingMessage('przelewy24.credentials-invalid')).not.toBeNull()
+    expect(missingMessage('provider.activation-unconfirmed')).not.toBeNull()
     expect(missingMessage('przelewy24.something-new')).toBeNull()
   })
 })

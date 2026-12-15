@@ -38,12 +38,14 @@ import {
   shopKey,
   startTestingOptions,
   updateEditionShopOptions,
+  verificationLinkOptions,
 } from '../api/shop'
+import { VerificationLinkSection } from '../components/verification-link-section'
 import { CONDITION_LABELS, missingConditions } from '../model/documents'
 
 /**
  * The shop of an edition (`/editions/:editionSlug/shop`): whether it is open, what opening asks
- * for, each condition as met or missing, its test mode, the message of a shop with nothing on
+ * for, each condition as met or missing, its verification link, its test mode, the message of a shop with nothing on
  * sale, the reminder before the edition, the preview of its link and, last, where its payment
  * provider is set. Reading needs
  * tickets>=read in the edition, changing tickets=write. Of the convention's provider account and seller's
@@ -91,6 +93,11 @@ export function EditionShopPage() {
             shop={shop.data}
             editionId={edition.id}
             editionSlug={edition.slug}
+            canWrite={canWrite}
+          />
+          <VerificationLinkSection
+            editionId={edition.id}
+            shopOpen={shop.data.open}
             canWrite={canWrite}
           />
           <TestMode shop={shop.data} editionId={edition.id} canWrite={canWrite} />
@@ -182,6 +189,10 @@ function Opening({
     meta: { success: msg`The shop is open.` },
     onSuccess: async (saved) => {
       set(saved)
+      // Opening ended the shop's verification link, which a status read before still says opens.
+      void queryClient.invalidateQueries({
+        queryKey: verificationLinkOptions(api, editionId).queryKey,
+      })
       // Opening ended the test, whose orders went.
       if (shop.testing) await queryClient.invalidateQueries({ queryKey: ordersKey(api) })
     },

@@ -188,6 +188,11 @@ export class FakeProvider implements PaymentProviderModule {
     return false
   }
 
+  /** It takes no money, so there is nothing for a provider to activate. */
+  needsActivationConfirmation(): boolean {
+    return false
+  }
+
   /** Its `account` is the account: whatever else the credentials carry may change. */
   sameAccount(one: Credentials, other: Credentials): boolean {
     return one.account !== undefined && one.account === other.account

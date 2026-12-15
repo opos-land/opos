@@ -1,14 +1,29 @@
-import { Controller } from '@nestjs/common'
+import { Controller, Inject } from '@nestjs/common'
 import { AGE_BANDS, contract, type EditionShop, type UpdateEditionShop } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { RequireEdition } from '../../common/decorators/require-edition.decorator'
 import { AgeBandSettingsRepository } from '../catalog/age-band-settings.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
+import { inOrder } from '../../common/database/in-order'
+import { ENV, type Env } from '../../config/env'
+import { hashOf, secretToken } from '../checkout/codes'
 import { reminderWindow } from '../reminders/reminder-window'
 import { type EditionShopSettings, EditionShopsRepository } from './edition-shops.repository'
-import { missingOf, ShopConditions } from './shop-conditions'
-import { ageBandAllowed, shopNotReady, shopOpen, testAccountNotReady } from './shop.errors'
+import { ShopVerificationLinksRepository } from './shop-verification-links.repository'
+import { missingForVerification, missingOf, ShopConditions } from './shop-conditions'
+import { verificationAddress } from './verification-address'
+import {
+  ageBandAllowed,
+  shopNotReady,
+  shopOpen,
+  shopVerificationLinkExists,
+  shopVerificationNotReady,
+  testAccountNotReady,
+} from './shop.errors'
+
+/** A verification link opens for this long from when it is issued (docs/specs/0030-shop-verification-link.md, E1). */
+export const VERIFICATION_LINK_DAYS = 14
 
 /**
  * A change as the row takes it: the ages apart, the deadline as a moment. What the edition says of
@@ -44,7 +59,13 @@ export class EditionShopController {
     private readonly context: TenantContextService,
     private readonly ageBands: AgeBandSettingsRepository,
     private readonly ticketTypes: TicketTypesRepository,
-  ) {}
+    private readonly verificationLinks: ShopVerificationLinksRepository,
+    @Inject(ENV) env: Pick<Env, 'PORTAL_URL'>,
+  ) {
+    this.portalUrl = env.PORTAL_URL
+  }
+
+  private readonly portalUrl: string
 
   /**
    * No ticket type allows a blocked band, hidden ones included
@@ -133,6 +154,8 @@ export class EditionShopController {
       // Opening ends a test, with its test orders (docs/specs/0023-test-a-shop-with-a-test-account.md, S2).
       await this.shops.endTesting(editionId)
       await this.shops.open(editionId)
+      // The shop's verification link ends when it opens (docs/specs/0030-shop-verification-link.md, E2).
+      await this.verificationLinks.end(editionId)
       return this.shown(editionId)
     })
   }
@@ -164,13 +187,73 @@ export class EditionShopController {
     })
   }
 
-  /** Closing stops new orders alone; what the shop holds stays as it is. */
+  /**
+   * Closing stops new orders alone; what the shop holds stays as it is. A link that an opening
+   * left alive, by a writer that did not end it, ends here, so that closing brings none back.
+   */
   @Implement(contract.shop.edition.close)
   @RequireEdition('tickets', 'write')
   close() {
     return implement(contract.shop.edition.close).handler(async ({ input }) => {
-      await this.shops.close(input.params.editionId)
-      return this.shown(input.params.editionId)
+      const { editionId } = input.params
+      const wasOpen = (await this.shops.find(editionId)).openedAt !== null
+      await this.shops.close(editionId)
+      if (wasOpen) await this.verificationLinks.end(editionId)
+      return this.shown(editionId)
+    })
+  }
+
+  /** Whether the shop has a link that opens and until when, and what issuing one asks for (I1). */
+  @Implement(contract.shop.edition.verificationLink)
+  @RequireEdition('tickets', 'read')
+  verificationLink() {
+    return implement(contract.shop.edition.verificationLink).handler(async ({ input }) => {
+      const { editionId } = input.params
+      const [link, conditions] = await inOrder(
+        this.verificationLinks.current(editionId, new Date()),
+        this.conditions.ofVerification(editionId),
+      )
+      return {
+        opens: link !== undefined,
+        expiresAt: link?.expiresAt.toISOString() ?? null,
+        conditions,
+      }
+    })
+  }
+
+  /**
+   * A link is issued for a shop that is not open, once what it asks is there, and ends the one
+   * before it (I2, I3): a first issue is refused while one opens, so that ending a link is always
+   * asked for. Its address is answered this once: only the hash of its token is kept, and it is
+   * made before the link before it ends. The conditions and the link are read under the tenant's
+   * write lock, as opening reads its own.
+   */
+  @Implement(contract.shop.edition.issueVerificationLink)
+  @RequireEdition('tickets', 'write')
+  issueVerificationLink() {
+    return implement(contract.shop.edition.issueVerificationLink).handler(async ({ input }) => {
+      const { editionId } = input.params
+      if ((await this.shops.find(editionId)).openedAt !== null) throw shopOpen()
+      const missing = missingForVerification(await this.conditions.ofVerification(editionId))
+      if (missing.length > 0) throw shopVerificationNotReady(missing)
+      if (!input.body.replace && (await this.verificationLinks.current(editionId, new Date()))) {
+        throw shopVerificationLinkExists()
+      }
+      const token = secretToken()
+      // Made first: an address that cannot be made must not end a link that works.
+      const link = verificationAddress(this.portalUrl, token)
+      const expiresAt = new Date(Date.now() + VERIFICATION_LINK_DAYS * 86_400_000)
+      await this.verificationLinks.issue(editionId, hashOf(token), expiresAt)
+      return { link, expiresAt: expiresAt.toISOString() }
+    })
+  }
+
+  /** Ends the shop's link; a shop with none stays as it is. */
+  @Implement(contract.shop.edition.endVerificationLink)
+  @RequireEdition('tickets', 'write')
+  endVerificationLink() {
+    return implement(contract.shop.edition.endVerificationLink).handler(async ({ input }) => {
+      await this.verificationLinks.end(input.params.editionId)
     })
   }
 }

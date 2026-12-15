@@ -1,5 +1,8 @@
 export const PRIVACY_PATH = '/privacy'
 
+/** The pages a shop's verification link opens, each with the token after the `#`. */
+export const VERIFY_PATH = '/verify'
+
 /** What OPOS gives a convention, for whoever runs one, linked from the footer. */
 export const ORGANIZERS_PATH = '/for-organizers'
 

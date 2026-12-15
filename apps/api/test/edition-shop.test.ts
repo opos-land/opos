@@ -28,6 +28,7 @@ import {
   addTicketType,
   connectFake,
   closeTenantDb,
+  connectAccount,
   deleteCreatedTenants,
   makeShopReady,
   member,
@@ -224,6 +225,27 @@ describe('the shop of an edition', () => {
     const res = await c.as('get', '/shop').expect(200)
 
     expect(res.body).toMatchObject({ conditions: nothingMet })
+  })
+
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A3.
+  it('counts an account that needs the confirmation of its activation only once it is given', async () => {
+    const c = await convention()
+    const credentials = {
+      merchantId: '1',
+      posId: '1',
+      crc: 'crc',
+      apiKey: 'key',
+      sandbox: 'false',
+      abandonedPaymentEmailOff: 'true',
+    }
+    await connectAccount(c.t.id, 'przelewy24', credentials, 'live', false)
+
+    expect((await c.as('get', '/shop')).body).toMatchObject({ conditions: nothingMet })
+
+    await connectAccount(c.t.id, 'przelewy24', credentials, 'live', true)
+    expect((await c.as('get', '/shop')).body).toMatchObject({
+      conditions: { ...nothingMet, 'provider-account': true },
+    })
   })
 
   it.each([

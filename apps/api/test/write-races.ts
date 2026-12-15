@@ -26,6 +26,7 @@ import {
   addScanner,
   addTicketType,
   addVariant,
+  connectAccount,
   connectFake,
   makeShopReady,
   type Member,
@@ -33,6 +34,7 @@ import {
   type openTransaction,
   setColumn,
   sleep,
+  storedProviderAccount,
   storedRows,
   tenantWithHead,
 } from './tenants'
@@ -69,6 +71,8 @@ export interface Setup {
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
+  /** The version of the live account, as its confirmation names it. */
+  accountVersion: string
   /**
    * An edition of its own for the orders, which keep their edition and their catalog in
    * place: a paid order of a ticket, handed out, and of a shirt, and an order in review.
@@ -215,6 +219,11 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { provider: 'fake', credentials: { account: 'late' } },
   }),
   'shop.providerAccount.remove': () => ({ method: 'delete', path: '/shop/provider-account' }),
+  'shop.providerAccount.confirmActivation': (s) => ({
+    method: 'put',
+    path: '/shop/provider-account/activation',
+    body: { confirmed: true, version: s.accountVersion },
+  }),
   'shop.testProviderAccount.put': () => ({
     method: 'put',
     path: '/shop/test-provider-account',
@@ -249,6 +258,16 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.edition.endTesting': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/shop/end-testing`,
+  }),
+  // docs/specs/0030-shop-verification-link.md: setup()'s shop is closed with every condition met.
+  'shop.edition.issueVerificationLink': (s) => ({
+    method: 'post',
+    path: `/editions/${s.edition}/shop/verification-link`,
+    body: { replace: true },
+  }),
+  'shop.edition.endVerificationLink': (s) => ({
+    method: 'delete',
+    path: `/editions/${s.edition}/shop/verification-link`,
   }),
   'shop.documents.create': (s) => ({
     method: 'post',
@@ -620,6 +639,16 @@ export function writeRaces(app: NestExpressApplication) {
     const item = await addProgramItem(t.id, edition)
     await addLogo(t.id)
     await makeShopReady(t.id, edition)
+    // A live account that needs the confirmation of its activation, which is given
+    // (docs/specs/0031-confirm-a-provider-accounts-activation.md).
+    await connectAccount(t.id, 'przelewy24', {
+      merchantId: '1',
+      posId: '1',
+      crc: 'crc',
+      apiKey: 'key',
+      sandbox: 'false',
+      abandonedPaymentEmailOff: 'true',
+    })
     await connectFake(t.id, 'demo-test', 'test')
     const { id: document } = await addDocument(t.id, edition)
     const consent = await addConsent(t.id, edition)
@@ -672,6 +701,7 @@ export function writeRaces(app: NestExpressApplication) {
       customField,
       merch,
       ticketType,
+      accountVersion: (await storedProviderAccount(t.id))!.version,
       desk: {
         edition: desk,
         ticketType: deskType,

@@ -30,6 +30,7 @@ import {
   aQrCode,
   attachOrder,
   addTicketType,
+  addVerificationLinkWithToken,
   closeShop,
   closeTenantDb,
   connectFake,
@@ -437,6 +438,26 @@ describe('the round trips of the shop', () => {
     expect(await proxy.roundTrips(() => as(previewer).get(`/editions/${shop}/preview/shop`))).toBe(
       6,
     )
+  })
+
+  it('a shop opened by its verification link: 7, the link read before what it opens', async () => {
+    // The tenant of the link, BEGIN, what opens the transaction, the link with its edition and
+    // its convention, the convention's logo and link preview, the offer, the parts of the page and
+    // the way to the venue, sent together and waited for as long as the longest of them, which
+    // reads its sections and then its rows, COMMIT.
+    // A link opens nothing while its shop is open: the shop is closed for it.
+    await closeShop(shop)
+    try {
+      const token = await addVerificationLinkWithToken(tenant.id, shop)
+      const open = () =>
+        request(app.getHttpServer())
+          .post('/public/shop-verification/open')
+          .send({ token })
+          .expect(200)
+      expect(await proxy.roundTrips(open)).toBe(7)
+    } finally {
+      await openShop(tenant.id, shop)
+    }
   })
 
   it('the offer of a closed shop: 6 as of an open one, for all it shows nothing', async () => {

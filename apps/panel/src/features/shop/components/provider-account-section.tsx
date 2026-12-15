@@ -1,6 +1,10 @@
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type PaymentProvider, type ProviderAccountState } from '@opos/contract'
+import {
+  type PaymentProvider,
+  type ProviderAccount,
+  type ProviderAccountState,
+} from '@opos/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -19,6 +23,7 @@ import {
 } from '../../../shared/ui'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
 import {
+  confirmProviderActivationOptions,
   connectProviderAccountOptions,
   connectTestProviderAccountOptions,
   disconnectProviderAccountOptions,
@@ -99,6 +104,9 @@ export function ProviderAccountSection({
       ) : (
         <>
           <Account state={state.data} mode={mode} />
+          {mode === 'live' && state.data.account?.activationNeeded && (
+            <Activation account={state.data.account} canWrite={canWrite} />
+          )}
           {canWrite && <Credentials state={state.data} mode={mode} />}
         </>
       )}
@@ -169,6 +177,49 @@ function Account({ state: { account }, mode }: { state: ProviderAccountState; mo
           })}
         </ul>
       )}
+    </div>
+  )
+}
+
+/**
+ * The org's word that the provider verified the shop's address and activated the account, for a
+ * provider that asks it: until it is given the account is not ready to sell. Ticking and
+ * unticking it is undone on the same screen, so it asks nothing
+ * (docs/specs/0031-confirm-a-provider-accounts-activation.md).
+ */
+function Activation({ account, canWrite }: { account: ProviderAccount; canWrite: boolean }) {
+  const { t, i18n } = useLingui()
+  const time = useTenantTime()
+  const { api } = useCurrentTenant()
+  const queryClient = useQueryClient()
+  const confirm = useMutation({
+    ...confirmProviderActivationOptions(api),
+    meta: { success: msg`The confirmation is saved.` },
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(providerAccountOptions(api).queryKey, saved)
+      await queryClient.invalidateQueries({ queryKey: shopKey(api) })
+    },
+  })
+  const name = i18n._(PROVIDERS[account.provider].name)
+  const confirmedOn = account.activationConfirmedAt && time.format(account.activationConfirmedAt)
+  return (
+    <div className="max-w-xl">
+      <CheckboxField
+        label={t`${name} has verified this shop’s web address and activated the account`}
+        hint={
+          confirmedOn ? (
+            <Trans>Confirmed on {confirmedOn}.</Trans>
+          ) : (
+            <Trans>
+              {name} activates the account only after it has verified the shop. Until you confirm
+              it, buyers cannot pay and no shop can open.
+            </Trans>
+          )
+        }
+        checked={account.activationConfirmedAt !== null}
+        disabled={!canWrite || confirm.isPending}
+        onChange={(confirmed) => confirm.mutate({ body: { confirmed, version: account.version } })}
+      />
     </div>
   )
 }

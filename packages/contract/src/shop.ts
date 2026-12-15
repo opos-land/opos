@@ -11,6 +11,12 @@ export const PAYMENT_PROVIDERS = ['fake', 'przelewy24'] as const
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number]
 
+/**
+ * The condition of readiness an account that needs the org's confirmation that its provider
+ * activated it misses until it is given (docs/specs/0031-confirm-a-provider-accounts-activation.md, A3).
+ */
+export const ACTIVATION_UNCONFIRMED = 'provider.activation-unconfirmed'
+
 /** The one currency a convention sells in: every amount of its shop is of it. */
 export const SHOP_CURRENCY = 'PLN'
 
@@ -67,8 +73,27 @@ export const putProviderAccountSchema = z.strictObject({
 export const providerAccountSchema = z.object({
   provider: z.enum(PAYMENT_PROVIDERS),
   connectedAt: timestamp,
+  /** Names this account: a replacement of it, even in the same moment, has another. */
+  version: z.uuid(),
   ready: z.boolean(),
   missing: z.array(z.string()),
+  /**
+   * Whether the account needs the org's confirmation that its provider activated it, and when it
+   * was given (docs/specs/0031-confirm-a-provider-accounts-activation.md); an account that needs
+   * none is stored confirmed from when it was connected.
+   */
+  activationNeeded: z.boolean(),
+  activationConfirmedAt: timestamp.nullable(),
+})
+
+/**
+ * Gives or takes back the confirmation that the provider activated the live account, as the org
+ * saw it: `version` names that account, and the confirmation of another, connected since, is
+ * refused (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2).
+ */
+export const putActivationSchema = z.strictObject({
+  confirmed: z.boolean(),
+  version: z.uuid(),
 })
 
 export type ProviderAccount = z.infer<typeof providerAccountSchema>
@@ -122,6 +147,15 @@ export const shopContract = {
           "Connect the convention's own payment provider account, in place of the one it had: the credentials are checked with the provider first; needs shop=write",
       })
       .input(z.object({ body: putProviderAccountSchema }))
+      .output(providerAccountStateSchema),
+    confirmActivation: tenantRoute
+      .route({
+        method: 'PUT',
+        path: '/shop/provider-account/activation',
+        summary:
+          "Give or take back the org's confirmation that the provider verified the shop and activated the live account, for a provider whose module asks it (refused with provider.not-connected, provider.account-changed when the account was connected again since the org saw it, provider.activation-not-asked, and shop.open when taking it back while a shop is open); needs shop=write",
+      })
+      .input(z.object({ body: putActivationSchema }))
       .output(providerAccountStateSchema),
     remove: tenantRoute.route({
       method: 'DELETE',

@@ -3,12 +3,12 @@ import { type ShopDocument, type ShownSeller } from '@opos/contract'
 import { cn } from 'cn'
 import { type ReactNode, useId } from 'react'
 import { env } from '../../../shared/config/env'
-import { quietLinkClass } from '../../../shared/ui'
+import { quietLinkClass, tapTargetClass } from '../../../shared/ui'
 import { documentVersionUrl } from '../model/files'
 import { addressOnOneLine, bandDocuments } from '../model/seller'
 
 /** A link of the band: underlined as the footer's, and tall enough for a finger. */
-const bandLink = cn(quietLinkClass, 'inline-flex min-h-11 items-center wrap-anywhere')
+const bandLink = cn(quietLinkClass, tapTargetClass, 'wrap-anywhere')
 
 /**
  * The seller band (docs/specs/0029-seller-details-on-the-shops-pages.md, R1, R9-R11): the last

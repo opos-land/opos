@@ -12,6 +12,7 @@ import {
   linkClass,
   Section,
   Separator,
+  tapTargetClass,
 } from '../../../shared/ui'
 import { useMoney, useSentence } from '../hooks/use-money'
 import { type Draft, isAccepted, summaryIssues, withConsent } from '../model/checkout'
@@ -220,8 +221,8 @@ export function SummaryStep({
       {offer.seller && (
         <Section level={3} title={t`Seller`} className={card}>
           <p className="text-heading">{offer.seller.name}</p>
-          {/* Label over value on a phone, side by side where there is room. */}
-          <dl className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_1fr] sm:gap-x-6 sm:gap-y-2">
+          {/* Label over value on a phone, side by side on one baseline where there is room. */}
+          <dl className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_1fr] sm:items-baseline sm:gap-x-6 sm:gap-y-2">
             <div className="flex flex-col gap-0.5 sm:contents">
               <dt className="text-muted-foreground">
                 <Trans>Address</Trans>
@@ -239,9 +240,10 @@ export function SummaryStep({
                 <Trans>Contact email</Trans>
               </dt>
               <dd>
+                {/* Tall enough for a finger, as the seller band's link. */}
                 <a
                   href={`mailto:${offer.seller.contactEmail}`}
-                  className={cn(linkClass, 'wrap-anywhere')}
+                  className={cn(linkClass, tapTargetClass, 'wrap-anywhere')}
                 >
                   {offer.seller.contactEmail}
                 </a>

@@ -6,7 +6,13 @@ import {
   MAX_EDITION_DOCUMENTS,
   type UpdateDocument,
 } from '@opos/contract'
-import { editionConsents, editionDocuments, editionDocumentVersions, uploadedFiles } from '@opos/db'
+import {
+  editionConsents,
+  editionDocuments,
+  editionDocumentVersions,
+  orders,
+  uploadedFiles,
+} from '@opos/db'
 import {
   and,
   asc,
@@ -25,6 +31,7 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { isUuid } from '../../common/uuid'
+import { type OrdersNamed } from '../checkout/orders.repository'
 import { tooManyDocuments, tooManyVersions } from './shop.errors'
 
 const columns = {
@@ -99,6 +106,26 @@ export class DocumentsRepository {
 
   list(editionId: string): Promise<EditionDocument[]> {
     return this.withVersions(eq(editionDocuments.editionId, editionId))
+  }
+
+  /**
+   * The documents of the editions of the orders `named` names, for the pages of those orders. The
+   * orders are named in the same statements, so the read waits for no read of them.
+   */
+  ofOrders(tenantId: string, named: OrdersNamed): Promise<EditionDocument[]> {
+    const tx = this.context.tx()
+    return this.withVersions(
+      and(
+        eq(editionDocuments.tenantId, tenantId),
+        inArray(
+          editionDocuments.editionId,
+          tx
+            .select({ id: orders.editionId })
+            .from(orders)
+            .where(and(eq(orders.tenantId, tenantId), named(orders.id))),
+        ),
+      ),
+    )
   }
 
   /** The document, or 404; one of another edition or another tenant is no document of this path. */

@@ -46,9 +46,37 @@ export class MyOrdersRepository {
       )
   }
 
-  /** The account's orders in the published editions of the tenant, the newest first. */
-  list(tenantId: string, accountId: string): Promise<ListedOrder[]> {
-    return this.context
+  /**
+   * The orders of the account it still holds: paid, and on its own address, `email` in lowercase.
+   * A read of them decides that in its own snapshot, so an order an org moved to another address
+   * before that read is none of them, whatever a read before the move found.
+   */
+  heldBy(tenantId: string, accountId: string, email: string): OrdersNamed {
+    const ofAccount = this.ofAccount(tenantId, accountId)
+    return (orderId) =>
+      inArray(
+        orderId,
+        this.context
+          .tx()
+          .select({ id: orders.id })
+          .from(orders)
+          .where(
+            and(
+              eq(orders.tenantId, tenantId),
+              ofAccount(orders.id),
+              eq(orders.status, 'paid'),
+              eq(orders.email, email),
+            ),
+          ),
+      )
+  }
+
+  /**
+   * The account's orders in the published editions of the tenant, the newest first. The
+   * statement is sent at the call, ahead of any its caller starts after it.
+   */
+  async list(tenantId: string, accountId: string): Promise<ListedOrder[]> {
+    return await this.context
       .tx()
       .select({
         id: orders.id,

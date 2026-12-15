@@ -24,7 +24,10 @@ import { inOrder } from '../../common/database/in-order'
 import { type OrdersNamed } from '../checkout/orders.repository'
 
 /** An order as its link reads it: what its page shows, and what a fresh link is sent to. */
-export interface OrderOfLink extends Omit<LinkedOrder, 'qrCode' | 'pickupInformation' | 'lines'> {
+export interface OrderOfLink extends Omit<
+  LinkedOrder,
+  'qrCode' | 'pickupInformation' | 'lines' | 'seller'
+> {
   id: string
   tenantId: string
   editionId: string
@@ -53,7 +56,12 @@ export interface SealedQrCode {
 export class OrderLinksRepository {
   constructor(private readonly context: TenantContextService) {}
 
-  /** The order of the tenant's link with this hash of a token, ended or not. */
+  /**
+   * The order of the tenant's link with this hash of a token, unless a changed email ended the
+   * link. A read of it decides that in its own snapshot: once an org moved the order to another
+   * address, which ends its links, nothing of it is read by the link, whatever a read of the link
+   * before the move found.
+   */
   ofLink(tenantId: string, tokenHash: string): OrdersNamed {
     return (orderId) =>
       inArray(
@@ -62,7 +70,13 @@ export class OrderLinksRepository {
           .tx()
           .select({ id: orderLinks.orderId })
           .from(orderLinks)
-          .where(and(eq(orderLinks.tenantId, tenantId), eq(orderLinks.tokenHash, tokenHash))),
+          .where(
+            and(
+              eq(orderLinks.tenantId, tenantId),
+              eq(orderLinks.tokenHash, tokenHash),
+              isNull(orderLinks.endedAt),
+            ),
+          ),
       )
   }
 

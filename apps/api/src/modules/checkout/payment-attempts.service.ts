@@ -20,6 +20,7 @@ import { providerUnavailable } from '../shop/shop.errors'
 import { alreadyPaid, holdEnded } from './checkout.errors'
 import { hashOf } from './codes'
 import { withinHold } from './hold'
+import { OrderSellers } from './order-sellers.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
 import { theOrder } from './orders.repository'
 import { modeOf, type PayableOrder, PaymentsRepository } from './payments.repository'
@@ -50,6 +51,7 @@ export class PaymentAttempts {
     private readonly vault: CredentialsVault,
     private readonly context: TenantContextService,
     private readonly limiter: RouteRateLimiter,
+    private readonly sellers: OrderSellers,
     @Inject(ENV) env: Pick<Env, 'API_URL' | 'PORTAL_URL'>,
   ) {
     this.apiUrl = env.API_URL.replace(/\/+$/, '')
@@ -149,14 +151,16 @@ export class PaymentAttempts {
     return { redirectUrl: answer.redirectUrl }
   }
 
-  /** What the result page shows of the order: its status and number alone. */
+  /** What the result page shows of the order: its status and number alone, and its seller. */
   result(tenant: TenantInContext, orderId: string, token: string): Promise<OrderResult> {
     return this.context.withTenant(tenant.id, async () => {
       const at = new Date()
-      // The attempts are sent with the order, and thrown away when its opener may not open it.
-      const [order, attempts] = await inOrder(
+      // The attempts and the seller are sent with the order, and thrown away when its opener may
+      // not open it.
+      const [order, attempts, sellerOf] = await inOrder(
         this.opened(tenant.id, orderId, { token }, at),
         isUuid(orderId) ? this.payments.attempts(tenant.id, orderId) : [],
+        isUuid(orderId) ? this.sellers.ofOrders(tenant.id, theOrder(orderId)) : () => null,
       )
       const last = attempts.at(-1)
       const confirmed = attempts.findLast((attempt) => attempt.moneyWith !== null)
@@ -178,6 +182,7 @@ export class PaymentAttempts {
             ? (this.providers.moneyWith(confirmed.provider, confirmed.moneyWith) ?? null)
             : null,
         editionSlug: order.editionSlug,
+        seller: sellerOf(order),
       }
     })
   }

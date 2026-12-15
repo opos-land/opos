@@ -45,7 +45,8 @@ import {
 
 // What a request waits for before and around its handler, in round trips to the database. A
 // deployed environment's database is tens of milliseconds away, so each one is felt: a change
-// that adds one fails here and says so on purpose.
+// that adds one fails here and says so on purpose, and test/setup.ts fails a statement sent
+// described first, which costs one more wherever it runs.
 
 let app: NestExpressApplication
 let proxy: Awaited<ReturnType<typeof countingProxy>>
@@ -105,7 +106,9 @@ describe('the round trips of a request', () => {
 
   it('an edition write: 7, checked in a transaction of its own and again under the lock', async () => {
     // The account beside the tenant, then the check (BEGIN, what opens it, COMMIT), then the
-    // write's own transaction, the same with the tenant's write lock in what opens it.
+    // write's own transaction, the same with the tenant's write lock in what opens it. What opens
+    // the write's own transaction is too long for one write of postgres.js, and goes in one round
+    // trip only with Nagle's algorithm off.
     expect(await proxy.roundTrips(() => as(org).put(`/probe/editions/${edition}`))).toBe(7)
   })
 
@@ -378,13 +381,15 @@ describe('the round trips of the shop', () => {
       'pg_advisory_xact_lock(',
       'pg_advisory_xact_lock_shared(',
     ])
-    // What was bought on the order's QR code is read right behind the lock of its row: once
-    // it is held, and with no wait for its answer.
+    // What was bought on the order's QR code is read right behind the lock of its row and the
+    // locks of the limits: once they are held, and with no wait for their answer. An add-on of
+    // the cart another order on the code took meanwhile is committed by then.
     const locked = statements.findIndex((statement) =>
       / from "orders" inner join "order_accounts" .* for update/.test(statement),
     )
     expect(locked).toBeGreaterThan(-1)
-    expect(statements[locked + 1]).toMatch(/^with "paid" as /)
+    expect(statements[locked + 1]).toMatch(/ from "add_ons" where .* for update/)
+    expect(statements[locked + 2]).toMatch(/^with "paid" as /)
   })
 
   it('shares the lock of a tested shop before any other lock of a test order, and counts no unpaid order', async () => {
@@ -592,6 +597,31 @@ describe("the round trips of a buyer's orders", () => {
     expect(await proxy.roundTrips(() => as(other).orders())).toBe(5)
   })
 
+  it('sends the list of the orders first, before anything shown of each', async () => {
+    // What is shown of an order is decided by the list: every read behind it sees at least what
+    // it saw, so a payment that lands meanwhile is shown with its QR code or not yet at all.
+    const statements = await proxy.statements(() => as(buyer).orders())
+    const at = (pattern: RegExp) => {
+      const found = statements.findIndex((statement) => pattern.test(statement))
+      expect(found, `${String(pattern)} in ${statements.join('\n')}`).toBeGreaterThan(-1)
+      return found
+    }
+    const list = at(/ from "orders" inner join "order_accounts" .* inner join "editions" /)
+    // Right behind what opens the transaction, the account's membership the last of it.
+    expect(statements[list - 1]).toMatch(/ from "tenant_memberships" /)
+    const shown = [
+      / from "order_lines" inner join "orders" /,
+      / from "merchandise_variant_values" /,
+      /"order_qr_codes"\."code" from "order_qr_code_orders" /,
+      / from "edition_shops" /,
+      /^with "paid" as /,
+      / from "shop_sellers" /,
+      / from "edition_documents" /,
+      / from "edition_document_versions" /,
+    ].map(at)
+    expect(Math.min(...shown)).toBe(list + 1)
+  })
+
   it('an order opened by its link: 5, everything of it read by the hash of the token', async () => {
     // The tenant of the link, BEGIN, what opens the transaction, the link with its order, the
     // lines, the QR code and the pick-up information, COMMIT.
@@ -752,7 +782,7 @@ describe('the count itself', () => {
     }
   })
 
-  it('names the statements in the order sent, a prepared one by its text each time it runs', async () => {
+  it('names the statements in the order sent, each by its text every time it runs', async () => {
     const db = appDb(proxy.through(process.env.DATABASE_URL!), { max: 1 })
     try {
       const run = () =>

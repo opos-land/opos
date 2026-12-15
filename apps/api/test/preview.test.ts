@@ -27,6 +27,7 @@ import {
   openShop,
   setCatalogSettings,
   setPublished,
+  setSellerColumn,
   startTesting,
   suspend,
   tenantWithHead,
@@ -255,13 +256,31 @@ describe('the offer of a shop not yet open', () => {
     expect(offer.items.map(({ name }) => name)).toEqual(['Mug'])
   })
 
-  it('names neither the seller nor the provider, and offers no discount code', async () => {
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: its orgs see the seller as the
+  // shop's buyers will, before it opens.
+  it('names the seller, but not the provider, and offers no discount code', async () => {
     const c = await convention()
 
-    const offer = await offerOf(c, c.t.head)
+    const offer = await offerOf(c, await org(c, {}, { tickets: 'read' }))
 
-    expect(offer).toMatchObject({ seller: null, provider: null, discountCodesUsable: false })
-    expect(JSON.stringify(offer)).not.toMatch(/early-bird|Seller Ltd/)
+    expect(offer).toMatchObject({
+      seller: {
+        name: 'Seller Ltd',
+        address: '1 Main St',
+        registrationNumber: '0000000000',
+        contactEmail: 'shop@seller.test',
+      },
+      provider: null,
+      discountCodesUsable: false,
+    })
+    expect(JSON.stringify(offer)).not.toMatch(/early-bird/)
+  })
+
+  it('names no seller while its details are incomplete', async () => {
+    const c = await convention()
+    await setSellerColumn(c.t.id, 'contact_email', null)
+
+    expect((await offerOf(c, c.t.head)).seller).toBeNull()
   })
 
   it('of an open shop is the offer its buyers see, but for the discount code', async () => {
@@ -294,10 +313,11 @@ describe('the offer of a shop not yet open', () => {
     // It is ordered from now, whatever moment is asked for.
     const offer = await offerOf(c, c.t.head, c.hidden, '?at=2098-07-01T00:00:00.000Z')
 
+    // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: as the open shop will name it.
     expect(offer).toMatchObject({
       open: true,
       testing: true,
-      seller: null,
+      seller: { name: 'Seller Ltd' },
       provider: { name: 'fake' },
       moments: [],
     })

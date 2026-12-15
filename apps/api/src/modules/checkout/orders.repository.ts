@@ -440,9 +440,17 @@ export class OrdersRepository {
    * What was bought on the QR code the order carries (docs/specs/0009-buyer-self-service.md,
    * B1 and B3): the ticket type of its ticket, its add-ons and its merchandise items, over the
    * paid orders on the code and the "Buy more" orders of theirs that still hold what they took.
+   * Of the account's own order alone: of another account's nothing is read.
    */
-  async boughtWith(tenantId: string, orderId: string): Promise<Bought> {
-    const bought = await this.boughtOn(tenantId, theOrder(orderId))
+  async boughtWith(tenantId: string, accountId: string, orderId: string): Promise<Bought> {
+    const ofAccount = this.context
+      .tx()
+      .select({ id: orderAccounts.orderId })
+      .from(orderAccounts)
+      .where(and(eq(orderAccounts.tenantId, tenantId), eq(orderAccounts.accountId, accountId)))
+    const bought = await this.boughtOn(tenantId, (column) =>
+      and(theOrder(orderId)(column), inArray(column, ofAccount))!,
+    )
     // Keyed as the database answers an identifier: in lowercase, whatever the request sent.
     return bought.get(orderId.toLowerCase()) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
   }

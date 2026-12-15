@@ -34,6 +34,8 @@ export default defineConfig({
   ],
   test: {
     env: { ...readEnv('.env.example'), ...readEnv('.env'), NODE_ENV: 'test' },
+    // Fails a test whose statements include one described first.
+    setupFiles: ['./test/setup.ts'],
     // A test signs in through the real stack several times and waits for its email; a hook starts
     // the API.
     testTimeout: 15_000,

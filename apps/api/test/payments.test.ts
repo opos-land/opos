@@ -857,7 +857,7 @@ describe('the result of an order', () => {
   const body = async (s: Shop, placed: PlacedOrder) =>
     (await s.result(placed).expect(200)).body as OrderResult
 
-  it('is its status and number alone, with when its hold ends while it awaits payment', async () => {
+  it('is its status, its number and its seller alone, with when its hold ends while it awaits payment', async () => {
     const s = await shop()
     const placed = await s.place()
 
@@ -872,6 +872,8 @@ describe('the result of an order', () => {
       moneyWith: null,
       editionSlug: s.slug,
       test: false,
+      // The seller the page names (docs/specs/0029-seller-details-on-the-shops-pages.md, R1).
+      seller: expect.objectContaining({ name: 'Seller Ltd' }) as unknown,
     })
     const holdEnds = new Date(awaiting.holdEndsAt!).getTime()
     expect(holdEnds).toBeGreaterThan(Date.now() + (HOLD_MINUTES - 1) * MINUTE)

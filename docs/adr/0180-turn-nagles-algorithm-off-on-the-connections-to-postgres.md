@@ -1,4 +1,4 @@
-# 0178. Turn Nagle's algorithm off on the connections to Postgres
+# 0180. Turn Nagle's algorithm off on the connections to Postgres
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -6,8 +6,8 @@
 ## Context
 
 Statements that do not wait for each other's answer are sent together and cost one round trip
-between them ([0176](0176-prepare-the-statements-drizzle-sends-to-postgres.md),
-[0177](0177-send-what-opens-a-tenant-transaction-together.md)). postgres-js writes what it holds to
+between them ([0178](0178-send-every-statement-drizzle-sends-in-one-round-trip.md),
+[0179](0179-send-what-opens-a-tenant-transaction-together.md)), each with its text. postgres-js writes what it holds to
 its socket as soon as that is over a kilobyte, and the rest behind it, so a long batch leaves in
 several writes.
 
@@ -31,7 +31,7 @@ connection, which then opens the socket itself.
   ([round-trips.test.ts](../../apps/api/test/round-trips.test.ts)). Others hold each pool to a
   socket that has the algorithm off and names its host, a pool whose database is out of reach to
   serving a statement again once the database is back, and a pool whose address the network
-  refuses at once to failing each of its statements
+  refuses at once, or whose port cannot be connected to at all, to failing each of its statements
   ([client.test.ts](../../packages/db/test/client.test.ts)).
 - The scripts that open a client of their own for a statement or two keep postgres-js's socket.
 
@@ -45,16 +45,22 @@ connection, which then opens the socket itself.
   itself, where postgres-js listens for no close: the pool never gets the connection back.
 - **A socket that connects as it is handed over.** postgres-js listens for its error a moment
   later. The error of an address the network refuses at once is raised before that, when the
-  connection is opened from a timer as every later attempt is, and ends the process.
-- **postgres-js patched to set the option.** One line, in a copy of the driver to carry through
-  every update of it.
+  connection is opened from a timer as every attempt is, the first too, and ends the process.
+- **The option set in the patch postgres-js carries.** One line more in it, but the patch is to
+  go with the move to postgres-js 4
+  ([0177](0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)), while a socket
+  handed over is an option postgres-js documents.
 
 ## Consequences
 
-- A batch costs one round trip whatever its length. A statement no longer waits in the kernel for
-  an acknowledgement, so two statements issued one after the other in different turns of the event
-  loop leave as two packets where they might have left as one: more small packets, on a connection
-  that is mostly a statement and its answer.
+- A batch costs no round trip more for being too long for one write: what opens an edition
+  write's own transaction is one, and the write makes 7 round trips around its handler where it
+  made 8. It still costs more than one
+  where postgres-js holds its statements back: past 100 sent on a connection and not yet
+  answered, and behind a statement it describes first. A statement no longer waits in the kernel
+  for an acknowledgement, so two statements issued one after the other in different turns of the
+  event loop leave as two packets where they might have left as one: more small packets, on a
+  connection that is mostly a statement and its answer.
 - The client opens the socket in place of postgres-js, to one host and port, with no turn through
   a list of hosts and no Unix socket. A pool whose URL names a list of hosts, or no host where
   `PGHOST` names a socket's directory, is refused when it is created: its sockets would connect

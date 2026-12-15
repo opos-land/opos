@@ -209,6 +209,62 @@ describe('useShownOffer', () => {
     expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false })
   })
 
+  // A refusal and the read before it may share a millisecond: their order is what counts.
+  it('shows no refused preview read in the same millisecond as the refusal', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T10:00:00.000Z'))
+    try {
+      api.offer.mockResolvedValue(closed)
+      api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
+      api.seen = { settled: true, edition: org(true) }
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const { result, rerender } = renderHook(
+        ({ at }: { at?: string }) => useShownOffer('convention-a', '2027', at),
+        { wrapper: createWrapper({ client }).wrapper, initialProps: {} },
+      )
+      await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+      api.preview.mockRejectedValue(new ORPCError('permission.denied', { status: 403 }))
+      await act(() => client.refetchQueries())
+
+      api.preview.mockReturnValue(new Promise(() => {}))
+      rerender({ at: '2027-05-01T10:00:00.000Z' })
+
+      expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false })
+    } finally {
+      vi.mocked(Date.now).mockRestore()
+    }
+  })
+
+  it('keeps a refused preview hidden when reading it again then fails for another reason', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const result = shown(undefined, createWrapper({ client }).wrapper)
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+    api.preview.mockRejectedValue(new ORPCError('permission.denied', { status: 403 }))
+    await act(() => client.refetchQueries())
+
+    api.preview.mockRejectedValue(new ORPCError('server.unavailable', { status: 503 }))
+    await act(() => client.refetchQueries())
+
+    expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false })
+  })
+
+  it('shows the preview again once the API reads it again', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const result = shown(undefined, createWrapper({ client }).wrapper)
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+    api.preview.mockRejectedValue(new ORPCError('permission.denied', { status: 403 }))
+    await act(() => client.refetchQueries())
+
+    api.preview.mockResolvedValue(catalog)
+    await act(() => client.refetchQueries())
+
+    expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true })
+  })
+
   it('shows no preview read at another moment before the edition was refused', async () => {
     api.offer.mockResolvedValue(closed)
     api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })

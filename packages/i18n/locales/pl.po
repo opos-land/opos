@@ -1115,6 +1115,10 @@ msgid "The payment for your order {number} was declined"
 msgstr "Płatność za zamówienie {number} została odrzucona"
 
 #: src/errors.ts
+msgid "The payment provider account was connected again in the meantime. Refresh the page and confirm the activation of the right account."
+msgstr "Konto u dostawcy płatności zostało w międzyczasie podłączone na nowo. Odśwież stronę i potwierdź aktywację właściwego konta."
+
+#: src/errors.ts
 msgid "The payment provider cannot take this email address. Use a shorter one."
 msgstr "Dostawca płatności nie przyjmuje tego adresu e-mail. Użyj krótszego."
 

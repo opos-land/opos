@@ -301,8 +301,17 @@ describe('confirming that Przelewy24 activated the account', () => {
     }
   const connect = (t: Awaited<ReturnType<typeof tenantWithHead>>, credentials: object) =>
     as(t, 'put')('/shop/provider-account', { provider: 'przelewy24', credentials })
-  const confirm = (t: Awaited<ReturnType<typeof tenantWithHead>>, confirmed: boolean) =>
-    as(t, 'put')('/shop/provider-account/activation', { confirmed })
+  const confirm = async (t: Awaited<ReturnType<typeof tenantWithHead>>, confirmed: boolean) =>
+    as(t, 'put')('/shop/provider-account/activation', {
+      confirmed,
+      connectedAt: (await storedProviderAccount(t.id))?.connectedAt ?? new Date().toISOString(),
+    })
+  /** The confirmation of the account as the org saw it, which the API takes. */
+  const confirmed = async (t: Awaited<ReturnType<typeof tenantWithHead>>, given: boolean) => {
+    const res = await confirm(t, given)
+    expect(res.status).toBe(200)
+    return res
+  }
 
   /** A convention with everything to open its shop but a provider account. */
   async function unopened() {
@@ -344,7 +353,7 @@ describe('confirming that Przelewy24 activated the account', () => {
     const { t, open } = await unopened()
     await connect(t, merchant().credentials).expect(200)
 
-    const res = await confirm(t, true).expect(200)
+    const res = await confirmed(t, true)
 
     expect(res.body).toMatchObject({
       account: {
@@ -366,13 +375,13 @@ describe('confirming that Przelewy24 activated the account', () => {
   it('keeps the first moment when it is given again, and takes it back while no shop is open', async () => {
     const { t } = await unopened()
     await connect(t, merchant().credentials).expect(200)
-    const first = await confirm(t, true).expect(200)
-    const again = await confirm(t, true).expect(200)
+    const first = await confirmed(t, true)
+    const again = await confirmed(t, true)
     const given = (res: { body: unknown }) =>
       (res.body as { account: { activationConfirmedAt: string } }).account.activationConfirmedAt
     expect(given(again)).toBe(given(first))
 
-    const back = await confirm(t, false).expect(200)
+    const back = await confirmed(t, false)
 
     expect(back.body).toMatchObject({
       account: { ready: false, activationConfirmedAt: null },
@@ -403,7 +412,7 @@ describe('confirming that Przelewy24 activated the account', () => {
   it('does not take the confirmation back while a shop of the convention is open', async () => {
     const { t, edition, open } = await unopened()
     await connect(t, merchant().credentials).expect(200)
-    await confirm(t, true).expect(200)
+    await confirmed(t, true)
     await open().expect(200)
 
     const refused = await confirm(t, false)
@@ -411,17 +420,17 @@ describe('confirming that Przelewy24 activated the account', () => {
     expect(refused.body).toMatchObject({ code: 'shop.open' })
     expect((await storedProviderAccount(t.id))!.activationConfirmedAt).not.toBeNull()
     // Confirming again changes nothing and is no refusal.
-    await confirm(t, true).expect(200)
+    await confirmed(t, true)
 
     await as(t, 'post')(`/editions/${edition}/shop/close`).expect(200)
-    await confirm(t, false).expect(200)
+    await confirmed(t, false)
   })
 
   it('keeps the confirmation for credentials of the same account, and drops it for another', async () => {
     const { t } = await unopened()
     const { credentials } = merchant()
     await connect(t, credentials).expect(200)
-    await confirm(t, true).expect(200)
+    await confirmed(t, true)
     const given = (await storedProviderAccount(t.id))!.activationConfirmedAt
 
     // A new key and a new answer are the same merchant and point of sale.
@@ -440,7 +449,7 @@ describe('confirming that Przelewy24 activated the account', () => {
     const { t, open } = await unopened()
     const { credentials } = merchant()
     await connect(t, credentials).expect(200)
-    await confirm(t, true).expect(200)
+    await confirmed(t, true)
     await open().expect(200)
     const before = await storedProviderAccount(t.id)
 
@@ -458,7 +467,7 @@ describe('confirming that Przelewy24 activated the account', () => {
     const { t } = await unopened()
     const { credentials } = merchant()
     await connect(t, credentials).expect(200)
-    await confirm(t, true).expect(200)
+    await confirmed(t, true)
 
     await as(t, 'delete')('/shop/provider-account').expect(204)
     const again = await connect(t, credentials).expect(200)
@@ -972,7 +981,10 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
       .put('/shop/provider-account/activation')
       .use(session(s.t.head.token))
       .set('X-Tenant-Slug', s.t.slug)
-      .send({ confirmed: true })
+      .send({
+        confirmed: true,
+        connectedAt: (await storedProviderAccount(s.t.id))!.connectedAt,
+      })
       .expect(200)
     await openShop(s.t.id, s.edition)
     // The next buyer pays.

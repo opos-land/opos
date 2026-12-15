@@ -84,8 +84,15 @@ export const providerAccountSchema = z.object({
   activationConfirmedAt: timestamp.nullable(),
 })
 
-/** Gives or takes back the confirmation that the provider activated the live account. */
-export const putActivationSchema = z.strictObject({ confirmed: z.boolean() })
+/**
+ * Gives or takes back the confirmation that the provider activated the live account, as the org
+ * saw it: `connectedAt` names that account, and the confirmation of another, connected since, is
+ * refused (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2).
+ */
+export const putActivationSchema = z.strictObject({
+  confirmed: z.boolean(),
+  connectedAt: timestamp,
+})
 
 export type ProviderAccount = z.infer<typeof providerAccountSchema>
 
@@ -144,7 +151,7 @@ export const shopContract = {
         method: 'PUT',
         path: '/shop/provider-account/activation',
         summary:
-          "Give or take back the org's confirmation that the provider verified the shop and activated the live account, for a provider whose module asks it (refused with provider.not-connected, provider.activation-not-asked, and shop.open when taking it back while a shop is open); needs shop=write",
+          "Give or take back the org's confirmation that the provider verified the shop and activated the live account, for a provider whose module asks it (refused with provider.not-connected, provider.account-changed when the account was connected again since the org saw it, provider.activation-not-asked, and shop.open when taking it back while a shop is open); needs shop=write",
       })
       .input(z.object({ body: putActivationSchema }))
       .output(providerAccountStateSchema),

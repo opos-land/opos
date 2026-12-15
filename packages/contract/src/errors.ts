@@ -80,6 +80,7 @@ export const errorCodes = [
   // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
   'provider.not-connected',
   'provider.activation-not-asked',
+  'provider.account-changed',
   'document.in-use',
   'document.too-many',
   'document.too-many-versions',

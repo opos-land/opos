@@ -68,6 +68,14 @@ export const activationNotAsked = () =>
     'The provider asks no confirmation that it activated the account',
   )
 
+/** The account was connected again after the org saw the one it confirms (docs/specs/0031-confirm-a-provider-accounts-activation.md, A2). */
+export const providerAccountChanged = () =>
+  new ApiError(
+    409,
+    'provider.account-changed',
+    'The provider account was connected again since the confirmation was read',
+  )
+
 /** Opening is refused while a condition is missing: the params name each one that is. */
 export const shopNotReady = (missing: readonly ShopCondition[]) =>
   new ApiError(

@@ -34,6 +34,7 @@ import {
   type openTransaction,
   setColumn,
   sleep,
+  storedProviderAccount,
   storedRows,
   tenantWithHead,
 } from './tenants'
@@ -70,6 +71,8 @@ export interface Setup {
   customField: string
   merch: Awaited<ReturnType<typeof addMerchandiseItem>>
   ticketType: string
+  /** When the live account was connected, as its confirmation names it. */
+  accountConnectedAt: string
   /**
    * An edition of its own for the orders, which keep their edition and their catalog in
    * place: a paid order of a ticket, handed out, and of a shirt, and an order in review.
@@ -216,10 +219,10 @@ export const writes: Record<string, (s: Setup) => Request> = {
     body: { provider: 'fake', credentials: { account: 'late' } },
   }),
   'shop.providerAccount.remove': () => ({ method: 'delete', path: '/shop/provider-account' }),
-  'shop.providerAccount.confirmActivation': () => ({
+  'shop.providerAccount.confirmActivation': (s) => ({
     method: 'put',
     path: '/shop/provider-account/activation',
-    body: { confirmed: true },
+    body: { confirmed: true, connectedAt: s.accountConnectedAt },
   }),
   'shop.testProviderAccount.put': () => ({
     method: 'put',
@@ -697,6 +700,7 @@ export function writeRaces(app: NestExpressApplication) {
       customField,
       merch,
       ticketType,
+      accountConnectedAt: (await storedProviderAccount(t.id))!.connectedAt,
       desk: {
         edition: desk,
         ticketType: deskType,

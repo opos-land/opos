@@ -1115,6 +1115,10 @@ msgid "The payment for your order {number} was declined"
 msgstr "The payment for your order {number} was declined"
 
 #: src/errors.ts
+msgid "The payment provider account was connected again in the meantime. Refresh the page and confirm the activation of the right account."
+msgstr "The payment provider account was connected again in the meantime. Refresh the page and confirm the activation of the right account."
+
+#: src/errors.ts
 msgid "The payment provider cannot take this email address. Use a shorter one."
 msgstr "The payment provider cannot take this email address. Use a shorter one."
 

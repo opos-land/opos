@@ -540,8 +540,21 @@ describe('the provider account', () => {
 
   // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
   describe('its activation', () => {
-    const confirm = (tenant: Tenant, confirmed: boolean) =>
-      call(tenant.head, 'put', '/shop/provider-account/activation', { confirmed }, tenant.slug)
+    /** The confirmation of the account as the org saw it connected, unless told another. */
+    const confirm = async (tenant: Tenant, confirmed: boolean, connectedAt?: string) =>
+      call(
+        tenant.head,
+        'put',
+        '/shop/provider-account/activation',
+        {
+          confirmed,
+          connectedAt:
+            connectedAt ??
+            (await storedProviderAccount(tenant.id))?.connectedAt ??
+            new Date().toISOString(),
+        },
+        tenant.slug,
+      )
 
     it('is refused with no account connected', async () => {
       const t = await tenantWithHead()
@@ -570,15 +583,30 @@ describe('the provider account', () => {
       const t = await tenantWithHead()
       await connect(t).expect(200)
 
-      const res = await call(
-        t.head,
-        'put',
-        '/shop/provider-account/activation',
-        { confirmed: 'yes' },
-        t.slug,
-      )
+      for (const body of [
+        { confirmed: 'yes', connectedAt: '2027-06-01T08:00:00.000Z' },
+        { confirmed: true },
+      ]) {
+        const res = await call(t.head, 'put', '/shop/provider-account/activation', body, t.slug)
+        expect(res.status).toBe(400)
+      }
+    })
 
-      expect(res.status).toBe(400)
+    // The org confirmed the account it saw: one connected since is another account.
+    it('is refused for an account connected again since the org saw it, and changes nothing', async () => {
+      const t = await tenantWithHead()
+      await connectAccount(t.id, 'przelewy24', P24, 'live', false)
+      const seen = (await storedProviderAccount(t.id))!.connectedAt
+      await new Promise((done) => setTimeout(done, 20))
+      await connectAccount(t.id, 'przelewy24', { ...P24, merchantId: '2' }, 'live', false)
+      const before = await storedProviderAccount(t.id)
+
+      const res = await confirm(t, true, seen)
+
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'provider.account-changed' })
+      expect(await storedProviderAccount(t.id)).toEqual(before)
+      expect((await confirm(t, true)).status).toBe(200)
     })
 
     it('is given to the account of this convention alone', async () => {
@@ -586,7 +614,7 @@ describe('the provider account', () => {
       await connectAccount(mine.id, 'przelewy24', P24, 'live', false)
       await connectAccount(theirs.id, 'przelewy24', P24, 'live', false)
 
-      await confirm(mine, true).expect(200)
+      expect((await confirm(mine, true)).status).toBe(200)
 
       expect((await storedProviderAccount(mine.id))!.activationConfirmedAt).not.toBeNull()
       expect((await storedProviderAccount(theirs.id))!.activationConfirmedAt).toBeNull()

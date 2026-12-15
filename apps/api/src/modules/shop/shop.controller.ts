@@ -26,6 +26,7 @@ import { isComplete, SellerRepository } from './seller.repository'
 import { type Credentials } from '../payments/provider'
 import {
   activationNotAsked,
+  providerAccountChanged,
   credentialsRefused,
   paymentsUnderWay,
   providerNotConnected,
@@ -113,6 +114,10 @@ export class ShopController {
     return implement(contract.shop.providerAccount.confirmActivation).handler(async ({ input }) => {
       const account = await this.accounts.find('live')
       if (!account) throw providerNotConnected()
+      // The org confirms the account it saw: one connected since is another account.
+      if (account.createdAt.toISOString() !== new Date(input.body.connectedAt).toISOString()) {
+        throw providerAccountChanged()
+      }
       if (!this.needsActivation(account, 'live')) throw activationNotAsked()
       let confirmedAt: Date | null = null
       if (input.body.confirmed) {

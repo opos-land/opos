@@ -1206,9 +1206,12 @@ export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'te
       credentials: string
       readyAt: string | null
       activationConfirmedAt: string | null
+      /** As the API answers it: when the account was connected, in milliseconds, in UTC. */
+      connectedAt: string
     }>(sql`
       select provider, credentials, ready_at as "readyAt",
-        activation_confirmed_at as "activationConfirmedAt"
+        activation_confirmed_at as "activationConfirmedAt",
+        to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "connectedAt"
       from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]

@@ -345,7 +345,9 @@ describe('ShopSettingsPage', () => {
       await userEvent.setup().click(box(provider))
 
       await provider.findByText('Ready to sell')
-      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({ body: { confirmed: true } })
+      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
+        body: { confirmed: true, connectedAt: waiting.connectedAt },
+      })
       expect(screen.queryByRole('alertdialog')).toBeNull()
       expect(box(provider).getAttribute('aria-checked')).toBe('true')
       expect(provider.getByText(/Confirmed on/)).toBeDefined()
@@ -372,7 +374,9 @@ describe('ShopSettingsPage', () => {
       await userEvent.setup().click(box(provider))
 
       await provider.findByText('Not ready to sell')
-      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({ body: { confirmed: false } })
+      expect(confirmActivation.mock.calls[0]?.[0]).toEqual({
+        body: { confirmed: false, connectedAt: waiting.connectedAt },
+      })
     })
 
     it('shows the box to a member who may only read, who cannot change it', async () => {

@@ -20,15 +20,15 @@ the readiness of an account ([shop setup](0002-shop-setup.md), P4) and with it o
 
 ## Business rules
 
-| #   | Rule                                                                                                                                                                                                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1  | A provider's module says whether an account needs an org's confirmation that the provider activated it. Przelewy24's asks it of an account that is not a sandbox; the fake provider's asks it of none, and neither does a test account. |
-| A2  | An org with shop write access confirms, in the convention's shop settings, that the provider verified the shop's address and activated the account, and takes the confirmation back.                                                    |
-| A3  | An account that needs the confirmation is not ready to sell until it is given (P4): the account's screen names it among what the account misses, and opening a shop is refused with the provider account missing (O2).                  |
-| A4  | Taking the confirmation back is refused while a shop of the convention is open, as any write that would take a condition of O2 away from an open shop is.                                                                               |
-| A5  | Credentials given again keep the confirmation while they are of the same account at the provider, and drop it when they are of another. Disconnecting the account drops it with the account.                                            |
-| A6  | The account's screen shows when the confirmation was given.                                                                                                                                                                             |
-| A7  | An account that was ready before this rule came counts as confirmed.                                                                                                                                                                    |
+| #   | Rule                                                                                                                                                                                                                                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A1  | A provider's module says whether an account needs an org's confirmation that the provider activated it. Przelewy24's asks it of an account that is not a sandbox; the fake provider's asks it of none, and neither does a test account.                                                                            |
+| A2  | An org with shop write access confirms, in the convention's shop settings, that the provider verified the shop's address and activated the account, and takes the confirmation back. It names the account the org saw by when it was connected, and a confirmation of an account connected again since is refused. |
+| A3  | An account that needs the confirmation is not ready to sell until it is given (P4): the account's screen names it among what the account misses, and opening a shop is refused with the provider account missing (O2).                                                                                             |
+| A4  | Taking the confirmation back is refused while a shop of the convention is open, as any write that would take a condition of O2 away from an open shop is.                                                                                                                                                          |
+| A5  | Credentials given again keep the confirmation while they are of the same account at the provider, and drop it when they are of another. Disconnecting the account drops it with the account.                                                                                                                       |
+| A6  | The account's screen shows when the confirmation was given.                                                                                                                                                                                                                                                        |
+| A7  | An account that was ready before this rule came counts as confirmed.                                                                                                                                                                                                                                               |
 
 ## Shape
 
@@ -48,9 +48,9 @@ reads both columns.
 
 ### Routes
 
-| Route                                   | Needs       | Answers                                                                                                                            |
-| --------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `PUT /shop/provider-account/activation` | shop>=write | gives or takes back the confirmation of the convention's live account; refused with no account, and for one whose module asks none |
+| Route                                   | Needs       | Answers                                                                                                                                                                                      |
+| --------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /shop/provider-account/activation` | shop>=write | gives or takes back the confirmation of the live account the body names by when it was connected; refused with no account, for one connected again since, and for one whose module asks none |
 
 The provider account's answer gains whether the account needs the confirmation and when it was
 given. The missing confirmation is one of the codes the account's answer lists as missing.

@@ -255,6 +255,10 @@ describe('errorMessage', () => {
       'provider.activation-not-asked',
       'Ten dostawca płatności nie wymaga potwierdzenia, że aktywował konto.',
     ],
+    [
+      'provider.account-changed',
+      'Konto u dostawcy płatności zostało w międzyczasie podłączone na nowo. Odśwież stronę i potwierdź aktywację właściwego konta.',
+    ],
   ])('says in Polish why %s refuses the confirmation of an activation', async (code, rendered) => {
     const i18n = setupI18n()
     await activateLocale(i18n, 'pl')

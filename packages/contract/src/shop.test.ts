@@ -141,11 +141,15 @@ describe('the state of the provider account', () => {
 
 // docs/specs/0031-confirm-a-provider-accounts-activation.md, A2.
 describe("the confirmation of an account's activation", () => {
-  it('is given or taken back with a yes or a no, and nothing else', () => {
-    expect(putActivationSchema.parse({ confirmed: true })).toEqual({ confirmed: true })
-    refused(putActivationSchema.safeParse({ confirmed: 'yes' }))
-    refused(putActivationSchema.safeParse({}))
-    refused(putActivationSchema.safeParse({ confirmed: true, readyAt: null }))
+  const account = { confirmed: true, connectedAt: '2027-06-01T08:00:00.000Z' }
+
+  it('is given or taken back with a yes or a no for the account it was connected as, and nothing else', () => {
+    expect(putActivationSchema.parse(account)).toEqual(account)
+    refused(putActivationSchema.safeParse({ ...account, confirmed: 'yes' }))
+    refused(putActivationSchema.safeParse({ confirmed: true }))
+    refused(putActivationSchema.safeParse({ connectedAt: account.connectedAt }))
+    refused(putActivationSchema.safeParse({ ...account, connectedAt: 'yesterday' }))
+    refused(putActivationSchema.safeParse({ ...account, readyAt: null }))
   })
 
   it('is a route of the live account, and its refusals are listed', () => {
@@ -153,6 +157,7 @@ describe("the confirmation of an account's activation", () => {
     expect(`${route.method} ${route.path}`).toBe('PUT /shop/provider-account/activation')
     expect(errorCodes).toContain('provider.not-connected')
     expect(errorCodes).toContain('provider.activation-not-asked')
+    expect(errorCodes).toContain('provider.account-changed')
   })
 })
 

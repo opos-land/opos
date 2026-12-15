@@ -255,11 +255,12 @@ export class OrderPlacement {
   ): Promise<{ first: OwnOrder; extending: Extending }> {
     if (!buyer.accountId) throw notExtendable()
     if (!isUuid(orderId)) throw notFound('order')
-    // What was bought on the order's QR code is read behind its row, with no wait between: it
-    // is thrown away for an order that is not the account's.
+    // What was bought on the order's QR code is read behind its row, with no wait between: of
+    // an order that is not the account's nothing is, and it is thrown away for one that cannot
+    // be added to.
     const [own, extending] = await inOrder(
       this.orders.own(tenantId, buyer.accountId, orderId, lock),
-      this.orders.boughtWith(tenantId, orderId),
+      this.orders.boughtWith(tenantId, buyer.accountId, orderId),
     )
     if (!own) throw notFound('order')
     // An order whose email an org changed passed to another person: the account it stays on

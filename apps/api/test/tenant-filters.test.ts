@@ -384,7 +384,7 @@ describe("an account's own orders", () => {
         return {
           listed: (await mine.list(tenantId, buyer.id)).length,
           own: await orders.own(tenantId, buyer.id, order.id),
-          bought: await orders.boughtWith(tenantId, order.id),
+          bought: await orders.boughtWith(tenantId, buyer.id, order.id),
           // What was bought on the codes of the account's orders, each by its identifier.
           boughtOn: [...(await orders.boughtOn(tenantId, mine.ofAccount(tenantId, buyer.id)))],
           // The QR codes of the orders the account still holds.
@@ -414,6 +414,23 @@ describe("an account's own orders", () => {
       held: [[order.id, expect.objectContaining({ code: 'sealed' })]],
       code: expect.any(String) as string,
     })
+  })
+
+  it('reads nothing bought on the QR code of an order on another account', async () => {
+    await setPublished(editionOfB, true)
+    const ticketTypeId = await addTicketType(b.id, editionOfB)
+    const order = await addOrder(b.id, editionOfB, { status: 'paid', ticketTypeId })
+    await addQrCode(b.id, editionOfB, order.id, aQrCode())
+    const [buyer, other] = [await member(), await member()]
+    const boughtBy = (accountId: string) =>
+      withoutRls(b.id, async (tx) => {
+        const orders = new OrdersRepository(contextOf(tx))
+        await orders.attach({ tenantId: b.id, editionId: editionOfB, orderId: order.id }, buyer.id)
+        return orders.boughtWith(b.id, accountId, order.id)
+      })
+
+    expect(await boughtBy(other.id)).toEqual({ ticketTypeId: null, addOnIds: [], itemIds: [] })
+    expect(await boughtBy(buyer.id)).toEqual({ ticketTypeId, addOnIds: [], itemIds: [] })
   })
 })
 

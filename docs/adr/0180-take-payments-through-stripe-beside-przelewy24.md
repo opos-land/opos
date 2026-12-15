@@ -1,4 +1,4 @@
-# 0179. Take payments through Stripe beside Przelewy24
+# 0180. Take payments through Stripe beside Przelewy24
 
 - Status: Accepted
 - Date: 2026-12-14

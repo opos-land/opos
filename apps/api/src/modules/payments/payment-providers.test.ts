@@ -24,7 +24,7 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('przelewy24')
   })
 
-  // The second real provider, beside the first (docs/adr/0179-take-payments-through-stripe-beside-przelewy24.md).
+  // The second real provider, beside the first (docs/adr/0180-take-payments-through-stripe-beside-przelewy24.md).
   it.each(['local', 'dev', 'production'] as const)('loads Stripe on %s', (OPOS_ENV) => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('stripe')
   })

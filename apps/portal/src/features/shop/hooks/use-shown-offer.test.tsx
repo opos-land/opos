@@ -295,13 +295,16 @@ describe('useShownOffer', () => {
   it('keeps the preview shown when reading it again fails for another reason', async () => {
     api.offer.mockResolvedValue(closed)
     api.seen = { settled: true, edition: org(true) }
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const result = shown(undefined, createWrapper({ client }).wrapper)
+    const { wrapper, client } = createWrapper()
+    const result = shown(undefined, wrapper)
     await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
 
     api.preview.mockRejectedValue(new ORPCError('server.unavailable', { status: 503 }))
     await act(() => client.refetchQueries())
+    // TanStack Query tells the hook of the failure on a timer: the test lets it run before it checks.
+    await act(() => new Promise<void>((done) => setTimeout(done, 0)))
 
+    expect(api.preview).toHaveBeenCalledTimes(2)
     expect(result.current).toEqual({ status: 'ready', offer: catalog, preview: true })
   })
 

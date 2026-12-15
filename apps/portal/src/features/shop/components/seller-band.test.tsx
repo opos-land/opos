@@ -32,9 +32,10 @@ describe('the seller band', () => {
     expect(within(band).getByText('Seller Ltd')).toBeDefined()
     expect(within(band).getByText('1 Main St, 00-001 Warszawa')).toBeDefined()
     expect(within(band).getByText('KRS 0000000000')).toBeDefined()
-    expect(within(band).getByRole('link', { name: 'shop@seller.test' }).getAttribute('href')).toBe(
-      'mailto:shop@seller.test',
-    )
+    const email = within(band).getByRole('link', { name: 'shop@seller.test' })
+    expect(email.getAttribute('href')).toBe('mailto:shop@seller.test')
+    // Tall enough for a finger on a phone.
+    expect(email.className).toContain('min-h-11')
   })
 
   it('links the shop terms and the privacy policy, in a tab of their own, and no other document', () => {

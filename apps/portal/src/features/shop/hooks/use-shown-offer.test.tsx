@@ -1,8 +1,8 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { QueryClient } from '@tanstack/react-query'
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWrapper } from '../../../../test/render'
 import type * as preview from '../../preview'
 import { useShownOffer } from './use-shown-offer'
@@ -60,6 +60,8 @@ beforeEach(() => {
   api.preview.mockReset().mockResolvedValue(catalog)
   api.seen = { settled: true, edition: undefined }
 })
+
+afterEach(cleanup)
 
 describe('useShownOffer', () => {
   it('is the open shop for everyone, an org included, and reads no preview', async () => {

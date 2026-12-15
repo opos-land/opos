@@ -1,8 +1,33 @@
 import { type Offer, type PreviewOffer } from '@opos/contract'
-import { partialMatchKey, useQuery, useQueryClient } from '@tanstack/react-query'
-import { isNotFound, isPermissionDenied } from '../../../shared/lib/errors'
+import {
+  partialMatchKey,
+  type QueryCache,
+  type QueryKey,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { errorCode, isNotFound, isPermissionDenied } from '../../../shared/lib/errors'
 import { previewOfferOptions, usePreviewEdition } from '../../preview'
 import { offerOptions } from '../api/shop'
+
+/** An answer that takes the preview away from the account, as opposed to a failure to read it. */
+const isRefusal = (error: unknown) =>
+  isPermissionDenied(error) || isNotFound(error) || errorCode(error) === 'tenant.suspended'
+
+/**
+ * Whether the API refused the edition's preview after it last read it, at any moment: a refusal
+ * holds for the edition, so neither another moment's cached offer nor the one kept while another
+ * moment is read is shown after it.
+ */
+function refusedSinceRead(cache: QueryCache, editionKey: QueryKey) {
+  let readAt = 0
+  let refusedAt = 0
+  for (const { state } of cache.findAll({ queryKey: editionKey })) {
+    readAt = Math.max(readAt, state.dataUpdatedAt)
+    if (isRefusal(state.error)) refusedAt = Math.max(refusedAt, state.errorUpdatedAt)
+  }
+  return refusedAt > readAt
+}
 
 /** The offer a page shows, once it is known. */
 export type ShownOffer =
@@ -35,7 +60,8 @@ export function useShownOffer(
   const seen = usePreviewEdition(tenantSlug, editionSlug)
   const unpublished = seen.edition?.isPublished === false
   const shopOptions = offerOptions(tenantSlug, editionSlug)
-  const answeredNotThere = isNotFound(useQueryClient().getQueryState(shopOptions.queryKey)?.error)
+  const queryClient = useQueryClient()
+  const answeredNotThere = isNotFound(queryClient.getQueryState(shopOptions.queryKey)?.error)
   const shop = useQuery({
     ...shopOptions,
     enabled: !unpublished,
@@ -61,7 +87,8 @@ export function useShownOffer(
   // A preview the API now refuses is not shown from the cache, the seller it names included
   // (docs/specs/0029-seller-details-on-the-shops-pages.md); another failure keeps it shown.
   const refused =
-    preview.isError && (isPermissionDenied(preview.error) || isNotFound(preview.error))
+    (preview.isError && isRefusal(preview.error)) ||
+    refusedSinceRead(queryClient.getQueryCache(), editionKey)
 
   if (needed) {
     if (preview.data && !refused) return { status: 'ready', offer: preview.data, preview: true }

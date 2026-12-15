@@ -37,6 +37,7 @@ vi.mock('../../preview', async (original) => {
 })
 
 const notFound = () => new ORPCError('request.not-found', { status: 404 })
+const suspended = () => new ORPCError('tenant.suspended', { status: 403 })
 const open = { open: true, ticketTypes: [{ name: 'Weekend' }] }
 const closed = { open: false, ticketTypes: [] }
 const catalog = { open: false, ticketTypes: [{ name: 'Weekend' }] }
@@ -168,6 +169,7 @@ describe('useShownOffer', () => {
   it.each([
     ['refused', () => new ORPCError('permission.denied', { status: 403 })],
     ['not found', notFound],
+    ['refused for a suspended convention', suspended],
   ])('leaves the shop as anyone sees it once the preview is %s', async (_, refusal) => {
     api.offer.mockResolvedValue(closed)
     api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
@@ -182,6 +184,54 @@ describe('useShownOffer', () => {
     await waitFor(() =>
       expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
     )
+  })
+
+  // A refusal holds for the edition's preview, not for the moment it was refused at.
+  it('shows no refused preview while the one at another moment is read', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result, rerender } = renderHook(
+      ({ at }: { at?: string }) => useShownOffer('convention-a', '2027', at),
+      {
+        wrapper: createWrapper({ client }).wrapper,
+        initialProps: {},
+      },
+    )
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+    api.preview.mockRejectedValue(suspended())
+    await act(() => client.refetchQueries())
+
+    api.preview.mockReturnValue(new Promise(() => {}))
+    rerender({ at: '2027-05-01T10:00:00.000Z' })
+
+    expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false })
+  })
+
+  it('shows no preview read at another moment before the edition was refused', async () => {
+    api.offer.mockResolvedValue(closed)
+    api.preview.mockResolvedValue({ ...catalog, seller: { name: 'Seller Ltd' } })
+    api.seen = { settled: true, edition: org(true) }
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    const { result, rerender } = renderHook(
+      ({ at }: { at?: string }) => useShownOffer('convention-a', '2027', at),
+      { wrapper: createWrapper({ client }).wrapper, initialProps: {} },
+    )
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', preview: true }))
+    rerender({ at: '2027-05-01T10:00:00.000Z' })
+    await waitFor(() => expect(api.preview).toHaveBeenCalledWith('2027-05-01T10:00:00.000Z'))
+    api.preview.mockRejectedValue(new ORPCError('permission.denied', { status: 403 }))
+    await act(() => client.refetchQueries({ type: 'active' }))
+    await waitFor(() =>
+      expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false }),
+    )
+
+    rerender({})
+
+    expect(result.current).toEqual({ status: 'ready', offer: closed, preview: false })
   })
 
   it('keeps the preview shown when reading it again fails for another reason', async () => {

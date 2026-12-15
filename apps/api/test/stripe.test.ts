@@ -15,7 +15,7 @@ import { OrderEmailsOutbox } from '../src/modules/checkout/order-emails.service'
 import { OrderExpiry } from '../src/modules/checkout/order-expiry.service'
 import { STRIPE_VERSION } from '../src/modules/payments/stripe/client'
 import { createApp } from './app'
-import { deleteCreatedAccounts, session, testEmail } from './auth'
+import { createAccount, deleteCreatedAccounts, session, signIn, testEmail } from './auth'
 import { deleteMail, waitForMail } from './mailpit'
 import { delivered, type StandInEvent, stripeKey, StripeStandIn } from './stripe-stand-in'
 import {
@@ -140,6 +140,7 @@ async function shop(price = 10000) {
   return {
     t,
     edition,
+    standard,
     credentials,
     secret,
     order,
@@ -304,7 +305,7 @@ describe('the shop of a convention paid through Stripe', () => {
     const res = await s.order('buyer@example.test')
 
     expect(res.status).toBe(422)
-    expect(res.body).toMatchObject({ code: 'order.total-too-low' })
+    expect(res.body).toMatchObject({ code: 'order.total-too-low', params: { minTotalMinor: 200 } })
     expect(await storedRows('orders', s.t.id)).toEqual([])
   })
 
@@ -312,6 +313,29 @@ describe('the shop of a convention paid through Stripe', () => {
     const s = await shop(200)
 
     await s.place()
+  })
+
+  // An order with nothing to pay asks Stripe for no charge, so no lowest one holds it back.
+  it('places an account’s order with nothing to pay, paid at once', async () => {
+    const s = await shop(0)
+    const email = testEmail()
+    await createAccount({}, { email })
+
+    const res = await request(app.getHttpServer())
+      .post(`/editions/${s.edition}/shop/orders`)
+      .use(session(await signIn(email)))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send({
+        cart: { ticket: { ticketTypeId: s.standard } },
+        holderName: 'Ada Lovelace',
+        ageBand: 'adult',
+        providerConsentAccepted: false,
+        expectedTotalMinor: 0,
+        botCheckToken: STAND_IN_TOKEN,
+      })
+
+    expect(res.status).toBe(201)
+    expect(await storedRows('orders', s.t.id)).toMatchObject([{ status: 'paid', total_minor: 0 }])
   })
 })
 
@@ -877,6 +901,17 @@ describe('a payment of another amount than its order’s total at Stripe', () =>
     expect(await s.attempts()).toMatchObject([
       { status: 'paid', paid_amount_minor: 9000, money_with: 'convention' },
     ])
+    // Its emails tell of the payment that sent the order to review (N10).
+    const told = (await storedRows('order_emails', s.t.id)).map((row) => [
+      row.kind,
+      row.payment_attempt_id,
+    ])
+    expect(told).toEqual(
+      expect.arrayContaining([
+        ['payment-under-review', attemptId],
+        ['needs-review', attemptId],
+      ]),
+    )
   })
 })
 

@@ -463,7 +463,8 @@ describe('an order a buyer opens', () => {
 
   it("finds no provider account of another tenant's order in this tenant's transaction", async () => {
     const order = await addOrder(b.id, editionOfB)
-    await connectFake(b.id)
+    // An account of this tenant too: only the join's own tenant keeps it from the other's order.
+    await Promise.all([connectFake(a.id), connectFake(b.id)])
     const find = (tenantId: string) =>
       withoutRls(a.id, (tx) => payments(tx).providerAccountOf(tenantId, theOrder(order.id)))
 

@@ -25,6 +25,9 @@ updates:
       # Node's major is that of mise.toml and engines, changed by hand with them
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # Carries a patch made for its exact version, moved by hand with it
+      # (docs/adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)
+      - dependency-name: postgres
     # Packages released together, or which require each other at one version
     groups:
       aws-sdk:

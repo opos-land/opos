@@ -30,9 +30,9 @@ import { CONDITION_LABELS } from '../model/documents'
 interface Issued {
   link: string
   expiresAt: string
-  // How many reads of the status had succeeded once the one after the issue was done; null
-  // until it is. Only a read past it says whether the link still opens.
-  reads: number | null
+  // How many reads of the status had succeeded when the link was issued: only a read past them,
+  // which began after the issue, says whether the link still opens.
+  reads: number
 }
 
 /**
@@ -73,11 +73,10 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
     meta: { success: msg`The verification link is issued.` },
     onSuccess: async (made) => {
       setCopied(false)
-      setIssued({ ...made, reads: null })
-      // The refresh drops a read under way and reads again: what it brings is after the issue.
+      // Counted before the refresh, which drops a read under way and reads again, with nothing
+      // awaited between: the reads past the count began after the issue, the refresh's first.
+      setIssued({ ...made, reads: reads() })
       await refresh()
-      const after = reads()
-      setIssued((held) => held && { ...held, reads: after })
     },
     // A refusal names what is missing, that the shop opened, or the link another member issued
     // since: all are read again as they stand.
@@ -111,14 +110,13 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
       </Loading>
     )
   }
-  // A status read past the one that followed the issue says whether the address still opens: one
-  // that no link opens, or one that opens until another moment, retires it. What was read before,
-  // and a read that failed, say nothing of it; reads are counted, not timed, so one in the same
+  // A status read that began after the issue says whether the address still opens: one that no
+  // link opens, or one that opens until another moment, retires it. What was read before, and a
+  // read that failed, say nothing of it; reads are counted, not timed, so one in the same
   // millisecond as the issue is no proof either. A retired address is forgotten, so that a
   // refresh failing later does not bring it back.
   const retired =
     issued !== null &&
-    issued.reads !== null &&
     link.isSuccess &&
     reads() > issued.reads &&
     (!link.data.opens || link.data.expiresAt !== issued.expiresAt)

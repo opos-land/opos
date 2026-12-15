@@ -307,6 +307,25 @@ describe('VerificationLinkSection', () => {
     expect(screen.getByRole('button', { name: 'Copy the link' })).toBeDefined()
   })
 
+  // Another session ended the link, or issued its own, before the read that follows the issue:
+  // that read is the first to know, and the address goes with it.
+  it.each([
+    ['no link opens', none],
+    ['it opens until another moment', { ...opening, expiresAt: '2027-07-01T08:00:00.000Z' }],
+  ])('offers no address when the read after the issue already says %s', async (_, status) => {
+    state.tickets = 'write'
+    view()
+    const scope = await section()
+    await scope.findByText('The shop has no verification link.')
+    read.mockResolvedValue(status)
+
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(scope.queryByDisplayValue(issued.link)).toBeNull())
+    expect(scope.queryByRole('button', { name: 'Copy the link' })).toBeNull()
+  })
+
   it.each([
     ['no link opens', none],
     ['it opens until another moment', { ...opening, expiresAt: '2027-07-01T08:00:00.000Z' }],

@@ -52,8 +52,12 @@ and a `statement_timestamp()` of its own.
 
 ## Consequences
 
-- A read under an edition makes 4 round trips around its handler and a write 7; every other
-  tenant transaction, a public route's too, opens in one less than before.
+- A read under an edition makes 4 round trips around its handler and a write 8; every other
+  tenant transaction, a public route's too, opens in one less than before. One of the write's 8 is
+  Nagle's algorithm holding back the second piece of what opens its own transaction, which carries
+  the text of each statement
+  ([0178](0178-send-every-statement-drizzle-sends-in-one-round-trip.md)) and is too long for one
+  write.
 - The edition a non-member names is read before the answer is `403`. Nothing of it is used, and
   the membership's statement and the edition's run whatever they find, so the answer and its time
   tell nothing of the edition. An id that is no uuid is never sent, which follows from the id

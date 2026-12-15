@@ -34,6 +34,7 @@ import {
   shopOpen,
   shopTesting,
 } from './shop.errors'
+import { notificationAddress } from './notification-address'
 
 /** What keeps an account in place: an open shop the real one, a shop in test mode the test one. */
 const inUseBy = (mode: ProviderAccountMode) => (mode === 'live' ? shopOpen() : shopTesting())
@@ -57,7 +58,6 @@ export class ShopController {
   /** What the provider account's screen shows beside the account itself. */
   private around(mode: ProviderAccountMode) {
     const providers = this.providers.names(mode)
-    const api = this.env.API_URL.replace(/\/+$/, '')
     return {
       providers,
       // For a provider that answers only to the addresses entered in its panel.
@@ -67,7 +67,7 @@ export class ShopController {
       notificationAddresses: Object.fromEntries(
         providers
           .filter((provider) => this.providers.notifiesPerAccount(provider))
-          .map((provider) => [provider, `${api}/payments/${provider}/notifications`]),
+          .map((provider) => [provider, notificationAddress(this.env.API_URL, provider)]),
       ),
     }
   }

@@ -29,6 +29,47 @@ function delayed(deliver: (data: Buffer) => void) {
   }
 }
 
+/** The protocol version a session with Postgres starts with: what comes before it has no type. */
+const PROTOCOL_3 = 196608
+
+/**
+ * Reads the statements out of what the API sends on one connection and hands each to `sent` as
+ * it is run: a simple query by its text, one of the extended protocol by the text it was parsed
+ * from.
+ */
+function statementsOf(sent: (text: string) => void) {
+  let rest: Buffer = Buffer.alloc(0)
+  let started = false
+  const parsed = new Map<string, string>()
+  const texts = (body: Buffer, count: number) => {
+    const found: string[] = []
+    for (let at = 0; found.length < count;) {
+      const end = body.indexOf(0, at)
+      found.push(body.toString('utf8', at, end))
+      at = end + 1
+    }
+    return found
+  }
+  return (chunk: Buffer) => {
+    rest = Buffer.concat([rest, chunk])
+    for (;;) {
+      // A message is its type, its length and its body; the length counts itself.
+      const head = started ? 1 : 0
+      if (rest.length < head + 4) return
+      const end = head + rest.readInt32BE(head)
+      if (rest.length < end) return
+      const type = started ? String.fromCharCode(rest[0]!) : ''
+      const body = rest.subarray(head + 4, end)
+      if (!started) started = body.readInt32BE(0) === PROTOCOL_3
+      else if (type === 'Q') sent(texts(body, 1)[0]!)
+      else if (type === 'P') parsed.set(...(texts(body, 2) as [string, string]))
+      // Bind names its portal, then the statement it runs.
+      else if (type === 'B') sent(parsed.get(texts(body, 2)[1]!) ?? '')
+      rest = rest.subarray(end)
+    }
+  }
+}
+
 /**
  * A proxy between the API and the local Postgres that stands in for the distance to a deployed
  * database and counts the round trips. It delays what each side sends by a few milliseconds, and
@@ -45,6 +86,8 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
   /** The connections on which the API has sent and not yet got an answer. */
   const waiting = new Set<Socket>()
   let trips = 0
+  /** The statements the API ran, in the order they reached the proxy. */
+  const ran: string[] = []
   let lastPassed = performance.now()
   const passed = () => (lastPassed = performance.now())
 
@@ -65,8 +108,10 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
       passed()
       client.write(data)
     })
+    const read = statementsOf((text) => ran.push(text.trim()))
     client.on('data', (chunk: Buffer) => {
       passed()
+      read(chunk)
       toDatabase.take(chunk)
     })
     database.on('data', (chunk: Buffer) => {
@@ -120,6 +165,19 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
         }
       }
       throw new Error(`The round trips of the run never settled: ${counts.join(', ')}`)
+    },
+    /**
+     * The statements of one `run` in the order the API sent them, which is the order Postgres
+     * runs them in on a connection: what pins a lock before the read that counts under it. The
+     * run comes after another of the same, so that what opening a connection sends is behind it.
+     */
+    async statements(run: () => Promise<unknown>) {
+      await run()
+      await quiet()
+      const before = ran.length
+      await run()
+      await quiet()
+      return ran.slice(before)
     },
     async close() {
       for (const socket of sockets) socket.destroy()

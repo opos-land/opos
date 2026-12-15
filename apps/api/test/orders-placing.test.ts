@@ -830,12 +830,40 @@ describe('a checkout sent again with its placement key', () => {
     const first = placed(await s.place(coded).expect(201))
     // The code is used up, and the address holds as many orders awaiting payment as it may.
     for (let n = 1; n < MAX_UNPAID_ORDERS; n += 1) await s.place().expect(201)
-    await s.place({ ...coded, placementKey: randomUUID() }).expect(409)
+    // Another checkout with the code is told of the code, which is judged before the orders
+    // awaiting payment.
+    const other = await s.place({ ...coded, placementKey: randomUUID() }).expect(409)
+    expect(other.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'discount-code' },
+    })
 
     const again = placed(await s.place(coded).expect(201))
 
     expect(again.orderId).toBe(first.orderId)
     expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS)
+  })
+
+  it('is told of a discount code used up before a ticket type sold out', async () => {
+    const s = await shop({ capacity: 1 })
+    const { code } = await addDiscountCode(s.t.id, s.edition, {
+      usageLimit: 1,
+      ticketTypeIds: [s.standard],
+    })
+    const next = { email: 'next@example.test', emailConfirmation: 'next@example.test' }
+    await s.place({ discountCode: code, expectedTotalMinor: 9000 }).expect(201)
+
+    const coded = await s.place({ ...next, discountCode: code, expectedTotalMinor: 9000 })
+    const plain = await s.place(next)
+
+    // Both refuse the order; the code is judged first, as it is read before the cart is priced.
+    expect(coded.status).toBe(409)
+    expect(coded.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'discount-code' },
+    })
+    expect(plain.status).toBe(409)
+    expect(plain.body).toMatchObject({ code: 'order.unavailable', params: { id: s.standard } })
   })
 
   // The first to come places the order; the others wait for it and answer with it, whatever the
@@ -1213,6 +1241,26 @@ describe('a test order', () => {
         { id: placed(res).orderId, test: true, email: reader.email.toLowerCase() },
       ])
     }
+  })
+
+  it('finds no edition at an address that is no identifier, for an org of the shop as for a buyer', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+    const outsider = await member()
+    const at = (who: Member, path: string, sent: Row) =>
+      request(app.getHttpServer())
+        .post(`/editions/not-an-identifier/shop/${path}`)
+        .use(session(who.token))
+        .set('X-Tenant-Slug', s.t.slug)
+        .send(sent)
+
+    for (const who of [reader, outsider]) {
+      const quoted = await at(who, 'quote', s.order().cart).expect(404)
+      const ordered = await at(who, 'orders', body(s)).expect(404)
+      expect(quoted.body).toMatchObject({ code: 'request.not-found' })
+      expect(ordered.body).toMatchObject({ code: 'request.not-found' })
+    }
+    expect(await s.orders()).toEqual([])
   })
 
   it('is placed by nobody else: a visitor, an account outside the team, an org without the tickets', async () => {

@@ -372,7 +372,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   trip more for being too long for one write: the sockets of the pools have Nagle's algorithm off
   ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
   makes around its handler is counted in
-  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
+  order of a batch carries a rule, as a lock sent before what is counted under it, the same test
+  names the statements in the order sent.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
@@ -1060,7 +1062,9 @@ steps of [adding a feature](#adding-a-feature).
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
-  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)).
+  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)). The row of the
+  order a key placed is locked with that lookup, before any limit, as every change of an order
+  locks its row first.
   `opos_app` never updates an order's number, its
   prices or what a line sells, but for a merchandise line's variant
   ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)).

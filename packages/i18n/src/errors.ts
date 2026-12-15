@@ -59,6 +59,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'shop.open': msg`A shop of this convention is open. Close it first.`,
   'shop.not-ready': msg`The shop cannot be opened yet: something it needs is missing.`,
   'shop.verification-not-ready': msg`The verification link cannot be issued yet: something it needs is missing.`,
+  'shop.verification-link-exists': msg`The shop already has a verification link. Issue a new one if it should replace it.`,
   'shop.test-account-not-ready': msg`The convention's test account is not ready yet. Connect it in the shop settings first.`,
   'shop.testing': msg`A shop of this convention is in test mode. End the test first.`,
   'order.test': msg`This is a test order: it admits nobody and nothing of it is handed out.`,

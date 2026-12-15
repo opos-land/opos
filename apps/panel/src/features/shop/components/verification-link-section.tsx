@@ -26,10 +26,11 @@ import {
 } from '../api/shop'
 import { CONDITION_LABELS } from '../model/documents'
 
-/** A link just issued: the one time the panel holds its address. */
+/** A link just issued: the one time the panel holds its address, and when it was made. */
 interface Issued {
   link: string
   expiresAt: string
+  at: number
 }
 
 /**
@@ -49,7 +50,8 @@ export function VerificationLinkSection({
   canWrite: boolean
 }) {
   if (shopOpen) return null
-  return <LinkSection editionId={editionId} canWrite={canWrite} />
+  // Keyed by the edition: the address issued for one is never held for another.
+  return <LinkSection key={editionId} editionId={editionId} canWrite={canWrite} />
 }
 
 function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boolean }) {
@@ -68,11 +70,13 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
     meta: { success: msg`The verification link is issued.` },
     onSuccess: async (made) => {
       setCopied(false)
-      setIssued(made)
+      setIssued({ ...made, at: Date.now() })
       await refresh()
     },
-    // A refusal names what is missing, or that the shop opened: both are read again as they stand.
-    onError: () => queryClient.invalidateQueries({ queryKey: shopKey(api) }),
+    // A refusal names what is missing, that the shop opened, or the link another member issued
+    // since: all are read again as they stand.
+    onError: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: shopKey(api) }), refresh()]),
   })
   const end = useMutation({
     ...endVerificationLinkOptions(api),
@@ -101,11 +105,56 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
       </Loading>
     )
   }
-  if (link.isError) return <ErrorMessage error={link.error} />
+  // A status read after the address was issued is the one that says whether it still opens: one
+  // that no link opens, or one that opens until another moment, retires the address. What was
+  // read before it, and a read that failed, say nothing of it.
+  const retired =
+    issued !== null &&
+    link.isSuccess &&
+    link.dataUpdatedAt >= issued.at &&
+    (!link.data.opens || link.data.expiresAt !== issued.expiresAt)
+  const shown = issued && !retired ? issued : null
+  const address = shown && (
+    <div className="flex max-w-2xl flex-col gap-2">
+      <p className="text-sm font-medium">
+        <Trans>The verification link, until {time.format(shown.expiresAt)}:</Trans>
+      </p>
+      <div className="flex items-center gap-2">
+        <Input
+          readOnly
+          aria-label={i18n._(msg`Verification link`)}
+          value={shown.link}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <Button variant="outline" onClick={() => void copy(shown.link)}>
+          {copied ? <Trans>Copied</Trans> : <Trans>Copy the link</Trans>}
+        </Button>
+      </div>
+      <p className="text-muted-foreground text-sm">
+        <Trans>
+          This link will not be shown again: copy it now. Whoever holds it sees the shop and its
+          seller’s details. A lost link is replaced by issuing a new one.
+        </Trans>
+      </p>
+    </div>
+  )
+  // The address is shown once: a status that could not be read keeps it beside the error.
+  if (link.isError) {
+    if (!address) return <ErrorMessage error={link.error} />
+    return (
+      <Section title={<Trans>Verification link</Trans>}>
+        <ErrorMessage error={link.error} />
+        {address}
+      </Section>
+    )
+  }
 
   const { opens, expiresAt, conditions } = link.data
   const lacking = VERIFICATION_CONDITIONS.filter((condition) => !conditions[condition])
-  const mutate = () => issue.mutateAsync({ params: { editionId } })
+  // A first issue says it replaces nothing, and the API refuses it while a link opens; only the
+  // modal of N3 says it replaces.
+  const mutate = (replace: boolean) =>
+    issue.mutateAsync({ params: { editionId }, body: { replace } })
 
   return (
     <Section title={<Trans>Verification link</Trans>}>
@@ -160,30 +209,7 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
           </li>
         ))}
       </ul>
-      {issued && (
-        <div className="flex max-w-2xl flex-col gap-2">
-          <p className="text-sm font-medium">
-            <Trans>The verification link, until {time.format(issued.expiresAt)}:</Trans>
-          </p>
-          <div className="flex items-center gap-2">
-            <Input
-              readOnly
-              aria-label={i18n._(msg`Verification link`)}
-              value={issued.link}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <Button variant="outline" onClick={() => void copy(issued.link)}>
-              {copied ? <Trans>Copied</Trans> : <Trans>Copy the link</Trans>}
-            </Button>
-          </div>
-          <p className="text-muted-foreground text-sm">
-            <Trans>
-              This link will not be shown again: copy it now. Whoever holds it sees the shop and its
-              seller’s details. A lost link is replaced by issuing a new one.
-            </Trans>
-          </p>
-        </div>
-      )}
+      {address}
       {canWrite && (
         <div className="flex flex-wrap gap-2">
           {opens ? (
@@ -192,7 +218,7 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
                 label={<Trans>Issue a new link</Trans>}
                 title={<Trans>Issue a new verification link?</Trans>}
                 action={<Trans>Issue a new link</Trans>}
-                onConfirm={mutate}
+                onConfirm={() => mutate(true)}
               >
                 <Trans>
                   The link now in use stops working, and whoever was handed it loses it. The new
@@ -209,7 +235,10 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
               </IrreversibleAction>
             </>
           ) : (
-            <Button disabled={issue.isPending} onClick={() => void mutate().catch(() => undefined)}>
+            <Button
+              disabled={issue.isPending}
+              onClick={() => void mutate(false).catch(() => undefined)}
+            >
               <Trans>Issue a verification link</Trans>
             </Button>
           )}

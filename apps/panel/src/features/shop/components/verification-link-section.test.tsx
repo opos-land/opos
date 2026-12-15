@@ -35,19 +35,20 @@ const issued = {
   expiresAt: '2027-06-15T08:00:00.000Z',
 }
 
+const sectionOf = (editionId: string, shopOpen = false) => (
+  <VerificationLinkSection
+    editionId={editionId}
+    shopOpen={shopOpen}
+    canWrite={state.tickets === 'write'}
+  />
+)
+
 const view = (shopOpen = false) =>
-  renderWithProviders(
-    <VerificationLinkSection
-      editionId="edition-2026"
-      shopOpen={shopOpen}
-      canWrite={state.tickets === 'write'}
-    />,
-    {
-      url: '/convention-a/editions/2026/shop',
-      path: '/:tenantSlug/editions/:editionSlug/shop',
-      client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-    },
-  )
+  renderWithProviders(sectionOf('edition-2026', shopOpen), {
+    url: '/convention-a/editions/2026/shop',
+    path: '/:tenantSlug/editions/:editionSlug/shop',
+    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  })
 
 const section = async () => {
   // Once it is read: the section a wait shows is another element.
@@ -114,12 +115,17 @@ describe('VerificationLinkSection', () => {
     view()
     const scope = await section()
     expect(await scope.findByText('The shop has no verification link.')).toBeDefined()
+    read.mockResolvedValue(opening)
 
     await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
 
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(await scope.findByDisplayValue('https://opos.test/verify#secret-token')).toBeDefined()
-    expect(issue.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
+    // A first issue is not a replacement: the API refuses it while a link opens.
+    expect(issue.mock.calls[0]?.[0]).toEqual({
+      params: { editionId: 'edition-2026' },
+      body: { replace: false },
+    })
     expect(scope.getByText(/will not be shown again/)).toBeDefined()
     expect(scope.getByText(/Whoever holds it sees the shop/)).toBeDefined()
 
@@ -132,6 +138,7 @@ describe('VerificationLinkSection', () => {
     state.tickets = 'write'
     const { unmount } = view()
     const scope = await section()
+    read.mockResolvedValue(opening)
     await user.click(await scope.findByRole('button', { name: 'Issue a verification link' }))
     await scope.findByDisplayValue(issued.link)
     unmount()
@@ -157,6 +164,11 @@ describe('VerificationLinkSection', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Issue a new link' }))
     expect(await scope.findByDisplayValue(issued.link)).toBeDefined()
     expect(issue).toHaveBeenCalledTimes(1)
+    // What the modal confirmed is a replacement.
+    expect(issue.mock.calls[0]?.[0]).toEqual({
+      params: { editionId: 'edition-2026' },
+      body: { replace: true },
+    })
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 
     await user.click(scope.getByRole('button', { name: 'End the link' }))
@@ -226,5 +238,72 @@ describe('VerificationLinkSection', () => {
 
     await waitFor(() => expect(conditions(scope)[1]).toMatch(/Missing$/))
     expect(scope.queryByDisplayValue(issued.link)).toBeNull()
+  })
+
+  // A link another member issued since the status was read: the first issue is refused, and the
+  // status read again offers the replacement behind its modal (N3).
+  it('reads the status again when a first issue is refused for a link now in use, and asks before replacing', async () => {
+    state.tickets = 'write'
+    issue.mockRejectedValueOnce(new ORPCError('shop.verification-link-exists', { status: 409 }))
+    view()
+    const scope = await section()
+    await scope.findByText('The shop has no verification link.')
+    read.mockResolvedValue(opening)
+
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+
+    expect(await scope.findByRole('button', { name: 'Issue a new link' })).toBeDefined()
+    expect(scope.queryByDisplayValue(issued.link)).toBeNull()
+  })
+
+  it('shows no address of another edition once the edition changes', async () => {
+    state.tickets = 'write'
+    const { rerender } = view()
+    const scope = await section()
+    read.mockResolvedValue(opening)
+    await user.click(await scope.findByRole('button', { name: 'Issue a verification link' }))
+    await scope.findByDisplayValue(issued.link)
+
+    read.mockResolvedValue(none)
+    rerender(sectionOf('edition-2027'))
+
+    const other = await section()
+    expect(await other.findByText('The shop has no verification link.')).toBeDefined()
+    expect(other.queryByDisplayValue(issued.link)).toBeNull()
+    expect(other.queryByRole('button', { name: 'Copy the link' })).toBeNull()
+  })
+
+  it('keeps the address and says that the status could not be read when its refresh fails', async () => {
+    state.tickets = 'write'
+    view()
+    const scope = await section()
+    await scope.findByText('The shop has no verification link.')
+    read.mockRejectedValue(new Error('network down'))
+
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    expect(screen.getByDisplayValue(issued.link)).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Copy the link' })).toBeDefined()
+  })
+
+  it.each([
+    ['no link opens', none],
+    ['it opens until another moment', { ...opening, expiresAt: '2027-07-01T08:00:00.000Z' }],
+  ])('stops offering the address once a status after it says %s', async (_, status) => {
+    state.tickets = 'write'
+    const { client } = view()
+    const scope = await section()
+    await scope.findByText('The shop has no verification link.')
+    read.mockResolvedValue(opening)
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+    await scope.findByDisplayValue(issued.link)
+
+    // Another session ended the link, or issued its own.
+    read.mockResolvedValue(status)
+    await client.invalidateQueries({ queryKey: ['shop', 'verification-link', 'edition-2026'] })
+
+    await waitFor(() => expect(scope.queryByDisplayValue(issued.link)).toBeNull())
+    expect(scope.queryByRole('button', { name: 'Copy the link' })).toBeNull()
   })
 })

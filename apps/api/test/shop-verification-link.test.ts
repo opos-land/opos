@@ -116,8 +116,10 @@ async function convention() {
       .set('X-Tenant-Slug', t.slug)
     return body ? req.send(body) : req
   }
-  const issue = async () =>
-    (await as('post', '/shop/verification-link').expect(200)).body as IssuedVerificationLink
+  /** Issues a link; one that ends the link the shop has says so, as the panel's modal does. */
+  const issue = async (replace = false) =>
+    (await as('post', '/shop/verification-link', { replace }).expect(200))
+      .body as IssuedVerificationLink
   return { t, edition, sibling, ticketType, addOn, shirt, section, as, issue }
 }
 
@@ -244,13 +246,47 @@ describe('issuing a link', () => {
   it('ends the link before it: a shop has one at a time', async () => {
     const c = await convention()
     const first = await c.issue()
-    const second = await c.issue()
+    const second = await c.issue(true)
 
     expect(tokenOf(first)).not.toBe(tokenOf(second))
     await open(tokenOf(first)).expect(404)
     await open(tokenOf(second)).expect(200)
     const stored = await storedVerificationLinks(c.edition)
     expect(stored.map((link) => link.endedAt !== null)).toEqual([true, false])
+  })
+
+  // docs/specs/0030-shop-verification-link.md, I3 and N3: ending a live link is asked for.
+  it('refuses a first issue while the shop has a link that opens, and ends nothing', async () => {
+    const c = await convention()
+    const kept = await c.issue()
+
+    const res = await c.as('post', '/shop/verification-link', { replace: false })
+
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({ code: 'shop.verification-link-exists' })
+    await open(tokenOf(kept)).expect(200)
+    expect(await storedVerificationLinks(c.edition)).toHaveLength(1)
+  })
+
+  it('takes no body that does not say whether it replaces', async () => {
+    const c = await convention()
+
+    for (const body of [{}, { replace: 'yes' }]) {
+      expect((await c.as('post', '/shop/verification-link', body)).status).toBe(400)
+    }
+    expect(await storedVerificationLinks(c.edition)).toEqual([])
+  })
+
+  it('issues one that replaces, with a link that opens or none', async () => {
+    const c = await convention()
+
+    await c.issue(true)
+    const second = await c.issue(true)
+
+    await open(tokenOf(second)).expect(200)
+    expect((await storedVerificationLinks(c.edition)).map((link) => link.endedAt !== null)).toEqual(
+      [true, false],
+    )
   })
 
   it('ends an expired link that was never ended, as it ends the one before', async () => {
@@ -268,7 +304,7 @@ describe('issuing a link', () => {
     const c = await convention()
     await c.as('post', '/shop/open').expect(200)
 
-    const res = await c.as('post', '/shop/verification-link')
+    const res = await c.as('post', '/shop/verification-link', { replace: false })
 
     expect(res.status).toBe(409)
     expect(res.body).toMatchObject({ code: 'shop.open' })
@@ -283,6 +319,7 @@ describe('issuing a link', () => {
       .post(`/editions/${edition}/shop/verification-link`)
       .use(session(t.head.token))
       .set('X-Tenant-Slug', t.slug)
+      .send({ replace: false })
 
     expect(res.status).toBe(409)
     expect(res.body).toMatchObject({
@@ -302,7 +339,7 @@ describe('issuing a link', () => {
     const c = await convention()
     await spoil(c)
 
-    const res = await c.as('post', '/shop/verification-link')
+    const res = await c.as('post', '/shop/verification-link', { replace: false })
 
     expect(res.status).toBe(409)
     expect((res.body as { params: object }).params).toEqual({ [condition]: 'missing' })
@@ -321,6 +358,7 @@ describe('issuing a link', () => {
       .post(`/editions/${edition}/shop/verification-link`)
       .use(session(other.head.token))
       .set('X-Tenant-Slug', other.slug)
+      .send({ replace: false })
       .expect(200)
   })
 
@@ -332,6 +370,7 @@ describe('issuing a link', () => {
       .post(`/editions/${other.edition}/shop/verification-link`)
       .use(session(c.t.head.token))
       .set('X-Tenant-Slug', c.t.slug)
+      .send({ replace: false })
       .expect(404)
 
     expect(await storedVerificationLinks(other.edition)).toEqual([])
@@ -404,11 +443,13 @@ describe('who issues, reads and ends a link', () => {
     ['post', 'write', 200],
     ['delete', 'write', 204],
   ]
+  /** What the route takes: issuing says whether it replaces, as the panel's modal does. */
+  const bodyOf = (method: string) => (method === 'post' ? { replace: true } : undefined)
 
   it.each(routes)('lets the head %s', async (method, _, status) => {
     const c = await convention()
 
-    await c.as(method, '/shop/verification-link').expect(status)
+    await c.as(method, '/shop/verification-link', bodyOf(method)).expect(status)
   })
 
   it.each(routes)(
@@ -422,9 +463,11 @@ describe('who issues, reads and ends a link', () => {
 
       const allowed = level === 'read' ? [read, write] : [write]
       for (const who of allowed)
-        await c.as(method, '/shop/verification-link', undefined, who).expect(status)
+        await c.as(method, '/shop/verification-link', bodyOf(method), who).expect(status)
       if (level === 'write') {
-        expect((await c.as(method, '/shop/verification-link', undefined, read)).status).toBe(403)
+        expect((await c.as(method, '/shop/verification-link', bodyOf(method), read)).status).toBe(
+          403,
+        )
       }
     },
   )
@@ -433,7 +476,7 @@ describe('who issues, reads and ends a link', () => {
     const c = await convention()
     const who = await orgWith(c, { editionPage: 'write' })
 
-    expect((await c.as(method, '/shop/verification-link', undefined, who)).status).toBe(403)
+    expect((await c.as(method, '/shop/verification-link', bodyOf(method), who)).status).toBe(403)
   })
 
   it.each(routes)('refuses a membership that expired on %s', async (method) => {
@@ -442,15 +485,15 @@ describe('who issues, reads and ends a link', () => {
     const id = await addOrg(c.t.id, who, { expired: true })
     await addEditionAccess(c.t.id, id, c.edition, { tickets: 'write' })
 
-    expect((await c.as(method, '/shop/verification-link', undefined, who)).status).toBe(403)
+    expect((await c.as(method, '/shop/verification-link', bodyOf(method), who)).status).toBe(403)
   })
 
   it.each(routes)('refuses an account outside the team on %s', async (method) => {
     const c = await convention()
 
-    expect((await c.as(method, '/shop/verification-link', undefined, await member())).status).toBe(
-      403,
-    )
+    expect(
+      (await c.as(method, '/shop/verification-link', bodyOf(method), await member())).status,
+    ).toBe(403)
   })
 
   it.each(routes)('refuses a request with no session on %s', async (method) => {
@@ -469,7 +512,7 @@ describe('who issues, reads and ends a link', () => {
     const c = await convention()
     const reader = await orgWith(c, { tickets: 'read' })
 
-    await c.as('post', '/shop/verification-link', undefined, reader).expect(403)
+    await c.as('post', '/shop/verification-link', { replace: true }, reader).expect(403)
 
     expect(await storedVerificationLinks(c.edition)).toEqual([])
   })
@@ -655,7 +698,7 @@ describe('a link that opens nothing', () => {
     const files = await withPictures(c)
     const expired = await addVerificationLinkWithToken(c.t.id, c.edition, 'expired')
     const replaced = await c.issue()
-    const ended = await c.issue()
+    const ended = await c.issue(true)
     await c.as('delete', '/shop/verification-link').expect(204)
     const openedShop = await convention()
     const forOpened = await openedShop.issue()

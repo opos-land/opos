@@ -97,6 +97,17 @@ export const shopVerificationNotReady = (missing: readonly VerificationCondition
     Object.fromEntries(missing.map((condition) => [condition, 'missing'])),
   )
 
+/**
+ * A first issue is refused while the shop has a link that opens: ending one is asked for with
+ * `replace` (docs/specs/0030-shop-verification-link.md, I3).
+ */
+export const shopVerificationLinkExists = () =>
+  new ApiError(
+    409,
+    'shop.verification-link-exists',
+    'The shop already has a verification link: issue it with replace to end that one',
+  )
+
 /** A document a consent links stays until the consent lets go of it. */
 export const documentInUse = () =>
   new ApiError(409, 'document.in-use', 'A consent links the document')

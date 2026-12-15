@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { contract } from './index'
 import {
   issuedVerificationLinkSchema,
+  issueVerificationLinkSchema,
   shopVerificationLinkSchema,
   VERIFICATION_CONDITIONS,
 } from './edition-shop'
@@ -85,8 +86,19 @@ describe('what a link opens', () => {
 })
 
 describe('the refusals of issuing a link', () => {
-  it('name an open shop and the conditions that are missing', () => {
+  it('name an open shop, the conditions that are missing and a link a first issue would end', () => {
     expect(errorCodes).toContain('shop.open')
     expect(errorCodes).toContain('shop.verification-not-ready')
+    expect(errorCodes).toContain('shop.verification-link-exists')
+  })
+
+  // docs/specs/0030-shop-verification-link.md, I3 and N3: ending a live link is asked for.
+  it('take whether the issue replaces a link, and nothing else', () => {
+    const schema = issueVerificationLinkSchema
+    expect(schema.parse({ replace: false })).toEqual({ replace: false })
+    expect(schema.parse({ replace: true })).toEqual({ replace: true })
+    expect(schema.safeParse({}).success).toBe(false)
+    expect(schema.safeParse({ replace: 'yes' }).success).toBe(false)
+    expect(schema.safeParse({ replace: true, token: 'x' }).success).toBe(false)
   })
 })

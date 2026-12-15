@@ -12,10 +12,12 @@ import { reminderWindow } from '../reminders/reminder-window'
 import { type EditionShopSettings, EditionShopsRepository } from './edition-shops.repository'
 import { ShopVerificationLinksRepository } from './shop-verification-links.repository'
 import { missingForVerification, missingOf, ShopConditions } from './shop-conditions'
+import { verificationAddress } from './verification-address'
 import {
   ageBandAllowed,
   shopNotReady,
   shopOpen,
+  shopVerificationLinkExists,
   shopVerificationNotReady,
   testAccountNotReady,
 } from './shop.errors'
@@ -60,7 +62,7 @@ export class EditionShopController {
     private readonly verificationLinks: ShopVerificationLinksRepository,
     @Inject(ENV) env: Pick<Env, 'PORTAL_URL'>,
   ) {
-    this.portalUrl = env.PORTAL_URL.replace(/\/+$/, '')
+    this.portalUrl = env.PORTAL_URL
   }
 
   private readonly portalUrl: string
@@ -221,8 +223,10 @@ export class EditionShopController {
 
   /**
    * A link is issued for a shop that is not open, once what it asks is there, and ends the one
-   * before it (I2, I3). Its address is answered this once: only the hash of its token is kept.
-   * The conditions are read under the tenant's write lock, as opening reads its own.
+   * before it (I2, I3): a first issue is refused while one opens, so that ending a link is always
+   * asked for. Its address is answered this once: only the hash of its token is kept, and it is
+   * made before the link before it ends. The conditions and the link are read under the tenant's
+   * write lock, as opening reads its own.
    */
   @Implement(contract.shop.edition.issueVerificationLink)
   @RequireEdition('tickets', 'write')
@@ -232,10 +236,15 @@ export class EditionShopController {
       if ((await this.shops.find(editionId)).openedAt !== null) throw shopOpen()
       const missing = missingForVerification(await this.conditions.ofVerification(editionId))
       if (missing.length > 0) throw shopVerificationNotReady(missing)
+      if (!input.body.replace && (await this.verificationLinks.current(editionId, new Date()))) {
+        throw shopVerificationLinkExists()
+      }
       const token = secretToken()
+      // Made first: an address that cannot be made must not end a link that works.
+      const link = verificationAddress(this.portalUrl, token)
       const expiresAt = new Date(Date.now() + VERIFICATION_LINK_DAYS * 86_400_000)
       await this.verificationLinks.issue(editionId, hashOf(token), expiresAt)
-      return { link: `${this.portalUrl}/verify#${token}`, expiresAt: expiresAt.toISOString() }
+      return { link, expiresAt: expiresAt.toISOString() }
     })
   }
 

@@ -1159,6 +1159,10 @@ msgid "The service is temporarily unavailable. Try again in a moment."
 msgstr "Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę."
 
 #: src/errors.ts
+msgid "The shop already has a verification link. Issue a new one if it should replace it."
+msgstr "Sklep ma już działający link weryfikacyjny. Wygeneruj nowy, jeśli ma go zastąpić."
+
+#: src/errors.ts
 msgid "The shop cannot be opened yet: something it needs is missing."
 msgstr "Sklepu nie można jeszcze otworzyć: brakuje czegoś, czego potrzebuje."
 

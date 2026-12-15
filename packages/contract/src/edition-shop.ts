@@ -294,6 +294,12 @@ export const shopVerificationLinkSchema = z.object({
 
 export type ShopVerificationLink = z.infer<typeof shopVerificationLinkSchema>
 
+/**
+ * Whether issuing replaces the link the shop has: a first issue is refused while one opens, so that
+ * ending a link is always asked for (docs/specs/0030-shop-verification-link.md, I3).
+ */
+export const issueVerificationLinkSchema = z.strictObject({ replace: z.boolean() })
+
 /** A link just issued, with its whole address: shown once, and never read back (I4). */
 export const issuedVerificationLinkSchema = z.object({
   link: z.string(),
@@ -370,9 +376,9 @@ export const editionShopRoutes = {
       method: 'POST',
       path: '/editions/{editionId}/shop/verification-link',
       summary:
-        "Issue the verification link of the edition's shop, ending the one before: its whole address and until when it opens, this once; refused with shop.open for an open shop and shop.verification-not-ready, its params naming every condition that is missing; needs tickets=write",
+        "Issue the verification link of the edition's shop, ending the one before: its whole address and until when it opens, this once; refused with shop.open for an open shop, shop.verification-not-ready, its params naming every condition that is missing, and shop.verification-link-exists when the body does not say it replaces and the shop has a link that opens; needs tickets=write",
     })
-    .input(edition)
+    .input(z.object({ params: edition.shape.params, body: issueVerificationLinkSchema }))
     .output(issuedVerificationLinkSchema),
   endVerificationLink: tenantRoute
     .route({

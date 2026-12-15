@@ -38,6 +38,7 @@ import {
   shopKey,
   startTestingOptions,
   updateEditionShopOptions,
+  verificationLinkOptions,
 } from '../api/shop'
 import { VerificationLinkSection } from '../components/verification-link-section'
 import { CONDITION_LABELS, missingConditions } from '../model/documents'
@@ -188,6 +189,10 @@ function Opening({
     meta: { success: msg`The shop is open.` },
     onSuccess: async (saved) => {
       set(saved)
+      // Opening ended the shop's verification link, which a status read before still says opens.
+      void queryClient.invalidateQueries({
+        queryKey: verificationLinkOptions(api, editionId).queryKey,
+      })
       // Opening ended the test, whose orders went.
       if (shop.testing) await queryClient.invalidateQueries({ queryKey: ordersKey(api) })
     },

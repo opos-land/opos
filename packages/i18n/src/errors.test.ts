@@ -101,6 +101,10 @@ describe('errorMessage', () => {
       'Linku weryfikacyjnego nie można jeszcze wygenerować: brakuje czegoś, czego potrzebuje.',
     ],
     [
+      'shop.verification-link-exists',
+      'Sklep ma już działający link weryfikacyjny. Wygeneruj nowy, jeśli ma go zastąpić.',
+    ],
+    [
       'provider.credentials-refused',
       'Dostawca płatności odrzucił te dane dostępowe. Sprawdź je i spróbuj ponownie.',
     ],

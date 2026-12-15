@@ -44,7 +44,7 @@ the edition's page (V1) is the team's.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | I1  | An org with tickets write access to the edition issues the verification link of its shop, and ends it. An org with tickets read access sees whether the shop has a link and until when it opens.                                                                                                                         |
 | I2  | A link is issued only for a shop that is not open, once the convention's seller's details are complete ([shop setup](0002-shop-setup.md), S5) and the edition has a published version of the shop terms and of the privacy policy (O3). It needs no provider account. The refusal names every condition that is missing. |
-| I3  | A shop has one link at a time: issuing a new one ends the one before.                                                                                                                                                                                                                                                    |
+| I3  | A shop has one link at a time: issuing a new one ends the one before, and says so. Issuing without saying that it replaces is refused while the shop has a link that opens, so that no link ends unasked.                                                                                                                |
 | I4  | The link is shown once, to the org who issues it. Afterwards the panel tells only that the shop has a link and until when it opens; a lost link is replaced by issuing a new one.                                                                                                                                        |
 
 ### What the holder sees
@@ -86,8 +86,8 @@ the edition's page (V1) is the team's.
 | #   | Rule                                                                                                                                                                                                                                                                        |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | N1  | The edition's shop screen holds the link: whether the shop has one and until when it opens, each condition of I2 as met or missing, issuing one and ending it. While a link opens and a condition of I2 is missing, the screen warns that the shop under the link lacks it. |
-| N2  | Issuing shows the link once, with a button that copies it, and says that it will not be shown again and that whoever holds it sees the shop.                                                                                                                                |
-| N3  | Ending a link, and issuing a new one while the shop has one, ask first in a modal: whoever was handed the link loses it, and no screen brings it back ([0023](../adr/0023-ask-in-a-modal-before-an-action-that-cannot-be-undone.md)).                                       |
+| N2  | Issuing shows the link once, with a button that copies it, and says that it will not be shown again and that whoever holds it sees the shop. The address is kept until a status read after it says the link no longer opens.                                                |
+| N3  | Ending a link, and issuing a new one while the shop has one (the modal's issue says it replaces), ask first in a modal: whoever was handed the link loses it, and no screen brings it back ([0023](../adr/0023-ask-in-a-modal-before-an-action-that-cannot-be-undone.md)).  |
 
 ## Shape
 
@@ -116,17 +116,17 @@ the edition's page (V1) is the team's.
   alone; the link and everything it shows are read in that tenant's transaction, by queries that
   filter on the tenant themselves.
 - `verify` joins the slugs no convention takes, beside the portal's other pages.
-- The issuing route answers the link's whole address, made from the portal's URL the API knows.
+- The issuing route answers the link's whole address, made from the origin of the portal's URL the API knows, before the link before it ends.
 
 ### Routes
 
 Tenant routes, under the convention the `X-Tenant-Slug` header names:
 
-| Route                                                 | Needs          | Answers                                                                                       |
-| ----------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `GET /editions/{editionId}/shop/verification-link`    | tickets>=read  | whether the shop has a link that opens, until when, and each condition of I2 as a yes or a no |
-| `POST /editions/{editionId}/shop/verification-link`   | tickets>=write | issues a link, ending the one before; answers its address and until when it opens, this once  |
-| `DELETE /editions/{editionId}/shop/verification-link` | tickets>=write | ends the link                                                                                 |
+| Route                                                 | Needs          | Answers                                                                                                                     |
+| ----------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /editions/{editionId}/shop/verification-link`    | tickets>=read  | whether the shop has a link that opens, until when, and each condition of I2 as a yes or a no                               |
+| `POST /editions/{editionId}/shop/verification-link`   | tickets>=write | issues a link, ending the one before when the body says it replaces; answers its address and until when it opens, this once |
+| `DELETE /editions/{editionId}/shop/verification-link` | tickets>=write | ends the link                                                                                                               |
 
 Public routes, marked `portal`, each with the token in the body of the request:
 

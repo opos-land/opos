@@ -263,6 +263,7 @@ export const writes: Record<string, (s: Setup) => Request> = {
   'shop.edition.issueVerificationLink': (s) => ({
     method: 'post',
     path: `/editions/${s.edition}/shop/verification-link`,
+    body: { replace: true },
   }),
   'shop.edition.endVerificationLink': (s) => ({
     method: 'delete',

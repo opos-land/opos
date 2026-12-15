@@ -71,6 +71,7 @@ export const errorCodes = [
   'shop.not-ready',
   // docs/specs/0030-shop-verification-link.md, I2.
   'shop.verification-not-ready',
+  'shop.verification-link-exists',
   // docs/specs/0023-test-a-shop-with-a-test-account.md, S1 and T5.
   'shop.test-account-not-ready',
   'shop.testing',

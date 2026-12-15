@@ -613,6 +613,9 @@ describe("the round trips of a buyer's orders", () => {
       /"order_qr_codes"\."code" from "order_qr_code_orders" /,
       / from "edition_shops" /,
       /^with "paid" as /,
+      / from "shop_sellers" /,
+      / from "edition_documents" /,
+      / from "edition_document_versions" /,
     ].map(at)
     expect(Math.min(...shown)).toBe(list + 1)
   })

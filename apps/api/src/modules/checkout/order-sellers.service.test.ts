@@ -87,7 +87,7 @@ describe("the seller of an order's pages", () => {
 describe('the sellers of the orders an account or a link names', () => {
   const named = () => sql`true`
 
-  it("reads the seller and every edition's documents together, and answers each order", async () => {
+  it("reads the seller and every edition's documents, and answers each order", async () => {
     const { orderSellers, reads } = sellers(seller)
 
     const sellerOf = await orderSellers.ofOrders('tenant-a', named)
@@ -102,6 +102,32 @@ describe('the sellers of the orders an account or a link names', () => {
       documents: [{ kind: 'privacy-policy', title: 'A privacy-policy', versionId: 'p9' }],
     })
     expect(sellerOf({ ...order, editionId: 'edition-3' })).toEqual({ ...seller, documents: [] })
+  })
+
+  it('sends both reads before either answers', async () => {
+    let answer = () => {}
+    const answered = new Promise<void>((done) => (answer = done))
+    const reads: string[] = []
+    const offers = {
+      seller: async () => {
+        reads.push('seller')
+        await answered
+        return seller
+      },
+    } as unknown as OfferRepository
+    const documents = {
+      ofOrders: async () => {
+        reads.push('documents')
+        await answered
+        return []
+      },
+    } as unknown as DocumentsRepository
+
+    const sellerOf = new OrderSellers(offers, documents).ofOrders('tenant-a', named)
+
+    expect(reads).toEqual(['seller', 'documents'])
+    answer()
+    expect((await sellerOf)(order)).toEqual({ ...seller, documents: [] })
   })
 
   it('answers none for a test order', async () => {

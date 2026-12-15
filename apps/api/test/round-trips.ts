@@ -55,8 +55,8 @@ function messagesOf(typed: () => boolean, take: (type: string, message: Buffer) 
 
 /**
  * Names the statement a message of the API runs, among the messages it sends on one connection:
- * a simple query by its text, a prepared statement by the text it was parsed from; undefined for
- * a message that runs none.
+ * a simple query by its text, one of the extended protocol by the text it was parsed from;
+ * undefined for a message that runs none.
  */
 function statementsOf() {
   const parsed = new Map<string, string>()
@@ -271,7 +271,7 @@ export async function countingProxy(databaseUrl = process.env.DATABASE_URL) {
     /**
      * The statements of one `run` in the order the API sent them, which is the order Postgres
      * runs them in on a connection: what pins a lock before the read that counts under it. The
-     * run comes after another of the same, so that no statement is still to be prepared.
+     * run comes after another of the same, so that what opening a connection sends is behind it.
      */
     async statements(run: () => Promise<unknown>) {
       await run()

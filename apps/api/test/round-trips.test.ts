@@ -657,7 +657,7 @@ describe('the count itself', () => {
     }
   })
 
-  it('names the statements in the order sent, a prepared one by its text each time it runs', async () => {
+  it('names the statements in the order sent, each by its text every time it runs', async () => {
     const db = appDb(proxy.through(process.env.DATABASE_URL!), { max: 1 })
     try {
       const run = () =>

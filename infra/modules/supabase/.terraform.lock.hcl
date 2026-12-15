@@ -36,7 +36,7 @@ provider "registry.opentofu.org/scaleway/scaleway" {
 
 provider "registry.opentofu.org/supabase/supabase" {
   version     = "1.12.0"
-  constraints = "1.11.1"
+  constraints = "1.12.0"
   hashes = [
     "h1:1wOGM0/87c+qGezhzySzVjolxLA6Vkvg3Mfn9ezk1qU=",
     "h1:9l89bUNFoGT/QCQkhmzz6JU6TbeEmfMtPkDKiDpO0xg=",
@@ -58,6 +58,7 @@ provider "registry.opentofu.org/supabase/supabase" {
     "zh:5c9dfafad0fae0c39ac93c2e4c249d13fea34ca2c02f1c590c3967c0704f251b",
     "zh:62095a46bfa9f89907a191d28ac84dad9c3a78691454b9f7fcd03e780b360e53",
     "zh:85881569aec6d16f1abf4c25b00126c1a53e0e9fd91a709a376e51ca8a27b500",
+    "zh:890df766e9b839623b1f0437355032a3c006226a6c200cd911e15ee1a9014e9f",
     "zh:90b2cb127a137dcaf0b510dd3be5fa45362972d3cc052ba30ca79b8a5c054d03",
     "zh:ac964cdc19f89339b1e83a295b3ab90fe8e2214ac65b72dcfe786ec813ae69eb",
     "zh:ad96c4acd47b5ad8869c3a763576e55f20e3ea7985c4bbeba775c81c8afea1be",

@@ -666,6 +666,21 @@ describe("the QR code of an account's order changed while the list is read", () 
     expect(before).toMatch(/^[A-Z2-7]{32}$/)
     expect(shown).toMatchObject({ id: order.orderId, status: 'paid', qrCode: null })
   })
+
+  it('is not that of an order an org canceled among the reads', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const order = await bought(d, buyer)
+
+    // The org cancels the order right behind the read of the list, before its QR code is read.
+    const [shown] = await proxy.between(LIST, read(d, buyer), () =>
+      d.head('post', `/orders/${order.orderId}/cancel`, { reason: 'Asked to' }).expect(200),
+    )
+
+    // The list, read before the cancellation, still tells the order paid; the code is read after
+    // it, of a paid order alone: none is shown.
+    expect(shown).toMatchObject({ id: order.orderId, status: 'paid', qrCode: null })
+  })
 })
 
 // What was bought on the QR code of the order a "Buy more" order adds to is read in a snapshot of

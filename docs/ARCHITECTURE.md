@@ -369,8 +369,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   used when an earlier one failed. What opens a tenant transaction travels so, the tenant context,
   the suspension, the tenant's write lock and the actor's access, and the tenant is looked up
   beside the account
-  ([0177](adr/0177-send-what-opens-a-tenant-transaction-together.md)). A batch costs one round
-  trip whatever its length: the sockets of the pools have Nagle's algorithm off
+  ([0177](adr/0177-send-what-opens-a-tenant-transaction-together.md)). A batch costs no round
+  trip more for being too long for one write: the sockets of the pools have Nagle's algorithm off
   ([0178](adr/0178-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)). What a request
   makes around its handler is counted in
   [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more.

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import { type AddressInfo, connect, createServer } from 'node:net'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type MyOrder, type Offer, type OpenedOrderLink, type PlacedOrder } from '@opos/contract'
 import { appDb } from '@opos/db'
 import { sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { type FakeProvider } from '../src/modules/payments/fake-provider'
 import { PROVIDER_MODULES } from '../src/modules/payments/payment-providers'
@@ -837,6 +838,61 @@ describe('the count itself', () => {
       expect(await proxy.roundTrips(() => Promise.all([one(first), one(second)]))).toBe(1)
     } finally {
       await Promise.all([first.end(), second.end()])
+    }
+  })
+})
+
+describe('the database the count reaches', () => {
+  /** A server on a port of its own that stands in for Postgres, and counts who reached it. */
+  async function standIn() {
+    let reached = 0
+    const server = createServer((socket) => {
+      reached += 1
+      socket.destroy()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    return {
+      port: (server.address() as AddressInfo).port,
+      reached: () => reached,
+      close: () => new Promise((resolve) => server.close(resolve)),
+    }
+  }
+
+  it('is the one on PGPORT, as postgres.js takes it, for a URL that names no port', async () => {
+    const database = await standIn()
+    vi.stubEnv('PGPORT', String(database.port))
+    const portless = new URL(process.env.DATABASE_URL!)
+    portless.hostname = '127.0.0.1'
+    portless.port = ''
+    const counting = await countingProxy(portless.toString())
+    const client = connect(Number(new URL(counting.through(portless.toString())).port), '127.0.0.1')
+    client.on('error', () => {})
+    try {
+      await vi.waitFor(() => expect(database.reached()).toBe(1))
+    } finally {
+      client.destroy()
+      await counting.close()
+      await database.close()
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it("is the one on the URL's own port, whatever PGPORT says", async () => {
+    const database = await standIn()
+    vi.stubEnv('PGPORT', String(database.port))
+    const counting = await countingProxy(process.env.DATABASE_URL)
+    const sql = postgres(counting.through(process.env.DATABASE_URL!), {
+      max: 1,
+      onnotice: () => {},
+    })
+    try {
+      expect(await sql`select 1 as one`).toEqual([{ one: 1 }])
+      expect(database.reached()).toBe(0)
+    } finally {
+      await sql.end()
+      await counting.close()
+      await database.close()
+      vi.unstubAllEnvs()
     }
   })
 })

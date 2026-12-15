@@ -43,8 +43,8 @@ const weekend = {
 function service({
   opened = false,
   live = 'przelewy24',
-  ready = undefined as string | undefined,
-} = {}) {
+  ready,
+}: { opened?: boolean; live?: string | null; ready?: string } = {}) {
   const provider = vi.fn((_: string, mode: string) =>
     Promise.resolve(mode === 'live' ? ready : 'fake'),
   )

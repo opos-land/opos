@@ -8,7 +8,7 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 export interface OpenedVerificationLink {
   expiresAt: Date
   edition: PublicEdition
-  convention: { name: string; defaultLocale: string; timezone: string }
+  convention: { slug: string; name: string; defaultLocale: string; timezone: string }
 }
 
 /**
@@ -87,6 +87,7 @@ export class ShopVerificationLinksRepository {
         venueLatitude: editions.venueLatitude,
         venueLongitude: editions.venueLongitude,
         venueNote: editions.venueNote,
+        conventionSlug: tenants.slug,
         conventionName: tenants.name,
         conventionLocale: tenants.defaultLocale,
         conventionTimezone: tenants.timezone,
@@ -111,6 +112,7 @@ export class ShopVerificationLinksRepository {
     if (!row) return undefined
     const {
       expiresAt,
+      conventionSlug,
       conventionName,
       conventionLocale,
       conventionTimezone,
@@ -122,6 +124,7 @@ export class ShopVerificationLinksRepository {
       expiresAt,
       edition: { ...edition, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
       convention: {
+        slug: conventionSlug,
         name: conventionName,
         defaultLocale: conventionLocale,
         timezone: conventionTimezone,

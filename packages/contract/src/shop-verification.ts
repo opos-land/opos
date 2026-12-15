@@ -24,11 +24,12 @@ const file = z.object({
 })
 
 /**
- * What a link opens (V1-V5): the convention as its public page shows it, the edition as the
+ * What a link opens (V1-V5): the convention as its public page shows it, with its slug, by which
+ * the portal reads its documents and logo, the edition as the
  * public edition, the parts of the edition's page, the shop's offer and until when the link opens.
  */
 export const openedShopVerificationSchema = z.object({
-  convention: publicTenantSchema,
+  convention: publicTenantSchema.extend({ slug: z.string() }),
   edition: publicEditionSchema,
   parts: z.object({
     partners: z.array(publicPartnerSectionSchema),

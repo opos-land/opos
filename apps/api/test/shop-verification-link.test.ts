@@ -465,7 +465,12 @@ describe('what a link opens', () => {
       'offer',
       'parts',
     ])
-    expect(body.convention).toMatchObject({ defaultLocale: 'pl', timezone: 'Europe/Warsaw' })
+    // The slug is what the portal reads the convention's documents and logo by.
+    expect(body.convention).toMatchObject({
+      slug: c.t.slug,
+      defaultLocale: 'pl',
+      timezone: 'Europe/Warsaw',
+    })
     expect(body.convention.name).toEqual(expect.any(String))
     expect(body.edition).toMatchObject({ id: c.edition, name: 'Hidden', isActive: true })
     expect(Object.keys(body.edition).sort()).toEqual([

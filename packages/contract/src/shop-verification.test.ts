@@ -5,7 +5,7 @@ import {
   shopVerificationLinkSchema,
   VERIFICATION_CONDITIONS,
 } from './edition-shop'
-import { shopVerificationContract } from './shop-verification'
+import { openedShopVerificationSchema, shopVerificationContract } from './shop-verification'
 import { errorCodes } from './errors'
 
 // docs/specs/0031-shop-verification-link.md.
@@ -75,6 +75,12 @@ describe('the routes of the verification link', () => {
       '/public/shop-verification/add-on-files/{fileId}/{variant}',
       '/public/shop-verification/partner-files/{fileId}/{variant}',
     ])
+  })
+})
+
+describe('what a link opens', () => {
+  it('names the convention by its slug, which its documents and logo are read by', () => {
+    expect(openedShopVerificationSchema.shape.convention.shape.slug).toBeDefined()
   })
 })
 

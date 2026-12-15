@@ -30,7 +30,9 @@ import { CONDITION_LABELS } from '../model/documents'
 interface Issued {
   link: string
   expiresAt: string
-  at: number
+  // How many reads of the status had succeeded once the one after the issue was done; null
+  // until it is. Only a read past it says whether the link still opens.
+  reads: number | null
 }
 
 /**
@@ -63,15 +65,19 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
   const [issued, setIssued] = useState<Issued | null>(null)
   const [copied, setCopied] = useState(false)
   const link = useQuery(verificationLinkOptions(api, editionId))
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: verificationLinkOptions(api, editionId).queryKey })
+  const statusKey = verificationLinkOptions(api, editionId).queryKey
+  const refresh = () => queryClient.invalidateQueries({ queryKey: statusKey })
+  const reads = () => queryClient.getQueryState(statusKey)?.dataUpdateCount ?? 0
   const issue = useMutation({
     ...issueVerificationLinkOptions(api),
     meta: { success: msg`The verification link is issued.` },
     onSuccess: async (made) => {
       setCopied(false)
-      setIssued({ ...made, at: Date.now() })
+      setIssued({ ...made, reads: null })
+      // The refresh drops a read under way and reads again: what it brings is after the issue.
       await refresh()
+      const after = reads()
+      setIssued((held) => held && { ...held, reads: after })
     },
     // A refusal names what is missing, that the shop opened, or the link another member issued
     // since: all are read again as they stand.
@@ -105,14 +111,16 @@ function LinkSection({ editionId, canWrite }: { editionId: string; canWrite: boo
       </Loading>
     )
   }
-  // A status read after the address was issued is the one that says whether it still opens: one
-  // that no link opens, or one that opens until another moment, retires the address. What was
-  // read before it, and a read that failed, say nothing of it. A retired address is forgotten, so
-  // that a refresh failing later does not bring it back.
+  // A status read past the one that followed the issue says whether the address still opens: one
+  // that no link opens, or one that opens until another moment, retires it. What was read before,
+  // and a read that failed, say nothing of it; reads are counted, not timed, so one in the same
+  // millisecond as the issue is no proof either. A retired address is forgotten, so that a
+  // refresh failing later does not bring it back.
   const retired =
     issued !== null &&
+    issued.reads !== null &&
     link.isSuccess &&
-    link.dataUpdatedAt >= issued.at &&
+    reads() > issued.reads &&
     (!link.data.opens || link.data.expiresAt !== issued.expiresAt)
   if (retired) setIssued(null)
   const shown = retired ? null : issued

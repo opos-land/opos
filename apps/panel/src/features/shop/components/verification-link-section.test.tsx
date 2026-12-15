@@ -134,6 +134,26 @@ describe('VerificationLinkSection', () => {
     expect(await scope.findByRole('button', { name: 'Copied' })).toBeDefined()
   })
 
+  // A status read before the issue says nothing of the new link, even one read in the same
+  // millisecond: the clock stands still here, so every read and the issue share one.
+  it('keeps the new link when the status read before it shares its millisecond', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-15T12:00:00.000Z'))
+    state.tickets = 'write'
+    view()
+    const scope = await section()
+    await scope.findByText('The shop has no verification link.')
+    // The read after the issue takes its time: the section renders first with the one before.
+    read.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(opening), 50)))
+
+    await user.click(scope.getByRole('button', { name: 'Issue a verification link' }))
+
+    expect(await scope.findByDisplayValue(issued.link)).toBeDefined()
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(scope.getByDisplayValue(issued.link)).toBeDefined()
+    expect(scope.getByRole('button', { name: 'Copy the link' })).toBeDefined()
+  })
+
   it('shows the link no more once the section is read again', async () => {
     state.tickets = 'write'
     const { unmount } = view()

@@ -43,6 +43,9 @@ const MAX_EMAIL_LENGTH = 254
 /** The lowest charge Stripe takes in PLN: 2.00 zł. */
 const MIN_TOTAL_MINOR = 200
 
+/** The error code of a payment the buyer or the bank did not approve in time. */
+const TIMEOUT = 'payment_method_provider_timeout'
+
 type Fields = Record<string, unknown>
 
 const isRecord = (value: unknown): value is Fields =>
@@ -270,7 +273,10 @@ export class StripeProvider implements PaymentProviderModule {
     }
     if (event.type === 'payment_intent.payment_failed') {
       const error = isRecord(object.last_payment_error) ? object.last_payment_error : {}
-      const code = text(error.decline_code) ?? text(error.code) ?? null
+      // The decline code tells more than the error code, but for a timeout, which comes with the
+      // generic decline code.
+      const code =
+        (error.code === TIMEOUT ? TIMEOUT : text(error.decline_code)) ?? text(error.code) ?? null
       return {
         kind: 'failure',
         reason: reasonOf(code ?? ''),

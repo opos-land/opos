@@ -1080,6 +1080,22 @@ describe('a failed payment Stripe reports', () => {
     ],
     [{ code: 'card_declined', declineCode: 'generic_decline' }, 'declined', 'generic_decline'],
     [{ code: 'incorrect_cvc' }, 'wrong-code', 'incorrect_cvc'],
+    // BLIK's, as a sandbox answers them.
+    [
+      { code: 'payment_method_invalid_parameter', declineCode: 'code_invalid' },
+      'wrong-code',
+      'code_invalid',
+    ],
+    [
+      { code: 'payment_method_provider_decline', declineCode: 'customer_declined' },
+      'canceled',
+      'customer_declined',
+    ],
+    [
+      { code: 'payment_method_provider_timeout', declineCode: 'generic_decline' },
+      'timed-out',
+      'payment_method_provider_timeout',
+    ],
     // A code the module does not know is the general failure.
     [{ code: 'something_new' }, 'failed', 'something_new'],
   ])(

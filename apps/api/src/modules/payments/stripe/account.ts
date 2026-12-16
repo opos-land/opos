@@ -67,6 +67,13 @@ const REASONS: Readonly<Record<string, FailureReason>> = {
   invalid_cvc: 'wrong-code',
   incorrect_pin: 'wrong-code',
   payment_intent_payment_attempt_expired: 'timed-out',
+  // A BLIK payment's.
+  code_invalid: 'wrong-code',
+  code_expired: 'timed-out',
+  payment_limit_exceeded: 'declined',
+  partner_generic_decline: 'declined',
+  customer_declined: 'canceled',
+  payment_method_provider_timeout: 'timed-out',
 }
 
 export const reasonOf = (code: string): FailureReason =>

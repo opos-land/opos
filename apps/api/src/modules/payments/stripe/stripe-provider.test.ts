@@ -311,6 +311,25 @@ describe('read', () => {
     })
   })
 
+  // A BLIK code the buyer did not confirm in time comes with the generic decline code: its error
+  // code is the one that tells what happened.
+  it('reads a payment that timed out by its error code, whatever its decline code', async () => {
+    const { credentials, attempt } = await started()
+    const event = stripe.fail(attempt.id, {
+      code: 'payment_method_provider_timeout',
+      declineCode: 'generic_decline',
+      message: 'The customer did not approve the payment in time.',
+    })
+    const { body, delivery: sent } = delivery(event, credentials.webhookSecret)
+
+    expect(provider.read(credentials, attempt, body, false, sent)).toEqual({
+      kind: 'failure',
+      reason: 'timed-out',
+      code: 'payment_method_provider_timeout',
+      message: 'The customer did not approve the payment in time.',
+    })
+  })
+
   it('reads another event of the attempt as nothing', async () => {
     const { credentials, attempt } = await started()
     const event = stripe.event('checkout.session.expired', {

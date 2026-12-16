@@ -771,6 +771,24 @@ describe('"Pay now"', () => {
     expect((await mine(d, buyer))[0]).toMatchObject({ status: 'paid' })
   })
 
+  // An identifier is one whatever the case of its letters; the database answers it in lowercase.
+  it('starts a payment attempt for an order named in capitals in its address', async () => {
+    const d = await orderDesk(app)
+    const buyer = await member()
+    const order = await placed(d, buyer)
+
+    await as(
+      d,
+      buyer,
+      'post',
+      `/editions/${d.edition.toUpperCase()}/orders/${order.orderId.toUpperCase()}/payment-attempts`,
+    ).expect(201)
+
+    expect(await storedRows('payment_attempts', d.t.id)).toMatchObject([
+      { order_id: order.orderId },
+    ])
+  })
+
   it('starts nothing once the hold has ended, and nothing for another account’s order', async () => {
     const d = await orderDesk(app)
     const [buyer, other] = [await member(), await member()]

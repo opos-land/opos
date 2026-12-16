@@ -1,6 +1,6 @@
 import { isTimeZone, SUPPORTED_LOCALES } from '@opos/i18n'
 import { z } from 'zod'
-import { adminRoute, timestamp } from './common'
+import { adminRoute, timestamp, uuid } from './common'
 import {
   avatarSchema,
   PROFILE_REPORT_REASONS,
@@ -20,7 +20,7 @@ export const tenantSlug = z.string().regex(/^[a-z0-9-]{3,40}$/)
 
 /** A tenant as the admin sees it; `suspendedAt` is null while the tenant is not suspended. */
 export const adminTenantSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   defaultLocale: z.string(),
@@ -33,7 +33,7 @@ export type AdminTenant = z.infer<typeof adminTenantSchema>
 
 /** A head of a tenant, for the admin to reach them. */
 export const adminTenantHeadSchema = z.object({
-  accountId: z.uuid(),
+  accountId: uuid(),
   email: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -82,7 +82,7 @@ export const adminActionKinds = [
 
 /** An account an entry of the log names, as it is now; only the identifier once it is gone. */
 const loggedAccountSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   email: z.string().nullable(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -93,17 +93,17 @@ const loggedAccountSchema = z.object({
  * role and take it away; `tenant` holds the slug as the action left it.
  */
 export const adminActionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   action: z.enum(adminActionKinds),
   admin: loggedAccountSchema.nullable(),
-  tenant: z.object({ id: z.uuid(), slug: z.string() }).nullable(),
+  tenant: z.object({ id: uuid(), slug: z.string() }).nullable(),
   account: loggedAccountSchema.nullable(),
   createdAt: timestamp,
 })
 
 export type AdminAction = z.infer<typeof adminActionSchema>
 
-const tenantParams = z.object({ params: z.object({ tenantId: z.uuid() }) })
+const tenantParams = z.object({ params: z.object({ tenantId: uuid() }) })
 
 // The admin's side of the public profile (docs/specs/0016-public-profile.md, T1-T14): the reports
 // of profiles, the takedown of a profile and its restoring, and the clearing of an account's name.
@@ -120,9 +120,9 @@ const accountNamesSchema = z.object({
 
 /** A report of a profile as the admin reads it: only here does anyone read what a report says. */
 export const adminProfileReportSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   /** The account of the reported profile. */
-  accountId: z.uuid(),
+  accountId: uuid(),
   reason: z.enum(PROFILE_REPORT_REASONS),
   note: z.string().nullable(),
   /** The address of who sent it, when they gave one. */
@@ -147,7 +147,7 @@ export const profileReportStates = ['open', 'closed'] as const
  * no profile yet shows an empty one, so that its name can be read and cleared.
  */
 export const adminProfileSchema = profileHeldSchema.extend(accountNamesSchema.shape).extend({
-  accountId: z.uuid(),
+  accountId: uuid(),
   email: z.string(),
   /**
    * Whether the account has a profile at all: it has none until it first changes one or uploads
@@ -155,7 +155,7 @@ export const adminProfileSchema = profileHeldSchema.extend(accountNamesSchema.sh
    */
   exists: z.boolean(),
   /** What the address of the profile's page holds, while the profile is published. */
-  profileId: z.uuid().nullable(),
+  profileId: uuid().nullable(),
   published: z.boolean(),
   avatar: avatarSchema.nullable(),
   takedown: profileTakedownSchema.nullable(),
@@ -167,7 +167,7 @@ export type AdminProfile = z.infer<typeof adminProfileSchema>
 
 /** A row of the list of profiles taken down. */
 export const takenDownProfileSchema = accountNamesSchema.extend({
-  accountId: z.uuid(),
+  accountId: uuid(),
   email: z.string(),
   avatar: avatarSchema.nullable(),
   takenDownAt: timestamp,
@@ -211,8 +211,8 @@ export const closedProfileReportSchema = z.object({
   emailSent: z.boolean().nullable(),
 })
 
-const reportParams = z.object({ params: z.object({ reportId: z.uuid() }) })
-const accountParams = z.object({ params: z.object({ accountId: z.uuid() }) })
+const reportParams = z.object({ params: z.object({ reportId: uuid() }) })
+const accountParams = z.object({ params: z.object({ accountId: uuid() }) })
 
 export const adminContract = {
   tenants: adminRoute
@@ -288,7 +288,7 @@ export const adminContract = {
         query: z
           .object({
             /** Entries older than this one, by its identifier: the next page. */
-            before: z.uuid().optional(),
+            before: uuid().optional(),
             limit: z.coerce.number().int().min(1).max(100).default(50),
           })
           .strict(),
@@ -307,7 +307,7 @@ export const adminContract = {
           .object({
             state: z.enum(profileReportStates).default('open'),
             /** Reports older than this one, by its identifier: the next page. */
-            before: z.uuid().optional(),
+            before: uuid().optional(),
             limit: z.coerce.number().int().min(1).max(100).default(50),
           })
           .strict(),
@@ -346,7 +346,7 @@ export const adminContract = {
         'The identifier of the account a confirmed email address names; refused with account.not-found or account.unconfirmed',
     })
     .input(z.object({ body: findAccountSchema }))
-    .output(z.object({ accountId: z.uuid() })),
+    .output(z.object({ accountId: uuid() })),
   profile: adminRoute
     .route({
       method: 'GET',

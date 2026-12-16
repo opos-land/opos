@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid, textId } from './common'
 import { type FileType, uploadedFileSchema } from './files'
 import { plainLine } from './text'
 
@@ -33,7 +33,7 @@ export type LinkPreviewVariant = (typeof LINK_PREVIEW_VARIANTS)[number]
 export const MAX_LINK_PREVIEW_DESCRIPTION = 200
 
 /** A picture, by its file: its size is that of its variant. */
-export const linkPreviewImageSchema = z.object({ fileId: z.uuid() })
+export const linkPreviewImageSchema = z.object({ fileId: uuid() })
 
 export type LinkPreviewImage = z.infer<typeof linkPreviewImageSchema>
 
@@ -56,7 +56,7 @@ export const LINK_PREVIEW_FALLBACK_SOURCES = ['edition', 'convention', 'logo'] a
 export const linkPreviewSchema = ownLinkPreviewSchema.extend({
   fallback: z.object({
     description: z.string().nullable(),
-    image: z.object({ fileId: z.uuid(), from: z.enum(LINK_PREVIEW_FALLBACK_SOURCES) }).nullable(),
+    image: z.object({ fileId: uuid(), from: z.enum(LINK_PREVIEW_FALLBACK_SOURCES) }).nullable(),
   }),
 })
 
@@ -101,9 +101,9 @@ export function shownLinkPreview<Image>(
   return { description, image: from ? { from, image: pages[from]!.image! } : null }
 }
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 const editionFile = z.object({
-  params: z.object({ editionId: z.string(), fileId: z.string(), variant: z.string() }),
+  params: z.object({ editionId: textId(), fileId: textId(), variant: z.string() }),
 })
 const fileAnswer = z.object({
   headers: z.record(z.string(), z.string()),

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { accountRoute } from './common'
+import { accountRoute, uuid } from './common'
 
 /** The six digits of an authenticator app. */
 const totpCode = z
@@ -11,7 +11,7 @@ export const verifyMfaSchema = z.object({ code: totpCode }).strict()
 
 export type MfaCodeBody = z.infer<typeof verifyMfaSchema>
 
-export const enableMfaSchema = z.object({ factorId: z.uuid(), code: totpCode }).strict()
+export const enableMfaSchema = z.object({ factorId: uuid(), code: totpCode }).strict()
 
 /**
  * A recovery code as typed: the API drops spaces and hyphens and ignores the case, so the screen
@@ -20,7 +20,7 @@ export const enableMfaSchema = z.object({ factorId: z.uuid(), code: totpCode }).
 export const recoverSchema = z.object({ code: z.string().trim().min(1).max(64) }).strict()
 
 export const enrollMfaOutputSchema = z.object({
-  factorId: z.uuid(),
+  factorId: uuid(),
   /** A `data:` SVG of the QR code, shown once and never stored. */
   qrCode: z.string(),
   /** The same secret in base32, for typing it into the app. */

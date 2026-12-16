@@ -1,9 +1,9 @@
 import { isTimeZone, SUPPORTED_LOCALES } from '@opos/i18n'
 import { z } from 'zod'
-import { level, tenantRoute, timestamp } from './common'
+import { level, tenantRoute, timestamp, uuid, textId } from './common'
 
 export const tenantSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   defaultLocale: z.string(),
@@ -29,7 +29,7 @@ export type UpdateTenant = z.infer<typeof updateTenantSchema>
  * public name it stands under in the programme (docs/specs/0017-public-name.md, F4).
  */
 export const memberAccountSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   email: z.string(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -38,7 +38,7 @@ export const memberAccountSchema = z.object({
 
 /** A team member as the team screen shows it; expired memberships included and flagged. */
 export const memberSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   account: memberAccountSchema,
   role: z.enum(['head', 'org']),
   settingsAccess: level,
@@ -71,7 +71,7 @@ export type UpdateMember = z.infer<typeof updateMemberSchema>
 /** The edition-level permissions an invitation grants in one edition of the tenant. */
 export const editionGrantSchema = z
   .object({
-    editionId: z.uuid(),
+    editionId: uuid(),
     programAccess: level,
     websiteContentAccess: level,
     editionPageAccess: level,
@@ -125,7 +125,7 @@ export const invitationOutcomeSchema = z.discriminatedUnion('outcome', [
 
 export type InvitationOutcome = z.infer<typeof invitationOutcomeSchema>
 
-const membership = z.object({ params: z.object({ membershipId: z.string() }) })
+const membership = z.object({ params: z.object({ membershipId: textId() }) })
 
 export const tenantsContract = {
   current: tenantRoute

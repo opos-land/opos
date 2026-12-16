@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid, textId } from './common'
 import { AGE_BANDS, type AgeBand } from './catalog'
 import { type FileType, uploadedFileSchema } from './files'
 
@@ -189,7 +189,7 @@ export const MAX_EDITION_CONSENTS = 20
 
 /** A version of a document: a file published once and never changed, numbered within its document. */
 export const documentVersionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   number: z.number().int().positive(),
   publishedAt: timestamp,
   file: z.object({ name: z.string(), size: z.number().int().positive() }),
@@ -199,8 +199,8 @@ export type DocumentVersion = z.infer<typeof documentVersionSchema>
 
 /** A legal document of an edition with its versions, the newest first. */
 export const documentSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   kind: z.enum(DOCUMENT_KINDS),
   title: z.string(),
   /** Hidden from the shop; the orders that accepted it keep it. */
@@ -226,9 +226,9 @@ export const publishVersionSchema = z.strictObject({ file: uploadedFileSchema })
  * whether the buyer must accept it, and its place in the list, counted from 1.
  */
 export const consentSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
-  documentId: z.uuid().nullable(),
+  id: uuid(),
+  editionId: uuid(),
+  documentId: uuid().nullable(),
   text: z.string(),
   isRequired: z.boolean(),
   position: z.number().int().positive(),
@@ -246,7 +246,7 @@ const sentence = z.string().trim().min(1).max(1000)
 export const createConsentSchema = z.strictObject({
   text: sentence,
   isRequired: z.boolean(),
-  documentId: z.uuid().nullable().optional(),
+  documentId: uuid().nullable().optional(),
 })
 
 export type CreateConsent = z.infer<typeof createConsentSchema>
@@ -267,9 +267,9 @@ export const updateConsentSchema = z
 
 export type UpdateConsent = z.infer<typeof updateConsentSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const document = z.object({ params: z.object({ editionId: z.string(), documentId: z.string() }) })
-const consent = z.object({ params: z.object({ editionId: z.string(), consentId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const document = z.object({ params: z.object({ editionId: textId(), documentId: textId() }) })
+const consent = z.object({ params: z.object({ editionId: textId(), consentId: textId() }) })
 
 /**
  * What issuing a link asks of a shop, beside it not being open (I2): the convention's seller's

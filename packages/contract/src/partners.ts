@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { LOGO_TYPES, MAX_LOGO_SIZE } from './branding'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid, textId } from './common'
 import { uploadedFileSchema } from './files'
 import { plainLine } from './text'
 
@@ -29,7 +29,7 @@ export const PARTNER_LOGO_VARIANTS = PARTNER_SIZES
  * the picture, whose proportions every size keeps.
  */
 export const partnerLogoSchema = z.object({
-  fileId: z.uuid(),
+  fileId: uuid(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 })
@@ -38,8 +38,8 @@ export type PartnerLogo = z.infer<typeof partnerLogoSchema>
 
 /** A partner as the panel shows it, a hidden one too. */
 export const partnerSchema = z.object({
-  id: z.uuid(),
-  sectionId: z.uuid(),
+  id: uuid(),
+  sectionId: uuid(),
   name: z.string(),
   size: z.enum(PARTNER_SIZES),
   url: z.string().nullable(),
@@ -57,7 +57,7 @@ export type Partner = z.infer<typeof partnerSchema>
  * edition's page orders them (N2).
  */
 export const partnerSectionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   name: z.string(),
   partners: z.array(partnerSchema),
 })
@@ -82,7 +82,7 @@ export const updatePartnerSectionSchema = z.strictObject({ name: sectionName, po
 export type UpdatePartnerSection = z.infer<typeof updatePartnerSectionSchema>
 
 export const createPartnerSchema = z.strictObject({
-  sectionId: z.string(),
+  sectionId: textId(),
   name: partnerName,
   size: z.enum(PARTNER_SIZES).optional(),
   url: link.nullable().optional(),
@@ -94,7 +94,7 @@ export type CreatePartner = z.infer<typeof createPartnerSchema>
 /** A change of a partner; another section takes it last, unless the change names its place. */
 export const updatePartnerSchema = z
   .strictObject({
-    sectionId: z.string(),
+    sectionId: textId(),
     name: partnerName,
     size: z.enum(PARTNER_SIZES),
     url: link.nullable(),
@@ -108,9 +108,9 @@ export type UpdatePartner = z.infer<typeof updatePartnerSchema>
 
 export const putPartnerLogoSchema = z.strictObject({ file: uploadedFileSchema })
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const section = z.object({ params: z.object({ editionId: z.string(), sectionId: z.string() }) })
-const partner = z.object({ params: z.object({ editionId: z.string(), partnerId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const section = z.object({ params: z.object({ editionId: textId(), sectionId: textId() }) })
+const partner = z.object({ params: z.object({ editionId: textId(), partnerId: textId() }) })
 
 export const partnersContract = {
   sections: {
@@ -205,7 +205,7 @@ export const partnersContract = {
       })
       .input(
         z.object({
-          params: z.object({ editionId: z.string(), fileId: z.string(), variant: z.string() }),
+          params: z.object({ editionId: textId(), fileId: textId(), variant: z.string() }),
         }),
       )
       .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),

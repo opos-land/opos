@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid, textId } from './common'
 
 // The discount codes an org sets for an edition (docs/specs/0008-discount-codes.md). Reading them
 // needs tickets read access to the edition, setting them write access.
@@ -16,13 +16,13 @@ const codeText = z
 
 /** What a code applies to of one kind: each thing named once. */
 const ids = z
-  .array(z.uuid())
+  .array(uuid())
   .max(MAX_APPLIES_TO)
   .refine((named) => new Set(named).size === named.length, 'A thing is named once')
 
 /** A discount code as the panel lists it, with the uses orders hold of it against its limit. */
 export const discountCodeSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   code: z.string(),
   kind: z.enum(['percent', 'amount']),
   percent: z.number().int().nullable(),
@@ -35,9 +35,9 @@ export const discountCodeSchema = z.object({
   validUntil: timestamp,
   /** Whether an org stopped the code before its window did. */
   ended: z.boolean(),
-  ticketTypeIds: z.array(z.uuid()),
-  addOnIds: z.array(z.uuid()),
-  itemIds: z.array(z.uuid()),
+  ticketTypeIds: z.array(uuid()),
+  addOnIds: z.array(uuid()),
+  itemIds: z.array(uuid()),
 })
 
 export type DiscountCode = z.infer<typeof discountCodeSchema>
@@ -131,8 +131,8 @@ export const updateDiscountCodeSchema = z.strictObject({
 
 export type UpdateDiscountCode = z.infer<typeof updateDiscountCodeSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const code = z.object({ params: z.object({ editionId: z.string(), codeId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const code = z.object({ params: z.object({ editionId: textId(), codeId: textId() }) })
 
 export const discountCodesContract = {
   list: tenantRoute

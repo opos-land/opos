@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { accountRoute, publicRoute, timestamp } from './common'
+import { accountRoute, publicRoute, timestamp, uuid } from './common'
 
 /**
  * The token of an organizer invitation, from the link in its email, where it travels after the
@@ -21,7 +21,7 @@ export const invitationPreviewSchema = z.object({
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>
 
 export const acceptedInvitationSchema = z.object({
-  tenant: z.object({ id: z.uuid(), slug: z.string(), name: z.string() }),
+  tenant: z.object({ id: uuid(), slug: z.string(), name: z.string() }),
 })
 
 export type AcceptedInvitation = z.infer<typeof acceptedInvitationSchema>

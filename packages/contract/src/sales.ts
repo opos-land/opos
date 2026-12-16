@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ADD_ON_KINDS } from './catalog'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid, textId } from './common'
 
 // The reports of an edition's sales (docs/specs/0010-sales-reports.md). Each needs tickets read
 // access to the edition, and reads that edition alone.
@@ -23,18 +23,16 @@ export const salesSchema = z.object({
     awaitingPayment: z.number().int().min(0),
     needsReview: z.number().int().min(0),
   }),
-  ticketTypes: z.array(z.object({ id: z.uuid(), name: z.string(), ...held })),
+  ticketTypes: z.array(z.object({ id: uuid(), name: z.string(), ...held })),
   /** Every add-on with its count, headcount-only ones among them. */
-  addOns: z.array(
-    z.object({ id: z.uuid(), name: z.string(), kind: z.enum(ADD_ON_KINDS), ...held }),
-  ),
+  addOns: z.array(z.object({ id: uuid(), name: z.string(), kind: z.enum(ADD_ON_KINDS), ...held })),
   items: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       variants: z.array(
         z.object({
-          id: z.uuid(),
+          id: uuid(),
           /** The labels of the variant's values, in the order of its item's axes. */
           labels: z.array(z.string()),
           ...held,
@@ -65,7 +63,7 @@ export const salesSchema = z.object({
   /** The answers the sold orders gave to each custom field, the most frequent first (D5). */
   customFields: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       label: z.string(),
       answers: z.array(z.object({ answer: z.string(), orders: z.number().int().min(1) })),
     }),
@@ -74,7 +72,7 @@ export const salesSchema = z.object({
 
 export type Sales = z.infer<typeof salesSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 
 /**
  * A list as a file: CSV, its columns in the language asked for in Accept-Language, which the

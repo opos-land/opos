@@ -27,7 +27,7 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
-    "@supabase/auth-js": "^2.118.0",
+    "@supabase/auth-js": "^2.120.0",
     "drizzle-orm": "catalog:",
     "express": "^5.2.1",
     "jose": "^6.2.12",

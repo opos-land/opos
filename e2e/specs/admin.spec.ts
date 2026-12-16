@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { deleteTenant, suspendTenant } from '@opos/db'
 import { type Page } from '@playwright/test'
 import { type AccountWithTwoFactor, expect, test } from '../fixtures'
@@ -19,7 +19,7 @@ import {
 // password and a code and runs the conventions from it. Every scenario makes its own admin,
 // accounts and conventions, and only reads the seed.
 
-const freshSlug = () => `e2e-${randomUUID().slice(0, 8)}`
+const freshSlug = () => `e2e-${randomBytes(8).toString('hex')}`
 
 /** Opens a convention's page from the list. */
 async function openConvention(page: Page, name: string) {

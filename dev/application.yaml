@@ -1,4 +1,4 @@
-# The release of dev: the commit 17a5abf0edb471dc80d5793322fe2ce9dc386b2e of develop, written by CI's release job.
+# The release of dev: the commit b3555d510683e61b449f0e8bcc1d4335b54a8fb7 of develop, written by CI's release job.
 # The release-dev workflow writes the head of develop here again.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -9,19 +9,19 @@ spec:
   project: opos
   source:
     repoURL: https://github.com/opos-land/opos
-    targetRevision: 17a5abf0edb471dc80d5793322fe2ce9dc386b2e
+    targetRevision: b3555d510683e61b449f0e8bcc1d4335b54a8fb7
     path: infra/k8s/overlays/dev
     kustomize:
       images:
-        - opos-api=rg.fr-par.scw.cloud/opos-dev/opos-api:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-tools=rg.fr-par.scw.cloud/opos-dev/opos-tools:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-backup=rg.fr-par.scw.cloud/opos-dev/opos-backup:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-portal=rg.fr-par.scw.cloud/opos-dev/opos-portal:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-panel=rg.fr-par.scw.cloud/opos-dev/opos-panel:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-admin=rg.fr-par.scw.cloud/opos-dev/opos-admin:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
-        - opos-portal-head=rg.fr-par.scw.cloud/opos-dev/opos-portal-head:17a5abf0edb471dc80d5793322fe2ce9dc386b2e
+        - opos-api=rg.fr-par.scw.cloud/opos-dev/opos-api:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-tools=rg.fr-par.scw.cloud/opos-dev/opos-tools:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-backup=rg.fr-par.scw.cloud/opos-dev/opos-backup:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-portal=rg.fr-par.scw.cloud/opos-dev/opos-portal:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-panel=rg.fr-par.scw.cloud/opos-dev/opos-panel:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-admin=rg.fr-par.scw.cloud/opos-dev/opos-admin:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
+        - opos-portal-head=rg.fr-par.scw.cloud/opos-dev/opos-portal-head:b3555d510683e61b449f0e8bcc1d4335b54a8fb7
       commonAnnotations:
-        opos.land/commit: '17a5abf0edb471dc80d5793322fe2ce9dc386b2e'
+        opos.land/commit: 'b3555d510683e61b449f0e8bcc1d4335b54a8fb7'
   destination:
     server: https://kubernetes.default.svc
     namespace: opos

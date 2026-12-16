@@ -135,7 +135,7 @@ describe('errorMessage', () => {
     ],
     [
       'shop.payments-under-way',
-      'Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność albo wygasło w ciągu ostatnich 24 godzin, a płatność za nie została rozpoczęta. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta.',
+      'Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność, wygasło w ciągu ostatnich 24 godzin z rozpoczętą płatnością albo ma płatność rozpoczętą w ciągu ostatnich 24 godzin, która nie została jeszcze potwierdzona. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta.',
     ],
     ['edition.has-orders', 'Ta edycja ma zamówienia, więc nie można jej usunąć.'],
     [

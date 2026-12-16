@@ -837,8 +837,8 @@ describe('a failure the provider reports', () => {
   })
 
   // A failure does not close the attempt: a payment confirmed for it later still counts, and the
-  // attempt paid tells of no failure.
-  it('does not close the attempt: a payment confirmed for it afterwards pays the order and clears the failure', async () => {
+  // failure stays on the attempt for the orgs (docs/specs/0004-checkout-and-orders.md).
+  it('does not close the attempt: a payment confirmed for it afterwards pays the order, the failure kept', async () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
@@ -851,9 +851,8 @@ describe('a failure the provider reports', () => {
       {
         status: 'paid',
         money_with: 'convention',
-        failure_reason: null,
-        failure_code: null,
-        failure_message: null,
+        failure_reason: 'timed-out',
+        failure_code: 'timed-out',
       },
     ])
     // And a failure reported after the payment changes nothing.

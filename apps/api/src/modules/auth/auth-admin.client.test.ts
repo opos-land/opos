@@ -115,16 +115,35 @@ describe('AuthAdminClient.deleteUser', () => {
 
     expect(await client().deleteUser(USER_ID)).toBe(true)
 
-    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe(`http://supabase.test/auth/v1/admin/users/${USER_ID}`)
-    expect(init.method).toBe('DELETE')
-    const headers = new Headers(init.headers)
-    expect(headers.get('apikey')).toBe('sb_secret_test')
-    expect(headers.get('authorization')).toBeNull()
+    // auth-js reads the user before the DELETE, to answer with it.
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][]
+    expect(calls.map(([, init]) => init.method)).toEqual(['GET', 'DELETE'])
+    for (const [url, init] of calls) {
+      expect(url).toBe(`http://supabase.test/auth/v1/admin/users/${USER_ID}`)
+      const headers = new Headers(init.headers)
+      expect(headers.get('apikey')).toBe('sb_secret_test')
+      expect(headers.get('authorization')).toBeNull()
+    }
   })
 
   it('answers false for a user already gone', async () => {
     answer(404, { code: 404, error_code: 'user_not_found', msg: 'User not found' })
+
+    expect(await client().deleteUser(USER_ID)).toBe(false)
+  })
+
+  it('answers false for a user gone between the read and the DELETE', async () => {
+    const gone = { code: 404, error_code: 'user_not_found', msg: 'User not found' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) =>
+        Promise.resolve(
+          init?.method === 'DELETE'
+            ? new Response(JSON.stringify(gone), { status: 404 })
+            : new Response(JSON.stringify({ id: USER_ID }), { status: 200 }),
+        ),
+      ),
+    )
 
     expect(await client().deleteUser(USER_ID)).toBe(false)
   })

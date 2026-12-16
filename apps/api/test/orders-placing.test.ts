@@ -1211,6 +1211,7 @@ describe('a free ticket', () => {
     })
     const pin = await addMerchandiseItem(s.t.id, s.edition, { name: 'Pin', stock: 5 })
     await offerWith(s.t.id, s.edition, s.standard, { itemIds: [pin.id] })
+    await offerWith(s.t.id, s.edition, gratis, { itemIds: [pin.id] })
     /** An order of the ticket at a price of zero. */
     const gratisOrder = { cart: { ticket: { ticketTypeId: gratis } }, expectedTotalMinor: 0 }
     /** An order of the ticket at 100.00 that the code takes whole off. */
@@ -1253,6 +1254,9 @@ describe('a free ticket', () => {
     expect(await s.orders()).toMatchObject([{ free_ticket: true }])
 
     await s.placeAs(buyer, s.gratisOrder).expect(409)
+    // An order that needs review still holds its free ticket.
+    await setColumn('orders', placed(first).orderId, 'status', 'needs-review')
+    await s.placeAs(buyer, s.gratisOrder).expect(409)
 
     // Each ended order gives its free ticket back: the next one is taken, and then ended alike.
     for (const ended of ['expired', 'declined', 'canceled']) {
@@ -1289,11 +1293,30 @@ describe('a free ticket', () => {
 
   it('is refused to a visitor also with merchandise to pay beside it, with nothing taken', async () => {
     const s = await free()
+    const gratisWithPin = {
+      cart: {
+        ticket: { ticketTypeId: s.gratis },
+        items: [{ variantId: s.pin.variantId, quantity: 1 }],
+      },
+      expectedTotalMinor: 5000,
+    }
 
-    const res = await s.place(s.codedWithPin)
-
-    expect([res.status, (res.body as Row).code]).toEqual([403, 'order.account-required'])
+    for (const order of [s.codedWithPin, gratisWithPin]) {
+      const res = await s.place(order)
+      expect([res.status, (res.body as Row).code]).toEqual([403, 'order.account-required'])
+    }
     expect(await s.orders()).toEqual([])
+  })
+
+  it('is held once an edition: the account takes one in another edition as well', async () => {
+    const [here, there] = [await free(), await free()]
+    const buyer = await member()
+    await here.placeAs(buyer, here.gratisOrder).expect(201)
+
+    await there.placeAs(buyer, there.gratisOrder).expect(201)
+
+    await here.placeAs(buyer, here.gratisOrder).expect(409)
+    await there.placeAs(buyer, there.gratisOrder).expect(409)
   })
 
   it('is held once also when two are placed at the same moment', async () => {

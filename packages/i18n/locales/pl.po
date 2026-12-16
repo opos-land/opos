@@ -158,7 +158,7 @@ msgstr "Ten kod rabatowy został już użyty w zamówieniu, więc nie można go 
 
 #: src/errors.ts
 msgid "An order with nothing to pay, or with a free ticket, can be placed only from an account. Sign in or create an account and place it again."
-msgstr "Zamówienie, za które nie ma nic do zapłaty, albo z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
+msgstr "Zamówienie, za które nie ma nic do zapłaty, albo zamówienie z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."

@@ -2912,7 +2912,9 @@ async function seedOrder(
     const off = code.percent
       ? Math.floor((lowered * code.percent + 50) / 100)
       : Math.min(code.amountMinor ?? 0, lowered)
-    if (ticket && loweredLines.includes(ticket) && off === lowered) freeTicket = true
+    if (!order.manualReason && ticket && loweredLines.includes(ticket) && off === lowered) {
+      freeTicket = true
+    }
     discountCodeId = code.id
     line({ kind: 'discount', unitAmountMinor: -off })
   }

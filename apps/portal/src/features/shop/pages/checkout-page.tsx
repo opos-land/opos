@@ -96,12 +96,10 @@ import { keepResultToken } from '../model/result-token'
 import { BackIcon } from '../../../shared/ui'
 
 /**
- * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
- * orders). Announced as it appears, as when a discount code brings the total to zero.
- */
-/**
- * Why a visitor signs in: a free ticket is an account's, which holds one an edition; any other
- * order with nothing to pay sends its QR code only to an address an account confirmed.
+ * Why a visitor signs in (docs/PRODUCT.md, Checkout and orders): a free ticket is an account's,
+ * which holds one an edition; any other order with nothing to pay sends its QR code only to an
+ * address an account confirmed. Announced as it appears, as when a discount code brings the
+ * total to zero.
  */
 function AccountNeeded({ freeTicket }: { freeTicket: boolean }) {
   return (

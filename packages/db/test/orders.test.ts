@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { globalReads } from '../src/verify'
 import { createEdition, createTenant, createUser, global, inTenant, migrator } from './db'
@@ -201,6 +202,67 @@ describe('orders', () => {
     await expect(order(at, { free_ticket: true, age_band: null })).rejects.toThrow(
       /orders_free_ticket/,
     )
+  })
+
+  // The orders placed before the mark take it from what they keep: a ticket at a price of zero,
+  // or a ticket in an order that came to nothing. None without an age band, which the mark's
+  // check refuses, and no manual order, which is nobody's account's.
+  it('takes the mark of a free ticket in the migration that adds it, from what an order keeps', async () => {
+    const at = await place()
+    const standard = await ticketType(at)
+    const placed = async (values: Record<string, unknown>, amount: number) => {
+      const id = await order(at, values)
+      await line(at, id, {
+        kind: 'ticket',
+        ticket_type_id: standard,
+        unit_amount_minor: amount,
+        amount_minor: amount,
+      })
+      return id
+    }
+    const gratis = await placed({ total_minor: 0 }, 0)
+    const coded = await placed({ total_minor: 0 }, 10000)
+    const beside = await placed({ total_minor: 5000 }, 0)
+    const paid = await placed({}, 10000)
+    const unbanded = await placed({ total_minor: 0, age_band: null }, 0)
+    const manual = await placed(
+      {
+        total_minor: 0,
+        email: null,
+        status: 'paid-manual',
+        manual_reason: 'complimentary',
+        hold_ends_at: null,
+      },
+      0,
+    )
+    const migration = readFileSync(
+      new URL('../drizzle/0111_order_free_ticket.sql', import.meta.url),
+      'utf8',
+    )
+    const backfill = migration
+      .split('--> statement-breakpoint')
+      .find((part) => /UPDATE/.test(part))!
+    // Run on this edition's orders alone: the database is shared with the other tests.
+    const scoped = backfill.replace(
+      'WHERE o."manual_reason" IS NULL',
+      `WHERE o."edition_id" = '${at.edition}' AND o."manual_reason" IS NULL`,
+    )
+    expect(scoped).not.toBe(backfill)
+
+    await migrator.unsafe(scoped)
+
+    const rows = await migrator<{ id: string; free_ticket: boolean }[]>`
+      select id, free_ticket from orders where edition_id = ${at.edition}
+    `
+    const marked = Object.fromEntries(rows.map((row) => [row.id, row.free_ticket]))
+    expect(marked).toEqual({
+      [gratis]: true,
+      [coded]: true,
+      [beside]: true,
+      [paid]: false,
+      [unbanded]: false,
+      [manual]: false,
+    })
   })
 
   it('keeps its edition: an edition that has an order is not deleted', async () => {

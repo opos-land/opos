@@ -157,7 +157,7 @@ describe('errorMessage', () => {
     ['order.consent-missing', 'Zaakceptuj każdą wymaganą zgodę, żeby złożyć zamówienie.'],
     [
       'order.account-required',
-      'Zamówienie, za które nie ma nic do zapłaty, albo z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
+      'Zamówienie, za które nie ma nic do zapłaty, albo zamówienie z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
     ],
     [
       'order.free-ticket-held',

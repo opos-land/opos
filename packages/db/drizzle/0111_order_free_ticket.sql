@@ -2,9 +2,11 @@ ALTER TABLE "orders" ADD COLUMN "free_ticket" boolean DEFAULT false NOT NULL;-->
 -- The orders of the shop placed before the column, whose ticket was at a price of zero or came
 -- with the whole order to nothing to pay. A ticket a code took whole off beside merchandise left
 -- to pay cannot be told from what an order keeps, and stays unmarked. A manual order is nobody's
--- account's and is left as it is.
+-- account's and is left as it is, and so is an order with no age band, which the check below
+-- refuses a free ticket.
 UPDATE "orders" o SET "free_ticket" = true
 WHERE o."manual_reason" IS NULL
+  AND o."age_band" IS NOT NULL
   AND EXISTS (
     SELECT 1 FROM "order_lines" l
     WHERE l."order_id" = o."id" AND l."tenant_id" = o."tenant_id" AND l."kind" = 'ticket'

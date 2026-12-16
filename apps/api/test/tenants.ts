@@ -708,7 +708,8 @@ export async function addOrder(
     ticketTypeId?: string
     addOnIds?: string[]
     variants?: { itemId: string; variantId: string; quantity: number }[]
-    holdEndsAt?: string
+    /** Null for an order whose hold ended in a payment, as a paid one. */
+    holdEndsAt?: string | null
     /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md). */
     test?: boolean
   } = {},
@@ -725,7 +726,8 @@ export async function addOrder(
       ${values.email === undefined ? 'buyer@example.test' : values.email},
       ${values.holderName ?? 'Ada'}, ${values.ageBand === undefined ? 'adult' : values.ageBand},
       ${values.totalMinor ?? 10000},
-      ${values.holds ?? true}, ${values.holdEndsAt ?? '2099-01-01T00:00:00Z'}, repeat('0', 64),
+      ${values.holds ?? true},
+      ${values.holdEndsAt === undefined ? '2099-01-01T00:00:00Z' : values.holdEndsAt}, repeat('0', 64),
       ${values.placedAt ?? sql`now()`}, ${values.manualReason ?? null},
       ${values.reviewCause ?? null}, ${values.test ?? false})
     returning id
@@ -1020,6 +1022,8 @@ export async function addPaymentAttempt(
     information?: Record<string, string> | null
     /** When it was marked as one nobody asks about again. */
     recheckedAt?: string | null
+    /** When it started; now unless said. */
+    createdAt?: string
   } = {},
 ) {
   const status = values.status ?? 'paid'
@@ -1029,13 +1033,14 @@ export async function addPaymentAttempt(
   const [row] = await db.execute<{ id: string }>(sql`
     insert into payment_attempts (tenant_id, edition_id, order_id, provider, status, amount_minor,
       paid_amount_minor, paid_at, confirmed_at, money_with, provider_reference, rechecked_at,
-      information)
+      information, created_at)
     values (${tenantId}, ${editionId}, ${orderId}, 'fake', ${status}, ${values.amountMinor ?? 10000},
       ${values.paidAmountMinor === undefined ? (settled ? (values.amountMinor ?? 10000) : null) : values.paidAmountMinor},
       ${paidAt}, ${paidAt},
       ${values.moneyWith === undefined ? (status === 'paid' ? 'convention' : status === 'refused' ? 'buyer' : null) : values.moneyWith},
       ${values.providerReference ?? null}, ${values.recheckedAt ?? null},
-      ${values.information === undefined || values.information === null ? null : sql`${JSON.stringify(values.information)}::jsonb`})
+      ${values.information === undefined || values.information === null ? null : sql`${JSON.stringify(values.information)}::jsonb`},
+      ${values.createdAt ?? sql`now()`})
     returning id
   `)
   return row!.id

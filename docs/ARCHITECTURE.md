@@ -1073,7 +1073,12 @@ steps of [adding a feature](#adding-a-feature).
   provider may still confirm: one nobody confirmed, but for an attempt the provider refused to
   register, the one case in which the account waits for no more than the provider's word. An
   attempt the provider answered about as not paid once the order had expired counts on, since a
-  payment booked later is still confirmed. The account is
+  payment booked later is still confirmed. An attempt nobody confirmed also keeps the account for
+  24 hours from its start whatever its order's status, so that the other open session of an order
+  another attempt paid is still read with it; a refusal is told from a later question by a mark
+  no later than an hour after the start
+  ([0184](adr/0184-keep-a-provider-account-for-a-day-from-the-start-of-an-attempt-nobody-confirmed.md)).
+  The account is
   not disconnected, and it gives way to new credentials only when they name the same
   account, as its provider's module tells, when the stored ones no longer open, or when the
   provider, asked before the route's transaction, refuses the stored ones

@@ -926,6 +926,28 @@ describe('the credentials of a Przelewy24 account with a payment under way', () 
     expect(verifications(attemptId)).toHaveLength(1)
   })
 
+  // Another transaction of a paid order may still be paid, and its notification is judged with
+  // the CRC key the convention holds when it comes.
+  it('stay while another transaction of a paid order may still be paid, and its payment is found', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+    await notify(first, p24.pay(first)).expect(200)
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    // An open shop keeps a ready account anyway (docs/specs/0031-confirm-a-provider-accounts-activation.md, P8).
+    await closeShop(s.edition)
+
+    const kept = await connect(s.t, 'przelewy24', merchant().credentials).expect(409)
+    expect(kept.body).toMatchObject({ code: 'shop.payments-under-way' })
+
+    // Refused by not verifying it: the buyer is told the money stays at their disposal.
+    await notify(second, p24.pay(second)).expect(200)
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid', money_with: 'convention' },
+      { id: second, status: 'refused', money_with: 'buyer' },
+    ])
+  })
+
   it('give way to another account once Przelewy24 refuses them, and the order nobody can be asked about expires', async () => {
     const s = await shop()
     const placed = await s.place()

@@ -4,7 +4,10 @@ import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { FAKE_ACCOUNT, FakeProvider } from '../src/modules/payments/fake-provider'
 import { providerAccountLockKey } from '../src/modules/shop/provider-account-lock'
-import { LATE_CONFIRMATION_HOURS } from '../src/modules/shop/provider-account.repository'
+import {
+  ASK_AGAIN_AFTER_HOLD_MS,
+  LATE_CONFIRMATION_HOURS,
+} from '../src/modules/shop/provider-account.repository'
 import { createApp } from './app'
 import { deleteCreatedAccounts, session } from './auth'
 import {
@@ -666,6 +669,8 @@ describe('what else an order keeps in place', () => {
         const markedAt = holdEndsAt + (marked === 'in-hold' ? -60_000 : HOUR)
         await addPaymentAttempt(c.t.id, c.edition, order.id, {
           status: attempt,
+          // An attempt starts within the hold of its order.
+          createdAt: new Date(holdEndsAt - 5 * 60_000).toISOString(),
           recheckedAt: marked ? new Date(markedAt).toISOString() : null,
         })
       }
@@ -738,7 +743,12 @@ describe('what else an order keeps in place', () => {
     it('keeps the account while one of its attempts may still be confirmed', async () => {
       const c = await expired(within, 'ended', 'in-hold')
       const [order] = await storedRows('orders', c.t.id)
-      await addPaymentAttempt(c.t.id, c.edition, String(order!.id), { status: 'ended' })
+      // Started within the hold too: more than a day ago, so only the expired order keeps it.
+      const holdEndsAt = new Date(String(order!.hold_ends_at)).getTime()
+      await addPaymentAttempt(c.t.id, c.edition, String(order!.id), {
+        status: 'ended',
+        createdAt: new Date(holdEndsAt - 2 * 60_000).toISOString(),
+      })
 
       expect((await connect(c, { account: 'another' })).status).toBe(409)
       expect((await disconnect(c)).status).toBe(409)
@@ -750,6 +760,128 @@ describe('what else an order keeps in place', () => {
       const [order] = await storedRows('orders', c.t.id)
       await addPaymentAttempt(c.t.id, c.edition, String(order!.id), { status: 'refused' })
 
+      expect((await connect(c, { account: 'another' })).status).toBe(200)
+    })
+  })
+
+  // An order paid by one attempt may have another whose payment the provider can still take: a
+  // session left open, a transfer booked later. Its confirmation is read with the account the
+  // convention holds then, so the account stays a day from the start of such an attempt.
+  describe('once an attempt settled it while another nobody confirmed may still be paid', () => {
+    const HOUR = 3_600_000
+    /**
+     * An order of the status given, settled by a confirmed attempt, with another attempt nobody
+     * confirmed that started so long ago. `marked` says how long after its start that attempt
+     * was marked as one nobody asks about again: at once, as one its provider refused to register
+     * is, or later, as one the provider was asked about once more is.
+     */
+    async function settled(
+      startedAgo: number,
+      values: {
+        status?: 'paid' | 'needs-review'
+        attempt?: 'started' | 'failed' | 'none'
+        marked?: number
+        test?: boolean
+      } = {},
+    ) {
+      const c = await convention()
+      await makeShopReady(c.t.id, c.edition)
+      await connectFake(c.t.id)
+      if (values.test) await connectFake(c.t.id, 'demo', 'test')
+      const order = await addOrder(c.t.id, c.edition, {
+        status: values.status ?? 'paid',
+        holdEndsAt: null,
+        test: values.test ?? false,
+      })
+      await addPaymentAttempt(c.t.id, c.edition, order.id, { status: 'paid' })
+      if (values.attempt !== 'none') {
+        const startedAt = Date.now() - startedAgo
+        await addPaymentAttempt(c.t.id, c.edition, order.id, {
+          status: values.attempt ?? 'started',
+          createdAt: new Date(startedAt).toISOString(),
+          recheckedAt:
+            values.marked === undefined ? null : new Date(startedAt + values.marked).toISOString(),
+        })
+      }
+      return c
+    }
+    const disconnect = (
+      c: Awaited<ReturnType<typeof convention>>,
+      path = '/shop/provider-account',
+    ) => call(c.t.head, 'delete', path, undefined, c.t.slug)
+    const within = LATE_CONFIRMATION_HOURS * HOUR - 60_000
+    const past = LATE_CONFIRMATION_HOURS * HOUR + 60_000
+
+    it.each([
+      ['paid', 'started'],
+      ['needs-review', 'failed'],
+    ] as const)(
+      'keeps the account for a day from the start of that attempt: an order %s, an attempt %s',
+      async (status, attempt) => {
+        const c = await settled(within, { status, attempt })
+        const before = await storedAccount(c)
+
+        for (const res of [await connect(c, { account: 'another' }), await disconnect(c)]) {
+          expect(res.status).toBe(409)
+          expect(res.body).toMatchObject({ code: 'shop.payments-under-way' })
+        }
+        expect(await storedAccount(c)).toEqual(before)
+        // The same account given again goes on confirming the payment.
+        expect((await connect(c, { account: 'demo', secret: 'corrected' })).status).toBe(200)
+      },
+    )
+
+    it('lets the account change once that day has passed', async () => {
+      const replaced = await settled(past)
+      expect((await connect(replaced, { account: 'another' })).status).toBe(200)
+
+      const disconnected = await settled(past, { attempt: 'failed' })
+      expect((await disconnect(disconnected)).status).toBe(204)
+    })
+
+    it('lets the account change at once when its attempts were all confirmed', async () => {
+      const c = await settled(within, { attempt: 'none' })
+
+      expect((await connect(c, { account: 'another' })).status).toBe(200)
+    })
+
+    // The provider refused to register that attempt when it started: it knows no such attempt,
+    // and confirms nothing of it.
+    it('lets the account change at once when the provider refused to register that attempt', async () => {
+      const replaced = await settled(within, { marked: 0 })
+      expect((await connect(replaced, { account: 'another' })).status).toBe(200)
+
+      const disconnected = await settled(within, { attempt: 'failed', marked: 0 })
+      expect((await disconnect(disconnected)).status).toBe(204)
+    })
+
+    // Asked once more, the provider answered that nobody paid it. That is not its last word: a
+    // transfer booked later is confirmed with the account.
+    it('keeps the account for the day when the provider, asked again, said nobody paid it', async () => {
+      const c = await settled(within, { marked: ASK_AGAIN_AFTER_HOLD_MS + 60_000 })
+
+      expect((await connect(c, { account: 'another' })).status).toBe(409)
+      expect((await disconnect(c)).status).toBe(409)
+
+      // A mark no later than that after the start is a refusal's.
+      const refused = await settled(within, { marked: ASK_AGAIN_AFTER_HOLD_MS - 60_000 })
+      expect((await connect(refused, { account: 'another' })).status).toBe(200)
+    })
+
+    // A payment of a test order goes through the test account alone.
+    it('keeps the test account for a test order, and not the real one', async () => {
+      const c = await settled(within, { test: true })
+
+      const kept = await call(
+        c.t.head,
+        'put',
+        '/shop/test-provider-account',
+        { provider: 'fake', credentials: { account: 'another' } },
+        c.t.slug,
+      )
+      expect(kept.status).toBe(409)
+      expect(kept.body).toMatchObject({ code: 'shop.payments-under-way' })
+      expect((await disconnect(c, '/shop/test-provider-account')).status).toBe(409)
       expect((await connect(c, { account: 'another' })).status).toBe(200)
     })
   })

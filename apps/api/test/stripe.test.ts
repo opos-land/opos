@@ -161,6 +161,14 @@ async function shop(price = 10000) {
   }
 }
 
+/** The emails of the orgs an alert of the shop goes to: its head and one with tickets write access. */
+async function orgs(s: Awaited<ReturnType<typeof shop>>) {
+  const writer = await member()
+  const writes = await addOrg(s.t.id, writer)
+  await addEditionAccess(s.t.id, writes, s.edition, { tickets: 'write' })
+  return [s.t.head.email, writer.email].map((email) => email.toLowerCase()).sort()
+}
+
 /** Stripe sends an event to the one address of its notifications, signed with a secret. */
 const deliver = (event: object, secret: string, at = new Date()) => {
   const { raw, header } = delivered(event, secret, at)
@@ -777,13 +785,6 @@ describe('a notification of Stripe', () => {
 })
 
 describe('a payment an order no longer needs', () => {
-  async function orgs(s: Awaited<ReturnType<typeof shop>>) {
-    const writer = await member()
-    const writes = await addOrg(s.t.id, writer)
-    await addEditionAccess(s.t.id, writes, s.edition, { tickets: 'write' })
-    return [s.t.head.email, writer.email].map((email) => email.toLowerCase()).sort()
-  }
-
   it('by card is canceled, and its buyer is told the money stays with them', async () => {
     const s = await shop()
     const to = testEmail('buyer')
@@ -1071,6 +1072,29 @@ describe('the credentials of a Stripe account with a payment under way', () => {
       apiKey: s.credentials.apiKey,
       webhookSecret: account().credentials.webhookSecret,
     }).expect(200)
+  })
+
+  // Another session of a paid order stays open until it closes (T3), and its event is judged
+  // with the signing secret the convention holds when it comes.
+  it('stay while another session of a paid order may still be paid, and its payment is found', async () => {
+    const s = await shop()
+    const alerted = await orgs(s)
+    const placed = await s.place()
+    const [first, second] = [await s.started(placed), await s.started(placed)]
+    await s.notify(stripe.pay(first, 'blik')).expect(200)
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    // An open shop keeps a ready account anyway (docs/specs/0031-confirm-a-provider-accounts-activation.md, P8).
+    await closeShop(s.edition)
+
+    const kept = await connect(s.t, account().credentials).expect(409)
+    expect(kept.body).toMatchObject({ code: 'shop.payments-under-way' })
+
+    await s.notify(stripe.pay(second, 'blik')).expect(200)
+    expect(await s.attempts()).toMatchObject([
+      { id: first, status: 'paid', money_with: 'convention' },
+      { id: second, status: 'paid', money_with: 'convention' },
+    ])
+    expect(await s.emails('payment-not-needed-orgs')).toEqual(alerted)
   })
 
   it('give way to another key once Stripe refuses them, and the order nobody can be asked about expires', async () => {

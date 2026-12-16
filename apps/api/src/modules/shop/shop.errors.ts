@@ -23,10 +23,10 @@ export const testAccountNotReady = () =>
   new ApiError(409, 'shop.test-account-not-ready', 'The test account is not ready to sell')
 
 /**
- * A payment of the convention is under way: an order awaits payment, or expired a short while
- * ago with a payment attempt nobody confirmed. It is confirmed with the account it started with,
- * which is not disconnected until then, and gives way to new credentials only where the payment
- * loses nothing by it.
+ * A payment of the convention is under way: an order awaits payment, expired a short while ago
+ * with a payment attempt nobody confirmed, or has such an attempt started a short while ago. It
+ * is confirmed with the account it started with, which is not disconnected until then, and gives
+ * way to new credentials only where the payment loses nothing by it.
  */
 export const paymentsUnderWay = () =>
   new ApiError(409, 'shop.payments-under-way', 'A payment of the convention is under way')

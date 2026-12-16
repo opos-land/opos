@@ -344,8 +344,8 @@ importers:
         specifier: ^6.2.12
         version: 6.2.12
       nodemailer:
-        specifier: ^10.6.1
-        version: 10.6.1
+        specifier: ^10.6.4
+        version: 10.6.4
       postgres:
         specifier: 'catalog:'
         version: 3.4.10(patch_hash=8259200c54ccc088572ae294b391ae72cc36666cf7ae2bcc804bf5c5e20c28db)
@@ -5658,8 +5658,8 @@ packages:
     resolution: {integrity: sha512-5qr2okC4ItAI0hG5SaV0HoYMpnM/Y6+Oqr7AmPYy/2uEoGvS+GbSKLeRxSS1uAdu59yz0ouzcuXievSgg///WA==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
+  nodemailer@10.6.4:
+    resolution: {integrity: sha512-uyC6SAynzDI8ANWhtOHb0crABGYgcCGXDLaavYYIH/NqL8upzRfAL/SW8LXPPx93JVFAqKMV6TFTPTc1HfRvxQ==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -11750,7 +11750,7 @@ snapshots:
 
   node-releases@2.0.59: {}
 
-  nodemailer@10.6.1: {}
+  nodemailer@10.6.4: {}
 
   normalize-path@3.0.0: {}
 

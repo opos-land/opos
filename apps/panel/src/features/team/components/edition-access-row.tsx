@@ -109,7 +109,7 @@ export function EditionAccessRow({
           {row && editable && (
             <Button
               disabled={remove.isPending}
-              variant="destructive"
+              variant="destructive-outline"
 
               onClick={() => remove.mutate({ params })}
             >

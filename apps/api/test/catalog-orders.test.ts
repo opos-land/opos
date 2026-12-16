@@ -782,6 +782,7 @@ describe('what else an order keeps in place', () => {
         attempt?: 'started' | 'failed' | 'none'
         marked?: number
         test?: boolean
+        provider?: 'przelewy24'
       } = {},
     ) {
       const c = await convention()
@@ -799,6 +800,7 @@ describe('what else an order keeps in place', () => {
         await addPaymentAttempt(c.t.id, c.edition, order.id, {
           status: values.attempt ?? 'started',
           createdAt: new Date(startedAt).toISOString(),
+          provider: values.provider,
           recheckedAt:
             values.marked === undefined ? null : new Date(startedAt + values.marked).toISOString(),
         })
@@ -837,6 +839,14 @@ describe('what else an order keeps in place', () => {
 
       const disconnected = await settled(past, { attempt: 'failed' })
       expect((await disconnect(disconnected)).status).toBe(204)
+    })
+
+    // A payment is confirmed only with an account of its attempt's provider: once the account
+    // gave way to another provider's, nothing of that attempt is confirmed again.
+    it('lets the account change at once when that attempt is of another provider', async () => {
+      const c = await settled(within, { provider: 'przelewy24' })
+
+      expect((await connect(c, { account: 'another' })).status).toBe(200)
     })
 
     it('lets the account change at once when its attempts were all confirmed', async () => {

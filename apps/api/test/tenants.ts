@@ -1024,6 +1024,7 @@ export async function addPaymentAttempt(
     recheckedAt?: string | null
     /** When it started; now unless said. */
     createdAt?: string
+    provider?: 'fake' | 'przelewy24' | 'stripe'
   } = {},
 ) {
   const status = values.status ?? 'paid'
@@ -1034,7 +1035,7 @@ export async function addPaymentAttempt(
     insert into payment_attempts (tenant_id, edition_id, order_id, provider, status, amount_minor,
       paid_amount_minor, paid_at, confirmed_at, money_with, provider_reference, rechecked_at,
       information, created_at)
-    values (${tenantId}, ${editionId}, ${orderId}, 'fake', ${status}, ${values.amountMinor ?? 10000},
+    values (${tenantId}, ${editionId}, ${orderId}, ${values.provider ?? 'fake'}, ${status}, ${values.amountMinor ?? 10000},
       ${values.paidAmountMinor === undefined ? (settled ? (values.amountMinor ?? 10000) : null) : values.paidAmountMinor},
       ${paidAt}, ${paidAt},
       ${values.moneyWith === undefined ? (status === 'paid' ? 'convention' : status === 'refused' ? 'buyer' : null) : values.moneyWith},

@@ -36,6 +36,9 @@ rule of the tickets module: its domain owner confirms it.
   marked with the moment the attempt started, and asking once more about an attempt is marked an
   hour after the end of its order's hold at the earliest, which is more than an hour after the
   attempt started: a mark no later than an hour after the start is a refusal.
+- An attempt of another provider than the account's keeps nothing in place either: a payment is
+  confirmed only with an account of its attempt's provider, so once the account gave way to
+  another provider's, nothing of that attempt is confirmed again.
 - Everything else of 0093 stands: the three accounts that give way under a payment, and the
   24 hours from the end of the hold of an expired order.
 

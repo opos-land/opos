@@ -112,7 +112,8 @@ export class ProviderAccountRepository {
    * take, a session left open or a transfer booked later: such an attempt nobody confirmed keeps
    * the account for LATE_CONFIRMATION_HOURS from its start, whatever its order's status, as its
    * order keeps no hold to count from. A refused one keeps nothing, and tells itself by a mark
-   * not later than ASK_AGAIN_AFTER_HOLD_MS after its start. The lock on the tenant's provider account is taken
+   * not later than ASK_AGAIN_AFTER_HOLD_MS after its start; nor does one of another provider than
+   * the account's, which is never confirmed with it. The lock on the tenant's provider account is taken
    * first, alone, and an order with something to pay shares it while it is placed: one being
    * placed is waited for and counted, and one placed after waits for the change of the
    * credentials.
@@ -163,6 +164,15 @@ export class ProviderAccountRepository {
         and(
           eq(paymentAttempts.tenantId, tenantId),
           eq(orders.test, mode === 'test'),
+          // Confirmed only with an account of its own provider: of another one, never again.
+          exists(
+            tx
+              .select({ provider: paymentProviderAccounts.provider })
+              .from(paymentProviderAccounts)
+              .where(
+                and(this.own(mode), eq(paymentProviderAccounts.provider, paymentAttempts.provider)),
+              ),
+          ),
           isNull(paymentAttempts.confirmedAt),
           gt(paymentAttempts.createdAt, since),
           or(

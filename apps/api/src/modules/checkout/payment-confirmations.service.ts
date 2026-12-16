@@ -115,6 +115,10 @@ export class PaymentConfirmations {
         moneyWith: taken ? 'convention' : 'buyer',
         providerReference: payment.providerReference,
         information,
+        // A failure reported of the attempt before the buyer paid it tells nothing of the payment.
+        failureReason: null,
+        failureCode: null,
+        failureMessage: null,
       })
       // Its failure is handled where it is waited for; until then it is no unhandled one.
       changed.catch(() => undefined)

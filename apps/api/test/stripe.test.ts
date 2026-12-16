@@ -1105,16 +1105,22 @@ describe('a failed payment Stripe reports', () => {
     },
   )
 
-  // A failure does not close the attempt: a payment confirmed for it later still counts.
-  it('does not close the attempt: a payment for it afterwards still pays the order', async () => {
+  // A failure does not close the attempt: a payment confirmed for it later still counts. Stripe's
+  // page takes another card after a declined one, and the attempt paid tells of no failure.
+  it('does not close the attempt: a payment for it afterwards pays the order and clears the failure', async () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    await s.notify(stripe.fail(attemptId, { code: 'card_declined' })).expect(200)
+    await s
+      .notify(stripe.fail(attemptId, { code: 'card_declined', declineCode: 'generic_decline' }))
+      .expect(200)
 
     await s.notify(stripe.pay(attemptId, 'card')).expect(200)
 
     expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(await s.attempts()).toMatchObject([
+      { status: 'paid', failure_reason: null, failure_code: null, failure_message: null },
+    ])
   })
 })
 

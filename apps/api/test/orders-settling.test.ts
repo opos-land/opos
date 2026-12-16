@@ -4,7 +4,7 @@ import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { createApp } from './app'
-import { deleteCreatedAccounts, session } from './auth'
+import { createAccount, deleteCreatedAccounts, session, signIn } from './auth'
 import { type OrderDesk, orderDesk, whilePlacing } from './order-desk'
 import {
   addEdition,
@@ -16,6 +16,7 @@ import {
   type Member,
   member,
   offerWith,
+  openTransaction,
   setColumn,
 } from './tenants'
 
@@ -336,6 +337,33 @@ describe('a free ticket paid after its hold', () => {
     await setColumn('orders', other, 'holds', false)
 
     await d.placeAs(buyer, false).expect(201)
+  })
+
+  // Paid, an order on no account goes onto the account of its confirmed email: the free ticket it
+  // takes back is that account's, also when the account that placed it is gone.
+  it("counts the free ticket of the account its email now belongs to, once the order's own is gone", async () => {
+    const d = await gratis()
+    const buyer = await member()
+    const first = placed(await d.placeAs(buyer).expect(201))
+    let other = ''
+
+    await d.paidLate(first, async () => {
+      const deleting = await openTransaction()
+      await deleting.sql`delete from auth.users where id = ${buyer.id}`
+      await deleting.commit()
+      const successor = await createAccount({}, { email: buyer.email })
+      const token = await signIn(buyer.email)
+      other = placed(await d.placeAs({ ...successor, token }, false).expect(201)).orderId
+    })
+
+    expect(await d.order(first.orderId)).toMatchObject({
+      status: 'needs-review',
+      review_cause: 'unavailable',
+      holds: false,
+    })
+    const refused = await d.head('post', `/orders/${first.orderId}/mark-paid`).expect(409)
+    expect(refused.body).toMatchObject({ code: 'order.free-ticket-taken' })
+    expect(other).not.toBe('')
   })
 })
 

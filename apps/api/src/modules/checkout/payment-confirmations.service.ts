@@ -209,7 +209,8 @@ export class PaymentConfirmations {
    * What a payment does of the order as it stands. For an expired one it locks the limits the
    * order's lines touch before it counts, as placing an order does. An expired order of a free
    * ticket goes to review, holding nothing, once its account took another free ticket meanwhile:
-   * an account holds one an edition (docs/PRODUCT.md, Checkout and orders).
+   * an account holds one an edition, and a test order counts in no limit (docs/PRODUCT.md,
+   * Checkout and orders).
    */
   private async decide(order: PayableOrder, payment: ReportedPayment): Promise<Decision> {
     if (order.status !== 'awaiting-payment' && order.status !== 'expired') return 'not-needed'
@@ -221,7 +222,7 @@ export class PaymentConfirmations {
     if (!(await this.payments.stillThere(order.editionId, cart, order.discountCodeId))) {
       return 'review'
     }
-    if (order.freeTicket && (await this.orders.anotherFreeTicket(order.editionId, order.id))) {
+    if (order.freeTicket && !order.test && (await this.orders.anotherFreeTicket(order))) {
       return 'review'
     }
     return 'paid'

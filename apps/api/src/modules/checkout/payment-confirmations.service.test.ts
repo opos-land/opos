@@ -116,3 +116,85 @@ describe('the outcome of a payment', () => {
     }
   })
 })
+
+/**
+ * Takes a payment that comes for an expired order of a free ticket, every statement answered:
+ * `another` is whether the order's account holds another free ticket meanwhile.
+ */
+function lateFreeTicket({ test = false, another = false } = {}) {
+  const order = {
+    id: 'order',
+    editionId: 'edition',
+    status: 'expired',
+    totalMinor: TOTAL,
+    currency: 'PLN',
+    number: 'ABCDEFGHJK',
+    email: 'buyer@example.test',
+    discountCodeId: null,
+    freeTicket: true,
+    test,
+  }
+  const attempt = { id: 'attempt', provider: 'fake', amountMinor: TOTAL, confirmedAt: null }
+  const payments = {
+    ofAttempt: () => () => undefined,
+    orderOf: () => Promise.resolve(order),
+    providerAccountOf: () => Promise.resolve({ provider: 'fake', credentials: 'sealed' }),
+    attempt: () => Promise.resolve(attempt),
+    cart: () => Promise.resolve({}),
+    stillThere: () => Promise.resolve(true),
+    changeAttempt: () => Promise.resolve(),
+    changeOrder: vi.fn(() => Promise.resolve()),
+    orgs: () => Promise.resolve([]),
+  }
+  const anotherFreeTicket = vi.fn(() => Promise.resolve(another))
+  const orders = {
+    lockExtendedOf: () => Promise.resolve(undefined),
+    lockLimits: () => Promise.resolve(),
+    queueEmail: () => Promise.resolve(),
+    anotherFreeTicket,
+  }
+  const service = new PaymentConfirmations(
+    payments as unknown as PaymentsRepository,
+    orders as unknown as OrdersRepository,
+    { paid: () => Promise.resolve() } as unknown as OrderSettlement,
+    {
+      settle: () => Promise.resolve({ outcome: 'settled' }),
+      information: () => Promise.resolve({}),
+    } as unknown as PaymentProviders,
+    { open: () => ({}) } as unknown as CredentialsVault,
+    {
+      withTenant: (_tenantId: string, run: () => Promise<unknown>) => run(),
+    } as unknown as TenantContextService,
+  )
+  const payment = {
+    paidAmountMinor: TOTAL,
+    paidAt: new Date('2027-05-01T10:05:00Z'),
+    providerReference: 'T-1',
+  }
+  const take = () => service.take('tenant', '00000000-0000-4000-8000-000000000001', payment)
+  return { take, anotherFreeTicket, order }
+}
+
+// docs/PRODUCT.md, Checkout and orders: an account holds one free ticket an edition, and a test
+// order counts in no limit. What the payment writes is in test/orders-settling.test.ts.
+describe('a payment that comes for an expired order of a free ticket', () => {
+  it('pays it while its account holds no other', async () => {
+    const { take, anotherFreeTicket, order } = lateFreeTicket()
+
+    expect(await take()).toBe('paid')
+    expect(anotherFreeTicket).toHaveBeenCalledWith(order)
+  })
+
+  it('sends it to review once its account holds another', async () => {
+    const { take } = lateFreeTicket({ another: true })
+
+    expect(await take()).toBe('review')
+  })
+
+  it('pays a test order, whatever free ticket its account holds, without counting them', async () => {
+    const { take, anotherFreeTicket } = lateFreeTicket({ test: true, another: true })
+
+    expect(await take()).toBe('paid')
+    expect(anotherFreeTicket).not.toHaveBeenCalled()
+  })
+})

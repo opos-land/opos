@@ -1090,7 +1090,9 @@ steps of [adding a feature](#adding-a-feature).
   same lock, from the mark each order took when it was priced, since the terms of its discount
   code may change after, and only while the order holds what it took. A late payment and an org
   marking an order paid that gives an order its hold back count them again, under the same locks
-  in the same order, before the order takes its free ticket back
+  in the same order, before the order takes its free ticket back: those of the account it is on,
+  or for one on no account those of the account its confirmed email belongs to, which settlement
+  puts it on
   ([0184](adr/0184-hold-at-most-one-free-ticket-an-account-in-an-edition.md)).
   A request that places an order may carry a placement key, which the portal draws with a
   checkout and sends with every try to place it. The key stands for what the checkout orders:

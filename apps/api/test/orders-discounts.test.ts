@@ -80,6 +80,7 @@ const placeAs = (
   discountCode: string,
   expectedTotalMinor: number,
   ip = from(),
+  more = {},
 ) =>
   request(app.getHttpServer())
     .post(`/editions/${d.edition}/shop/orders`)
@@ -94,6 +95,7 @@ const placeAs = (
       botCheckToken: STAND_IN_TOKEN,
       discountCode,
       expectedTotalMinor,
+      ...more,
     })
 
 describe('a discount code at the Summary', () => {
@@ -368,6 +370,7 @@ describe('an order placed with a discount code', () => {
     await placeAs(await member(), d, 'guest100', 0).expect(201)
   })
 
+  // A free ticket is an account's alone, also with something left to pay beside it.
   it('pays for merchandise at its price beside a ticket a 100% code paid for', async () => {
     const d = await orderDesk(app)
     const pin = await addMerchandiseItem(d.t.id, d.edition, { name: 'Pin', stock: 5 })
@@ -378,7 +381,7 @@ describe('an order placed with a discount code', () => {
       ticketTypeIds: [d.standard],
     })
 
-    const res = await placeWith(d, 'guest100', 5000, {
+    const res = await placeAs(await member(), d, 'guest100', 5000, from(), {
       cart: {
         ticket: { ticketTypeId: d.standard },
         items: [{ variantId: pin.variantId, quantity: 1 }],

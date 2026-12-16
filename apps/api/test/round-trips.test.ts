@@ -249,8 +249,8 @@ describe('the round trips of the shop', () => {
       /from "discount_codes" where .* for update/,
       /^select "id", "tenant_id", .* from "discount_codes" where /,
       /^select count\(\*\) from "orders" where .*"discount_code_id"/,
-      // The buyer's orders awaiting payment, counted under a lock of their own.
-      /^select count\(\*\) from "orders" where .*"status" = /,
+      // The buyer's orders awaiting payment and free tickets, counted under a lock of their own.
+      /^select \(count\(\*\) filter \(where "status" = 'awaiting-payment'\)\)::int, \(count\(\*\) filter \(where "free_ticket"\)\)::int from "orders" where /,
       // The provider account, kept as it is, and the order.
       /pg_advisory_xact_lock_shared\(/,
       /insert into "orders"/,

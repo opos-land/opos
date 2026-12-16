@@ -96,6 +96,11 @@ describe('errorCodes', () => {
     expect(errorCodes).toContain('order.account-required')
   })
 
+  // docs/PRODUCT.md, Checkout and orders: an account holds one free ticket an edition.
+  it('lists the code of a second free ticket of an account', () => {
+    expect(errorCodes).toContain('order.free-ticket-held')
+  })
+
   // What an org does with an order (docs/specs/0006-order-management.md, Routes).
   it.each([
     'order.not-correctable',

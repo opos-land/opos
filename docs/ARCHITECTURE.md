@@ -1086,6 +1086,10 @@ steps of [adding a feature](#adding-a-feature).
   lock of that account or that email in the edition, which an order takes after the locks of
   invariant 9
   ([0099](adr/0099-count-an-accounts-unpaid-orders-apart-from-a-visitors-under-its-email.md)).
+  The free tickets an account holds in the edition are counted in the same statement under the
+  same lock, from the mark each order took when it was priced, since the terms of its discount
+  code may change after
+  ([0184](adr/0184-hold-at-most-one-free-ticket-an-account-in-an-edition.md)).
   A request that places an order may carry a placement key, which the portal draws with a
   checkout and sends with every try to place it. The key stands for what the checkout orders:
   the portal draws a new one whenever anything of the checkout but its step changes, so a

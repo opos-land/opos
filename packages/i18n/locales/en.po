@@ -157,8 +157,8 @@ msgid "An order used this discount code, so it cannot be deleted. End it instead
 msgstr "An order used this discount code, so it cannot be deleted. End it instead: buyers can no longer use it, and it stays on its orders."
 
 #: src/errors.ts
-msgid "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
-msgstr "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
+msgid "An order with nothing to pay, or with a free ticket, can be placed only from an account. Sign in or create an account and place it again."
+msgstr "An order with nothing to pay, or with a free ticket, can be placed only from an account. Sign in or create an account and place it again."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."
@@ -1673,6 +1673,10 @@ msgstr "You have been invited to the organizing team of {tenantName} in OPOS. Ac
 #: src/emails.ts
 msgid "You have joined the organizing team of {tenantName}"
 msgstr "You have joined the organizing team of {tenantName}"
+
+#: src/errors.ts
+msgid "Your account already holds a free ticket for this edition, and an account holds only one. Choose a ticket you pay for."
+msgstr "Your account already holds a free ticket for this edition, and an account holds only one. Choose a ticket you pay for."
 
 #: src/emails.ts
 msgid "Your avatar was removed when the profile was taken down. You can upload one again."

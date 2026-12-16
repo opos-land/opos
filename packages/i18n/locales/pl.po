@@ -157,8 +157,8 @@ msgid "An order used this discount code, so it cannot be deleted. End it instead
 msgstr "Ten kod rabatowy został już użyty w zamówieniu, więc nie można go usunąć. Zamiast usuwać, zakończ go: kupujący nie użyją go więcej, a w zamówieniach pozostanie."
 
 #: src/errors.ts
-msgid "An order with nothing to pay can be placed only from an account. Sign in or create an account and place it again."
-msgstr "Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
+msgid "An order with nothing to pay, or with a free ticket, can be placed only from an account. Sign in or create an account and place it again."
+msgstr "Zamówienie, za które nie ma nic do zapłaty, albo z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie."
 
 #: src/order-emails.ts
 msgid "An organizer of {conventionName} canceled your order {number}. Its QR code is no longer valid."
@@ -1673,6 +1673,10 @@ msgstr "Zaproszono cię do zespołu organizatorów konwentu {tenantName} w OPOS.
 #: src/emails.ts
 msgid "You have joined the organizing team of {tenantName}"
 msgstr "Dołączono cię do zespołu organizatorów konwentu {tenantName}"
+
+#: src/errors.ts
+msgid "Your account already holds a free ticket for this edition, and an account holds only one. Choose a ticket you pay for."
+msgstr "Twoje konto ma już bezpłatną akredytację na tę edycję, a jedno konto może mieć tylko jedną. Wybierz płatną akredytację."
 
 #: src/emails.ts
 msgid "Your avatar was removed when the profile was taken down. You can upload one again."

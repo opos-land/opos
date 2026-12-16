@@ -26,7 +26,6 @@ import {
 import {
   and,
   asc,
-  count,
   eq,
   exists,
   inArray,
@@ -82,6 +81,8 @@ export interface NewOrder {
   note?: string | null
   /** The discount code the order used; its discount line carries what the code took off. */
   discountCodeId?: string | null
+  /** Its ticket was free as it was priced, which an account holds one of an edition. */
+  freeTicket?: boolean
   /** The order a "Buy more" order adds to, whose QR code it joins once paid. */
   extendsOrderId?: string | null
   /** Placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). */
@@ -262,15 +263,21 @@ export class OrdersRepository {
   }
 
   /**
-   * How many orders of the edition await payment for the buyer: those on the account, or for a
-   * visitor those under the email that are on no account. Anyone places a visitor's order under
-   * any email, so such orders never count against the account whose email it is. The count is
-   * taken under a lock of the account or the email in the edition, held until the order is
-   * written: another order of the same buyer waits here, whatever its cart, and then counts
-   * this one. It comes after the order's other locks, so no order waits for it while it holds a
-   * row another needs.
+   * What the buyer holds of the edition's limits: how many of its orders await payment, and how
+   * many free tickets it holds in orders that await payment, are paid or need review
+   * (docs/PRODUCT.md, Checkout and orders). An account's are those on the account, a visitor's
+   * those under the email that are on no account. Anyone places a visitor's order under any
+   * email, so such orders never count against the account whose email it is. A test order counts
+   * in neither (docs/specs/0023-test-a-shop-with-a-test-account.md, O2). The counts are taken
+   * under a lock of the account or the email in the edition, held until the order is written:
+   * another order of the same buyer waits here, whatever its cart, and then counts this one. It
+   * comes after the order's other locks, so no order waits for it while it holds a row another
+   * needs.
    */
-  async unpaid(editionId: string, buyer: UnpaidOrdersOf): Promise<number> {
+  async held(
+    editionId: string,
+    buyer: UnpaidOrdersOf,
+  ): Promise<{ unpaid: number; freeTickets: number }> {
     const tx = this.context.tx()
     const attached = tx
       .select({ orderId: orderAccounts.orderId })
@@ -287,13 +294,15 @@ export class OrdersRepository {
         sql`select pg_advisory_xact_lock(${unpaidOrdersLockKey(editionId, buyer)}::bigint)`,
       ),
       tx
-        .select({ unpaid: count() })
+        .select({
+          unpaid: sql<number>`(count(*) filter (where ${orders.status} = 'awaiting-payment'))::int`,
+          freeTickets: sql<number>`(count(*) filter (where ${orders.freeTicket}))::int`,
+        })
         .from(orders)
         .where(
           and(
             eq(orders.editionId, editionId),
-            eq(orders.status, 'awaiting-payment'),
-            // A test order counts in no buyer's limit (docs/specs/0023-test-a-shop-with-a-test-account.md, O2).
+            inArray(orders.status, ['awaiting-payment', 'paid', 'needs-review']),
             eq(orders.test, false),
             'accountId' in buyer
               ? exists(attached)
@@ -301,7 +310,7 @@ export class OrdersRepository {
           ),
         ),
     )
-    return row!.unpaid
+    return row!
   }
 
   /**

@@ -99,17 +99,32 @@ import { BackIcon } from '../../../shared/ui'
  * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
  * orders). Announced as it appears, as when a discount code brings the total to zero.
  */
-function AccountNeeded() {
+/**
+ * Why a visitor signs in: a free ticket is an account's, which holds one an edition; any other
+ * order with nothing to pay sends its QR code only to an address an account confirmed.
+ */
+function AccountNeeded({ freeTicket }: { freeTicket: boolean }) {
   return (
     <Alert role="status">
       <AlertTitle>
-        <Trans>A free order needs an account</Trans>
+        {freeTicket ? (
+          <Trans>A free ticket needs an account</Trans>
+        ) : (
+          <Trans>A free order needs an account</Trans>
+        )}
       </AlertTitle>
       <AlertDescription>
-        <Trans>
-          For security, the QR code of a free order is sent only to the confirmed email address of
-          an account. Sign in or create an account to place the order.
-        </Trans>
+        {freeTicket ? (
+          <Trans>
+            A free ticket is ordered only from an account, which holds one free ticket for each
+            edition. Sign in or create an account to place the order.
+          </Trans>
+        ) : (
+          <Trans>
+            For security, the QR code of a free order is sent only to the confirmed email address of
+            an account. Sign in or create an account to place the order.
+          </Trans>
+        )}
       </AlertDescription>
     </Alert>
   )
@@ -610,6 +625,7 @@ export function Checkout({
   const quote = applied ? coded.data : local
   const lines = 'problem' in quote ? [] : quote.lines
   const totalMinor = 'problem' in quote ? 0 : quote.totalMinor
+  const freeTicket = !('problem' in quote) && quote.freeTicket
   // What of the cart cannot be had as the offer now stands. A cart with nothing in it is not
   // one of them: its step asks for something to order.
   const problem = 'problem' in local && local.problem.kind !== 'empty' ? local.problem : null
@@ -660,10 +676,11 @@ export function Checkout({
   // account or to sign in or create one.
   const gate = !verifying && current === 'holder' && !signedIn && !draft.asVisitor
   /**
-   * An order with nothing to pay is placed only from an account (docs/PRODUCT.md, Checkout and
-   * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
+   * An order with nothing to pay, or with a free ticket, is placed only from an account
+   * (docs/PRODUCT.md, Checkout and orders): such a visitor is asked to sign in or create one
+   * instead.
    */
-  const needsAccount = !verifying && !signedIn && totalMinor === 0
+  const needsAccount = !verifying && !signedIn && (totalMinor === 0 || freeTicket)
   // Asked at the Summary in the place of the order, while nothing else stands in its way.
   const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
   const signIn = (
@@ -909,7 +926,7 @@ export function Checkout({
                     // On a phone it ends the summary, right above the bar whose sign-in stands
                     // in the place of the order. A wide screen says it in the card of the order.
                     <div className="flex flex-col items-start gap-3">
-                      <AccountNeeded />
+                      <AccountNeeded freeTicket={freeTicket} />
                       {createAccount}
                     </div>
                   )}
@@ -967,7 +984,7 @@ export function Checkout({
             <p aria-live="polite" className="text-heading min-w-0 flex-1 tabular-nums">
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>
-            {wide && askAccount && <AccountNeeded />}
+            {wide && askAccount && <AccountNeeded freeTicket={freeTicket} />}
             {!gate && (
               <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
                 {backStep && (

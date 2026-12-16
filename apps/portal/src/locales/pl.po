@@ -116,6 +116,14 @@ msgstr "Konwent widzi zapisy na swoje edycje i złożone na nie zamówienia. Kon
 msgid "A free order needs an account"
 msgstr "Bezpłatne zamówienie wymaga konta"
 
+#: src/features/shop/pages/checkout-page.tsx
+msgid "A free ticket is ordered only from an account, which holds one free ticket for each edition. Sign in or create an account to place the order."
+msgstr "Bezpłatną akredytację można zamówić tylko z konta, a jedno konto może mieć jedną bezpłatną akredytację na każdą edycję. Zaloguj się albo załóż konto, żeby złożyć zamówienie."
+
+#: src/features/shop/pages/checkout-page.tsx
+msgid "A free ticket needs an account"
+msgstr "Bezpłatna akredytacja wymaga konta"
+
 #: src/features/profile/components/avatar-form.tsx
 msgid "A JPEG, PNG or WebP image of up to {MAX_AVATAR_MB} MB. It is shown as a square, cut from the middle."
 msgstr "Obraz JPEG, PNG lub WebP do {MAX_AVATAR_MB} MB. Pokazujemy go jako kwadrat wycięty ze środka."

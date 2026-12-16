@@ -111,6 +111,11 @@ export const orders = pgTable(
     /** The discount code the order used; its discount line carries the amount taken off. */
     discountCodeId: uuid(),
     /**
+     * Its ticket was free as it was priced: at a price of zero, or taken whole off by its discount
+     * code. An account holds one such order an edition (docs/PRODUCT.md, Checkout and orders).
+     */
+    freeTicket: boolean().notNull().default(false),
+    /**
      * The order a "Buy more" order was started from: once paid, it joins the QR code that order
      * carries.
      */
@@ -149,6 +154,8 @@ export const orders = pgTable(
     check('orders_currency', sql`${t.currency} = 'PLN'`),
     // Nobody has to be named: an order with no name holds an empty one.
     check('orders_holder_name', sql`char_length(${t.holderName}) <= 200`),
+    // Only an order with a ticket, which places its holder in an age band, has a free one.
+    check('orders_free_ticket', sql`not ${t.freeTicket} or ${t.ageBand} is not null`),
     // No cascade: a code an order used is ended, never deleted.
     foreignKey({
       name: 'orders_discount_code_fk',

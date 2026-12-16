@@ -185,6 +185,24 @@ describe('orders', () => {
     })
   })
 
+  // docs/PRODUCT.md, Checkout and orders: an account holds one free ticket an edition, counted by
+  // what each order recorded when it was placed.
+  it('records whether its ticket was free, none unless it says so and never of merchandise alone', async () => {
+    const at = await place()
+    const [plain, free] = [await order(at), await order(at, { free_ticket: true })]
+
+    const rows = await migrator<{ id: string; free_ticket: boolean }[]>`
+      select id, free_ticket from orders where edition_id = ${at.edition}
+    `
+    expect(Object.fromEntries(rows.map((row) => [row.id, row.free_ticket]))).toEqual({
+      [plain]: false,
+      [free]: true,
+    })
+    await expect(order(at, { free_ticket: true, age_band: null })).rejects.toThrow(
+      /orders_free_ticket/,
+    )
+  })
+
   it('keeps its edition: an edition that has an order is not deleted', async () => {
     const at = await place()
     await order(at)
@@ -708,6 +726,8 @@ describe('what the application role changes of an order', () => {
       `update orders set placed_at = now()`,
       // The key an order was placed with is written once, with the order.
       `update orders set placement_key_hash = '${HASH}'`,
+      // Whether its ticket was free is written once, as it was priced.
+      `update orders set free_ticket = true`,
       `update order_lines set amount_minor = 1`,
       `update order_lines set unit_amount_minor = 1`,
       `update order_lines set quantity = 5`,

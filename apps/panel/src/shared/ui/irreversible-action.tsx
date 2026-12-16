@@ -26,6 +26,7 @@ export function IrreversibleAction({
   children,
   onConfirm,
   disabled,
+  primary = false,
   className,
 }: {
   /** The button that opens the modal. */
@@ -38,6 +39,11 @@ export function IrreversibleAction({
   children: ReactNode
   onConfirm: () => Promise<unknown>
   disabled?: boolean
+  /**
+   * The action is what the form around it is for, such as giving new credentials: the button that
+   * opens the modal is the form's main one. Otherwise it is quiet, and the modal carries the warning.
+   */
+  primary?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -60,7 +66,7 @@ export function IrreversibleAction({
       <AlertDialogTrigger
         disabled={disabled}
         className={className}
-        render={<Button variant="destructive" />}
+        render={<Button variant={primary ? 'default' : 'destructive-outline'} />}
       >
         {label}
       </AlertDialogTrigger>

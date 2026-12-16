@@ -29,6 +29,7 @@ describe('theme.css', () => {
       'accent',
       'accent-foreground',
       'destructive',
+      'destructive-foreground',
       'border',
       'input',
       'ring',
@@ -143,7 +144,11 @@ describe('theme.css', () => {
       ['accent-foreground', 'accent'],
       ['destructive', 'background'],
       ['destructive', 'card'],
-      ['destructive', 'destructive/10', 'light'],
+      // A quiet destructive button: the colour as text and border, the tint on hover.
+      ['destructive', 'destructive/10'],
+      // The confirmation of an action that cannot be undone: its label on the full colour.
+      ['destructive-foreground', 'destructive'],
+      ['destructive-foreground', 'destructive/90'],
       ['destructive', 'destructive/20'],
       ['destructive', 'destructive/30', 'dark'],
       ['sidebar-foreground', 'sidebar'],

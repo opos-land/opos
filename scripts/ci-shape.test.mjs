@@ -762,13 +762,26 @@ test('the test files that write the admin log run one after another, each in a g
     .filter((name) => readFileSync(new URL(name, tests), 'utf8').includes("from './admins'"))
     .map((name) => `test/${name}`)
   assert.deepEqual(named.sort(), writers.sort())
-  assert.match(config, /exclude: \[STORAGE_TESTS, \.\.\.ADMIN_LOG_TESTS\],/)
+  assert.match(config, /exclude: \[STORAGE_TESTS, \.\.\.ADMIN_LOG_TESTS, SANDBOX_TESTS\],/)
   assert.match(config, /ADMIN_LOG_TESTS\.map\(\(file, index\) =>/)
   // A group that included nothing would leave its file out of every project, and the run green
   assert.match(config, /include: \[file\],/)
   assert.match(config, /sequence: \{ groupOrder: 2 \+ index \}/)
   // VITEST_MAX_WORKERS, which the pre-push hook sets, overrides a project's fileParallelism
   assert.doesNotMatch(config, /fileParallelism:/)
+})
+
+test("the check of Stripe's answers runs alone, never with the API tests", () => {
+  const config = read('../apps/api/vitest.config.ts')
+  assert.match(config, /^const SANDBOX_TESTS = 'test\/sandbox\/\*\*'$/m)
+  assert.match(config, /exclude: \[[^\]]*\bSANDBOX_TESTS\],/)
+  const sandbox = read('../apps/api/vitest.sandbox.config.ts')
+  assert.match(sandbox, /include: \['test\/sandbox\/\*\*\/\*\.test\.ts'\],/)
+  // It needs no stack: neither the .env files nor the setup of the API tests
+  assert.doesNotMatch(sandbox, /setupFiles|readEnv|parseEnv/)
+  const api = JSON.parse(read('../apps/api/package.json')).scripts
+  assert.equal(api['test:sandbox'], 'vitest run --config vitest.sandbox.config.ts')
+  assert.equal(api.test, 'vitest run')
 })
 
 // A job skipped because static failed passes a required check: static is required itself

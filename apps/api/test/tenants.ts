@@ -42,7 +42,7 @@ export async function addVerifiedFactor(accountId: string, status = 'verified') 
 /** A tenant of its own, headed by `head` or by a new account. */
 export async function tenantWithHead(defaultLocale?: string, { head }: { head?: Member } = {}) {
   head ??= await member()
-  const slug = `api-${randomUUID().slice(0, 8)}`
+  const slug = `api-${randomBytes(8).toString('hex')}`
   const { id } = await createTenant(db, {
     slug,
     name: `Tenant ${slug}`,

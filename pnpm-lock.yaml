@@ -16,8 +16,8 @@ catalogs:
       specifier: ^5.3.0
       version: 5.3.0
     '@fontsource-variable/jetbrains-mono':
-      specifier: ^5.3.0
-      version: 5.3.0
+      specifier: ^5.3.1
+      version: 5.3.1
     '@fontsource-variable/source-serif-4':
       specifier: ^5.3.2
       version: 5.3.2
@@ -943,7 +943,7 @@ importers:
         version: 5.3.0
       '@fontsource-variable/jetbrains-mono':
         specifier: 'catalog:'
-        version: 5.3.0
+        version: 5.3.1
       '@fontsource-variable/source-serif-4':
         specifier: 'catalog:'
         version: 5.3.2
@@ -1893,8 +1893,8 @@ packages:
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0':
-    resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
   '@fontsource-variable/source-serif-4@5.3.2':
     resolution: {integrity: sha512-Ln8jJcT7PsLnzDs2t3VdebJxi6VLGaRdHSpeuKq5rAj3i4hBLloJtC66t087eMi3SolETmmXKEh8XsmdmLopAg==}
@@ -7957,7 +7957,7 @@ snapshots:
 
   '@fontsource-variable/inter@5.3.0': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0': {}
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@fontsource-variable/source-serif-4@5.3.2': {}
 

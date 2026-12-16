@@ -1,15 +1,21 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
-import { type OrderDetail } from '@opos/contract'
+import { type OrderDetail, type PlacedOrder } from '@opos/contract'
+import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { createApp } from './app'
-import { deleteCreatedAccounts } from './auth'
+import { deleteCreatedAccounts, session } from './auth'
 import { type OrderDesk, orderDesk, whilePlacing } from './order-desk'
 import {
   addEdition,
+  addMerchandiseItem,
   addOrder,
+  addTicketType,
   closeTenantDb,
   deleteCreatedTenants,
+  type Member,
   member,
+  offerWith,
   setColumn,
 } from './tenants'
 
@@ -248,6 +254,89 @@ describe('marking an order in review paid', () => {
       expect(await d.stored('order_qr_codes')).toEqual([])
     },
   )
+})
+
+// docs/PRODUCT.md, Checkout and orders: an account holds one free ticket an edition, and a
+// payment that comes after the hold of a free ticket's order brings back no second one.
+describe('a free ticket paid after its hold', () => {
+  /** A convention selling a ticket at a price of zero, with a pin at 50.00 beside it. */
+  async function gratis() {
+    const d = await orderDesk(app)
+    const type = await addTicketType(d.t.id, d.edition, { name: 'Gratis', amountMinor: 0 })
+    const pin = await addMerchandiseItem(d.t.id, d.edition, { name: 'Pin', stock: 5 })
+    await offerWith(d.t.id, d.edition, type, { itemIds: [pin.id] })
+    /** The account's order of the free ticket, with the pin to pay beside it or alone. */
+    const placeAs = (who: Member, withPin = true) =>
+      request(app.getHttpServer())
+        .post(`/editions/${d.edition}/shop/orders`)
+        .use(session(who.token))
+        .set('X-Tenant-Slug', d.t.slug)
+        .send({
+          cart: {
+            ticket: { ticketTypeId: type },
+            items: withPin ? [{ variantId: pin.variantId, quantity: 1 }] : [],
+          },
+          holderName: 'Ada',
+          ageBand: 'adult',
+          providerConsentAccepted: withPin,
+          expectedTotalMinor: withPin ? 5000 : 0,
+          botCheckToken: STAND_IN_TOKEN,
+        })
+    return { ...d, placeAs }
+  }
+  const placed = (res: { body: unknown }) => res.body as PlacedOrder
+
+  it('pays its order while the account holds no other free ticket', async () => {
+    const d = await gratis()
+    const buyer = await member()
+    const first = placed(await d.placeAs(buyer).expect(201))
+
+    await d.paidLate(first, async () => {})
+
+    expect(await d.order(first.orderId)).toMatchObject({ status: 'paid', holds: true })
+  })
+
+  it('sends its order to review, holding nothing, once the account took another meanwhile', async () => {
+    const d = await gratis()
+    const buyer = await member()
+    const first = placed(await d.placeAs(buyer).expect(201))
+    let other = ''
+
+    await d.paidLate(first, async () => {
+      other = placed(await d.placeAs(buyer, false).expect(201)).orderId
+    })
+
+    expect(await d.order(first.orderId)).toMatchObject({
+      status: 'needs-review',
+      review_cause: 'unavailable',
+      holds: false,
+    })
+    const codes = await d.stored('order_qr_code_orders')
+    expect(codes.map((code) => code.order_id)).toEqual([other])
+    // An org marks it paid only once the other is gone: until then, it is declined.
+    const refused = await d.head('post', `/orders/${first.orderId}/mark-paid`).expect(409)
+    expect(refused.body).toMatchObject({ code: 'order.free-ticket-taken' })
+    expect((await d.order(first.orderId)).status).toBe('needs-review')
+    await setColumn('orders', other, 'status', 'canceled')
+    await setColumn('orders', other, 'holds', false)
+    await d.head('post', `/orders/${first.orderId}/mark-paid`).expect(200)
+    expect(await d.order(first.orderId)).toMatchObject({ status: 'paid', holds: true })
+  })
+
+  // What an order in review let go of it no longer holds, its free ticket included.
+  it('holds no free ticket of the account while its order in review holds nothing', async () => {
+    const d = await gratis()
+    const buyer = await member()
+    const first = placed(await d.placeAs(buyer).expect(201))
+    let other = ''
+    await d.paidLate(first, async () => {
+      other = placed(await d.placeAs(buyer, false).expect(201)).orderId
+    })
+    await setColumn('orders', other, 'status', 'canceled')
+    await setColumn('orders', other, 'holds', false)
+
+    await d.placeAs(buyer, false).expect(201)
+  })
 })
 
 describe('declining an order in review', () => {

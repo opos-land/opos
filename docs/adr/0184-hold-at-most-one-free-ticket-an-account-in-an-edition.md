@@ -25,8 +25,12 @@ The tickets module's domain owner set the rule.
   with whatever else the code lowers. A ticket a code lowers only in part, or one a code leaves at
   its price while it lowers merchandise, is not free.
 - An account holds at most one free ticket in an edition. An order that would give it a second is
-  refused. Its free tickets are those of its orders that await payment, are paid or need review;
-  an expired, declined or canceled order gives its place back.
+  refused. Its free tickets are those of its orders that still hold what they took: awaiting
+  payment, paid, or needing review without having let go of their hold. An expired, declined or
+  canceled order gives its place back.
+- A payment that comes for an expired order whose free ticket the account has replaced does not
+  pay it: the order needs review, as one whose places are gone, and the panel cannot mark it paid
+  until the other free ticket goes.
 - An order that comes to nothing to pay, or that holds a free ticket, is placed only by a
   signed-in account, under the account's own email address. The API refuses a visitor's once the
   total is known: after telling a visitor who saw another total the new one, and before anything
@@ -60,9 +64,12 @@ The tickets module's domain owner set the rule.
   them order as a visitor.
 - One person with several confirmed email addresses holds one free ticket an account; the limit
   does not reach further, and is not meant to.
-- The orders of the shop placed before the column are marked by what they keep: a ticket at a
-  price of zero, or a ticket in an order that came to nothing. A ticket a code took whole off
-  beside merchandise left to pay before this record is not marked.
+- The orders of the shop on an account placed before the column are marked by what they keep: a
+  ticket at a price of zero, or a ticket in an order that came to nothing. A ticket a code took
+  whole off beside merchandise left to pay before this record is not marked, and neither is a
+  visitor's order, which an account it is attached to later does not count.
+- While the release rolls out, an instance still on the old code places orders without the mark,
+  which the limit does not count.
 - The quote tells whether the cart's ticket is free, so that the portal asks a visitor to sign in
   before the order is sent.
 

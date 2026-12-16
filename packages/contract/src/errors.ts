@@ -114,6 +114,7 @@ export const errorCodes = [
   'order.too-many-unpaid',
   'order.account-required',
   'order.free-ticket-held',
+  'order.free-ticket-taken',
   'order.hold-ended',
   'order.already-paid',
   'order.not-correctable',

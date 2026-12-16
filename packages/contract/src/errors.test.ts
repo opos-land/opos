@@ -101,6 +101,11 @@ describe('errorCodes', () => {
     expect(errorCodes).toContain('order.free-ticket-held')
   })
 
+  // An org gives a free ticket back to an order in review only while its account holds no other.
+  it('lists the code of an order in review whose account took another free ticket', () => {
+    expect(errorCodes).toContain('order.free-ticket-taken')
+  })
+
   // What an org does with an order (docs/specs/0006-order-management.md, Routes).
   it.each([
     'order.not-correctable',

@@ -15,6 +15,17 @@ export const notCancelable = () =>
 export const notInReview = () =>
   new ApiError(409, 'order.not-in-review', 'The order does not need review')
 
+/**
+ * An order in review whose ticket was free holds nothing, and its account took another free
+ * ticket of the edition meanwhile: an account holds one (docs/PRODUCT.md, Checkout and orders).
+ */
+export const freeTicketTaken = () =>
+  new ApiError(
+    409,
+    'order.free-ticket-taken',
+    'The account of the order holds another free ticket of the edition',
+  )
+
 /** Only a paid order has a confirmation to resend, and something to hand out (S1, H1). */
 export const notPaid = () => new ApiError(409, 'order.not-paid', 'The order is not paid')
 

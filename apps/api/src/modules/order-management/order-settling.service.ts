@@ -4,7 +4,7 @@ import { OrderSettlement } from '../checkout/order-settlement.service'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { PaymentsRepository } from '../checkout/payments.repository'
 import { type ManagedOrder, ManagedOrdersRepository } from './managed-orders.repository'
-import { notCancelable, notInReview } from './order-management.errors'
+import { freeTicketTaken, notCancelable, notInReview } from './order-management.errors'
 
 /**
  * Canceling a paid order and settling one that needs review
@@ -43,8 +43,9 @@ export class OrderSettling {
   /**
    * Marks an order in "Needs review" paid, at the total it was placed at. One that kept its hold
    * becomes "Paid" as it is; one that holds nothing takes again what it held, and is refused
-   * while any of it is gone. Paid, it gets what every paid order gets: its QR code, its
-   * confirmation and its place on the account of its email.
+   * while any of it is gone, or while its account holds another free ticket where its own was
+   * free. Paid, it gets what every paid order gets: its QR code, its confirmation and its place
+   * on the account of its email.
    */
   async markPaid(editionId: string, orderId: string, at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
@@ -55,6 +56,9 @@ export class OrderSettling {
     if (!order.holds) {
       const gone = await this.payments.gone(order.editionId, cart, order.discountCodeId)
       if (gone) throw orderUnavailable(gone)
+      if (order.freeTicket && (await this.orders.anotherFreeTicket(order.editionId, order.id))) {
+        throw freeTicketTaken()
+      }
     }
     await this.managed.change(order, {
       status: 'paid',

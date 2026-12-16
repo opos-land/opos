@@ -1088,7 +1088,9 @@ steps of [adding a feature](#adding-a-feature).
   ([0099](adr/0099-count-an-accounts-unpaid-orders-apart-from-a-visitors-under-its-email.md)).
   The free tickets an account holds in the edition are counted in the same statement under the
   same lock, from the mark each order took when it was priced, since the terms of its discount
-  code may change after
+  code may change after, and only while the order holds what it took. A late payment and an org
+  marking an order paid that gives an order its hold back count them again, under the same locks
+  in the same order, before the order takes its free ticket back
   ([0184](adr/0184-hold-at-most-one-free-ticket-an-account-in-an-edition.md)).
   A request that places an order may carry a placement key, which the portal draws with a
   checkout and sends with every try to place it. The key stands for what the checkout orders:

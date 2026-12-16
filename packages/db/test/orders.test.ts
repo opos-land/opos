@@ -205,12 +205,15 @@ describe('orders', () => {
   })
 
   // The orders placed before the mark take it from what they keep: a ticket at a price of zero,
-  // or a ticket in an order that came to nothing. None without an age band, which the mark's
-  // check refuses, and no manual order, which is nobody's account's.
+  // or a ticket in an order that came to nothing. Only an order on an account is marked, which
+  // the account's limit counts: a visitor's order still awaiting its payment is no account's
+  // free ticket when it is attached later. None without an age band, which the mark's check
+  // refuses, and no manual order, which is nobody's account's.
   it('takes the mark of a free ticket in the migration that adds it, from what an order keeps', async () => {
     const at = await place()
     const standard = await ticketType(at)
-    const placed = async (values: Record<string, unknown>, amount: number) => {
+    const buyer = await createUser()
+    const placed = async (values: Record<string, unknown>, amount: number, onAccount = true) => {
       const id = await order(at, values)
       await line(at, id, {
         kind: 'ticket',
@@ -218,6 +221,12 @@ describe('orders', () => {
         unit_amount_minor: amount,
         amount_minor: amount,
       })
+      if (onAccount) {
+        await migrator`
+          insert into order_accounts (tenant_id, edition_id, order_id, account_id)
+          values (${at.tenant}, ${at.edition}, ${id}, ${buyer.id})
+        `
+      }
       return id
     }
     const gratis = await placed({ total_minor: 0 }, 0)
@@ -225,6 +234,7 @@ describe('orders', () => {
     const beside = await placed({ total_minor: 5000 }, 0)
     const paid = await placed({}, 10000)
     const unbanded = await placed({ total_minor: 0, age_band: null }, 0)
+    const visitors = await placed({ total_minor: 5000 }, 0, false)
     const manual = await placed(
       {
         total_minor: 0,
@@ -234,6 +244,7 @@ describe('orders', () => {
         hold_ends_at: null,
       },
       0,
+      false,
     )
     const migration = readFileSync(
       new URL('../drizzle/0111_order_free_ticket.sql', import.meta.url),
@@ -261,6 +272,7 @@ describe('orders', () => {
       [beside]: true,
       [paid]: false,
       [unbanded]: false,
+      [visitors]: false,
       [manual]: false,
     })
   })

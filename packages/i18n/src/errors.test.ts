@@ -160,6 +160,10 @@ describe('errorMessage', () => {
       'Zamówienie, za które nie ma nic do zapłaty, albo zamówienie z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
     ],
     [
+      'order.free-ticket-taken',
+      'Konto tego zamówienia ma już inną bezpłatną akredytację na tę edycję. Odrzuć płatność albo najpierw anuluj tamto zamówienie.',
+    ],
+    [
       'order.free-ticket-held',
       'Twoje konto ma już bezpłatną akredytację na tę edycję, a jedno konto może mieć tylko jedną. Wybierz płatną akredytację.',
     ],

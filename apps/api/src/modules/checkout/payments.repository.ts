@@ -44,6 +44,8 @@ export interface PayableOrder {
   resultTokenHash: string
   /** The discount code the order used, whose use it holds while it holds its stock. */
   discountCodeId: string | null
+  /** Its ticket was free: an account holds one an edition (docs/PRODUCT.md, Checkout and orders). */
+  freeTicket: boolean
   editionSlug: string
   editionPublished: boolean
   /** Placed while its shop tested: paid through the test account. */
@@ -134,6 +136,7 @@ export class PaymentsRepository {
         placedAt: orders.placedAt,
         resultTokenHash: orders.resultTokenHash,
         discountCodeId: orders.discountCodeId,
+        freeTicket: orders.freeTicket,
         editionSlug: editions.slug,
         editionPublished: editions.isPublished,
         test: orders.test,

@@ -296,7 +296,9 @@ export class OrdersRepository {
       tx
         .select({
           unpaid: sql<number>`(count(*) filter (where ${orders.status} = 'awaiting-payment'))::int`,
-          freeTickets: sql<number>`(count(*) filter (where ${orders.freeTicket}))::int`,
+          // A free ticket is held while its order holds what it took: one in review that let go
+          // of its hold before its payment came holds none.
+          freeTickets: sql<number>`(count(*) filter (where ${orders.freeTicket} and ${orders.holds}))::int`,
         })
         .from(orders)
         .where(
@@ -311,6 +313,22 @@ export class OrdersRepository {
         ),
     )
     return row!
+  }
+
+  /**
+   * Whether the account the order is on holds another free ticket in the edition, counted under
+   * the account's lock as placing counts it: for an order of a free ticket that holds nothing,
+   * before a payment or an org gives it back what it held. An order on no account holds none.
+   * The caller locked the limits of the order's lines first.
+   */
+  async anotherFreeTicket(editionId: string, orderId: string): Promise<boolean> {
+    const [on] = await this.context
+      .tx()
+      .select({ accountId: orderAccounts.accountId })
+      .from(orderAccounts)
+      .where(eq(orderAccounts.orderId, orderId))
+    if (!on) return false
+    return (await this.held(editionId, { accountId: on.accountId })).freeTickets > 0
   }
 
   /**

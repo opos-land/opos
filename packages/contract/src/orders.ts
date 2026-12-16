@@ -470,7 +470,7 @@ export const ordersContract = {
       method: 'POST',
       path: '/editions/{editionId}/orders/{orderId}/mark-paid',
       summary:
-        'Marks an order that needs review paid; one that holds nothing takes again what it held, and is refused with order.unavailable naming what is gone; needs tickets=write',
+        'Marks an order that needs review paid; one that holds nothing takes again what it held, and is refused with order.unavailable naming what is gone, or with order.free-ticket-taken while its account holds another free ticket; needs tickets=write',
     })
     .input(order)
     .output(orderDetailSchema),

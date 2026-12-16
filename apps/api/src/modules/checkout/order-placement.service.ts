@@ -210,7 +210,7 @@ export class OrderPlacement {
       }),
       buyer.accountId ? this.orders.attach(of, buyer.accountId) : undefined,
     )
-    if (paid) await this.settlement.paid({ ...of, email })
+    if (paid) await this.settlement.paid({ ...of, email, freeTicket })
 
     return {
       orderId: placed.id,

@@ -9,7 +9,10 @@ import { OrdersRepository } from './orders.repository'
 /**
  * What follows from an order being paid (docs/specs/0004-checkout-and-orders.md, Y5, A2, A5): it
  * gets its one QR code, or joins the one of the order it adds to, it is attached to the account whose confirmed email it was paid under,
- * and its confirmation is queued. It runs in the transaction that made the order paid.
+ * and its confirmation is queued. It runs in the transaction that made the order paid. An order
+ * of a free ticket is the account's that placed it and no other's: it was attached when it was
+ * placed, and one whose account is gone stays on none, so that no account takes a free ticket
+ * it did not order (docs/PRODUCT.md, Checkout and orders).
  */
 @Injectable()
 export class OrderSettlement {
@@ -23,14 +26,23 @@ export class OrderSettlement {
     this.key = sealingKey(env.PAYMENT_CREDENTIALS_KEY)
   }
 
-  async paid(order: { tenantId: string; editionId: string; orderId: string; email: string }) {
-    const { email, ...of } = order
+  async paid(order: {
+    tenantId: string
+    editionId: string
+    orderId: string
+    email: string
+    freeTicket: boolean
+  }) {
+    const { email, freeTicket, ...of } = order
     // What was bought with "Buy more" joins the QR code of the order it adds to; any other
     // order, and one whose first order was canceled meanwhile, gets a code of its own. A
     // visitor's order under the confirmed email of an account is that account's from now on;
     // one placed signed in is attached already. Both are read together, and what they decide is
     // written together with the confirmation.
-    const [shared, owner] = await inOrder(this.orders.codeToJoin(of), this.orders.accountOf(email))
+    const [shared, owner] = await inOrder(
+      this.orders.codeToJoin(of),
+      freeTicket ? undefined : this.orders.accountOf(email),
+    )
     await inOrder(
       shared ? this.orders.joinQrCode(of, shared) : this.issueQrCode(of),
       owner ? this.orders.attach(of, owner) : undefined,

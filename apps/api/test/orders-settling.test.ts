@@ -339,31 +339,73 @@ describe('a free ticket paid after its hold', () => {
     await d.placeAs(buyer, false).expect(201)
   })
 
-  // Paid, an order on no account goes onto the account of its confirmed email: the free ticket it
-  // takes back is that account's, also when the account that placed it is gone.
-  it("counts the free ticket of the account its email now belongs to, once the order's own is gone", async () => {
-    const d = await gratis()
-    const buyer = await member()
-    const first = placed(await d.placeAs(buyer).expect(201))
-    let other = ''
-
-    await d.paidLate(first, async () => {
+  // A free ticket is held by the account that placed it, and by no other: an order of one whose
+  // account is gone stays on no account when it is paid, whoever confirms its email after.
+  describe('whose account is gone', () => {
+    /** The buyer's order of the free ticket with the pin, the buyer then deleted. */
+    async function orphaned(d: Awaited<ReturnType<typeof gratis>>) {
+      const buyer = await member()
+      const order = placed(await d.placeAs(buyer).expect(201))
+      return { buyer, order }
+    }
+    async function remove(buyer: Member) {
       const deleting = await openTransaction()
       await deleting.sql`delete from auth.users where id = ${buyer.id}`
       await deleting.commit()
-      const successor = await createAccount({}, { email: buyer.email })
+    }
+    /** An account under the gone buyer's email, which takes a free ticket of its own. */
+    async function successor(d: Awaited<ReturnType<typeof gratis>>, buyer: Member) {
+      const account = await createAccount({}, { email: buyer.email })
       const token = await signIn(buyer.email)
-      other = placed(await d.placeAs({ ...successor, token }, false).expect(201)).orderId
+      await d.placeAs({ ...account, token }, false).expect(201)
+      return account
+    }
+    const accountsOf = async (d: Awaited<ReturnType<typeof gratis>>, orderId: string) =>
+      (await d.stored('order_accounts'))
+        .filter((row) => row.order_id === orderId)
+        .map((row) => row.account_id)
+
+    it('is paid onto no account, its hold kept meanwhile', async () => {
+      const d = await gratis()
+      const { buyer, order } = await orphaned(d)
+      await remove(buyer)
+      const next = await successor(d, buyer)
+
+      await d.pay(order)
+
+      expect(await d.order(order.orderId)).toMatchObject({ status: 'paid', holds: true })
+      expect(await accountsOf(d, order.orderId)).toEqual([])
+      const held = (await d.stored('order_accounts')).filter((row) => row.account_id === next.id)
+      expect(held).toHaveLength(1)
     })
 
-    expect(await d.order(first.orderId)).toMatchObject({
-      status: 'needs-review',
-      review_cause: 'unavailable',
-      holds: false,
+    it('is paid onto no account after its hold', async () => {
+      const d = await gratis()
+      const { buyer, order } = await orphaned(d)
+
+      await d.paidLate(order, async () => {
+        await remove(buyer)
+        await successor(d, buyer)
+      })
+
+      expect(await d.order(order.orderId)).toMatchObject({ status: 'paid', holds: true })
+      expect(await accountsOf(d, order.orderId)).toEqual([])
     })
-    const refused = await d.head('post', `/orders/${first.orderId}/mark-paid`).expect(409)
-    expect(refused.body).toMatchObject({ code: 'order.free-ticket-taken' })
-    expect(other).not.toBe('')
+
+    it('is marked paid onto no account from review, its hold kept', async () => {
+      const d = await gratis()
+      const { buyer, order } = await orphaned(d)
+      // Another amount than the total: the order needs review and keeps its hold.
+      await d.pay(order, { amountMinor: 4000 })
+      expect(await d.order(order.orderId)).toMatchObject({ status: 'needs-review', holds: true })
+      await remove(buyer)
+      await successor(d, buyer)
+
+      await d.head('post', `/orders/${order.orderId}/mark-paid`).expect(200)
+
+      expect(await d.order(order.orderId)).toMatchObject({ status: 'paid', holds: true })
+      expect(await accountsOf(d, order.orderId)).toEqual([])
+    })
   })
 })
 

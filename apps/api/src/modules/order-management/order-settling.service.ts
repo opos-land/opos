@@ -66,7 +66,13 @@ export class OrderSettling {
       holdEndsAt: null,
       paidAt: at,
     })
-    if (order.email) await this.settlement.paid({ ...this.of(order), email: order.email })
+    if (order.email) {
+      await this.settlement.paid({
+        ...this.of(order),
+        email: order.email,
+        freeTicket: order.freeTicket,
+      })
+    }
   }
 
   /**

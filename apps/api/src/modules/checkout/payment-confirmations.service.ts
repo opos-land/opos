@@ -140,7 +140,9 @@ export class PaymentConfirmations {
             holdEndsAt: null,
             paidAt: at,
           }),
-          order.email ? this.settlement.paid({ ...of, email: order.email }) : undefined,
+          order.email
+            ? this.settlement.paid({ ...of, email: order.email, freeTicket: order.freeTicket })
+            : undefined,
         )
         return 'paid'
       }

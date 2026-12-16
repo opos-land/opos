@@ -316,26 +316,20 @@ export class OrdersRepository {
   }
 
   /**
-   * Whether the account a paid order is on holds another free ticket in the edition, counted
-   * under the account's lock as placing counts it: for an order of a free ticket that holds
-   * nothing, before a payment or an org gives it back what it held. The account is the one the
-   * order is on, or for one on no account the one its confirmed email belongs to, which
-   * settlement puts it on (OrderSettlement). The caller locked the limits of the order's lines
-   * first.
+   * Whether the account the order is on holds another free ticket in the edition, counted under
+   * the account's lock as placing counts it: for an order of a free ticket that holds nothing,
+   * before a payment or an org gives it back what it held. An order on no account, whose account
+   * is gone, is paid onto none (OrderSettlement) and holds no account's free ticket. The caller
+   * locked the limits of the order's lines first.
    */
-  async anotherFreeTicket(order: {
-    id: string
-    editionId: string
-    email: string | null
-  }): Promise<boolean> {
+  async anotherFreeTicket(order: { id: string; editionId: string }): Promise<boolean> {
     const [on] = await this.context
       .tx()
       .select({ accountId: orderAccounts.accountId })
       .from(orderAccounts)
       .where(eq(orderAccounts.orderId, order.id))
-    const accountId = on?.accountId ?? (order.email ? await this.accountOf(order.email) : undefined)
-    if (!accountId) return false
-    return (await this.held(order.editionId, { accountId })).freeTickets > 0
+    if (!on) return false
+    return (await this.held(order.editionId, { accountId: on.accountId })).freeTickets > 0
   }
 
   /**

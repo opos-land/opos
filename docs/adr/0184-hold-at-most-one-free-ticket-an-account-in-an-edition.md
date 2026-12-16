@@ -29,8 +29,9 @@ The tickets module's domain owner set the rule.
   payment, paid, or needing review without having let go of their hold. An expired, declined or
   canceled order gives its place back.
 - A free ticket is held by the account its order is on, however the order came there. An order
-  paid on no account goes onto the account its confirmed email belongs to, so that account's
-  free tickets are the ones counted before such an order takes its ticket back.
+  of a free ticket is the account's that placed it: paid, it goes onto no other account, where a
+  visitor's order goes onto the account of its confirmed email. One whose account is gone stays
+  on none, whoever confirms its email after, and holds no account's free ticket.
 - A payment that comes for an expired order whose free ticket the account has replaced does not
   pay it: the order needs review, as one whose places are gone, and the panel cannot mark it paid
   until the other free ticket goes.
@@ -75,7 +76,9 @@ The tickets module's domain owner set the rule.
   ticket, as it would hold one it placed.
 - A test order counts in no limit also when it is paid late or an org marks it paid.
 - While the release rolls out, an instance still on the old code places orders without the mark,
-  which the limit does not count.
+  which the limit does not count. A rollback to an earlier release goes back to the behaviour
+  before this record for as long as it runs, and the orders placed meanwhile stay unmarked:
+  marking them would carry the pricing rule into the database.
 - The quote tells whether the cart's ticket is free, so that the portal asks a visitor to sign in
   before the order is sent.
 

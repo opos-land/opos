@@ -1156,6 +1156,26 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|webhook/)
 })
 
+test("OpenTofu gives the check of Stripe's answers the sandbox's key, in an environment of develop alone", () => {
+  const stack = read('../infra/live/dev/terragrunt.stack.hcl')
+  const env = read('../infra/live/dev/env.yaml')
+  assert.match(
+    env,
+    /^stripe_sandbox:\n {2}environment: stripe-sandbox\n {2}key_secret: stripe-sandbox-key\n/m,
+  )
+  // A person makes the key in Stripe's Dashboard, which has no API for keys, and enters it
+  const entered = /^ {2}entered:\n((?: {4}(?:- \S+|#.*)\n)+)/m.exec(env)
+  assert.ok(entered, 'secrets.entered in env.yaml')
+  assert.match(entered[1], /^ {4}- stripe-sandbox-key$/m)
+  // A scheduled run's ref is the default branch: any other branch, a pull request's above all,
+  // never enters the environment
+  assert.match(
+    stack,
+    /^ {6}\(local\.stripe\.environment\) = \{\n {8}branches = \["develop"\]\n {8}secrets {2}= \{ STRIPE_SANDBOX_KEY = local\.stripe\.key_secret \}\n {6}\}$/m,
+  )
+  assert.match(stack, /^ {2}stripe {3}= local\.env\.stripe_sandbox$/m)
+})
+
 // The organisation caps an API key's life at a year, so Scaleway gives every key an expiry it was
 // not asked for; the provider replaces a key whose expiry differs from the configuration's
 test('keeps each API key through the expiry Scaleway gives it, replaced by its version alone', () => {

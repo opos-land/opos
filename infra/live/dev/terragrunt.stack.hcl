@@ -14,6 +14,7 @@ locals {
   cluster  = local.env.cluster
   registry = local.env.registry
   release  = local.env.release
+  stripe   = local.env.stripe_sandbox
 
   # The number of each generated secret: a unit that reads one puts off its read until the apply
   # when the number is new or raised
@@ -309,6 +310,11 @@ unit "github" {
           RELEASE_BRANCH = local.release.branch
           RELEASE_PATH   = local.release.path
         }
+      }
+      # The check of Stripe's answers, on a schedule of develop alone, with the sandbox's key
+      (local.stripe.environment) = {
+        branches = ["develop"]
+        secrets  = { STRIPE_SANDBOX_KEY = local.stripe.key_secret }
       }
     }
 

@@ -4,6 +4,7 @@ import { MetadataScanner, ModulesContainer } from '@nestjs/core'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type AdminAction, type AdminTenant, type AdminTenantDetails } from '@opos/contract'
 import { adminContract } from '@opos/contract'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { type AnyContractProcedure } from '@orpc/contract'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -327,7 +328,7 @@ describe('GET /admin/tenants/{tenantId}', () => {
 describe('POST /admin/tenants', () => {
   const body = (override: Record<string, unknown> = {}) => ({
     name: 'New convention',
-    slug: `new-${randomUUID().slice(0, 8)}`,
+    slug: testTenantSlug('new'),
     defaultLocale: 'en',
     timezone: 'Europe/Prague',
     ...override,
@@ -437,7 +438,7 @@ describe('PUT /admin/tenants/{tenantId}/slug', () => {
 
   it('moves the tenant: the new address answers at once and the old one is not found', async () => {
     const tenant = await tenantWithHead()
-    const next = `moved-${randomUUID().slice(0, 8)}`
+    const next = testTenantSlug('moved')
 
     const res = await rename(tenant.id, next)
 

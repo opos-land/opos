@@ -9,6 +9,7 @@ import {
   type Transaction,
 } from '@opos/db'
 import { providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { inArray, sql } from 'drizzle-orm'
 import { loadEnv } from '../src/config/env'
 import { createAccount, signIn } from './auth'
@@ -42,7 +43,7 @@ export async function addVerifiedFactor(accountId: string, status = 'verified') 
 /** A tenant of its own, headed by `head` or by a new account. */
 export async function tenantWithHead(defaultLocale?: string, { head }: { head?: Member } = {}) {
   head ??= await member()
-  const slug = `api-${randomBytes(8).toString('hex')}`
+  const slug = testTenantSlug('api')
   const { id } = await createTenant(db, {
     slug,
     name: `Tenant ${slug}`,

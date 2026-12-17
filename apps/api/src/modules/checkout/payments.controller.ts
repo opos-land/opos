@@ -5,7 +5,7 @@ import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
 import { inOrder } from '../../common/database/in-order'
-import { notFound, suspendedAsNotFound } from '../../common/errors/api-error'
+import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
 import { type Credentials, type Delivery } from '../payments/provider'
@@ -14,6 +14,17 @@ import { providerUnavailable } from '../shop/shop.errors'
 import { PaymentAttempts } from './payment-attempts.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
 import { modeOf, PaymentsRepository } from './payments.repository'
+
+/**
+ * Why a notification of a suspended convention's attempt is not taken: a suspended tenant takes no
+ * payment, and its attempt answers as one this API does not hold.
+ */
+const suspendedAsReason = (error: unknown): string => {
+  if (error instanceof ApiError && error.code === 'tenant.suspended') {
+    return 'the convention of its attempt is suspended'
+  }
+  throw error
+}
 
 /** A request to the one address of a provider's notifications, with the bytes it came with. */
 interface NotificationRequest {
@@ -93,8 +104,8 @@ export class PaymentsController {
    * provider's module reads the attempt the body names before anything is judged, and from there
    * it is taken as at the attempt's own address. One this API does not take changes nothing and
    * is answered well, so that the provider neither repeats it nor stops sending: it may name no
-   * attempt, one of another environment, or be another endpoint's of the same account, signed
-   * with that endpoint's secret.
+   * attempt, one of another environment or of a suspended convention, or be another endpoint's
+   * of the same account, signed with that endpoint's secret.
    */
   @Post('payments/:provider/notifications')
   @HttpCode(200)
@@ -145,8 +156,7 @@ export class PaymentsController {
 
   /**
    * Takes a notification already counted against the limit of its client address. Answers why
-   * it was not taken, or nothing once it was; a suspended convention's answers as an unknown
-   * address.
+   * it was not taken, a suspended convention's attempt among the reasons, or nothing once it was.
    */
   private async taken(
     address: { provider: string; attemptId: string },
@@ -201,13 +211,11 @@ export class PaymentsController {
         if (read.kind === 'failure') await this.payments.fail(attempt.id, read)
         return read
       })
-      .catch(suspendedAsNotFound('address'))
+      .catch(suspendedAsReason)
     if (typeof notification === 'string') return notification
-    if (notification.kind === 'payment') {
-      await this.confirmations
-        .take(tenantId, address.attemptId, notification.payment)
-        .catch(suspendedAsNotFound('address'))
-    }
-    return undefined
+    if (notification.kind !== 'payment') return undefined
+    return this.confirmations
+      .take(tenantId, address.attemptId, notification.payment)
+      .then(() => undefined, suspendedAsReason)
   }
 }

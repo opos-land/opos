@@ -7,8 +7,11 @@ import { migrationUrl } from './migration-url'
 // on a local database that outlives many runs the retired slugs of the tests would only grow. Only
 // the suites import this module, through `@opos/db/test-slugs`; the API never does.
 
-/** A prefix names the suite whose tenants carry it: lowercase letters and digits alone. */
-const PREFIX = /^[a-z][a-z0-9]*$/
+/**
+ * A prefix names the suite whose tenants carry it: lowercase letters and digits alone, short
+ * enough that the prefix, its hyphen and sixteen hex digits fit the 40 characters of a slug.
+ */
+const PREFIX = /^[a-z][a-z0-9]{0,22}$/
 
 /**
  * How long a retired slug stays before a run frees it: longer than any test takes between
@@ -18,9 +21,12 @@ const PREFIX = /^[a-z][a-z0-9]*$/
 const MARGIN_MINUTES = 10
 
 function requirePrefixes(prefixes: readonly string[]) {
+  if (prefixes.length === 0) throw new Error('No prefix of a test slug was given')
   const bad = prefixes.find((prefix) => !PREFIX.test(prefix))
-  if (bad !== undefined || prefixes.length === 0) {
-    throw new Error(`A test slug's prefix is lowercase letters and digits; got ${String(bad)}`)
+  if (bad !== undefined) {
+    throw new Error(
+      `A test slug's prefix is up to 23 lowercase letters and digits, the first a letter; got ${bad}`,
+    )
   }
 }
 
@@ -45,7 +51,9 @@ export async function freeRetiredTestSlugs(
   if (env.OPOS_ENV !== 'local') {
     throw new Error('The retired slugs of the tests are freed where OPOS_ENV is local alone')
   }
-  const sql = postgres(migrationUrl(env), { max: 1, onnotice: () => {} })
+  // A stopped stack answers at once; a port that takes the connection and says nothing, such as
+  // a container still starting, would otherwise hold the run for the driver's 30 seconds.
+  const sql = postgres(migrationUrl(env), { max: 1, connect_timeout: 3, onnotice: () => {} })
   try {
     const pattern = `^(${prefixes.join('|')})-([0-9a-f]{8}|[0-9a-f]{16})$`
     const freed = await sql`
@@ -61,17 +69,23 @@ export async function freeRetiredTestSlugs(
 
 /**
  * `freeRetiredTestSlugs` before a run: where it refuses or the database does not answer, it says
- * why through `log` and lets the run go on, which then fails as it would have on its own.
+ * why through `log` and lets the run go on, which then fails as it would have on its own. In CI,
+ * where the stack is always local and up, such a refusal means a suite hands the wrong
+ * environment, and it fails the run instead, so the slugs never stop being freed unnoticed.
  */
 export async function freeRetiredTestSlugsWhereLocal(
   env: NodeJS.ProcessEnv,
   prefixes: readonly string[],
-  log: (message: string) => void = console.warn,
+  {
+    log = console.warn,
+    ci = Boolean(process.env.CI),
+  }: { log?: (message: string) => void; ci?: boolean } = {},
 ): Promise<void> {
   requirePrefixes(prefixes)
   try {
     await freeRetiredTestSlugs(env, prefixes)
   } catch (error) {
+    if (ci) throw error
     log(
       `The retired slugs of earlier runs stay: ${error instanceof Error ? error.message : String(error)}`,
     )

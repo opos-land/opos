@@ -92,8 +92,12 @@ describe('freeRetiredTestSlugs', () => {
     await expect(freeRetiredTestSlugs(env, [PREFIX])).rejects.toThrow(/remote host/)
   })
 
-  it.each([[['sweep|.*']], [[]]])('refuses the prefixes %j', async (prefixes) => {
-    await expect(freeRetiredTestSlugs(process.env, prefixes)).rejects.toThrow(/prefix/)
+  it('refuses a prefix that is not lowercase letters and digits', async () => {
+    await expect(freeRetiredTestSlugs(process.env, ['sweep|.*'])).rejects.toThrow(/prefix/)
+  })
+
+  it('refuses an empty list of prefixes, naming it', async () => {
+    await expect(freeRetiredTestSlugs(process.env, [])).rejects.toThrow(/no prefix/i)
   })
 })
 
@@ -103,7 +107,7 @@ describe('freeRetiredTestSlugsWhereLocal', () => {
     await retire(slug, 60)
     const log = vi.fn()
 
-    await freeRetiredTestSlugsWhereLocal(process.env, [PREFIX], log)
+    await freeRetiredTestSlugsWhereLocal(process.env, [PREFIX], { log, ci: false })
 
     expect(await isRetired(slug)).toBe(false)
     expect(log).not.toHaveBeenCalled()
@@ -115,7 +119,7 @@ describe('freeRetiredTestSlugsWhereLocal', () => {
     const log = vi.fn()
     const env = { DATABASE_MIGRATION_URL: process.env.DATABASE_MIGRATION_URL, OPOS_ENV: 'dev' }
 
-    await freeRetiredTestSlugsWhereLocal(env, [PREFIX], log)
+    await freeRetiredTestSlugsWhereLocal(env, [PREFIX], { log, ci: false })
 
     expect(await isRetired(slug)).toBe(true)
     expect(log).toHaveBeenCalledWith(expect.stringMatching(/OPOS_ENV is local/))
@@ -124,9 +128,9 @@ describe('freeRetiredTestSlugsWhereLocal', () => {
   it('refuses a bad prefix rather than saying it and going on', async () => {
     const log = vi.fn()
 
-    await expect(freeRetiredTestSlugsWhereLocal(process.env, ['sweep|.*'], log)).rejects.toThrow(
-      /prefix/,
-    )
+    await expect(
+      freeRetiredTestSlugsWhereLocal(process.env, ['sweep|.*'], { log, ci: false }),
+    ).rejects.toThrow(/prefix/)
     expect(log).not.toHaveBeenCalled()
   })
 
@@ -136,9 +140,19 @@ describe('freeRetiredTestSlugsWhereLocal', () => {
     await freeRetiredTestSlugsWhereLocal(
       { DATABASE_MIGRATION_URL: CLOSED_PORT_URL, OPOS_ENV: 'local' },
       [PREFIX],
-      log,
+      { log, ci: false },
     )
 
     expect(log).toHaveBeenCalledWith(expect.stringMatching(/retired slugs/))
+  })
+
+  it('fails the run in CI, where the stack is local and up, rather than saying why', async () => {
+    const log = vi.fn()
+    const env = { DATABASE_MIGRATION_URL: process.env.DATABASE_MIGRATION_URL, OPOS_ENV: undefined }
+
+    await expect(freeRetiredTestSlugsWhereLocal(env, [PREFIX], { log, ci: true })).rejects.toThrow(
+      /OPOS_ENV is local/,
+    )
+    expect(log).not.toHaveBeenCalled()
   })
 })

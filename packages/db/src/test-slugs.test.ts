@@ -12,4 +12,9 @@ describe('testTenantSlug', () => {
   it('refuses a prefix that is not lowercase letters and digits', () => {
     expect(() => testTenantSlug('api|.*')).toThrow(/prefix/)
   })
+
+  it('takes the longest prefix whose slug still fits a tenant, and refuses a longer one', () => {
+    expect(testTenantSlug('a'.repeat(23))).toHaveLength(40)
+    expect(() => testTenantSlug('a'.repeat(24))).toThrow(/prefix/)
+  })
 })

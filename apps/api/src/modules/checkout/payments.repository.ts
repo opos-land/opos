@@ -229,11 +229,13 @@ export class PaymentsRepository {
 
   /**
    * Records a failure the provider reported. It does not close the attempt, and changes nothing
-   * of one a payment was already confirmed for, or one that ended.
+   * of one a payment was already confirmed for, or one that ended; with `over` the states it may
+   * still be recorded in are fewer.
    */
   async fail(
     attemptId: string,
     failure: { reason: FailureReason; code: string | null; message: string | null },
+    over: readonly (typeof FAILABLE)[number][] = FAILABLE,
   ) {
     await this.context
       .tx()
@@ -244,7 +246,7 @@ export class PaymentsRepository {
         failureCode: failure.code,
         failureMessage: failure.message,
       })
-      .where(and(eq(paymentAttempts.id, attemptId), inArray(paymentAttempts.status, [...FAILABLE])))
+      .where(and(eq(paymentAttempts.id, attemptId), inArray(paymentAttempts.status, [...over])))
   }
 
   /** The provider account of the tenant in `mode`, its credentials sealed. */

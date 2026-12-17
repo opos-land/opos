@@ -155,13 +155,14 @@ export type FailureAnswer =
   /** The payment holds none, or is not the attempt's: the notification's reading is recorded. */
   | { outcome: 'as-told' }
   /**
-   * The payment went through, or is being taken: no failure is recorded, and its own notification
-   * confirms it.
+   * The payment moved on since: it went through, is being taken, or its buyer is trying again. No
+   * failure is recorded: what comes of it is notified on its own.
    */
-  | { outcome: 'paid' }
+  | { outcome: 'moved-on' }
   /**
-   * Out of reach: the notification's reading is recorded for now, and the notification refused for
-   * the provider to repeat it. `reason` goes to the log alone.
+   * Out of reach: the notification's reading is recorded for now on an attempt that holds no
+   * failure yet, and the notification refused for the provider to repeat it. `reason` goes to the
+   * log alone.
    */
   | { outcome: 'unavailable'; reason: string }
 

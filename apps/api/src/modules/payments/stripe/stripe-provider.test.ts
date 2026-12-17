@@ -415,19 +415,35 @@ describe('failure', () => {
   })
 
   // Stripe clears the error once the payment changes, as when the buyer tries again on the
-  // session's page.
-  it('answers paid for a payment that went through since, or is being taken', async () => {
+  // session's page: what comes of the new try is notified on its own.
+  it('answers moved on for a payment that went through since, is being taken, or is tried again', async () => {
     const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
     stripe.pay(attempt.id, 'card', NOW)
+    const movedOn = { outcome: 'moved-on' }
 
-    expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'paid' })
-    stripe.payment(payment)!.status = 'processing'
-    expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'paid' })
-    stripe.payment(payment)!.status = 'succeeded'
-    expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'paid' })
+    expect(await provider.failure(credentials, attempt, payment)).toEqual(movedOn)
+    for (const status of ['processing', 'succeeded', 'requires_action', 'requires_confirmation']) {
+      stripe.payment(payment)!.status = status as never
+      expect(await provider.failure(credentials, attempt, payment), status).toEqual(movedOn)
+    }
   })
 
-  it('adds nothing for a payment with no error, canceled, of another attempt, or not Stripe’s', async () => {
+  // A session that ran out cancels its payment: an error it still holds is the failure.
+  it('reads the failure a canceled payment still holds', async () => {
+    const { credentials, attempt, payment } = await failed({
+      code: 'payment_method_invalid_parameter',
+      declineCode: 'code_invalid',
+      olderDeclineCode: 'generic_decline',
+    })
+    stripe.payment(payment)!.status = 'canceled'
+
+    expect(await provider.failure(credentials, attempt, payment)).toMatchObject({
+      outcome: 'failed',
+      failure: { reason: 'wrong-code', code: 'code_invalid' },
+    })
+  })
+
+  it('adds nothing for a payment with no error, of another attempt, or not Stripe’s', async () => {
     const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
     const other = await started(credentials)
 
@@ -442,9 +458,6 @@ describe('failure', () => {
       outcome: 'as-told',
     })
     expect(stripe.received).toHaveLength(calls)
-    stripe.payment(payment)!.status = 'canceled'
-    expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'as-told' })
-    stripe.payment(payment)!.status = 'requires_payment_method'
     delete stripe.payment(payment)!.lastError
     expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'as-told' })
   })

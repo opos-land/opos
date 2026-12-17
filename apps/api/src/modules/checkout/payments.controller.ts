@@ -256,9 +256,10 @@ export class PaymentsController {
 
   /**
    * Records a failure its provider's payment may tell better than its notification: asked outside
-   * every transaction, and written in the tenant's own. A payment that went through since records
-   * none. The notification's reading stands where the provider adds nothing, and for now where it
-   * does not answer, which is then refused for the provider to repeat it
+   * every transaction, and written in the tenant's own. A payment that moved on since records none.
+   * The notification's reading stands where the provider adds nothing, and for now where it does
+   * not answer, which is then refused for the provider to repeat it: on an attempt that holds no
+   * failure yet, so that it never puts an older wording over the reason a payment gave
    * (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). A convention suspended
    * meanwhile records none: answers why, as for a notification not taken.
    */
@@ -273,10 +274,11 @@ export class PaymentsController {
       ask.attempt,
       ask.providerReference,
     )
-    if (answer.outcome === 'paid') return undefined
+    if (answer.outcome === 'moved-on') return undefined
     const failure = answer.outcome === 'failed' ? answer.failure : ask.told
+    const over = answer.outcome === 'unavailable' ? (['started'] as const) : FAILABLE
     const skipped = await this.context
-      .withTenant(tenantId, () => this.payments.fail(attemptId, failure))
+      .withTenant(tenantId, () => this.payments.fail(attemptId, failure, over))
       .then(() => undefined, suspended)
     if (skipped) return skipped
     if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)

@@ -1226,7 +1226,7 @@ describe('a failed payment Stripe reports', () => {
           code: 'payment_method_invalid_parameter',
           declineCode: 'code_invalid',
           olderDeclineCode: 'generic_decline',
-          message: 'Nieprawidłowy kod BLIK',
+          message: 'The BLIK code is invalid.',
         }),
       )
       .expect(200)
@@ -1236,7 +1236,7 @@ describe('a failed payment Stripe reports', () => {
         status: 'failed',
         failure_reason: 'wrong-code',
         failure_code: 'code_invalid',
-        failure_message: 'Nieprawidłowy kod BLIK',
+        failure_message: 'The BLIK code is invalid.',
       },
     ])
     expect(await s.result(placed)).toMatchObject({ failureReason: 'wrong-code' })
@@ -1273,6 +1273,32 @@ describe('a failed payment Stripe reports', () => {
 
     stripe.paymentReadAnswers = undefined
     await s.notify(event).expect(200)
+    expect(await s.attempts()).toMatchObject([
+      { status: 'failed', failure_reason: 'wrong-code', failure_code: 'code_invalid' },
+    ])
+  })
+
+  // Stripe may deliver an event twice: a repeat it cannot be asked about keeps the reason the
+  // payment already gave, and puts no older wording over it.
+  it('keeps the payment’s reason when a repeat of its event finds Stripe out of reach', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.fail(attemptId, {
+      code: 'payment_method_invalid_parameter',
+      declineCode: 'code_invalid',
+      olderDeclineCode: 'generic_decline',
+    })
+    await s.notify(event).expect(200)
+    stripe.paymentReadAnswers = 429
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await s.notify(event).expect(503)
+    } finally {
+      warn.mockRestore()
+    }
+
     expect(await s.attempts()).toMatchObject([
       { status: 'failed', failure_reason: 'wrong-code', failure_code: 'code_invalid' },
     ])

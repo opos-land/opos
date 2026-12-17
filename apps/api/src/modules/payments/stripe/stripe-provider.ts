@@ -90,8 +90,17 @@ function failureOf(error: Fields): Failure {
   return { reason: reasonOf(code ?? ''), code, message: text(error.message) ?? null }
 }
 
-/** A payment Stripe took, holds or is taking: it has no failure to record. */
-const GOING_THROUGH = new Set(['succeeded', 'requires_capture', 'processing'])
+/**
+ * A payment that moved on since a failure: Stripe took it, holds it or is taking it, or its buyer
+ * is trying again. It has no failure to record.
+ */
+const MOVED_ON = new Set([
+  'succeeded',
+  'requires_capture',
+  'processing',
+  'requires_action',
+  'requires_confirmation',
+])
 
 /** The attempt an object of Stripe names: a session by its reference, either by its metadata. */
 function attemptNamedBy(object: Fields): string | undefined {
@@ -302,9 +311,9 @@ export class StripeProvider implements PaymentProviderModule {
    * The failure a payment holds, read at the pinned version: an endpoint words its events at its
    * own, which may tell less, as one before 2026-09-30.endive words every refused BLIK code
    * `generic_decline` (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). Stripe
-   * clears the error once the payment changes, as when the buyer tries again: a payment that went
-   * through since, or is being taken, has no failure, and one with no error, another attempt's or
-   * one Stripe does not know adds nothing to the event.
+   * clears the error once the payment changes, as when the buyer tries again: a payment that moved
+   * on since has no failure, and one with no error, another attempt's or one Stripe does not know
+   * adds nothing to the event.
    */
   async failure(
     credentials: Credentials,
@@ -317,11 +326,10 @@ export class StripeProvider implements PaymentProviderModule {
     if (!payment)
       return { outcome: 'unavailable', reason: answered('payment_intents', answer.status) }
     if (attemptNamedBy(payment) !== attempt.id) return { outcome: 'as-told' }
-    if (GOING_THROUGH.has(String(payment.status))) return { outcome: 'paid' }
-    if (payment.status === 'canceled' || !isRecord(payment.last_payment_error)) {
-      return { outcome: 'as-told' }
-    }
-    return { outcome: 'failed', failure: failureOf(payment.last_payment_error) }
+    if (MOVED_ON.has(String(payment.status))) return { outcome: 'moved-on' }
+    return isRecord(payment.last_payment_error)
+      ? { outcome: 'failed', failure: failureOf(payment.last_payment_error) }
+      : { outcome: 'as-told' }
   }
 
   /**

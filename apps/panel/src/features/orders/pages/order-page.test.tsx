@@ -323,6 +323,33 @@ describe('the page of an order', () => {
     expect(attempts.getByText(/err49: Brak środków/)).toBeDefined()
   })
 
+  // A provider's page may take another try after a failed one, on the same attempt: the failure
+  // stays for the orgs, told as a try before the payment and not as the attempt's outcome.
+  it('tells a failure on an attempt paid since as an earlier try', async () => {
+    const attempt = (order().attempts as object[])[0]!
+    readOrder.mockResolvedValue(
+      order({
+        attempts: [
+          {
+            ...attempt,
+            status: 'paid',
+            failureReason: 'declined',
+            failureCode: 'generic_decline',
+            failureMessage: 'Your card was declined.',
+          },
+        ],
+      }),
+    )
+    view()
+    const attempts = await section('Payment attempts')
+
+    expect((await attempts.findByText(/An earlier try failed:/)).textContent).toBe(
+      'An earlier try failed: The payment was declined.',
+    )
+    expect(attempts.queryByText('The payment was declined.')).toBeNull()
+    expect(attempts.getByText(/generic_decline: Your card was declined\./)).toBeDefined()
+  })
+
   it('says a teen’s guardian consent is brought on paper', async () => {
     readOrder.mockResolvedValue(
       order({ ageBand: 'teen', guardianConsentAcknowledgedAt: '2026-05-01T10:00:00.000Z' }),

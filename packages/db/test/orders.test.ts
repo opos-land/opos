@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { globalReads } from '../src/verify'
 import { createEdition, createTenant, createUser, global, inTenant, migrator } from './db'
@@ -182,6 +183,97 @@ describe('orders', () => {
       manual_reason: 'desk',
       holds: true,
       hold_ends_at: null,
+    })
+  })
+
+  // docs/PRODUCT.md, Checkout and orders: an account holds one free ticket an edition, counted by
+  // what each order recorded when it was placed.
+  it('records whether its ticket was free, none unless it says so and never of merchandise alone', async () => {
+    const at = await place()
+    const [plain, free] = [await order(at), await order(at, { free_ticket: true })]
+
+    const rows = await migrator<{ id: string; free_ticket: boolean }[]>`
+      select id, free_ticket from orders where edition_id = ${at.edition}
+    `
+    expect(Object.fromEntries(rows.map((row) => [row.id, row.free_ticket]))).toEqual({
+      [plain]: false,
+      [free]: true,
+    })
+    await expect(order(at, { free_ticket: true, age_band: null })).rejects.toThrow(
+      /orders_free_ticket/,
+    )
+  })
+
+  // The orders placed before the mark take it from what they keep: a ticket at a price of zero,
+  // or a ticket in an order that came to nothing. Only an order on an account is marked, which
+  // the account's limit counts: a visitor's order still awaiting its payment is no account's
+  // free ticket when it is attached later. None without an age band, which the mark's check
+  // refuses, and no manual order, which is nobody's account's.
+  it('takes the mark of a free ticket in the migration that adds it, from what an order keeps', async () => {
+    const at = await place()
+    const standard = await ticketType(at)
+    const buyer = await createUser()
+    const placed = async (values: Record<string, unknown>, amount: number, onAccount = true) => {
+      const id = await order(at, values)
+      await line(at, id, {
+        kind: 'ticket',
+        ticket_type_id: standard,
+        unit_amount_minor: amount,
+        amount_minor: amount,
+      })
+      if (onAccount) {
+        await migrator`
+          insert into order_accounts (tenant_id, edition_id, order_id, account_id)
+          values (${at.tenant}, ${at.edition}, ${id}, ${buyer.id})
+        `
+      }
+      return id
+    }
+    const gratis = await placed({ total_minor: 0 }, 0)
+    const coded = await placed({ total_minor: 0 }, 10000)
+    const beside = await placed({ total_minor: 5000 }, 0)
+    const paid = await placed({}, 10000)
+    const unbanded = await placed({ total_minor: 0, age_band: null }, 0)
+    const visitors = await placed({ total_minor: 5000 }, 0, false)
+    const manual = await placed(
+      {
+        total_minor: 0,
+        email: null,
+        status: 'paid-manual',
+        manual_reason: 'complimentary',
+        hold_ends_at: null,
+      },
+      0,
+      false,
+    )
+    const migration = readFileSync(
+      new URL('../drizzle/0111_order_free_ticket.sql', import.meta.url),
+      'utf8',
+    )
+    const backfill = migration
+      .split('--> statement-breakpoint')
+      .find((part) => /UPDATE/.test(part))!
+    // Run on this edition's orders alone: the database is shared with the other tests.
+    const scoped = backfill.replace(
+      'WHERE o."manual_reason" IS NULL',
+      `WHERE o."edition_id" = '${at.edition}' AND o."manual_reason" IS NULL`,
+    )
+    expect(scoped).not.toBe(backfill)
+
+    await migrator.unsafe(scoped)
+
+    const rows = await migrator<{ id: string; free_ticket: boolean }[]>`
+      select id, free_ticket from orders where edition_id = ${at.edition}
+    `
+    const marked = Object.fromEntries(rows.map((row) => [row.id, row.free_ticket]))
+    expect(marked).toEqual({
+      [gratis]: true,
+      [coded]: true,
+      [beside]: true,
+      [paid]: false,
+      [unbanded]: false,
+      [visitors]: false,
+      [manual]: false,
     })
   })
 
@@ -708,6 +800,8 @@ describe('what the application role changes of an order', () => {
       `update orders set placed_at = now()`,
       // The key an order was placed with is written once, with the order.
       `update orders set placement_key_hash = '${HASH}'`,
+      // Whether its ticket was free is written once, as it was priced.
+      `update orders set free_ticket = true`,
       `update order_lines set amount_minor = 1`,
       `update order_lines set unit_amount_minor = 1`,
       `update order_lines set quantity = 5`,

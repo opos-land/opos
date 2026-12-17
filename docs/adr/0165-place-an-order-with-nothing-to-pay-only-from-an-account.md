@@ -1,6 +1,6 @@
 # 0165. Place an order with nothing to pay only from an account
 
-- Status: Accepted
+- Status: Superseded by [0184](0184-hold-at-most-one-free-ticket-an-account-in-an-edition.md)
 - Date: 2026-12-12
 
 ## Context

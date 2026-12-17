@@ -67,7 +67,7 @@ export function DeleteConvention({ convention }: { convention: AdminTenant }) {
 
   return (
     <AlertDialog open={open} onOpenChange={change}>
-      <AlertDialogTrigger render={<Button variant="destructive" />}>
+      <AlertDialogTrigger render={<Button variant="destructive-outline" />}>
         <Trans>Delete the convention</Trans>
       </AlertDialogTrigger>
       <AlertDialogContent>

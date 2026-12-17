@@ -20,6 +20,7 @@ import {
   consentChanged,
   consentMissing,
   emailRefused,
+  freeTicketHeld,
   invalidOrder,
   notExtendable,
   orderUnavailable,
@@ -79,8 +80,9 @@ export class OrderPlacement {
     if (test && input.extendsOrderId !== undefined) throw notExtendable()
     const keyHash =
       input.placementKey === undefined ? null : placementKeyHash(input.placementKey, buyer)
-    // An account holds its own orders awaiting payment, a visitor those of the email on no
-    // account: what anyone places under an email never stands in the way of its account.
+    // An account holds its own orders awaiting payment and free tickets, a visitor those of the
+    // email on no account: what anyone places under an email never stands in the way of its
+    // account.
     const counted = buyer.accountId ? { accountId: buyer.accountId } : { email }
 
     // Every lock the order takes and everything read under them is sent together, since none
@@ -112,8 +114,8 @@ export class OrderPlacement {
         input.discountCode === undefined
           ? undefined
           : this.discounts.taken(editionId, input.discountCode, at),
-      // A test order is counted in no limit of unpaid orders.
-      unpaid: test ? 0 : this.orders.unpaid(editionId, counted),
+      // A test order is counted in no limit of unpaid orders or free tickets.
+      held: test ? undefined : this.orders.held(editionId, counted),
     }
     // All of it is waited for, and then judged step by step in the order it was sent: a step
     // refuses before anything a later one answered is looked at.
@@ -139,7 +141,7 @@ export class OrderPlacement {
     if (input.discountCode !== undefined && !discount) {
       throw orderUnavailable({ kind: 'discount-code' })
     }
-    const { lines, totalMinor, rests } = await this.priced(
+    const { lines, totalMinor, freeTicket, rests } = await this.priced(
       tenantId,
       editionId,
       offer,
@@ -150,9 +152,10 @@ export class OrderPlacement {
     )
     // An order with nothing to pay is paid at once and sends its QR code at once: only an
     // account, whose address is confirmed, places one, so that no stranger sends orders to an
-    // address that is not theirs. It comes after the total, which a visitor who saw another one
-    // is told first, and before anything of the order is checked or written.
-    if (totalMinor === 0 && !buyer.accountId) throw accountRequired()
+    // address that is not theirs. A free ticket is an account's too, which holds one an edition,
+    // also with something left to pay beside it. It comes after the total, which a visitor who
+    // saw another one is told first, and before anything of the order is checked or written.
+    if ((totalMinor === 0 || freeTicket) && !buyer.accountId) throw accountRequired()
     // The ticket type as the offer the price rests on shows it: one whose sale just ended is in
     // no offer of this moment.
     this.checkHolder(rests, input)
@@ -162,7 +165,9 @@ export class OrderPlacement {
     }
     const lowest = offer.provider?.minTotalMinor ?? null
     if (totalMinor > 0 && lowest !== null && totalMinor < lowest) throw totalTooLow(lowest)
-    if ((await sent.unpaid) >= MAX_UNPAID_ORDERS) throw tooManyUnpaid(MAX_UNPAID_ORDERS)
+    const held = await sent.held
+    if (held && held.unpaid >= MAX_UNPAID_ORDERS) throw tooManyUnpaid(MAX_UNPAID_ORDERS)
+    if (held && freeTicket && held.freeTickets > 0) throw freeTicketHeld()
 
     const paid = totalMinor === 0
     const resultToken = secretToken()
@@ -187,6 +192,7 @@ export class OrderPlacement {
         resultTokenHash: hashOf(resultToken),
         placementKeyHash: keyHash,
         discountCodeId: discount?.id ?? null,
+        freeTicket,
         extendsOrderId: first?.id ?? null,
         test,
       }),
@@ -204,7 +210,7 @@ export class OrderPlacement {
       }),
       buyer.accountId ? this.orders.attach(of, buyer.accountId) : undefined,
     )
-    if (paid) await this.settlement.paid({ ...of, email })
+    if (paid) await this.settlement.paid({ ...of, email, freeTicket })
 
     return {
       orderId: placed.id,

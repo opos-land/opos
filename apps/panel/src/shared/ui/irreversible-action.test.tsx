@@ -78,4 +78,37 @@ describe('IrreversibleAction', () => {
     await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDefined()
   })
+
+  // The modal's button carries the warning; the one that opens it is quiet, or the form's main
+  // button when the action is what the form is for.
+  it('opens from a quiet button and acts from a filled one', async () => {
+    const user = view(() => Promise.resolve())
+
+    const trigger = screen.getByRole('button', { name: 'Delete' })
+    expect(trigger.className).toMatch(/(^|\s)border-destructive(\s|$)/)
+    expect(trigger.className).not.toMatch(/(^|\s)bg-destructive(\s|$)/)
+    await user.click(trigger)
+    const act = within(screen.getByRole('alertdialog')).getByRole('button', {
+      name: 'Delete the edition',
+    })
+    expect(act.className).toMatch(/(^|\s)bg-destructive(\s|$)/)
+  })
+
+  it("opens from the form's main button when it is the form's action", () => {
+    renderWithProviders(
+      <IrreversibleAction
+        primary
+        label="Replace"
+        title="Replace the credentials?"
+        action="Replace the credentials"
+        onConfirm={() => Promise.resolve()}
+      >
+        The credentials stored now go.
+      </IrreversibleAction>,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Replace' })
+    expect(trigger.className).toMatch(/(^|\s)bg-primary(\s|$)/)
+    expect(trigger.className).not.toMatch(/(^|\s)(text|border)-destructive(\s|$)/)
+  })
 })

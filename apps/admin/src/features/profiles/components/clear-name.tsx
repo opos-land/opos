@@ -54,7 +54,7 @@ export function ClearName({ profile, name }: { profile: AdminProfile; name: stri
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !clear.isPending && setOpen(next)}>
-      <AlertDialogTrigger render={<Button variant="destructive" />}>
+      <AlertDialogTrigger render={<Button variant="destructive-outline" />}>
         <Trans>Clear the public name</Trans>
       </AlertDialogTrigger>
       <AlertDialogContent>

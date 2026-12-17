@@ -1080,6 +1080,22 @@ describe('a failed payment Stripe reports', () => {
     ],
     [{ code: 'card_declined', declineCode: 'generic_decline' }, 'declined', 'generic_decline'],
     [{ code: 'incorrect_cvc' }, 'wrong-code', 'incorrect_cvc'],
+    // BLIK's, as a sandbox answers them.
+    [
+      { code: 'payment_method_invalid_parameter', declineCode: 'code_invalid' },
+      'wrong-code',
+      'code_invalid',
+    ],
+    [
+      { code: 'payment_method_provider_decline', declineCode: 'customer_declined' },
+      'canceled',
+      'customer_declined',
+    ],
+    [
+      { code: 'payment_method_provider_timeout', declineCode: 'generic_decline' },
+      'timed-out',
+      'payment_method_provider_timeout',
+    ],
     // A code the module does not know is the general failure.
     [{ code: 'something_new' }, 'failed', 'something_new'],
   ])(
@@ -1105,16 +1121,33 @@ describe('a failed payment Stripe reports', () => {
     },
   )
 
-  // A failure does not close the attempt: a payment confirmed for it later still counts.
-  it('does not close the attempt: a payment for it afterwards still pays the order', async () => {
+  // A failure does not close the attempt: a payment confirmed for it later still counts. Stripe's
+  // page takes another card after a declined one, and the decline stays on the attempt for the orgs.
+  it('does not close the attempt: a payment for it afterwards pays the order, the failure kept', async () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
-    await s.notify(stripe.fail(attemptId, { code: 'card_declined' })).expect(200)
+    await s
+      .notify(
+        stripe.fail(attemptId, {
+          code: 'card_declined',
+          declineCode: 'generic_decline',
+          message: 'Odmowa banku',
+        }),
+      )
+      .expect(200)
 
     await s.notify(stripe.pay(attemptId, 'card')).expect(200)
 
     expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(await s.attempts()).toMatchObject([
+      {
+        status: 'paid',
+        failure_reason: 'declined',
+        failure_code: 'generic_decline',
+        failure_message: 'Odmowa banku',
+      },
+    ])
   })
 })
 

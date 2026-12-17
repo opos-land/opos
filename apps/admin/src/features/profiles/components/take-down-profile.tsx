@@ -70,7 +70,7 @@ export function TakeDownProfile({ profile, name }: { profile: AdminProfile; name
 
   return (
     <AlertDialog open={open} onOpenChange={change}>
-      <AlertDialogTrigger render={<Button variant="destructive" />}>
+      <AlertDialogTrigger render={<Button variant="destructive-outline" />}>
         <Trans>Take the profile down</Trans>
       </AlertDialogTrigger>
       <AlertDialogContent>

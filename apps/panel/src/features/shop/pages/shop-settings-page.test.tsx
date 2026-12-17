@@ -569,6 +569,25 @@ describe('ShopSettingsPage', () => {
     })
   })
 
+  // Giving new credentials is what the form is for; disconnecting is the quiet way out.
+  it('makes replacing the credentials the main button and disconnecting a quiet one', async () => {
+    state.shop = 'write'
+    readAccount.mockResolvedValue({
+      account,
+      notificationAddresses: {},
+      providers: ['fake'],
+      callsFrom: null,
+    })
+    view()
+    const provider = section('Payment provider account')
+    await provider.findByText('Ready to sell')
+
+    const classes = (name: string) => provider.getByRole('button', { name }).className.split(/\s+/)
+    expect(classes('Replace the credentials')).toContain('bg-primary')
+    expect(classes('Replace the credentials')).not.toContain('border-destructive')
+    expect(classes('Disconnect the account')).toContain('border-destructive')
+  })
+
   it('disconnects the account once its modal is confirmed', async () => {
     state.shop = 'write'
     readAccount

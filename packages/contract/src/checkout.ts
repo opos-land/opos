@@ -296,6 +296,11 @@ export const quoteSchema = z.object({
   currency: z.literal(SHOP_CURRENCY),
   lines: z.array(pricedLineSchema),
   totalMinor: z.number().int().min(0),
+  /**
+   * Whether the cart's ticket is free: only an account orders one, and it holds one an edition
+   * (docs/PRODUCT.md, Checkout and orders).
+   */
+  freeTicket: z.boolean(),
 })
 
 export type Quote = z.infer<typeof quoteSchema>
@@ -338,7 +343,7 @@ export function priceCart(
   cart: Cart,
   discount?: DiscountTerms,
   extending?: Extending,
-): { lines: PricedLine[]; totalMinor: number } | { problem: CartProblem } {
+): { lines: PricedLine[]; totalMinor: number; freeTicket: boolean } | { problem: CartProblem } {
   // A closed shop sells nothing. In an open one, what ran out is named, also when it was the last
   // thing on sale: the buyer returns to its step.
   if (!offer.open) return { problem: { kind: 'closed' } }
@@ -455,9 +460,16 @@ export function priceCart(
   const sum = lines.reduce((total, line) => total + line.amountMinor, 0)
   if (sum > MAX_ORDER_TOTAL_MINOR) return { problem: { kind: 'total-too-high' } }
 
+  // A free ticket is one at a price of zero, or one the code takes whole off together with
+  // whatever else it lowers (docs/PRODUCT.md, Checkout and orders).
+  const ticket = lines.find((line) => line.kind === 'ticket')
+  let freeTicket = ticket?.amountMinor === 0
   if (discount) {
+    const lowered = loweredBy(offer, lines, discount)
     const off = discountOf(offer, lines, discount)
     if (off === null) return { problem: { kind: 'discount-code' } }
+    const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
+    if (ticket && lowered.includes(ticket) && off === sum) freeTicket = true
     lines.push({
       kind: 'discount',
       name: discount.code,
@@ -467,7 +479,11 @@ export function priceCart(
       amountMinor: -off,
     })
   }
-  return { lines, totalMinor: lines.reduce((total, line) => total + line.amountMinor, 0) }
+  return {
+    lines,
+    totalMinor: lines.reduce((total, line) => total + line.amountMinor, 0),
+    freeTicket,
+  }
 }
 
 /**
@@ -481,7 +497,24 @@ export function discountOf(
   lines: readonly PricedLine[],
   discount: DiscountTerms,
 ): number | null {
-  const lowered = lines.filter((line) => {
+  const lowered = loweredBy(offer, lines, discount)
+  if (lowered.length === 0) return null
+  const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
+  return discount.kind === 'percent'
+    ? Math.floor((sum * (discount.percent ?? 0) + 50) / 100)
+    : Math.min(discount.amountMinor ?? 0, sum)
+}
+
+/**
+ * The lines a code lowers: those of the ticket types, add-ons and merchandise items it names,
+ * never a ticket type excluded from discounts.
+ */
+function loweredBy(
+  offer: Offer,
+  lines: readonly PricedLine[],
+  discount: DiscountTerms,
+): PricedLine[] {
+  return lines.filter((line) => {
     if (line.kind === 'ticket') {
       const type = offer.ticketTypes.find((offered) => offered.id === line.ticketTypeId)
       return (
@@ -492,11 +525,6 @@ export function discountOf(
     if (line.kind === 'merchandise') return discount.itemIds.includes(line.merchandiseItemId ?? '')
     return false
   })
-  if (lowered.length === 0) return null
-  const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
-  return discount.kind === 'percent'
-    ? Math.floor((sum * (discount.percent ?? 0) + 50) / 100)
-    : Math.min(discount.amountMinor ?? 0, sum)
 }
 
 /** How long an unpaid order holds its stock and capacity, and how long a price outlasts its tier. */
@@ -706,7 +734,7 @@ export const checkoutContract = {
       path: '/editions/{editionId}/shop/orders',
       successStatus: 201,
       summary:
-        "Place the account's order in the edition's shop, under the account's email; refused as the public route refuses; any signed-in account",
+        "Place the account's order in the edition's shop, under the account's email; refused as the public route refuses, and with order.free-ticket-held for a second free ticket of the account in the edition; any signed-in account",
     })
     .input(z.object({ params: z.object({ editionId: z.string() }), body: placeOrderSchema }))
     .output(placedOrderSchema),

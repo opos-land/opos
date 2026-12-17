@@ -220,6 +220,7 @@ describe('the price of a cart', () => {
         },
       ],
       totalMinor: 12000,
+      freeTicket: false,
     })
   })
 
@@ -513,6 +514,79 @@ describe('the price of a cart with a discount code', () => {
     const free = terms({ percent: 100, ticketTypeIds: [], itemIds: [SHIRT] })
 
     expect(priceCart(dear, alone, free)).toEqual({ problem: { kind: 'total-too-high' } })
+  })
+})
+
+// docs/PRODUCT.md, Checkout and orders: a free ticket is one at a price of zero, or one a discount
+// code takes whole off together with whatever else it lowers. An account holds one an edition.
+describe('whether the ticket of a cart is free', () => {
+  const terms = (changes: Partial<DiscountTerms> = {}): DiscountTerms => ({
+    code: 'guest',
+    kind: 'percent',
+    percent: 100,
+    amountMinor: null,
+    ticketTypeIds: [STANDARD],
+    addOnIds: [],
+    itemIds: [],
+    ...changes,
+  })
+  const freeTicket = (priced: ReturnType<typeof priceCart>) => {
+    if ('problem' in priced) throw new Error(`refused: ${priced.problem.kind}`)
+    return priced.freeTicket
+  }
+  const withShirt = cart({ items: [{ variantId: WOMENS_S, quantity: 1 }] })
+  const gratis = () => {
+    const free = offer()
+    free.ticketTypes[0]!.priceMinor = 0
+    return free
+  }
+
+  it('is not for a ticket at its price, nor for merchandise alone at a price of zero', () => {
+    const pinFree = offer()
+    pinFree.items[1]!.amountMinor = 0
+    const pinAlone = cart({ ticket: null, items: [{ variantId: PIN_ONLY, quantity: 1 }] })
+
+    expect(freeTicket(priceCart(offer(), cart()))).toBe(false)
+    expect(freeTicket(priceCart(pinFree, pinAlone))).toBe(false)
+  })
+
+  it('is for a ticket at a price of zero, whatever is to pay beside it', () => {
+    expect(freeTicket(priceCart(gratis(), cart()))).toBe(true)
+    expect(freeTicket(priceCart(gratis(), withShirt))).toBe(true)
+  })
+
+  it('is for a ticket a code takes whole off, merchandise to pay beside it or not', () => {
+    expect(freeTicket(priceCart(offer(), cart(), terms()))).toBe(true)
+    expect(freeTicket(priceCart(offer(), withShirt, terms()))).toBe(true)
+    const covering = terms({ kind: 'amount', percent: null, amountMinor: 50000 })
+    expect(freeTicket(priceCart(offer(), withShirt, covering))).toBe(true)
+  })
+
+  it('is for a ticket a code takes whole off together with what else it lowers', () => {
+    const both = terms({ itemIds: [SHIRT] })
+    expect(freeTicket(priceCart(offer(), withShirt, both))).toBe(true)
+  })
+
+  it('is not for a ticket a code lowers in part, alone or together with merchandise', () => {
+    expect(freeTicket(priceCart(offer(), cart(), terms({ percent: 99 })))).toBe(false)
+    const short = terms({ kind: 'amount', percent: null, amountMinor: 11999 })
+    expect(freeTicket(priceCart(offer(), cart(), short))).toBe(false)
+    // 120.00 and 80.00 lowered by 150.00 together: the code covers neither whole.
+    const together = terms({ kind: 'amount', percent: null, amountMinor: 15000, itemIds: [SHIRT] })
+    expect(freeTicket(priceCart(offer(), withShirt, together))).toBe(false)
+  })
+
+  it('is not for a ticket a code leaves at its price while it lowers the merchandise', () => {
+    const shirtOnly = terms({ ticketTypeIds: [], itemIds: [SHIRT] })
+
+    expect(freeTicket(priceCart(offer(), withShirt, shirtOnly))).toBe(false)
+  })
+
+  it('is not for a cart that adds to a paid order, which sells no ticket', () => {
+    const more = cart({ ticket: null, items: [{ variantId: WOMENS_S, quantity: 1 }] })
+    const extending = { ticketTypeId: STANDARD, addOnIds: [] }
+
+    expect(freeTicket(priceCart(gratis(), more, undefined, extending))).toBe(false)
   })
 })
 

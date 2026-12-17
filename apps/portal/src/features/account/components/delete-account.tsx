@@ -183,7 +183,9 @@ export function DeleteAccount({
         // Not closed halfway: a deletion under way ends on its own.
         onOpenChange={(next) => !pending && (next ? start() : keep())}
       >
-        <AlertDialogTrigger render={<Button variant="destructive" className="self-start" />}>
+        <AlertDialogTrigger
+          render={<Button variant="destructive-outline" className="self-start" />}
+        >
           <Trans>Delete my account</Trans>
         </AlertDialogTrigger>
         <AlertDialogContent>

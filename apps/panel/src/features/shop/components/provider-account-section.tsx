@@ -364,6 +364,7 @@ function Credentials({
         {account ? (
           <>
             <IrreversibleAction
+              primary
               label={<Trans>Replace the credentials</Trans>}
               title={
                 mode === 'live' ? (

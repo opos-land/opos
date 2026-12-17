@@ -68,6 +68,13 @@ describe('the reason a buyer reads of a payment Stripe reports failed', () => {
     ['incorrect_pin', 'wrong-code'],
     ['payment_intent_payment_attempt_expired', 'timed-out'],
     ['payment_intent_payment_attempt_failed', 'failed'],
+    // The decline codes of a BLIK payment.
+    ['code_invalid', 'wrong-code'],
+    ['code_expired', 'timed-out'],
+    ['payment_limit_exceeded', 'declined'],
+    ['partner_generic_decline', 'declined'],
+    ['customer_declined', 'canceled'],
+    ['payment_method_provider_timeout', 'timed-out'],
     // A code the module does not know is the general failure.
     ['something_new', 'failed'],
     ['', 'failed'],

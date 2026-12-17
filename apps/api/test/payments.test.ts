@@ -836,8 +836,9 @@ describe('a failure the provider reports', () => {
     expect(await s.attempts()).toMatchObject([{ status: 'started', failure_reason: null }])
   })
 
-  // A failure does not close the attempt: a payment confirmed for it later still counts.
-  it('does not close the attempt: a payment confirmed for it afterwards still pays the order', async () => {
+  // A failure does not close the attempt: a payment confirmed for it later still counts, and the
+  // failure stays on the attempt for the orgs (docs/specs/0004-checkout-and-orders.md).
+  it('does not close the attempt: a payment confirmed for it afterwards pays the order, the failure kept', async () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
@@ -846,7 +847,14 @@ describe('a failure the provider reports', () => {
     await pay(attemptId).expect(200)
 
     expect(await s.order(placed.orderId)).toMatchObject({ status: 'paid' })
-    expect(await s.attempts()).toMatchObject([{ status: 'paid', money_with: 'convention' }])
+    expect(await s.attempts()).toMatchObject([
+      {
+        status: 'paid',
+        money_with: 'convention',
+        failure_reason: 'timed-out',
+        failure_code: 'timed-out',
+      },
+    ])
     // And a failure reported after the payment changes nothing.
     await notifyMore(attemptId, await fake().fail(attemptId, 'canceled')).expect(200)
     expect(await s.attempts()).toMatchObject([{ status: 'paid' }])

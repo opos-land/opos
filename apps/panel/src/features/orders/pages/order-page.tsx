@@ -255,7 +255,16 @@ export function OrderPage() {
                           )}
                         </li>
                       ))}
-                      {attempt.failureReason && <li>{t(FAILURE_LABELS[attempt.failureReason])}</li>}
+                      {attempt.failureReason &&
+                        (attempt.status === 'failed' ? (
+                          <li>{t(FAILURE_LABELS[attempt.failureReason])}</li>
+                        ) : (
+                          // A try that failed before the attempt was paid on the provider's page.
+                          <li>
+                            <Trans>An earlier try failed:</Trans>{' '}
+                            {t(FAILURE_LABELS[attempt.failureReason])}
+                          </li>
+                        ))}
                       {attempt.failureCode && (
                         // The provider's own code and words, as it sent them: for its support.
                         <li className="text-muted-foreground">

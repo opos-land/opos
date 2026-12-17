@@ -558,6 +558,10 @@ msgstr "An amount"
 msgid "An axis is something a buyer chooses, such as the cut or the size. An item without axes is sold as one variant."
 msgstr "An axis is something a buyer chooses, such as the cut or the size. An item without axes is sold as one variant."
 
+#: src/features/orders/pages/order-page.tsx
+msgid "An earlier try failed:"
+msgstr "An earlier try failed:"
+
 #: src/features/orders/pages/emails-page.tsx
 msgid "An email address or an order’s number."
 msgstr "An email address or an order’s number."

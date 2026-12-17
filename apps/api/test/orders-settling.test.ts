@@ -437,6 +437,29 @@ describe('declining an order in review', () => {
     await d.head('post', `/orders/${placed.orderId}/decline`, reason).expect(409)
   })
 
+  // The payment declined is the one that sent the order to review (R4): one confirmed after it
+  // was not needed, its money stays with the buyer, and its own email told of it.
+  it('tells the buyer of the payment that sent the order to review, not of one after it', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.place()
+    const [review, after] = [await d.start(placed), await d.start(placed)]
+    await d.confirm(review, { amountMinor: 9000 })
+    await d.confirm(after)
+    expect(await d.stored('payment_attempts')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: review, money_with: 'convention' }),
+        expect.objectContaining({ id: after, money_with: 'buyer' }),
+      ]),
+    )
+
+    await d.head('post', `/orders/${placed.orderId}/decline`, reason).expect(200)
+
+    const declined = (await d.stored('order_emails')).filter(
+      (row) => row.order_id === placed.orderId && row.kind === 'order-declined',
+    )
+    expect(declined).toMatchObject([{ payment_attempt_id: review }])
+  })
+
   it.each(['awaiting-payment', 'expired', 'paid', 'canceled'] as const)(
     'declines no order that is %s',
     async (status) => {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { orderUnavailable } from '../checkout/checkout.errors'
 import { OrderSettlement } from '../checkout/order-settlement.service'
+import { paymentUnderReview } from '../checkout/payment-under-review'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { PaymentsRepository } from '../checkout/payments.repository'
 import { type ManagedOrder, ManagedOrdersRepository } from './managed-orders.repository'
@@ -77,7 +78,7 @@ export class OrderSettling {
 
   /**
    * Declines an order in "Needs review": it holds nothing and never gets a QR code. The buyer is
-   * told that the payment was declined and where the money is.
+   * told that the payment that sent it to review was declined and where its money is.
    */
   async decline(editionId: string, orderId: string, reason: string, at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
@@ -90,7 +91,15 @@ export class OrderSettling {
       declinedAt: at,
       declineReason: reason,
     })
-    if (order.email) await this.orders.queueEmail(this.of(order), 'order-declined', order.email)
+    if (order.email) {
+      const attempts = await this.payments.attempts(order.tenantId, order.id)
+      await this.orders.queueEmail(
+        this.of(order),
+        'order-declined',
+        order.email,
+        paymentUnderReview(attempts)?.id,
+      )
+    }
   }
 
   /** Locks the limits the order's lines touch, and answers what those lines take. */

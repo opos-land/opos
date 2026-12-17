@@ -22,6 +22,7 @@ import { hashOf } from './codes'
 import { withinHold } from './hold'
 import { OrderSellers } from './order-sellers.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
+import { paymentUnderReview } from './payment-under-review'
 import { theOrder } from './orders.repository'
 import { modeOf, type PayableOrder, PaymentsRepository } from './payments.repository'
 
@@ -171,7 +172,7 @@ export class PaymentAttempts {
         isUuid(orderId) ? this.sellers.ofOrders(tenant.id, theOrder(orderId)) : () => null,
       )
       const last = attempts.at(-1)
-      const confirmed = attempts.findLast((attempt) => attempt.moneyWith !== null)
+      const reviewed = paymentUnderReview(attempts)
       return {
         number: order.number,
         status: order.status,
@@ -185,9 +186,10 @@ export class PaymentAttempts {
           order.status === 'awaiting-payment' && last?.status === 'failed'
             ? last.failureReason
             : null,
+        // Of the payment that sent the order to review, not of one that came after it.
         moneyWith:
-          order.status === 'needs-review' && confirmed?.moneyWith
-            ? (this.providers.moneyWith(confirmed.provider, confirmed.moneyWith) ?? null)
+          order.status === 'needs-review' && reviewed?.moneyWith
+            ? (this.providers.moneyWith(reviewed.provider, reviewed.moneyWith) ?? null)
             : null,
         editionSlug: order.editionSlug,
         seller: sellerOf(order),

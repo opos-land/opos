@@ -1,0 +1,75 @@
+name: stripe-sandbox
+
+# Stripe's answers, from the sandbox kept for CI, read by the Stripe module's own code: the module's
+# tests run against a stand-in written from Stripe's documentation, which does not notice when Stripe
+# changes what the module reads. Once a week, as Stripe asks of automated calls, and by hand; never
+# on a pull request, whose code never enters the environment of the sandbox's key, which admits
+# develop alone. A failure opens an issue, or comments on the one still open
+# (docs/adr/0185-check-stripes-answers-against-a-sandbox-of-ci-weekly.md).
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# mise installs Node alone: the job runs no deploy command and no other tool of mise.toml
+env:
+  MISE_DISABLE_TOOLS: aqua:opentofu/opentofu,aqua:gruntwork-io/terragrunt,aqua:scaleway/scaleway-cli,aqua:cli/cli,github:bitwarden/clients,aqua:kubernetes-sigs/kustomize,aqua:yannh/kubeconform,aqua:kubernetes/kubectl,aqua:rhysd/actionlint,aqua:koalaman/shellcheck,aqua:gitleaks/gitleaks
+  MISE_LOCKED: 'true'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The sandbox's restricted key, which OpenTofu writes (infra/live/dev/terragrunt.stack.hcl)
+    environment: stripe-sandbox
+    concurrency:
+      group: stripe-sandbox
+      cancel-in-progress: false
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:stripe-sandbox
+        env:
+          STRIPE_SANDBOX_KEY: ${{ secrets.STRIPE_SANDBOX_KEY }}
+
+  # Says a failure where the team reads it: Stripe answering otherwise is no weakness of OPOS, so
+  # the issue is public. It runs no code of the repository and holds no secret.
+  report:
+    needs: [check]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    timeout-minutes: 5
+    steps:
+      - name: open or comment on the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Stripe's sandbox answers differ from the module's"
+          number=$(gh issue list --repo "$REPOSITORY" --state open --label payments \
+            --search "in:title sandbox answers differ" --json number,title |
+            jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // ""')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$REPOSITORY" \
+              --body "The weekly check failed again: $RUN_URL"
+            exit 0
+          fi
+          body="The weekly check of Stripe's answers failed: $RUN_URL
+
+          Stripe answered its sandbox otherwise than the Stripe module reads, or the check could not
+          reach it. The run's log names the case and what differed. The check is
+          \`apps/api/test/sandbox/stripe.test.ts\`, run with \`mise run test:stripe-sandbox\` and a
+          restricted key of a sandbox in \`STRIPE_SANDBOX_KEY\`. Fix the module and its stand-in
+          (\`apps/api/test/stripe-stand-in.ts\`) together, then run the workflow again by hand."
+          gh issue create --repo "$REPOSITORY" --title "$title" --label bug --label payments \
+            --body "$body"

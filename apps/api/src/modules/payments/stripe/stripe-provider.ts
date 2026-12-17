@@ -3,6 +3,8 @@ import {
   type CheckAnswer,
   type Credentials,
   type Delivery,
+  type Failure,
+  type FailureAnswer,
   type MoneyWith,
   type Notification,
   type PaymentProviderModule,
@@ -77,6 +79,19 @@ const settled = (payment: Fields): SettleAnswer =>
 
 /** The identifier an object answers, or the object an expanded field holds, by its own `id`. */
 const idOf = (value: unknown) => (isRecord(value) ? text(value.id) : text(value))
+
+/**
+ * A payment's error as the shop keeps it: the decline code tells more than the error code, but for
+ * a timeout, which comes with the generic decline code.
+ */
+function failureOf(error: Fields): Failure {
+  const code =
+    (error.code === TIMEOUT ? TIMEOUT : text(error.decline_code)) ?? text(error.code) ?? null
+  return { reason: reasonOf(code ?? ''), code, message: text(error.message) ?? null }
+}
+
+/** A payment Stripe took, holds or is taking: it has no failure to record. */
+const GOING_THROUGH = new Set(['succeeded', 'requires_capture', 'processing'])
 
 /** The attempt an object of Stripe names: a session by its reference, either by its metadata. */
 function attemptNamedBy(object: Fields): string | undefined {
@@ -272,19 +287,41 @@ export class StripeProvider implements PaymentProviderModule {
       return this.completed(attempt, object, event.created)
     }
     if (event.type === 'payment_intent.payment_failed') {
-      const error = isRecord(object.last_payment_error) ? object.last_payment_error : {}
-      // The decline code tells more than the error code, but for a timeout, which comes with the
-      // generic decline code.
-      const code =
-        (error.code === TIMEOUT ? TIMEOUT : text(error.decline_code)) ?? text(error.code) ?? null
-      return {
-        kind: 'failure',
-        reason: reasonOf(code ?? ''),
-        code,
-        message: text(error.message) ?? null,
-      }
+      // What the event tells, at its endpoint's version; the payment it names is asked at the
+      // pinned one (failure, below).
+      const told = failureOf(isRecord(object.last_payment_error) ? object.last_payment_error : {})
+      const payment = text(object.id)
+      return payment?.startsWith('pi_')
+        ? { kind: 'failure', ...told, providerReference: payment }
+        : { kind: 'failure', ...told }
     }
     return { kind: 'nothing' }
+  }
+
+  /**
+   * The failure a payment holds, read at the pinned version: an endpoint words its events at its
+   * own, which may tell less, as one before 2026-09-30.endive words every refused BLIK code
+   * `generic_decline` (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). Stripe
+   * clears the error once the payment changes, as when the buyer tries again: a payment that went
+   * through since, or is being taken, has no failure, and one with no error, another attempt's or
+   * one Stripe does not know adds nothing to the event.
+   */
+  async failure(
+    credentials: Credentials,
+    attempt: AttemptOf,
+    providerReference: string,
+  ): Promise<FailureAnswer> {
+    if (!providerReference.startsWith('pi_')) return { outcome: 'as-told' }
+    const { answer, payment } = await this.payment(this.account(credentials), providerReference)
+    if (answer.status === 404) return { outcome: 'as-told' }
+    if (!payment)
+      return { outcome: 'unavailable', reason: answered('payment_intents', answer.status) }
+    if (attemptNamedBy(payment) !== attempt.id) return { outcome: 'as-told' }
+    if (GOING_THROUGH.has(String(payment.status))) return { outcome: 'paid' }
+    if (payment.status === 'canceled' || !isRecord(payment.last_payment_error)) {
+      return { outcome: 'as-told' }
+    }
+    return { outcome: 'failed', failure: failureOf(payment.last_payment_error) }
   }
 
   /**

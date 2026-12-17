@@ -106,10 +106,24 @@ export interface Delivery {
   headers: Readonly<Record<string, string | string[] | undefined>>
 }
 
+/** Why a payment failed, as an attempt keeps it for its buyer and the orgs. */
+export interface Failure {
+  reason: FailureReason
+  /** The provider's own code of the failure. */
+  code: string | null
+  message: string | null
+}
+
 /** What a notification says, once its signature held. */
 export type Notification =
   | { kind: 'payment'; payment: ReportedPayment }
-  | { kind: 'failure'; reason: FailureReason; code: string | null; message: string | null }
+  /**
+   * `providerReference` is the provider's identifier of the payment that failed, given where its
+   * API may tell the failure better than the notification does: the failure is then asked of it
+   * with `failure`, outside the transaction, and the notification's own reading stands where the
+   * provider adds nothing.
+   */
+  | ({ kind: 'failure'; providerReference?: string } & Failure)
   /**
    * Signed, and of the attempt, but nothing the shop acts on: such as an additional word of a
    * card payment that went through, which the notification of the payment itself confirms.
@@ -133,6 +147,23 @@ export type RefuseAnswer =
   | { refused: true }
   | { refused: false; paidAmountMinor?: number }
   | { refused: false; unavailable: string }
+
+/** What a provider's payment says of a failure its notification told. */
+export type FailureAnswer =
+  /** The payment holds a failure, which is recorded in place of the notification's reading. */
+  | { outcome: 'failed'; failure: Failure }
+  /** The payment holds none, or is not the attempt's: the notification's reading is recorded. */
+  | { outcome: 'as-told' }
+  /**
+   * The payment went through, or is being taken: no failure is recorded, and its own notification
+   * confirms it.
+   */
+  | { outcome: 'paid' }
+  /**
+   * Out of reach: the notification's reading is recorded for now, and the notification refused for
+   * the provider to repeat it. `reason` goes to the log alone.
+   */
+  | { outcome: 'unavailable'; reason: string }
 
 export type StateAnswer =
   | { state: 'paid'; payment: ReportedPayment }
@@ -202,6 +233,15 @@ export interface PaymentProviderModule {
    * without it is notified at the address of each attempt alone.
    */
   addressed?(body: unknown): string | undefined
+  /**
+   * The failure a payment holds at the provider, for a notification of a failure that names it by
+   * `providerReference`. A provider without it is told of a failure by its notification alone.
+   */
+  failure?(
+    credentials: Credentials,
+    attempt: AttemptOf,
+    providerReference: string,
+  ): Promise<FailureAnswer>
   /** Finishes the provider's process for a payment the order takes; a repeat changes nothing. */
   settle(
     credentials: Credentials,

@@ -62,6 +62,7 @@ afterEach(() => {
   stripe.down = false
   stripe.captureDown = false
   stripe.cancelDown = false
+  stripe.paymentReadAnswers = undefined
 })
 
 afterAll(async () => {
@@ -143,6 +144,14 @@ async function shop(price = 10000) {
       .body as Offer
   /** Stripe sends an event of this convention's account, signed with its endpoint's secret. */
   const notify = (event: StandInEvent, at = new Date()) => deliver(event, secret, at)
+  /** The result page's answer for the order. */
+  const result = async (placed: PlacedOrder) =>
+    (
+      await request(app.getHttpServer())
+        .get(`/public/tenants/${t.slug}/orders/${placed.orderId}/result`)
+        .set(RESULT_TOKEN_HEADER, placed.resultToken)
+        .expect(200)
+    ).body as { failureReason: string | null }
   return {
     t,
     edition,
@@ -158,6 +167,7 @@ async function shop(price = 10000) {
     emails,
     offer,
     notify,
+    result,
   }
 }
 
@@ -173,6 +183,7 @@ const deliver = (event: object, secret: string, at = new Date()) => {
 
 const captures = (paymentId: string) =>
   stripe.calls('POST', `/v1/payment_intents/${paymentId}/capture`)
+const reads = (paymentId: string) => stripe.calls('GET', `/v1/payment_intents/${paymentId}`)
 const cancels = (paymentId: string) =>
   stripe.calls('POST', `/v1/payment_intents/${paymentId}/cancel`)
 
@@ -1185,6 +1196,8 @@ describe('a failed payment Stripe reports', () => {
 
       await s.notify(stripe.fail(attemptId, { ...failure, message: 'Odmowa banku' })).expect(200)
 
+      // Read from the payment, once.
+      expect(reads(stripe.paymentOf(attemptId)!.id)).toHaveLength(1)
       expect(await s.attempts()).toMatchObject([
         {
           status: 'failed',
@@ -1198,6 +1211,106 @@ describe('a failed payment Stripe reports', () => {
       for (const detail of CARD_DETAILS) expect(kept).not.toContain(detail)
     },
   )
+
+  // docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md: an endpoint before
+  // 2026-09-30.endive words every refused BLIK code `generic_decline`, and the payment read at the
+  // pinned version tells the code as it is.
+  it('fails the attempt with the reason its payment holds, whatever the version of the event', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+
+    await s
+      .notify(
+        stripe.fail(attemptId, {
+          code: 'payment_method_invalid_parameter',
+          declineCode: 'code_invalid',
+          olderDeclineCode: 'generic_decline',
+          message: 'Nieprawidłowy kod BLIK',
+        }),
+      )
+      .expect(200)
+
+    expect(await s.attempts()).toMatchObject([
+      {
+        status: 'failed',
+        failure_reason: 'wrong-code',
+        failure_code: 'code_invalid',
+        failure_message: 'Nieprawidłowy kod BLIK',
+      },
+    ])
+    expect(await s.result(placed)).toMatchObject({ failureReason: 'wrong-code' })
+  })
+
+  // The buyer is told the event's reason at once, and Stripe repeats the event it was not
+  // answered well for, which then tells the payment's.
+  it('keeps the event’s reason while its payment cannot be read, and Stripe repeats it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.fail(attemptId, {
+      code: 'payment_method_invalid_parameter',
+      declineCode: 'code_invalid',
+      olderDeclineCode: 'generic_decline',
+    })
+    stripe.paymentReadAnswers = 500
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      const res = await s.notify(event).expect(503)
+
+      expect(res.body).toMatchObject({ code: 'provider.unavailable' })
+      expect(await s.attempts()).toMatchObject([
+        { status: 'failed', failure_reason: 'declined', failure_code: 'generic_decline' },
+      ])
+      expect(await s.result(placed)).toMatchObject({ failureReason: 'declined' })
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        'POST /payments/stripe/notifications: The payment provider is unavailable: Stripe answered 500 to payment_intents',
+      ])
+    } finally {
+      warn.mockRestore()
+    }
+
+    stripe.paymentReadAnswers = undefined
+    await s.notify(event).expect(200)
+    expect(await s.attempts()).toMatchObject([
+      { status: 'failed', failure_reason: 'wrong-code', failure_code: 'code_invalid' },
+    ])
+  })
+
+  // Stripe clears the error once the buyer tries again: a failure that comes after the payment
+  // went through, but before it is confirmed, fails nothing.
+  it('records no failure whose payment went through since, and the payment then pays the order', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const failed = stripe.fail(attemptId, { code: 'card_declined', declineCode: 'do_not_honor' })
+    const paid = stripe.pay(attemptId, 'card')
+
+    await s.notify(failed).expect(200)
+
+    expect(await s.attempts()).toMatchObject([
+      { status: 'started', failure_reason: null, failure_code: null },
+    ])
+    expect(await s.result(placed)).toMatchObject({ failureReason: null })
+    await s.notify(paid).expect(200)
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+  })
+
+  it('changes nothing of an attempt already paid, and asks Stripe nothing of it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const failed = stripe.fail(attemptId, { code: 'card_declined', declineCode: 'do_not_honor' })
+    await s.notify(stripe.pay(attemptId, 'card')).expect(200)
+    const payment = stripe.paymentOf(attemptId)!.id
+    const before = reads(payment).length
+
+    await s.notify(failed).expect(200)
+
+    expect(reads(payment)).toHaveLength(before)
+    expect(await s.attempts()).toMatchObject([{ status: 'paid', failure_reason: null }])
+  })
 
   // A failure does not close the attempt: a payment confirmed for it later still counts. Stripe's
   // page takes another card after a declined one, and the decline stays on the attempt for the orgs.

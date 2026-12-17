@@ -27,6 +27,9 @@ import { DiscountsRepository } from './discounts.repository'
 import { OfferRepository } from './offer.repository'
 import { type OrdersNamed, theOrder } from './orders.repository'
 
+/** The states of an attempt a failure is recorded in: one not confirmed, and not ended. */
+export const FAILABLE = ['started', 'failed'] as const
+
 /** An order, as paying for it reads it. */
 export interface PayableOrder {
   id: string
@@ -241,12 +244,7 @@ export class PaymentsRepository {
         failureCode: failure.code,
         failureMessage: failure.message,
       })
-      .where(
-        and(
-          eq(paymentAttempts.id, attemptId),
-          inArray(paymentAttempts.status, ['started', 'failed']),
-        ),
-      )
+      .where(and(eq(paymentAttempts.id, attemptId), inArray(paymentAttempts.status, [...FAILABLE])))
   }
 
   /** The provider account of the tenant in `mode`, its credentials sealed. */

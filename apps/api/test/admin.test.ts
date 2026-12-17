@@ -35,6 +35,7 @@ import {
   sessionToken,
 } from './admins'
 import { deleteMail, waitForMail } from './mailpit'
+import { SLUG_PREFIXES } from './slugs'
 import {
   addEdition,
   addOrder,
@@ -328,7 +329,7 @@ describe('GET /admin/tenants/{tenantId}', () => {
 describe('POST /admin/tenants', () => {
   const body = (override: Record<string, unknown> = {}) => ({
     name: 'New convention',
-    slug: testTenantSlug('new'),
+    slug: testTenantSlug(SLUG_PREFIXES.created),
     defaultLocale: 'en',
     timezone: 'Europe/Prague',
     ...override,
@@ -438,7 +439,7 @@ describe('PUT /admin/tenants/{tenantId}/slug', () => {
 
   it('moves the tenant: the new address answers at once and the old one is not found', async () => {
     const tenant = await tenantWithHead()
-    const next = testTenantSlug('moved')
+    const next = testTenantSlug(SLUG_PREFIXES.moved)
 
     const res = await rename(tenant.id, next)
 

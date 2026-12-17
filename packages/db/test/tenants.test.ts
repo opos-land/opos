@@ -8,6 +8,7 @@ import {
   restoreTenant,
   suspendTenant,
 } from '../src/tenants'
+import { testTenantSlug } from '../src/test-slugs'
 import { adminPassword, createUser, migrator, trackTenant, unique, url } from './db'
 
 // The tenant functions run as the roles that call them: opos_admin behind the admin routes, and
@@ -18,7 +19,7 @@ const pools = {
 }
 afterAll(() => Promise.all(Object.values(pools).map((db) => db.$client.end())))
 
-const slug = () => `tenant-${unique()}`
+const slug = () => testTenantSlug('tenant')
 const missing = '00000000-0000-4000-8000-000000000000'
 
 class Rollback extends Error {}

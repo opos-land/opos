@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import postgres from 'postgres'
 import { afterAll } from 'vitest'
 import { migrationUrl } from '../src/migration-url'
+import { testTenantSlug } from '../src/test-slugs'
 
 // Every role connects to the host and database of DATABASE_MIGRATION_URL.
 export const url = (user: string, password: string) => {
@@ -103,7 +104,7 @@ export const removeFactors = (userId: string) =>
   authAdmin`delete from auth.mfa_factors where user_id = ${userId}`
 
 export async function createTenant() {
-  const slug = `tenant-${unique()}`
+  const slug = testTenantSlug('tenant')
   const head = await createUser()
   const id = await migrator.begin(async (sql) => {
     const [tenant] = await sql<{ id: string }[]>`

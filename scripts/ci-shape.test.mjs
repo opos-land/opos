@@ -17,6 +17,8 @@ const productionRelease = read('../.github/workflows/_production-release.yml')
 const releaseProduction = read('../.github/workflows/release-production.yml')
 // The JSON of the README's badges, written into the branch badges
 const badges = read('../.github/workflows/badges.yml')
+// The weekly check of Stripe's answers against the sandbox kept for CI
+const stripeSandbox = read('../.github/workflows/stripe-sandbox.yml')
 const workflows = Object.fromEntries(
   readdirSync(new URL('../.github/workflows/', import.meta.url))
     .filter((name) => /\.ya?ml$/.test(name))
@@ -63,16 +65,20 @@ test("every workflow reads the repository, and no job's own token writes it", ()
     'ci.yml',
     'release-dev.yml',
     'release-production.yml',
+    'stripe-sandbox.yml',
   ])
   // Dev's pin job writes release/dev with its own token, which its callers grant
   // (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
   // The badges job writes the branch badges with its own
   // (docs/adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md)
+  // The report of the check of Stripe's answers opens an issue on a failure
+  // (docs/adr/0185-check-stripes-answers-against-a-sandbox-of-ci-weekly.md)
   const writers = {
-    '_dev-release.yml': ['pin'],
-    'badges.yml': ['badges'],
-    'ci.yml': ['release'],
-    'release-dev.yml': ['release'],
+    '_dev-release.yml': { pin: 'contents' },
+    'badges.yml': { badges: 'contents' },
+    'ci.yml': { release: 'contents' },
+    'release-dev.yml': { release: 'contents' },
+    'stripe-sandbox.yml': { report: 'issues' },
   }
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
@@ -83,13 +89,13 @@ test("every workflow reads the repository, and no job's own token writes it", ()
     const granted = [...workflow.matchAll(/^ +(?!permission-)([\w-]+): write$/gm)]
     assert.deepEqual(
       granted.map((match) => match[1]),
-      (writers[name] ?? []).map(() => 'contents'),
+      Object.values(writers[name] ?? {}),
       name,
     )
-    for (const writer of writers[name] ?? []) {
+    for (const [writer, right] of Object.entries(writers[name] ?? {})) {
       assert.match(
         job(writer, workflow),
-        /^ {4}permissions:\n {6}contents: write\n {4}\S/m,
+        new RegExp(`^ {4}permissions:\\n {6}${right}: write\\n {4}\\S`, 'm'),
         `${name} ${writer}`,
       )
     }
@@ -1052,6 +1058,47 @@ test('the badges job writes the branch badges alone, with no secret and no envir
   assert.match(write, /repos\/\$REPOSITORY\/releases\/latest/)
   assert.match(write, /node scripts\/badges\.mjs dev /)
   assert.match(write, /node scripts\/badges\.mjs production /)
+})
+
+test("the check of Stripe's answers runs weekly and by hand, never on a pull request or a push", () => {
+  assert.match(
+    stripeSandbox,
+    /^on:\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \d'\n {2}workflow_dispatch:\n\n/m,
+  )
+  assert.doesNotMatch(stripeSandbox, /pull_request|push:|workflow_run/)
+  // Its jobs install only Node, from mise.lock, as ci's
+  const env = (workflow) =>
+    /^env:\n((?: {2}.*\n)+)/m
+      .exec(workflow)?.[1]
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('#'))
+  assert.deepEqual(env(stripeSandbox), env(ci))
+})
+
+test("the check of Stripe's answers takes the sandbox's key through its environment, into its own step alone", () => {
+  const check = job('check', stripeSandbox)
+  assert.match(check, /^ {4}environment: stripe-sandbox$/m)
+  assert.match(check, /persist-credentials: false/)
+  assert.match(
+    check,
+    /^ {6}- run: pnpm test:stripe-sandbox\n {8}env:\n {10}STRIPE_SANDBOX_KEY: \$\{\{ secrets\.STRIPE_SANDBOX_KEY \}\}\n/m,
+  )
+  assert.equal([...stripeSandbox.matchAll(/secrets\./g)].length, 1)
+  assert.doesNotMatch(check, /^ {4}permissions:/m)
+})
+
+test("a failed check of Stripe's answers opens an issue, or comments on the one open, from a job with no code and no secret", () => {
+  const report = job('report', stripeSandbox)
+  assert.match(report, /^ {4}needs: \[check\]\n {4}if: failure\(\)$/m)
+  assert.doesNotMatch(report, /^ {4}environment:/m)
+  assert.doesNotMatch(report, /actions\/checkout|secrets\.|pnpm|node /)
+  assert.match(report, /gh issue comment "\$number"/)
+  assert.match(
+    report,
+    /gh issue create --repo "\$REPOSITORY" --title "\$title" --label bug --label payments/,
+  )
+  // An issue is found by its whole title, so another one that names the words is not commented on
+  assert.match(report, /select\(\.title == \$title\)/)
 })
 
 test('a ruleset refuses a deletion of badges and a push that rewrites it', () => {

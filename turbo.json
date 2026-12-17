@@ -53,6 +53,7 @@
     "@opos/db#test": {
       "dependsOn": ["transit", "i18n:compile", "^i18n:compile"],
       "passThroughEnv": [
+        "CI",
         "DATABASE_MIGRATION_URL",
         "OPOS_ENV",
         "OPOS_APP_PASSWORD",
@@ -64,6 +65,7 @@
     "@opos/api#test": {
       "dependsOn": ["transit", "i18n:compile", "^i18n:compile", "@opos/db#test"],
       "passThroughEnv": [
+        "CI",
         "DATABASE_MIGRATION_URL",
         "OPOS_ENV",
         "OPOS_APP_PASSWORD",

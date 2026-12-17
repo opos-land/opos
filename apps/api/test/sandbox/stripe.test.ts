@@ -104,20 +104,27 @@ async function decided(id: string, seconds = 100) {
   }
 }
 
-/** What the module reads of a failure, from the payment as Stripe's event carries it. */
-function failureOf(attempt: AttemptOf, payment: Payment) {
+/**
+ * What the module records of a failure: its event names the payment, and the module reads the
+ * failure the payment holds at the pinned version, as it does for an event of an endpoint at any
+ * version (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). The event here
+ * carries the payment's identifier and metadata alone, so nothing of the answer comes from it.
+ */
+async function failureOf(attempt: AttemptOf, payment: Payment) {
   const event = {
     id: `evt_sandbox_${randomBytes(8).toString('hex')}`,
     object: 'event',
     type: 'payment_intent.payment_failed',
     created: Math.floor(Date.now() / 1000),
-    data: { object: payment },
+    data: { object: { id: payment.id, object: 'payment_intent', metadata: payment.metadata } },
   }
   const { raw, header } = delivered(event, credentials.webhookSecret)
-  return provider.read(credentials, attempt, JSON.parse(raw), false, {
+  const read = provider.read(credentials, attempt, JSON.parse(raw), false, {
     raw: Buffer.from(raw),
     headers: { 'stripe-signature': header },
   })
+  expect(read).toMatchObject({ kind: 'failure', providerReference: payment.id })
+  return provider.failure(credentials, attempt, payment.id)
 }
 
 describe('a Stripe sandbox, read by the module', () => {
@@ -208,7 +215,10 @@ describe('a Stripe sandbox, read by the module', () => {
     await confirm(id, { payment_method: card })
     const payment = await read(id)
     expect(payment.status).toBe('requires_payment_method')
-    expect(failureOf(attempt, payment)).toMatchObject({ kind: 'failure', reason, code })
+    expect(await failureOf(attempt, payment)).toMatchObject({
+      outcome: 'failed',
+      failure: { reason, code },
+    })
   })
 
   // Each BLIK payment waits at Stripe, a timeout a minute: they run side by side.
@@ -250,7 +260,10 @@ describe('a Stripe sandbox, read by the module', () => {
     ])('reads a failure of %s', async (pattern, reason, code) => {
       const { attempt, payment } = await blik(`${pattern}@example.com`)
       expect(payment.status).toBe('requires_payment_method')
-      expect(failureOf(attempt, payment)).toMatchObject({ kind: 'failure', reason, code })
+      expect(await failureOf(attempt, payment)).toMatchObject({
+        outcome: 'failed',
+        failure: { reason, code },
+      })
     })
   })
 })

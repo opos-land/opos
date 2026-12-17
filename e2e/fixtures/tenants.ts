@@ -1,6 +1,7 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { accounts, createTenant, type Database, tenants } from '@opos/db'
 import { providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { inArray, sql } from 'drizzle-orm'
 import { apiEnv } from './stack'
 
@@ -69,7 +70,7 @@ export class TenantFactory {
   constructor(private readonly db: Database) {}
 
   async create(input: TenantInput) {
-    const slug = `e2e-${randomBytes(8).toString('hex')}`
+    const slug = testTenantSlug('e2e')
     const name = input.name ?? `Convention ${slug.slice(4)}`
     const { id } = await createTenant(this.db, { slug, name, ...input })
     this.created.push(id)

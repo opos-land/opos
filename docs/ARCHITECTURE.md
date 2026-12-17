@@ -812,9 +812,9 @@ the three frontends, the portal's on a mobile viewport, each scenario checking t
 
 The seed follows the schema and is idempotent: [seed.test.ts](../packages/db/test/seed.test.ts)
 fails when a second run changes a row count. Tests share no data: an e2e scenario makes its own
-tenant and accounts and only reads the seed. A test tenant's slug carries its suite's prefix and
-sixteen hex digits, and before a local run each suite frees the retired slugs of its own prefixes
-that are older than any test
+tenant and accounts and only reads the seed. A test tenant's slug carries its suite's prefix, and
+before a local run each suite frees the retired slugs of its own prefixes that are older than any
+test
 ([0186](adr/0186-free-the-retired-slugs-of-the-test-tenants-before-a-local-run.md)).
 
 ## CI

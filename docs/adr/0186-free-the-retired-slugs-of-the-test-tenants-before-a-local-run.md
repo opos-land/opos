@@ -27,7 +27,9 @@ overlap.
   the slugs its tests still read.
 - **It frees nothing unless OPOS_ENV is local**, and then reaches a database on the loopback
   interface alone, so neither Dev nor production ever frees a slug. Where it refuses or the
-  database does not answer, the run goes on as it would have.
+  database does not answer, a run on a developer's machine goes on as it would have; in CI, where
+  the stack is always local and up, the run fails, so that a suite handing the wrong environment
+  is seen rather than letting the slugs grow again.
 
 ## Alternatives
 

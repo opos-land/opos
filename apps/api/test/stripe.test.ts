@@ -1297,6 +1297,41 @@ describe('a failed payment Stripe reports', () => {
     expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
   })
 
+  // The payment is read with the key of the attempt's own convention, and only the attempt the
+  // event names records a failure.
+  it('of another convention reads nothing of its payment, and fails nothing of either', async () => {
+    const [s, other] = [await shop(), await shop()]
+    const placed = await other.place()
+    const theirs = await other.started(placed)
+    const event = stripe.fail(theirs, { code: 'card_declined', declineCode: 'do_not_honor' })
+    const payment = stripe.paymentOf(theirs)!.id
+
+    // Signed with this convention's secret: its signature does not hold under the other's.
+    await s.notify(event).expect(200)
+
+    expect(reads(payment)).toEqual([])
+    expect(await other.attempts()).toMatchObject([{ status: 'started', failure_reason: null }])
+  })
+
+  it('naming another convention’s payment records what its event told, and nothing of that payment', async () => {
+    const [s, other] = [await shop(), await shop()]
+    const placed = await s.place()
+    const mine = await s.started(placed)
+    const theirPlaced = await other.place()
+    const theirs = await other.started(theirPlaced)
+    stripe.fail(theirs, { code: 'payment_method_invalid_parameter', declineCode: 'code_invalid' })
+    const event = stripe.fail(mine, { code: 'card_declined', declineCode: 'do_not_honor' })
+    event.data.object.id = stripe.paymentOf(theirs)!.id
+
+    await s.notify(event).expect(200)
+
+    // Stripe does not know the other account's payment under this convention's key.
+    expect(await s.attempts()).toMatchObject([
+      { status: 'failed', failure_reason: 'declined', failure_code: 'do_not_honor' },
+    ])
+    expect(await other.attempts()).toMatchObject([{ status: 'started', failure_reason: null }])
+  })
+
   it('changes nothing of an attempt already paid, and asks Stripe nothing of it', async () => {
     const s = await shop()
     const placed = await s.place()

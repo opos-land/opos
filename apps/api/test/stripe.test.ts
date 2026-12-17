@@ -1128,14 +1128,25 @@ describe('a failed payment Stripe reports', () => {
     const placed = await s.place()
     const attemptId = await s.started(placed)
     await s
-      .notify(stripe.fail(attemptId, { code: 'card_declined', declineCode: 'generic_decline' }))
+      .notify(
+        stripe.fail(attemptId, {
+          code: 'card_declined',
+          declineCode: 'generic_decline',
+          message: 'Odmowa banku',
+        }),
+      )
       .expect(200)
 
     await s.notify(stripe.pay(attemptId, 'card')).expect(200)
 
     expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
     expect(await s.attempts()).toMatchObject([
-      { status: 'paid', failure_reason: 'declined', failure_code: 'generic_decline' },
+      {
+        status: 'paid',
+        failure_reason: 'declined',
+        failure_code: 'generic_decline',
+        failure_message: 'Odmowa banku',
+      },
     ])
   })
 })

@@ -857,7 +857,8 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   ([0175](adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
-  repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a
+  repository's Actions runs too, and the report of the weekly check of Stripe below writes its
+  issues. Two jobs' own tokens write the repository, each one branch under a
   ruleset that refuses a deletion and a rewrite of it: the job of Dev's release that writes
   `release/dev` and builds nothing
   ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)), and
@@ -871,7 +872,7 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md),
   [0124](adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)). The secrets a workflow reads are those
   OpenTofu writes into GitHub, and the only cloud it reaches is the registry of Dev or production,
-  from their release jobs
+  from their release jobs, and the Stripe sandbox of CI, from its weekly check
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
   [0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
@@ -883,6 +884,12 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   artifacts are signed with a key the cache server never holds, and no failure of the cache fails
   a job
   ([0111](adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).
+- The Stripe module is tested against a stand-in of Stripe's API, and a workflow checks once a
+  week, never on a pull request, that Stripe still answers as the module reads: it runs the module's operations in
+  a sandbox kept for CI, with a restricted key from an environment that admits `develop` alone,
+  and a failure opens an issue, or comments on the one open, from a job that holds no secret and
+  writes issues alone. A difference it finds is fixed in the module and the stand-in together
+  ([0185](adr/0185-check-stripes-answers-against-a-sandbox-of-ci-weekly.md)).
 
 ## Modules waiting for their domain owner
 

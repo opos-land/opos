@@ -44,6 +44,11 @@ description = "Run the Playwright tests against the migrated and seeded local st
 run = "pnpm test:e2e"
 raw = true
 
+["test:stripe-sandbox"]
+description = "Check Stripe's answers against a sandbox with the restricted key of STRIPE_SANDBOX_KEY"
+run = "pnpm test:stripe-sandbox"
+raw = true
+
 ["test:scripts"]
 description = "Test the root scripts and the Claude Code hooks and skills, with full coverage of the scripts"
 run = "pnpm test:scripts"

@@ -17,6 +17,8 @@ const productionRelease = read('../.github/workflows/_production-release.yml')
 const releaseProduction = read('../.github/workflows/release-production.yml')
 // The JSON of the README's badges, written into the branch badges
 const badges = read('../.github/workflows/badges.yml')
+// The weekly check of Stripe's answers against the sandbox kept for CI
+const stripeSandbox = read('../.github/workflows/stripe-sandbox.yml')
 const workflows = Object.fromEntries(
   readdirSync(new URL('../.github/workflows/', import.meta.url))
     .filter((name) => /\.ya?ml$/.test(name))
@@ -63,16 +65,20 @@ test("every workflow reads the repository, and no job's own token writes it", ()
     'ci.yml',
     'release-dev.yml',
     'release-production.yml',
+    'stripe-sandbox.yml',
   ])
   // Dev's pin job writes release/dev with its own token, which its callers grant
   // (docs/adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)
   // The badges job writes the branch badges with its own
   // (docs/adr/0163-publish-the-readmes-badges-from-a-workflow-that-writes-the-badges-branch.md)
+  // The report of the check of Stripe's answers opens an issue on a failure
+  // (docs/adr/0185-check-stripes-answers-against-a-sandbox-of-ci-weekly.md)
   const writers = {
-    '_dev-release.yml': ['pin'],
-    'badges.yml': ['badges'],
-    'ci.yml': ['release'],
-    'release-dev.yml': ['release'],
+    '_dev-release.yml': { pin: 'contents' },
+    'badges.yml': { badges: 'contents' },
+    'ci.yml': { release: 'contents' },
+    'release-dev.yml': { release: 'contents' },
+    'stripe-sandbox.yml': { report: 'issues' },
   }
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.match(workflow, /^permissions:\n {2}contents: read\n\n/m, name)
@@ -83,13 +89,13 @@ test("every workflow reads the repository, and no job's own token writes it", ()
     const granted = [...workflow.matchAll(/^ +(?!permission-)([\w-]+): write$/gm)]
     assert.deepEqual(
       granted.map((match) => match[1]),
-      (writers[name] ?? []).map(() => 'contents'),
+      Object.values(writers[name] ?? {}),
       name,
     )
-    for (const writer of writers[name] ?? []) {
+    for (const [writer, right] of Object.entries(writers[name] ?? {})) {
       assert.match(
         job(writer, workflow),
-        /^ {4}permissions:\n {6}contents: write\n {4}\S/m,
+        new RegExp(`^ {4}permissions:\\n {6}${right}: write\\n {4}\\S`, 'm'),
         `${name} ${writer}`,
       )
     }
@@ -762,13 +768,26 @@ test('the test files that write the admin log run one after another, each in a g
     .filter((name) => readFileSync(new URL(name, tests), 'utf8').includes("from './admins'"))
     .map((name) => `test/${name}`)
   assert.deepEqual(named.sort(), writers.sort())
-  assert.match(config, /exclude: \[STORAGE_TESTS, \.\.\.ADMIN_LOG_TESTS\],/)
+  assert.match(config, /exclude: \[STORAGE_TESTS, \.\.\.ADMIN_LOG_TESTS, SANDBOX_TESTS\],/)
   assert.match(config, /ADMIN_LOG_TESTS\.map\(\(file, index\) =>/)
   // A group that included nothing would leave its file out of every project, and the run green
   assert.match(config, /include: \[file\],/)
   assert.match(config, /sequence: \{ groupOrder: 2 \+ index \}/)
   // VITEST_MAX_WORKERS, which the pre-push hook sets, overrides a project's fileParallelism
   assert.doesNotMatch(config, /fileParallelism:/)
+})
+
+test("the check of Stripe's answers runs alone, never with the API tests", () => {
+  const config = read('../apps/api/vitest.config.ts')
+  assert.match(config, /^const SANDBOX_TESTS = 'test\/sandbox\/\*\*'$/m)
+  assert.match(config, /exclude: \[[^\]]*\bSANDBOX_TESTS\],/)
+  const sandbox = read('../apps/api/vitest.sandbox.config.ts')
+  assert.match(sandbox, /include: \['test\/sandbox\/\*\*\/\*\.test\.ts'\],/)
+  // It needs no stack: neither the .env files nor the setup of the API tests
+  assert.doesNotMatch(sandbox, /setupFiles|readEnv|parseEnv/)
+  const api = JSON.parse(read('../apps/api/package.json')).scripts
+  assert.equal(api['test:sandbox'], 'vitest run --config vitest.sandbox.config.ts')
+  assert.equal(api.test, 'vitest run')
 })
 
 // A job skipped because static failed passes a required check: static is required itself
@@ -1041,6 +1060,47 @@ test('the badges job writes the branch badges alone, with no secret and no envir
   assert.match(write, /node scripts\/badges\.mjs production /)
 })
 
+test("the check of Stripe's answers runs weekly and by hand, never on a pull request or a push", () => {
+  assert.match(
+    stripeSandbox,
+    /^on:\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \d'\n {2}workflow_dispatch:\n\n/m,
+  )
+  assert.doesNotMatch(stripeSandbox, /pull_request|push:|workflow_run/)
+  // Its jobs install only Node, from mise.lock, as ci's
+  const env = (workflow) =>
+    /^env:\n((?: {2}.*\n)+)/m
+      .exec(workflow)?.[1]
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('#'))
+  assert.deepEqual(env(stripeSandbox), env(ci))
+})
+
+test("the check of Stripe's answers takes the sandbox's key through its environment, into its own step alone", () => {
+  const check = job('check', stripeSandbox)
+  assert.match(check, /^ {4}environment: stripe-sandbox$/m)
+  assert.match(check, /persist-credentials: false/)
+  assert.match(
+    check,
+    /^ {6}- run: pnpm test:stripe-sandbox\n {8}env:\n {10}STRIPE_SANDBOX_KEY: \$\{\{ secrets\.STRIPE_SANDBOX_KEY \}\}\n/m,
+  )
+  assert.equal([...stripeSandbox.matchAll(/secrets\./g)].length, 1)
+  assert.doesNotMatch(check, /^ {4}permissions:/m)
+})
+
+test("a failed check of Stripe's answers opens an issue, or comments on the one open, from a job with no code and no secret", () => {
+  const report = job('report', stripeSandbox)
+  assert.match(report, /^ {4}needs: \[check\]\n {4}if: failure\(\)$/m)
+  assert.doesNotMatch(report, /^ {4}environment:/m)
+  assert.doesNotMatch(report, /actions\/checkout|secrets\.|pnpm|node /)
+  assert.match(report, /gh issue comment "\$number"/)
+  assert.match(
+    report,
+    /gh issue create --repo "\$REPOSITORY" --title "\$title" --label bug --label payments/,
+  )
+  // An issue is found by its whole title, so another one that names the words is not commented on
+  assert.match(report, /select\(\.title == \$title\)/)
+})
+
 test('a ruleset refuses a deletion of badges and a push that rewrites it', () => {
   const rules = JSON.parse(read('../.github/rulesets/protect-badges.json'))
   assert.equal(rules.name, 'protect-badges')
@@ -1141,6 +1201,26 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|webhook/)
+})
+
+test("OpenTofu gives the check of Stripe's answers the sandbox's key, in an environment of develop alone", () => {
+  const stack = read('../infra/live/dev/terragrunt.stack.hcl')
+  const env = read('../infra/live/dev/env.yaml')
+  assert.match(
+    env,
+    /^stripe_sandbox:\n {2}environment: stripe-sandbox\n {2}key_secret: stripe-sandbox-key\n/m,
+  )
+  // A person makes the key in Stripe's Dashboard, which has no API for keys, and enters it
+  const entered = /^ {2}entered:\n((?: {4}(?:- \S+|#.*)\n)+)/m.exec(env)
+  assert.ok(entered, 'secrets.entered in env.yaml')
+  assert.match(entered[1], /^ {4}- stripe-sandbox-key$/m)
+  // A scheduled run's ref is the default branch: any other branch, a pull request's above all,
+  // never enters the environment
+  assert.match(
+    stack,
+    /^ {6}\(local\.stripe\.environment\) = \{\n {8}branches = \["develop"\]\n {8}secrets {2}= \{ STRIPE_SANDBOX_KEY = local\.stripe\.key_secret \}\n {6}\}$/m,
+  )
+  assert.match(stack, /^ {2}stripe {3}= local\.env\.stripe_sandbox$/m)
 })
 
 // The organisation caps an API key's life at a year, so Scaleway gives every key an expiry it was

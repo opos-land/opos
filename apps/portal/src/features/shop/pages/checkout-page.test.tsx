@@ -177,8 +177,11 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-/** What a visitor whose order comes to nothing to pay reads about the account it needs. */
+/** What a visitor whose ticket is free reads about the account it needs. */
 const ACCOUNT_NEEDED =
+  'A free ticket needs an accountA free ticket is ordered only from an account, which holds one free ticket for each edition. Sign in or create an account to place the order.'
+/** What a visitor whose order of merchandise alone comes to nothing to pay reads instead. */
+const FREE_ORDER_ACCOUNT_NEEDED =
   'A free order needs an accountFor security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order.'
 
 /**
@@ -194,7 +197,7 @@ const expectOutlined = (link: HTMLElement) => {
 const accountNeeded = () => {
   const told = screen
     .queryAllByRole('status')
-    .filter((status) => status.textContent?.startsWith('A free order needs an account'))
+    .filter((status) => /^A free (ticket|order) needs an account/.test(status.textContent ?? ''))
   expect(told).toHaveLength(1)
   return told[0]!
 }
@@ -1260,6 +1263,7 @@ describe('CheckoutPage', () => {
   it('takes a discount code at the Summary: its line, the new total, and the order placed with both', async () => {
     api.quote.mockResolvedValue({
       currency: 'PLN',
+      freeTicket: false,
       lines: [
         {
           kind: 'ticket',
@@ -1525,6 +1529,7 @@ describe('CheckoutPage', () => {
   it('asks a visitor to sign in once a discount code brings the total to zero', async () => {
     const user = userEvent.setup()
     api.quote.mockResolvedValue({
+      freeTicket: true,
       currency: 'PLN',
       lines: [
         {
@@ -1558,6 +1563,108 @@ describe('CheckoutPage', () => {
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
     expect(api.place).not.toHaveBeenCalled()
+  })
+
+  // docs/PRODUCT.md, Checkout and orders: a free ticket is an account's alone, also with
+  // merchandise left to pay beside it.
+  it('asks a visitor to sign in once a discount code takes the ticket whole off, merchandise left to pay', async () => {
+    const user = userEvent.setup()
+    api.quote.mockResolvedValue({
+      currency: 'PLN',
+      freeTicket: true,
+      lines: [
+        {
+          kind: 'ticket',
+          ticketTypeId: ids.standard,
+          name: 'Standard',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 12000,
+          amountMinor: 12000,
+        },
+        {
+          kind: 'merchandise',
+          merchandiseItemId: ids.pin,
+          variantId: ids.pinVariant,
+          name: 'Pin',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 1500,
+          amountMinor: 1500,
+        },
+        {
+          kind: 'discount',
+          name: 'guest100',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: -12000,
+          amountMinor: -12000,
+        },
+      ],
+      totalMinor: 1500,
+    })
+    const draft = kept({
+      step: 'summary',
+      consents: [termsAccepted],
+      items: [{ variantId: ids.pinVariant, quantity: 1 }],
+    })
+    saveDraft('convention-a', '2027', draft)
+    view()
+    await stepHeading('Summary')
+
+    await user.type(screen.getByLabelText('Discount code'), 'GUEST100')
+    await user.click(screen.getByRole('button', { name: 'Apply the code' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
+    expect(accountNeeded().textContent).toBe(ACCOUNT_NEEDED)
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
+  it('tells a visitor whose merchandise alone a code brings to nothing that a free order needs an account', async () => {
+    const user = userEvent.setup()
+    api.quote.mockResolvedValue({
+      currency: 'PLN',
+      freeTicket: false,
+      lines: [
+        {
+          kind: 'merchandise',
+          merchandiseItemId: ids.pin,
+          variantId: ids.pinVariant,
+          name: 'Pin',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 1500,
+          amountMinor: 1500,
+        },
+        {
+          kind: 'discount',
+          name: 'pin100',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: -1500,
+          amountMinor: -1500,
+        },
+      ],
+      totalMinor: 0,
+    })
+    const alone = kept({
+      ticketTypeId: null,
+      ageBand: null,
+      answers: {},
+      items: [{ variantId: ids.pinVariant, quantity: 1 }],
+      step: 'summary',
+      consents: [termsAccepted],
+    })
+    saveDraft('convention-a', '2027', alone)
+    view('?ticketType=none')
+    await stepHeading('Summary')
+
+    await user.type(screen.getByLabelText('Discount code'), 'PIN100')
+    await user.click(screen.getByRole('button', { name: 'Apply the code' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
+    expect(accountNeeded().textContent).toBe(FREE_ORDER_ACCOUNT_NEEDED)
   })
 
   it('returns the buyer to the step of what ran out, with it marked', async () => {

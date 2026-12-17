@@ -333,11 +333,12 @@ test(
     await page.getByRole('button', { name: 'Select all required' }).click()
     await expect(page.getByRole('button', { name: /^Order/ })).toBeHidden()
     // Why, right above the sign-in: in the card of the order, or at the end of the summary on a
-    // phone, whose bar holds the sign-in.
-    const told = page.getByRole('status').filter({ hasText: 'A free order needs an account' })
+    // phone, whose bar holds the sign-in. A ticket at a price of zero is a free ticket, which an
+    // account holds one of an edition.
+    const told = page.getByRole('status').filter({ hasText: 'A free ticket needs an account' })
     await expect(told).toBeVisible()
     await expect(told).toContainText(
-      'For security, the QR code of a free order is sent only to the confirmed email address of an account.',
+      'A free ticket is ordered only from an account, which holds one free ticket for each edition.',
     )
     await expectAccessible(page)
 

@@ -1083,9 +1083,10 @@ describe('db:seed shop', () => {
           manual_reason: string | null
           extends_number: string | null
           qr_code_id: string | null
+          free_ticket: boolean
         }[]
       >`
-        select o.id, o.number, o.status, o.holds, o.age_band, o.email, o.total_minor,
+        select o.id, o.number, o.status, o.holds, o.age_band, o.email, o.total_minor, o.free_ticket,
           o.hold_ends_at, o.manual_reason, o.guardian_consent_acknowledged_at is not null as guardian,
           (select e.number from orders e where e.id = o.extends_order_id) as extends_number,
           (select q.qr_code_id from order_qr_code_orders q where q.order_id = o.id) as qr_code_id,
@@ -1140,7 +1141,17 @@ describe('db:seed shop', () => {
       expect(first.map((order) => order.attached_to).filter(Boolean)).toEqual([
         'guest@example.com',
         'attendee@example.com',
-        'guest@example.com',
+        'senior-guest@example.com',
+      ])
+      // The guest's ticket and the senior's at a price of zero are free, each of an account of its
+      // own: an account holds one free ticket an edition (docs/PRODUCT.md, Checkout and orders).
+      expect(
+        orders
+          .filter((order) => order.free_ticket)
+          .map((order) => [order.number, order.attached_to]),
+      ).toEqual([
+        ['DEMGUEST22', 'guest@example.com'],
+        ['DEMSENF222', 'senior-guest@example.com'],
       ])
       // The demo account bought more for its paid order (docs/specs/0009-buyer-self-service.md,
       // Seed): an order of its own, with no ticket, on the QR code of the one it extends.

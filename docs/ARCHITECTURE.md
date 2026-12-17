@@ -940,8 +940,9 @@ steps of [adding a feature](#adding-a-feature).
   nothing, and another amount than the total never pays the order. A failure is recorded as its
   notification tells it, unless the notification names the provider's payment: the module then
   reads the failure the payment holds, between two transactions as for a confirmation, a payment
-  that went through since records none, and one the provider did not answer about keeps the
-  notification's reason and is refused as unavailable, for the provider to repeat it
+  that moved on since records none, and one the provider did not answer about is refused as
+  unavailable, for the provider to repeat it, its attempt keeping the notification's reason only
+  while it holds no failure yet
   ([0186](adr/0186-read-a-stripe-failures-reason-from-the-payment.md)). Przelewy24 and Stripe are the
   real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
   [0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table

@@ -33,13 +33,14 @@ same session's page, and its events come in no guaranteed order.
   provider's payment, the API asks the provider between two transactions, as it does to take a
   payment ([0047](0047-take-a-payment-in-three-steps-around-the-providers-call.md)), and a provider
   without it is told by its notification alone, as Przelewy24 is.
-- A payment that holds a failure records that failure. One that went through since, or is being
-  taken, records none: its own notification confirms it, and its buyer is not shown a failure. One
-  with no error, canceled, another attempt's or one Stripe does not know records what the event
-  told.
-- When Stripe does not answer the read, the attempt records what the event told at once, and the
-  notification is refused as unavailable, so that Stripe repeats it; the repeat records the
-  payment's failure.
+- A payment that holds a failure records that failure, a canceled one included. One that moved on
+  since records none: Stripe took it, holds it or is taking it, or its buyer is trying again, and
+  what comes of it is notified on its own, so its buyer is not shown a failure. One with no error,
+  another attempt's or one Stripe does not know records what the event told.
+- When Stripe does not answer the read, an attempt that holds no failure yet records what the event
+  told at once, and the notification is refused as unavailable, so that Stripe repeats it; the
+  repeat records the payment's failure, unless the payment has moved on by then. The event's
+  wording never replaces a failure already recorded.
 - A failure of an attempt already confirmed or ended asks Stripe nothing.
 - The reason of the failure delivered last stands. No order of events is kept: every delivery reads
   the payment as it is then, and a reason decides only what the buyer and the orgs are told, never
@@ -70,8 +71,9 @@ same session's page, and its events come in no guaranteed order.
 - A failure costs one call to Stripe, under the account's own rate limit, and a key that cannot read
   payments refuses every failure's notification until it is replaced, as it already refuses a
   payment's.
-- A failure whose event comes after the payment went through records nothing: the attempt keeps no
-  trace of a decline the buyer got past.
+- A failure whose event is read after the payment moved on records nothing: the attempt keeps no
+  trace of a decline the buyer got past. One recorded from its event while Stripe did not answer
+  stays, when the payment moved on before the repeat.
 - A late repeat may put an older reason over a newer one, until the next failure's event.
 - A completed session is still read from its event: the fields it reads are the same at every
   version since `2024-11-20.acacia`, and the payment it names is read at the module's version when

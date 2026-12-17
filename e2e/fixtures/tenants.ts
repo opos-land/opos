@@ -72,7 +72,7 @@ export class TenantFactory {
 
   async create(input: TenantInput) {
     const slug = testTenantSlug(SLUG_PREFIX)
-    const name = input.name ?? `Convention ${slug.slice(4)}`
+    const name = input.name ?? `Convention ${slug.slice(SLUG_PREFIX.length + 1)}`
     const { id } = await createTenant(this.db, { slug, name, ...input })
     this.created.push(id)
     return { id, slug, name }

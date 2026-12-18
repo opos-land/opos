@@ -542,10 +542,33 @@ export const RESULT_TOKEN_HOURS = 24
 export const RESULT_TOKEN_HEADER = 'x-result-token'
 
 /**
- * What the portal sends as its bot check while its own check is not built: the API passes it on
- * `local` and `dev` alone, and nothing on production.
+ * A token the API passes on `local` and `dev` alone, for the tests that place an order without
+ * solving a challenge; the portal never sends it.
  */
 export const BOT_CHECK_STAND_IN = 'stand-in-bot-check-passed'
+
+/**
+ * The bot check of placing an order: a proof of work the API issues and the portal solves in the
+ * browser (docs/adr/0190-check-for-bots-with-a-proof-of-work-the-api-issues.md). The portal finds
+ * the number from 0 to `maxNumber` whose SHA-256 of `salt` followed by the number, in hex, is
+ * `challenge`; the signature binds the challenge to the API that issued it.
+ */
+export const botCheckChallengeSchema = z.strictObject({
+  algorithm: z.literal('SHA-256'),
+  /** Random hex, a dash, and the second it expires at. */
+  salt: z.string().regex(/^[0-9a-f]{24}-\d{10}$/),
+  challenge: z.string().regex(/^[0-9a-f]{64}$/),
+  signature: z.string().regex(/^[0-9a-f]{64}$/),
+  maxNumber: z.number().int().positive(),
+})
+
+export type BotCheckChallenge = z.infer<typeof botCheckChallengeSchema>
+
+/** The token an order carries once its challenge is solved: the number found, salt and signature. */
+export const botCheckToken = (
+  challenge: Pick<BotCheckChallenge, 'salt' | 'signature'>,
+  number: number,
+) => `pow1.${challenge.salt}.${number}.${challenge.signature}`
 
 /** The characters of an order's number: none that is mistaken for another. */
 export const ORDER_NUMBER_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'

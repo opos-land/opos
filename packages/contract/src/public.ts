@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { logoSchema } from './branding'
 import {
   attemptHeaders,
+  botCheckChallengeSchema,
   offerSchema,
   orderResultSchema,
   placedOrderSchema,
@@ -366,6 +367,15 @@ export const publicContract = {
     })
     .input(edition.extend({ body: quoteRequestSchema }))
     .output(quoteSchema),
+  botCheckChallenge: publicRoute
+    .meta({ portal: true })
+    .route({
+      method: 'POST',
+      path: '/public/bot-check/challenges',
+      summary:
+        'A new challenge of the bot check, which placing an order takes solved; valid for minutes and for one order; no sign-in',
+    })
+    .output(botCheckChallengeSchema),
   placeOrder: publicRoute
     .meta({ portal: true })
     .route({

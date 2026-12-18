@@ -3,6 +3,8 @@ import {
   accountQuoteRequestSchema,
   attemptHeaders,
   BOT_CHECK_STAND_IN,
+  botCheckChallengeSchema,
+  botCheckToken,
   cartSchema,
   FAILURE_REASONS,
   MAX_CART_LINES,
@@ -923,8 +925,38 @@ describe('a started payment attempt', () => {
 })
 
 describe('the bot check', () => {
-  // Until the portal's own check is built, a stand-in token passes on local and dev alone.
+  const challenge = {
+    algorithm: 'SHA-256' as const,
+    salt: `${'a1'.repeat(12)}-1797000000`,
+    challenge: 'c'.repeat(64),
+    signature: 'd'.repeat(64),
+    maxNumber: 50_000,
+  }
+
+  // The API tests and the e2e fixtures place orders with it, on local and dev alone.
   it('has a stand-in token that is no secret and fits the field', () => {
     expect(BOT_CHECK_STAND_IN).toBe('stand-in-bot-check-passed')
+    expect(placeOrderSchema.shape.botCheckToken.safeParse(BOT_CHECK_STAND_IN).success).toBe(true)
+  })
+
+  it('takes a challenge of the proof of work and nothing beside it', () => {
+    expect(botCheckChallengeSchema.parse(challenge)).toEqual(challenge)
+    for (const wrong of [
+      { ...challenge, algorithm: 'SHA-1' },
+      { ...challenge, salt: 'a.b' },
+      { ...challenge, challenge: 'C'.repeat(64) },
+      { ...challenge, signature: 'd'.repeat(63) },
+      { ...challenge, maxNumber: 0 },
+      { ...challenge, maxNumber: 1.5 },
+    ]) {
+      expect(botCheckChallengeSchema.safeParse(wrong).success).toBe(false)
+    }
+  })
+
+  it('sends the number found with the salt and the signature, in a token that fits the field', () => {
+    const token = botCheckToken(challenge, 4321)
+
+    expect(token).toBe(`pow1.${challenge.salt}.4321.${challenge.signature}`)
+    expect(placeOrderSchema.shape.botCheckToken.safeParse(token).success).toBe(true)
   })
 })

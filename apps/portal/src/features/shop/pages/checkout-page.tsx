@@ -1,12 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import {
-  type Account,
-  BOT_CHECK_STAND_IN,
-  type Cart,
-  type MyOrder,
-  type Offer,
-  type PlacedOrder,
-} from '@opos/contract'
+import { type Account, type Cart, type MyOrder, type Offer, type PlacedOrder } from '@opos/contract'
 import { formatDateTime, isLocale } from '@opos/i18n'
 import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
@@ -53,6 +46,7 @@ import {
   editionOptions,
   myOrdersOptions,
   offerKey,
+  passBotCheck,
   placeOrder,
   startPaymentAttempt,
 } from '../api/shop'
@@ -463,12 +457,20 @@ export function Checkout({
   const place = useMutation({
     mutationFn: async (order: { draft: Draft; totalMinor: number; withCode: boolean }) => {
       const at = { slug: tenantSlug, editionSlug, editionId }
-      const send = (sent: Draft): Promise<PlacedOrder> =>
-        placeOrder(
+      // Every try is sent with a bot check of its own: the API spends a solution on the first.
+      const send = async (sent: Draft): Promise<PlacedOrder> => {
+        const botCheckToken = await passBotCheck()
+        // Solving takes a moment, and the session is the browser's: an account that signed in or
+        // out meanwhile, as in another tab, is sent no order of the cart this one began.
+        if ((useSession.getState().account?.id ?? null) !== accountId) {
+          throw new Error('The account changed while the order was being sent')
+        }
+        return placeOrder(
           at,
-          orderBody(sent, order.totalMinor, BOT_CHECK_STAND_IN, signedIn, order.withCode),
+          orderBody(sent, order.totalMinor, botCheckToken, signedIn, order.withCode),
           signedIn,
         )
+      }
       const placed = await send(order.draft).catch((error: unknown) => {
         if (!keyRefused(error)) throw error
         // The key placed an order this checkout is no longer answered with, as one that expired

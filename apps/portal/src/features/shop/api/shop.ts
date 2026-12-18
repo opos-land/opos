@@ -9,6 +9,7 @@ import {
 } from '@opos/contract'
 import { queryOptions } from '@tanstack/react-query'
 import { accountApi, tenantApi } from '../../../shared/lib/api'
+import { solveBotCheck } from '../model/bot-check'
 
 // The shop of an edition, as anyone reads it, and what a checkout asks of the API. A visitor's
 // requests go to the addresses that need no sign-in; a signed-in buyer's go into the tenant, under
@@ -72,6 +73,14 @@ export const discountQuoteOptions = (
           },
         }),
   )
+
+/**
+ * Passes the bot check of placing an order: asks the API for a challenge and solves it in the
+ * browser. Each order sent needs a check of its own, as a solution is spent by the first.
+ */
+export async function passBotCheck(): Promise<string> {
+  return solveBotCheck(await accountApi.public.botCheckChallenge.call())
+}
 
 /** Places the order of a checkout; a signed-in buyer's is the account's own. */
 export function placeOrder(

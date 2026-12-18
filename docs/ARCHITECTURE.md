@@ -1075,7 +1075,7 @@ steps of [adding a feature](#adding-a-feature).
   for its own row
   ([0051](adr/0051-keep-an-orders-secrets-as-hashes-and-its-qr-code-sealed.md)). The bot check
   is a proof of work the API issues and the portal solves in the browser, with nothing from
-  another origin. It is verified before the order's transaction, and a solution passes once. On
+  another origin. It is verified before the order's transaction, and a solution passes once in each process. On
   `local` and `dev` the stand-in token the contract names passes too, and never on production
   ([0190](adr/0190-check-for-bots-with-a-proof-of-work-the-api-issues.md)). An email of an order
   is queued in the transaction of its cause and sent by the outbox

@@ -98,6 +98,20 @@ describe('the bot check', () => {
     expect(await check.verify(botCheckToken(challenge, number))).toBe(true)
   })
 
+  // The expiry is in the salt the signature covers; one later than a challenge lives is no
+  // challenge this process issued, as from a clock far ahead.
+  it('passes no challenge that expires later than a challenge lives', async () => {
+    const { check } = checked()
+    const ahead = new ProofOfWorkBotCheck(key, {
+      standIn: false,
+      maxNumber: 200,
+      now: () => Date.UTC(2026, 11, 18, 12) + 2 * BOT_CHECK_TTL_MS,
+    })
+    const challenge = ahead.challenge()
+
+    expect(await check.verify(botCheckToken(challenge, solve(challenge)))).toBe(false)
+  })
+
   it('passes no token of another shape', async () => {
     const { check } = checked()
 

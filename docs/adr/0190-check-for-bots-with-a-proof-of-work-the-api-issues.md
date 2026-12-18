@@ -26,7 +26,7 @@ a puzzle the buyer has to see or hear cannot be the only way through.
   salt, the number and the signature as the order's bot check token. The API recomputes the hash,
   checks the signature and the expiry, and passes the token once.
 - The buyer is asked nothing and nothing comes from another origin: the check costs the device
-  well under a second, and a script the same for every order it places.
+  well under a second.
 - A challenge lives ten minutes. Each process of the API remembers the solutions it passed until
   they expire, so one solution places one order on each replica at most.
 - The key that signs challenges is derived from `INVITE_SECRET` by HKDF under a label of its own:
@@ -52,8 +52,12 @@ a puzzle the buyer has to see or hear cannot be the only way through.
 ## Consequences
 
 - A shop sells on production once this is released.
-- A proof of work slows a script down without stopping it: a bot that spends the CPU still places
-  orders, up to the per-address limit. The defence is cost and rate, not identity.
+- At this difficulty the check stops a client that does not run the portal's challenge, not a
+  script that hashes natively, which solves one in milliseconds. What holds a script back is that
+  every order needs a fresh challenge and the limits on placing orders per address. Scripted buying
+  of limited tickets from many addresses is not stopped by this check.
+- A solution replayed to another replica, or to one restarted since, passes there once more
+  within its ten minutes.
 - Rotating `INVITE_SECRET` also rotates the bot check's key: the challenges issued before then
   fail, and the portal draws a new one on the buyer's next try.
 - The difficulty is one constant of the API. Raising it slows every buyer's device as much as a

@@ -26,7 +26,8 @@ export const STAND_IN_TOKEN = BOT_CHECK_STAND_IN
 
 /**
  * The largest number a challenge hides: a browser tries half as many hashes on average, under a
- * second on a phone, and a script pays as much for every order it places.
+ * second on a phone. A script that hashes natively pays milliseconds: the check makes every order
+ * fetch and solve a challenge of its own, and the limits on placing orders do the rest.
  */
 export const BOT_CHECK_MAX_NUMBER = 50_000
 

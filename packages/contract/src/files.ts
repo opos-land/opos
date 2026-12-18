@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { uuid } from './common'
 
 /**
  * The types the storage keeps (docs/specs/0012-file-storage.md): inert ones alone. A kind of file
@@ -43,7 +44,7 @@ export type UploadedFile = z.infer<typeof uploadedFileSchema>
  * it, an image's width and height so that the page keeps its place before it loads.
  */
 export const storedFileSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   name: z.string(),
   type: z.enum(FILE_TYPES),
   size: z.number().int().positive(),

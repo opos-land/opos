@@ -479,8 +479,7 @@ export class OrdersRepository {
     const bought = await this.boughtOn(tenantId, (column) =>
       and(theOrder(orderId)(column), inArray(column, ofAccount))!,
     )
-    // Keyed as the database answers an identifier: in lowercase, whatever the request sent.
-    return bought.get(orderId.toLowerCase()) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
+    return bought.get(orderId) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
   }
 
   /**

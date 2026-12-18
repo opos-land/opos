@@ -1,6 +1,6 @@
 import { SUPPORTED_LOCALES } from '@opos/i18n'
 import { z } from 'zod'
-import { accountRoute, level, timestamp } from './common'
+import { accountRoute, level, timestamp, uuid } from './common'
 import { plainLine } from './text'
 
 const name = plainLine(100)
@@ -13,7 +13,7 @@ export const themeSchema = z.enum(['light', 'dark'])
 export type Theme = z.infer<typeof themeSchema>
 
 export const accountSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   email: z.string(),
   /** For the conventions and the admins alone, never public. */
   firstName: z.string().nullable(),
@@ -58,7 +58,7 @@ export type UpdateAccount = z.infer<typeof updateAccountSchema>
  * suspended tenant says so and lists no edition.
  */
 export const membershipSchema = z.object({
-  tenant: z.object({ id: z.uuid(), slug: z.string(), name: z.string(), suspended: z.boolean() }),
+  tenant: z.object({ id: uuid(), slug: z.string(), name: z.string(), suspended: z.boolean() }),
   role: z.enum(['head', 'org']),
   settingsAccess: level,
   brandingAccess: level,
@@ -66,7 +66,7 @@ export const membershipSchema = z.object({
   expiresAt: z.iso.datetime().nullable(),
   editions: z.array(
     z.object({
-      editionId: z.uuid(),
+      editionId: uuid(),
       editionSlug: z.string(),
       programAccess: level,
       websiteContentAccess: level,
@@ -80,7 +80,7 @@ export type Membership = z.infer<typeof membershipSchema>
 
 /** A liked programme item and where it takes place, in the time zone of its convention. */
 export const scheduleItemSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   title: z.string(),
   startsAt: timestamp,
   endsAt: timestamp,
@@ -95,7 +95,7 @@ export type ScheduleItem = z.infer<typeof scheduleItemSchema>
  * orders are, and nothing of them (docs/specs/0025-account-orders-across-conventions.md).
  */
 export const orderEditionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   tenant: z.object({ slug: z.string(), name: z.string(), timezone: z.string() }),

@@ -15,6 +15,7 @@ import {
   type ConnectAnswer,
   type Credentials,
   type Delivery,
+  type FailureAnswer,
   type MoneyWith,
   type Notification,
   type PaymentProviderModule,
@@ -207,6 +208,25 @@ export class PaymentProviders {
    */
   addressed(provider: string, body: unknown): string | undefined {
     return this.modules.get(provider as PaymentProvider)?.addressed?.(body)
+  }
+
+  /**
+   * The failure the provider's payment holds, for a notification of a failure that names it. A
+   * provider whose module reads none adds nothing to what its notification told.
+   */
+  failure(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    attempt: AttemptOf,
+    providerReference: string,
+  ): Promise<FailureAnswer> {
+    return this.ask<FailureAnswer>(
+      provider,
+      (module) =>
+        module.failure?.(credentials, attempt, providerReference) ??
+        Promise.resolve({ outcome: 'as-told' }),
+      (reason) => ({ outcome: 'unavailable', reason }),
+    )
   }
 
   /** Finishes the provider's process for a payment the order takes. */

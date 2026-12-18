@@ -6,7 +6,8 @@ import { signatureHeader } from '../src/modules/payments/stripe/signature'
 // A stand-in for Stripe's REST API that answers as its documentation says (version
 // 2026-11-18.endive): a list of Checkout Sessions, a session created and read, a PaymentIntent
 // read, captured and canceled. What a buyer does on Stripe's page, a test does here, and gets the
-// event Stripe would send, which `delivered` signs with the endpoint's secret.
+// event Stripe would send, which `delivered` signs with the endpoint's secret. An event may be
+// worded at an endpoint's older version, while the payment read answers at the pinned one.
 
 export interface Received {
   method: string
@@ -28,7 +29,14 @@ interface Payment {
   id: string
   key: string
   session: string
-  status: 'requires_payment_method' | 'requires_capture' | 'processing' | 'succeeded' | 'canceled'
+  status:
+    | 'requires_payment_method'
+    | 'requires_confirmation'
+    | 'requires_action'
+    | 'requires_capture'
+    | 'processing'
+    | 'succeeded'
+    | 'canceled'
   amount: number
   currency: string
   attempt: string
@@ -43,6 +51,8 @@ interface Payment {
   balanceCurrency?: string
   /** While true the charge has no balance transaction yet, as in the first moments. */
   noBalance?: boolean
+  /** The error of its last confirmation, which Stripe clears once the payment changes. */
+  lastError?: Record<string, unknown>
 }
 
 /** An event of Stripe, as it is sent to a webhook endpoint. */
@@ -88,6 +98,8 @@ export class StripeStandIn {
   cancelDown = false
   /** While set a capture answers 200 with the payment in this status, and takes nothing. */
   captureAnswersStatus: string | undefined
+  /** While set a payment read answers this status, and everything else answers well. */
+  paymentReadAnswers: number | undefined
   private readonly keys = new Set<string>()
   private readonly sessions = new Map<string, Session>()
   private readonly payments = new Map<string, Payment>()
@@ -167,6 +179,7 @@ export class StripeStandIn {
     const payment = this.paymentFor(session, at)
     payment.status = method === 'card' ? 'requires_capture' : 'succeeded'
     payment.charged = seconds(at)
+    delete payment.lastError
     session.status = 'complete'
     return this.event('checkout.session.completed', this.sessionView(session, false), at)
   }
@@ -176,31 +189,40 @@ export class StripeStandIn {
     this.sessionOf(attemptId).status = 'expired'
   }
 
-  /** A payment on the session's page fails: the event Stripe sends of it. */
+  /**
+   * A payment on the session's page fails: the event Stripe sends of it. The payment keeps the
+   * error; `olderDeclineCode` is the decline code an endpoint at an older version words it with
+   * in the event, as one before 2026-09-30.endive words every refused BLIK code
+   * `generic_decline`.
+   */
   fail(
     attemptId: string,
-    failure: { code: string; declineCode?: string; message?: string },
+    failure: { code: string; declineCode?: string; message?: string; olderDeclineCode?: string },
     at = new Date(),
   ): StandInEvent {
     const session = this.sessionOf(attemptId)
     const payment = this.paymentFor(session, at)
+    payment.status = 'requires_payment_method'
+    payment.lastError = {
+      type: 'card_error',
+      code: failure.code,
+      decline_code: failure.declineCode,
+      message: failure.message ?? 'Your card was declined.',
+      // What Stripe tells of the card, which nothing keeps.
+      payment_method: {
+        id: 'pm_standin',
+        card: { brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2030 },
+      },
+    }
     const view = this.paymentView(payment, false)
     return this.event(
       'payment_intent.payment_failed',
-      {
-        ...view,
-        last_payment_error: {
-          type: 'card_error',
-          code: failure.code,
-          decline_code: failure.declineCode,
-          message: failure.message ?? 'Your card was declined.',
-          // What Stripe tells of the card, which nothing keeps.
-          payment_method: {
-            id: 'pm_standin',
-            card: { brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2030 },
+      failure.olderDeclineCode === undefined
+        ? view
+        : {
+            ...view,
+            last_payment_error: { ...payment.lastError, decline_code: failure.olderDeclineCode },
           },
-        },
-      },
       at,
     )
   }
@@ -262,6 +284,7 @@ export class StripeStandIn {
       created: payment.created,
       metadata: { opos_attempt: payment.attempt },
       latest_charge: charge ? (expanded ? charge : charge.id) : null,
+      last_payment_error: payment.lastError ?? null,
     }
   }
 
@@ -337,6 +360,7 @@ export class StripeStandIn {
       return error(404, 'No such payment_intent')
     }
     if (method === 'GET' && payment && !paymentPath[2]) {
+      if (this.paymentReadAnswers) return error(this.paymentReadAnswers, 'An error occurred')
       return { status: 200, body: this.paymentView(payment, true) }
     }
     if (method === 'POST' && payment && paymentPath[2] === '/capture') {

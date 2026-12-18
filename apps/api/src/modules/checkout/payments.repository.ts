@@ -27,6 +27,9 @@ import { DiscountsRepository } from './discounts.repository'
 import { OfferRepository } from './offer.repository'
 import { type OrdersNamed, theOrder } from './orders.repository'
 
+/** The states of an attempt a failure is recorded in: one not confirmed, and not ended. */
+export const FAILABLE = ['started', 'failed'] as const
+
 /** An order, as paying for it reads it. */
 export interface PayableOrder {
   id: string
@@ -226,11 +229,13 @@ export class PaymentsRepository {
 
   /**
    * Records a failure the provider reported. It does not close the attempt, and changes nothing
-   * of one a payment was already confirmed for, or one that ended.
+   * of one a payment was already confirmed for, or one that ended; with `over` the states it may
+   * still be recorded in are fewer.
    */
   async fail(
     attemptId: string,
     failure: { reason: FailureReason; code: string | null; message: string | null },
+    over: readonly (typeof FAILABLE)[number][] = FAILABLE,
   ) {
     await this.context
       .tx()
@@ -241,12 +246,7 @@ export class PaymentsRepository {
         failureCode: failure.code,
         failureMessage: failure.message,
       })
-      .where(
-        and(
-          eq(paymentAttempts.id, attemptId),
-          inArray(paymentAttempts.status, ['started', 'failed']),
-        ),
-      )
+      .where(and(eq(paymentAttempts.id, attemptId), inArray(paymentAttempts.status, [...over])))
   }
 
   /** The provider account of the tenant in `mode`, its credentials sealed. */

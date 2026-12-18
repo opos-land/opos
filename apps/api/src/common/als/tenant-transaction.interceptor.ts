@@ -20,7 +20,12 @@ import {
   unauthenticated,
 } from '../errors/api-error'
 import { AccessRepository } from '../permissions/access.repository'
-import { decideEdition, decideTenant, type Requirement } from '../permissions/permissions'
+import {
+  decideEdition,
+  decideTenant,
+  type EditionAccess,
+  type Requirement,
+} from '../permissions/permissions'
 import { TenantWriteQueue } from '../permissions/tenant-write-queue'
 import { fileTooLarge, fileTypeRefused } from '../../modules/files/errors'
 import { FilesService } from '../../modules/files/files.service'
@@ -31,7 +36,7 @@ import {
   type TakesFileOptions,
 } from '../../modules/files/takes-file.decorator'
 import { isUuid } from '../uuid'
-import { TenantContextService } from './tenant-context.service'
+import { TenantContextService, type TenantMembership } from './tenant-context.service'
 
 interface HttpRequest {
   headers: Record<string, unknown>
@@ -102,7 +107,8 @@ export class TenantTransactionInterceptor implements NestInterceptor {
         field: 'x-tenant-slug',
       })
     }
-    const found = await this.global.tenantBySlug(slug)
+    // Mostly started already, beside the lookup of the account (JwtAuthGuard).
+    const found = await (this.context.tenantLookup(slug) ?? this.global.tenantBySlug(slug))
     if (!found) throw notFound('tenant')
     // Before any transaction or membership: the transaction would refuse it all the same.
     if (found.suspended) throw tenantSuspended()
@@ -116,31 +122,36 @@ export class TenantTransactionInterceptor implements NestInterceptor {
       store.tenant = tenant
       return store.account
     }
-    /** Reads the account's membership in the tenant into the store and checks the requirement. */
-    const admit = async () => {
+    /**
+     * Reads the account's membership in the tenant into the store and checks the requirement,
+     * with `lock` under the tenant's write lock: sent with what opens the transaction, in one
+     * round trip (AccessRepository.admission).
+     */
+    const admit = (lock: boolean) => async () => {
       const account = enter()
-      TenantContextService.store().membership = await this.access.activeMembership(account.id)
-      await this.check(requirement, request)
+      const editionId = requirement.kind === 'edition' ? request.params[requirement.param] : ''
+      const { membership, editionAccess } = await this.access.admission(account.id, {
+        lock,
+        editionId: isUuid(editionId) ? editionId : undefined,
+      })
+      TenantContextService.store().membership = membership
+      check(requirement, membership, editionAccess)
     }
     // An exception rolls back, and so does a status of 300 or more: the one oRPC holds unsent
     // (defer-response.ts), or the one a route outside oRPC set on the response.
+    // A write takes the tenant's write lock before it checks: every route that lowers a member's
+    // access is a write, so the check sees each such change committed, and none can land before
+    // this transaction ends. The lock comes before any row lock, so it adds no lock-order cycle.
     const run = (ended?: () => void) =>
       this.context.transaction(
         tenant.id,
-        async () => {
-          // A write takes the tenant's write lock before it checks: every route that lowers a
-          // member's access is a write, so the check sees each such change committed, and none
-          // can land before this transaction ends. The lock comes before any row lock, so it adds
-          // no lock-order cycle.
-          if (write) {
-            enter()
-            await this.access.lockTenantWrites()
-          }
-          await admit()
-          return lastValueFrom(next.handle() as Observable<unknown>, { defaultValue: undefined })
+        () => lastValueFrom(next.handle() as Observable<unknown>, { defaultValue: undefined }),
+        {
+          commit: () =>
+            (TenantContextService.store().deferredResponse?.status ?? response.statusCode) < 300,
+          ended,
+          opening: admit(write),
         },
-        () => (TenantContextService.store().deferredResponse?.status ?? response.statusCode) < 300,
-        ended,
       )
     if (files.callsOut && requirement.kind !== 'account') {
       // Its handler writes in transactions of its own, with no write lock: only a route that
@@ -151,10 +162,11 @@ export class TenantTransactionInterceptor implements NestInterceptor {
       if (write) throw new Error('A route that serves a file is a read')
       // Checked in a short transaction, then run outside every transaction, so the bucket,
       // imgproxy and a payment provider are never waited for inside one (modules/files).
-      const membership = await this.context.transaction(tenant.id, async () => {
-        await admit()
-        return this.context.membership()
-      })
+      const membership = await this.context.transaction(
+        tenant.id,
+        () => Promise.resolve(this.context.membership()),
+        { opening: admit(false) },
+      )
       enter()
       TenantContextService.store().membership = membership
       return lastValueFrom(next.handle() as Observable<unknown>, { defaultValue: undefined })
@@ -179,7 +191,7 @@ export class TenantTransactionInterceptor implements NestInterceptor {
     // A write is checked once in a short transaction of its own, so a refused one never queues,
     // then waits in its tenant's queue without a connection, then runs and gives its turn back
     // when its transaction ends, before the after-commit queue and the response.
-    await this.context.transaction(tenant.id, admit)
+    await this.context.transaction(tenant.id, () => Promise.resolve(), { opening: admit(false) })
     if (files.takesFile) {
       // The tenant whose requirement just passed, under whose keys the bytes lie.
       enter()
@@ -226,29 +238,33 @@ export class TenantTransactionInterceptor implements NestInterceptor {
     const files = this.modules.get(FilesService, { strict: false })
     TenantContextService.store().received = await files.receive(kind, parsed.data)
   }
+}
 
-  private async check(requirement: Requirement, request: HttpRequest) {
-    if (requirement.kind === 'account') return
-    const membership = this.context.membership()
-    if (requirement.kind === 'tenant') {
-      if (decideTenant(membership, requirement.resource, requirement.level) !== 'allow') {
-        throw forbidden()
-      }
-      return
-    }
-    // No membership answers 403 before the edition is looked up, so an account outside the
-    // tenant cannot tell existing edition ids from absent ones. For a member, another tenant's
-    // edition and a malformed id are a 404; this runs before oRPC validates the input.
-    if (!membership) throw forbidden()
-    const editionId = request.params[requirement.param]
-    const editionAccess = isUuid(editionId)
-      ? await this.access.editionAccess(membership.id, editionId)
-      : undefined
-    if (editionAccess === undefined) throw notFound('edition')
-    if (
-      decideEdition(membership, editionAccess, requirement.resource, requirement.level) !== 'allow'
-    ) {
+/**
+ * Whether the membership passes the requirement, with the access it has to the requirement's
+ * edition: `undefined` for an edition that does not exist in the tenant, another tenant's and a
+ * malformed id included.
+ */
+function check(
+  requirement: Requirement,
+  membership: TenantMembership | null,
+  editionAccess: EditionAccess | null | undefined,
+) {
+  if (requirement.kind === 'account') return
+  if (requirement.kind === 'tenant') {
+    if (decideTenant(membership, requirement.resource, requirement.level) !== 'allow') {
       throw forbidden()
     }
+    return
+  }
+  // No membership answers 403 whatever the edition, so an account outside the tenant cannot tell
+  // existing edition ids from absent ones. For a member, another tenant's edition and a malformed
+  // id are a 404; this runs before oRPC validates the input.
+  if (!membership) throw forbidden()
+  if (editionAccess === undefined) throw notFound('edition')
+  if (
+    decideEdition(membership, editionAccess, requirement.resource, requirement.level) !== 'allow'
+  ) {
+    throw forbidden()
   }
 }

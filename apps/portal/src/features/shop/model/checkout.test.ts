@@ -2,6 +2,7 @@ import { type MyOrder, type Offer, placeVisitorOrderSchema } from '@opos/contrac
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   beginCheckout,
+  belowLowestCharge,
   cartOf,
   clearDraft,
   clearDrafts,
@@ -21,6 +22,8 @@ import {
   saveDraft,
   stepsOf,
   summaryIssues,
+  verificationDrafts,
+  previewDrafts,
   withTicketType,
 } from './checkout'
 
@@ -63,6 +66,7 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
     methods: ['blik'],
     consent: { text: { en: 'Provider terms' }, links: [], selectAllAllowed: false },
     maxEmailLength: 50,
+    minTotalMinor: null,
   },
   documents: [],
   consents: [
@@ -372,6 +376,28 @@ describe('the summary', () => {
   })
 })
 
+// docs/specs/0032-stripe.md, G5: a provider takes no payment below its lowest charge.
+describe('the lowest charge of the provider', () => {
+  const charging = (minTotalMinor: number | null) =>
+    offer({ provider: { ...offer().provider!, minTotalMinor } })
+
+  it('stops a total above nothing and below it', () => {
+    expect(belowLowestCharge(charging(200), 199)).toBe(true)
+    expect(belowLowestCharge(charging(200), 1)).toBe(true)
+  })
+
+  it('lets through the lowest charge itself, a total above it and an order with nothing to pay', () => {
+    expect(belowLowestCharge(charging(200), 200)).toBe(false)
+    expect(belowLowestCharge(charging(200), 10000)).toBe(false)
+    expect(belowLowestCharge(charging(200), 0)).toBe(false)
+  })
+
+  it('stops nothing where the provider has no lowest charge, or there is no provider', () => {
+    expect(belowLowestCharge(charging(null), 1)).toBe(false)
+    expect(belowLowestCharge(offer({ provider: null }), 1)).toBe(false)
+  })
+})
+
 describe('another ticket type', () => {
   // Add-ons the new ticket type does not offer are removed, with a notice; the merchandise is
   // kept or not as the buyer says.
@@ -411,6 +437,32 @@ describe('the age band of another ticket type', () => {
       withTicketType(offer(), filled({ ageBand: 'teen' }), supporter!, true).draft.ageBand,
     ).toBe('teen')
     expect(withTicketType(offer(), filled(), null, true).draft.ageBand).toBeNull()
+  })
+
+  it('is the only one the ticket type is sold for after merchandise alone', () => {
+    const [first, ...rest] = offer().ticketTypes
+    const teens = offer({ ticketTypes: [{ ...first!, ageBands: ['teen'] }, ...rest] })
+
+    expect(withTicketType(teens, emptyDraft(null), standard!, true).draft.ageBand).toBe('teen')
+  })
+
+  // The acknowledgement is for the ticket holder it was given for: a band chosen for the buyer
+  // must not bring back the one of a ticket holder the checkout let go of.
+  it('asks for a teen\u2019s acknowledgement again once its age band is gone', () => {
+    const [first, ...rest] = offer().ticketTypes
+    const teens = offer({ ticketTypes: [{ ...first!, ageBands: ['teen'] }, ...rest] })
+    const teen = filled({ ageBand: 'teen', guardianAcknowledged: true })
+
+    const alone = withTicketType(teens, teen, null, true).draft
+    expect(alone.guardianAcknowledged).toBe(false)
+    // As a checkout kept before this held it: with no band and the acknowledgement still given.
+    const stale = { ...alone, guardianAcknowledged: true }
+    expect(withTicketType(teens, stale, standard!, true).draft).toMatchObject({
+      ageBand: 'teen',
+      guardianAcknowledged: false,
+    })
+    // The same ticket holder on another ticket type keeps it.
+    expect(withTicketType(offer(), teen, supporter!, true).draft.guardianAcknowledged).toBe(true)
   })
 })
 
@@ -452,6 +504,31 @@ describe('the start of a checkout', () => {
     const young = offer({ ticketTypes: [{ ...first!, ageBands: ['child', 'teen'] }, ...rest] })
 
     expect(beginCheckout(young, null, standard, '').draft?.ageBand).toBeNull()
+  })
+
+  // A ticket type sold for one age band leaves the buyer nothing to choose.
+  it('chooses the only age band a ticket type is sold for', () => {
+    const [first, ...rest] = offer().ticketTypes
+    const sold = (
+      ageBands: Offer['ticketTypes'][number]['ageBands'],
+      changes: Partial<Offer> = {},
+    ) => offer({ ...changes, ticketTypes: [{ ...first!, ageBands }, ...rest] })
+    const band = (shop: Offer) => beginCheckout(shop, null, standard, '').draft?.ageBand
+
+    expect(band(sold(['teen']))).toBe('teen')
+    // A senior band the edition has no age for does not exist, so the teen one is the only one.
+    expect(band(sold(['teen', 'senior']))).toBe('teen')
+    const withSeniors = { ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }
+    expect(band(sold(['teen', 'senior'], withSeniors))).toBeNull()
+    expect(band(sold(['senior'], withSeniors))).toBe('senior')
+    // A band the edition blocks is never chosen for the buyer.
+    const blocked = {
+      ageBandSettings: {
+        ...offer().ageBandSettings,
+        teen: { blocked: true, message: 'Teens enter free.' },
+      },
+    }
+    expect(band(sold(['teen'], blocked))).toBeNull()
   })
 
   it('moves to another ticket type at once when no merchandise was chosen, naming what it removed', () => {
@@ -707,6 +784,7 @@ describe('a checkout that adds to a paid order', () => {
     bought: { ticketTypeId: standard!, addOnIds: [room!], itemIds: [pin!] },
     qrCode: null,
     pickupInformation: null,
+    seller: null,
     ...changes,
   })
   const merchAlone = { ticketTypeId: null, addOnIds: [], itemIds: [pin!] }
@@ -1046,5 +1124,23 @@ describe('an unfinished checkout', () => {
     expect(loadDraft('convention-a', '2026')).toBeNull()
     window.sessionStorage.setItem('opos-checkout:convention-a:2026', 'not json')
     expect(loadDraft('convention-a', '2026')).toBeNull()
+  })
+})
+
+// docs/specs/0030-shop-verification-link.md, V8: what a verification link's checkout keeps in the
+// tab is kept apart from a buyer's and from an org's preview.
+describe('where the tab keeps a checkout', () => {
+  it('keeps a verification link’s apart from a buyer’s and an org’s preview', () => {
+    const draft = emptyDraft(standard!)
+    saveDraft('convention-a', verificationDrafts('2027'), { ...draft, holderName: 'Verifier' })
+
+    expect(loadDraft('convention-a', '2027')).toBeNull()
+    expect(loadDraft('convention-a', previewDrafts('2027'))).toBeNull()
+    expect(loadDraft('convention-a', verificationDrafts('2027'))?.holderName).toBe('Verifier')
+  })
+
+  it('names the edition by a key no slug can take, as a preview’s does', () => {
+    expect(verificationDrafts('2027')).toBe('2027:verify')
+    expect(verificationDrafts('2027')).not.toBe(previewDrafts('2027'))
   })
 })

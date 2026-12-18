@@ -168,6 +168,19 @@ describe('Layout', () => {
     }
   })
 
+  // docs/specs/0030-shop-verification-link.md, V5: no sign-in is offered under a verification link.
+  it.each(['/verify', '/verify/shop', '/verify/checkout'])(
+    'offers no sign-in and no account under the verification link at %s',
+    (path) => {
+      view(path)
+
+      const header = within(screen.getByRole('banner'))
+      expect(header.queryByRole('link', { name: 'Sign in' })).toBeNull()
+      expect(header.queryByRole('link', { name: 'Create an account' })).toBeNull()
+      expect(header.getByRole('button', { name: 'Dark theme' })).toBeDefined()
+    },
+  )
+
   it('offers to finish signing in, not to sign in, to a session waiting for its code', () => {
     useSession.setState({ status: 'mfa-required', account: null })
     view('/convention-a?day=2')

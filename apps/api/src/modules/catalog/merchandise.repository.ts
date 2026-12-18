@@ -19,9 +19,10 @@ import {
   merchandiseVariantValues,
   uploadedFiles,
 } from '@opos/db'
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
 import { type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { moved } from '../../common/order'
 import { isUuid } from '../../common/uuid'
@@ -98,71 +99,77 @@ export class MerchandiseRepository {
     return and(eq(table.merchandiseItemId, item.id), eq(table.id, id))
   }
 
-  /** The items as a screen shows them, each with its axes, its variants and its pictures. */
-  private async assembled(
-    rows: (Omit<MerchandiseItem, 'hidden' | 'axes' | 'variants' | 'pictures'> & {
-      hiddenAt: Date | null
-    })[],
-  ): Promise<MerchandiseItem[]> {
-    if (rows.length === 0) return []
+  /**
+   * The items `of` selects, in their order, as a screen shows them: each with its axes, its
+   * variants and its pictures. The rows and their parts are read by the same condition and sent
+   * together, so they cost one round trip whatever the items are.
+   */
+  private async assembled(of: SQL | undefined): Promise<MerchandiseItem[]> {
     const tx = this.context.tx()
-    const ids = rows.map((row) => row.id)
-    const axes = await tx
-      .select({
-        id: merchandiseOptionAxes.id,
-        itemId: merchandiseOptionAxes.merchandiseItemId,
-        name: merchandiseOptionAxes.name,
-      })
-      .from(merchandiseOptionAxes)
-      .where(inArray(merchandiseOptionAxes.merchandiseItemId, ids))
-      .orderBy(asc(merchandiseOptionAxes.position), asc(merchandiseOptionAxes.id))
-    const values = await tx
-      .select({
-        id: merchandiseOptionValues.id,
-        axisId: merchandiseOptionValues.axisId,
-        label: merchandiseOptionValues.label,
-        fileId: merchandiseSizeCharts.fileId,
-        width: uploadedFiles.width,
-        height: uploadedFiles.height,
-      })
-      .from(merchandiseOptionValues)
-      .leftJoin(
-        merchandiseSizeCharts,
-        eq(merchandiseSizeCharts.optionValueId, merchandiseOptionValues.id),
-      )
-      .leftJoin(uploadedFiles, eq(uploadedFiles.id, merchandiseSizeCharts.fileId))
-      .where(inArray(merchandiseOptionValues.merchandiseItemId, ids))
-      .orderBy(asc(merchandiseOptionValues.position), asc(merchandiseOptionValues.id))
-    const variants = await tx
-      .select({
-        id: merchandiseVariants.id,
-        itemId: merchandiseVariants.merchandiseItemId,
-        stock: merchandiseVariants.stock,
-        hiddenAt: merchandiseVariants.hiddenAt,
-      })
-      .from(merchandiseVariants)
-      .where(inArray(merchandiseVariants.merchandiseItemId, ids))
-      .orderBy(asc(merchandiseVariants.id))
-    const variantValues = await tx
-      .select({
-        variantId: merchandiseVariantValues.variantId,
-        axisId: merchandiseVariantValues.axisId,
-        valueId: merchandiseVariantValues.optionValueId,
-      })
-      .from(merchandiseVariantValues)
-      .where(inArray(merchandiseVariantValues.merchandiseItemId, ids))
-    const pictures = await tx
-      .select({
-        id: merchandiseItemPictures.id,
-        itemId: merchandiseItemPictures.merchandiseItemId,
-        fileId: merchandiseItemPictures.fileId,
-        width: uploadedFiles.width,
-        height: uploadedFiles.height,
-      })
-      .from(merchandiseItemPictures)
-      .innerJoin(uploadedFiles, eq(uploadedFiles.id, merchandiseItemPictures.fileId))
-      .where(inArray(merchandiseItemPictures.merchandiseItemId, ids))
-      .orderBy(asc(merchandiseItemPictures.position), asc(merchandiseItemPictures.id))
+    const ids = tx.select({ id: merchandiseItems.id }).from(merchandiseItems).where(of)
+    const [rows, axes, values, variants, variantValues, pictures] = await inOrder(
+      tx
+        .select(columns)
+        .from(merchandiseItems)
+        .where(of)
+        .orderBy(asc(merchandiseItems.position), asc(merchandiseItems.id)),
+      tx
+        .select({
+          id: merchandiseOptionAxes.id,
+          itemId: merchandiseOptionAxes.merchandiseItemId,
+          name: merchandiseOptionAxes.name,
+        })
+        .from(merchandiseOptionAxes)
+        .where(inArray(merchandiseOptionAxes.merchandiseItemId, ids))
+        .orderBy(asc(merchandiseOptionAxes.position), asc(merchandiseOptionAxes.id)),
+      tx
+        .select({
+          id: merchandiseOptionValues.id,
+          axisId: merchandiseOptionValues.axisId,
+          label: merchandiseOptionValues.label,
+          fileId: merchandiseSizeCharts.fileId,
+          width: uploadedFiles.width,
+          height: uploadedFiles.height,
+        })
+        .from(merchandiseOptionValues)
+        .leftJoin(
+          merchandiseSizeCharts,
+          eq(merchandiseSizeCharts.optionValueId, merchandiseOptionValues.id),
+        )
+        .leftJoin(uploadedFiles, eq(uploadedFiles.id, merchandiseSizeCharts.fileId))
+        .where(inArray(merchandiseOptionValues.merchandiseItemId, ids))
+        .orderBy(asc(merchandiseOptionValues.position), asc(merchandiseOptionValues.id)),
+      tx
+        .select({
+          id: merchandiseVariants.id,
+          itemId: merchandiseVariants.merchandiseItemId,
+          stock: merchandiseVariants.stock,
+          hiddenAt: merchandiseVariants.hiddenAt,
+        })
+        .from(merchandiseVariants)
+        .where(inArray(merchandiseVariants.merchandiseItemId, ids))
+        .orderBy(asc(merchandiseVariants.id)),
+      tx
+        .select({
+          variantId: merchandiseVariantValues.variantId,
+          axisId: merchandiseVariantValues.axisId,
+          valueId: merchandiseVariantValues.optionValueId,
+        })
+        .from(merchandiseVariantValues)
+        .where(inArray(merchandiseVariantValues.merchandiseItemId, ids)),
+      tx
+        .select({
+          id: merchandiseItemPictures.id,
+          itemId: merchandiseItemPictures.merchandiseItemId,
+          fileId: merchandiseItemPictures.fileId,
+          width: uploadedFiles.width,
+          height: uploadedFiles.height,
+        })
+        .from(merchandiseItemPictures)
+        .innerJoin(uploadedFiles, eq(uploadedFiles.id, merchandiseItemPictures.fileId))
+        .where(inArray(merchandiseItemPictures.merchandiseItemId, ids))
+        .orderBy(asc(merchandiseItemPictures.position), asc(merchandiseItemPictures.id)),
+    )
 
     const valuesOfAxis = Map.groupBy(values, (value) => value.axisId)
     const axesOfItem = Map.groupBy(axes, (axis) => axis.itemId)
@@ -222,25 +229,14 @@ export class MerchandiseRepository {
     })
   }
 
-  async list(editionId: string): Promise<MerchandiseItem[]> {
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(merchandiseItems)
-      .where(eq(merchandiseItems.editionId, editionId))
-      .orderBy(asc(merchandiseItems.position), asc(merchandiseItems.id))
-    return this.assembled(rows)
+  list(editionId: string): Promise<MerchandiseItem[]> {
+    return this.assembled(eq(merchandiseItems.editionId, editionId))
   }
 
   /** The item, or 404; one of another edition or another tenant is no item of this path. */
   async get(editionId: string, id: string): Promise<MerchandiseItem> {
     if (!isUuid(id)) throw notFound('merchandise item')
-    const rows = await this.context
-      .tx()
-      .select(columns)
-      .from(merchandiseItems)
-      .where(this.inEdition(editionId, id))
-    const [item] = await this.assembled(rows)
+    const [item] = await this.assembled(this.inEdition(editionId, id))
     if (!item) throw notFound('merchandise item')
     return item
   }
@@ -644,17 +640,20 @@ export class MerchandiseRepository {
    * A file of the tenant's merchandise that is for everyone: a picture or a size chart of an item
    * that is not hidden, of a published edition. The query names the tenant itself besides RLS,
    * since what it answers decides which file anyone may read. The identifier is the one the row
-   * holds, as in `file`.
+   * holds, as in `file`. With `within`, the edition of a verification link, it is a file of that
+   * edition alone, published or not
+   * (docs/specs/0030-shop-verification-link.md, V7).
    */
   async shownFile(
     tenantId: string,
     fileId: string,
+    within?: string,
   ): Promise<{ kind: string; fileId: string; editionId: string } | undefined> {
     const tx = this.context.tx()
     const shown = and(
       eq(merchandiseItems.tenantId, tenantId),
       isNull(merchandiseItems.hiddenAt),
-      eq(editions.isPublished, true),
+      within === undefined ? eq(editions.isPublished, true) : eq(editions.id, within),
     )
     const [picture] = await tx
       .select({

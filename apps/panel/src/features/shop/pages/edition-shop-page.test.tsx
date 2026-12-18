@@ -17,6 +17,12 @@ const endTesting = vi.hoisted(() => vi.fn())
 
 // The preview of the shop's link has tests of its own.
 vi.mock('../../link-previews', () => ({ LinkPreviewEditor: () => null }))
+// The verification link has tests of its own.
+vi.mock('../components/verification-link-section', () => ({
+  VerificationLinkSection: ({ shopOpen, canWrite }: { shopOpen: boolean; canWrite: boolean }) => (
+    <p>{`Verification link: shop ${shopOpen ? 'open' : 'closed'}, ${canWrite ? 'write' : 'read'}`}</p>
+  ),
+}))
 vi.mock('../../tenants', async () =>
   (await import('../../../../test/tenant')).tenantsMock({ access: state }),
 )
@@ -41,6 +47,10 @@ vi.mock('../api/shop', () => ({
   endTestingOptions: () => ({ mutationFn: endTesting }),
   ordersKey: () => ['orders'],
   shopKey: () => ['shop'],
+  verificationLinkOptions: (_: unknown, editionId: string) => ({
+    queryKey: ['shop', 'verification-link', editionId],
+    queryFn: vi.fn(),
+  }),
 }))
 
 const met = {
@@ -113,6 +123,18 @@ describe('EditionShopPage', () => {
 
     expect(screen.getByRole('heading', { name: 'No permissions' })).toBeDefined()
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('holds the verification link beside the opening, with the shop and the access it was given', async () => {
+    state.tickets = 'read'
+    view()
+    expect(await screen.findByText('Verification link: shop closed, read')).toBeDefined()
+
+    cleanup()
+    state.tickets = 'write'
+    read.mockResolvedValue(opened)
+    view()
+    expect(await screen.findByText('Verification link: shop open, write')).toBeDefined()
   })
 
   it('names itself, and shows each condition of opening as met or missing', async () => {
@@ -211,6 +233,22 @@ describe('EditionShopPage', () => {
     ).toBeDefined()
     expect(open.mock.calls[0]?.[0]).toEqual({ params: { editionId: 'edition-2026' } })
     expect(screen.queryByRole('button', { name: 'Open the shop' })).toBeNull()
+  })
+
+  // Opening ends the shop's verification link on the server: the status of the link, read before,
+  // would still say that it opens when the shop is closed again.
+  it('reads the status of the verification link again once the shop opens', async () => {
+    state.tickets = 'write'
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const key = ['shop', 'verification-link', 'edition-2026']
+    client.setQueryData(key, { opens: true })
+    view('/convention-a/editions/2026/shop', client)
+    await screen.findByText('The shop is closed: nothing can be ordered.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the shop' }))
+
+    await screen.findByText(/The shop has been open since/)
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true)
   })
 
   it('says which conditions a refused opening names, and reads them again', async () => {

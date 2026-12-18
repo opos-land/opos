@@ -8,7 +8,9 @@ import {
   restoreTenant,
   suspendTenant,
 } from '../src/tenants'
+import { testTenantSlug } from '../src/test-slugs'
 import { adminPassword, createUser, migrator, trackTenant, unique, url } from './db'
+import { SLUG_PREFIX } from './slugs'
 
 // The tenant functions run as the roles that call them: opos_admin behind the admin routes, and
 // postgres in the seed and the fixtures.
@@ -18,7 +20,7 @@ const pools = {
 }
 afterAll(() => Promise.all(Object.values(pools).map((db) => db.$client.end())))
 
-const slug = () => `tenant-${unique()}`
+const slug = () => testTenantSlug(SLUG_PREFIX)
 const missing = '00000000-0000-4000-8000-000000000000'
 
 class Rollback extends Error {}
@@ -115,6 +117,7 @@ describe.each(Object.entries(pools))('as %s', (_, db) => {
       [{ slug: 'register' }, 'tenant.slug-reserved'],
       [{ slug: 'profiles' }, 'tenant.slug-reserved'],
       [{ slug: 'order' }, 'tenant.slug-reserved'],
+      [{ slug: 'verify' }, 'tenant.slug-reserved'],
       [{ slug: 'assets' }, 'tenant.slug-reserved'],
       [{ slug: 'healthz' }, 'tenant.slug-reserved'],
       [{ slug: 'conventions' }, 'tenant.slug-reserved'],

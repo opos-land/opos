@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AGE_BANDS, MAX_CUSTOM_FIELD_ANSWER, MAX_CUSTOM_FIELDS } from './catalog'
 import { cartSchema, FAILURE_REASONS, ORDER_STATUSES } from './checkout'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid, textId } from './common'
 import { PAYMENT_PROVIDERS } from './shop'
 
 // What an org does with an edition's orders in the panel
@@ -80,10 +80,10 @@ export const orderListQuerySchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   status: z.enum(ORDER_STATUSES).optional(),
-  ticketTypeId: z.uuid().optional(),
-  addOnId: z.uuid().optional(),
-  itemId: z.uuid().optional(),
-  variantId: z.uuid().optional(),
+  ticketTypeId: uuid().optional(),
+  addOnId: uuid().optional(),
+  itemId: uuid().optional(),
+  variantId: uuid().optional(),
   from: timestamp.optional(),
   to: timestamp.optional(),
   offset: z.coerce.number().int().min(0).default(0),
@@ -94,7 +94,7 @@ export type OrderListQuery = z.infer<typeof orderListQuerySchema>
 
 /** An order as the list shows it. */
 export const orderSummarySchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
   /** Empty for a manual order, which nobody placed in the shop. */
@@ -125,7 +125,7 @@ export type OrderList = z.infer<typeof orderListSchema>
 
 /** An email of an order, as its order's page lists it. */
 const emailSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   kind: z.enum(ORDER_EMAIL_KINDS),
   /** Null for an alert to the orgs: their addresses stay behind the team's own permission. */
   recipient: z.string().nullable(),
@@ -150,7 +150,7 @@ export type OrderEmailListQuery = z.infer<typeof orderEmailListQuerySchema>
 
 /** An email as the list of an edition's emails shows it: with the order it is of. */
 export const orderEmailSummarySchema = emailSchema.extend({
-  order: z.object({ id: z.uuid(), number: z.string() }),
+  order: z.object({ id: uuid(), number: z.string() }),
 })
 
 export type OrderEmailSummary = z.infer<typeof orderEmailSummarySchema>
@@ -177,7 +177,7 @@ export const orderEmailDetailSchema = orderEmailSummarySchema.extend({
 export type OrderEmailDetail = z.infer<typeof orderEmailDetailSchema>
 
 const lineSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   /** A discount is a line of its own, with an amount below zero. */
   kind: z.enum(['ticket', 'add_on', 'merchandise', 'discount']),
   /** What the line sells, by its name in the catalog; empty for a discount. */
@@ -185,8 +185,8 @@ const lineSchema = z.object({
   /** The labels of a variant's values, in the order of its item's axes. */
   variant: z.array(z.string()),
   /** For a merchandise line: its item and its variant, which a swap changes. */
-  merchandiseItemId: z.uuid().nullable(),
-  variantId: z.uuid().nullable(),
+  merchandiseItemId: uuid().nullable(),
+  variantId: uuid().nullable(),
   quantity: z.number().int(),
   unitAmountMinor: z.number().int(),
   amountMinor: z.number().int(),
@@ -194,7 +194,7 @@ const lineSchema = z.object({
 })
 
 const attemptSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   provider: z.enum(PAYMENT_PROVIDERS),
   status: z.enum(PAYMENT_ATTEMPT_STATUSES),
   amountMinor: z.number().int(),
@@ -213,7 +213,7 @@ const attemptSchema = z.object({
 
 /** An order as its page shows it: everything the order keeps. */
 export const orderDetailSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
   /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
@@ -241,15 +241,15 @@ export const orderDetailSchema = z.object({
   /** Whether the order carries a QR code; the code itself is shown to its buyer alone. */
   hasQrCode: z.boolean(),
   lines: z.array(lineSchema),
-  answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), answer: z.string() })),
+  answers: z.array(z.object({ fieldId: uuid(), label: z.string(), answer: z.string() })),
   consents: z.array(
     z.object({
-      consentId: z.uuid(),
+      consentId: uuid(),
       text: z.string(),
       acceptedAt: timestamp,
       /** The version of the document accepted with it, when the consent linked one. */
       document: z
-        .object({ title: z.string(), versionId: z.uuid(), number: z.number().int() })
+        .object({ title: z.string(), versionId: uuid(), number: z.number().int() })
         .nullable(),
     }),
   ),
@@ -279,7 +279,7 @@ export const changeOrderEmailSchema = z.strictObject({
 export type ChangeOrderEmail = z.infer<typeof changeOrderEmailSchema>
 
 /** Another variant of the same item for a merchandise line. */
-export const swapVariantSchema = z.strictObject({ variantId: z.uuid() })
+export const swapVariantSchema = z.strictObject({ variantId: uuid() })
 
 export type SwapVariant = z.infer<typeof swapVariantSchema>
 
@@ -304,7 +304,7 @@ export const manualOrderSchema = z.strictObject({
   customFieldAnswers: z
     .array(
       z.strictObject({
-        fieldId: z.uuid(),
+        fieldId: uuid(),
         answer: z.string().trim().min(1).max(MAX_CUSTOM_FIELD_ANSWER),
       }),
     )
@@ -323,7 +323,7 @@ export const MAX_HAND_OUT_LINES = 200
  */
 export const handOutSchema = z.strictObject({
   lineIds: z
-    .array(z.uuid())
+    .array(uuid())
     .min(1)
     .max(MAX_HAND_OUT_LINES)
     .refine((ids) => new Set(ids).size === ids.length, 'A line is named once'),
@@ -342,11 +342,11 @@ export const productionNumbersSchema = z.object({
   deadline: timestamp.nullable(),
   items: z.array(
     z.object({
-      itemId: z.uuid(),
+      itemId: uuid(),
       name: z.string(),
       variants: z.array(
         z.object({
-          variantId: z.uuid(),
+          variantId: uuid(),
           /** The labels of the variant's values, in the order of its item's axes. */
           labels: z.array(z.string()),
           paid: z.number().int().min(0),
@@ -375,12 +375,12 @@ export const declineOrderSchema = z.strictObject({ reason })
 
 export type DeclineOrder = z.infer<typeof declineOrderSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const order = z.object({ params: z.object({ editionId: z.string(), orderId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const order = z.object({ params: z.object({ editionId: textId(), orderId: textId() }) })
 const line = z.object({
-  params: z.object({ editionId: z.string(), orderId: z.string(), lineId: z.string() }),
+  params: z.object({ editionId: textId(), orderId: textId(), lineId: textId() }),
 })
-const email = z.object({ params: z.object({ editionId: z.string(), emailId: z.string() }) })
+const email = z.object({ params: z.object({ editionId: textId(), emailId: textId() }) })
 
 export const ordersContract = {
   list: tenantRoute
@@ -470,7 +470,7 @@ export const ordersContract = {
       method: 'POST',
       path: '/editions/{editionId}/orders/{orderId}/mark-paid',
       summary:
-        'Marks an order that needs review paid; one that holds nothing takes again what it held, and is refused with order.unavailable naming what is gone; needs tickets=write',
+        'Marks an order that needs review paid; one that holds nothing takes again what it held, and is refused with order.unavailable naming what is gone, or with order.free-ticket-taken while its account holds another free ticket; needs tickets=write',
     })
     .input(order)
     .output(orderDetailSchema),

@@ -3,6 +3,12 @@ import { type ReactNode, useId } from 'react'
 
 export const linkClass = 'text-primary underline underline-offset-4'
 
+/** A link in muted text, the footer's and the seller band's: underlined, in the text's colour. */
+export const quietLinkClass = 'underline decoration-1 underline-offset-4'
+
+/** A link that stands alone, as the seller's email address: tall enough for a finger. */
+export const tapTargetClass = 'inline-flex min-h-11 items-center'
+
 /**
  * A link whose press stretches over the card that holds it, `relative`: the whole card opens what
  * the link names, and the focus ring goes round the card. Its radius is the card's, given by the

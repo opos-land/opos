@@ -67,6 +67,14 @@ msgstr "{minutes} min"
 msgid "{name} (suspended)"
 msgstr "{name} (konwent zawieszony)"
 
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} activates the account only after it has verified the shop. Until you confirm it, buyers cannot pay and no shop can open."
+msgstr "{name} aktywuje konto dopiero po zweryfikowaniu sklepu. Dopóki tego nie potwierdzisz, kupujący nie mogą płacić, a żaden sklep nie może się otworzyć."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "{name} has verified this shop’s web address and activated the account"
+msgstr "{name} zweryfikował adres internetowy tego sklepu i aktywował konto"
+
 #: src/features/team/components/remove-member.tsx
 msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
 msgstr "{name} od razu straci dostęp do konwentu. Powrót do zespołu wymaga nowego zaproszenia."
@@ -196,6 +204,10 @@ msgstr "Kod QR ma 32 znaki: litery i cyfry."
 #: src/features/catalog/components/axes-editor.tsx
 msgid "A removed value takes its size chart."
 msgstr "Usunięta wartość zabiera swoją tabelę rozmiarów."
+
+#: src/features/shop/model/providers.ts
+msgid "A restricted key from Stripe’s dashboard, which starts with rk_live_, or rk_test_ for a sandbox, which takes no real money. It needs write access to Checkout Sessions and PaymentIntents, and read access to charges and the balance. A full-access secret key is refused. In the same account, turn on cards and BLIK in its payment methods settings: Stripe’s page offers only those of the two that are on."
+msgstr "Klucz ograniczony z panelu Stripe, zaczynający się od rk_live_, albo od rk_test_ dla sandboxa, który nie pobiera prawdziwych pieniędzy. Potrzebuje uprawnień do zapisu Checkout Sessions i PaymentIntents oraz do odczytu obciążeń (charges) i salda. Tajny klucz z pełnym dostępem zostanie odrzucony. Na tym samym koncie włącz karty i BLIK w ustawieniach metod płatności: strona Stripe oferuje tylko te z nich, które są włączone."
 
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "A route is the way from a place visitors know, such as the main station. It has no point of its own."
@@ -545,6 +557,10 @@ msgstr "Kwota"
 #: src/features/catalog/components/axes-editor.tsx
 msgid "An axis is something a buyer chooses, such as the cut or the size. An item without axes is sold as one variant."
 msgstr "Oś to coś, co wybiera kupujący, na przykład krój albo rozmiar. Gadżet bez osi jest sprzedawany jako jeden wariant."
+
+#: src/features/orders/pages/order-page.tsx
+msgid "An earlier try failed:"
+msgstr "Wcześniejsza próba nie powiodła się:"
 
 #: src/features/orders/pages/emails-page.tsx
 msgid "An email address or an order’s number."
@@ -900,6 +916,10 @@ msgid "Confirmation with the QR code"
 msgstr "Potwierdzenie z kodem QR"
 
 #: src/features/shop/components/provider-account-section.tsx
+msgid "Confirmed on {confirmedOn}."
+msgstr "Potwierdzono {confirmedOn}."
+
+#: src/features/shop/components/provider-account-section.tsx
 msgid "Connect the account"
 msgstr "Podłącz konto"
 
@@ -967,6 +987,14 @@ msgstr "Ustawienia konwentu"
 #: src/features/tenants/components/area-switcher.tsx
 msgid "Conventions"
 msgstr "Konwenty"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Copied"
+msgstr "Skopiowano"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Copy the link"
+msgstr "Skopiuj link"
 
 #: src/features/shop/model/providers.ts
 msgid "CRC key"
@@ -1407,9 +1435,17 @@ msgstr "Włączony przez"
 msgid "End the code"
 msgstr "Zakończ kod"
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "End the link"
+msgstr "Zakończ link"
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "End the test"
 msgstr "Zakończ test"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "End the verification link?"
+msgstr "Zakończyć link weryfikacyjny?"
 
 #: src/features/scanner/components/scanner-state.ts
 msgid "Ended"
@@ -1946,6 +1982,10 @@ msgstr "Jeśli adres e-mail został potwierdzony w innej przeglądarce albo kto�
 msgid "In minutes. Optional."
 msgstr "W minutach. Opcjonalnie."
 
+#: src/features/shop/model/providers.ts
+msgid "In Stripe’s dashboard, add a webhook endpoint at the web address above, listening to the events checkout.session.completed and payment_intent.payment_failed, and paste its signing secret here. It starts with whsec_."
+msgstr "W panelu Stripe dodaj webhook pod adresem internetowym podanym wyżej, nasłuchujący zdarzeń checkout.session.completed i payment_intent.payment_failed, i wklej tutaj jego sekret podpisu. Zaczyna się od whsec_."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "In test mode, the organizers order in the portal, each order a test order."
 msgstr "W trybie testowym organizatorzy zamawiają w portalu, a każde ich zamówienie jest zamówieniem testowym."
@@ -1987,9 +2027,25 @@ msgstr "Zaproś"
 msgid "Invite to the team"
 msgstr "Zaproś do zespołu"
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Issue a new link"
+msgstr "Wygeneruj nowy link"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Issue a new verification link?"
+msgstr "Wygenerować nowy link weryfikacyjny?"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Issue a verification link"
+msgstr "Wygeneruj link weryfikacyjny"
+
 #: src/features/shop/model/providers.ts
 msgid "It is not confirmed that Przelewy24’s own email for an abandoned payment is off. Give the credentials again once it is."
 msgstr "Nie potwierdzono, że własny e-mail Przelewy24 o porzuconej płatności jest wyłączony. Podaj dane dostępowe ponownie, gdy będzie wyłączony."
+
+#: src/features/shop/model/providers.ts
+msgid "It is not confirmed that the provider verified the shop’s web address and activated the account. Confirm it below once it has."
+msgstr "Nie potwierdzono, że dostawca zweryfikował adres internetowy sklepu i aktywował konto. Potwierdź to poniżej, gdy to zrobi."
 
 #: src/features/shop/model/providers.ts
 msgid "It is off unless Przelewy24’s account manager turned it on. With it on, a buyer could pay for an order after its time ran out, so the account is ready to sell only once you confirm it is off."
@@ -2299,6 +2355,7 @@ msgstr "Komunikat zamkniętego sklepu"
 msgid "Messaging apps and social networks each show a link their own way, from the same picture, title and description."
 msgstr "Każdy komunikator i serwis społecznościowy wyświetla link po swojemu, ale z tego samego obrazka, tytułu i opisu."
 
+#: src/features/shop/components/verification-link-section.tsx
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Met"
 msgstr "Spełniono"
@@ -2308,6 +2365,7 @@ msgctxt "a travel option"
 msgid "Metro"
 msgstr "Metro"
 
+#: src/features/shop/components/verification-link-section.tsx
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Missing"
 msgstr "Nie spełniono"
@@ -3466,6 +3524,10 @@ msgstr "Wyślij kod QR ponownie"
 msgid "Reset your password"
 msgstr "Zresetuj hasło"
 
+#: src/features/shop/model/providers.ts
+msgid "Restricted API key"
+msgstr "Ograniczony klucz API"
+
 #: src/features/sales/pages/sales-page.tsx
 msgid "Revenue"
 msgstr "Przychód"
@@ -3981,6 +4043,10 @@ msgstr "Zatrzymany: jego organizator odszedł z zespołu"
 msgid "Stops, stations, car parks, bike racks and routes from places visitors know, in the order the edition’s page lists them."
 msgstr "Przystanki, stacje, parkingi, stojaki rowerowe i trasy z miejsc, które odwiedzający znają, w kolejności, w jakiej pokazuje je strona edycji."
 
+#: src/features/shop/model/providers.ts
+msgid "Stripe"
+msgstr "Stripe"
+
 #: src/features/orders/pages/email-page.tsx
 msgid "Subject"
 msgstr "Temat"
@@ -4118,6 +4184,10 @@ msgstr "Kod był błędny."
 #: src/features/orders/components/order-changes.tsx
 msgid "The confirmation is on its way to the order’s email."
 msgstr "Potwierdzenie jest w drodze na adres e-mail zamówienia."
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "The confirmation is saved."
+msgstr "Potwierdzenie zostało zapisane."
 
 #: src/features/shop/pages/new-consent-page.tsx
 msgid "The consent is added."
@@ -4430,6 +4500,14 @@ msgstr "Dokumenty prawne tej edycji, każdy publikowany jako plik PDF. Sklep ods
 #: src/features/shop/components/seller-section.tsx
 msgid "The legal entity that runs the convention and sells its tickets."
 msgstr "Podmiot prawny, który prowadzi konwent i sprzedaje jego akredytacje."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The link keeps opening, and its holder sees the shop without them. Make them whole again before the shop is verified."
+msgstr "Link nadal się otwiera, a jego posiadacz widzi sklep bez nich. Uzupełnij je, zanim sklep zostanie zweryfikowany."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The link now in use stops working, and whoever was handed it loses it. The new link is shown once, and no screen brings the old one back."
+msgstr "Używany teraz link przestaje działać, a każdy, komu go przekazano, traci do niego dostęp. Nowy link zostanie pokazany jeden raz, a starego żaden ekran nie przywróci."
 
 #: src/features/branding/pages/branding-page.tsx
 #: src/features/partners/components/partner-logo.tsx
@@ -4785,6 +4863,11 @@ msgstr "Dane sprzedawcy konwentu są kompletne."
 msgid "The settings are saved."
 msgstr "Ustawienia zostały zapisane."
 
+#. placeholder {0}: time.format(expiresAt)
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The shop has a verification link. It opens until {0}."
+msgstr "Sklep ma link weryfikacyjny. Otwiera się do {0}."
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been in test mode since {since}."
 msgstr "Sklep jest w trybie testowym od {since}."
@@ -4792,6 +4875,10 @@ msgstr "Sklep jest w trybie testowym od {since}."
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop has been open since {openedAt}. Buyers reach it while the edition is published."
 msgstr "Sklep jest otwarty od {openedAt}. Kupujący mają do niego dostęp, dopóki edycja jest opublikowana."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The shop has no verification link."
+msgstr "Sklep nie ma linku weryfikacyjnego."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop is closed: nothing can be ordered."
@@ -4845,9 +4932,17 @@ msgstr "Sklep przestanie go oferować i żaden rodzaj akredytacji nie będzie go
 msgid "The shop terms have a published version."
 msgstr "Regulamin sklepu ma opublikowaną wersję."
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The shop under the link lacks what it needs:"
+msgstr "Sklepowi pod linkiem brakuje tego, czego wymaga:"
+
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "The shop was not opened. These conditions are not met yet:"
 msgstr "Sklep nie został otwarty. Te warunki nie są jeszcze spełnione:"
+
+#: src/features/shop/model/providers.ts
+msgid "The signing secret and the key’s other permissions are confirmed only by the first payment a buyer starts: try them with a test account before the shop opens. You can correct the signing secret of this account at any time. A different API key is a different account: like any other account, you can give it only when no payment is under way."
+msgstr "Sekret podpisu i pozostałe uprawnienia klucza potwierdza dopiero pierwsza płatność rozpoczęta przez kupującego: sprawdź je na koncie testowym, zanim otworzysz sklep. Sekret podpisu tego konta możesz poprawić w każdej chwili. Inny klucz API to już inne konto: tak jak każde inne konto podasz je dopiero wtedy, gdy żadna płatność nie jest w toku."
 
 #: src/features/catalog/components/size-charts-editor.tsx
 msgid "The size chart is removed."
@@ -4881,6 +4976,10 @@ msgstr "Zapisanych danych dostępowych nie da się już odczytać. Podaj je pono
 #: src/features/shop/model/providers.ts
 msgid "The stored credentials do not name a Przelewy24 account. Give them again."
 msgstr "Zapisane dane dostępowe nie wskazują konta Przelewy24. Podaj je ponownie."
+
+#: src/features/shop/model/providers.ts
+msgid "The stored credentials do not name a Stripe account. Give them again."
+msgstr "Zapisane dane dostępowe nie wskazują konta Stripe. Podaj je ponownie."
 
 #: src/features/account/pages/account-page.tsx
 msgid "The system's theme"
@@ -4964,6 +5063,19 @@ msgstr "Miejsce zostało zapisane."
 msgid "The venue, the travel options and the spots stand in the part Getting there of the edition’s page, on a map and in lists. The venue shows on the portal’s home page map too."
 msgstr "Miejsce, dojazdy i punkty pojawiają się w części Dojazd strony edycji, na mapie i na listach. Miejsce widać też na mapie strony głównej portalu."
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The verification link is ended."
+msgstr "Link weryfikacyjny został zakończony."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The verification link is issued."
+msgstr "Link weryfikacyjny został wygenerowany."
+
+#. placeholder {0}: time.format(shown.expiresAt)
+#: src/features/shop/components/verification-link-section.tsx
+msgid "The verification link, until {0}:"
+msgstr "Link weryfikacyjny, do {0}:"
+
 #: src/features/catalog/pages/merchandise-page.tsx
 msgid "The way merchandise sells is saved."
 msgstr "Sposób sprzedaży gadżetów został zapisany."
@@ -5029,6 +5141,10 @@ msgstr "To zamówienie testowe, złożone, gdy sklep był w trybie testowym. Nik
 msgid "This is the convention's active edition."
 msgstr "To jest aktywna edycja konwentu."
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "This link will not be shown again: copy it now. Whoever holds it sees the shop and its seller’s details. A lost link is replaced by issuing a new one."
+msgstr "Ten link nie zostanie pokazany ponownie: skopiuj go teraz. Każdy, kto go ma, widzi sklep i dane sprzedawcy. Zgubiony link zastępuje się nowym."
+
 #: src/features/orders/pages/orders-page.tsx
 msgid "This looks like a QR code with a mistake in it: a QR code has 32 characters. Check it and try again."
 msgstr "To wygląda na kod QR z błędem: kod QR ma 32 znaki. Sprawdź go i spróbuj ponownie."
@@ -5052,6 +5168,10 @@ msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jeg
 #: src/features/shop/components/provider-account-section.tsx
 msgid "This provider answers only calls from the IP addresses entered in its panel. Enter this one there before you connect the account: <0>{callsFrom}</0>"
 msgstr "Ten dostawca odpowiada tylko na wywołania z adresów IP wpisanych w jego panelu. Zanim podłączysz konto, wpisz tam ten adres IP: <0>{callsFrom}</0>"
+
+#: src/features/shop/components/provider-account-section.tsx
+msgid "This provider sends its notifications to the web address entered in its dashboard. Enter this one there before you connect the account: <0>{notifiedAt}</0>"
+msgstr "Ten dostawca wysyła powiadomienia na adres internetowy wpisany w jego panelu. Zanim podłączysz konto, wpisz tam ten adres internetowy: <0>{notifiedAt}</0>"
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "This scanner no longer works: its access was revoked or has ended. Ask an organizer to pair this phone again."
@@ -5391,6 +5511,10 @@ msgstr "Warianty i stany magazynowe"
 msgid "Venue"
 msgstr "Miejsce"
 
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Verification link"
+msgstr "Link weryfikacyjny"
+
 #: src/features/shop/pages/document-page.tsx
 msgctxt "a document"
 msgid "Version"
@@ -5471,6 +5595,10 @@ msgstr "Adres internetowy"
 msgid "Web address of the guardian consent form"
 msgstr "Adres internetowy formularza zgody opiekuna"
 
+#: src/features/shop/model/providers.ts
+msgid "Webhook signing secret"
+msgstr "Sekret podpisu webhooka"
+
 #: src/features/shop/pages/edition-documents-page.tsx
 msgid "What a buyer accepts at the checkout, in the order below. The wording is yours, and so is the choice of which consent is required."
 msgstr "To, co kupujący akceptuje przy składaniu zamówienia, w poniższej kolejności. Treść należy do ciebie, podobnie jak wybór, która zgoda jest wymagana."
@@ -5490,6 +5618,10 @@ msgstr "To, co pokazuje link do strony edycji tam, gdzie zostanie udostępniony:
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "What a link to the shop shows where it is shared, in messaging apps and social networks, once the edition is published. Without a description or a picture of its own, it shows those of the edition’s page."
 msgstr "To, co pokazuje link do sklepu tam, gdzie zostanie udostępniony: w komunikatorach i serwisach społecznościowych, gdy edycja zostanie opublikowana. Bez własnego opisu lub obrazka pokazuje te ze strony edycji."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "What a verification link needs"
+msgstr "Czego wymaga link weryfikacyjny"
 
 #: src/features/catalog/pages/add-ons-page.tsx
 msgid "What add-ons are"
@@ -5576,8 +5708,8 @@ msgid "Where the money is"
 msgstr "Gdzie są pieniądze"
 
 #: src/features/shop/components/provider-account-section.tsx
-msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 sandbox account."
-msgstr "Gdy sklep którejś z edycji konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24."
+msgid "While a shop of the convention is in test mode, the organizers pay their test orders through this account. It takes no money: connect the fake provider or a Przelewy24 or Stripe sandbox account."
+msgstr "Gdy sklep którejś z edycji konwentu jest w trybie testowym, organizatorzy płacą za zamówienia testowe przez to konto. Nie pobiera ono pieniędzy: podłącz testowego dostawcę albo konto sandbox Przelewy24 lub Stripe."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "While nothing is on sale"
@@ -5586,6 +5718,14 @@ msgstr "Gdy nic nie jest w sprzedaży"
 #: src/features/edition-map/components/point-map.tsx
 msgid "Who made the map"
 msgstr "Autorzy mapy"
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Whoever holds the verification link sees the edition’s page and walks the shop to its Summary with no sign-in, though the shop is not open. Hand it to whoever verifies the shop, such as the payment provider. It orders nothing."
+msgstr "Każdy, kto ma link weryfikacyjny, widzi stronę edycji i przechodzi przez sklep aż do Podsumowania bez logowania, choć sklep nie jest otwarty. Przekaż go temu, kto weryfikuje sklep, na przykład dostawcy płatności. Nic się przez niego nie zamawia."
+
+#: src/features/shop/components/verification-link-section.tsx
+msgid "Whoever was handed the link loses it, and no screen brings it back."
+msgstr "Każdy, komu przekazano link, traci do niego dostęp, a żaden ekran go nie przywróci."
 
 #: src/features/orders/model/labels.ts
 msgid "With the buyer"

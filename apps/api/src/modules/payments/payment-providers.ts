@@ -7,11 +7,15 @@ import { ENV, type Env } from '../../config/env'
 import { type FakeAttemptStore, FakeProvider } from './fake-provider'
 import { PRZELEWY24_ADDRESSES, Przelewy24Client } from './przelewy24/client'
 import { Przelewy24Provider } from './przelewy24/przelewy24-provider'
+import { STRIPE_ADDRESS, StripeClient } from './stripe/client'
+import { StripeProvider } from './stripe/stripe-provider'
 import {
   type AttemptOf,
   type CheckAnswer,
   type ConnectAnswer,
   type Credentials,
+  type Delivery,
+  type FailureAnswer,
   type MoneyWith,
   type Notification,
   type PaymentProviderModule,
@@ -27,14 +31,14 @@ import {
 export const PROVIDER_MODULES = Symbol('PROVIDER_MODULES')
 
 /**
- * The provider modules this environment loads, by name: the fake provider and Przelewy24, on
- * every environment. Which mode an account of theirs connects as, PaymentProviders.connect says
+ * The provider modules this environment loads, by name: the fake provider, Przelewy24 and Stripe,
+ * on every environment. Which mode an account of theirs connects as, PaymentProviders.connect says
  * by whether it takes money (docs/adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md).
  * The fake provider keeps what it started in `store`, where every process reads it.
  */
 export function providerModules(
   env: Pick<Env, 'OPOS_ENV' | 'API_URL'> &
-    Partial<Pick<Env, 'PRZELEWY24_URL' | 'PRZELEWY24_SANDBOX_URL'>>,
+    Partial<Pick<Env, 'PRZELEWY24_URL' | 'PRZELEWY24_SANDBOX_URL' | 'STRIPE_URL'>>,
   store?: FakeAttemptStore,
 ): ReadonlyMap<PaymentProvider, PaymentProviderModule> {
   const przelewy24 = new Przelewy24Provider({
@@ -47,6 +51,7 @@ export function providerModules(
     // On production it serves a test account alone: an attempt of any other order is none.
     new FakeProvider(env.API_URL.replace(/\/$/, ''), store, env.OPOS_ENV === 'production'),
     przelewy24,
+    new StripeProvider({ client: new StripeClient(env.STRIPE_URL ?? STRIPE_ADDRESS) }),
   ]
   return new Map(modules.map((module) => [module.name, module]))
 }
@@ -184,8 +189,44 @@ export class PaymentProviders {
     attempt: AttemptOf,
     body: unknown,
     additional: boolean,
+    delivery?: Delivery,
   ): Notification | undefined {
-    return this.modules.get(provider)?.read(credentials, attempt, body, additional)
+    return this.modules.get(provider)?.read(credentials, attempt, body, additional, delivery)
+  }
+
+  /**
+   * Whether the provider sends every notification of an account to one address, which names its
+   * attempt in the body; false for a provider with no module here.
+   */
+  notifiesPerAccount(provider: string): boolean {
+    return typeof this.modules.get(provider as PaymentProvider)?.addressed === 'function'
+  }
+
+  /**
+   * The attempt a notification to the provider's one address names, before anything is judged;
+   * undefined for one of no attempt, and for a provider that has no such address.
+   */
+  addressed(provider: string, body: unknown): string | undefined {
+    return this.modules.get(provider as PaymentProvider)?.addressed?.(body)
+  }
+
+  /**
+   * The failure the provider's payment holds, for a notification of a failure that names it. A
+   * provider whose module reads none adds nothing to what its notification told.
+   */
+  failure(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    attempt: AttemptOf,
+    providerReference: string,
+  ): Promise<FailureAnswer> {
+    return this.ask<FailureAnswer>(
+      provider,
+      (module) =>
+        module.failure?.(credentials, attempt, providerReference) ??
+        Promise.resolve({ outcome: 'as-told' }),
+      (reason) => ({ outcome: 'unavailable', reason }),
+    )
   }
 
   /** Finishes the provider's process for a payment the order takes. */
@@ -203,8 +244,8 @@ export class PaymentProviders {
   }
 
   /**
-   * Refuses a payment its order no longer needs. A provider that did not answer did not refuse
-   * it: its money counts as the convention's until someone finds otherwise.
+   * Refuses a payment its order no longer needs. A provider that did not answer may or may not
+   * have refused it: it is asked again when the notification repeats.
    */
   refuse(
     provider: PaymentProvider,
@@ -215,7 +256,7 @@ export class PaymentProviders {
     return this.ask<RefuseAnswer>(
       provider,
       (module) => module.refuse(credentials, attempt, payment),
-      () => ({ refused: false }),
+      (reason) => ({ refused: false, unavailable: reason }),
     )
   }
 
@@ -266,6 +307,22 @@ export class PaymentProviders {
    */
   missing(provider: PaymentProvider, credentials: Credentials): string[] {
     return this.modules.get(provider)?.missing(credentials) ?? ['provider.not-loaded']
+  }
+
+  /**
+   * Whether an account of the mode needs the org's confirmation that its provider activated it,
+   * with no call: a real account of a provider whose module asks it, and no test account, which
+   * takes no money (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1).
+   */
+  needsActivation(
+    provider: PaymentProvider,
+    credentials: Credentials,
+    mode: ProviderAccountMode,
+  ): boolean {
+    return (
+      mode === 'live' &&
+      (this.modules.get(provider)?.needsActivationConfirmation(credentials) ?? false)
+    )
   }
 
   /**

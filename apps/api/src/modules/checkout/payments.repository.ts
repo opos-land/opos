@@ -25,6 +25,10 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 import { isUuid } from '../../common/uuid'
 import { DiscountsRepository } from './discounts.repository'
 import { OfferRepository } from './offer.repository'
+import { type OrdersNamed, theOrder } from './orders.repository'
+
+/** The states of an attempt a failure is recorded in: one not confirmed, and not ended. */
+export const FAILABLE = ['started', 'failed'] as const
 
 /** An order, as paying for it reads it. */
 export interface PayableOrder {
@@ -43,6 +47,8 @@ export interface PayableOrder {
   resultTokenHash: string
   /** The discount code the order used, whose use it holds while it holds its stock. */
   discountCodeId: string | null
+  /** Its ticket was free: an account holds one an edition (docs/PRODUCT.md, Checkout and orders). */
+  freeTicket: boolean
   editionSlug: string
   editionPublished: boolean
   /** Placed while its shop tested: paid through the test account. */
@@ -66,10 +72,10 @@ export type Gone =
   { kind: 'ticket-type' | 'add-on' | 'variant'; id: string } | { kind: 'discount-code' }
 
 /**
- * What a provider's module said of an attempt, as the attempt keeps it, and the mark of an
- * attempt nobody asks about again: the moment its provider answered when asked about it once
- * more after its order expired, or the moment it started where the provider refused to register
- * it at all.
+ * What a provider's module said of an attempt, as the attempt keeps it, the mark of an attempt
+ * nobody asks about again: the moment its provider answered when asked about it once more after
+ * its order expired, or the moment it started where the provider refused to register it at all,
+ * and the mark of the payment that sent its order to review.
  */
 export type AttemptChanges = Partial<
   Pick<
@@ -85,6 +91,7 @@ export type AttemptChanges = Partial<
     | 'failureMessage'
     | 'information'
     | 'recheckedAt'
+    | 'sentToReview'
   >
 >
 
@@ -108,6 +115,15 @@ export class PaymentsRepository {
    */
   async order(tenantId: string, orderId: string, lock = false): Promise<PayableOrder | undefined> {
     if (!isUuid(orderId)) return undefined
+    return this.orderOf(tenantId, theOrder(orderId), lock)
+  }
+
+  /** The order `order` reads, named by a condition: it waits for no read of an identifier. */
+  async orderOf(
+    tenantId: string,
+    named: OrdersNamed,
+    lock = false,
+  ): Promise<PayableOrder | undefined> {
     const query = this.context
       .tx()
       .select({
@@ -124,15 +140,29 @@ export class PaymentsRepository {
         placedAt: orders.placedAt,
         resultTokenHash: orders.resultTokenHash,
         discountCodeId: orders.discountCodeId,
+        freeTicket: orders.freeTicket,
         editionSlug: editions.slug,
         editionPublished: editions.isPublished,
         test: orders.test,
       })
       .from(orders)
       .innerJoin(editions, eq(editions.id, orders.editionId))
-      .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId)))
+      .where(and(eq(orders.tenantId, tenantId), named(orders.id)))
     const [row] = await (lock ? query.for('update', { of: orders }) : query)
     return row
+  }
+
+  /** The order of the tenant's attempt, by the attempt's identifier. */
+  ofAttempt(tenantId: string, attemptId: string): OrdersNamed {
+    return (orderId) =>
+      inArray(
+        orderId,
+        this.context
+          .tx()
+          .select({ id: paymentAttempts.orderId })
+          .from(paymentAttempts)
+          .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.id, attemptId))),
+      )
   }
 
   /** Whether the order of the tenant is attached to the account. */
@@ -151,23 +181,24 @@ export class PaymentsRepository {
     return row !== undefined
   }
 
-  /** The attempts of the order, the first started first. */
-  attempts(orderId: string): Promise<StoredAttempt[]> {
+  /** The attempts of the tenant's order, the first started first. */
+  attempts(tenantId: string, orderId: string): Promise<StoredAttempt[]> {
     return this.context
       .tx()
       .select()
       .from(paymentAttempts)
-      .where(eq(paymentAttempts.orderId, orderId))
+      .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.orderId, orderId)))
       .orderBy(asc(paymentAttempts.createdAt), asc(paymentAttempts.id))
   }
 
-  async attempt(attemptId: string): Promise<StoredAttempt | undefined> {
+  /** The tenant's attempt, or undefined. */
+  async attempt(tenantId: string, attemptId: string): Promise<StoredAttempt | undefined> {
     if (!isUuid(attemptId)) return undefined
     const [row] = await this.context
       .tx()
       .select()
       .from(paymentAttempts)
-      .where(eq(paymentAttempts.id, attemptId))
+      .where(and(eq(paymentAttempts.tenantId, tenantId), eq(paymentAttempts.id, attemptId)))
     return row
   }
 
@@ -198,11 +229,13 @@ export class PaymentsRepository {
 
   /**
    * Records a failure the provider reported. It does not close the attempt, and changes nothing
-   * of one a payment was already confirmed for, or one that ended.
+   * of one a payment was already confirmed for, or one that ended; with `over` the states it may
+   * still be recorded in are fewer.
    */
   async fail(
     attemptId: string,
     failure: { reason: FailureReason; code: string | null; message: string | null },
+    over: readonly (typeof FAILABLE)[number][] = FAILABLE,
   ) {
     await this.context
       .tx()
@@ -213,12 +246,7 @@ export class PaymentsRepository {
         failureCode: failure.code,
         failureMessage: failure.message,
       })
-      .where(
-        and(
-          eq(paymentAttempts.id, attemptId),
-          inArray(paymentAttempts.status, ['started', 'failed']),
-        ),
-      )
+      .where(and(eq(paymentAttempts.id, attemptId), inArray(paymentAttempts.status, [...over])))
   }
 
   /** The provider account of the tenant in `mode`, its credentials sealed. */
@@ -235,6 +263,37 @@ export class PaymentsRepository {
       .from(paymentProviderAccounts)
       .where(
         and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
+      )
+    return row
+  }
+
+  /**
+   * The provider account of the tenant the order named is paid into, as `modeOf` names it: it
+   * waits for no read of the order. Undefined for an order the tenant does not have.
+   */
+  async providerAccountOf(
+    tenantId: string,
+    named: OrdersNamed,
+  ): Promise<{ provider: PaymentProvider; credentials: string } | undefined> {
+    const [row] = await this.context
+      .tx()
+      .select({
+        provider: paymentProviderAccounts.provider,
+        credentials: paymentProviderAccounts.credentials,
+      })
+      .from(paymentProviderAccounts)
+      .innerJoin(
+        orders,
+        and(eq(orders.tenantId, paymentProviderAccounts.tenantId), named(orders.id)),
+      )
+      .where(
+        and(
+          eq(paymentProviderAccounts.tenantId, tenantId),
+          or(
+            and(eq(orders.test, true), eq(paymentProviderAccounts.mode, 'test')),
+            and(eq(orders.test, false), eq(paymentProviderAccounts.mode, 'live')),
+          ),
+        ),
       )
     return row
   }

@@ -83,6 +83,10 @@ const reached = [
   'checkout.startPaymentAttempt',
   'orderLinks.open',
   'orderLinks.renew',
+  'shopVerification.open',
+  'shopVerification.merchandiseFile',
+  'shopVerification.addOnFile',
+  'shopVerification.partnerFile',
   'myOrders.list',
 ]
 

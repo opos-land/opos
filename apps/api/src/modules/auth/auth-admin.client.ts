@@ -36,7 +36,10 @@ export class AuthAdminClient {
     })
   }
 
-  /** `DELETE /admin/users/:id`, a hard delete: `accounts` and every row referencing it cascade. */
+  /**
+   * `DELETE /admin/users/:id`, a hard delete: `accounts` and every row referencing it cascade.
+   * auth-js 2.120 reads the user with `GET /admin/users/:id` first; a 404 on either is `false`.
+   */
   async deleteUser(id: string): Promise<boolean> {
     const { error } = await this.api.deleteUser(id, false)
     if (!error) return true

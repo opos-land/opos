@@ -181,6 +181,23 @@ describe('the account an order is paid through', () => {
 
     expect(res.body).toMatchObject({ code: 'provider.unavailable' })
   })
+
+  // The account is read with the order, and judged only after the order: an order nobody may pay
+  // is refused for what it is, and spends none of its starts.
+  it('is looked for only once the order is found payable', async () => {
+    const s = await shop()
+    const test = await s.place()
+    await setColumn('orders', test.orderId, 'test', true)
+    const consumed = vi.spyOn(app.get(RouteRateLimiter), 'consume')
+
+    await s.start(test, 'not-its-token').expect(404)
+    await setColumn('orders', test.orderId, 'hold_ends_at', ago(1))
+    expect((await s.start(test).expect(409)).body).toMatchObject({ code: 'order.hold-ended' })
+    await setColumn('orders', test.orderId, 'status', 'paid')
+    expect((await s.start(test).expect(409)).body).toMatchObject({ code: 'order.already-paid' })
+
+    expect(consumed.mock.calls.filter(([name]) => name === 'paymentAttemptsOfOrder')).toEqual([])
+  })
 })
 
 // docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the result page marks a test order.
@@ -670,6 +687,7 @@ describe('a payment that does not match its order', () => {
     // It keeps what it still holds until an org settles it.
     expect(await s.order(placed.orderId)).toMatchObject({
       status: 'needs-review',
+      review_cause: 'amount',
       holds: true,
       paid_at: null,
     })
@@ -712,7 +730,11 @@ describe('a payment that does not match its order', () => {
 
     await pay(attemptId).expect(200)
 
-    expect(await s.order(placed.orderId)).toMatchObject({ status: 'needs-review', holds: false })
+    expect(await s.order(placed.orderId)).toMatchObject({
+      status: 'needs-review',
+      review_cause: 'unavailable',
+      holds: false,
+    })
     expect(await s.attempts()).toMatchObject([{ status: 'paid', money_with: 'convention' }])
     expect(await sentTo(s, 'payment-under-review')).toEqual(['buyer@example.test'])
     expect(await sentTo(s, 'needs-review')).toEqual(alerted)
@@ -814,8 +836,9 @@ describe('a failure the provider reports', () => {
     expect(await s.attempts()).toMatchObject([{ status: 'started', failure_reason: null }])
   })
 
-  // A failure does not close the attempt: a payment confirmed for it later still counts.
-  it('does not close the attempt: a payment confirmed for it afterwards still pays the order', async () => {
+  // A failure does not close the attempt: a payment confirmed for it later still counts, and the
+  // failure stays on the attempt for the orgs (docs/specs/0004-checkout-and-orders.md).
+  it('does not close the attempt: a payment confirmed for it afterwards pays the order, the failure kept', async () => {
     const s = await shop()
     const placed = await s.place()
     const attemptId = await s.started(placed)
@@ -824,7 +847,14 @@ describe('a failure the provider reports', () => {
     await pay(attemptId).expect(200)
 
     expect(await s.order(placed.orderId)).toMatchObject({ status: 'paid' })
-    expect(await s.attempts()).toMatchObject([{ status: 'paid', money_with: 'convention' }])
+    expect(await s.attempts()).toMatchObject([
+      {
+        status: 'paid',
+        money_with: 'convention',
+        failure_reason: 'timed-out',
+        failure_code: 'timed-out',
+      },
+    ])
     // And a failure reported after the payment changes nothing.
     await notifyMore(attemptId, await fake().fail(attemptId, 'canceled')).expect(200)
     expect(await s.attempts()).toMatchObject([{ status: 'paid' }])
@@ -835,7 +865,7 @@ describe('the result of an order', () => {
   const body = async (s: Shop, placed: PlacedOrder) =>
     (await s.result(placed).expect(200)).body as OrderResult
 
-  it('is its status and number alone, with when its hold ends while it awaits payment', async () => {
+  it('is its status, its number and its seller alone, with when its hold ends while it awaits payment', async () => {
     const s = await shop()
     const placed = await s.place()
 
@@ -850,6 +880,8 @@ describe('the result of an order', () => {
       moneyWith: null,
       editionSlug: s.slug,
       test: false,
+      // The seller the page names (docs/specs/0029-seller-details-on-the-shops-pages.md, R1).
+      seller: expect.objectContaining({ name: 'Seller Ltd' }) as unknown,
     })
     const holdEnds = new Date(awaiting.holdEndsAt!).getTime()
     expect(holdEnds).toBeGreaterThan(Date.now() + (HOLD_MINUTES - 1) * MINUTE)
@@ -900,6 +932,28 @@ describe('the result of an order', () => {
     })
   })
 
+  // The payment the page tells of is the one that sent the order to review: one confirmed after
+  // it was not needed, and its money stays with the buyer (docs/specs/0004-checkout-and-orders.md,
+  // R4 and Y10).
+  it('says where the money of the payment under review is, not of one that came after it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const [review, after] = [await s.started(placed), await s.started(placed)]
+    await pay(review, { amountMinor: 1 }).expect(200)
+    await pay(after).expect(200)
+
+    expect(await s.attempts()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: review, money_with: 'convention' }),
+        expect.objectContaining({ id: after, money_with: 'buyer' }),
+      ]),
+    )
+    expect(await body(s, placed)).toMatchObject({
+      status: 'needs-review',
+      moneyWith: fake().moneyWith('convention'),
+    })
+  })
+
   it('says expired once the hold ended with no payment', async () => {
     const s = await shop()
     const placed = await s.place()
@@ -915,6 +969,7 @@ describe('the result of an order', () => {
     await s.result(placed, null).expect(400)
     await s.result(placed, 'not-the-token').expect(404)
     await s.result(placed, other.resultToken).expect(404)
+    await s.result({ ...placed, orderId: 'not-an-order' }).expect(404)
     await setColumn('orders', placed.orderId, 'placed_at', ago(24 * 60 - 1))
     await s.result(placed).expect(200)
     await setColumn('orders', placed.orderId, 'placed_at', ago(24 * 60 + 1))

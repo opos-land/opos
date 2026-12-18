@@ -129,6 +129,7 @@ export async function switchPanelArea(page: Page, choice: string) {
  * `menu` is the menu of the area, the navigation named after the edition or the convention.
  */
 export async function followFolderLink(menu: Locator, folder: string, link: string) {
+  await revealPanelSidebar(menu.page())
   const opener = menu.getByRole('button', { name: folder, exact: true })
   if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click()
   await expect(opener).toHaveAttribute('aria-expanded', 'true')

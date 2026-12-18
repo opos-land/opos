@@ -300,6 +300,24 @@ describe('a placed order', () => {
     }
   })
 
+  // An identifier is one whatever the case of its letters; the database answers it in lowercase.
+  it('is placed of a cart named in capitals as of the same cart named in small letters', async () => {
+    const s = await shop()
+    const workshop = await addAddOn(s.t.id, s.edition, { amountMinor: 4000 })
+    const pin = await addMerchandiseItem(s.t.id, s.edition, { stock: 5 })
+    await offerWith(s.t.id, s.edition, s.standard, { addOnIds: [workshop], itemIds: [pin.id] })
+    const cart = {
+      ticket: { ticketTypeId: s.standard.toUpperCase() },
+      addOnIds: [workshop.toUpperCase()],
+      items: [{ variantId: pin.variantId.toUpperCase(), quantity: 1 }],
+    }
+
+    await s.place({ cart, expectedTotalMinor: 19000 }).expect(201)
+
+    const lines = await storedRows('order_lines', s.t.id)
+    expect(lines.map((line) => line.kind).sort()).toEqual(['add_on', 'merchandise', 'ticket'])
+  })
+
   // Nobody has to be named: the address is all an order needs of its buyer.
   it('is placed with no name of the ticket holder, left out or blank', async () => {
     const s = await shop()
@@ -830,12 +848,40 @@ describe('a checkout sent again with its placement key', () => {
     const first = placed(await s.place(coded).expect(201))
     // The code is used up, and the address holds as many orders awaiting payment as it may.
     for (let n = 1; n < MAX_UNPAID_ORDERS; n += 1) await s.place().expect(201)
-    await s.place({ ...coded, placementKey: randomUUID() }).expect(409)
+    // Another checkout with the code is told of the code, which is judged before the orders
+    // awaiting payment.
+    const other = await s.place({ ...coded, placementKey: randomUUID() }).expect(409)
+    expect(other.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'discount-code' },
+    })
 
     const again = placed(await s.place(coded).expect(201))
 
     expect(again.orderId).toBe(first.orderId)
     expect(await s.orders()).toHaveLength(MAX_UNPAID_ORDERS)
+  })
+
+  it('is told of a discount code used up before a ticket type sold out', async () => {
+    const s = await shop({ capacity: 1 })
+    const { code } = await addDiscountCode(s.t.id, s.edition, {
+      usageLimit: 1,
+      ticketTypeIds: [s.standard],
+    })
+    const next = { email: 'next@example.test', emailConfirmation: 'next@example.test' }
+    await s.place({ discountCode: code, expectedTotalMinor: 9000 }).expect(201)
+
+    const coded = await s.place({ ...next, discountCode: code, expectedTotalMinor: 9000 })
+    const plain = await s.place(next)
+
+    // Both refuse the order; the code is judged first, as it is read before the cart is priced.
+    expect(coded.status).toBe(409)
+    expect(coded.body).toMatchObject({
+      code: 'order.unavailable',
+      params: { kind: 'discount-code' },
+    })
+    expect(plain.status).toBe(409)
+    expect(plain.body).toMatchObject({ code: 'order.unavailable', params: { id: s.standard } })
   })
 
   // The first to come places the order; the others wait for it and answer with it, whatever the
@@ -1168,6 +1214,161 @@ describe('an order placed by an account', () => {
   })
 })
 
+// docs/PRODUCT.md, Checkout and orders: an account holds at most one free ticket in an edition, a
+// ticket at a price of zero or one a discount code takes whole off, so that one account does not
+// take every free place.
+describe('a free ticket', () => {
+  /** A shop selling a ticket at 100.00 and one at a price of zero, with a code of 100%. */
+  async function free() {
+    const s = await shop()
+    const gratis = await addTicketType(s.t.id, s.edition, { name: 'Gratis', amountMinor: 0 })
+    await addDiscountCode(s.t.id, s.edition, {
+      code: 'guest100',
+      percent: 100,
+      ticketTypeIds: [s.standard],
+    })
+    const pin = await addMerchandiseItem(s.t.id, s.edition, { name: 'Pin', stock: 5 })
+    await offerWith(s.t.id, s.edition, s.standard, { itemIds: [pin.id] })
+    await offerWith(s.t.id, s.edition, gratis, { itemIds: [pin.id] })
+    /** An order of the ticket at a price of zero. */
+    const gratisOrder = { cart: { ticket: { ticketTypeId: gratis } }, expectedTotalMinor: 0 }
+    /** An order of the ticket at 100.00 that the code takes whole off. */
+    const codedOrder = { discountCode: 'guest100', expectedTotalMinor: 0 }
+    /** The same with a pin at 50.00 beside it, which is left to pay. */
+    const codedWithPin = {
+      cart: {
+        ticket: { ticketTypeId: s.standard },
+        items: [{ variantId: pin.variantId, quantity: 1 }],
+      },
+      discountCode: 'guest100',
+      expectedTotalMinor: 5000,
+    }
+    return { ...s, gratis, pin, gratisOrder, codedOrder, codedWithPin }
+  }
+  const held = { code: 'order.free-ticket-held' }
+
+  it('is held once an account in an edition, at a price of zero or by a code of 100%', async () => {
+    const s = await free()
+    const [buyer, other] = [await member(), await member()]
+
+    await s.placeAs(buyer, s.gratisOrder).expect(201)
+    const again = await s.placeAs(buyer, s.gratisOrder).expect(409)
+    const coded = await s.placeAs(buyer, s.codedOrder).expect(409)
+
+    expect(again.body).toMatchObject(held)
+    expect(coded.body).toMatchObject(held)
+    expect(await s.orders()).toMatchObject([{ free_ticket: true }])
+    // Another account takes its own, and the first still buys a ticket it pays for.
+    await s.placeAs(other, s.codedOrder).expect(201)
+    await s.placeAs(buyer).expect(201)
+    expect((await s.orders()).map((order) => order.free_ticket).sort()).toEqual([false, true, true])
+  })
+
+  it('counts while it awaits the payment of merchandise beside it, and no longer once that order ended', async () => {
+    const s = await free()
+    const buyer = await member()
+    const first = await s.placeAs(buyer, s.codedWithPin).expect(201)
+    expect(placed(first)).toMatchObject({ status: 'awaiting-payment', totalMinor: 5000 })
+    expect(await s.orders()).toMatchObject([{ free_ticket: true }])
+
+    await s.placeAs(buyer, s.gratisOrder).expect(409)
+    // An order that needs review still holds its free ticket.
+    await setColumn('orders', placed(first).orderId, 'status', 'needs-review')
+    await s.placeAs(buyer, s.gratisOrder).expect(409)
+
+    // Each ended order gives its free ticket back: the next one is taken, and then ended alike.
+    for (const ended of ['expired', 'declined', 'canceled']) {
+      await setColumn('orders', placed(first).orderId, 'status', ended)
+      const next = await s.placeAs(buyer, s.gratisOrder).expect(201)
+      await s.placeAs(buyer, s.gratisOrder).expect(409)
+      await setColumn('orders', placed(next).orderId, 'status', ended)
+    }
+  })
+
+  it('is not a ticket a code lowers only in part, nor one a code of merchandise leaves at its price', async () => {
+    const s = await free()
+    const [buyer, other] = [await member(), await member()]
+    await addDiscountCode(s.t.id, s.edition, {
+      code: 'half',
+      percent: 50,
+      ticketTypeIds: [s.standard],
+    })
+    await addDiscountCode(s.t.id, s.edition, {
+      code: 'pin100',
+      percent: 100,
+      itemIds: [s.pin.id],
+    })
+
+    await s.placeAs(buyer, { discountCode: 'half', expectedTotalMinor: 5000 }).expect(201)
+    await s
+      .placeAs(other, { ...s.codedWithPin, discountCode: 'pin100', expectedTotalMinor: 10000 })
+      .expect(201)
+
+    expect((await s.orders()).map((order) => order.free_ticket)).toEqual([false, false])
+    await s.placeAs(buyer, s.gratisOrder).expect(201)
+    await s.placeAs(other, s.gratisOrder).expect(201)
+  })
+
+  it('is refused to a visitor also with merchandise to pay beside it, with nothing taken', async () => {
+    const s = await free()
+    const gratisWithPin = {
+      cart: {
+        ticket: { ticketTypeId: s.gratis },
+        items: [{ variantId: s.pin.variantId, quantity: 1 }],
+      },
+      expectedTotalMinor: 5000,
+    }
+
+    for (const order of [s.codedWithPin, gratisWithPin]) {
+      const res = await s.place(order)
+      expect([res.status, (res.body as Row).code]).toEqual([403, 'order.account-required'])
+    }
+    expect(await s.orders()).toEqual([])
+  })
+
+  it('is held once an edition: the account takes one in another edition as well', async () => {
+    const [here, there] = [await free(), await free()]
+    const buyer = await member()
+    await here.placeAs(buyer, here.gratisOrder).expect(201)
+
+    await there.placeAs(buyer, there.gratisOrder).expect(201)
+
+    await here.placeAs(buyer, here.gratisOrder).expect(409)
+    await there.placeAs(buyer, there.gratisOrder).expect(409)
+  })
+
+  it('is held once also when two are placed at the same moment', async () => {
+    const s = await free()
+    const buyer = await member()
+
+    const answers = await Promise.all([
+      s.placeAs(buyer, s.gratisOrder),
+      s.placeAs(buyer, s.codedOrder),
+      s.placeAs(buyer, s.codedWithPin),
+    ])
+
+    expect(answers.map((res) => res.status).sort()).toEqual([201, 409, 409])
+    expect(await s.orders()).toHaveLength(1)
+  })
+
+  it('is told by the quote, which the portal asks an account for by', async () => {
+    const s = await free()
+    const quote = (cart: Row, discountCode?: string) =>
+      request(app.getHttpServer())
+        .post(`/public/tenants/${s.t.slug}/editions/${s.slug}/shop/quote`)
+        .send({ ...cart, ...(discountCode && { discountCode }) })
+        .expect(200)
+
+    const plain = await quote({ ticket: { ticketTypeId: s.standard } })
+    const gratis = await quote(s.gratisOrder.cart)
+    const coded = await quote(s.codedWithPin.cart, 'guest100')
+
+    expect(plain.body).toMatchObject({ totalMinor: 10000, freeTicket: false })
+    expect(gratis.body).toMatchObject({ totalMinor: 0, freeTicket: true })
+    expect(coded.body).toMatchObject({ totalMinor: 5000, freeTicket: true })
+  })
+})
+
 // docs/specs/0023-test-a-shop-with-a-test-account.md, O1-O2: while a shop tests, the edition's
 // orgs with the tickets order in it as buyers do, and every such order is a test order.
 describe('a test order', () => {
@@ -1215,6 +1416,26 @@ describe('a test order', () => {
     }
   })
 
+  it('finds no edition at an address that is no identifier, for an org of the shop as for a buyer', async () => {
+    const s = await testing()
+    const reader = await org(s, { tickets: 'read' })
+    const outsider = await member()
+    const at = (who: Member, path: string, sent: Row) =>
+      request(app.getHttpServer())
+        .post(`/editions/not-an-identifier/shop/${path}`)
+        .use(session(who.token))
+        .set('X-Tenant-Slug', s.t.slug)
+        .send(sent)
+
+    for (const who of [reader, outsider]) {
+      const quoted = await at(who, 'quote', s.order().cart).expect(404)
+      const ordered = await at(who, 'orders', body(s)).expect(404)
+      expect(quoted.body).toMatchObject({ code: 'request.not-found' })
+      expect(ordered.body).toMatchObject({ code: 'request.not-found' })
+    }
+    expect(await s.orders()).toEqual([])
+  })
+
   it('is placed by nobody else: a visitor, an account outside the team, an org without the tickets', async () => {
     const s = await testing()
     const outsider = await member()
@@ -1256,6 +1477,17 @@ describe('a test order', () => {
     }
     expect(await s.orders()).toEqual([])
     expect(await other.orders()).toEqual([])
+  })
+
+  it('counts in no limit of free tickets', async () => {
+    const s = await testing(true, { amountMinor: 0 })
+    const reader = await org(s, { tickets: 'read' })
+    const free = { expectedTotalMinor: 0, providerConsentAccepted: false }
+
+    await orderAs(s, reader, body(s, free)).expect(201)
+    await orderAs(s, reader, body(s, free)).expect(201)
+
+    expect((await s.orders()).map((order) => order.free_ticket)).toEqual([true, true])
   })
 
   it('counts in no limit of orders awaiting payment, and takes what any order takes', async () => {

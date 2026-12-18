@@ -1,11 +1,18 @@
 import { timingSafeEqual } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import { type OrderResult, RESULT_TOKEN_HOURS, type StartedAttempt } from '@opos/contract'
+import {
+  type OrderResult,
+  type PaymentProvider,
+  RESULT_TOKEN_HOURS,
+  type StartedAttempt,
+} from '@opos/contract'
 import { parseAcceptLanguage } from '@opos/i18n'
 import { type ProviderAccountMode } from '@opos/db'
 import { TenantContextService, type TenantInContext } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
+import { isUuid } from '../../common/uuid'
 import { ENV, type Env } from '../../config/env'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
 import { type Credentials } from '../payments/provider'
@@ -13,7 +20,9 @@ import { providerUnavailable } from '../shop/shop.errors'
 import { alreadyPaid, holdEnded } from './checkout.errors'
 import { hashOf } from './codes'
 import { withinHold } from './hold'
+import { OrderSellers } from './order-sellers.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
+import { theOrder } from './orders.repository'
 import { modeOf, type PayableOrder, PaymentsRepository } from './payments.repository'
 
 const HOUR = 3_600_000
@@ -42,6 +51,7 @@ export class PaymentAttempts {
     private readonly vault: CredentialsVault,
     private readonly context: TenantContextService,
     private readonly limiter: RouteRateLimiter,
+    private readonly sellers: OrderSellers,
     @Inject(ENV) env: Pick<Env, 'API_URL' | 'PORTAL_URL'>,
   ) {
     this.apiUrl = env.API_URL.replace(/\/+$/, '')
@@ -61,13 +71,20 @@ export class PaymentAttempts {
     language?: string,
   ): Promise<StartedAttempt> {
     const first = await this.context.withTenant(tenant.id, async () => {
-      const order = await this.opened(tenant.id, orderId, opener, new Date())
+      // The order, the account it is paid into and its attempts are sent together, each by the
+      // order's identifier, and judged in this order: nothing of the account or the attempts
+      // counts for an order its opener may not open.
+      const [order, stored, attempts] = await inOrder(
+        this.opened(tenant.id, orderId, opener, new Date()),
+        isUuid(orderId) ? this.payments.providerAccountOf(tenant.id, theOrder(orderId)) : undefined,
+        isUuid(orderId) ? this.payments.attempts(tenant.id, orderId) : [],
+      )
       this.payable(order, new Date())
       // Counted for the order once its opener may open it, so nobody else spends its starts, and
       // before the provider is asked: each start asks about every attempt before it.
       await this.limiter.consume('paymentAttemptsOfOrder', `order:${order.id}`)
-      const account = await this.account(tenant.id, modeOf(order))
-      const earlier = (await this.payments.attempts(order.id)).filter(
+      const account = this.account(tenant.id, modeOf(order), stored)
+      const earlier = attempts.filter(
         (attempt) => attempt.status === 'started' || attempt.status === 'failed',
       )
       return { order, ...account, earlier }
@@ -131,17 +148,30 @@ export class PaymentAttempts {
       )
       throw providerUnavailable(answer.reason)
     }
+    // Kept before the buyer is sent there: a provider that finds the attempt by its own
+    // identifier alone is asked with it from then on.
+    if (answer.providerReference) {
+      const providerReference = answer.providerReference
+      await this.context.withTenant(tenant.id, () =>
+        this.payments.changeAttempt(attemptId, { providerReference }),
+      )
+    }
     return { redirectUrl: answer.redirectUrl }
   }
 
-  /** What the result page shows of the order: its status and number alone. */
+  /** What the result page shows of the order: its status and number alone, and its seller. */
   result(tenant: TenantInContext, orderId: string, token: string): Promise<OrderResult> {
     return this.context.withTenant(tenant.id, async () => {
       const at = new Date()
-      const order = await this.opened(tenant.id, orderId, { token }, at)
-      const attempts = await this.payments.attempts(order.id)
+      // The attempts and the seller are sent with the order, and thrown away when its opener may
+      // not open it.
+      const [order, attempts, sellerOf] = await inOrder(
+        this.opened(tenant.id, orderId, { token }, at),
+        isUuid(orderId) ? this.payments.attempts(tenant.id, orderId) : [],
+        isUuid(orderId) ? this.sellers.ofOrders(tenant.id, theOrder(orderId)) : () => null,
+      )
       const last = attempts.at(-1)
-      const confirmed = attempts.findLast((attempt) => attempt.moneyWith !== null)
+      const reviewed = attempts.find((attempt) => attempt.sentToReview)
       return {
         number: order.number,
         status: order.status,
@@ -155,11 +185,13 @@ export class PaymentAttempts {
           order.status === 'awaiting-payment' && last?.status === 'failed'
             ? last.failureReason
             : null,
+        // Of the payment that sent the order to review, not of one the order did not need.
         moneyWith:
-          order.status === 'needs-review' && confirmed?.moneyWith
-            ? (this.providers.moneyWith(confirmed.provider, confirmed.moneyWith) ?? null)
+          order.status === 'needs-review' && reviewed?.moneyWith
+            ? (this.providers.moneyWith(reviewed.provider, reviewed.moneyWith) ?? null)
             : null,
         editionSlug: order.editionSlug,
+        seller: sellerOf(order),
       }
     })
   }
@@ -177,13 +209,16 @@ export class PaymentAttempts {
     at: Date,
     lock = false,
   ): Promise<PayableOrder> {
-    const order = await this.payments.order(tenantId, orderId, lock)
+    // An account's tie to the order is read behind the order, and behind its lock.
+    const [order, tied] = await inOrder(
+      this.payments.order(tenantId, orderId, lock),
+      'accountId' in opener && isUuid(orderId)
+        ? this.payments.isOf(tenantId, orderId, opener.accountId)
+        : false,
+    )
     if (!order || (!order.editionPublished && !order.test)) throw notFound('order')
     if ('accountId' in opener) {
-      const own =
-        order.editionId === opener.editionId &&
-        (await this.payments.isOf(tenantId, order.id, opener.accountId))
-      if (!own) throw notFound('order')
+      if (order.editionId !== opener.editionId || !tied) throw notFound('order')
       return order
     }
     const given = Buffer.from(hashOf(opener.token))
@@ -202,9 +237,12 @@ export class PaymentAttempts {
     if (!withinHold(order, at)) throw holdEnded()
   }
 
-  /** The account the order is paid into, with its credentials opened. */
-  private async account(tenantId: string, mode: ProviderAccountMode) {
-    const account = await this.payments.providerAccount(tenantId, mode)
+  /** The account the order is paid into, as it was read, with its credentials opened. */
+  private account(
+    tenantId: string,
+    mode: ProviderAccountMode,
+    account: { provider: PaymentProvider; credentials: string } | undefined,
+  ) {
     if (!account || !this.providers.loaded(account.provider, mode)) {
       throw providerUnavailable('the convention has no account of a provider loaded here')
     }

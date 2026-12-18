@@ -86,6 +86,9 @@ export const globalReads = [
   'scanner_devices.token_hash',
   'order_links.tenant_id',
   'order_links.token_hash',
+  // A verification link is found across tenants by the hash of its token, as an order link is.
+  'shop_verification_links.tenant_id',
+  'shop_verification_links.token_hash',
   // The editions of an account's orders, bound by the session's account; nothing of the orders.
   'order_accounts.account_id',
   'order_accounts.tenant_id',
@@ -355,6 +358,7 @@ const appUpdates = [
   'shop_sellers.seller_address',
   'shop_sellers.seller_registration_number',
   'shop_sellers.contact_email',
+  'payment_provider_accounts.activation_confirmed_at',
   'edition_shops.opened_at',
   'edition_documents.title',
   'edition_documents.hidden_at',
@@ -464,6 +468,7 @@ const appUpdates = [
   'order_lines.merchandise_variant_id',
   'order_qr_codes.replaced_at',
   'order_links.ended_at',
+  'shop_verification_links.ended_at',
   'discount_codes.code',
   'discount_codes.kind',
   'discount_codes.percent',
@@ -492,6 +497,8 @@ const appUpdates = [
   'payment_attempts.failure_message',
   'payment_attempts.information',
   'payment_attempts.rechecked_at',
+  // The payment that sent its order to review, marked in the transaction that sends it there.
+  'payment_attempts.sent_to_review',
   'fake_provider_attempts.payment',
   'fake_provider_attempts.refused_at',
   'order_emails.sent_at',
@@ -723,6 +730,7 @@ export async function verifyDatabase(sql: postgres.TransactionSql): Promise<stri
     ['fake_provider_attempts', 'INSERT'],
     ['order_emails', 'INSERT'],
     ['order_links', 'INSERT'],
+    ['shop_verification_links', 'INSERT'],
     ['scanner_devices', 'INSERT'],
     ['discount_codes', 'INSERT'],
     ['discount_codes', 'DELETE'],

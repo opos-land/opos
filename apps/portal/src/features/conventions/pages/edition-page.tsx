@@ -1,22 +1,11 @@
-import { Trans, useLingui } from '@lingui/react/macro'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { Link, useParams } from 'react-router'
 import { conventionPath, shopPath } from '../../../shared/config/routes'
 import { isNotFound } from '../../../shared/lib/errors'
 import { usePageTitle } from '../../../shared/lib/page-title'
-import {
-  ErrorMessage,
-  NotFoundView,
-  Page,
-  pillClass,
-  pillClosedClass,
-  ActionSkeleton,
-  callToActionClass,
-  linkClass,
-  secondaryActionClass,
-} from '../../../shared/ui'
-import { PictureSource, PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
+import { ErrorMessage, NotFoundView, linkClass } from '../../../shared/ui'
+import { PreviewNotice, usePreviewEdition, usePreviewParts } from '../../preview'
 import { EditionTickets, useMyTicketPath, useShownOffer } from '../../shop'
 import {
   conventionOptions,
@@ -27,14 +16,8 @@ import {
   gettingThereOptions,
 } from '../api/conventions'
 import { ConventionLogo } from '../components/convention-logo'
-import { EditionContacts } from '../components/edition-contacts'
-import { EditionKeyDates } from '../components/edition-key-dates'
-import { EditionPageSkeleton, partTabsClass } from '../components/edition-page-skeleton'
-import { EditionPartners } from '../components/edition-partners'
-import { EditionBlock } from '../components/edition-block'
-import { EditionGettingThere } from '../components/edition-getting-there'
-import { EditionQuestions } from '../components/edition-questions'
-import { useConventionTime } from '../hooks/use-convention-time'
+import { EditionPageSkeleton } from '../components/edition-page-skeleton'
+import { EditionView } from '../components/edition-view'
 import { useScrollToPart } from '../hooks/use-scroll-to-part'
 
 /**
@@ -50,7 +33,6 @@ import { useScrollToPart } from '../hooks/use-scroll-to-part'
  * venue, no travel option and no spot has no way there.
  */
 export function EditionPage() {
-  const { t } = useLingui()
   const { tenantSlug = '', editionSlug = '' } = useParams()
   const convention = useQuery(conventionOptions(tenantSlug))
   const edition = useQuery(editionOptions(tenantSlug, editionSlug))
@@ -64,8 +46,6 @@ export function EditionPage() {
   const preview = usePreviewParts(tenantSlug, seen.edition, unpublished)
   const shown = edition.data ?? (unpublished ? seen.edition : undefined)
   usePageTitle(shown?.name ?? convention.data?.name)
-  const timeZone = convention.data?.timezone ?? 'UTC'
-  const time = useConventionTime(timeZone)
   const shownOffer = useShownOffer(tenantSlug, editionSlug)
   const offer = shownOffer.status === 'ready' ? shownOffer.offer : undefined
   // The shop leads on while it is open, and for its orgs while they see it before it opens.
@@ -90,14 +70,6 @@ export function EditionPage() {
   }
   if (!shown) return <NotFoundView />
 
-  const { id: editionId, name, startsAt, endsAt, venueName, venueAddress, venueCity } = shown
-  const venue = [venueName, venueAddress, venueCity].filter((part) => part !== null)
-  const place = [venueName, venueCity].filter((part) => part !== null).join(', ')
-  const ageBands = offer?.ageBands ?? null
-  const teensFrom = ageBands?.teenFromAge
-  const teensTo = ageBands && ageBands.adultFromAge - 1
-  // An edition that shows no question has no FAQ, and no link to it
-  // (docs/specs/0019-edition-faq.md, D2).
   const asked = (unpublished ? preview.questions : questions.data) ?? []
   // An edition with no venue, no travel option and no spot has no way there to show
   // (docs/specs/0021-edition-map.md, D5).
@@ -105,20 +77,27 @@ export function EditionPage() {
     travelOptions: [],
     spots: [],
   }
-  const shownPartners = unpublished ? preview.partners : partners.data
-  const hasWay = venue.length > 0 || way.travelOptions.length > 0 || way.spots.length > 0
-
-  const parts = [
-    { id: 'about', label: t`About` },
-    ...(shopShown ? [{ id: 'tickets', label: t`Tickets` }] : []),
-    ...(hasWay ? [{ id: 'getting-there', label: t`Map` }] : []),
-    ...(asked.length > 0 ? [{ id: 'questions', label: t`Questions` }] : []),
-  ]
 
   return (
-    <Page
-      width="wide"
-      title={name}
+    <EditionView
+      tenantSlug={tenantSlug}
+      convention={convention.data}
+      edition={shown}
+      offer={offer}
+      shopShown={shopShown}
+      shopTo={shopPath(tenantSlug, editionSlug)}
+      offerPending={shownOffer.status === 'pending'}
+      myTicket={myTicket}
+      tickets={<EditionTickets tenantSlug={tenantSlug} editionSlug={editionSlug} id="tickets" />}
+      notice={<PreviewNotice unpublished={unpublished} shopClosed={shopClosed} />}
+      // An edition that shows no question has no FAQ, and no link to it
+      // (docs/specs/0019-edition-faq.md, D2).
+      asked={asked}
+      way={way}
+      partners={unpublished ? preview.partners : partners.data}
+      // The logos of an unpublished edition are its orgs' alone, read with the session.
+      pictureSource={unpublished ? { tenantSlug, editionId: shown.id } : null}
+      editions={editions.data ?? []}
       back={
         <Link
           to={conventionPath(tenantSlug)}
@@ -132,142 +111,6 @@ export function EditionPage() {
           {convention.data.name}
         </Link>
       }
-      lead={
-        <>
-          <span>{time.dates(startsAt, endsAt)}</span>
-          {place && (
-            <>
-              {' · '}
-              <span>{place}</span>
-            </>
-          )}
-        </>
-      }
-      actions={
-        // The action's place is held while the offer is read, so the page below does not move.
-        shownOffer.status === 'pending' ? (
-          <ActionSkeleton />
-        ) : (
-          (shopShown || myTicket) && (
-            <>
-              {shopShown && (
-                <Link to={shopPath(tenantSlug, editionSlug)} className={callToActionClass}>
-                  <Trans>Buy a ticket</Trans>
-                </Link>
-              )}
-              {myTicket && (
-                <Link to={myTicket} className={secondaryActionClass}>
-                  <Trans>My ticket</Trans>
-                </Link>
-              )}
-            </>
-          )
-        )
-      }
-      aside={
-        <EditionKeyDates
-          startsAt={startsAt}
-          endsAt={endsAt}
-          merchPreorderDeadline={offer?.merchPreorderDeadline ?? null}
-          timeZone={timeZone}
-        />
-      }
-      asideOnPhones
-      tabs={
-        <nav aria-label={t`On this page`}>
-          <ul className={partTabsClass}>
-            {parts.map((part) => (
-              <li key={part.id} className="shrink-0">
-                <a href={`#${part.id}`} className={cn(pillClass, pillClosedClass)}>
-                  {part.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      }
-    >
-      <div className="flex flex-col gap-12 lg:gap-16">
-        <PreviewNotice unpublished={unpublished} shopClosed={shopClosed} />
-        <EditionBlock id="about" title={<Trans>About the edition</Trans>}>
-          <dl className="grid max-w-xl min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-6 gap-y-3.5">
-            <dt className="text-muted-foreground">
-              <Trans>When</Trans>
-            </dt>
-            <dd className="font-semibold first-letter:uppercase">{time.days(startsAt, endsAt)}</dd>
-            {venue.length > 0 && (
-              <>
-                <dt className="text-muted-foreground">
-                  <Trans>Where</Trans>
-                </dt>
-                <dd>
-                  <address className="flex flex-col font-semibold not-italic">
-                    {venue.map((part) => (
-                      <span key={part}>{part}</span>
-                    ))}
-                  </address>
-                </dd>
-              </>
-            )}
-            {ageBands && (
-              <>
-                <dt className="text-muted-foreground">
-                  <Trans>Age</Trans>
-                </dt>
-                <dd className="font-semibold">
-                  <Trans>
-                    Teens from {teensFrom} to {teensTo} bring a guardian’s written consent.
-                  </Trans>
-                </dd>
-              </>
-            )}
-          </dl>
-        </EditionBlock>
-
-        {shopShown && (
-          <EditionTickets tenantSlug={tenantSlug} editionSlug={editionSlug} id="tickets" />
-        )}
-
-        {hasWay && (
-          <EditionBlock
-            id="getting-there"
-            title={<Trans>Map</Trans>}
-            lead={
-              <Trans>
-                Where the edition takes place, how to get there and what you find on site.
-              </Trans>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              <h3 className="text-heading">
-                <Trans>Getting there</Trans>
-              </h3>
-              <EditionGettingThere edition={shown} gettingThere={way} />
-            </div>
-          </EditionBlock>
-        )}
-
-        {asked.length > 0 && (
-          <EditionBlock id="questions" title={<Trans>Frequently asked questions</Trans>}>
-            <EditionQuestions questions={asked} />
-          </EditionBlock>
-        )}
-
-        <EditionContacts
-          tenantSlug={tenantSlug}
-          offer={offer}
-          editions={editions.data ?? []}
-          editionId={editionId}
-          timeZone={timeZone}
-        />
-
-        {shownPartners && (
-          // The logos of an unpublished edition are its orgs' alone, read with the session.
-          <PictureSource value={unpublished ? { tenantSlug, editionId } : null}>
-            <EditionPartners tenantSlug={tenantSlug} sections={shownPartners} />
-          </PictureSource>
-        )}
-      </div>
-    </Page>
+    />
   )
 }

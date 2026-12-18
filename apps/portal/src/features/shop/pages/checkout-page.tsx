@@ -12,7 +12,7 @@ import { errorMessage } from '@opos/i18n/errors'
 import { ORPCError } from '@orpc/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { resultPath, shopPath } from '../../../shared/config/routes'
 import { errorCode, isNotFound } from '../../../shared/lib/errors'
@@ -60,6 +60,7 @@ import { AddOnsStep } from '../components/add-ons-step'
 import { isBlocked } from '../model/age-bands'
 import { HolderStep } from '../components/holder-step'
 import { MerchStep } from '../components/merch-step'
+import { SellerBand, SellerMissing } from '../components/seller-band'
 import { formatMoment } from '../components/preview-moment'
 import { stepName, StepsNav } from '../components/steps-nav'
 import { type DiscountState, lineName, SummaryStep } from '../components/summary-step'
@@ -67,10 +68,12 @@ import { useMoney } from '../hooks/use-money'
 import { useShownOffer } from '../hooks/use-shown-offer'
 import {
   beginCheckout,
+  belowLowestCharge,
   cartOf,
   clearDraft,
   type Draft,
   extensionDraft,
+  type FieldIssue,
   fitToOffer,
   holderIssues,
   loadDraft,
@@ -85,6 +88,7 @@ import {
   stepsOf,
   summaryIssues,
   ticketTypeOf,
+  verificationDrafts,
   withTicketType,
 } from '../model/checkout'
 import { leaveTo } from '../model/leave'
@@ -92,20 +96,33 @@ import { keepResultToken } from '../model/result-token'
 import { BackIcon } from '../../../shared/ui'
 
 /**
- * Why a visitor's order with nothing to pay waits for an account (docs/PRODUCT.md, Checkout and
- * orders). Announced as it appears, as when a discount code brings the total to zero.
+ * Why a visitor signs in (docs/PRODUCT.md, Checkout and orders): a free ticket is an account's,
+ * which holds one an edition; any other order with nothing to pay sends its QR code only to an
+ * address an account confirmed. Announced as it appears, as when a discount code brings the
+ * total to zero.
  */
-function AccountNeeded() {
+function AccountNeeded({ freeTicket }: { freeTicket: boolean }) {
   return (
     <Alert role="status">
       <AlertTitle>
-        <Trans>A free order needs an account</Trans>
+        {freeTicket ? (
+          <Trans>A free ticket needs an account</Trans>
+        ) : (
+          <Trans>A free order needs an account</Trans>
+        )}
       </AlertTitle>
       <AlertDescription>
-        <Trans>
-          For security, the QR code of a free order is sent only to the confirmed email address of
-          an account. Sign in or create an account to place the order.
-        </Trans>
+        {freeTicket ? (
+          <Trans>
+            A free ticket is ordered only from an account, which holds one free ticket for each
+            edition. Sign in or create an account to place the order.
+          </Trans>
+        ) : (
+          <Trans>
+            For security, the QR code of a free order is sent only to the confirmed email address of
+            an account. Sign in or create an account to place the order.
+          </Trans>
+        )}
       </AlertDescription>
     </Alert>
   )
@@ -261,7 +278,7 @@ export function CheckoutPage() {
  * once on every change. What the buyer entered is kept in the tab until the order is placed, so
  * Back and a reload lose nothing. The API enforces every rule again when the order is placed.
  */
-function Checkout({
+export function Checkout({
   tenantSlug,
   editionSlug,
   editionId,
@@ -274,6 +291,7 @@ function Checkout({
   account,
   wanted,
   extending,
+  verification,
 }: {
   tenantSlug: string
   editionSlug: string
@@ -299,6 +317,12 @@ function Checkout({
   wanted: string | null | undefined
   /** The account's paid order "Buy more" adds to. */
   extending?: MyOrder
+  /**
+   * Set for the holder of a shop's verification link, who walks the checkout to the Summary as a
+   * buyer will and orders nothing: no account is asked, no discount code is priced, and its notice
+   * stands where the organizers' does (docs/specs/0030-shop-verification-link.md, V5, V6, V8).
+   */
+  verification?: { notice: ReactNode }
 }) {
   const { i18n, t } = useLingui()
   // A preview is priced as the open shop will price it; its order is never placed.
@@ -310,9 +334,15 @@ function Checkout({
    * Whether the orgs order in a shop in test mode, through its account routes, each order a test
    * order (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
    */
-  const testing = preview && shownOffer.testing
-  // A preview's checkout, and a test's, is kept apart, so that it never carries into a buyer's.
-  const keptAs = preview ? previewDrafts(editionSlug) : editionSlug
+  const verifying = verification !== undefined
+  const testing = preview && !verifying && shownOffer.testing
+  // A preview's checkout, and a test's, is kept apart, so that it never carries into a buyer's;
+  // a verification link's apart from both.
+  const keptAs = verifying
+    ? verificationDrafts(editionSlug)
+    : preview
+      ? previewDrafts(editionSlug)
+      : editionSlug
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -593,6 +623,7 @@ function Checkout({
   const quote = applied ? coded.data : local
   const lines = 'problem' in quote ? [] : quote.lines
   const totalMinor = 'problem' in quote ? 0 : quote.totalMinor
+  const freeTicket = !('problem' in quote) && quote.freeTicket
   // What of the cart cannot be had as the offer now stands. A cart with nothing in it is not
   // one of them: its step asks for something to order.
   const problem = 'problem' in local && local.problem.kind !== 'empty' ? local.problem : null
@@ -606,8 +637,19 @@ function Checkout({
     failure: entered !== '' && coded.isError && !refused ? coded.error : null,
   }
   const issues = holderIssues(offer, draft, account?.email ?? null)
+  // The Summary stays, for the buyer to see the total and change the discount code, but places
+  // nothing the provider cannot take.
+  const tooLow = belowLowestCharge(offer, totalMinor)
   // A band the edition blocks shows its message in place of the step, and the buyer goes no further.
   const bandBlocked = !merchOnly && isBlocked(offer, draft.ageBand)
+  // A band the ticket type is not sold for stops the buyer too, and says so as soon as it is
+  // chosen: no other field shows what is wrong with it before the buyer tried to go on.
+  const bandNotSold = issues.ageBand === 'not-allowed'
+  const shownIssues: Record<string, FieldIssue> = tried.has('holder')
+    ? issues
+    : bandNotSold
+      ? { ageBand: 'not-allowed' }
+      : {}
   /** The free ticket type the buyer takes in place of the paid one, with what was entered kept. */
   const switchTicketType = (ticketTypeId: string) => {
     const next = withTicketType(offer, draft, ticketTypeId, true)
@@ -630,12 +672,13 @@ function Checkout({
 
   // A buyer who is not signed in is offered, before the email is asked, to go on without an
   // account or to sign in or create one.
-  const gate = current === 'holder' && !signedIn && !draft.asVisitor
+  const gate = !verifying && current === 'holder' && !signedIn && !draft.asVisitor
   /**
-   * An order with nothing to pay is placed only from an account (docs/PRODUCT.md, Checkout and
-   * orders): a visitor whose order comes to nothing is asked to sign in or create one instead.
+   * An order with nothing to pay, or with a free ticket, is placed only from an account
+   * (docs/PRODUCT.md, Checkout and orders): such a visitor is asked to sign in or create one
+   * instead.
    */
-  const needsAccount = !signedIn && totalMinor === 0
+  const needsAccount = !verifying && !signedIn && (totalMinor === 0 || freeTicket)
   // Asked at the Summary in the place of the order, while nothing else stands in its way.
   const askAccount = current === 'summary' && !problem && !emptyMerchOnly && needsAccount
   const signIn = (
@@ -677,7 +720,7 @@ function Checkout({
       }
       const missing = summaryIssues(offer, draft, totalMinor)
       if (missing.consents.length > 0 || missing.provider || missing.guardian) return
-      if ('problem' in quote || needsAccount) return
+      if ('problem' in quote || needsAccount || tooLow) return
       // Never at a price the buyer has not seen: the code's is still being asked.
       if (discount.pending) return
       // One order a checkout: none while it is being placed, and none once it is, while the
@@ -696,6 +739,16 @@ function Checkout({
   return (
     <Page
       width="wide"
+      below={
+        // docs/specs/0029-seller-details-on-the-shops-pages.md, R1 and R5: a preview or a test
+        // without a seller says its details are incomplete.
+        offer.seller ? (
+          <SellerBand tenantSlug={tenantSlug} seller={offer.seller} documents={offer.documents} />
+        ) : (
+          // A verification link names no seller while it has none, and says nothing in its place.
+          preview && !verifying && <SellerMissing />
+        )
+      }
       title={
         // The button that leads here says the same in English, and another form in Polish.
         draft.extending ? <Trans context="page title">Buy more</Trans> : <Trans>Checkout</Trans>
@@ -721,14 +774,16 @@ function Checkout({
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-x-16">
         <div className="flex min-w-0 flex-col gap-6 lg:max-w-170 lg:flex-[999_1_32.5rem]">
-          {preview && (
-            <PreviewNotice
-              unpublished={unpublished}
-              shopClosed={!shownOffer.open}
-              testing={testing}
-              moment={later && formatMoment(later, locale, timeZone)}
-            />
-          )}
+          {verifying
+            ? verification.notice
+            : preview && (
+                <PreviewNotice
+                  unpublished={unpublished}
+                  shopClosed={!shownOffer.open}
+                  testing={testing}
+                  moment={later && formatMoment(later, locale, timeZone)}
+                />
+              )}
           {removed.length > 0 && (
             <Notice>
               <Trans>
@@ -784,7 +839,7 @@ function Checkout({
                 <HolderStep
                   offer={offer}
                   draft={draft}
-                  issues={tried.has('holder') ? issues : {}}
+                  issues={shownIssues}
                   accountEmail={account?.email ?? null}
                   change={change}
                   switchTicketType={switchTicketType}
@@ -869,9 +924,14 @@ function Checkout({
                     // On a phone it ends the summary, right above the bar whose sign-in stands
                     // in the place of the order. A wide screen says it in the card of the order.
                     <div className="flex flex-col items-start gap-3">
-                      <AccountNeeded />
+                      <AccountNeeded freeTicket={freeTicket} />
                       {createAccount}
                     </div>
+                  )}
+                  {tooLow && (
+                    <p className="text-destructive" role="alert">
+                      {i18n._(errorMessage('order.total-too-low'))}
+                    </p>
                   )}
                   {nothingMore && tried.has('summary') && (
                     <p className="text-destructive" role="alert">
@@ -922,7 +982,7 @@ function Checkout({
             <p aria-live="polite" className="text-heading min-w-0 flex-1 tabular-nums">
               <Trans>Total: {money(totalMinor)}</Trans>
             </p>
-            {wide && askAccount && <AccountNeeded />}
+            {wide && askAccount && <AccountNeeded freeTicket={freeTicket} />}
             {!gate && (
               <div className="flex items-center gap-2 lg:flex-col-reverse lg:items-stretch">
                 {backStep && (
@@ -942,11 +1002,11 @@ function Checkout({
                   <Button
                     type="submit"
                     form={formId}
-                    disabled={current === 'holder' && bandBlocked}
+                    disabled={current === 'holder' && (bandBlocked || bandNotSold)}
                   >
                     <Trans>Next</Trans>
                   </Button>
-                ) : problem || emptyMerchOnly ? null : needsAccount ? (
+                ) : problem || emptyMerchOnly || tooLow ? null : needsAccount ? (
                   // The order this visitor cannot place is placed once they sign in. Both lead
                   // back to this checkout, which the tab keeps for the account signed in to.
                   wide ? (
@@ -957,6 +1017,10 @@ function Checkout({
                   ) : (
                     signIn
                   )
+                ) : verifying ? (
+                  <p className="text-muted-foreground text-body lg:text-center">
+                    <Trans>The shop does not sell yet. Nothing can be ordered.</Trans>
+                  </p>
                 ) : preview && !testing ? (
                   // Only the organizers see the shop: the place of the order says what comes there.
                   <p className="text-muted-foreground text-body lg:text-center">

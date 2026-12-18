@@ -53,6 +53,8 @@ describe('glossary', () => {
     ['testMode', 'test mode', 'tryb testowy'],
     ['testAccount', 'test account', 'konto testowe'],
     ['testOrder', 'test order', 'zamówienie testowe'],
+    // The term a shop's verification link brings (docs/specs/0030-shop-verification-link.md).
+    ['verificationLink', 'verification link', 'link weryfikacyjny'],
   ] as const)('renders %s as its one word in each language', async (term, en, pl) => {
     const i18n = setupI18n()
 

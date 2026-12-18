@@ -9,11 +9,12 @@
     "start": "node --env-file-if-exists=.env --enable-source-maps dist/main.js",
     "typecheck": "tsc",
     "lint": "eslint --max-warnings 0 .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:sandbox": "vitest run --config vitest.sandbox.config.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1185.0",
-    "@aws-sdk/s3-request-presigner": "^3.1185.0",
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "@lingui/core": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
@@ -27,16 +28,16 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
-    "@supabase/auth-js": "^2.118.0",
+    "@supabase/auth-js": "^2.120.0",
     "drizzle-orm": "catalog:",
     "express": "^5.2.1",
     "jose": "^6.2.12",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.4",
     "postgres": "catalog:",
     "qrcode": "1.5.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "standardwebhooks": "^1.1.1",
+    "standardwebhooks": "^1.4.2",
     "zod": "catalog:"
   },
   "devDependencies": {

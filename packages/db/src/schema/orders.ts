@@ -23,7 +23,7 @@ import { editionCustomFields } from './edition-custom-fields'
 import { editionConsents, editionDocumentVersions } from './edition-documents'
 import { editions } from './editions'
 import { merchandiseItems, merchandiseVariants } from './merchandise'
-import { type PaymentProvider } from './payment-provider-accounts'
+import { PAYMENT_PROVIDERS, type PaymentProvider } from './payment-provider-accounts'
 import { scannerDevices } from './scanner-devices'
 import { ticketTypes } from './ticket-types'
 
@@ -111,6 +111,11 @@ export const orders = pgTable(
     /** The discount code the order used; its discount line carries the amount taken off. */
     discountCodeId: uuid(),
     /**
+     * Its ticket was free as it was priced: at a price of zero, or taken whole off by its discount
+     * code. An account holds one such order an edition (docs/PRODUCT.md, Checkout and orders).
+     */
+    freeTicket: boolean().notNull().default(false),
+    /**
      * The order a "Buy more" order was started from: once paid, it joins the QR code that order
      * carries.
      */
@@ -149,6 +154,8 @@ export const orders = pgTable(
     check('orders_currency', sql`${t.currency} = 'PLN'`),
     // Nobody has to be named: an order with no name holds an empty one.
     check('orders_holder_name', sql`char_length(${t.holderName}) <= 200`),
+    // Only an order with a ticket, which places its holder in an age band, has a free one.
+    check('orders_free_ticket', sql`not ${t.freeTicket} or ${t.ageBand} is not null`),
     // No cascade: a code an order used is ended, never deleted.
     foreignKey({
       name: 'orders_discount_code_fk',
@@ -500,6 +507,12 @@ export const paymentAttempts = pgTable(
      * at all. Nobody asks about it from then on.
      */
     recheckedAt: timestamp({ withTimezone: true }),
+    /**
+     * Whether its payment sent its order to review, marked as the order went there: the payment an
+     * org settles and the decline tells of. One a moment later is one the order did not need,
+     * however early its confirmation began.
+     */
+    sentToReview: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [
@@ -515,7 +528,10 @@ export const paymentAttempts = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
-    check('payment_attempts_provider', sql`${t.provider} in ('fake', 'przelewy24')`),
+    check(
+      'payment_attempts_provider',
+      sql`${t.provider} in (${sql.raw(PAYMENT_PROVIDERS.map((name) => `'${name}'`).join(', '))})`,
+    ),
     check('payment_attempts_amount', sql`${t.amountMinor} >= 1`),
   ],
 )
@@ -575,9 +591,18 @@ export const orderEmails = pgTable(
      */
     subject: text(),
     body: text(),
+    /**
+     * The payment an email of a payment tells of, which it is written from: an order may take
+     * more than one (docs/specs/0032-stripe.md, N10). None for an email of the order alone.
+     */
+    paymentAttemptId: uuid(),
   },
   (t) => [
     index('order_emails_tenant_order_idx').on(t.tenantId, t.orderId),
+    // What deleting a payment attempt looks for: the emails that tell of it.
+    index('order_emails_payment_attempt_idx')
+      .on(t.paymentAttemptId)
+      .where(sql`${t.paymentAttemptId} is not null`),
     // The list of an edition's emails, the newest first.
     index('order_emails_edition_queued_idx').on(t.tenantId, t.editionId, t.queuedAt),
     // What the outbox reads: the emails not sent yet, by when they are due.
@@ -589,6 +614,11 @@ export const orderEmails = pgTable(
       columns: [t.orderId, t.tenantId, t.editionId],
       foreignColumns: [orders.id, orders.tenantId, orders.editionId],
     }).onDelete('cascade'),
+    foreignKey({
+      name: 'order_emails_payment_attempt_fk',
+      columns: [t.paymentAttemptId, t.tenantId, t.editionId],
+      foreignColumns: [paymentAttempts.id, paymentAttempts.tenantId, paymentAttempts.editionId],
+    }),
     check('order_emails_recipient', sql`${t.recipient} <> ''`),
     check('order_emails_failed_attempts', sql`${t.failedAttempts} >= 0`),
     check('order_emails_said', sql`(${t.subject} is null) = (${t.body} is null)`),

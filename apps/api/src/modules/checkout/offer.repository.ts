@@ -70,8 +70,8 @@ export class OfferRepository {
   }
 
   /**
-   * The provider of the convention's account in `mode` while it is ready to sell; never its
-   * credentials.
+   * The provider of the convention's account in `mode` while it is ready to sell, its credentials
+   * checked and its activation confirmed when it needs that; never its credentials.
    */
   async provider(
     tenantId: string,
@@ -82,12 +82,32 @@ export class OfferRepository {
       .select({
         provider: paymentProviderAccounts.provider,
         readyAt: paymentProviderAccounts.readyAt,
+        activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
       })
       .from(paymentProviderAccounts)
       .where(
         and(eq(paymentProviderAccounts.tenantId, tenantId), eq(paymentProviderAccounts.mode, mode)),
       )
-    return row?.readyAt ? row.provider : undefined
+    return row?.readyAt && row.activationConfirmedAt ? row.provider : undefined
+  }
+
+  /**
+   * The provider of the convention's live account while one is connected, ready to sell or not,
+   * its activation confirmed or not: what a verification link names
+   * (docs/specs/0030-shop-verification-link.md, V4). Never the test account, never its credentials.
+   */
+  async connectedProvider(tenantId: string): Promise<PaymentProvider | undefined> {
+    const [row] = await this.context
+      .tx()
+      .select({ provider: paymentProviderAccounts.provider })
+      .from(paymentProviderAccounts)
+      .where(
+        and(
+          eq(paymentProviderAccounts.tenantId, tenantId),
+          eq(paymentProviderAccounts.mode, 'live'),
+        ),
+      )
+    return row?.provider
   }
 
   /**

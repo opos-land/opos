@@ -1,9 +1,12 @@
 import {
   type AddOn,
+  type EditionDocument,
   type MerchandiseItem,
   type Offer,
   offeredSupporterPrices,
   priceAt,
+  SELLER_DOCUMENT_KINDS,
+  type ShopDocument,
   type TicketType,
 } from '@opos/contract'
 
@@ -183,3 +186,22 @@ export function offeredItem(
       }),
   }
 }
+
+/** The documents the shop links: the newest version of each it shows, in the order given. */
+export const shownDocuments = (
+  documents: readonly Pick<EditionDocument, 'kind' | 'title' | 'hidden' | 'versions'>[],
+): ShopDocument[] =>
+  documents.flatMap((document) =>
+    document.hidden || !document.versions[0]
+      ? []
+      : [{ kind: document.kind, title: document.title, versionId: document.versions[0].id }],
+  )
+
+/**
+ * The documents the seller band links beside the seller: the shop terms and the privacy policy of
+ * those the shop links (docs/specs/0029-seller-details-on-the-shops-pages.md, R11).
+ */
+export const sellerDocuments = (documents: readonly ShopDocument[]): ShopDocument[] =>
+  documents.filter((document) =>
+    (SELLER_DOCUMENT_KINDS as readonly string[]).includes(document.kind),
+  )

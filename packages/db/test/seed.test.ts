@@ -491,8 +491,16 @@ describe('db:seed shop', () => {
     )[0]!.id
   const account = async (tenant: string, mode = 'live') =>
     (
-      await migrator<{ provider: string; credentials: string; ready_at: Date | null }[]>`
-        select provider, credentials, ready_at from payment_provider_accounts
+      await migrator<
+        {
+          provider: string
+          credentials: string
+          ready_at: Date | null
+          activation_confirmed_at: Date | null
+        }[]
+      >`
+        select provider, credentials, ready_at, activation_confirmed_at
+        from payment_provider_accounts
         where tenant_id = ${tenant} and mode = ${mode}
       `
     )[0]
@@ -529,6 +537,8 @@ describe('db:seed shop', () => {
       const stored = (await account(a))!
       expect(stored.provider).toBe('fake')
       expect(stored.ready_at).toBeInstanceOf(Date)
+      // The fake provider asks no confirmation of activation: its account is stored confirmed.
+      expect(stored.activation_confirmed_at).toBeInstanceOf(Date)
       expect(stored.credentials).not.toContain('demo')
       expect(
         JSON.parse(
@@ -545,6 +555,7 @@ describe('db:seed shop', () => {
       const test = (await account(a, 'test'))!
       expect(test.provider).toBe('fake')
       expect(test.ready_at).toBeInstanceOf(Date)
+      expect(test.activation_confirmed_at).toBeInstanceOf(Date)
       expect(
         JSON.parse(
           open(
@@ -1072,9 +1083,10 @@ describe('db:seed shop', () => {
           manual_reason: string | null
           extends_number: string | null
           qr_code_id: string | null
+          free_ticket: boolean
         }[]
       >`
-        select o.id, o.number, o.status, o.holds, o.age_band, o.email, o.total_minor,
+        select o.id, o.number, o.status, o.holds, o.age_band, o.email, o.total_minor, o.free_ticket,
           o.hold_ends_at, o.manual_reason, o.guardian_consent_acknowledged_at is not null as guardian,
           (select e.number from orders e where e.id = o.extends_order_id) as extends_number,
           (select q.qr_code_id from order_qr_code_orders q where q.order_id = o.id) as qr_code_id,
@@ -1129,7 +1141,17 @@ describe('db:seed shop', () => {
       expect(first.map((order) => order.attached_to).filter(Boolean)).toEqual([
         'guest@example.com',
         'attendee@example.com',
-        'guest@example.com',
+        'senior-guest@example.com',
+      ])
+      // The guest's ticket and the senior's at a price of zero are free, each of an account of its
+      // own: an account holds one free ticket an edition (docs/PRODUCT.md, Checkout and orders).
+      expect(
+        orders
+          .filter((order) => order.free_ticket)
+          .map((order) => [order.number, order.attached_to]),
+      ).toEqual([
+        ['DEMGUEST22', 'guest@example.com'],
+        ['DEMSENF222', 'senior-guest@example.com'],
       ])
       // The demo account bought more for its paid order (docs/specs/0009-buyer-self-service.md,
       // Seed): an order of its own, with no ticket, on the QR code of the one it extends.
@@ -1230,10 +1252,11 @@ describe('db:seed shop', () => {
           paid_amount_minor: number | null
           money_with: string | null
           failure_reason: string | null
+          sent_to_review: boolean
         }[]
       >`
         select o.status as order_status, p.status, p.amount_minor, p.paid_amount_minor,
-          p.money_with, p.failure_reason
+          p.money_with, p.failure_reason, p.sent_to_review
         from payment_attempts p join orders o on o.id = p.order_id
         where p.edition_id = ${edition} order by o.number, p.created_at
       `
@@ -1245,6 +1268,13 @@ describe('db:seed shop', () => {
       const review = attempts.find((attempt) => attempt.order_status === 'needs-review')!
       expect(review).toMatchObject({ status: 'paid', money_with: 'convention' })
       expect(review.paid_amount_minor).not.toBe(review.amount_minor)
+      // Its payment, and the declined one's, sent the order to review; no other did.
+      expect(
+        attempts
+          .filter((attempt) => attempt.sent_to_review)
+          .map((attempt) => attempt.order_status)
+          .sort(),
+      ).toEqual(['declined', 'needs-review'])
       // The expired one was tried and failed; a manual order has no attempt.
       expect(attempts).toContainEqual(
         expect.objectContaining({ order_status: 'expired', status: 'failed' }),

@@ -24,6 +24,11 @@ describe('providerModules', () => {
     expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('przelewy24')
   })
 
+  // The second real provider, beside the first (docs/adr/0183-take-payments-through-stripe-beside-przelewy24.md).
+  it.each(['local', 'dev', 'production'] as const)('loads Stripe on %s', (OPOS_ENV) => {
+    expect([...providerModules({ OPOS_ENV, API_URL }).keys()]).toContain('stripe')
+  })
+
   it('says which accounts take money: none of the fake provider, a sandbox none', () => {
     const modules = providerModules({ OPOS_ENV: 'production', API_URL })
     const merchant = { merchantId: '1', posId: '1', crc: 'c', apiKey: 'k' }
@@ -31,6 +36,71 @@ describe('providerModules', () => {
     expect(modules.get('fake')!.takesMoney({ account: 'demo' })).toBe(false)
     expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'true' })).toBe(false)
     expect(modules.get('przelewy24')!.takesMoney({ ...merchant, sandbox: 'false' })).toBe(true)
+    const key = (mode: string) => ['rk', mode, 'a1B2c3D4'].join('_')
+    expect(modules.get('stripe')!.takesMoney({ apiKey: key('test') })).toBe(false)
+    expect(modules.get('stripe')!.takesMoney({ apiKey: key('live') })).toBe(true)
+  })
+})
+
+// docs/specs/0032-stripe.md: Stripe alone has one address for every account, so a notification to
+// it names its attempt in the body.
+describe('notifiesPerAccount and addressed', () => {
+  const event = (object: unknown) => ({ data: { object } })
+
+  it.each(['stripe'])('says %s notifies one address for every account', (name) => {
+    expect(providers.notifiesPerAccount(name)).toBe(true)
+  })
+
+  it.each(['fake', 'przelewy24', 'unknown'])('says %s does not', (name) => {
+    expect(providers.notifiesPerAccount(name)).toBe(false)
+  })
+
+  it('names the attempt in the metadata of the object of a Stripe event', () => {
+    const body = event({ object: 'payment_intent', metadata: { opos_attempt: 'attempt-1' } })
+
+    expect(providers.addressed('stripe', body)).toBe('attempt-1')
+  })
+
+  it('prefers the client reference of a checkout session to its metadata', () => {
+    const session = (extra: object) =>
+      event({
+        object: 'checkout.session',
+        metadata: { opos_attempt: 'from-metadata' },
+        ...extra,
+      })
+
+    expect(providers.addressed('stripe', session({ client_reference_id: 'from-reference' }))).toBe(
+      'from-reference',
+    )
+    expect(providers.addressed('stripe', session({}))).toBe('from-metadata')
+  })
+
+  it('ignores the client reference of an object that is not a checkout session', () => {
+    const body = event({
+      object: 'payment_intent',
+      client_reference_id: 'from-reference',
+      metadata: { opos_attempt: 'from-metadata' },
+    })
+
+    expect(providers.addressed('stripe', body)).toBe('from-metadata')
+  })
+
+  it.each([
+    ['an event whose object names no attempt', event({ object: 'payment_intent', metadata: {} })],
+    ['an event without an object', { data: {} }],
+    ['an event without data', {}],
+    ['a body that is a string', 'checkout.session.completed'],
+    ['a body that is null', null],
+    ['a body that is an array', []],
+  ])('answers nothing for %s', (_name, body) => {
+    expect(providers.addressed('stripe', body)).toBeUndefined()
+  })
+
+  it('answers nothing for a provider that has no such address', () => {
+    const body = event({ object: 'payment_intent', metadata: { opos_attempt: 'attempt-1' } })
+
+    for (const name of ['fake', 'przelewy24', 'unknown'])
+      expect(providers.addressed(name, body)).toBeUndefined()
   })
 })
 
@@ -138,6 +208,22 @@ describe('PaymentProviders', () => {
     expect(JSON.stringify(answer)).not.toContain('my-secret')
   })
 
+  // A refusal that did not answer may or may not have reached the provider: it is asked again
+  // when the notification repeats, never counted as money the convention took.
+  it('answers a refusal whose module throws as one out of reach, not as a payment kept', async () => {
+    const module = Object.assign(new FakeProvider(), {
+      refuse: () => Promise.reject(new TypeError('fetch failed')),
+    })
+    const failing = new PaymentProviders(new Map([['fake', module]]), LOCAL)
+    const attempt = { id: 'a1', amountMinor: 100, currency: 'PLN', reference: 'K1' }
+    const payment = { paidAmountMinor: 100, paidAt: new Date(), providerReference: 'p1' }
+
+    expect(await failing.refuse('fake', { account: 'x' }, attempt, payment)).toEqual({
+      refused: false,
+      unavailable: "the provider's module threw TypeError",
+    })
+  })
+
   // A call that could not be made: fetch says why in the code of its cause, such as a refused
   // connection or an address that does not resolve. The code goes on, never the cause's message.
   it.each([
@@ -162,12 +248,12 @@ describe('PaymentProviders', () => {
   // docs/specs/0023-test-a-shop-with-a-test-account.md, T3: production connects the fake
   // provider as the test account alone.
   it('names the providers each account can connect to, the fake one on production for the test account alone', () => {
-    expect(providers.names('live')).toEqual(['fake', 'przelewy24'])
-    expect(providers.names('test')).toEqual(['fake', 'przelewy24'])
+    expect(providers.names('live')).toEqual(['fake', 'przelewy24', 'stripe'])
+    expect(providers.names('test')).toEqual(['fake', 'przelewy24', 'stripe'])
     const production = { OPOS_ENV: 'production', API_URL } as const
     const there = new PaymentProviders(providerModules(production), production)
-    expect(there.names('live')).toEqual(['przelewy24'])
-    expect(there.names('test')).toEqual(['fake', 'przelewy24'])
+    expect(there.names('live')).toEqual(['przelewy24', 'stripe'])
+    expect(there.names('test')).toEqual(['fake', 'przelewy24', 'stripe'])
   })
 
   // T3: on production a real account of a provider that never takes money sells nothing, however
@@ -330,9 +416,11 @@ describe('a payment asked of a provider', () => {
     const state = await outside(() => providers.state('fake', demo, attempt))
     expect(state).toMatchObject({ state: 'unavailable' })
     expect(JSON.stringify(state)).not.toContain('secret-key')
-    // A payment that could not be refused stays with the convention; no information is none.
-    expect(await outside(() => providers.refuse('fake', demo, attempt, payment))).toEqual({
+    // A refusal that did not answer is asked again, never counted as money kept; no information
+    // is none.
+    expect(await outside(() => providers.refuse('fake', demo, attempt, payment))).toMatchObject({
       refused: false,
+      unavailable: expect.any(String) as string,
     })
     expect(await outside(() => providers.information('fake', demo, attempt, payment))).toEqual({})
   })
@@ -347,13 +435,52 @@ describe('a payment asked of a provider', () => {
     expect(await outside(() => none.state('fake', demo, attempt))).toMatchObject({
       state: 'unavailable',
     })
-    expect(await outside(() => none.refuse('fake', demo, attempt, payment))).toEqual({
+    expect(await outside(() => none.refuse('fake', demo, attempt, payment))).toMatchObject({
       refused: false,
+      unavailable: expect.any(String) as string,
     })
     expect(none.moneyWith('fake', 'buyer')).toBeUndefined()
   })
 
-  it.each(['start', 'settle', 'refuse', 'state', 'information'] as const)(
+  // A failure a provider's notification told is asked of its payment where the module reads one
+  // there (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md); one that reads none
+  // adds nothing to what the notification told.
+  it('asks a failure of the payment where the module reads one, and adds nothing where it does not', async () => {
+    const failure = { reason: 'wrong-code', code: 'code_invalid', message: null } as const
+    const reading = Object.assign(new FakeProvider(), {
+      failure: (_: unknown, of: { id: string }, reference: string) =>
+        Promise.resolve(
+          of.id === 'a1' && reference === 'pay-1'
+            ? { outcome: 'failed' as const, failure }
+            : { outcome: 'as-told' as const },
+        ),
+    })
+    const there = new PaymentProviders(new Map([['fake', reading]]), LOCAL)
+
+    expect(await outside(() => there.failure('fake', demo, attempt, 'pay-1'))).toEqual({
+      outcome: 'failed',
+      failure,
+    })
+    expect(await outside(() => providers.failure('fake', demo, attempt, 'pay-1'))).toEqual({
+      outcome: 'as-told',
+    })
+  })
+
+  it('answers a failure asked of a module that throws, or of no module, as out of reach', async () => {
+    const throwing = Object.assign(new FakeProvider(), {
+      failure: () => Promise.reject(new Error('sent secret-key to the provider')),
+    })
+    const there = new PaymentProviders(new Map([['fake', throwing]]), LOCAL)
+
+    const answer = await outside(() => there.failure('fake', demo, attempt, 'pay-1'))
+    expect(answer).toMatchObject({ outcome: 'unavailable' })
+    expect(JSON.stringify(answer)).not.toContain('secret-key')
+    expect(await outside(() => none.failure('fake', demo, attempt, 'pay-1'))).toMatchObject({
+      outcome: 'unavailable',
+    })
+  })
+
+  it.each(['start', 'settle', 'refuse', 'state', 'information', 'failure'] as const)(
     'refuses to %s inside a transaction',
     async (call) => {
       const inside = () =>
@@ -364,6 +491,7 @@ describe('a payment asked of a provider', () => {
         refuse: () => providers.refuse('fake', demo, attempt, payment),
         state: () => providers.state('fake', demo, attempt),
         information: () => providers.information('fake', demo, attempt, payment),
+        failure: () => providers.failure('fake', demo, attempt, 'pay-1'),
       }[call]
 
       await expect(
@@ -380,3 +508,30 @@ describe('a payment asked of a provider', () => {
 function providerOf(providers: PaymentProviders) {
   return (providers as unknown as { modules: Map<string, FakeProvider> }).modules.get('fake')!
 }
+
+// docs/specs/0031-confirm-a-provider-accounts-activation.md, A1: only a real account of a provider
+// whose module asks the confirmation needs it; the test account takes no money.
+describe('whether an account needs the confirmation of its activation', () => {
+  const merchant = { merchantId: '1', posId: '1', crc: 'c', apiKey: 'k', sandbox: 'false' }
+
+  it('is asked of a live account of a provider whose module asks it', () => {
+    expect(providers.needsActivation('przelewy24', merchant, 'live')).toBe(true)
+  })
+
+  it('is not asked of a live sandbox account, nor of the fake provider', () => {
+    expect(providers.needsActivation('przelewy24', { ...merchant, sandbox: 'true' }, 'live')).toBe(
+      false,
+    )
+    expect(providers.needsActivation('fake', { account: 'demo' }, 'live')).toBe(false)
+  })
+
+  it('is never asked of a test account, whatever its credentials', () => {
+    expect(providers.needsActivation('przelewy24', merchant, 'test')).toBe(false)
+  })
+
+  it('is not asked of a provider with no module here', () => {
+    const fakeAlone = new PaymentProviders(new Map([['fake', new FakeProvider()]]), LOCAL)
+
+    expect(fakeAlone.needsActivation('przelewy24', merchant, 'live')).toBe(false)
+  })
+})

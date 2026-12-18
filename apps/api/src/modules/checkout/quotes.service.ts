@@ -6,6 +6,7 @@ import {
   type QuoteRequest,
   SHOP_CURRENCY,
 } from '@opos/contract'
+import { inOrder } from '../../common/database/in-order'
 import { cartRefusal, discountCodeRefused } from './checkout.errors'
 import { Discounts } from './discounts.service'
 import { OfferService } from './offer.service'
@@ -26,26 +27,32 @@ export class Quotes {
    * A cart is priced against the offer as it stands now, by the function the portal runs too. A
    * discount code is looked up here alone: its terms never leave the API, and the quote carries
    * what it takes off as a line. Every code that cannot be used is refused alike. With
-   * `extending` the cart adds to a paid order, and is priced as that order is added to.
+   * `more` the cart adds to a paid order, and is priced as that order is added to: what was
+   * bought with it, still being read, and whatever refuses it is told before anything of the
+   * cart.
    */
   async of(
     tenantId: string,
     editionId: string,
     { discountCode, ...cart }: QuoteRequest,
-    extending?: Extending,
+    more?: Promise<Extending>,
     test = false,
   ): Promise<Quote> {
-    // A test's cart is priced on the offer its orgs order from
+    // The order added to, the offer and the code are sent together: none waits for another's
+    // answer. A test's cart is priced on the offer its orgs order from
     // (docs/specs/0023-test-a-shop-with-a-test-account.md, O1).
-    const offer = test
-      ? await this.offers.test(tenantId, editionId)
-      : await this.offers.of(tenantId, editionId)
+    const [extending, offer, code] = await inOrder(
+      more,
+      test ? this.offers.test(tenantId, editionId) : this.offers.of(tenantId, editionId),
+      discountCode === undefined
+        ? undefined
+        : this.discounts.usable(editionId, discountCode, new Date()),
+    )
     // What cannot be had of the cart is told first, as it is without a code.
     const plain = priceCart(offer, cart, undefined, extending)
     if ('problem' in plain) throw cartRefusal(plain.problem)
     if (discountCode === undefined) return { currency: SHOP_CURRENCY, ...plain }
-    const code = await this.discounts.usable(editionId, discountCode, new Date())
-    if (!code || !(await this.discounts.hasUse(editionId, code.id))) throw discountCodeRefused()
+    if (!code) throw discountCodeRefused()
     const priced = priceCart(offer, cart, code, extending)
     if ('problem' in priced) {
       // The code applies to nothing in the cart.

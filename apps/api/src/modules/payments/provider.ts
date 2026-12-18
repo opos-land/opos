@@ -30,6 +30,8 @@ export interface ProviderRequirements {
   } | null
   /** The longest email it takes. */
   maxEmailLength: number
+  /** The lowest total it takes a payment of, in minor units; null for no lowest but its own. */
+  minTotalMinor: number | null
 }
 
 /** Why an attempt failed, as a buyer reads it: one of the shop's own short list. */
@@ -44,6 +46,11 @@ export interface AttemptOf {
   currency: string
   /** The order's number: the reference of the payment at the provider. */
   reference: string
+  /**
+   * The provider's own identifier of the attempt or its payment, where it gave one: what `start`
+   * answered, and once a payment is confirmed the payment's.
+   */
+  providerReference?: string | null
 }
 
 /** What starting an attempt carries (docs/specs/0004-checkout-and-orders.md, Y2). */
@@ -64,7 +71,11 @@ export interface StartRequest extends AttemptOf {
 }
 
 export type StartAnswer =
-  | { outcome: 'started'; redirectUrl: string }
+  /**
+   * `providerReference` is the provider's own identifier of the attempt, for a provider that finds
+   * it by nothing else: the attempt keeps it, and `AttemptOf` carries it back.
+   */
+  | { outcome: 'started'; redirectUrl: string; providerReference?: string }
   /**
    * The provider answered, and registered nothing: it knows no such attempt and will never
    * confirm a payment of it. `reason` goes to the log alone.
@@ -86,22 +97,74 @@ export interface ReportedPayment {
   providerReference: string | null
 }
 
+/**
+ * The request a notification came in, as it came: for a provider that signs the bytes it sends
+ * rather than fields of its body.
+ */
+export interface Delivery {
+  raw: Buffer | undefined
+  headers: Readonly<Record<string, string | string[] | undefined>>
+}
+
+/** Why a payment failed, as an attempt keeps it for its buyer and the orgs. */
+export interface Failure {
+  reason: FailureReason
+  /** The provider's own code of the failure. */
+  code: string | null
+  message: string | null
+}
+
 /** What a notification says, once its signature held. */
 export type Notification =
   | { kind: 'payment'; payment: ReportedPayment }
-  | { kind: 'failure'; reason: FailureReason; code: string | null; message: string | null }
+  /**
+   * `providerReference` is the provider's identifier of the payment that failed, given where its
+   * API may tell the failure better than the notification does: the failure is then asked of it
+   * with `failure`, outside the transaction, and the notification's own reading stands where the
+   * provider adds nothing.
+   */
+  | ({ kind: 'failure'; providerReference?: string } & Failure)
   /**
    * Signed, and of the attempt, but nothing the shop acts on: such as an additional word of a
    * card payment that went through, which the notification of the payment itself confirms.
    */
   | { kind: 'nothing' }
 
-export type SettleAnswer = { outcome: 'settled' } | { outcome: 'unavailable'; reason: string }
+/**
+ * A payment finished, with what the provider took of it when that can differ from what it
+ * reported: the order is then decided on what was taken.
+ */
+export type SettleAnswer =
+  { outcome: 'settled'; paidAmountMinor?: number } | { outcome: 'unavailable'; reason: string }
 
-/** Whether the provider could refuse a payment: refused, its money is with the buyer. */
-export interface RefuseAnswer {
-  refused: boolean
-}
+/**
+ * Whether the provider could refuse a payment: refused, its money is with the buyer; not
+ * refused, with the convention, with what the provider took of it when that can differ from what
+ * it reported. Unavailable, the provider did not say which, and the payment is taken again when
+ * its notification repeats.
+ */
+export type RefuseAnswer =
+  | { refused: true }
+  | { refused: false; paidAmountMinor?: number }
+  | { refused: false; unavailable: string }
+
+/** What a provider's payment says of a failure its notification told. */
+export type FailureAnswer =
+  /** The payment holds a failure, which is recorded in place of the notification's reading. */
+  | { outcome: 'failed'; failure: Failure }
+  /** The payment holds none, or is not the attempt's: the notification's reading is recorded. */
+  | { outcome: 'as-told' }
+  /**
+   * The payment moved on since: it went through, is being taken, or its buyer is trying again. No
+   * failure is recorded: what comes of it is notified on its own.
+   */
+  | { outcome: 'moved-on' }
+  /**
+   * Out of reach: the notification's reading is recorded for now on an attempt that holds no
+   * failure yet, and the notification refused for the provider to repeat it. `reason` goes to the
+   * log alone.
+   */
+  | { outcome: 'unavailable'; reason: string }
 
 export type StateAnswer =
   | { state: 'paid'; payment: ReportedPayment }
@@ -137,6 +200,12 @@ export interface PaymentProviderModule {
    * only one that does not (docs/specs/0023-test-a-shop-with-a-test-account.md, T3).
    */
   takesMoney(credentials: Credentials): boolean
+  /**
+   * Whether an account of these credentials needs the org's confirmation that the provider
+   * verified the shop and activated it, with no call: the account is then not ready to sell
+   * until it is given (docs/specs/0031-confirm-a-provider-accounts-activation.md, A1).
+   */
+  needsActivationConfirmation(credentials: Credentials): boolean
   /** Whether no credentials of it ever take money: it then connects as a test account alone. */
   readonly takesNoMoneyEver: boolean
   /** What it requires of the shop's pages, with no call. */
@@ -149,13 +218,31 @@ export interface PaymentProviderModule {
    * Reads a notification of the provider about the attempt, with no call: a payment made, or a
    * failure and its reason on the address of the additional ones. Undefined when its signature
    * does not hold or it is not about the attempt: such a notification changes nothing.
+   * `delivery` is the request as it came, where the API has it.
    */
   read(
     credentials: Credentials,
     attempt: AttemptOf,
     body: unknown,
     additional: boolean,
+    delivery?: Delivery,
   ): Notification | undefined
+  /**
+   * The attempt a notification names in its body, for a provider that sends every notification
+   * of an account to one address: read before anything is judged, so that the API finds the
+   * attempt's tenant and its credentials. Undefined for a notification of no attempt. A provider
+   * without it is notified at the address of each attempt alone.
+   */
+  addressed?(body: unknown): string | undefined
+  /**
+   * The failure a payment holds at the provider, for a notification of a failure that names it by
+   * `providerReference`. A provider without it is told of a failure by its notification alone.
+   */
+  failure?(
+    credentials: Credentials,
+    attempt: AttemptOf,
+    providerReference: string,
+  ): Promise<FailureAnswer>
   /** Finishes the provider's process for a payment the order takes; a repeat changes nothing. */
   settle(
     credentials: Credentials,

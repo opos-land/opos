@@ -9,6 +9,7 @@ import { defineConfig } from 'vitest/config'
 const readEnv = (file: string) => (existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {})
 
 const STORAGE_TESTS = 'test/files.test.ts'
+const SANDBOX_TESTS = 'test/sandbox/**'
 
 /**
  * The test files that write the admin log and count its entries. The log is one for every tenant,
@@ -34,6 +35,11 @@ export default defineConfig({
   ],
   test: {
     env: { ...readEnv('.env.example'), ...readEnv('.env'), NODE_ENV: 'test' },
+    // Fails a test whose statements include one described first.
+    setupFiles: ['./test/setup.ts'],
+    // Frees the slugs of the tenants earlier runs deleted, once a run, before any file. The
+    // projects below do not inherit it, so it stays here.
+    globalSetup: ['./test/global-setup.ts'],
     // A test signs in through the real stack several times and waits for its email; a hook starts
     // the API.
     testTimeout: 15_000,
@@ -52,7 +58,8 @@ export default defineConfig({
         test: {
           name: 'api',
           include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
-          exclude: [STORAGE_TESTS, ...ADMIN_LOG_TESTS],
+          // The sandbox check calls Stripe itself and runs alone (vitest.sandbox.config.ts).
+          exclude: [STORAGE_TESTS, ...ADMIN_LOG_TESTS, SANDBOX_TESTS],
           sequence: { groupOrder: 0 },
         },
       },

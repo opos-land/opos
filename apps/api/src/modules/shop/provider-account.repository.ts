@@ -17,19 +17,35 @@ import { providerAccountLockKey } from './provider-account-lock'
  */
 export const LATE_CONFIRMATION_HOURS = 24
 
+/**
+ * From when after the end of an expired order's hold an attempt of it nobody confirmed is asked
+ * about once more. It also tells such a question from a refusal, which share one mark: a refusal
+ * is marked at the attempt's start, and the hold ends after every attempt of its order started,
+ * so a mark later than this after the start is a question asked once more.
+ */
+export const ASK_AGAIN_AFTER_HOLD_MS = 60 * 60_000
+
+const ASKED_AGAIN_AFTER_START = sql.raw(`interval '${ASK_AGAIN_AFTER_HOLD_MS} milliseconds'`)
+
 export interface StoredProviderAccount {
   provider: PaymentProvider
   /** Sealed: opened by CredentialsVault alone, and carried by no answer. */
   credentials: string
   readyAt: Date | null
+  /** When the org confirmed the provider activated the account; set at connecting if none is asked. */
+  activationConfirmedAt: Date | null
   createdAt: Date
+  /** Names this row: a replacement has another, whatever moment it is created in. */
+  version: string
 }
 
 const columns = {
   provider: paymentProviderAccounts.provider,
   credentials: paymentProviderAccounts.credentials,
   readyAt: paymentProviderAccounts.readyAt,
+  activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
   createdAt: paymentProviderAccounts.createdAt,
+  version: paymentProviderAccounts.version,
 }
 
 /**
@@ -59,15 +75,21 @@ export class ProviderAccountRepository {
   }
 
   /**
-   * What opening a shop asks of the account, without its credentials: its provider, and whether
-   * it was ready to sell when it was connected.
+   * What opening a shop asks of the account, without its credentials: its provider, whether it
+   * was ready to sell when it was connected, and whether its activation is confirmed.
    */
   async readiness(
     mode: ProviderAccountMode = 'live',
-  ): Promise<Pick<StoredProviderAccount, 'provider' | 'readyAt'> | undefined> {
+  ): Promise<
+    Pick<StoredProviderAccount, 'provider' | 'readyAt' | 'activationConfirmedAt'> | undefined
+  > {
     const [row] = await this.context
       .tx()
-      .select({ provider: columns.provider, readyAt: columns.readyAt })
+      .select({
+        provider: columns.provider,
+        readyAt: columns.readyAt,
+        activationConfirmedAt: columns.activationConfirmedAt,
+      })
       .from(paymentProviderAccounts)
       .where(this.own(mode))
     return row
@@ -84,9 +106,17 @@ export class ProviderAccountRepository {
    * mark and differ by its moment. A refusal is marked with the moment the attempt started,
    * which is within the hold; asking again is marked an hour after the end of the hold at the
    * earliest. So an attempt marked after the end of its order's hold may still be confirmed, as
-   * one not marked at all. The lock on the tenant's provider account is taken first, alone, and
-   * an order with something to pay shares it while it is placed: one being placed is waited for
-   * and counted, and one placed after waits for the change of the credentials.
+   * one not marked at all.
+   *
+   * An order paid or settled by one attempt may have another whose payment its provider can still
+   * take, a session left open or a transfer booked later: such an attempt nobody confirmed keeps
+   * the account for LATE_CONFIRMATION_HOURS from its start, whatever its order's status, as its
+   * order keeps no hold to count from. A refused one keeps nothing, and tells itself by a mark
+   * not later than ASK_AGAIN_AFTER_HOLD_MS after its start; nor does one of another provider than
+   * the account's, which is never confirmed with it. The lock on the tenant's provider account is taken
+   * first, alone, and an order with something to pay shares it while it is placed: one being
+   * placed is waited for and counted, and one placed after waits for the change of the
+   * credentials.
    */
   async paymentsUnderWay(now = new Date(), mode: ProviderAccountMode = 'live'): Promise<boolean> {
     const tx = this.context.tx()
@@ -122,7 +152,40 @@ export class ProviderAccountRepository {
         ),
       )
       .limit(1)
-    return order !== undefined
+    if (order) return true
+    const [attempt] = await tx
+      .select({ id: paymentAttempts.id })
+      .from(paymentAttempts)
+      .innerJoin(
+        orders,
+        and(eq(orders.id, paymentAttempts.orderId), eq(orders.tenantId, paymentAttempts.tenantId)),
+      )
+      .where(
+        and(
+          eq(paymentAttempts.tenantId, tenantId),
+          eq(orders.test, mode === 'test'),
+          // Confirmed only with an account of its own provider: of another one, never again.
+          exists(
+            tx
+              .select({ provider: paymentProviderAccounts.provider })
+              .from(paymentProviderAccounts)
+              .where(
+                and(this.own(mode), eq(paymentProviderAccounts.provider, paymentAttempts.provider)),
+              ),
+          ),
+          isNull(paymentAttempts.confirmedAt),
+          gt(paymentAttempts.createdAt, since),
+          or(
+            isNull(paymentAttempts.recheckedAt),
+            gt(
+              paymentAttempts.recheckedAt,
+              sql`${paymentAttempts.createdAt} + ${ASKED_AGAIN_AFTER_START}`,
+            ),
+          ),
+        ),
+      )
+      .limit(1)
+    return attempt !== undefined
   }
 
   /** Removes the account with its credentials; answers whether there was one. */
@@ -135,8 +198,30 @@ export class ProviderAccountRepository {
     return gone.length > 0
   }
 
+  /**
+   * Gives the activation of the account in `mode` as confirmed at `at`, or takes it back with
+   * null; the one change a stored account takes. Answers the account, or undefined with none.
+   */
+  async confirmActivation(
+    at: Date | null,
+    mode: ProviderAccountMode = 'live',
+  ): Promise<StoredProviderAccount | undefined> {
+    const [row] = await this.context
+      .tx()
+      .update(paymentProviderAccounts)
+      .set({ activationConfirmedAt: at })
+      .where(this.own(mode))
+      .returning(columns)
+    return row
+  }
+
   async replace(
-    account: { provider: PaymentProvider; credentials: string; readyAt: Date | null },
+    account: {
+      provider: PaymentProvider
+      credentials: string
+      readyAt: Date | null
+      activationConfirmedAt: Date | null
+    },
     mode: ProviderAccountMode = 'live',
   ): Promise<StoredProviderAccount> {
     await this.remove(mode)

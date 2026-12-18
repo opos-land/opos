@@ -11,7 +11,7 @@ import {
   resultTokenHeaders,
   startedAttemptSchema,
 } from './checkout'
-import { publicRoute, timestamp } from './common'
+import { publicRoute, timestamp, uuid, textId } from './common'
 import { ownLinkPreviewSchema } from './link-previews'
 import { partnerLogoSchema, PARTNER_SIZES } from './partners'
 import { publicProfileSchema, reportProfileSchema } from './profiles'
@@ -32,7 +32,7 @@ export const publicTenantSchema = z.object({
 export type PublicTenant = z.infer<typeof publicTenantSchema>
 
 export const publicEditionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   startsAt: timestamp,
@@ -64,7 +64,7 @@ export const publicPartnerSectionSchema = z.object({
   name: z.string(),
   partners: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       size: z.enum(PARTNER_SIZES),
       url: z.string().nullable(),
@@ -120,7 +120,7 @@ export const listedTicketSalesSchema = z.discriminatedUnion('state', [
 export type ListedTicketSales = z.infer<typeof listedTicketSalesSchema>
 
 export const listedEditionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   startsAt: timestamp,
@@ -161,7 +161,7 @@ export const editionListPlace = {
   write: (moment: Date, id: string) => `${moment.getTime()}_${id}`,
   read(place: string): { moment: Date; id: string } | null {
     const match = PLACE.exec(place)
-    if (!match || !z.uuid().safeParse(match[2]).success) return null
+    if (!match || !uuid().safeParse(match[2]).success) return null
     return { moment: new Date(Number(match[1])), id: match[2]! }
   },
 }
@@ -191,13 +191,13 @@ export type EditionList = z.infer<typeof editionListSchema>
  */
 export const publicSpeakerSchema = z.object({
   publicName: z.string().nullable(),
-  profileId: z.uuid().nullable(),
+  profileId: uuid().nullable(),
 })
 
 export type PublicSpeaker = z.infer<typeof publicSpeakerSchema>
 
 export const publicProgramItemSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   title: z.string(),
   description: z.string().nullable(),
   startsAt: timestamp,
@@ -211,24 +211,24 @@ export type PublicProgramItem = z.infer<typeof publicProgramItemSchema>
 const tenant = z.object({ params: z.object({ slug: z.string() }) })
 const edition = z.object({ params: z.object({ slug: z.string(), editionSlug: z.string() }) })
 const programItem = z.object({
-  params: z.object({ slug: z.string(), editionSlug: z.string(), programItemId: z.string() }),
+  params: z.object({ slug: z.string(), editionSlug: z.string(), programItemId: textId() }),
 })
 const logoFile = z.object({
-  params: z.object({ slug: z.string(), fileId: z.string(), variant: z.string() }),
+  params: z.object({ slug: z.string(), fileId: textId(), variant: z.string() }),
 })
 const documentVersion = z.object({
-  params: z.object({ slug: z.string(), versionId: z.string() }),
+  params: z.object({ slug: z.string(), versionId: textId() }),
 })
 const merchandiseFile = z.object({
-  params: z.object({ slug: z.string(), fileId: z.string(), variant: z.string() }),
+  params: z.object({ slug: z.string(), fileId: textId(), variant: z.string() }),
 })
 
-const profile = z.object({ params: z.object({ profileId: z.string() }) })
-const avatarFile = z.object({ params: z.object({ fileId: z.string(), variant: z.string() }) })
+const profile = z.object({ params: z.object({ profileId: textId() }) })
+const avatarFile = z.object({ params: z.object({ fileId: textId(), variant: z.string() }) })
 
 /** An order a public address names, opened by its result token alone. */
 const order = z.object({
-  params: z.object({ slug: z.string(), orderId: z.string() }),
+  params: z.object({ slug: z.string(), orderId: textId() }),
   headers: resultTokenHeaders,
 })
 
@@ -373,7 +373,7 @@ export const publicContract = {
       path: '/public/tenants/{slug}/editions/{editionSlug}/shop/orders',
       successStatus: 201,
       summary:
-        "Place a visitor's order; refused with shop.closed, order.unavailable naming what ran out, order.total-too-high, order.total-changed with the new total, order.consent-missing, order.consent-changed naming the consent whose document changed since it was shown, order.email-refused, order.too-many-unpaid, order.account-required for an order with nothing to pay, which only an account places, or bot-check.failed; no sign-in",
+        "Place a visitor's order; refused with shop.closed, order.unavailable naming what ran out, order.total-too-high, order.total-too-low below the lowest total its provider takes, order.total-changed with the new total, order.consent-missing, order.consent-changed naming the consent whose document changed since it was shown, order.email-refused, order.too-many-unpaid, order.account-required for an order with nothing to pay or a free ticket, which only an account places, or bot-check.failed; no sign-in",
     })
     .input(edition.extend({ body: placeVisitorOrderSchema }))
     .output(placedOrderSchema),

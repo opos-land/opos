@@ -11,6 +11,8 @@ import {
   Input,
   linkClass,
   Section,
+  Separator,
+  tapTargetClass,
 } from '../../../shared/ui'
 import { useMoney, useSentence } from '../hooks/use-money'
 import { type Draft, isAccepted, summaryIssues, withConsent } from '../model/checkout'
@@ -35,8 +37,9 @@ export interface DiscountState {
 
 /**
  * The summary (docs/specs/0004-checkout-and-orders.md, C14, C15, O4): the email the QR code goes
- * to, the lines with their prices and the total due, then the edition's consents with the
- * required ones marked, the provider's own consent as its module words it, and a teen's
+ * to, the lines with their prices and the total due, the seller the buyer's contract is with
+ * (docs/specs/0029-seller-details-on-the-shops-pages.md, R2 and R3), then the edition's consents
+ * with the required ones marked, the provider's own consent as its module words it, and a teen's
  * acknowledgement. What is still missing is marked once the buyer tried to place the order.
  */
 export function SummaryStep({
@@ -212,6 +215,45 @@ export function SummaryStep({
               </div>
             )
           )}
+        </Section>
+      )}
+
+      {offer.seller && (
+        <Section level={3} title={t`Seller`} className={card}>
+          <p className="text-heading">{offer.seller.name}</p>
+          {/* Label over value on a phone, side by side on one baseline where there is room. */}
+          <dl className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_1fr] sm:items-baseline sm:gap-x-6 sm:gap-y-2">
+            <div className="flex flex-col gap-0.5 sm:contents">
+              <dt className="text-muted-foreground">
+                <Trans>Address</Trans>
+              </dt>
+              <dd className="whitespace-pre-line">{offer.seller.address}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5 sm:contents">
+              <dt className="text-muted-foreground">
+                <Trans>Register or tax number</Trans>
+              </dt>
+              <dd className="tabular-nums wrap-anywhere">{offer.seller.registrationNumber}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5 sm:contents">
+              <dt className="text-muted-foreground">
+                <Trans>Contact email</Trans>
+              </dt>
+              <dd>
+                {/* Tall enough for a finger, as the seller band's link. */}
+                <a
+                  href={`mailto:${offer.seller.contactEmail}`}
+                  className={cn(linkClass, tapTargetClass, 'wrap-anywhere')}
+                >
+                  {offer.seller.contactEmail}
+                </a>
+              </dd>
+            </div>
+          </dl>
+          <Separator />
+          <p className="text-muted-foreground text-caption">
+            <Trans>Your contract is with the seller, who runs the convention, not with OPOS.</Trans>
+          </p>
         </Section>
       )}
 

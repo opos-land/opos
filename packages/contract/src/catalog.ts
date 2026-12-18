@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid, textId } from './common'
 import { type FileType, uploadedFileSchema } from './files'
 
 // What an edition sells and on what terms (docs/specs/0003-catalog.md): ticket types, add-ons,
@@ -89,8 +89,8 @@ export const offeredSupporterPrices = (supporterPrices: readonly number[], price
 
 /** A ticket type of an edition with its prices, its perks and what is offered with it. */
 export const ticketTypeSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   name: z.string(),
   shortDescription: z.string(),
   longDescription: z.string(),
@@ -113,8 +113,8 @@ export const ticketTypeSchema = z.object({
   supporterPrices: z.array(z.number().int()),
   perks: z.array(z.string()),
   /** The add-ons and the merchandise items offered with it, in the order of their own lists. */
-  addOnIds: z.array(z.uuid()),
-  merchandiseItemIds: z.array(z.uuid()),
+  addOnIds: z.array(uuid()),
+  merchandiseItemIds: z.array(uuid()),
 })
 
 export type TicketType = z.infer<typeof ticketTypeSchema>
@@ -149,11 +149,11 @@ const ticketTypeFields = {
     .refine(unique, { message: 'A supporter price is offered once' }),
   perks: z.array(name).max(MAX_PERKS),
   addOnIds: z
-    .array(z.uuid())
+    .array(uuid())
     .max(MAX_ADD_ONS)
     .refine(unique, { message: 'An add-on is offered once' }),
   merchandiseItemIds: z
-    .array(z.uuid())
+    .array(uuid())
     .max(MAX_MERCHANDISE_ITEMS)
     .refine(unique, { message: 'An item is offered once' }),
 }
@@ -200,7 +200,7 @@ export type UpdateTicketType = z.infer<typeof updateTicketTypeSchema>
  * proportions every size keeps.
  */
 const imageSchema = z.object({
-  fileId: z.uuid(),
+  fileId: uuid(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 })
@@ -213,8 +213,8 @@ export type AddOnKind = (typeof ADD_ON_KINDS)[number]
 
 /** An add-on of an edition: an optional extra bought with a ticket. */
 export const addOnSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   name: z.string(),
   description: z.string(),
   amountMinor: z.number().int(),
@@ -288,8 +288,8 @@ export type UpdateAddOn = z.infer<typeof updateAddOnSchema>
  * must ask for nothing sensitive, which the panel says where a field is defined.
  */
 export const customFieldSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   label: z.string(),
   isRequired: z.boolean(),
   position,
@@ -338,9 +338,9 @@ export const MAX_STOCK = 1_000_000
 
 /** A variant of an item: one value of each of its axes, with its own stock. */
 export const merchandiseVariantSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   /** In the order of the item's axes; none for the one variant of an item without axes. */
-  valueIds: z.array(z.uuid()),
+  valueIds: z.array(uuid()),
   /** Null while the variant is unlimited, which sells until the pre-order deadline alone. */
   stock: z.number().int().nullable(),
   hidden: z.boolean(),
@@ -353,8 +353,8 @@ export type MerchandiseVariant = z.infer<typeof merchandiseVariantSchema>
  * pictures in their order. It is picked up at the edition: nothing here is for shipping.
  */
 export const merchandiseItemSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   name: z.string(),
   description: z.string(),
   amountMinor: z.number().int(),
@@ -366,15 +366,15 @@ export const merchandiseItemSchema = z.object({
   hidden: z.boolean(),
   axes: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       values: z.array(
-        z.object({ id: z.uuid(), label: z.string(), sizeChart: imageSchema.nullable() }),
+        z.object({ id: uuid(), label: z.string(), sizeChart: imageSchema.nullable() }),
       ),
     }),
   ),
   variants: z.array(merchandiseVariantSchema),
-  pictures: z.array(imageSchema.extend({ id: z.uuid() })),
+  pictures: z.array(imageSchema.extend({ id: uuid() })),
 })
 
 export type MerchandiseItem = z.infer<typeof merchandiseItemSchema>
@@ -432,9 +432,9 @@ export const updateMerchandiseItemSchema = z
     ...merchandiseItemFields,
     position,
     hidden: z.boolean(),
-    axes: axesInput(z.uuid().optional()),
+    axes: axesInput(uuid().optional()),
     /** Every picture of the item, once each, in the order the shop shows them. */
-    pictureIds: z.array(z.uuid()).max(MAX_ITEM_PICTURES),
+    pictureIds: z.array(uuid()).max(MAX_ITEM_PICTURES),
   })
   .partial()
 
@@ -449,7 +449,7 @@ export const putVariantsSchema = z.strictObject({
   variants: z
     .array(
       z.strictObject({
-        valueIds: z.array(z.uuid()).max(MAX_OPTION_AXES),
+        valueIds: z.array(uuid()).max(MAX_OPTION_AXES),
         hidden: z.boolean().optional(),
       }),
     )
@@ -461,7 +461,7 @@ export const putVariantsSchema = z.strictObject({
    * out is taken as it stands. The stock is no part of it: each number is set on its own.
    */
   known: z
-    .array(z.strictObject({ id: z.uuid(), hidden: z.boolean() }))
+    .array(z.strictObject({ id: uuid(), hidden: z.boolean() }))
     .max(MAX_ITEM_VARIANTS)
     .optional(),
 })
@@ -475,9 +475,9 @@ export const putStockSchema = z.strictObject({
 
 export const merchandiseImageBodySchema = z.strictObject({ file: uploadedFileSchema })
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const addOn = z.object({ params: z.object({ editionId: z.string(), addOnId: z.string() }) })
-const customField = z.object({ params: z.object({ editionId: z.string(), fieldId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const addOn = z.object({ params: z.object({ editionId: textId(), addOnId: textId() }) })
+const customField = z.object({ params: z.object({ editionId: textId(), fieldId: textId() }) })
 
 export const addOnRoutes = {
   list: tenantRoute
@@ -544,7 +544,7 @@ export const addOnRoutes = {
     })
     .input(
       z.object({
-        params: z.object({ editionId: z.string(), fileId: z.string(), variant: z.string() }),
+        params: z.object({ editionId: textId(), fileId: textId(), variant: z.string() }),
       }),
     )
     .output(z.object({ headers: z.record(z.string(), z.string()), body: z.instanceof(Blob) })),
@@ -589,7 +589,7 @@ export const customFieldRoutes = {
 }
 
 const ticketTypeParams = z.object({
-  params: z.object({ editionId: z.string(), ticketTypeId: z.string() }),
+  params: z.object({ editionId: textId(), ticketTypeId: textId() }),
 })
 
 export const ticketTypeRoutes = {
@@ -632,18 +632,18 @@ export const ticketTypeRoutes = {
     .input(ticketTypeParams),
 }
 
-const item = z.object({ params: z.object({ editionId: z.string(), itemId: z.string() }) })
+const item = z.object({ params: z.object({ editionId: textId(), itemId: textId() }) })
 const variant = z.object({
-  params: z.object({ editionId: z.string(), itemId: z.string(), variantId: z.string() }),
+  params: z.object({ editionId: textId(), itemId: textId(), variantId: textId() }),
 })
 const picture = z.object({
-  params: z.object({ editionId: z.string(), itemId: z.string(), pictureId: z.string() }),
+  params: z.object({ editionId: textId(), itemId: textId(), pictureId: textId() }),
 })
 const optionValue = z.object({
-  params: z.object({ editionId: z.string(), itemId: z.string(), valueId: z.string() }),
+  params: z.object({ editionId: textId(), itemId: textId(), valueId: textId() }),
 })
 const merchandiseFile = z.object({
-  params: z.object({ editionId: z.string(), fileId: z.string(), variant: z.string() }),
+  params: z.object({ editionId: textId(), fileId: textId(), variant: z.string() }),
 })
 
 export const merchandiseRoutes = {

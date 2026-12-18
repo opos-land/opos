@@ -9,9 +9,11 @@ import {
   type Transaction,
 } from '@opos/db'
 import { providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { inArray, sql } from 'drizzle-orm'
 import { loadEnv } from '../src/config/env'
 import { createAccount, signIn } from './auth'
+import { SLUG_PREFIXES } from './slugs'
 
 // Tenants, editions and memberships for API tests, written as postgres.
 
@@ -42,7 +44,7 @@ export async function addVerifiedFactor(accountId: string, status = 'verified') 
 /** A tenant of its own, headed by `head` or by a new account. */
 export async function tenantWithHead(defaultLocale?: string, { head }: { head?: Member } = {}) {
   head ??= await member()
-  const slug = `api-${randomUUID().slice(0, 8)}`
+  const slug = testTenantSlug(SLUG_PREFIXES.tenant)
   const { id } = await createTenant(db, {
     slug,
     name: `Tenant ${slug}`,
@@ -159,8 +161,9 @@ export const endTesting = (editionId: string) =>
  */
 export const addProviderAccount = (tenantId: string) =>
   db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, provider, credentials, ready_at)
-    values (${tenantId}, 'fake', 'sealed', now())
+    insert into payment_provider_accounts
+      (tenant_id, provider, credentials, ready_at, activation_confirmed_at)
+    values (${tenantId}, 'fake', 'sealed', now(), now())
   `)
 
 /**
@@ -173,13 +176,18 @@ export const connectFake = (tenantId: string, account = 'demo', mode: 'live' | '
 
 /**
  * A provider account of the tenant with these credentials, sealed as the API seals them; `mode`
- * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md).
+ * test for its test account (docs/specs/0023-test-a-shop-with-a-test-account.md). It is stored
+ * confirmed as activated unless `confirmed` is false, as an account that needs the confirmation
+ * is stored (docs/specs/0031-confirm-a-provider-accounts-activation.md). `createdAt` fixes the
+ * moment it was created, as another account created in the same moment has.
  */
 export async function connectAccount(
   tenantId: string,
-  provider: 'fake' | 'przelewy24',
+  provider: 'fake' | 'przelewy24' | 'stripe',
   credentials: Record<string, string>,
   mode: 'live' | 'test' = 'live',
+  confirmed = true,
+  createdAt?: string,
 ) {
   const sealed = seal(
     sealingKey(loadEnv().PAYMENT_CREDENTIALS_KEY),
@@ -190,10 +198,23 @@ export async function connectAccount(
     sql`delete from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}`,
   )
   await db.execute(sql`
-    insert into payment_provider_accounts (tenant_id, mode, provider, credentials, ready_at)
-    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now())
+    insert into payment_provider_accounts
+      (tenant_id, mode, provider, credentials, ready_at, activation_confirmed_at, created_at)
+    values (${tenantId}, ${mode}, ${provider}, ${sealed}, now(), ${confirmed ? sql`now()` : null},
+      ${createdAt ?? sql`now()`})
   `)
 }
+
+/** Takes the tenant's provider accounts away, as disconnecting them does. */
+export const removeProviderAccounts = (tenantId: string) =>
+  db.execute(sql`delete from payment_provider_accounts where tenant_id = ${tenantId}`)
+
+/** Leaves the tenant's provider account in `mode` connected but not ready to sell. */
+export const makeAccountNotReady = (tenantId: string, mode: 'live' | 'test' = 'live') =>
+  db.execute(sql`
+    update payment_provider_accounts set ready_at = null, activation_confirmed_at = null
+    where tenant_id = ${tenantId} and mode = ${mode}
+  `)
 
 /** Leaves the tenant's provider account with credentials nothing opens, as a replaced key does. */
 export const loseCredentials = (tenantId: string) =>
@@ -208,6 +229,12 @@ export const addSeller = (tenantId: string) =>
       (tenant_id, seller_name, seller_address, seller_registration_number, contact_email)
     values (${tenantId}, 'Seller Ltd', '1 Main St', '0000000000', 'shop@seller.test')
     on conflict (tenant_id) do nothing
+  `)
+
+/** Changes a column of a convention's seller's details as stored, past the rules of its route. */
+export const setSellerColumn = (tenantId: string, column: string, value: unknown) =>
+  db.execute(sql`
+    update shop_sellers set ${sql.identifier(column)} = ${value} where tenant_id = ${tenantId}
   `)
 
 /**
@@ -681,7 +708,8 @@ export async function addOrder(
     ticketTypeId?: string
     addOnIds?: string[]
     variants?: { itemId: string; variantId: string; quantity: number }[]
-    holdEndsAt?: string
+    /** Null for an order whose hold ended in a payment, as a paid one. */
+    holdEndsAt?: string | null
     /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md). */
     test?: boolean
   } = {},
@@ -698,7 +726,8 @@ export async function addOrder(
       ${values.email === undefined ? 'buyer@example.test' : values.email},
       ${values.holderName ?? 'Ada'}, ${values.ageBand === undefined ? 'adult' : values.ageBand},
       ${values.totalMinor ?? 10000},
-      ${values.holds ?? true}, ${values.holdEndsAt ?? '2099-01-01T00:00:00Z'}, repeat('0', 64),
+      ${values.holds ?? true},
+      ${values.holdEndsAt === undefined ? '2099-01-01T00:00:00Z' : values.holdEndsAt}, repeat('0', 64),
       ${values.placedAt ?? sql`now()`}, ${values.manualReason ?? null},
       ${values.reviewCause ?? null}, ${values.test ?? false})
     returning id
@@ -912,6 +941,39 @@ export async function addOrderLink(tenantId: string, editionId: string, orderId:
 }
 
 /**
+ * The verification link of an edition's shop under a token the test holds, as its row alone: one
+ * that opens, one that expired a day ago, or one that ended.
+ */
+export async function addVerificationLinkWithToken(
+  tenantId: string,
+  editionId: string,
+  state: 'valid' | 'expired' | 'ended' = 'valid',
+) {
+  const token = randomBytes(32).toString('base64url')
+  await db.execute(sql`
+    insert into shop_verification_links (tenant_id, edition_id, token_hash, expires_at, ended_at)
+    values (${tenantId}, ${editionId}, ${createHash('sha256').update(token).digest('hex')},
+      now() + ${state === 'expired' ? sql`interval '-1 day'` : sql`interval '14 days'`},
+      ${state === 'ended' ? sql`now()` : null})
+  `)
+  return token
+}
+
+/** The verification links of an edition, as stored, oldest first. */
+export const storedVerificationLinks = (editionId: string) =>
+  db.execute<{
+    id: string
+    tokenHash: string
+    expiresAt: string
+    endedAt: string | null
+    createdAt: string
+  }>(sql`
+    select id, token_hash as "tokenHash", expires_at as "expiresAt", ended_at as "endedAt",
+      created_at as "createdAt"
+    from shop_verification_links where edition_id = ${editionId} order by created_at, id
+  `)
+
+/**
  * An order link under a token the test holds, as its row alone: one that opens, one that expired
  * a day ago, or one that a changed email ended.
  */
@@ -960,6 +1022,9 @@ export async function addPaymentAttempt(
     information?: Record<string, string> | null
     /** When it was marked as one nobody asks about again. */
     recheckedAt?: string | null
+    /** When it started; now unless said. */
+    createdAt?: string
+    provider?: 'fake' | 'przelewy24' | 'stripe'
   } = {},
 ) {
   const status = values.status ?? 'paid'
@@ -969,13 +1034,14 @@ export async function addPaymentAttempt(
   const [row] = await db.execute<{ id: string }>(sql`
     insert into payment_attempts (tenant_id, edition_id, order_id, provider, status, amount_minor,
       paid_amount_minor, paid_at, confirmed_at, money_with, provider_reference, rechecked_at,
-      information)
-    values (${tenantId}, ${editionId}, ${orderId}, 'fake', ${status}, ${values.amountMinor ?? 10000},
+      information, created_at)
+    values (${tenantId}, ${editionId}, ${orderId}, ${values.provider ?? 'fake'}, ${status}, ${values.amountMinor ?? 10000},
       ${values.paidAmountMinor === undefined ? (settled ? (values.amountMinor ?? 10000) : null) : values.paidAmountMinor},
       ${paidAt}, ${paidAt},
       ${values.moneyWith === undefined ? (status === 'paid' ? 'convention' : status === 'refused' ? 'buyer' : null) : values.moneyWith},
       ${values.providerReference ?? null}, ${values.recheckedAt ?? null},
-      ${values.information === undefined || values.information === null ? null : sql`${JSON.stringify(values.information)}::jsonb`})
+      ${values.information === undefined || values.information === null ? null : sql`${JSON.stringify(values.information)}::jsonb`},
+      ${values.createdAt ?? sql`now()`})
     returning id
   `)
   return row!.id
@@ -1146,8 +1212,18 @@ export const moveProviderAccount = (from: string, to: string) =>
 /** The provider account of the tenant, as stored. */
 export const storedProviderAccount = async (tenantId: string, mode: 'live' | 'test' = 'live') =>
   (
-    await db.execute<{ provider: string; credentials: string; readyAt: string | null }>(sql`
-      select provider, credentials, ready_at as "readyAt"
+    await db.execute<{
+      provider: string
+      credentials: string
+      readyAt: string | null
+      activationConfirmedAt: string | null
+      /** As the API answers it: the identity of this account, which a replacement changes. */
+      version: string
+      createdAt: string
+    }>(sql`
+      select provider, credentials, ready_at as "readyAt",
+        activation_confirmed_at as "activationConfirmedAt",
+        version, created_at::text as "createdAt"
       from payment_provider_accounts where tenant_id = ${tenantId} and mode = ${mode}
     `)
   )[0]
@@ -1421,7 +1497,7 @@ export async function tenantState(tenantId: string) {
     from shop_sellers where tenant_id = ${tenantId}
   `)
   const providerAccounts = await db.execute(sql`
-    select provider, credentials, ready_at, created_at
+    select provider, credentials, ready_at, activation_confirmed_at, created_at
     from payment_provider_accounts where tenant_id = ${tenantId}
   `)
   const files = await db.execute(
@@ -1484,6 +1560,10 @@ export async function tenantState(tenantId: string) {
     select id, name, paired_at, revoked_at
     from scanner_devices where tenant_id = ${tenantId} order by id
   `)
+  const verificationLinks = await db.execute(sql`
+    select id, edition_id, token_hash, expires_at, ended_at
+    from shop_verification_links where tenant_id = ${tenantId} order by id
+  `)
   return {
     tenant,
     logos: [...logos],
@@ -1504,6 +1584,7 @@ export async function tenantState(tenantId: string) {
     orders: [...orders],
     orderLines: [...orderLines],
     scanners: [...scanners],
+    verificationLinks: [...verificationLinks],
   }
 }
 

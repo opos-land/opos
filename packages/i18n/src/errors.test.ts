@@ -97,6 +97,14 @@ describe('errorMessage', () => {
     ['shop.open', 'Sklep jednej z edycji tego konwentu jest otwarty. Najpierw go zamknij.'],
     ['shop.not-ready', 'Sklepu nie można jeszcze otworzyć: brakuje czegoś, czego potrzebuje.'],
     [
+      'shop.verification-not-ready',
+      'Linku weryfikacyjnego nie można jeszcze wygenerować: brakuje czegoś, czego potrzebuje.',
+    ],
+    [
+      'shop.verification-link-exists',
+      'Sklep ma już działający link weryfikacyjny. Wygeneruj nowy, jeśli ma go zastąpić.',
+    ],
+    [
       'provider.credentials-refused',
       'Dostawca płatności odrzucił te dane dostępowe. Sprawdź je i spróbuj ponownie.',
     ],
@@ -127,7 +135,7 @@ describe('errorMessage', () => {
     ],
     [
       'shop.payments-under-way',
-      'Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność albo wygasło w ciągu ostatnich 24 godzin, a płatność za nie została rozpoczęta. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta.',
+      'Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność, wygasło w ciągu ostatnich 24 godzin z rozpoczętą płatnością albo ma płatność rozpoczętą w ciągu ostatnich 24 godzin, która nie została jeszcze potwierdzona. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta.',
     ],
     ['edition.has-orders', 'Ta edycja ma zamówienia, więc nie można jej usunąć.'],
     [
@@ -142,10 +150,22 @@ describe('errorMessage', () => {
       'order.total-too-high',
       'Kwota tego zamówienia jest większa, niż może mieć jedno zamówienie. Usuń z niego coś albo podziel je na kilka zamówień.',
     ],
+    [
+      'order.total-too-low',
+      'Kwota tego zamówienia jest mniejsza, niż dostawca płatności może pobrać. Dodaj coś do zamówienia.',
+    ],
     ['order.consent-missing', 'Zaakceptuj każdą wymaganą zgodę, żeby złożyć zamówienie.'],
     [
       'order.account-required',
-      'Zamówienie, za które nie ma nic do zapłaty, można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
+      'Zamówienie, za które nie ma nic do zapłaty, albo zamówienie z bezpłatną akredytacją można złożyć tylko po zalogowaniu. Zaloguj się albo załóż konto i złóż zamówienie ponownie.',
+    ],
+    [
+      'order.free-ticket-taken',
+      'Konto tego zamówienia ma już inną bezpłatną akredytację na tę edycję. Odrzuć płatność albo najpierw anuluj tamto zamówienie.',
+    ],
+    [
+      'order.free-ticket-held',
+      'Twoje konto ma już bezpłatną akredytację na tę edycję, a jedno konto może mieć tylko jedną. Wybierz płatną akredytację.',
     ],
     [
       'order.consent-changed',
@@ -239,6 +259,28 @@ describe('errorMessage', () => {
 
     expect(errorMessage(code)).not.toBe(unknownError)
     expect(i18n._({ ...errorMessage(code), values: { limit: 30 } })).toBe(text)
+  })
+
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1 and A2.
+  it.each([
+    [
+      'provider.not-connected',
+      'Żadne konto u dostawcy płatności nie jest podłączone. Najpierw je podłącz.',
+    ],
+    [
+      'provider.activation-not-asked',
+      'Ten dostawca płatności nie wymaga potwierdzenia, że aktywował konto.',
+    ],
+    [
+      'provider.account-changed',
+      'Konto u dostawcy płatności zostało w międzyczasie podłączone na nowo. Odśwież stronę i potwierdź aktywację właściwego konta.',
+    ],
+  ])('says in Polish why %s refuses the confirmation of an activation', async (code, rendered) => {
+    const i18n = setupI18n()
+    await activateLocale(i18n, 'pl')
+
+    expect(errorMessage(code)).not.toBe(unknownError)
+    expect(i18n._(errorMessage(code))).toBe(rendered)
   })
 
   it('says in Polish how much orders hold of a limit set below it', async () => {

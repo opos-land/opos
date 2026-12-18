@@ -25,6 +25,15 @@ export const totalTooHigh = () =>
     limitMinor: MAX_ORDER_TOTAL_MINOR,
   })
 
+/**
+ * The cart comes to less than the lowest total its provider takes a payment of: nothing is
+ * placed, and the buyer adds to it (docs/specs/0032-stripe.md, G5).
+ */
+export const totalTooLow = (minTotalMinor: number) =>
+  new ApiError(422, 'order.total-too-low', 'The order comes to less than its provider takes', {
+    minTotalMinor,
+  })
+
 /** Whether an order was refused for its discount code, which cannot be used. */
 export const refusedForDiscountCode = (error: unknown) =>
   error instanceof ApiError &&
@@ -78,11 +87,23 @@ export const tooManyUnpaid = (limit: number) =>
   new ApiError(409, 'order.too-many-unpaid', 'Too many orders await payment', { limit })
 
 /**
- * A visitor's order comes to nothing to pay: such an order is placed only by an account, whose
- * address is confirmed (docs/PRODUCT.md, Checkout and orders).
+ * A visitor's order comes to nothing to pay, or holds a free ticket: such an order is placed only
+ * by an account, whose address is confirmed and which holds one free ticket an edition
+ * (docs/PRODUCT.md, Checkout and orders).
  */
 export const accountRequired = () =>
-  new ApiError(403, 'order.account-required', 'An order with nothing to pay needs an account')
+  new ApiError(
+    403,
+    'order.account-required',
+    'An order with nothing to pay or a free ticket needs an account',
+  )
+
+/**
+ * The account holds a free ticket of the edition already, in an order that awaits payment, is
+ * paid or needs review: an account holds one (docs/PRODUCT.md, Checkout and orders).
+ */
+export const freeTicketHeld = () =>
+  new ApiError(409, 'order.free-ticket-held', 'The account holds a free ticket of the edition')
 
 export const botCheckFailed = () => new ApiError(403, 'bot-check.failed', 'The bot check failed')
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { ORDER_STATUSES } from './checkout'
-import { publicRoute, tenantRoute, timestamp } from './common'
+import { ORDER_STATUSES, orderSellerSchema } from './checkout'
+import { publicRoute, tenantRoute, timestamp, uuid } from './common'
 
 // What a buyer does with an order once it is placed (docs/specs/0009-buyer-self-service.md).
 
@@ -52,6 +52,8 @@ export const linkedOrderSchema = z.object({
   qrCode: z.string().nullable(),
   /** Where and when merchandise is handed over, when the edition says. */
   pickupInformation: z.string().nullable(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type LinkedOrder = z.infer<typeof linkedOrderSchema>
@@ -95,18 +97,18 @@ export const orderLinksContract = {
  */
 export const boughtSchema = z.object({
   /** The ticket type of the ticket on the code, or null for merchandise alone. */
-  ticketTypeId: z.uuid().nullable(),
+  ticketTypeId: uuid().nullable(),
   /** The add-ons already bought: one is taken once. */
-  addOnIds: z.array(z.uuid()),
+  addOnIds: z.array(uuid()),
   /** The merchandise items already ordered, which may be ordered again. */
-  itemIds: z.array(z.uuid()),
+  itemIds: z.array(uuid()),
 })
 
 export type Bought = z.infer<typeof boughtSchema>
 
 /** An order of the signed-in account in a convention, as the convention's page lists it (U1-U3). */
 export const myOrderSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   number: z.string(),
   status: z.enum(ORDER_STATUSES),
   /** A test order, placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O4). */
@@ -121,7 +123,7 @@ export const myOrderSchema = z.object({
   payable: z.boolean(),
   /** The ticket holder, by whom a buyer tells their orders apart. */
   holderName: z.string(),
-  edition: z.object({ id: z.uuid(), slug: z.string(), name: z.string() }),
+  edition: z.object({ id: uuid(), slug: z.string(), name: z.string() }),
   lines: z.array(linkedLineSchema),
   totalMinor: z.number().int(),
   currency: z.string(),
@@ -140,6 +142,8 @@ export const myOrderSchema = z.object({
    * pick up; null otherwise, and when the edition says nothing.
    */
   pickupInformation: z.string().nullable(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type MyOrder = z.infer<typeof myOrderSchema>

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AGE_BANDS } from './catalog'
-import { publicRoute, scannerRoute, tenantRoute, timestamp } from './common'
+import { publicRoute, scannerRoute, tenantRoute, timestamp, uuid, textId } from './common'
 import { MAX_HAND_OUT_LINES, QR_CODE_PATTERN } from './orders'
 
 // The scanners of an edition (docs/specs/0007-scanner.md): devices with no account, enabled by
@@ -28,7 +28,7 @@ export type ScannerOrgStanding = (typeof SCANNER_ORG_STANDINGS)[number]
 
 /** A scanner as the panel lists it. */
 export const scannerSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   /** Such as the gate it stands at; unique among the edition's scanners that still stand. */
   name: z.string(),
   /** The org who enabled it, by the email of its account; null once that org left the team. */
@@ -85,7 +85,7 @@ export const scannerHandOutsSchema = z.object({
   /** The orders, the one marked last first, at most `MAX_LISTED_HAND_OUTS` of them. */
   latest: z.array(
     z.object({
-      orderId: z.uuid(),
+      orderId: uuid(),
       number: z.string(),
       holderName: z.string(),
       /** How many lines of the order the scanner marked. */
@@ -147,7 +147,7 @@ const handOutState = {
 export const scanResultSchema = z.object({
   orders: z.array(
     z.object({
-      orderId: z.uuid(),
+      orderId: uuid(),
       number: z.string(),
       holderName: z.string(),
       /** Null for an order with no ticket: it shows no entry, its items alone. */
@@ -155,16 +155,16 @@ export const scanResultSchema = z.object({
       /** Entry: the ticket's line, with the perks handed out with it. */
       entry: z
         .object({
-          lineId: z.uuid(),
+          lineId: uuid(),
           ticketType: z.string(),
           perks: z.array(z.string()),
           ...handOutState,
         })
         .nullable(),
-      addOns: z.array(z.object({ lineId: z.uuid(), name: z.string(), ...handOutState })),
+      addOns: z.array(z.object({ lineId: uuid(), name: z.string(), ...handOutState })),
       items: z.array(
         z.object({
-          lineId: z.uuid(),
+          lineId: uuid(),
           name: z.string(),
           /** The labels of the variant's values, in the order of its item's axes. */
           variant: z.array(z.string()),
@@ -184,16 +184,16 @@ export type ScanResult = z.infer<typeof scanResultSchema>
  */
 export const scanHandOutSchema = z.strictObject({
   code: z.string().regex(QR_CODE_PATTERN),
-  orderId: z.uuid(),
+  orderId: uuid(),
   lineIds: z
-    .array(z.uuid())
+    .array(uuid())
     .min(1)
     .max(MAX_HAND_OUT_LINES)
     .refine((ids) => new Set(ids).size === ids.length, 'A line is named once'),
 })
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const scanner = z.object({ params: z.object({ editionId: z.string(), scannerId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const scanner = z.object({ params: z.object({ editionId: textId(), scannerId: textId() }) })
 
 /** What an org does with the scanners of an edition. */
 export const scannersContract = {

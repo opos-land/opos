@@ -90,8 +90,9 @@ interface WorkerFixtures {
   db: Database
 }
 
-// Scenarios share no data: each one makes its own accounts and tenants, and
-// leaves nothing behind in the database or in Mailpit.
+// Scenarios share no data: each one makes its own accounts and tenants, and removes them and
+// its mail from Mailpit afterwards. The slugs of its deleted tenants stay retired until a later run
+// frees them (fixtures/global-setup.ts).
 export const test = base.extend<ScenarioOptions & ScenarioFixtures, WorkerFixtures>({
   visitorLocale: ['en', { option: true }],
 

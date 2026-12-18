@@ -5,6 +5,7 @@ import { CustomFieldsRepository } from '../catalog/custom-fields.repository'
 import { MerchandiseRepository } from '../catalog/merchandise.repository'
 import { TicketTypesRepository } from '../catalog/ticket-types.repository'
 import { PaymentProviders } from '../payments/payment-providers'
+import { inOrder } from '../../common/database/in-order'
 import {
   AgeBandSettingsRepository,
   NO_AGE_BAND_SETTINGS,
@@ -12,8 +13,18 @@ import {
 import { ConsentsRepository } from '../shop/consents.repository'
 import { DocumentsRepository } from '../shop/documents.repository'
 import { DiscountsRepository } from './discounts.repository'
-import { offeredAddOn, offeredItem, offeredTicketType, offerMoments, previewMoment } from './offer'
+import {
+  offeredAddOn,
+  offeredItem,
+  offeredTicketType,
+  offerMoments,
+  previewMoment,
+  shownDocuments,
+} from './offer'
 import { OfferRepository } from './offer.repository'
+
+/** For whom an offer is made: the shop's buyers, the desk, the orgs' preview, the holder of a verification link or the orgs' test. */
+type Mode = 'shop' | 'desk' | 'preview' | 'verification' | 'test'
 
 /**
  * The offer of an edition's shop at a moment (docs/specs/0004-checkout-and-orders.md, S1-S6): what
@@ -57,10 +68,11 @@ export class OfferService {
   /**
    * What the edition's orgs see of the shop before it opens
    * (docs/specs/0022-organizers-preview-an-edition-and-its-shop.md, S1-S3): its catalog as the open
-   * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. The
-   * seller and the provider stay unnamed until the shop opens. An `at` past is made at `now`, and
-   * without one it is made at the first moment from `now` at which a ticket type is on sale; it
-   * names the moments the offer changes at
+   * shop would offer it at `at`, `open` saying whether it is, and no discount code to enter. It
+   * names the seller as the shop's buyers will see it
+   * (docs/specs/0029-seller-details-on-the-shops-pages.md, R5), and the provider only once the
+   * shop opens. An `at` past is made at `now`, and without one it is made at the first moment from
+   * `now` at which a ticket type is on sale; it names the moments the offer changes at
    * (docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md). What has been sold counts as it
    * stands now.
    */
@@ -70,23 +82,37 @@ export class OfferService {
     at?: Date,
     now = new Date(),
   ): Promise<PreviewOffer> {
-    const shop = await this.offers.shop(editionId)
-    const types = await this.ticketTypes.list(editionId)
-    const moments = offerMoments(types, shop?.merchPreorderDeadline ?? null, now)
-    const shown = previewMoment(types, moments, at)
+    // No read of a preview needs the moment shown, so the moments and the offer come of one batch.
+    const read = await this.read(tenantId, editionId, 'preview', now)
+    const moments = offerMoments(read.types, read.shop?.merchPreorderDeadline ?? null, now)
+    const shown = previewMoment(read.types, moments, at)
     return {
-      ...(await this.build(tenantId, editionId, shown, shown, 'preview')),
+      ...this.offered(read, shown, shown, 'preview'),
       at: shown.toISOString(),
       moments: moments.map((moment) => moment.toISOString()),
     }
   }
 
   /**
+   * What the holder of a verification link sees of the shop before it opens
+   * (docs/specs/0030-shop-verification-link.md, V2-V5): the preview's offer at its default
+   * moment, with no moment to choose, naming the seller and the provider of the convention's live
+   * account while one is connected, ready or not; never the test account, also in test mode. No
+   * discount code is entered, and the shop is not open. Its caller found the link, and with it
+   * the edition, published or not.
+   */
+  async verification(tenantId: string, editionId: string, now = new Date()): Promise<Offer> {
+    const read = await this.read(tenantId, editionId, 'verification', now)
+    const moments = offerMoments(read.types, read.shop?.merchPreorderDeadline ?? null, now)
+    const shown = previewMoment(read.types, moments)
+    return this.offered(read, shown, shown, 'verification')
+  }
+
+  /**
    * The offer the edition's orgs order from while its shop is in test mode
    * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the catalog as the open shop sells
-   * it, paid through the convention's test account. The seller's details stay unnamed, as they
-   * do until the shop opens. Its caller found the shop in test mode, the edition published or
-   * not.
+   * it, paid through the convention's test account, naming the seller as the open shop will. Its
+   * caller found the shop in test mode, the edition published or not.
    */
   test(tenantId: string, editionId: string, at = new Date(), ticketsAt = at): Promise<Offer> {
     return this.build(tenantId, editionId, at, ticketsAt, 'test')
@@ -97,36 +123,109 @@ export class OfferService {
     editionId: string,
     at: Date,
     ticketsAt: Date,
-    mode: 'shop' | 'desk' | 'preview' | 'test',
+    mode: Mode,
   ): Promise<Offer> {
+    return this.offered(await this.read(tenantId, editionId, mode, at), at, ticketsAt, mode)
+  }
+
+  /**
+   * Everything the offer holds, sent together: none of it waits for another's answer, so it costs
+   * one round trip. What a closed shop or a mode does not show is read all the same and left out
+   * when the offer is made; only what the mode alone rules out is not read. `at` is the moment a
+   * discount code must be usable at, which a preview does not ask.
+   */
+  private async read(tenantId: string, editionId: string, mode: Mode, at: Date) {
+    const testing = mode === 'test'
+    const [
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    ] = await inOrder(
+      this.offers.shop(editionId),
+      this.documents.list(editionId),
+      // A test is paid through the test account; a verification link names the live account
+      // however far it is from ready, and never the test account.
+      mode === 'verification'
+        ? this.offers.connectedProvider(tenantId)
+        : this.offers.provider(tenantId, testing ? 'test' : 'live'),
+      this.offers.seller(tenantId),
+      this.offers.held(editionId),
+      this.ticketTypes.list(editionId),
+      this.addOns.list(editionId),
+      this.items.list(editionId),
+      this.ageBandSettings.of(editionId),
+      mode === 'preview' || mode === 'verification'
+        ? false
+        : this.discounts.anyUsable(editionId, at),
+      this.consents.list(editionId),
+      this.customFields.list(editionId),
+    )
+    return {
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    }
+  }
+
+  /** The offer made of what was read, as `mode` shows it at `at`. */
+  private offered(
+    {
+      shop,
+      documents,
+      readyProvider,
+      seller,
+      held,
+      types,
+      listedAddOns,
+      listedItems,
+      ageBandSettings,
+      discountCodesUsable,
+      consents,
+      customFields,
+    }: Awaited<ReturnType<OfferService['read']>>,
+    at: Date,
+    ticketsAt: Date,
+    mode: Mode,
+  ): Offer {
     const desk = mode === 'desk'
     const testing = mode === 'test'
-    const shop = await this.offers.shop(editionId)
     const open = shop?.openedAt != null
-    const documents = await this.documents.list(editionId)
     // The seller's details and the provider are for buyers: they stay behind the shop permission
-    // until the edition's shop is open. A test is paid through the test account.
-    const provider = testing
-      ? await this.offers.provider(tenantId, 'test')
-      : open
-        ? await this.offers.provider(tenantId)
-        : undefined
+    // until the edition's shop is open, but for the orgs who see the shop as its buyers will, in
+    // its preview and its test (docs/specs/0029-seller-details-on-the-shops-pages.md, R5). A test
+    // is paid through the test account.
+    const named = mode === 'verification'
+    const provider = testing || open || named ? readyProvider : undefined
     const pages = provider && this.providers.pages(provider)
     const footer = {
       testing,
       salesClosedMessage: shop?.salesClosedMessage ?? null,
       currency: SHOP_CURRENCY,
-      seller: open && !testing ? await this.offers.seller(tenantId) : null,
+      seller: open || mode === 'preview' || named || testing ? seller : null,
       provider:
         provider && pages
           ? { name: provider, methods: pages.methods, ...pages.requirements }
           : null,
       // The newest version of each document the shop shows; one with no version links nothing.
-      documents: documents.flatMap((document) =>
-        document.hidden || !document.versions[0]
-          ? []
-          : [{ kind: document.kind, title: document.title, versionId: document.versions[0].id }],
-      ),
+      documents: shownDocuments(documents),
     } as const
     if (mode === 'shop' && !open) {
       // A closed shop offers nothing: what it sells is not for anyone to read yet, nor what it
@@ -149,14 +248,13 @@ export class OfferService {
       }
     }
 
-    const held = await this.offers.held(editionId)
-    const ticketTypes = (await this.ticketTypes.list(editionId)).flatMap(
+    const ticketTypes = types.flatMap(
       (type) => offeredTicketType(type, ticketsAt, held.ticketTypes.get(type.id) ?? 0) ?? [],
     )
-    const addOns = (await this.addOns.list(editionId))
+    const addOns = listedAddOns
       .filter((addOn) => !addOn.hidden)
       .map((addOn) => offeredAddOn(addOn, held.addOns.get(addOn.id) ?? 0))
-    const items = (await this.items.list(editionId))
+    const items = listedItems
       .filter((item) => !item.hidden)
       .map((item) => offeredItem(item, at, shop?.merchPreorderDeadline ?? null, held.variants))
     // At the desk merchandise is always sold alone, so that what ran out of it is named.
@@ -170,7 +268,8 @@ export class OfferService {
       ...footer,
       // The desk and a test sell from a shop that is not open as from an open one; a preview says
       // what the shop is.
-      open: mode === 'preview' ? open : true,
+      // A verification link is of a shop that is not open.
+      open: named ? false : mode === 'preview' ? open : true,
       onSale: merchOnly || ticketTypes.some((type) => type.state === 'on-sale'),
       ageBands:
         shop?.teenFromAge == null || shop.adultFromAge === null
@@ -180,12 +279,12 @@ export class OfferService {
               adultFromAge: shop.adultFromAge,
               seniorFromAge: shop.seniorFromAge,
             },
-      ageBandSettings: await this.ageBandSettings.of(editionId),
+      ageBandSettings,
       guardianConsentFormUrl: shop?.guardianConsentFormUrl ?? null,
       merchPreorderDeadline: shop?.merchPreorderDeadline?.toISOString() ?? null,
       merchOnly,
-      discountCodesUsable: mode !== 'preview' && (await this.discounts.anyUsable(editionId, at)),
-      consents: (await this.consents.list(editionId))
+      discountCodesUsable,
+      consents: consents
         .filter((consent) => !consent.hidden)
         .map((consent) => ({
           id: consent.id,
@@ -193,7 +292,7 @@ export class OfferService {
           isRequired: consent.isRequired,
           documentVersionId: (consent.documentId && newest.get(consent.documentId)) ?? null,
         })),
-      customFields: (await this.customFields.list(editionId))
+      customFields: customFields
         .filter((field) => !field.hidden)
         .map(({ id, label, isRequired }) => ({ id, label, isRequired })),
       ticketTypes,

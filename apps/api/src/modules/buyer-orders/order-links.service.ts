@@ -3,12 +3,14 @@ import { type OpenedOrderLink } from '@opos/contract'
 import { open, orderQrCodeOf, sealingKey } from '@opos/db/sealed'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
+import { inOrder } from '../../common/database/in-order'
 import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { ENV, type Env } from '../../config/env'
 import { hashOf } from '../checkout/codes'
-import { OrdersRepository } from '../checkout/orders.repository'
-import { OrderLinksRepository, type OrderOfLink } from './order-links.repository'
+import { OrderSellers } from '../checkout/order-sellers.service'
+import { type OrdersNamed, OrdersRepository } from '../checkout/orders.repository'
+import { OrderLinksRepository, type OrderOfLink, type SealedQrCode } from './order-links.repository'
 
 /** A fresh link is sent for an order at most this often, however often it is asked for. */
 export const FRESH_LINK_EVERY_MS = 60 * 60_000
@@ -33,6 +35,7 @@ export class OrderLinks {
     private readonly orders: OrdersRepository,
     private readonly context: TenantContextService,
     private readonly limiter: RouteRateLimiter,
+    private readonly sellers: OrderSellers,
     @Inject(ENV) env: Pick<Env, 'PAYMENT_CREDENTIALS_KEY'>,
   ) {
     // The key that seals what the API alone opens; a QR code is sealed for its own row.
@@ -42,23 +45,55 @@ export class OrderLinks {
   /**
    * The link a token names with its order, in its tenant's transaction; undefined for a token
    * nobody made, a link a changed email ended, a suspended convention and an edition taken back.
+   * What `beside` reads is sent with the link, by the hash of the token alone, and handed to
+   * `then` only for a link that is found: of any other it is thrown away.
    */
-  private async found<T>(
+  private async found<T, Beside = undefined>(
     token: string,
-    then: (order: OrderOfLink, expired: boolean) => Promise<T>,
+    then: (order: OrderOfLink, expired: boolean, beside: Beside) => Promise<T>,
     now: Date,
-    lock = false,
+    {
+      lock = false,
+      beside,
+    }: { lock?: boolean; beside?: (tenantId: string, named: OrdersNamed) => Promise<Beside> } = {},
   ): Promise<T | undefined> {
     const tokenHash = hashOf(token)
     const tenantId = await this.global.orderLinkTenant(tokenHash)
     if (!tenantId) return undefined
     return this.context.withTenant(tenantId, async () => {
-      const link = await this.links.byHash(tenantId, tokenHash)
-      if (!link || link.endedAt) return undefined
-      const order = await this.links.order(tenantId, link.orderId, lock)
-      if (!order) return undefined
-      return then(order, link.expiresAt.getTime() <= now.getTime())
+      const [link, read] = await inOrder(
+        this.links.opened(tenantId, tokenHash, lock),
+        beside?.(tenantId, this.links.ofLink(tenantId, tokenHash)),
+      )
+      if (!link) return undefined
+      return then(link.order, link.expiresAt.getTime() <= now.getTime(), read as Beside)
     })
+  }
+
+  /**
+   * What the page of an order shows beside the order itself, of each order named: its lines,
+   * the QR code it carries, sealed, of each order `carrying` names, and where its edition hands
+   * merchandise over. Sent together.
+   */
+  shown(tenantId: string, named: OrdersNamed, carrying = named) {
+    return inOrder(
+      this.links.linesOf(tenantId, named),
+      this.links.qrCodesOf(tenantId, carrying),
+      this.links.pickupOf(tenantId, named),
+    )
+  }
+
+  /** What an order link's page shows beside its order, with its seller, sent with the link. */
+  private opening(tenantId: string, named: OrdersNamed) {
+    return inOrder(this.shown(tenantId, named), this.sellers.ofOrders(tenantId, named))
+  }
+
+  /**
+   * A QR code opened from its seal, as its text; null for an order that carries none. Its
+   * caller decides who may see it.
+   */
+  unsealed(tenantId: string, sealed: SealedQrCode | undefined): string | null {
+    return sealed ? open(this.key, sealed.code, orderQrCodeOf(tenantId, sealed.id)) : null
   }
 
   /**
@@ -67,16 +102,16 @@ export class OrderLinks {
    * one that finds nothing is refused as `opensNothing` tells, for the route to count.
    */
   async open(token: string, now = new Date()): Promise<OpenedOrderLink> {
-    const opened = await this.found<OpenedOrderLink>(
+    const opened = await this.found<OpenedOrderLink, Awaited<ReturnType<OrderLinks['opening']>>>(
       token,
-      async (order, expired) => {
+      async (order, expired, [[lines, qrCodes, pickup], sellerOf]) => {
         await this.limiter.consume('orderLinkOpensOfLink', `link:${hashOf(token)}`)
         if (expired) return { state: 'expired' }
         const { id, tenantId, editionId } = order
         // The code and the hand-outs are shown while the order is paid: a canceled one is
         // refused at the gate.
         const paid = order.status === 'paid'
-        const lines = await this.links.lines(tenantId, id)
+        const mine = lines.get(id) ?? []
         return {
           state: 'valid',
           order: {
@@ -88,25 +123,18 @@ export class OrderLinks {
             edition: order.edition,
             totalMinor: order.totalMinor,
             currency: order.currency,
-            lines: paid ? lines : lines.map((line) => ({ ...line, handedOutAt: null })),
-            qrCode: paid ? await this.qrCode(tenantId, id) : null,
-            pickupInformation: await this.links.pickupInformation(tenantId, editionId),
+            lines: paid ? mine : mine.map((line) => ({ ...line, handedOutAt: null })),
+            qrCode: paid ? this.unsealed(tenantId, qrCodes.get(id)) : null,
+            pickupInformation: pickup.get(editionId) ?? null,
+            seller: sellerOf(order),
           },
         }
       },
       now,
+      { beside: (tenantId, named) => this.opening(tenantId, named) },
     ).catch(suspendedAsNotFound('order link'))
     if (!opened) throw notFound('order link')
     return opened
-  }
-
-  /**
-   * The QR code the order carries now, opened from its seal, in the transaction of its tenant;
-   * null for an order that carries none. Its caller decides who may see it.
-   */
-  async qrCode(tenantId: string, orderId: string): Promise<string | null> {
-    const sealed = await this.links.qrCode(tenantId, orderId)
-    return sealed ? open(this.key, sealed.code, orderQrCodeOf(tenantId, sealed.id)) : null
   }
 
   /**
@@ -129,7 +157,7 @@ export class OrderLinks {
       },
       now,
       // Under the lock of the order's row: one fresh link an hour, however many ask at once.
-      true,
+      { lock: true },
     )
       .catch(suspendedAsNotFound('order link'))
       // A suspended convention answers as any token does.

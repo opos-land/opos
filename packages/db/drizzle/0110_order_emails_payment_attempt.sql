@@ -1,0 +1,3 @@
+ALTER TABLE "order_emails" ADD COLUMN "payment_attempt_id" uuid;--> statement-breakpoint
+ALTER TABLE "order_emails" ADD CONSTRAINT "order_emails_payment_attempt_fk" FOREIGN KEY ("payment_attempt_id","tenant_id","edition_id") REFERENCES "public"."payment_attempts"("id","tenant_id","edition_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "order_emails_payment_attempt_idx" ON "order_emails" USING btree ("payment_attempt_id") WHERE "order_emails"."payment_attempt_id" is not null;

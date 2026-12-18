@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ADD_ON_KINDS, AGE_BANDS, MAX_CUSTOM_FIELD_ANSWER, MAX_CUSTOM_FIELDS } from './catalog'
-import { publicRoute, tenantRoute, timestamp } from './common'
+import { publicRoute, tenantRoute, timestamp, uuid, textId } from './common'
 import {
   ageBandSettingsSchema,
   ageBandsSchema,
@@ -25,10 +25,49 @@ export const TICKET_TYPE_STATES = ['on-sale', 'not-yet', 'closed', 'sold-out'] a
 export type TicketTypeState = (typeof TICKET_TYPE_STATES)[number]
 
 const image = z.object({
-  fileId: z.uuid(),
+  fileId: uuid(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 })
+
+/**
+ * The seller's details as the shop's pages show them: the legal entity a buyer's contract is with,
+ * and where buyers write.
+ */
+export const shownSellerSchema = z.object({
+  name: z.string(),
+  address: z.string(),
+  registrationNumber: z.string(),
+  contactEmail: z.string(),
+})
+
+export type ShownSeller = z.infer<typeof shownSellerSchema>
+
+/** A document the shop links: the newest version of a document of the edition it shows. */
+export const shopDocumentSchema = z.object({
+  kind: z.enum(DOCUMENT_KINDS),
+  title: z.string(),
+  versionId: uuid(),
+})
+
+export type ShopDocument = z.infer<typeof shopDocumentSchema>
+
+/**
+ * The kinds of document the seller band links beside the seller
+ * (docs/specs/0029-seller-details-on-the-shops-pages.md, R11).
+ */
+export const SELLER_DOCUMENT_KINDS = ['shop-terms', 'privacy-policy'] as const
+
+/**
+ * What an order's pages name of its seller (docs/specs/0029-seller-details-on-the-shops-pages.md,
+ * R6-R8, R11): the seller's details as they stand now, and the shop terms and the privacy policy
+ * of the order's edition as its shop shows them now.
+ */
+export const orderSellerSchema = shownSellerSchema.extend({
+  documents: z.array(shopDocumentSchema),
+})
+
+export type OrderSeller = z.infer<typeof orderSellerSchema>
 
 /**
  * The offer of an edition's shop, for anyone. It never says how much stock or capacity is left:
@@ -64,15 +103,8 @@ export const offerSchema = z.object({
    * its window and with a use left. It names no code, and says nothing of what one applies to.
    */
   discountCodesUsable: z.boolean(),
-  /** The seller's details, which the shop's footer shows. */
-  seller: z
-    .object({
-      name: z.string(),
-      address: z.string(),
-      registrationNumber: z.string(),
-      contactEmail: z.string(),
-    })
-    .nullable(),
+  /** The seller's details, which every page of the shop shows while it is open. */
+  seller: shownSellerSchema.nullable(),
   /** The convention's payment provider, as far as the shop's pages name it. */
   provider: z
     .object({
@@ -90,25 +122,25 @@ export const offerSchema = z.object({
         .nullable(),
       /** The longest email its module takes. */
       maxEmailLength: z.number().int().positive(),
+      /** The lowest total its module takes a payment of; null for none but a grosz. */
+      minTotalMinor: z.number().int().positive().nullable(),
     })
     .nullable(),
   /** The newest version of each document of the edition the shop shows. */
-  documents: z.array(
-    z.object({ kind: z.enum(DOCUMENT_KINDS), title: z.string(), versionId: z.uuid() }),
-  ),
+  documents: z.array(shopDocumentSchema),
   consents: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       text: z.string(),
       isRequired: z.boolean(),
       /** The version of the document it links that a buyer accepts with it, when it links one. */
-      documentVersionId: z.uuid().nullable(),
+      documentVersionId: uuid().nullable(),
     }),
   ),
-  customFields: z.array(z.object({ id: z.uuid(), label: z.string(), isRequired: z.boolean() })),
+  customFields: z.array(z.object({ id: uuid(), label: z.string(), isRequired: z.boolean() })),
   ticketTypes: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       shortDescription: z.string(),
       longDescription: z.string(),
@@ -120,13 +152,13 @@ export const offerSchema = z.object({
       perks: z.array(z.string()),
       ageBands: z.array(z.enum(AGE_BANDS)),
       discountsExcluded: z.boolean(),
-      addOnIds: z.array(z.uuid()),
-      merchandiseItemIds: z.array(z.uuid()),
+      addOnIds: z.array(uuid()),
+      merchandiseItemIds: z.array(uuid()),
     }),
   ),
   addOns: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       description: z.string(),
       amountMinor: z.number().int(),
@@ -141,7 +173,7 @@ export const offerSchema = z.object({
   ),
   items: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuid(),
       name: z.string(),
       description: z.string(),
       amountMinor: z.number().int(),
@@ -150,18 +182,16 @@ export const offerSchema = z.object({
       pictures: z.array(image),
       axes: z.array(
         z.object({
-          id: z.uuid(),
+          id: uuid(),
           name: z.string(),
-          values: z.array(
-            z.object({ id: z.uuid(), label: z.string(), sizeChart: image.nullable() }),
-          ),
+          values: z.array(z.object({ id: uuid(), label: z.string(), sizeChart: image.nullable() })),
         }),
       ),
       /** The variants that exist and are not hidden. */
       variants: z.array(
         z.object({
-          id: z.uuid(),
-          valueIds: z.array(z.uuid()),
+          id: uuid(),
+          valueIds: z.array(uuid()),
           /** The most one order may take of it now; zero while it cannot be bought. */
           maxQuantity: z.number().int().min(0),
         }),
@@ -183,16 +213,16 @@ export const MAX_LINE_QUANTITY = 100
 export const cartSchema = z.strictObject({
   ticket: z
     .strictObject({
-      ticketTypeId: z.uuid(),
+      ticketTypeId: uuid(),
       /** A supporter price the ticket type offers, chosen instead of its price. */
       supporterPriceMinor: z.number().int().positive().optional(),
     })
     .nullable(),
-  addOnIds: z.array(z.uuid()).max(MAX_CART_LINES).default([]),
+  addOnIds: z.array(uuid()).max(MAX_CART_LINES).default([]),
   items: z
     .array(
       z.strictObject({
-        variantId: z.uuid(),
+        variantId: uuid(),
         quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
       }),
     )
@@ -206,10 +236,10 @@ export type Cart = z.infer<typeof cartSchema>
 export const pricedLineSchema = z.object({
   /** A discount is a line of its own: what a code took off, below zero, under the code's text. */
   kind: z.enum(['ticket', 'add_on', 'merchandise', 'discount']),
-  ticketTypeId: z.uuid().optional(),
-  addOnId: z.uuid().optional(),
-  merchandiseItemId: z.uuid().optional(),
-  variantId: z.uuid().optional(),
+  ticketTypeId: uuid().optional(),
+  addOnId: uuid().optional(),
+  merchandiseItemId: uuid().optional(),
+  variantId: uuid().optional(),
   name: z.string(),
   /** The labels of a variant's values, in the order of its item's axes. */
   variant: z.array(z.string()),
@@ -243,7 +273,7 @@ export type QuoteRequest = z.infer<typeof quoteRequestSchema>
  * ticket type offers.
  */
 export const accountQuoteRequestSchema = quoteRequestSchema.extend({
-  extendsOrderId: z.uuid().optional(),
+  extendsOrderId: uuid().optional(),
 })
 
 export type AccountQuoteRequest = z.infer<typeof accountQuoteRequestSchema>
@@ -264,6 +294,11 @@ export const quoteSchema = z.object({
   currency: z.literal(SHOP_CURRENCY),
   lines: z.array(pricedLineSchema),
   totalMinor: z.number().int().min(0),
+  /**
+   * Whether the cart's ticket is free: only an account orders one, and it holds one an edition
+   * (docs/PRODUCT.md, Checkout and orders).
+   */
+  freeTicket: z.boolean(),
 })
 
 export type Quote = z.infer<typeof quoteSchema>
@@ -306,7 +341,7 @@ export function priceCart(
   cart: Cart,
   discount?: DiscountTerms,
   extending?: Extending,
-): { lines: PricedLine[]; totalMinor: number } | { problem: CartProblem } {
+): { lines: PricedLine[]; totalMinor: number; freeTicket: boolean } | { problem: CartProblem } {
   // A closed shop sells nothing. In an open one, what ran out is named, also when it was the last
   // thing on sale: the buyer returns to its step.
   if (!offer.open) return { problem: { kind: 'closed' } }
@@ -423,9 +458,16 @@ export function priceCart(
   const sum = lines.reduce((total, line) => total + line.amountMinor, 0)
   if (sum > MAX_ORDER_TOTAL_MINOR) return { problem: { kind: 'total-too-high' } }
 
+  // A free ticket is one at a price of zero, or one the code takes whole off together with
+  // whatever else it lowers (docs/PRODUCT.md, Checkout and orders).
+  const ticket = lines.find((line) => line.kind === 'ticket')
+  let freeTicket = ticket?.amountMinor === 0
   if (discount) {
+    const lowered = loweredBy(offer, lines, discount)
     const off = discountOf(offer, lines, discount)
     if (off === null) return { problem: { kind: 'discount-code' } }
+    const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
+    if (ticket && lowered.includes(ticket) && off === sum) freeTicket = true
     lines.push({
       kind: 'discount',
       name: discount.code,
@@ -435,7 +477,11 @@ export function priceCart(
       amountMinor: -off,
     })
   }
-  return { lines, totalMinor: lines.reduce((total, line) => total + line.amountMinor, 0) }
+  return {
+    lines,
+    totalMinor: lines.reduce((total, line) => total + line.amountMinor, 0),
+    freeTicket,
+  }
 }
 
 /**
@@ -449,7 +495,24 @@ export function discountOf(
   lines: readonly PricedLine[],
   discount: DiscountTerms,
 ): number | null {
-  const lowered = lines.filter((line) => {
+  const lowered = loweredBy(offer, lines, discount)
+  if (lowered.length === 0) return null
+  const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
+  return discount.kind === 'percent'
+    ? Math.floor((sum * (discount.percent ?? 0) + 50) / 100)
+    : Math.min(discount.amountMinor ?? 0, sum)
+}
+
+/**
+ * The lines a code lowers: those of the ticket types, add-ons and merchandise items it names,
+ * never a ticket type excluded from discounts.
+ */
+function loweredBy(
+  offer: Offer,
+  lines: readonly PricedLine[],
+  discount: DiscountTerms,
+): PricedLine[] {
+  return lines.filter((line) => {
     if (line.kind === 'ticket') {
       const type = offer.ticketTypes.find((offered) => offered.id === line.ticketTypeId)
       return (
@@ -460,11 +523,6 @@ export function discountOf(
     if (line.kind === 'merchandise') return discount.itemIds.includes(line.merchandiseItemId ?? '')
     return false
   })
-  if (lowered.length === 0) return null
-  const sum = lowered.reduce((total, line) => total + line.amountMinor, 0)
-  return discount.kind === 'percent'
-    ? Math.floor((sum * (discount.percent ?? 0) + 50) / 100)
-    : Math.min(discount.amountMinor ?? 0, sum)
 }
 
 /** How long an unpaid order holds its stock and capacity, and how long a price outlasts its tier. */
@@ -506,7 +564,7 @@ const placeOrderFields = {
   customFieldAnswers: z
     .array(
       z.strictObject({
-        fieldId: z.uuid(),
+        fieldId: uuid(),
         answer: z.string().trim().min(1).max(MAX_CUSTOM_FIELD_ANSWER),
       }),
     )
@@ -518,7 +576,7 @@ const placeOrderFields = {
    * places no order.
    */
   consents: z
-    .array(z.strictObject({ consentId: z.uuid(), documentVersionId: z.uuid().nullable() }))
+    .array(z.strictObject({ consentId: uuid(), documentVersionId: uuid().nullable() }))
     .max(MAX_EDITION_CONSENTS)
     .default([]),
   /** The discount code the buyer entered at the Summary. */
@@ -538,7 +596,7 @@ const placeOrderFields = {
    * one whose order is under another address, is refused as an invalid field. An order sent
    * with no key is placed each time it is sent.
    */
-  placementKey: z.uuid().optional(),
+  placementKey: uuid().optional(),
 }
 
 /** An order placed by an account: under the account's own email, which no body names. */
@@ -548,7 +606,7 @@ const placeOrderFields = {
  */
 export const placeOrderSchema = z.strictObject({
   ...placeOrderFields,
-  extendsOrderId: z.uuid().optional(),
+  extendsOrderId: uuid().optional(),
 })
 
 export type PlaceOrder = z.infer<typeof placeOrderSchema>
@@ -572,7 +630,7 @@ export type PlaceVisitorOrder = z.infer<typeof placeVisitorOrderSchema>
  * day. One with nothing to pay is paid at once.
  */
 export const placedOrderSchema = z.object({
-  orderId: z.uuid(),
+  orderId: uuid(),
   number: z.string(),
   status: z.enum(['awaiting-payment', 'paid']),
   totalMinor: z.number().int().min(0),
@@ -643,6 +701,8 @@ export const orderResultSchema = z.object({
   moneyWith: sentence.nullable(),
   /** The edition of the order, for the way back to its shop. */
   editionSlug: z.string(),
+  /** The order's seller; null for a test order and while the seller's details are incomplete. */
+  seller: orderSellerSchema.nullable(),
 })
 
 export type OrderResult = z.infer<typeof orderResultSchema>
@@ -661,9 +721,7 @@ export const checkoutContract = {
       summary:
         "The lines and the total of the account's cart, with the line of a discount code where one is given; with the account's own paid order it adds to, priced as that order is added to; refused as the public quote refuses, or with order.not-extendable; any signed-in account",
     })
-    .input(
-      z.object({ params: z.object({ editionId: z.string() }), body: accountQuoteRequestSchema }),
-    )
+    .input(z.object({ params: z.object({ editionId: textId() }), body: accountQuoteRequestSchema }))
     .output(quoteSchema),
   placeOrder: tenantRoute
     .meta({ portal: true })
@@ -672,9 +730,9 @@ export const checkoutContract = {
       path: '/editions/{editionId}/shop/orders',
       successStatus: 201,
       summary:
-        "Place the account's order in the edition's shop, under the account's email; refused as the public route refuses; any signed-in account",
+        "Place the account's order in the edition's shop, under the account's email; refused as the public route refuses, and with order.free-ticket-held for a second free ticket of the account in the edition; any signed-in account",
     })
-    .input(z.object({ params: z.object({ editionId: z.string() }), body: placeOrderSchema }))
+    .input(z.object({ params: z.object({ editionId: textId() }), body: placeOrderSchema }))
     .output(placedOrderSchema),
   startPaymentAttempt: tenantRoute
     .meta({ portal: true })
@@ -687,7 +745,7 @@ export const checkoutContract = {
     })
     .input(
       z.object({
-        params: z.object({ editionId: z.string(), orderId: z.string() }),
+        params: z.object({ editionId: textId(), orderId: textId() }),
         // The result token, when the tab has it: the address the buyer returns to carries it.
         headers: attemptHeaders.partial(),
       }),
@@ -700,7 +758,7 @@ export const checkoutContract = {
  * module reads it, and one whose signature does not hold answers as an unknown address.
  */
 const notification = z.object({
-  params: z.object({ provider: z.string(), attemptId: z.string() }),
+  params: z.object({ provider: z.string(), attemptId: textId() }),
   body: z.unknown(),
 })
 

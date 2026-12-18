@@ -9,6 +9,7 @@ import { createApp } from './app'
 import { deleteCreatedAccounts, testEmail } from './auth'
 import { deleteMail, waitForMail } from './mailpit'
 import { type OrderDesk, orderDesk } from './order-desk'
+import { countingProxy } from './round-trips'
 import {
   addMerchandiseItem,
   addOrderLinkWithToken,
@@ -207,6 +208,8 @@ describe('an order link', () => {
     for (const d of [suspended, unpublished]) {
       const placed = await d.paid()
       tokens.push(await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId))
+      // An expired link of theirs is unknown too: it tells not even that it expired.
+      tokens.push(await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId, 'expired'))
     }
     await suspend(suspended.t.id)
     await setPublished(unpublished.edition, false)
@@ -397,5 +400,53 @@ describe('a fresh order link', () => {
 
     expect(res.status).toBe(429)
     expect(res.body).toMatchObject({ code: 'request.rate-limited' })
+  })
+})
+
+// The link and what is shown of its order are sent together and run one after the other, each in
+// a snapshot of its own: an org's move of the order may fall between them. An API behind the
+// proxy makes it fall there, for certain; the move itself goes through the API the other tests
+// use.
+describe('an order link opened while an org moves its order to another email', () => {
+  let proxy: Awaited<ReturnType<typeof countingProxy>>
+  let raced: NestExpressApplication
+
+  beforeAll(async () => {
+    proxy = await countingProxy()
+    raced = await createApp({
+      DATABASE_URL: proxy.through(process.env.DATABASE_URL!),
+      DATABASE_GLOBAL_URL: proxy.through(process.env.DATABASE_GLOBAL_URL!),
+    })
+    await raced.listen(0, '127.0.0.1')
+  })
+
+  afterAll(async () => {
+    await raced.close()
+    await proxy.close()
+  })
+
+  it('shows no QR code: the move ended the link, and the order carries the new holder’s', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.paid()
+    const token = await addOrderLinkWithToken(d.t.id, d.edition, placed.orderId)
+
+    // The org moves the order right behind the read of the link, before its QR code is read.
+    const res = await proxy.between(
+      / from "order_links" inner join "orders" /,
+      () =>
+        request(raced.getHttpServer())
+          .post('/public/order-links/open')
+          .set('X-Forwarded-For', from())
+          .send({ token })
+          .expect(200),
+      () =>
+        d
+          .head('put', `/orders/${placed.orderId}/email`, { email: 'new-holder@example.test' })
+          .expect(200),
+    )
+
+    // The link, read before the move, still opened its order; the code is read after it.
+    expect(res.body).toMatchObject({ state: 'valid', order: { status: 'paid', qrCode: null } })
+    await open(token).expect(404)
   })
 })

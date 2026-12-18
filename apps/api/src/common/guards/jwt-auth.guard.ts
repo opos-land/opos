@@ -5,9 +5,12 @@ import { ENV } from '../../config/env'
 import { AccountsRepository } from '../../modules/accounts/accounts.repository'
 import { readSignedIn } from '../../modules/auth/session-cookies'
 import { TenantContextService } from '../als/tenant-context.service'
+import { GlobalDbService } from '../database/global-db.service'
 import { ALLOW_MFA_PENDING } from '../decorators/allow-mfa-pending.decorator'
+import { TENANT_REQUIREMENT } from '../decorators/tenant-requirement'
 import { applicationFromOrigin } from '../http/application'
 import { mfaRequired, unauthenticated, unavailable } from '../errors/api-error'
+import { type Requirement } from '../permissions/permissions'
 import {
   ACCESS_TOKEN_VERIFIER,
   type AccessTokenVerifier,
@@ -28,6 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly context: TenantContextService,
     @Inject(ENV) private readonly env: CredentialEnv,
     private readonly reflector: Reflector,
+    private readonly global: GlobalDbService,
   ) {}
 
   async canActivate(ctx: ExecutionContext) {
@@ -43,6 +47,7 @@ export class JwtAuthGuard implements CanActivate {
       throw unauthenticated('Invalid or expired token, or no account id in it')
     }
 
+    this.startTenantLookup(ctx, req)
     const account = await this.accounts.findForToken(check.payload.sub)
     if (!account) throw unauthenticated('No account for this token')
     // Read from the mirror, not from Supabase Auth: a token issued before `enable` loses access
@@ -78,6 +83,28 @@ export class JwtAuthGuard implements CanActivate {
     return made?.app === 'portal' && made.sessionId === payload.session_id && made.at === at
       ? at
       : undefined
+  }
+
+  /**
+   * Starts the lookup of the tenant the request names, for a route that asks one, so that it
+   * waits beside the lookup of the account on the other pool and not behind it; the interceptor
+   * of the tenant transaction awaits it. Only once the token has been verified, and it decides
+   * nothing here: an account refused below answers before anyone reads the tenant.
+   */
+  private startTenantLookup(
+    ctx: ExecutionContext,
+    req: { headers: Record<string, string | string[] | undefined> },
+  ) {
+    const slug = req.headers['x-tenant-slug']
+    const asksTenant = this.reflector.getAllAndOverride<Requirement | undefined>(
+      TENANT_REQUIREMENT,
+      [ctx.getHandler(), ctx.getClass()],
+    )
+    if (!asksTenant || typeof slug !== 'string' || !slug) return
+    const found = this.global.tenantBySlug(slug)
+    // Whoever awaits it hears of its failure; nobody may, when the account is refused first.
+    found.catch(() => {})
+    this.context.setTenantLookup(slug, found)
   }
 
   private mfaPendingAllowed(ctx: ExecutionContext) {

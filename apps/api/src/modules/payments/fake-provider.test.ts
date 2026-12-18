@@ -15,6 +15,11 @@ describe('the fake provider', () => {
     expect(fake.missing({ account: 'demo' })).toEqual([])
   })
 
+  // docs/specs/0031-confirm-a-provider-accounts-activation.md, A1: it takes no money.
+  it('asks no confirmation that a provider activated its account', () => {
+    expect(fake.needsActivationConfirmation()).toBe(false)
+  })
+
   it('refuses the one account it refuses', async () => {
     expect(await fake.connect({ account: FAKE_ACCOUNT.refused })).toEqual({
       outcome: 'refused',

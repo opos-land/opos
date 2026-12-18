@@ -177,8 +177,11 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-/** What a visitor whose order comes to nothing to pay reads about the account it needs. */
+/** What a visitor whose ticket is free reads about the account it needs. */
 const ACCOUNT_NEEDED =
+  'A free ticket needs an accountA free ticket is ordered only from an account, which holds one free ticket for each edition. Sign in or create an account to place the order.'
+/** What a visitor whose order of merchandise alone comes to nothing to pay reads instead. */
+const FREE_ORDER_ACCOUNT_NEEDED =
   'A free order needs an accountFor security, the QR code of a free order is sent only to the confirmed email address of an account. Sign in or create an account to place the order.'
 
 /**
@@ -194,7 +197,7 @@ const expectOutlined = (link: HTMLElement) => {
 const accountNeeded = () => {
   const told = screen
     .queryAllByRole('status')
-    .filter((status) => status.textContent?.startsWith('A free order needs an account'))
+    .filter((status) => /^A free (ticket|order) needs an account/.test(status.textContent ?? ''))
   expect(told).toHaveLength(1)
   return told[0]!
 }
@@ -543,6 +546,107 @@ describe('CheckoutPage', () => {
       await stepHeading('Ticket holder')
       expect(screen.queryByRole('button', { name: /Switch to/ })).toBeNull()
     })
+
+    describe('a band the ticket type is not sold for', () => {
+      /** An edition with a senior age whose paid ticket type is not sold to seniors. */
+      const notForSeniors = () => {
+        const seniors = withSeniors()
+        const [paid, ...rest] = seniors.ticketTypes
+        return {
+          ...seniors,
+          ticketTypes: [{ ...paid!, ageBands: ['child', 'teen', 'adult'] }, ...rest],
+        }
+      }
+      const next = () => screen.getByRole('button', { name: 'Next' })
+      type User = ReturnType<typeof userEvent.setup>
+      const click = (user: User, name: string) => user.click(screen.getByRole('button', { name }))
+      const pick = (user: User, band: RegExp) =>
+        user.click(within(group('Age band')).getByRole('radio', { name: band }))
+      /** The first step of a visitor, as far as its fields. */
+      const begin = async (search?: string) => {
+        const user = userEvent.setup()
+        view(search)
+        await stepHeading('Ticket holder')
+        await click(user, 'Continue without an account')
+        return user
+      }
+      const NOT_SOLD = /This ticket type is not sold for this age band\./
+
+      // C9: refused, naming the ticket types that allow it, before the buyer fills in the rest.
+      it('is stopped as soon as it is chosen, naming the ticket types sold for it', async () => {
+        api.offer.mockResolvedValue(notForSeniors())
+        const user = await begin()
+        expect(next().hasAttribute('disabled')).toBe(false)
+
+        await pick(user, /^Senior/)
+        expect(
+          screen.getByText(
+            'This ticket type is not sold for this age band. Ticket types sold for it: Senior pass.',
+          ),
+        ).toBeDefined()
+        expect(next().hasAttribute('disabled')).toBe(true)
+        // The rest of the step stays: another band or another ticket type takes the buyer on.
+        expect(screen.getByLabelText('Email address')).toBeDefined()
+        // No other field shows an error before the buyer tried to go on.
+        expect(screen.queryByText('Fill in this field.')).toBeNull()
+
+        await pick(user, ADULT)
+        expect(screen.queryByText(NOT_SOLD)).toBeNull()
+        expect(next().hasAttribute('disabled')).toBe(false)
+      })
+
+      it('says so alone where no ticket type on sale is sold for it', async () => {
+        api.offer.mockResolvedValue(
+          offer({ ageBands: { teenFromAge: 13, adultFromAge: 18, seniorFromAge: 65 } }),
+        )
+        const user = await begin()
+
+        await pick(user, /^Senior/)
+        expect(screen.getByText('This ticket type is not sold for this age band.')).toBeDefined()
+        expect(next().hasAttribute('disabled')).toBe(true)
+      })
+
+      // A8: the paid ticket type cannot be kept for a band it is not sold for.
+      it('is offered the free ticket type to switch to, and not the paid one to keep', async () => {
+        api.offer.mockResolvedValue(notForSeniors())
+        const user = await begin()
+
+        await pick(user, /^Senior/)
+        expect(screen.queryByRole('button', { name: 'Keep Standard' })).toBeNull()
+        await click(user, 'Switch to Senior pass')
+
+        expect(screen.getByRole('heading', { name: 'Senior pass', level: 3 })).toBeDefined()
+        expect(screen.queryByText(NOT_SOLD)).toBeNull()
+        expect(next().hasAttribute('disabled')).toBe(false)
+      })
+
+      it('is offered each of several free ticket types, and still not the paid one to keep', async () => {
+        const seniors = notForSeniors()
+        const free = seniors.ticketTypes.find((type) => type.id === 'free-senior')!
+        api.offer.mockResolvedValue({
+          ...seniors,
+          ticketTypes: [...seniors.ticketTypes, { ...free, id: 'free-day', name: 'Senior day' }],
+        })
+        const user = await begin()
+
+        await pick(user, /^Senior/)
+        expect(
+          screen.getAllByRole('button', { name: /^Switch to/ }).map((button) => button.ariaLabel),
+        ).toEqual(['Switch to Senior pass', 'Switch to Senior day'])
+        expect(screen.queryByRole('button', { name: /^Keep/ })).toBeNull()
+      })
+    })
+
+    it('starts on the only age band the ticket type is sold for', async () => {
+      api.offer.mockResolvedValue(withSeniors())
+      const user = userEvent.setup()
+      view('?ticketType=free-senior')
+      await stepHeading('Ticket holder')
+      await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
+
+      expect(checked(within(group('Age band')).getByRole('radio', { name: /^Senior/ }))).toBe(true)
+      expect(loadDraft('convention-a', '2027')).toMatchObject({ ageBand: 'senior' })
+    })
   })
 
   // A signed-in buyer's email is the account's, and the name is filled in from the account.
@@ -733,6 +837,62 @@ describe('CheckoutPage', () => {
         name: 'Select all required',
       }),
     ).toBeDefined()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R2, R3, R9 and R10.
+  it('shows the seller on the Summary, between what is ordered and the consents', async () => {
+    const shown = offer()
+    api.offer.mockResolvedValue(
+      offer({ seller: { ...shown.seller!, address: '1 Main St\n00-001 Warszawa' } }),
+    )
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+
+    const card = screen.getByRole('region', { name: 'Seller' })
+    expect(within(card).getByText('Seller Ltd')).toBeDefined()
+    const told = (term: string) => within(card).getByText(term).nextElementSibling
+    // The card keeps the lines of the address as the convention wrote them.
+    const address = told('Address')!
+    expect(address.textContent).toBe('1 Main St\n00-001 Warszawa')
+    expect(address.classList.contains('whitespace-pre-line')).toBe(true)
+    expect(told('Register or tax number')?.textContent).toBe('KRS 0000000000')
+    const email = within(card).getByRole('link', { name: 'shop@seller.test' })
+    expect(email.getAttribute('href')).toBe('mailto:shop@seller.test')
+    // Tall enough for a finger on a phone.
+    expect(email.className).toContain('min-h-11')
+    expect(
+      within(card).getByText(
+        'Your contract is with the seller, who runs the convention, not with OPOS.',
+      ),
+    ).toBeDefined()
+    const regions = screen
+      .getAllByRole('region')
+      .map((region) => region.getAttribute('aria-label') ?? region.querySelector('h3')?.textContent)
+    expect(regions.indexOf('Seller')).toBeGreaterThan(regions.indexOf('In your order'))
+    expect(regions.indexOf('Seller')).toBeLessThan(regions.indexOf('Consents'))
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R1.
+  it('ends each step with the seller band', async () => {
+    view()
+    await stepHeading('Ticket holder')
+
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+    expect(within(band).getByRole('link', { name: 'Shop terms' })).toBeDefined()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R5 and R8.
+  it('names no seller on the Summary or in the band while the shop has none to name', async () => {
+    api.offer.mockResolvedValue(offer({ seller: null }))
+    saveDraft('convention-a', '2027', kept({ step: 'summary' }))
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getByRole('region', { name: 'Consents' })).toBeDefined()
+    expect(screen.queryByRole('region', { name: 'Seller' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Seller' })).toBeNull()
   })
 
   it('offers each age band as a choice of its own, with the years it covers', async () => {
@@ -1103,6 +1263,7 @@ describe('CheckoutPage', () => {
   it('takes a discount code at the Summary: its line, the new total, and the order placed with both', async () => {
     api.quote.mockResolvedValue({
       currency: 'PLN',
+      freeTicket: false,
       lines: [
         {
           kind: 'ticket',
@@ -1368,6 +1529,7 @@ describe('CheckoutPage', () => {
   it('asks a visitor to sign in once a discount code brings the total to zero', async () => {
     const user = userEvent.setup()
     api.quote.mockResolvedValue({
+      freeTicket: true,
       currency: 'PLN',
       lines: [
         {
@@ -1401,6 +1563,108 @@ describe('CheckoutPage', () => {
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
     expect(api.place).not.toHaveBeenCalled()
+  })
+
+  // docs/PRODUCT.md, Checkout and orders: a free ticket is an account's alone, also with
+  // merchandise left to pay beside it.
+  it('asks a visitor to sign in once a discount code takes the ticket whole off, merchandise left to pay', async () => {
+    const user = userEvent.setup()
+    api.quote.mockResolvedValue({
+      currency: 'PLN',
+      freeTicket: true,
+      lines: [
+        {
+          kind: 'ticket',
+          ticketTypeId: ids.standard,
+          name: 'Standard',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 12000,
+          amountMinor: 12000,
+        },
+        {
+          kind: 'merchandise',
+          merchandiseItemId: ids.pin,
+          variantId: ids.pinVariant,
+          name: 'Pin',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 1500,
+          amountMinor: 1500,
+        },
+        {
+          kind: 'discount',
+          name: 'guest100',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: -12000,
+          amountMinor: -12000,
+        },
+      ],
+      totalMinor: 1500,
+    })
+    const draft = kept({
+      step: 'summary',
+      consents: [termsAccepted],
+      items: [{ variantId: ids.pinVariant, quantity: 1 }],
+    })
+    saveDraft('convention-a', '2027', draft)
+    view()
+    await stepHeading('Summary')
+
+    await user.type(screen.getByLabelText('Discount code'), 'GUEST100')
+    await user.click(screen.getByRole('button', { name: 'Apply the code' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
+    expect(accountNeeded().textContent).toBe(ACCOUNT_NEEDED)
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
+  it('tells a visitor whose merchandise alone a code brings to nothing that a free order needs an account', async () => {
+    const user = userEvent.setup()
+    api.quote.mockResolvedValue({
+      currency: 'PLN',
+      freeTicket: false,
+      lines: [
+        {
+          kind: 'merchandise',
+          merchandiseItemId: ids.pin,
+          variantId: ids.pinVariant,
+          name: 'Pin',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: 1500,
+          amountMinor: 1500,
+        },
+        {
+          kind: 'discount',
+          name: 'pin100',
+          variant: [],
+          quantity: 1,
+          unitAmountMinor: -1500,
+          amountMinor: -1500,
+        },
+      ],
+      totalMinor: 0,
+    })
+    const alone = kept({
+      ticketTypeId: null,
+      ageBand: null,
+      answers: {},
+      items: [{ variantId: ids.pinVariant, quantity: 1 }],
+      step: 'summary',
+      consents: [termsAccepted],
+    })
+    saveDraft('convention-a', '2027', alone)
+    view('?ticketType=none')
+    await stepHeading('Summary')
+
+    await user.type(screen.getByLabelText('Discount code'), 'PIN100')
+    await user.click(screen.getByRole('button', { name: 'Apply the code' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeDefined()
+    expect(accountNeeded().textContent).toBe(FREE_ORDER_ACCOUNT_NEEDED)
   })
 
   it('returns the buyer to the step of what ran out, with it marked', async () => {
@@ -1510,6 +1774,34 @@ describe('CheckoutPage', () => {
     expect(screen.queryByText('It ran out while you were ordering.')).toBeNull()
     fireEvent.click(screen.getByRole('checkbox', { name: /Painting workshop/ }))
     expect(screen.getByText(/Total: .*120[.,]00/)).toBeDefined()
+  })
+
+  // docs/specs/0032-stripe.md, G5: the provider takes no payment below its lowest charge. The
+  // Summary stays, for the buyer to see the total and change the discount code.
+  it('says at the Summary that the order comes to less than the provider can take, and offers none to place', async () => {
+    const cheap = offer()
+    cheap.provider = { ...cheap.provider!, minTotalMinor: 1_000_000 }
+    api.offer.mockResolvedValue(cheap)
+    saveDraft(
+      'convention-a',
+      '2027',
+      kept({ step: 'summary', consents: [termsAccepted], providerConsent: true }),
+    )
+    view()
+    await stepHeading('Summary')
+
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /This order comes to less than the payment provider can take\. Add something to it\./,
+    )
+    const ordered = screen.getByRole('region', { name: 'In your order' })
+    expect(screen.queryByRole('button', { name: /^Order/ })).toBeNull()
+    // Enter in a field of the Summary sends its form all the same. A placement would reach the
+    // shop only after the mutation's queued work, which the check waits for.
+    await act(async () => {
+      fireEvent.submit(ordered.closest('form')!)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(api.place).not.toHaveBeenCalled()
   })
 
   // The tab keeps a checkout for days, and the shop changes meanwhile: what it no longer
@@ -1875,6 +2167,32 @@ describe('CheckoutPage before the shop is public', () => {
         .querySelector('form')!,
     )
     expect(api.place).not.toHaveBeenCalled()
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R5: the orgs see the seller as the
+  // shop's buyers will, or are told its details are incomplete.
+  it('shows the seller on the Summary and in the band, as buyers will see them', async () => {
+    api.previewOffer.mockResolvedValue(previewed({ open: false }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+
+    await stepHeading('Summary')
+    expect(
+      within(screen.getByRole('region', { name: 'Seller' })).getByText('Seller Ltd'),
+    ).toBeDefined()
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText('Seller Ltd')).toBeDefined()
+  })
+
+  it('says in the band that the seller’s details are incomplete, and shows no card', async () => {
+    api.previewOffer.mockResolvedValue(previewed({ open: false, seller: null }))
+    saveDraft('convention-a', '2027:preview', kept({ step: 'summary', asVisitor: false }))
+    view()
+
+    await stepHeading('Summary')
+    expect(screen.queryByRole('region', { name: 'Seller' })).toBeNull()
+    const band = screen.getByRole('complementary', { name: 'Seller' })
+    expect(within(band).getByText(/^The seller’s details are incomplete\./)).toBeDefined()
   })
 
   // docs/adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md

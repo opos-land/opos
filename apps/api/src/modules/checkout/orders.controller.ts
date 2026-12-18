@@ -5,8 +5,10 @@ import { TenantContextService } from '../../common/als/tenant-context.service'
 import { CallsOut } from '../../common/decorators/calls-out.decorator'
 import { Prepares } from '../../common/decorators/prepares.decorator'
 import { InTenant } from '../../common/decorators/require-tenant.decorator'
+import { inOrder } from '../../common/database/in-order'
 import { notFound } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
+import { isUuid } from '../../common/uuid'
 import { BotCheckPreparation } from './bot-check.preparation'
 import { AccessRepository } from '../../common/permissions/access.repository'
 import { decideEdition } from '../../common/permissions/permissions'
@@ -40,26 +42,29 @@ export class OrdersController {
   ) {}
 
   /**
-   * Whether the account orders in a test of the edition's shop
-   * (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the shop is in test mode and the
-   * account holds the tickets of the edition, at read or more. Anyone else meets the shop as
-   * buyers do, closed, and only a published edition answers.
+   * The edition an order is priced or placed in, and whether the account orders in a test of
+   * its shop (docs/specs/0023-test-a-shop-with-a-test-account.md, O1): the shop is in test mode
+   * and the account holds the tickets of the edition, at read or more. Anyone else meets the
+   * shop as buyers do, closed, and only a published edition answers; a test's edition is any.
+   * An account with no place in the convention's team orders in no test, so nothing of the
+   * test is read for it; for a member the three reads are sent together.
    */
-  private async testing(tenantId: string, editionId: string): Promise<boolean> {
-    if (!(await this.orders.testing(tenantId, editionId))) return false
+  private async admitted(tenantId: string, editionId: string) {
+    // An address that is no identifier names no edition, and reaches no statement.
+    if (!isUuid(editionId)) throw notFound('edition')
     const membership = this.context.membership()
-    if (!membership) return false
-    const access = await this.access.editionAccess(membership.id, editionId)
-    return decideEdition(membership, access ?? null, 'tickets', 'read') === 'allow'
-  }
-
-  /** The edition an order is priced or placed in: any of a test, a published one otherwise. */
-  private async edition(tenantId: string, editionId: string, test: boolean) {
-    const edition = test
-      ? { id: editionId }
-      : await this.orders.publishedEdition(tenantId, editionId)
+    const [testing, access, published] = await inOrder(
+      membership ? this.orders.testing(tenantId, editionId) : false,
+      membership ? this.access.editionAccess(membership.id, editionId) : undefined,
+      this.orders.publishedEdition(tenantId, editionId),
+    )
+    const test =
+      membership !== null &&
+      testing &&
+      decideEdition(membership, access ?? null, 'tickets', 'read') === 'allow'
+    const edition = test ? { id: editionId } : published
     if (!edition) throw notFound('edition')
-    return edition
+    return { edition, test }
   }
 
   /**
@@ -74,24 +79,28 @@ export class OrdersController {
       const address = this.context.clientAddress()
       await this.limiter.consume('shopQuotes', `ip:${address}`)
       const tenantId = this.context.tenant().id
-      const test = await this.testing(tenantId, input.params.editionId)
-      const edition = await this.edition(tenantId, input.params.editionId, test)
+      const { edition, test } = await this.admitted(tenantId, input.params.editionId)
       const account = this.context.account()
       const { extendsOrderId, ...request } = input.body
       // A test has no "Buy more": there is no paid order of the shop to add to.
       if (test && extendsOrderId !== undefined) throw notExtendable()
-      const price = async () => {
-        const more =
+      const price = () =>
+        this.quotes.of(
+          tenantId,
+          edition.id,
+          request,
           extendsOrderId === undefined
             ? undefined
-            : await this.placement.extended(
-                tenantId,
-                edition.id,
-                { email: account.email, accountId: account.id },
-                extendsOrderId,
-              )
-        return this.quotes.of(tenantId, edition.id, request, more?.extending, test)
-      }
+            : this.placement
+                .extended(
+                  tenantId,
+                  edition.id,
+                  { email: account.email, accountId: account.id },
+                  extendsOrderId,
+                )
+                .then((more) => more.extending),
+          test,
+        )
       if (request.discountCode === undefined) return price()
       // A code that is refused is a try of one, counted with an order's and with the quote for
       // anyone; one that can be used is none.
@@ -117,8 +126,7 @@ export class OrdersController {
       }
       if (!this.context.prepared<boolean>()) throw botCheckFailed()
       const tenantId = this.context.tenant().id
-      const test = await this.testing(tenantId, input.params.editionId)
-      const edition = await this.edition(tenantId, input.params.editionId, test)
+      const { edition, test } = await this.admitted(tenantId, input.params.editionId)
       const account = this.context.account()
       const place = () =>
         this.placement.place(

@@ -9,6 +9,7 @@ import {
   panelUrl,
   portalUrl,
   signInToPanel,
+  signInToPortal,
 } from '../fixtures/ui'
 
 // Age band messages and blocks (docs/specs/0026-age-band-messages-and-blocks.md): an org sets the
@@ -128,7 +129,9 @@ test.describe('buyers', () => {
     { tag: '@mobile' },
     async ({ page, accounts, tenants }) => {
       const { tenant, shop } = await setUp(tenants, accounts)
-      const email = accounts.freshEmail('buyer')
+      // A free ticket is ordered only from an account, so the buyer is signed in.
+      const buyer = await accounts.create()
+      await signInToPortal(page, buyer.email, buyer.password)
 
       // The edition's page tells the blocked band above its ticket types.
       await page.goto(shop.replace(/\/shop$/, ''))
@@ -141,11 +144,12 @@ test.describe('buyers', () => {
       await page.getByRole('link', { name: 'Choose Weekend' }).click()
 
       await step(page, 'Ticket holder')
-      await fillHolder(page, email)
+      await page.getByLabel('Ticket holder’s name or nickname').fill('Ada Lovelace')
+      await page.getByLabel('City you travel from').fill('Poznań')
       // The child band: its message stands in the step, and the buyer goes no further.
       await ageBandChoice(page, 'child').check()
       await expect(page.getByText(CHILD_MESSAGE)).toBeVisible()
-      await expect(page.getByLabel('Email address', { exact: true })).toBeHidden()
+      await expect(page.getByLabel('City you travel from')).toBeHidden()
       await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
       await expectAccessible(page)
 
@@ -159,7 +163,7 @@ test.describe('buyers', () => {
       await page.getByRole('button', { name: 'Switch to Senior' }).click()
       // What was entered stays.
       await expect(page.getByLabel('Ticket holder’s name or nickname')).toHaveValue('Ada Lovelace')
-      await expect(page.getByLabel('Email address', { exact: true })).toHaveValue(email)
+      await expect(page.getByLabel('City you travel from')).toHaveValue('Poznań')
       await expect(page.getByText('A free ticket type is sold')).toBeHidden()
       await next(page)
 
@@ -180,7 +184,7 @@ test.describe('buyers', () => {
       await payAtProvider(page)
 
       expect(await tenants.orders(tenant.id)).toMatchObject([
-        { status: 'paid', email, totalMinor: 8000 },
+        { status: 'paid', email: buyer.email.toLowerCase(), accountId: buyer.id, totalMinor: 8000 },
       ])
     },
   )

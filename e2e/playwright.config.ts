@@ -26,6 +26,8 @@ const devServerEnv = {
 
 export default defineConfig({
   testDir: 'specs',
+  // Frees the slugs of the scenario tenants earlier runs deleted.
+  globalSetup: './fixtures/global-setup.ts',
   fullyParallel: true,
   // On WSL four workers at most: Playwright takes half the cores, and each worker's browser shares
   // the VM with the stack and the dev servers, whose clock steps under load.

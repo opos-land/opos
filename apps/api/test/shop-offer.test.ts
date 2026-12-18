@@ -424,6 +424,7 @@ describe('the offer of a shop', () => {
         selectAllAllowed: false,
       },
       maxEmailLength: 50,
+      minTotalMinor: null,
     })
     expect(JSON.stringify(offer)).not.toContain('sealed')
   })

@@ -88,6 +88,19 @@ export const ROUTE_RATE_LIMITS = {
   orderLinkOpensOfLink: { limit: 120, ttl: 3_600_000 },
   /** `POST /public/order-links/renew`, per client address. */
   orderLinkRenewals: { limit: 10, ttl: 3_600_000 },
+  /**
+   * `POST /public/shop-verification/open` and the picture routes beside it with a token that
+   * opens nothing, per client address: a token is guessed by nobody. A token that opens spends
+   * nothing of its address (docs/specs/0030-shop-verification-link.md, E5).
+   */
+  shopVerificationOpens: { limit: 60, ttl: 3_600_000 },
+  /**
+   * `POST /public/shop-verification/open` with a token that opens, per link, by the hash of its
+   * token: whoever holds the link opens it from whatever address.
+   */
+  shopVerificationOpensOfLink: { limit: 120, ttl: 3_600_000 },
+  /** The picture routes of a link, per link: a page asks for each of its pictures. */
+  shopVerificationFilesOfLink: { limit: 2000, ttl: 3_600_000 },
   /** `POST /scanner/pair`, per client address: a pairing code is guessed by nobody. */
   scannerPairings: { limit: 30, ttl: 3_600_000 },
   /** `POST /scanner/scans`, per scanner: a busy gate reads a code every few seconds. */

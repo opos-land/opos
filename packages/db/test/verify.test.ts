@@ -516,6 +516,8 @@ describe('verifyDatabase', () => {
       ['the item of a line', 'merchandise_item_id', 'order_lines'],
       ['the code of a QR code', 'code', 'order_qr_codes'],
       ['when an order link expires', 'expires_at', 'order_links'],
+      ['when a verification link expires', 'expires_at', 'shop_verification_links'],
+      ['the hash of a verification link', 'token_hash', 'shop_verification_links'],
       ['the order an order extends', 'extends_order_id', 'orders'],
       // The key a checkout placed its order with is written once, with the order.
       ['the placement key of an order', 'placement_key_hash', 'orders'],
@@ -597,6 +599,8 @@ describe('verifyDatabase', () => {
       // An order link is found across tenants by a hash, and nothing of its order is read there.
       ['order_links', 'order_id'],
       ['order_links', 'expires_at'],
+      ['shop_verification_links', 'edition_id'],
+      ['shop_verification_links', 'expires_at'],
       ['order_qr_codes', 'code'],
       // A scanner is found across tenants by a hash, and nothing of it is read there.
       ['scanner_devices', 'name'],

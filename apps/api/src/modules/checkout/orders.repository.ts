@@ -26,22 +26,36 @@ import {
 import {
   and,
   asc,
-  count,
   eq,
   exists,
   inArray,
   isNotNull,
   isNull,
   notExists,
+  type SQL,
   sql,
 } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/pg-core'
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import { TenantContextService } from '../../common/als/tenant-context.service'
+import { inOrder } from '../../common/database/in-order'
 import { isUuid } from '../../common/uuid'
 import { providerAccountLockKey } from '../shop/provider-account-lock'
 import { orderNumber } from './codes'
 import { placementKeyLockKey } from './placement-key-lock'
 import { type UnpaidOrdersOf, unpaidOrdersLockKey } from './unpaid-orders-lock'
+
+/**
+ * Which orders a read is of, as a condition on the column that holds an order's identifier:
+ * one order, or those a subselect finds from what the request knows. A read of orders named so
+ * waits for no other read's answer, and its statement has one text however many it finds.
+ */
+export type OrdersNamed = (orderId: AnyPgColumn) => SQL
+
+/** The one order of the identifier. */
+export const theOrder =
+  (id: string): OrdersNamed =>
+  (orderId) =>
+    eq(orderId, id)
 
 /** An order as it is written when it is placed. */
 export interface NewOrder {
@@ -67,6 +81,8 @@ export interface NewOrder {
   note?: string | null
   /** The discount code the order used; its discount line carries what the code took off. */
   discountCodeId?: string | null
+  /** Its ticket was free as it was priced, which an account holds one of an edition. */
+  freeTicket?: boolean
   /** The order a "Buy more" order adds to, whose QR code it joins once paid. */
   extendsOrderId?: string | null
   /** Placed while its shop tested (docs/specs/0023-test-a-shop-with-a-test-account.md, O1). */
@@ -146,7 +162,8 @@ export class OrdersRepository {
    * under a lock of the key in the edition, held until the transaction ends: the same checkout
    * sent at the same moment waits here, and then finds the order the first one placed. The lock
    * is the first a placing takes: whoever waits for it holds no other, so it stands in no other
-   * lock's way.
+   * lock's way. The row of the order found is locked too: a checkout sent again writes it, for
+   * its new result token, and as every change of an order it locks that row before any limit.
    */
   async placedWith(
     tenantId: string,
@@ -154,25 +171,29 @@ export class OrdersRepository {
     keyHash: string,
   ): Promise<PlacedBefore | undefined> {
     const tx = this.context.tx()
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${placementKeyLockKey(editionId, keyHash)}::bigint)`,
+    // Sent together: the read runs once the lock is held.
+    const [, [row]] = await inOrder(
+      tx.execute(
+        sql`select pg_advisory_xact_lock(${placementKeyLockKey(editionId, keyHash)}::bigint)`,
+      ),
+      tx
+        .select({
+          id: orders.id,
+          number: orders.number,
+          status: orders.status,
+          email: orders.email,
+          totalMinor: orders.totalMinor,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.tenantId, tenantId),
+            eq(orders.editionId, editionId),
+            eq(orders.placementKeyHash, keyHash),
+          ),
+        )
+        .for('update'),
     )
-    const [row] = await tx
-      .select({
-        id: orders.id,
-        number: orders.number,
-        status: orders.status,
-        email: orders.email,
-        totalMinor: orders.totalMinor,
-      })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.tenantId, tenantId),
-          eq(orders.editionId, editionId),
-          eq(orders.placementKeyHash, keyHash),
-        ),
-      )
     return row
   }
 
@@ -193,39 +214,39 @@ export class OrdersRepository {
    */
   async lockLimits(editionId: string, cart: Cart) {
     const tx = this.context.tx()
-    if (cart.ticket) {
-      await tx
-        .select({ id: ticketTypes.id })
-        .from(ticketTypes)
-        .where(
-          and(eq(ticketTypes.editionId, editionId), eq(ticketTypes.id, cart.ticket.ticketTypeId)),
-        )
-        .for('update')
-    }
-    if (cart.addOnIds.length > 0) {
-      await tx
-        .select({ id: addOns.id })
-        .from(addOns)
-        .where(and(eq(addOns.editionId, editionId), inArray(addOns.id, cart.addOnIds)))
-        .orderBy(asc(addOns.id))
-        .for('update')
-    }
-    if (cart.items.length > 0) {
-      await tx
-        .select({ id: merchandiseVariants.id })
-        .from(merchandiseVariants)
-        .where(
-          and(
-            eq(merchandiseVariants.editionId, editionId),
-            inArray(
-              merchandiseVariants.id,
-              cart.items.map((item) => item.variantId),
+    // Sent together: the database takes the locks in the order sent, one once the other is held.
+    await inOrder(
+      cart.ticket &&
+        tx
+          .select({ id: ticketTypes.id })
+          .from(ticketTypes)
+          .where(
+            and(eq(ticketTypes.editionId, editionId), eq(ticketTypes.id, cart.ticket.ticketTypeId)),
+          )
+          .for('update'),
+      cart.addOnIds.length > 0 &&
+        tx
+          .select({ id: addOns.id })
+          .from(addOns)
+          .where(and(eq(addOns.editionId, editionId), inArray(addOns.id, cart.addOnIds)))
+          .orderBy(asc(addOns.id))
+          .for('update'),
+      cart.items.length > 0 &&
+        tx
+          .select({ id: merchandiseVariants.id })
+          .from(merchandiseVariants)
+          .where(
+            and(
+              eq(merchandiseVariants.editionId, editionId),
+              inArray(
+                merchandiseVariants.id,
+                cart.items.map((item) => item.variantId),
+              ),
             ),
-          ),
-        )
-        .orderBy(asc(merchandiseVariants.id))
-        .for('update')
-    }
+          )
+          .orderBy(asc(merchandiseVariants.id))
+          .for('update'),
+    )
   }
 
   /**
@@ -242,19 +263,22 @@ export class OrdersRepository {
   }
 
   /**
-   * How many orders of the edition await payment for the buyer: those on the account, or for a
-   * visitor those under the email that are on no account. Anyone places a visitor's order under
-   * any email, so such orders never count against the account whose email it is. The count is
-   * taken under a lock of the account or the email in the edition, held until the order is
-   * written: another order of the same buyer waits here, whatever its cart, and then counts
-   * this one. It comes after the order's other locks, so no order waits for it while it holds a
-   * row another needs.
+   * What the buyer holds of the edition's limits: how many of its orders await payment, and how
+   * many free tickets it holds in orders that await payment, are paid or need review
+   * (docs/PRODUCT.md, Checkout and orders). An account's are those on the account, a visitor's
+   * those under the email that are on no account. Anyone places a visitor's order under any
+   * email, so such orders never count against the account whose email it is. A test order counts
+   * in neither (docs/specs/0023-test-a-shop-with-a-test-account.md, O2). The counts are taken
+   * under a lock of the account or the email in the edition, held until the order is written:
+   * another order of the same buyer waits here, whatever its cart, and then counts this one. It
+   * comes after the order's other locks, so no order waits for it while it holds a row another
+   * needs.
    */
-  async unpaid(editionId: string, buyer: UnpaidOrdersOf): Promise<number> {
+  async held(
+    editionId: string,
+    buyer: UnpaidOrdersOf,
+  ): Promise<{ unpaid: number; freeTickets: number }> {
     const tx = this.context.tx()
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${unpaidOrdersLockKey(editionId, buyer)}::bigint)`,
-    )
     const attached = tx
       .select({ orderId: orderAccounts.orderId })
       .from(orderAccounts)
@@ -264,70 +288,95 @@ export class OrdersRepository {
           'accountId' in buyer ? eq(orderAccounts.accountId, buyer.accountId) : undefined,
         ),
       )
-    const [row] = await tx
-      .select({ unpaid: count() })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.editionId, editionId),
-          eq(orders.status, 'awaiting-payment'),
-          // A test order counts in no buyer's limit (docs/specs/0023-test-a-shop-with-a-test-account.md, O2).
-          eq(orders.test, false),
-          'accountId' in buyer
-            ? exists(attached)
-            : and(eq(orders.email, buyer.email), notExists(attached)),
+    // Sent together: the count runs once the lock is held.
+    const [, [row]] = await inOrder(
+      tx.execute(
+        sql`select pg_advisory_xact_lock(${unpaidOrdersLockKey(editionId, buyer)}::bigint)`,
+      ),
+      tx
+        .select({
+          unpaid: sql<number>`(count(*) filter (where ${orders.status} = 'awaiting-payment'))::int`,
+          // A free ticket is held while its order holds what it took: one in review that let go
+          // of its hold before its payment came holds none.
+          freeTickets: sql<number>`(count(*) filter (where ${orders.freeTicket} and ${orders.holds}))::int`,
+        })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.editionId, editionId),
+            inArray(orders.status, ['awaiting-payment', 'paid', 'needs-review']),
+            eq(orders.test, false),
+            'accountId' in buyer
+              ? exists(attached)
+              : and(eq(orders.email, buyer.email), notExists(attached)),
+          ),
         ),
-      )
-    return row!.unpaid
+    )
+    return row!
   }
 
   /**
-   * Writes an order with its lines; it holds what its lines take from the moment it is there.
-   * Answers its identifier, or undefined where its number is another order's already.
-   * `handedOutAt` marks every line handed over as it is written: a sale at a desk.
+   * Whether the account the order is on holds another free ticket in the edition, counted under
+   * the account's lock as placing counts it: for an order of a free ticket that holds nothing,
+   * before a payment or an org gives it back what it held. An order on no account, whose account
+   * is gone, is paid onto none (OrderSettlement) and holds no account's free ticket. The caller
+   * locked the limits of the order's lines first.
    */
-  async insert(
-    order: NewOrder,
-    lines: readonly PricedLine[],
-    handedOutAt: Date | null = null,
-  ): Promise<string | undefined> {
-    const tx = this.context.tx()
-    const [row] = await tx
-      .insert(orders)
-      .values({ ...order, holds: true })
-      .onConflictDoNothing({ target: [orders.tenantId, orders.number] })
-      .returning({ id: orders.id })
-    if (!row) return undefined
-    const of = { tenantId: order.tenantId, editionId: order.editionId, orderId: row.id }
-    await tx.insert(orderLines).values(
-      lines.map((line) => ({
-        ...of,
-        kind: line.kind,
-        ticketTypeId: line.ticketTypeId ?? null,
-        addOnId: line.addOnId ?? null,
-        merchandiseItemId: line.merchandiseItemId ?? null,
-        merchandiseVariantId: line.variantId ?? null,
-        quantity: line.quantity,
-        unitAmountMinor: line.unitAmountMinor,
-        amountMinor: line.amountMinor,
-        handedOutAt,
-      })),
-    )
-    return row.id
+  async anotherFreeTicket(order: { id: string; editionId: string }): Promise<boolean> {
+    const [on] = await this.context
+      .tx()
+      .select({ accountId: orderAccounts.accountId })
+      .from(orderAccounts)
+      .where(eq(orderAccounts.orderId, order.id))
+    if (!on) return false
+    return (await this.held(order.editionId, { accountId: on.accountId })).freeTickets > 0
   }
 
-  /** Writes the order under a number no other order of the convention has. */
-  async write(
-    order: Omit<NewOrder, 'number'>,
+  /**
+   * Writes the row of an order under a number no other order of the convention has, and answers
+   * its identifier with the number. Its lines are added in the same transaction, from which on
+   * it holds what they take.
+   */
+  async write(order: Omit<NewOrder, 'number'>) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const number = orderNumber()
+      const [row] = await this.context
+        .tx()
+        .insert(orders)
+        .values({ ...order, number, holds: true })
+        .onConflictDoNothing({ target: [orders.tenantId, orders.number] })
+        .returning({ id: orders.id })
+      if (row) return { id: row.id, number }
+    }
+    throw new Error('No free order number was drawn in five tries')
+  }
+
+  /**
+   * The lines of an order just written. `handedOutAt` marks every line handed over as it is
+   * written: a sale at a desk.
+   */
+  async addLines(
+    order: { tenantId: string; editionId: string; orderId: string },
     lines: readonly PricedLine[],
     handedOutAt: Date | null = null,
   ) {
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const number = orderNumber()
-      const id = await this.insert({ ...order, number }, lines, handedOutAt)
-      if (id) return { id, number }
-    }
-    throw new Error('No free order number was drawn in five tries')
+    await this.context
+      .tx()
+      .insert(orderLines)
+      .values(
+        lines.map((line) => ({
+          ...order,
+          kind: line.kind,
+          ticketTypeId: line.ticketTypeId ?? null,
+          addOnId: line.addOnId ?? null,
+          merchandiseItemId: line.merchandiseItemId ?? null,
+          merchandiseVariantId: line.variantId ?? null,
+          quantity: line.quantity,
+          unitAmountMinor: line.unitAmountMinor,
+          amountMinor: line.amountMinor,
+          handedOutAt,
+        })),
+      )
   }
 
   /** What the ticket holder answered and accepted, written once with the order. */
@@ -340,20 +389,22 @@ export class OrdersRepository {
     },
   ) {
     const tx = this.context.tx()
-    if (data.answers.length > 0) {
-      await tx
-        .insert(orderCustomFieldAnswers)
-        .values(
-          data.answers.map(({ fieldId, answer }) => ({ ...order, customFieldId: fieldId, answer })),
-        )
-    }
-    if (data.consents.length > 0) {
-      await tx
-        .insert(orderConsents)
-        .values(
-          data.consents.map((consent) => ({ ...order, ...consent, acceptedAt: data.acceptedAt })),
-        )
-    }
+    await inOrder(
+      data.answers.length > 0 &&
+        tx.insert(orderCustomFieldAnswers).values(
+          data.answers.map(({ fieldId, answer }) => ({
+            ...order,
+            customFieldId: fieldId,
+            answer,
+          })),
+        ),
+      data.consents.length > 0 &&
+        tx
+          .insert(orderConsents)
+          .values(
+            data.consents.map((consent) => ({ ...order, ...consent, acceptedAt: data.acceptedAt })),
+          ),
+    )
   }
 
   /** Attaches the order to an account; an order attached already stays as it is. */
@@ -417,59 +468,100 @@ export class OrdersRepository {
    * What was bought on the QR code the order carries (docs/specs/0009-buyer-self-service.md,
    * B1 and B3): the ticket type of its ticket, its add-ons and its merchandise items, over the
    * paid orders on the code and the "Buy more" orders of theirs that still hold what they took.
+   * Of the account's own order alone: of another account's nothing is read.
    */
-  async boughtWith(tenantId: string, orderId: string): Promise<Bought> {
+  async boughtWith(tenantId: string, accountId: string, orderId: string): Promise<Bought> {
+    const ofAccount = this.context
+      .tx()
+      .select({ id: orderAccounts.orderId })
+      .from(orderAccounts)
+      .where(and(eq(orderAccounts.tenantId, tenantId), eq(orderAccounts.accountId, accountId)))
+    const bought = await this.boughtOn(tenantId, (column) =>
+      and(theOrder(orderId)(column), inArray(column, ofAccount))!,
+    )
+    return bought.get(orderId) ?? { ticketTypeId: null, addOnIds: [], itemIds: [] }
+  }
+
+  /**
+   * What was bought on the QR code of each order named, as `boughtWith` tells it of one, by the
+   * order's identifier. One statement, which waits for no answer: an order with no line is not
+   * in it.
+   */
+  async boughtOn(tenantId: string, named: OrdersNamed): Promise<Map<string, Bought>> {
     const tx = this.context.tx()
-    const [carried] = await tx
-      .select({ qrCodeId: orderQrCodeOrders.qrCodeId })
-      .from(orderQrCodeOrders)
-      .where(and(eq(orderQrCodeOrders.tenantId, tenantId), eq(orderQrCodeOrders.orderId, orderId)))
-    const onCode = carried
-      ? await tx
-          .select({ id: orders.id })
-          .from(orderQrCodeOrders)
-          .innerJoin(orders, eq(orders.id, orderQrCodeOrders.orderId))
-          .where(
-            and(
-              eq(orderQrCodeOrders.tenantId, tenantId),
-              eq(orderQrCodeOrders.qrCodeId, carried.qrCodeId),
-              eq(orders.status, 'paid'),
-            ),
-          )
-      : []
-    const paid = [...new Set([orderId, ...onCode.map((order) => order.id)])]
-    const pending = await tx
-      .select({ id: orders.id })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.tenantId, tenantId),
-          inArray(orders.extendsOrderId, paid),
-          eq(orders.holds, true),
-          inArray(orders.status, ['awaiting-payment', 'needs-review']),
+    const first = alias(orders, 'first')
+    const own = alias(orderQrCodeOrders, 'own')
+    const other = alias(orderQrCodeOrders, 'other')
+    const onCode = alias(orders, 'on_code')
+    // Each order named with itself and with the paid orders on the QR code it carries. The
+    // columns of the two lists have names no table here has: they are written without their
+    // list's name.
+    const paid = tx.$with('paid').as(
+      tx
+        .select({
+          of: sql<string>`${first.id}`.as('of_order'),
+          id: sql<string>`${first.id}`.as('paid_order'),
+        })
+        .from(first)
+        .where(and(eq(first.tenantId, tenantId), named(first.id)))
+        .union(
+          tx
+            .select({
+              of: sql<string>`${own.orderId}`.as('of_order'),
+              id: sql<string>`${other.orderId}`.as('paid_order'),
+            })
+            .from(own)
+            .innerJoin(
+              other,
+              and(eq(other.tenantId, own.tenantId), eq(other.qrCodeId, own.qrCodeId)),
+            )
+            .innerJoin(onCode, and(eq(onCode.tenantId, own.tenantId), eq(onCode.id, other.orderId)))
+            .where(and(eq(own.tenantId, tenantId), named(own.orderId), eq(onCode.status, 'paid'))),
         ),
-      )
+    )
+    // And with the "Buy more" orders of those that still hold what they took.
+    const pending = alias(orders, 'pending')
+    const related = tx.$with('related').as(
+      tx
+        .select({ of: paid.of, id: sql<string>`${paid.id}`.as('related_order') })
+        .from(paid)
+        .union(
+          tx
+            .select({ of: paid.of, id: sql<string>`${pending.id}`.as('related_order') })
+            .from(pending)
+            .innerJoin(paid, eq(pending.extendsOrderId, paid.id))
+            .where(
+              and(
+                eq(pending.tenantId, tenantId),
+                eq(pending.holds, true),
+                inArray(pending.status, ['awaiting-payment', 'needs-review']),
+              ),
+            ),
+        ),
+    )
     const lines = await tx
+      .with(paid, related)
       .select({
-        orderId: orderLines.orderId,
+        of: related.of,
         kind: orderLines.kind,
         ticketTypeId: orderLines.ticketTypeId,
         addOnId: orderLines.addOnId,
         itemId: orderLines.merchandiseItemId,
       })
       .from(orderLines)
-      .where(
-        and(
-          eq(orderLines.tenantId, tenantId),
-          inArray(orderLines.orderId, [...paid, ...pending.map((order) => order.id)]),
-        ),
-      )
+      .innerJoin(related, eq(orderLines.orderId, related.id))
+      .where(eq(orderLines.tenantId, tenantId))
     const ids = (values: (string | null)[]) => [...new Set(values.flatMap((id) => id ?? []))].sort()
-    return {
-      ticketTypeId: lines.find((line) => line.kind === 'ticket')?.ticketTypeId ?? null,
-      addOnIds: ids(lines.map((line) => line.addOnId)),
-      itemIds: ids(lines.map((line) => line.itemId)),
+    const bought = new Map<string, Bought>()
+    for (const of of new Set(lines.map((line) => line.of))) {
+      const on = lines.filter((line) => line.of === of)
+      bought.set(of, {
+        ticketTypeId: on.find((line) => line.kind === 'ticket')?.ticketTypeId ?? null,
+        addOnIds: ids(on.map((line) => line.addOnId)),
+        itemIds: ids(on.map((line) => line.itemId)),
+      })
     }
+    return bought
   }
 
   /**
@@ -479,13 +571,18 @@ export class OrdersRepository {
    * and never waits for it while it holds a limit.
    */
   async lockExtended(order: { tenantId: string; orderId: string }) {
+    await this.lockExtendedOf(order.tenantId, theOrder(order.orderId))
+  }
+
+  /** `lockExtended` of the order named by a condition: it waits for no read of an identifier. */
+  async lockExtendedOf(tenantId: string, named: OrdersNamed) {
     const first = alias(orders, 'first')
     await this.context
       .tx()
       .select({ id: first.id })
       .from(orders)
       .innerJoin(first, eq(first.id, orders.extendsOrderId))
-      .where(and(eq(orders.tenantId, order.tenantId), eq(orders.id, order.orderId)))
+      .where(and(eq(orders.tenantId, tenantId), named(orders.id)))
       .for('update', { of: first })
   }
 
@@ -537,19 +634,26 @@ export class OrdersRepository {
   ) {
     const tx = this.context.tx()
     const { orderId, ...at } = order
-    await tx.insert(orderQrCodes).values({ ...at, ...code })
-    await tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id })
+    // Sent together: the server writes the code before the row that points at it.
+    await inOrder(
+      tx.insert(orderQrCodes).values({ ...at, ...code }),
+      tx.insert(orderQrCodeOrders).values({ ...at, orderId, qrCodeId: code.id }),
+    )
   }
 
-  /** Queues an email of the order: the outbox sends it once the transaction is committed. */
+  /**
+   * Queues an email of the order: the outbox sends it once the transaction is committed. An
+   * email of a payment names the payment it tells of, which it is written from.
+   */
   async queueEmail(
     order: { tenantId: string; editionId: string; orderId: string },
     kind: OrderEmailKind,
     recipient: string,
+    paymentAttemptId?: string,
   ) {
     await this.context
       .tx()
       .insert(orderEmails)
-      .values({ ...order, kind, recipient })
+      .values({ ...order, kind, recipient, paymentAttemptId })
   }
 }

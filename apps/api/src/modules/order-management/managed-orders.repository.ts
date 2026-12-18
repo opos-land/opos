@@ -28,6 +28,8 @@ export interface ManagedOrder {
   manualReason: ManualReason | null
   /** The discount code the order used; an order that holds nothing holds no use of it. */
   discountCodeId: string | null
+  /** Its ticket was free: an account holds one an edition (docs/PRODUCT.md, Checkout and orders). */
+  freeTicket: boolean
   /**
    * A test order, of which nothing is handed out
    * (docs/specs/0023-test-a-shop-with-a-test-account.md, O5).
@@ -83,6 +85,7 @@ export class ManagedOrdersRepository {
         totalMinor: orders.totalMinor,
         manualReason: orders.manualReason,
         discountCodeId: orders.discountCodeId,
+        freeTicket: orders.freeTicket,
         test: orders.test,
       })
       .from(orders)

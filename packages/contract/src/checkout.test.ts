@@ -220,6 +220,7 @@ describe('the price of a cart', () => {
         },
       ],
       totalMinor: 12000,
+      freeTicket: false,
     })
   })
 
@@ -516,6 +517,79 @@ describe('the price of a cart with a discount code', () => {
   })
 })
 
+// docs/PRODUCT.md, Checkout and orders: a free ticket is one at a price of zero, or one a discount
+// code takes whole off together with whatever else it lowers. An account holds one an edition.
+describe('whether the ticket of a cart is free', () => {
+  const terms = (changes: Partial<DiscountTerms> = {}): DiscountTerms => ({
+    code: 'guest',
+    kind: 'percent',
+    percent: 100,
+    amountMinor: null,
+    ticketTypeIds: [STANDARD],
+    addOnIds: [],
+    itemIds: [],
+    ...changes,
+  })
+  const freeTicket = (priced: ReturnType<typeof priceCart>) => {
+    if ('problem' in priced) throw new Error(`refused: ${priced.problem.kind}`)
+    return priced.freeTicket
+  }
+  const withShirt = cart({ items: [{ variantId: WOMENS_S, quantity: 1 }] })
+  const gratis = () => {
+    const free = offer()
+    free.ticketTypes[0]!.priceMinor = 0
+    return free
+  }
+
+  it('is not for a ticket at its price, nor for merchandise alone at a price of zero', () => {
+    const pinFree = offer()
+    pinFree.items[1]!.amountMinor = 0
+    const pinAlone = cart({ ticket: null, items: [{ variantId: PIN_ONLY, quantity: 1 }] })
+
+    expect(freeTicket(priceCart(offer(), cart()))).toBe(false)
+    expect(freeTicket(priceCart(pinFree, pinAlone))).toBe(false)
+  })
+
+  it('is for a ticket at a price of zero, whatever is to pay beside it', () => {
+    expect(freeTicket(priceCart(gratis(), cart()))).toBe(true)
+    expect(freeTicket(priceCart(gratis(), withShirt))).toBe(true)
+  })
+
+  it('is for a ticket a code takes whole off, merchandise to pay beside it or not', () => {
+    expect(freeTicket(priceCart(offer(), cart(), terms()))).toBe(true)
+    expect(freeTicket(priceCart(offer(), withShirt, terms()))).toBe(true)
+    const covering = terms({ kind: 'amount', percent: null, amountMinor: 50000 })
+    expect(freeTicket(priceCart(offer(), withShirt, covering))).toBe(true)
+  })
+
+  it('is for a ticket a code takes whole off together with what else it lowers', () => {
+    const both = terms({ itemIds: [SHIRT] })
+    expect(freeTicket(priceCart(offer(), withShirt, both))).toBe(true)
+  })
+
+  it('is not for a ticket a code lowers in part, alone or together with merchandise', () => {
+    expect(freeTicket(priceCart(offer(), cart(), terms({ percent: 99 })))).toBe(false)
+    const short = terms({ kind: 'amount', percent: null, amountMinor: 11999 })
+    expect(freeTicket(priceCart(offer(), cart(), short))).toBe(false)
+    // 120.00 and 80.00 lowered by 150.00 together: the code covers neither whole.
+    const together = terms({ kind: 'amount', percent: null, amountMinor: 15000, itemIds: [SHIRT] })
+    expect(freeTicket(priceCart(offer(), withShirt, together))).toBe(false)
+  })
+
+  it('is not for a ticket a code leaves at its price while it lowers the merchandise', () => {
+    const shirtOnly = terms({ ticketTypeIds: [], itemIds: [SHIRT] })
+
+    expect(freeTicket(priceCart(offer(), withShirt, shirtOnly))).toBe(false)
+  })
+
+  it('is not for a cart that adds to a paid order, which sells no ticket', () => {
+    const more = cart({ ticket: null, items: [{ variantId: WOMENS_S, quantity: 1 }] })
+    const extending = { ticketTypeId: STANDARD, addOnIds: [] }
+
+    expect(freeTicket(priceCart(gratis(), more, undefined, extending))).toBe(false)
+  })
+})
+
 // docs/specs/0009-buyer-self-service.md, B1-B3: what "Buy more" adds to a paid order.
 describe('the price of a cart that adds to a paid order', () => {
   const more = (changes: Partial<Cart> = {}) => cart({ ticket: null, ...changes })
@@ -752,6 +826,7 @@ describe('the result of an order', () => {
     moneyWith: null,
     editionSlug: '2026',
     test: false,
+    seller: null,
   }
 
   // The result page shows no personal data: the order's status and number alone, with what the
@@ -765,12 +840,39 @@ describe('the result of an order', () => {
       'moneyWith',
       'number',
       'payable',
+      // docs/specs/0029-seller-details-on-the-shops-pages.md, R6: the convention's, not the buyer's.
+      'seller',
       'status',
       // docs/specs/0023-test-a-shop-with-a-test-account.md, O4: the page marks a test order.
       'test',
     ])
     // Whether another try can start is the shop's to say, by its own clock.
     expect(orderResultSchema.safeParse({ ...result, payable: undefined }).success).toBe(false)
+  })
+
+  // docs/specs/0029-seller-details-on-the-shops-pages.md, R6 and R11: the seller of the order's
+  // convention with the documents the band links, or none, never left untold.
+  it('names the seller with its shop terms and privacy policy, or none', () => {
+    const seller = {
+      name: 'Convention Foundation',
+      address: '1 Main St\n00-001 Warsaw',
+      registrationNumber: 'KRS 0000000000',
+      contactEmail: 'shop@convention.test',
+      documents: [
+        {
+          kind: 'shop-terms',
+          title: 'Shop terms',
+          versionId: '0198c1a0-0000-7000-8000-000000000001',
+        },
+        {
+          kind: 'privacy-policy',
+          title: 'Privacy policy',
+          versionId: '0198c1a0-0000-7000-8000-000000000002',
+        },
+      ],
+    }
+    expect(orderResultSchema.parse({ ...result, seller })).toEqual({ ...result, seller })
+    expect(orderResultSchema.safeParse({ ...result, seller: undefined }).success).toBe(false)
   })
 
   it.each(ORDER_STATUSES)('takes the status %s', (status) => {

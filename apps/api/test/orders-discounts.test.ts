@@ -80,6 +80,7 @@ const placeAs = (
   discountCode: string,
   expectedTotalMinor: number,
   ip = from(),
+  more = {},
 ) =>
   request(app.getHttpServer())
     .post(`/editions/${d.edition}/shop/orders`)
@@ -94,6 +95,7 @@ const placeAs = (
       botCheckToken: STAND_IN_TOKEN,
       discountCode,
       expectedTotalMinor,
+      ...more,
     })
 
 describe('a discount code at the Summary', () => {
@@ -368,6 +370,7 @@ describe('an order placed with a discount code', () => {
     await placeAs(await member(), d, 'guest100', 0).expect(201)
   })
 
+  // A free ticket is an account's alone, also with something left to pay beside it.
   it('pays for merchandise at its price beside a ticket a 100% code paid for', async () => {
     const d = await orderDesk(app)
     const pin = await addMerchandiseItem(d.t.id, d.edition, { name: 'Pin', stock: 5 })
@@ -378,7 +381,7 @@ describe('an order placed with a discount code', () => {
       ticketTypeIds: [d.standard],
     })
 
-    const res = await placeWith(d, 'guest100', 5000, {
+    const res = await placeAs(await member(), d, 'guest100', 5000, from(), {
       cart: {
         ticket: { ticketTypeId: d.standard },
         items: [{ variantId: pin.variantId, quantity: 1 }],
@@ -407,6 +410,39 @@ describe('an order placed with a discount code', () => {
 })
 
 describe('a use of a discount code', () => {
+  // The uses are counted behind the lock of the code's row: of orders sent at the same moment
+  // each waits for the one before it, and then counts it. Each order takes a ticket type of
+  // its own, so that no lock of a limit puts them in a row before the code does.
+  it('is held by one order when several take the last one at the same moment', async () => {
+    const d = await orderDesk(app)
+    const types = [
+      d.standard,
+      await addTicketType(d.t.id, d.edition, { name: 'Second' }),
+      await addTicketType(d.t.id, d.edition, { name: 'Third' }),
+    ]
+    await addDiscountCode(d.t.id, d.edition, {
+      code: 'last-use',
+      usageLimit: 1,
+      ticketTypeIds: types,
+    })
+
+    const answers = await Promise.all(
+      types.map((ticketTypeId, n) =>
+        placeWith(d, 'last-use', 9000, {
+          cart: { ticket: { ticketTypeId } },
+          email: `buyer-${n}@example.test`,
+          emailConfirmation: `buyer-${n}@example.test`,
+        }),
+      ),
+    )
+
+    expect(answers.map((res) => res.status).sort()).toEqual([201, 409, 409])
+    for (const res of answers.filter((answer) => answer.status === 409)) {
+      expect(res.body).toMatchObject(usedUp)
+    }
+    expect(await d.stored('orders')).toHaveLength(1)
+  })
+
   /** A code of one use, an order that holds it, and the next buyer's try. */
   async function lastUse() {
     const d = await orderDesk(app)

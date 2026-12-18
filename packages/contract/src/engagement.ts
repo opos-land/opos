@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { tenantRoute } from './common'
+import { tenantRoute, textId } from './common'
 
 const programItem = z.object({
-  params: z.object({ editionId: z.string(), programItemId: z.string() }),
+  params: z.object({ editionId: textId(), programItemId: textId() }),
 })
 
 /** Any signed-in account, in the team or not. */

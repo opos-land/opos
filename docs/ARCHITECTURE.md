@@ -144,12 +144,13 @@ and after every restore.
 | `GET /public/editions`                  | publication: the published editions of tenants not suspended, with the columns anyone reads of each one convention at a time; where a coming edition's ticket sales stand is told from one read of the page's editions, of the ticket types an opened shop does not hide and the places orders hold of them, which answers the summary alone ([0112](adr/0112-read-the-edition-lists-ticket-sales-across-tenants.md)) |
 | `DELETE /me`                            | the session's account; answers only whether it is a tenant's last head                                                                                                                                                                                                                                                                                                                                                |
 | the sweep of files                      | the API's own job; the identifiers, owners and kinds of files, and whether a feature's row points at one                                                                                                                                                                                                                                                                                                              |
-| a payment attempt by its identifier     | the URL of a provider's notification, or of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                                                                                                      |
+| a payment attempt by its identifier     | a provider's notification, by its URL or, from a provider that notifies one address an account, by its body; or the URL of the fake provider's pay page; it answers the tenant and the provider alone, and nothing counts before the provider's signature holds                                                                                                                                                       |
 | the orders whose hold ended             | the API's own job; identifiers and the end of the hold a page continues from alone, of tenants not suspended                                                                                                                                                                                                                                                                                                          |
 | the payment attempts to ask about again | the API's own job; identifiers and the end of the hold a page continues from alone, of expired orders of tenants not suspended                                                                                                                                                                                                                                                                                        |
 | the emails of orders that are due       | the API's own job; identifiers alone, of tenants not suspended                                                                                                                                                                                                                                                                                                                                                        |
 | a scanner by a hash                     | the pairing code or the token the caller sent, by its hash; it answers the scanner and its tenant alone, and the device is judged in that tenant's transaction                                                                                                                                                                                                                                                        |
 | an order link by a hash                 | the token the caller sent, by its hash; it answers the link's tenant alone, and the link and its order are read in that tenant's transaction                                                                                                                                                                                                                                                                          |
+| a shop verification link by a hash      | the token the caller sent, by its hash; it answers the link's tenant alone, its two columns joining `globalReads`, and the link and everything it shows are read in that tenant's transaction by queries that filter on the tenant themselves ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md))                                                                                     |
 | the editions whose reminder may be due  | the API's own job; identifiers, the tenant's time zone and the start a page continues from alone, of published editions of tenants not suspended                                                                                                                                                                                                                                                                      |
 | a published profile by its identifier   | the account's own publication: the public name and what the profile's page shows, of a profile published and not taken down, and nothing that names the account                                                                                                                                                                                                                                                       |
 | whose avatar a file is                  | the avatar is public from its upload; it answers the account to the API alone, which then serves the file                                                                                                                                                                                                                                                                                                             |
@@ -220,7 +221,7 @@ case in [verify.test.ts](../packages/db/test/verify.test.ts);
 | 11  | A scanner works only inside its tenant and edition                                                                          | the transaction of the tenant its token named; every query filters on that tenant, and a scan reads the orders of the scanner's edition alone                                                                                                 |
 | 12  | `accounts.mfaEnabledAt` is set exactly while a verified factor exists                                                       | the trigger on `auth.mfa_factors`, locking the account row                                                                                                                                                                                    |
 | 13  | A tenant is deleted only while suspended                                                                                    | the statement that deletes it judges the suspension itself                                                                                                                                                                                    |
-| 14  | The slug of a deleted tenant is never a tenant's again; the seed alone frees the slugs of its demo tenants                  | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
+| 14  | The slug of a deleted tenant is never a tenant's again; the seed and a local test run free the slugs of their own tenants   | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
 | 15  | An order holds at most one ticket                                                                                           | a partial unique index ([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md))                                                                                                                                                              |
 | 16  | What an order names is never deleted from under it: its edition, what it sold, what its ticket holder answered and accepted | foreign keys that do not cascade ([0048](adr/0048-keep-what-an-order-names-with-foreign-keys-that-do-not-cascade.md))                                                                                                                         |
 | 17  | No ticket type allows an age band its edition blocks                                                                        | blocking a band and adding or changing a ticket type are writes, which read the other's rows only once they hold the tenant's write lock                                                                                                      |
@@ -246,9 +247,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - An edition opens to a head, to `settings` read access, and to read access to `websiteContent`,
   `editionPage` or `tickets` in it; `program` opens none. The panel's menus and the API's preview
   of an edition apply the same rule, each from its own side.
-- A non-member gets `403` before any edition is looked up. For a member, a row of another tenant or
-  of another parent than the path names, and an identifier that is not a uuid, are `404`; so is a
-  row of another parent that a body names.
+- A non-member gets `403` whatever edition it names, one that does not exist too. For a member, a
+  row of another tenant or of another parent than the path names, and an identifier that is not a
+  uuid, are `404`; so is a row of another parent that a body names.
 - A tenant route takes exactly one of `@RequireTenant`, `@RequireEdition` or, as the exception,
   `@InTenant`: no membership, so the handler's filters are its only guard, and no write lock, so it
   lowers nobody's access. Each applies `JwtAuthGuard`.
@@ -354,9 +355,35 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - An error is `{ code, params?, message }`, its code in
   [errors.ts](../packages/contract/src/errors.ts). The UI shows the code through the catalog, never
   the English `message`.
+- An identifier a route of the contract takes reaches its handler in small letters, as Postgres
+  answers every `uuid`, so a handler compares the two as they are: the contract names it through
+  `uuid` or, where a handler answers `404` for one that is no uuid, `textId` of
+  [common.ts](../packages/contract/src/common.ts), never through `z.uuid()` or plain text
+  ([0188](adr/0188-give-every-identifier-a-request-names-in-small-letters.md)).
 - A tenant request is one transaction: an exception or a status of `300` or more rolls it back, and
   the response waits for the commit
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).
+- A deployed environment's database is tens of milliseconds from the API, so a request is as slow
+  as its round trips to it. Every statement Drizzle sends costs one from its first run, and none is
+  kept on a connection, where a migration would leave it stale
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)). A statement holding
+  an array, a date or an object as a value is described first, a round trip more, and holds back
+  the statements issued behind it, so the API sends none and every API test fails on one.
+  Statements that do not wait for each other's answer are sent together and cost one between them,
+  up to a hundred unanswered on a connection: the server runs them in the order sent, their answers
+  are judged in that order, and nothing a later one answered is used when an earlier one failed.
+  Each runs in a snapshot of its own, and another transaction may commit between any two: the read
+  that decides how the others are judged goes first, and one that must agree with it states the
+  same condition itself. What opens a tenant transaction travels so, the tenant context, the
+  suspension, the tenant's write lock and the actor's access, and the tenant is looked up beside
+  the account ([0179](adr/0179-send-what-opens-a-tenant-transaction-together.md)). A batch costs
+  no round trip more for being too long for one write: the sockets of the pools have Nagle's
+  algorithm off ([0180](adr/0180-turn-nagles-algorithm-off-on-the-connections-to-postgres.md)).
+  What a request
+  makes around its handler is counted in
+  [round-trips.test.ts](../apps/api/test/round-trips.test.ts), which fails on one more. Where the
+  order of a batch carries a rule, as a lock sent before what is counted under it or a read before
+  those it decides, the same test names the statements in the order sent.
 - Outbound I/O never runs inside a transaction. Started by a tenant request, it waits for the
   commit (`afterCommit`), and its failure is logged while the response stands; a send the business
   cannot lose keeps an outbox. A call to Supabase Auth outside a transaction answers with its own
@@ -745,6 +772,12 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - `minimumReleaseAge` refuses a version younger than 7 days; an urgent fix is a deliberate
   `minimumReleaseAgeExclude`, a transitive one a scoped `overrides` entry naming the advisory
   ([0015](adr/0015-run-a-pnpm-turborepo-monorepo-with-pinned-tools.md)).
+- A dependency patched through `patchedDependencies` of pnpm-workspace.yaml, its patch in
+  `patches/`, is pinned to the exact version the patch was made for and moves with it by hand,
+  never through Dependabot. postgres-js is, so that a session Postgres ends fails only what ran in
+  it ([0177](adr/0177-carry-a-patch-of-postgres-js-pinned-to-an-exact-version.md)), and so that a
+  statement Drizzle sends goes in one round trip
+  ([0178](adr/0178-send-every-statement-drizzle-sends-in-one-round-trip.md)).
 - Every installed dependency, development ones too, comes under a licence of `ALLOWED` in
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
@@ -784,7 +817,10 @@ the three frontends, the portal's on a mobile viewport, each scenario checking t
 
 The seed follows the schema and is idempotent: [seed.test.ts](../packages/db/test/seed.test.ts)
 fails when a second run changes a row count. Tests share no data: an e2e scenario makes its own
-tenant and accounts and only reads the seed.
+tenant and accounts and only reads the seed. A test tenant's slug carries its suite's prefix, and
+before a local run each suite frees the retired slugs of its own prefixes that are older than any
+test
+([0186](adr/0186-free-the-retired-slugs-of-the-test-tenants-before-a-local-run.md)).
 
 ## CI
 
@@ -823,9 +859,14 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   [protect-develop.json](../.github/rulesets/protect-develop.json);
   [0017](adr/0017-integrate-on-develop-and-release-through-main.md),
   [0125](adr/0125-merge-a-release-into-main-with-a-merge-commit-and-a-branch-into-develop-by-squash.md)).
+  Both commits take the PR's title and description
+  ([repository.json](../.github/repository.json)), and the release on GitHub carries the
+  description of its merge commit below GitHub's list of the PRs it brings
+  ([0175](adr/0175-carry-the-release-pull-requests-notes-into-its-merge-commit-and-release.md)).
 - A workflow reads the repository only, pins every action by a full commit hash, and passes
   `${{ github.* }}` to a `run` step only through `env`. The jobs that check a release read the
-  repository's Actions runs too. Two jobs' own tokens write the repository, each one branch under a
+  repository's Actions runs too, and the report of the weekly check of Stripe below writes its
+  issues. Two jobs' own tokens write the repository, each one branch under a
   ruleset that refuses a deletion and a rewrite of it: the job of Dev's release that writes
   `release/dev` and builds nothing
   ([0159](adr/0159-release-dev-as-images-of-ci-that-argo-cd-deploys-from-release-dev.md)), and
@@ -839,7 +880,7 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   [0123](adr/0123-name-each-release-of-production-with-a-tag-of-its-day.md),
   [0124](adr/0124-write-productions-release-as-a-github-app-of-the-organisation.md)). The secrets a workflow reads are those
   OpenTofu writes into GitHub, and the only cloud it reaches is the registry of Dev or production,
-  from their release jobs
+  from their release jobs, and the Stripe sandbox of CI, from its weekly check
   ([0120](adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
   [0121](adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md)).
 - turbo's remote cache is written by a run on a push to `develop` or `main` and by an operator's
@@ -851,6 +892,12 @@ reads the code: a class of weakness these checks miss gets a test or a lint rule
   artifacts are signed with a key the cache server never holds, and no failure of the cache fails
   a job
   ([0111](adr/0111-let-operators-write-to-the-turborepo-remote-cache-from-their-machines.md)).
+- The Stripe module is tested against a stand-in of Stripe's API, and a workflow checks once a
+  week, never on a pull request, that Stripe still answers as the module reads: it runs the module's operations in
+  a sandbox kept for CI, with a restricted key from an environment that admits `develop` alone,
+  and a failure opens an issue, or comments on the one open, from a job that holds no secret and
+  writes issues alone. A difference it finds is fixed in the module and the stand-in together
+  ([0185](adr/0185-check-stripes-answers-against-a-sandbox-of-ci-weekly.md)).
 
 ## Modules waiting for their domain owner
 
@@ -878,41 +925,75 @@ steps of [adding a feature](#adding-a-feature).
 | attendee registrations | invariant 7                                                                                     |
 
 - **Payments.** The money goes to the convention's own provider account
-  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)). Of a payment OPOS
-  keeps what the provider's module gives for the orgs, the amount, the time and the provider's
-  number of the transaction, and nothing of a card or a bank account; provider credentials are
-  sealed with a key of the API's environment for their tenant, their provider and their mode, never returned,
-  logged or read by a route outside the shop permission
+  ([0081](adr/0081-take-ticket-payments-into-the-conventions-account-and-review-one-that-does-not-match.md)).
+  Of a payment OPOS keeps what the provider's module gives for the orgs, the amount, the time and
+  the provider's number of the transaction, and nothing of a card or a bank account; provider
+  credentials are sealed with a key of the API's environment for their tenant, their provider and
+  their mode, never returned, logged or read by a route outside the shop permission
   ([0044](adr/0044-seal-payment-provider-credentials-with-a-key-of-the-apis-environment.md)). A
   provider is asked through one port, [payments](../apps/api/src/modules/payments), outside every
-  transaction. A notification names its attempt alone and counts once its signature holds: one
-  whose signature does not hold answers as an unknown URL. A confirmation is taken in three
-  steps, a transaction that locks the order and decides, the module's call, a transaction that
-  writes the outcome, and the order is paid only in the last
+  transaction. A notification names its attempt alone, in its URL or, from a provider that tells of
+  every payment of an account at one address, in its body, and counts once its signature holds under
+  the secret of the attempt's own convention: one whose signature does not hold answers as an
+  unknown URL at an attempt's address, and is answered well, changing nothing, at the one address of
+  a provider's account, where each endpoint of a shared account receives the others' events
+  ([0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)); one whose convention's
+  credentials the API cannot open is refused as unavailable, for the provider to repeat it. A
+  confirmation is taken in three steps, a transaction that locks the order and decides, the
+  module's call, a transaction that writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
-  nothing, and another amount than the total never pays the order. Przelewy24 is the first real
-  provider, loaded everywhere
-  ([0054](adr/0054-take-the-first-payments-through-przelewy24.md)): its module holds no table,
-  finds a transaction by the attempt's identifier, and nothing of a request or an answer reaches
-  the log but the call and the answer's HTTP status, or the code of the error of a call that
-  could not be made, which say why credentials were refused or the provider was out of reach.
-  Whether an account takes money decides the mode it connects as: the test account takes only
-  one that takes none, the fake provider's or a sandbox's, and on production the real account
-  only one that does. An order says whether it is a test order, and every step of its payment
-  reads the account of that mode, inside the tenant's transaction; the fake provider keeps what
-  it started in a tenant table, so that any process of the API answers its pay page. That page
-  finds its attempt as a notification does, by the identifier its URL holds, which only the
-  buyer sent there knows; it answers a suspended convention's attempt as an unknown URL, and on
-  production a test order's alone
+  nothing, and another amount than the total never pays the order. A failure is recorded as its
+  notification tells it, unless the notification names the provider's payment: the module then
+  reads the failure the payment holds, between two transactions as for a confirmation, a payment
+  that moved on since records none, and one the provider did not answer about is refused as
+  unavailable, for the provider to repeat it, its attempt keeping the notification's reason only
+  while it holds no failure yet
+  ([0187](adr/0187-read-a-stripe-failures-reason-from-the-payment.md)). Przelewy24 and Stripe are the
+  real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
+  [0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table
+  and find a payment by the attempt's identifier or by the reference the provider gave its start,
+  which the attempt keeps, and nothing of a request or an answer reaches the log but the call and
+  the answer's HTTP status, or the code of the error of a call that could not be made, which say why
+  credentials were refused or the provider was out of reach. Whether an account takes money decides
+  the mode it connects as: the test account takes only one that takes none, the fake provider's or a
+  sandbox's, and on production the real account only one that does. A rollback to a release whose
+  API has no module of a provider an account uses starts no payment through it, as for a provider
+  out of reach, and leaves its notifications unanswered and its attempts waiting: a release with the
+  module back while the provider still repeats them, up to three days for Stripe, takes what it
+  sends; a payment the API has not confirmed by then is found and settled at the provider by hand.
+  An order says whether it is a test order, and every step of its payment reads the account of that
+  mode, inside the tenant's
+  transaction; the fake provider keeps what it started in a tenant table, so that any process of the
+  API answers its pay page. That page finds its attempt as a notification does, by the identifier
+  its URL holds, which only the buyer sent there knows; it answers a suspended convention's attempt
+  as an unknown URL, and on production a test order's alone
   ([0137](adr/0137-test-a-shop-through-a-test-account-that-takes-no-money.md)).
 - **The shop's setup.** What opening a shop asks of the convention, an edition-level route answers
   as a yes or a no alone: the provider account and the seller's details stay behind `shop`,
   until an edition's shop is open and shows its buyers the seller and names the provider, or is
-  in test mode, where its orgs with tickets read access are named the test account's provider. The
+  in test mode, where its orgs with tickets read access are named the test account's provider,
+  or is shown under its verification link, which names the provider of the live account, ready or
+  not, and never the test account. The edition's preview and its test show those orgs the seller
+  as buyers will see it, the shop open or not
+  ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)), and an order but a test order names its seller on its pages, its shop open or not,
+  while the seller's details are complete
+  ([0029](specs/0029-seller-details-on-the-shops-pages.md)). The
   conditions are read under the tenant's write lock, and every write that would take one away
   from an open shop is refused under the same lock. A published version of a legal document is a
   file for everyone, served by the version's own identifier and bound to the tenant its URL
   names; it is not bound by its edition's publication, since a buyer reads what they accepted.
+  An account is ready to sell once its credentials passed the provider's check and, where its
+  module asks it, an org with `shop` write access has confirmed that the provider activated it:
+  the confirmation is a column beside the account, not part of its sealed credentials, kept when
+  credentials of the same account are given again and dropped with another's, and taking it back
+  is one more write refused while a shop is open, as any that would take a condition of opening
+  away from it ([0182](adr/0182-let-an-org-confirm-that-the-provider-activated-the-account.md)).
+  A shop's verification link is issued, read and ended behind `tickets` and asks no provider
+  account; it needs the seller's details and the two documents, and ends when the shop opens, so
+  a condition that stops holding afterwards leaves it open and the panel warns. It is a table of
+  its own under row security, at most one link of a shop standing, and the lookup by hash of
+  its token is the only read across tenants it makes
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
   The sentence of a consent an order accepted is refused any change, by a code of its own; the
   change locks the consent's row before it reads the orders, so an order that accepts the
   consent at that moment is counted
@@ -961,10 +1042,18 @@ steps of [adding a feature](#adding-a-feature).
   shop is read through tenant routes of its own, each part behind the edition permission that
   holds it in the panel: the shop's offer there holds its catalog whether the shop is open or not,
   made at the moment the org asks for among those it changes at
-  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller and the
-  provider only while it is open, and offers no discount code. No route
+  ([0164](adr/0164-preview-a-shop-at-a-moment-its-orgs-choose.md)), names the seller as buyers
+  will see it ([0176](adr/0176-show-the-sellers-details-in-the-shops-preview-and-test.md)) and the provider only
+  while it is open, and offers no discount code. What the holder of a verification link reads is
+  that same offer at its default moment, through public routes of the link's own that take the
+  token in the body of the request and answer a link that does not open, however it stopped, as
+  not found, with the seller and the provider of the convention's live account, ready or not,
+  named as an open shop names it, no moment to choose and no code: the portal's `/verify` pages
+  walk the checkout to the Summary under a notice, with a head that names nothing of the edition
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)). No route
   of the checkout, an org's cart included, places an order or prices a cart outside a published
-  edition with an open shop, and the public routes read no session
+  edition with an open shop, the holder of a verification link included, and the public routes
+  read no session
   ([0136](adr/0136-let-an-editions-orgs-preview-it-and-its-shop-in-the-portal.md)), but for a
   shop in test mode: the account's routes then place and price a test order for an org with
   tickets read access, decided in the handler, the edition published or not, and its result,
@@ -995,7 +1084,12 @@ steps of [adding a feature](#adding-a-feature).
   provider may still confirm: one nobody confirmed, but for an attempt the provider refused to
   register, the one case in which the account waits for no more than the provider's word. An
   attempt the provider answered about as not paid once the order had expired counts on, since a
-  payment booked later is still confirmed. The account is
+  payment booked later is still confirmed. An attempt nobody confirmed of the account's provider
+  also keeps the account for 24 hours from its start whatever its order's status, so that the other open session of an order
+  another attempt paid is still read with it; a refusal is told from a later question by a mark
+  no later than an hour after the start
+  ([0189](adr/0189-keep-a-provider-account-for-a-day-from-the-start-of-an-attempt-nobody-confirmed.md)).
+  The account is
   not disconnected, and it gives way to new credentials only when they name the same
   account, as its provider's module tells, when the stored ones no longer open, or when the
   provider, asked before the route's transaction, refuses the stored ones
@@ -1018,6 +1112,14 @@ steps of [adding a feature](#adding-a-feature).
   lock of that account or that email in the edition, which an order takes after the locks of
   invariant 9
   ([0099](adr/0099-count-an-accounts-unpaid-orders-apart-from-a-visitors-under-its-email.md)).
+  The free tickets an account holds in the edition are counted in the same statement under the
+  same lock, from the mark each order took when it was priced, since the terms of its discount
+  code may change after, and only while the order holds what it took. A late payment and an org
+  marking an order paid that gives an order its hold back count them again, under the same locks
+  in the same order, before the order takes its free ticket back: those of the account it is on.
+  An order of a free ticket is never attached at settlement to the account of its confirmed
+  email, so one whose account is gone stays on none and counts against no account
+  ([0184](adr/0184-hold-at-most-one-free-ticket-an-account-in-an-edition.md)).
   A request that places an order may carry a placement key, which the portal draws with a
   checkout and sends with every try to place it. The key stands for what the checkout orders:
   the portal draws a new one whenever anything of the checkout but its step changes, so a
@@ -1029,7 +1131,9 @@ steps of [adding a feature](#adding-a-feature).
   placed at another total or neither awaits payment nor is paid is refused as an invalid field,
   with nothing told of the order. The key is looked up under a lock of its own in the edition,
   the first lock a placing takes, so tries sent together place one order
-  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)).
+  ([0102](adr/0102-place-one-order-for-a-checkout-however-often-it-is-sent.md)). The row of the
+  order a key placed is locked with that lookup, before any limit, as every change of an order
+  locks its row first.
   `opos_app` never updates an order's number, its
   prices or what a line sells, but for a merchandise line's variant
   ([0058](adr/0058-let-the-api-change-the-variant-an-order-line-names.md)).
@@ -1108,6 +1212,13 @@ steps of [adding a feature](#adding-a-feature).
   device's `Authorization: Bearer` token, carry at least 128 random bits, stored as a hash; their
   lookup returns only the ids that open the tenant context. A device's access ends no later than
   that of the org who enabled it.
+- **A shop's verification link** is kept as an order link is: 32 random bytes stored as a hash,
+  carried after the `#` of the portal's `/verify` address and in the body of each request, never
+  in a path, a query or a log. Its routes name no tenant, and an opening counts against the
+  client IP address when the token finds nothing and against the link's own hash when it does.
+  The slug `verify` is one no convention takes, and each of its public routes is named in
+  `reached` of the portal's origin test
+  ([0181](adr/0181-show-a-shop-not-yet-open-to-the-holder-of-a-verification-link.md)).
 - **Buyer self-service.** An order link's token travels after the `#` of the portal's URL
   and in the body of a request, never in a path or a query; its routes name no tenant, so every
   read behind them filters on the tenant the link's hash answered

@@ -6,6 +6,7 @@ import {
   PAYMENT_PROVIDERS,
   providerAccountSchema,
   providerAccountStateSchema,
+  putActivationSchema,
   putProviderAccountSchema,
   putSellerSchema,
   sellerSchema,
@@ -58,7 +59,7 @@ describe("the seller's details", () => {
 
 describe('the provider account', () => {
   it('names a provider OPOS has a module of', () => {
-    expect([...PAYMENT_PROVIDERS]).toEqual(['fake', 'przelewy24'])
+    expect([...PAYMENT_PROVIDERS]).toEqual(['fake', 'przelewy24', 'stripe'])
     refused(putProviderAccountSchema.safeParse({ provider: 'cash', credentials: { key: 'value' } }))
   })
 
@@ -95,16 +96,22 @@ describe('the provider account', () => {
   // was connected and whether it is ready to sell.
   it('answers nothing of the credentials', () => {
     expect(Object.keys(providerAccountSchema.shape).sort()).toEqual([
+      'activationConfirmedAt',
+      'activationNeeded',
       'connectedAt',
       'missing',
       'provider',
       'ready',
+      'version',
     ])
     const parsed = providerAccountSchema.parse({
       provider: 'fake',
       connectedAt: '2027-06-01T08:00:00.000Z',
+      version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10',
       ready: true,
       missing: [],
+      activationNeeded: false,
+      activationConfirmedAt: '2027-06-01T08:00:00.000Z',
       credentials: { account: 'demo' },
     })
     expect(parsed).not.toHaveProperty('credentials')
@@ -116,21 +123,69 @@ describe('the state of the provider account', () => {
     expect(Object.keys(providerAccountStateSchema.shape).sort()).toEqual([
       'account',
       'callsFrom',
+      'notificationAddresses',
       'providers',
     ])
-    const state = { account: null, providers: ['fake'], callsFrom: null }
+    const state = { account: null, providers: ['fake'], callsFrom: null, notificationAddresses: {} }
     expect(providerAccountStateSchema.parse(state)).toEqual(state)
     refused(providerAccountStateSchema.safeParse({ ...state, providers: ['cash'] }))
     refused(providerAccountStateSchema.safeParse({ account: null, callsFrom: null }))
+    refused(providerAccountStateSchema.safeParse({ ...state, notificationAddresses: undefined }))
   })
 
   // A provider that answers only to the addresses entered in its panel: the org reads here which
   // one to enter, where the environment has one.
   it('tells the address the API calls a provider from, or none', () => {
-    const state = { account: null, providers: ['przelewy24'], callsFrom: '203.0.113.7' }
+    const state = {
+      account: null,
+      providers: ['przelewy24'],
+      callsFrom: '203.0.113.7',
+      notificationAddresses: {},
+    }
 
     expect(providerAccountStateSchema.parse(state)).toEqual(state)
     refused(providerAccountStateSchema.safeParse({ account: null, providers: [] }))
+  })
+
+  // A provider that sends every notification of an account to the one address the org enters in
+  // its dashboard (docs/specs/0032-stripe.md, A1): the org reads here which one.
+  it('tells the address a provider sends its notifications to, for those that need one', () => {
+    const state = {
+      account: null,
+      providers: ['fake', 'stripe'],
+      callsFrom: null,
+      notificationAddresses: { stripe: 'https://api.test/payments/stripe/notifications' },
+    }
+
+    expect(providerAccountStateSchema.parse(state)).toEqual(state)
+    refused(
+      providerAccountStateSchema.safeParse({
+        ...state,
+        notificationAddresses: { cash: 'https://api.test/payments/cash/notifications' },
+      }),
+    )
+  })
+})
+
+// docs/specs/0031-confirm-a-provider-accounts-activation.md, A2.
+describe("the confirmation of an account's activation", () => {
+  const account = { confirmed: true, version: '0b7a3f55-6e2d-4a0e-9b1c-5d3c1f7e2a10' }
+
+  it('is given or taken back with a yes or a no for the account version it was connected as, and nothing else', () => {
+    expect(putActivationSchema.parse(account)).toEqual(account)
+    refused(putActivationSchema.safeParse({ ...account, confirmed: 'yes' }))
+    refused(putActivationSchema.safeParse({ confirmed: true }))
+    refused(putActivationSchema.safeParse({ version: account.version }))
+    refused(putActivationSchema.safeParse({ ...account, version: 'yesterday' }))
+    refused(putActivationSchema.safeParse({ ...account, readyAt: null }))
+  })
+
+  it('is a route of the live account, and its refusals are listed', () => {
+    const route = contract.shop.providerAccount.confirmActivation['~orpc'].route
+    expect(`${route.method} ${route.path}`).toBe('PUT /shop/provider-account/activation')
+    expect(errorCodes).toContain('provider.not-connected')
+    expect(errorCodes).toContain('provider.activation-not-asked')
+    expect(errorCodes).toContain('provider.account-changed')
   })
 })
 

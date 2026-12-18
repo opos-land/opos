@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common'
+import { inOrder } from '../../common/database/in-order'
 import { orderUnavailable } from '../checkout/checkout.errors'
 import { OrderSettlement } from '../checkout/order-settlement.service'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { PaymentsRepository } from '../checkout/payments.repository'
 import { type ManagedOrder, ManagedOrdersRepository } from './managed-orders.repository'
-import { notCancelable, notInReview } from './order-management.errors'
+import { freeTicketTaken, notCancelable, notInReview } from './order-management.errors'
 
 /**
  * Canceling a paid order and settling one that needs review
@@ -43,8 +44,9 @@ export class OrderSettling {
   /**
    * Marks an order in "Needs review" paid, at the total it was placed at. One that kept its hold
    * becomes "Paid" as it is; one that holds nothing takes again what it held, and is refused
-   * while any of it is gone. Paid, it gets what every paid order gets: its QR code, its
-   * confirmation and its place on the account of its email.
+   * while any of it is gone, or while its account holds another free ticket where its own was
+   * free, which a test order never is refused for. Paid, it gets what every paid order gets: its QR code, its confirmation and its place
+   * on the account of its email.
    */
   async markPaid(editionId: string, orderId: string, at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
@@ -55,6 +57,9 @@ export class OrderSettling {
     if (!order.holds) {
       const gone = await this.payments.gone(order.editionId, cart, order.discountCodeId)
       if (gone) throw orderUnavailable(gone)
+      if (order.freeTicket && !order.test && (await this.orders.anotherFreeTicket(order))) {
+        throw freeTicketTaken()
+      }
     }
     await this.managed.change(order, {
       status: 'paid',
@@ -62,25 +67,42 @@ export class OrderSettling {
       holdEndsAt: null,
       paidAt: at,
     })
-    if (order.email) await this.settlement.paid({ ...this.of(order), email: order.email })
+    if (order.email) {
+      await this.settlement.paid({
+        ...this.of(order),
+        email: order.email,
+        freeTicket: order.freeTicket,
+      })
+    }
   }
 
   /**
    * Declines an order in "Needs review": it holds nothing and never gets a QR code. The buyer is
-   * told that the payment was declined and where the money is.
+   * told that the payment that sent it to review was declined and where its money is.
    */
   async decline(editionId: string, orderId: string, reason: string, at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
     if (order.status !== 'needs-review') throw notInReview()
     await this.lockLimits(order)
-    await this.managed.change(order, {
-      status: 'declined',
-      holds: false,
-      holdEndsAt: null,
-      declinedAt: at,
-      declineReason: reason,
-    })
-    if (order.email) await this.orders.queueEmail(this.of(order), 'order-declined', order.email)
+    // The payments are read with the change, which their read does not wait for.
+    const [, attempts] = await inOrder(
+      this.managed.change(order, {
+        status: 'declined',
+        holds: false,
+        holdEndsAt: null,
+        declinedAt: at,
+        declineReason: reason,
+      }),
+      order.email ? this.payments.attempts(order.tenantId, order.id) : [],
+    )
+    if (order.email) {
+      await this.orders.queueEmail(
+        this.of(order),
+        'order-declined',
+        order.email,
+        attempts.find((attempt) => attempt.sentToReview)?.id,
+      )
+    }
   }
 
   /** Locks the limits the order's lines touch, and answers what those lines take. */

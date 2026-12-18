@@ -472,6 +472,8 @@ const ACCOUNTS: SeedAccount[] = [
   { email: 'multi@example.com', firstName: 'Olga', lastName: 'Duda' },
   // The guest a code of 100% let in: an order with nothing to pay is an account's.
   { email: 'guest@example.com', firstName: 'Halina', lastName: 'Gościńska' },
+  // The senior given the free ticket of the band: a free ticket is an account's, one an edition.
+  { email: 'senior-guest@example.com', firstName: 'Zofia', lastName: 'Wolska' },
 ]
 
 // The demo of the public profile: one published with every field set and an avatar, which a
@@ -774,12 +776,12 @@ const DEMO_ORDERS: SeedOrder[] = [
   {
     number: 'DEMSENF222',
     status: 'paid',
-    email: 'guest@example.com',
+    email: 'senior-guest@example.com',
     holderName: 'Demo Seniorka',
     ageBand: 'senior',
     ticketType: 'Bilet seniora',
     items: [{ name: 'Przypinka', quantity: 1 }],
-    account: 'guest@example.com',
+    account: 'senior-guest@example.com',
     attempts: [{ status: 'paid' }],
     emails: ['order-confirmation'],
     placedDaysAgo: 2,
@@ -1991,6 +1993,7 @@ async function seedProviderAccount(
       provider: paymentProviderAccounts.provider,
       credentials: paymentProviderAccounts.credentials,
       readyAt: paymentProviderAccounts.readyAt,
+      activationConfirmedAt: paymentProviderAccounts.activationConfirmedAt,
     })
     .from(paymentProviderAccounts)
     .where(
@@ -2006,7 +2009,14 @@ async function seedProviderAccount(
       return false
     }
   }
-  if (account?.provider === 'fake' && account.readyAt && opens(account.credentials)) return
+  if (
+    account?.provider === 'fake' &&
+    account.readyAt &&
+    account.activationConfirmedAt &&
+    opens(account.credentials)
+  ) {
+    return
+  }
   await tx
     .delete(paymentProviderAccounts)
     .where(
@@ -2018,6 +2028,8 @@ async function seedProviderAccount(
     provider: 'fake',
     credentials: seal(credentialsKey, wanted, sealedFor),
     readyAt: new Date(),
+    // The fake provider asks no confirmation that it activated the account.
+    activationConfirmedAt: new Date(),
   })
 }
 
@@ -2718,7 +2730,8 @@ function demoEmailText(
 
 /**
  * Attaches a demo order to the demo account it is for, as it was placed, so that the account's
- * orders come in the order they were placed. An order attached already stays as it is.
+ * orders come in the order they were placed. An order attached to another account before moves
+ * to this one.
  */
 async function attachSeedOrder(
   tx: Tx,
@@ -2735,7 +2748,7 @@ async function attachSeedOrder(
   await tx
     .insert(orderAccounts)
     .values({ ...of, accountId: account.id, createdAt: placedAt })
-    .onConflictDoNothing()
+    .onConflictDoUpdate({ target: orderAccounts.orderId, set: { accountId: account.id } })
 }
 
 async function seedOrder(
@@ -2752,9 +2765,19 @@ async function seedOrder(
     // The order stays as the demo left it; its link is one the demo can always open.
     await seedOrderLink(tx, { ...at, orderId: existing.id }, order)
     // One the demo has since put on an account, as an order with nothing to pay is, is attached
-    // to it; one attached before stays where it is.
+    // to it, and one the demo moved to another account, as a free ticket of an account that
+    // holds one already, follows it with its email.
     if (order.account) {
       await attachSeedOrder(tx, { ...at, orderId: existing.id }, order.account, existing.placedAt)
+      await tx
+        .update(orders)
+        .set({ email: order.email ?? null })
+        .where(
+          and(
+            eq(orders.id, existing.id),
+            sql`${orders.email} is distinct from ${order.email ?? null}`,
+          ),
+        )
     }
     // An email seeded before texts were kept says now what one of its kind says.
     for (const kind of order.emails ?? []) {
@@ -2858,6 +2881,10 @@ async function seedOrder(
       ...handedOut(wanted.name),
     })
   }
+  // A ticket at a price of zero is free, and so is one a code takes whole off together with
+  // whatever else it lowers (docs/PRODUCT.md, Checkout and orders).
+  const ticket = lines.find((held) => held.kind === 'ticket')
+  let freeTicket = !order.manualReason && ticket?.amountMinor === 0
   // A discount code lowers the lines it applies to together, as one line of the order.
   let discountCodeId: string | null = null
   if (order.discountCode) {
@@ -2876,16 +2903,18 @@ async function seedOrder(
       .select({ id: discountCodeMerchandiseItems.merchandiseItemId })
       .from(discountCodeMerchandiseItems)
       .where(eq(discountCodeMerchandiseItems.discountCodeId, code.id))
-    const lowered = lines
-      .filter(
-        (held) =>
-          types.some((type) => type.id === held.ticketTypeId) ||
-          items.some((item) => item.id === held.merchandiseItemId),
-      )
-      .reduce((sum, held) => sum + held.amountMinor, 0)
+    const loweredLines = lines.filter(
+      (held) =>
+        types.some((type) => type.id === held.ticketTypeId) ||
+        items.some((item) => item.id === held.merchandiseItemId),
+    )
+    const lowered = loweredLines.reduce((sum, held) => sum + held.amountMinor, 0)
     const off = code.percent
       ? Math.floor((lowered * code.percent + 50) / 100)
       : Math.min(code.amountMinor ?? 0, lowered)
+    if (!order.manualReason && ticket && loweredLines.includes(ticket) && off === lowered) {
+      freeTicket = true
+    }
     discountCodeId = code.id
     line({ kind: 'discount', unitAmountMinor: -off })
   }
@@ -2932,6 +2961,7 @@ async function seedOrder(
       manualReason: order.manualReason ?? null,
       note: order.note ?? null,
       discountCodeId,
+      freeTicket,
       extendsOrderId: extended?.id ?? null,
     })
     .returning({ id: orders.id })
@@ -3019,6 +3049,10 @@ async function seedOrder(
       paidAt: confirmed ? settledAt : null,
       confirmedAt: confirmed ? settledAt : null,
       moneyWith: attempt.status === 'paid' ? 'convention' : confirmed ? 'buyer' : null,
+      // The demo orders in review and declined went there by their one payment.
+      sentToReview:
+        attempt.status === 'paid' &&
+        (order.status === 'needs-review' || order.status === 'declined'),
       providerReference: reference,
       information: reference ? { transaction: reference } : null,
       failureReason: attempt.failureReason ?? null,

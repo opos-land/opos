@@ -7,6 +7,7 @@ import {
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService, type JobScope } from '../../common/database/global-db.service'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
+import { ASK_AGAIN_AFTER_HOLD_MS } from '../shop/provider-account.repository'
 import { type Credentials } from '../payments/provider'
 import { OrdersRepository } from './orders.repository'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
@@ -27,11 +28,11 @@ const MAX_PAGES = 50
 const ASK_AGAIN_EVERY_MS = 15 * 60_000
 
 /**
- * When an attempt of an expired order nobody confirmed is asked about once more: from an hour
- * after the end of the order's hold, and for no longer than 24 hours after it. An order keeps no
- * moment of its expiry, so both run from the end of its hold.
+ * When an attempt of an expired order nobody confirmed is asked about once more: from
+ * ASK_AGAIN_AFTER_HOLD_MS after the end of the order's hold, which also tells the mark of such a
+ * question from a refusal's, and for no longer than 24 hours after it. An order keeps no moment
+ * of its expiry, so both run from the end of its hold.
  */
-const ASK_AGAIN_AFTER_MS = 60 * 60_000
 const ASK_AGAIN_UNTIL_MS = 24 * 60 * 60_000
 
 /**
@@ -230,7 +231,7 @@ export class OrderExpiry implements OnApplicationBootstrap, OnApplicationShutdow
     const result: AskAgainResult = { taken: 0, unpaid: 0, waiting: 0 }
     const window = {
       from: new Date(now.getTime() - ASK_AGAIN_UNTIL_MS),
-      to: new Date(now.getTime() - ASK_AGAIN_AFTER_MS),
+      to: new Date(now.getTime() - ASK_AGAIN_AFTER_HOLD_MS),
     }
     const round: AskAgainRound = { asked: 0, unanswered: new Map(), out: new Set() }
     let after: { holdEndsAt: Date; id: string } | undefined

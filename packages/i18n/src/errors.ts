@@ -84,7 +84,7 @@ export const errorMessages: Record<string, MessageDescriptor> = {
   'catalog.variants-changed': msg`The variants of this merchandise item have changed since this page read them. The form shows them as they are now: make your changes again and save.`,
   'consent.in-use': msg`An order has already accepted this, so it cannot be deleted. Hide it instead: it leaves the shop and stays on its orders.`,
   'consent.accepted': msg`An order has already accepted this consent, so its sentence cannot be changed. Hide it and add a new consent with the new sentence.`,
-  'shop.payments-under-way': msg`A payment for an order of this convention may still be confirmed with this account: the order is waiting for payment, or it expired within the last 24 hours with a payment started. Until then you can only correct the credentials of the same account.`,
+  'shop.payments-under-way': msg`A payment for an order of this convention may still be confirmed with this account: the order is waiting for payment, it expired within the last 24 hours with a payment started, or a payment started for it within the last 24 hours has not been confirmed yet. Until then you can only correct the credentials of the same account.`,
   'shop.closed': msg`This shop is not selling right now.`,
   // The page blocks several bands at once: the refusal names the band, and counts the ticket
   // types that still allow it.

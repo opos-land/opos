@@ -49,8 +49,8 @@ msgid "A payment arrived that your order {number} does not need"
 msgstr "Wpłynęła płatność, której twoje zamówienie {number} nie potrzebuje"
 
 #: src/errors.ts
-msgid "A payment for an order of this convention may still be confirmed with this account: the order is waiting for payment, or it expired within the last 24 hours with a payment started. Until then you can only correct the credentials of the same account."
-msgstr "Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność albo wygasło w ciągu ostatnich 24 godzin, a płatność za nie została rozpoczęta. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta."
+msgid "A payment for an order of this convention may still be confirmed with this account: the order is waiting for payment, it expired within the last 24 hours with a payment started, or a payment started for it within the last 24 hours has not been confirmed yet. Until then you can only correct the credentials of the same account."
+msgstr "Płatność za zamówienie w tym konwencie może jeszcze zostać potwierdzona na tym koncie: zamówienie oczekuje na płatność, wygasło w ciągu ostatnich 24 godzin z rozpoczętą płatnością albo ma płatność rozpoczętą w ciągu ostatnich 24 godzin, która nie została jeszcze potwierdzona. Do tego czasu możesz tylko poprawić dane dostępowe tego samego konta."
 
 #: src/order-emails.ts
 msgid "A payment of {paid} arrived for the order {number} of {conventionName}, which was not waiting for one, and the payment provider could not refuse it."

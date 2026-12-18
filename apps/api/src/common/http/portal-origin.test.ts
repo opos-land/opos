@@ -58,6 +58,7 @@ const reached = [
   'public.gettingThere',
   'public.shop',
   'public.shopQuote',
+  'public.botCheckChallenge',
   'public.placeOrder',
   'public.orderResult',
   'public.startPaymentAttempt',

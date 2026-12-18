@@ -48,6 +48,12 @@ export class ShopPublicController {
     )
   }
 
+  /** A challenge of the bot check, which the portal solves before it places an order. */
+  @Implement(contract.public.botCheckChallenge)
+  botCheckChallenge() {
+    return implement(contract.public.botCheckChallenge).handler(() => this.botCheck.challenge())
+  }
+
   /** The price of anyone's cart, with the discount code the buyer entered. */
   @Implement(contract.public.shopQuote)
   quote() {

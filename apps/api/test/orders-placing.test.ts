@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import {
+  botCheckChallengeSchema,
+  botCheckToken,
   MAX_AMOUNT_MINOR,
   MAX_ORDER_TOTAL_MINOR,
   MAX_UNPAID_ORDERS,
@@ -513,6 +515,30 @@ describe('what the shop displays, broken through the API alone', () => {
 
     expect(res.body).toMatchObject({ code: 'bot-check.failed' })
     await nothingPlaced(s)
+  })
+
+  // docs/adr/0190-check-for-bots-with-a-proof-of-work-the-api-issues.md: the check production runs.
+  it('places an order with a challenge the API issued and the buyer solved, once', async () => {
+    const s = await shop()
+    const solved = async () => {
+      const res = await request(app.getHttpServer())
+        .post('/public/bot-check/challenges')
+        .expect(200)
+      const challenge = botCheckChallengeSchema.parse(res.body)
+      for (let number = 0; number <= challenge.maxNumber; number++) {
+        const digest = createHash('sha256').update(`${challenge.salt}${number}`).digest('hex')
+        if (digest === challenge.challenge) return botCheckToken(challenge, number)
+      }
+      throw new Error('unsolved')
+    }
+    const token = await solved()
+
+    await s.place({ botCheckToken: token }).expect(201)
+    // A solution is spent by the order it placed: another order needs another challenge.
+    const again = await s.place({ botCheckToken: token, placementKey: randomUUID() }).expect(403)
+    expect(again.body).toMatchObject({ code: 'bot-check.failed' })
+    await s.place({ botCheckToken: await solved(), placementKey: randomUUID() }).expect(201)
+    expect(await s.orders()).toHaveLength(2)
   })
 
   it('places nothing under two emails that differ, or one the provider cannot take', async () => {

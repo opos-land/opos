@@ -1,6 +1,6 @@
 # 0052. Stand in for the bot check until the portal has one
 
-- Status: Accepted
+- Status: Superseded by [0190](0190-check-for-bots-with-a-proof-of-work-the-api-issues.md)
 - Date: 2026-11-20
 
 ## Context

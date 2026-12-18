@@ -157,6 +157,11 @@ export class PaymentConfirmations {
               reviewCause: payment.paidAmountMinor === order.totalMinor ? 'unavailable' : 'amount',
             })
           : undefined,
+        // The payment an org settles and the decline tells of: this one, whose transaction sent
+        // the order to review, not one whose confirmation began earlier and ends after it.
+        decision === 'review'
+          ? this.payments.changeAttempt(attempt.id, { sentToReview: true })
+          : undefined,
       )
       if (decision === 'review') {
         await inOrder(

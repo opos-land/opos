@@ -1252,10 +1252,11 @@ describe('db:seed shop', () => {
           paid_amount_minor: number | null
           money_with: string | null
           failure_reason: string | null
+          sent_to_review: boolean
         }[]
       >`
         select o.status as order_status, p.status, p.amount_minor, p.paid_amount_minor,
-          p.money_with, p.failure_reason
+          p.money_with, p.failure_reason, p.sent_to_review
         from payment_attempts p join orders o on o.id = p.order_id
         where p.edition_id = ${edition} order by o.number, p.created_at
       `
@@ -1267,6 +1268,13 @@ describe('db:seed shop', () => {
       const review = attempts.find((attempt) => attempt.order_status === 'needs-review')!
       expect(review).toMatchObject({ status: 'paid', money_with: 'convention' })
       expect(review.paid_amount_minor).not.toBe(review.amount_minor)
+      // Its payment, and the declined one's, sent the order to review; no other did.
+      expect(
+        attempts
+          .filter((attempt) => attempt.sent_to_review)
+          .map((attempt) => attempt.order_status)
+          .sort(),
+      ).toEqual(['declined', 'needs-review'])
       // The expired one was tried and failed; a manual order has no attempt.
       expect(attempts).toContainEqual(
         expect.objectContaining({ order_status: 'expired', status: 'failed' }),

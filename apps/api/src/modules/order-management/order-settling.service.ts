@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
+import { inOrder } from '../../common/database/in-order'
 import { orderUnavailable } from '../checkout/checkout.errors'
 import { OrderSettlement } from '../checkout/order-settlement.service'
-import { paymentUnderReview } from '../checkout/payment-under-review'
 import { OrdersRepository } from '../checkout/orders.repository'
 import { PaymentsRepository } from '../checkout/payments.repository'
 import { type ManagedOrder, ManagedOrdersRepository } from './managed-orders.repository'
@@ -84,20 +84,23 @@ export class OrderSettling {
     const order = await this.managed.locked(editionId, orderId)
     if (order.status !== 'needs-review') throw notInReview()
     await this.lockLimits(order)
-    await this.managed.change(order, {
-      status: 'declined',
-      holds: false,
-      holdEndsAt: null,
-      declinedAt: at,
-      declineReason: reason,
-    })
+    // The payments are read with the change, which their read does not wait for.
+    const [, attempts] = await inOrder(
+      this.managed.change(order, {
+        status: 'declined',
+        holds: false,
+        holdEndsAt: null,
+        declinedAt: at,
+        declineReason: reason,
+      }),
+      order.email ? this.payments.attempts(order.tenantId, order.id) : [],
+    )
     if (order.email) {
-      const attempts = await this.payments.attempts(order.tenantId, order.id)
       await this.orders.queueEmail(
         this.of(order),
         'order-declined',
         order.email,
-        paymentUnderReview(attempts)?.id,
+        attempts.find((attempt) => attempt.sentToReview)?.id,
       )
     }
   }

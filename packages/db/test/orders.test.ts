@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { globalReads } from '../src/verify'
@@ -608,6 +609,127 @@ describe('payment_attempts', () => {
       select rechecked_at from payment_attempts where id = ${id}
     `
     expect(row!.rechecked_at).toBeInstanceOf(Date)
+  })
+
+  // The payment that sent its order to review is the one an org settles and the decline tells
+  // of: it is marked as the order goes to review, in the same transaction, by the application
+  // role within its tenant. Every other attempt is not it.
+  it('is marked as the payment that sent its order to review', async () => {
+    const at = await place()
+    const mine = await order(at, { status: 'needs-review' })
+    const [review, other] = [await attempt(at, mine), await attempt(at, mine)]
+
+    await inTenant(
+      at.tenant,
+      (sql) => sql`update payment_attempts set sent_to_review = true where id = ${review}`,
+    )
+
+    const rows = await migrator<{ id: string; sent_to_review: boolean }[]>`
+      select id, sent_to_review from payment_attempts where order_id = ${mine}
+    `
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { id: review, sent_to_review: true },
+        { id: other, sent_to_review: false },
+      ]),
+    )
+  })
+
+  // The orders that went to review before the mark take it in the migration that adds it: of each,
+  // the first confirmed attempt whose money is with the convention, the first started of two
+  // confirmed at one moment. An order that went to review is one in review, a declined one, or a
+  // settled one, which keeps why it needed review.
+  it('takes the mark of the payment under review in the migration that adds it', async () => {
+    const at = await place()
+    const paid = (values: Record<string, unknown>) => ({
+      status: 'paid',
+      paid_amount_minor: 9000,
+      money_with: 'convention',
+      ...values,
+    })
+    const reviewed = await order(at, { status: 'needs-review', review_cause: 'amount' })
+    const later = await attempt(at, reviewed, {
+      ...paid({ confirmed_at: '2026-05-01T10:05:00Z' }),
+      created_at: '2026-05-01T10:00:00Z',
+    })
+    const earliest = await attempt(at, reviewed, {
+      ...paid({ confirmed_at: '2026-05-01T10:01:00Z' }),
+      created_at: '2026-05-01T10:02:00Z',
+    })
+    const refused = await attempt(at, reviewed, {
+      ...paid({ status: 'refused', money_with: 'buyer', confirmed_at: '2026-05-01T09:00:00Z' }),
+    })
+    const open = await attempt(at, reviewed)
+    // Two confirmed at one moment: the first started, whatever their identifiers.
+    const tied = await order(at, { status: 'needs-review' })
+    const startedFirst = await attempt(at, tied, {
+      ...paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+      id: `f${randomUUID().slice(1)}`,
+      created_at: '2026-05-01T09:00:00Z',
+    })
+    const startedSecond = await attempt(at, tied, {
+      ...paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+      id: `0${randomUUID().slice(1)}`,
+      created_at: '2026-05-01T09:01:00Z',
+    })
+    // Money said to be with the convention, of no confirmation: no payment sent the order anywhere.
+    const unconfirmed = await attempt(
+      at,
+      await order(at, { status: 'needs-review' }),
+      paid({ confirmed_at: null }),
+    )
+    const declined = await attempt(
+      at,
+      await order(at, { status: 'declined', holds: false, hold_ends_at: null }),
+      paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+    )
+    const settled = await attempt(
+      at,
+      await order(at, { status: 'paid', review_cause: 'unavailable', hold_ends_at: null }),
+      paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+    )
+    const awaiting = await attempt(
+      at,
+      await order(at),
+      paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+    )
+    const paidAlone = await attempt(
+      at,
+      await order(at, { status: 'paid', hold_ends_at: null }),
+      paid({ confirmed_at: '2026-05-01T10:00:00Z' }),
+    )
+    const migration = readFileSync(
+      new URL('../drizzle/0112_payment_attempt_sent_to_review.sql', import.meta.url),
+      'utf8',
+    )
+    const backfill = migration
+      .split('--> statement-breakpoint')
+      .find((part) => /UPDATE/.test(part))!
+    // Run on this edition's orders alone: the database is shared with the other tests.
+    const scoped = backfill.replace(
+      'WHERE (o."review_cause"',
+      `WHERE o."edition_id" = '${at.edition}' AND (o."review_cause"`,
+    )
+    expect(scoped).not.toBe(backfill)
+
+    await migrator.unsafe(scoped)
+
+    const rows = await migrator<{ id: string; sent_to_review: boolean }[]>`
+      select id, sent_to_review from payment_attempts where edition_id = ${at.edition}
+    `
+    expect(Object.fromEntries(rows.map((row) => [row.id, row.sent_to_review]))).toEqual({
+      [later]: false,
+      [earliest]: true,
+      [refused]: false,
+      [open]: false,
+      [startedFirst]: true,
+      [startedSecond]: false,
+      [unconfirmed]: false,
+      [declined]: true,
+      [settled]: true,
+      [awaiting]: false,
+      [paidAlone]: false,
+    })
   })
 
   // A provider that refused to register an attempt gave its last word of it at once: the mark

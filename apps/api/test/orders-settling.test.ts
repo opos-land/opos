@@ -1,8 +1,9 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type OrderDetail, type PlacedOrder } from '@opos/contract'
 import request from 'supertest'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
+import { PaymentProviders } from '../src/modules/payments/payment-providers'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, session, signIn } from './auth'
 import { type OrderDesk, orderDesk, whilePlacing } from './order-desk'
@@ -451,6 +452,42 @@ describe('declining an order in review', () => {
         expect.objectContaining({ id: after, money_with: 'buyer' }),
       ]),
     )
+
+    await d.head('post', `/orders/${placed.orderId}/decline`, reason).expect(200)
+
+    const declined = (await d.stored('order_emails')).filter(
+      (row) => row.order_id === placed.orderId && row.kind === 'order-declined',
+    )
+    expect(declined).toMatchObject([{ payment_attempt_id: review }])
+  })
+
+  // Two confirmations at once: the first to begin waits at its provider while the other sends
+  // the order to review, and then ends as a payment the order did not need, with the earlier
+  // moment. The decline still tells of the payment that sent the order to review.
+  it('tells the buyer of the payment that sent the order to review, also when another began before it', async () => {
+    const d = await orderDesk(app)
+    const placed = await d.place()
+    const [first, review] = [await d.start(placed), await d.start(placed)]
+    const providers = app.get(PaymentProviders)
+    const settle = providers.settle.bind(providers)
+    const settling = vi
+      .spyOn(providers, 'settle')
+      .mockImplementationOnce(async (...args: Parameters<typeof settle>) => {
+        await d.confirm(review, { amountMinor: 9000 })
+        return settle(...args)
+      })
+    try {
+      await d.confirm(first)
+    } finally {
+      settling.mockRestore()
+    }
+    const attempts = await d.stored('payment_attempts')
+    const of = (id: string) => attempts.find((row) => row.id === id)!
+    expect(of(first)).toMatchObject({ money_with: 'convention', sent_to_review: false })
+    expect(of(review)).toMatchObject({ money_with: 'convention', sent_to_review: true })
+    const confirmed = (id: string) => new Date(String(of(id).confirmed_at)).getTime()
+    expect(confirmed(first)).toBeLessThan(confirmed(review))
+    expect((await d.order(placed.orderId)).status).toBe('needs-review')
 
     await d.head('post', `/orders/${placed.orderId}/decline`, reason).expect(200)
 

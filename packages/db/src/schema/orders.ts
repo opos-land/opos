@@ -507,6 +507,12 @@ export const paymentAttempts = pgTable(
      * at all. Nobody asks about it from then on.
      */
     recheckedAt: timestamp({ withTimezone: true }),
+    /**
+     * Whether its payment sent its order to review, marked as the order went there: the payment an
+     * org settles and the decline tells of. One a moment later is one the order did not need,
+     * however early its confirmation began.
+     */
+    sentToReview: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [

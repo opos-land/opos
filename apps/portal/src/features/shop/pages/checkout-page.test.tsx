@@ -2033,6 +2033,29 @@ describe('CheckoutPage', () => {
     expect(api.place.mock.calls[1]?.[1]).toMatchObject({ botCheckToken: 'solved-2' })
   })
 
+  // The bot check takes a moment before the order is sent, and the session is the browser's: an
+  // account that signs in meanwhile, in another tab, gets no order of the cart the first began.
+  it('places no order once another account signed in while the bot check was solved', async () => {
+    useSession.setState({ status: 'ready', account: account as never })
+    api.botCheck.mockImplementationOnce(() => {
+      useSession.setState({ status: 'ready', account: { ...account, id: 'account-2' } as never })
+      return Promise.resolve('solved-1')
+    })
+    saveDraft(
+      'convention-a',
+      '2027',
+      kept({ step: 'summary', consents: [termsAccepted], providerConsent: true, asVisitor: false }),
+      'account-1',
+    )
+    view()
+    await stepHeading('Summary')
+
+    press('Order and pay')
+
+    await waitFor(() => expect(api.notify).toHaveBeenCalled())
+    expect(api.place).not.toHaveBeenCalled()
+  })
+
   it('places nothing when no challenge of the bot check could be had, and lets the buyer try again', async () => {
     const lost = new Error('Failed to fetch')
     api.botCheck.mockRejectedValueOnce(lost)

@@ -458,12 +458,19 @@ export function Checkout({
     mutationFn: async (order: { draft: Draft; totalMinor: number; withCode: boolean }) => {
       const at = { slug: tenantSlug, editionSlug, editionId }
       // Every try is sent with a bot check of its own: the API spends a solution on the first.
-      const send = async (sent: Draft): Promise<PlacedOrder> =>
-        placeOrder(
+      const send = async (sent: Draft): Promise<PlacedOrder> => {
+        const botCheckToken = await passBotCheck()
+        // Solving takes a moment, and the session is the browser's: an account that signed in or
+        // out meanwhile, as in another tab, is sent no order of the cart this one began.
+        if ((useSession.getState().account?.id ?? null) !== accountId) {
+          throw new Error('The account changed while the order was being sent')
+        }
+        return placeOrder(
           at,
-          orderBody(sent, order.totalMinor, await passBotCheck(), signedIn, order.withCode),
+          orderBody(sent, order.totalMinor, botCheckToken, signedIn, order.withCode),
           signedIn,
         )
+      }
       const placed = await send(order.draft).catch((error: unknown) => {
         if (!keyRefused(error)) throw error
         // The key placed an order this checkout is no longer answered with, as one that expired

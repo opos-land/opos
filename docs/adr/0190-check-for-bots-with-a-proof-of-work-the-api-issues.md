@@ -25,8 +25,9 @@ a puzzle the buyer has to see or hear cannot be the only way through.
   that hash. The portal finds the number with WebCrypto before it sends an order, and sends the
   salt, the number and the signature as the order's bot check token. The API recomputes the hash,
   checks the signature and the expiry, and passes the token once.
-- The buyer is asked nothing and nothing comes from another origin: the check costs the device
-  well under a second.
+- The buyer is asked nothing and nothing comes from another origin. In headless Chromium,
+  25,000 digests (the average) took 0.14 s and 50,000 (the most) 0.28 s; with the processor
+  throttled four times, as a mid-range phone, 0.58 s and 1.08 s.
 - A challenge lives ten minutes. Each process of the API remembers the solutions it passed until
   they expire, so one solution places one order on each replica at most.
 - The key that signs challenges is derived from `INVITE_SECRET` by HKDF under a label of its own:

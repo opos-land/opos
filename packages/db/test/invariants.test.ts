@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import postgres from 'postgres'
 import { migrationUrl } from '../src/migration-url'
 import { RESERVED_TENANT_SLUGS } from '../src/schema'
+import { testTenantSlug } from '../src/test-slugs'
 import {
   authAdmin,
   createEdition,
@@ -10,8 +11,8 @@ import {
   createTenant,
   createUser,
   migrator,
-  unique,
 } from './db'
+import { SLUG_PREFIX } from './slugs'
 
 describe('invariants', () => {
   it('allows one active edition per tenant', async () => {
@@ -54,12 +55,12 @@ describe('invariants', () => {
     const org = await createUser()
 
     await expect(
-      migrator`insert into tenants (slug, name) values (${`tenant-${unique()}`}, 'No head')`,
+      migrator`insert into tenants (slug, name) values (${testTenantSlug(SLUG_PREFIX)}, 'No head')`,
     ).rejects.toThrow(/tenants_at_least_one_head|created with a head/)
     await expect(
       migrator.begin(async (sql) => {
         const [tenant] = await sql<{ id: string }[]>`
-          insert into tenants (slug, name) values (${`tenant-${unique()}`}, 'Org only') returning id
+          insert into tenants (slug, name) values (${testTenantSlug(SLUG_PREFIX)}, 'Org only') returning id
         `
         await sql`
           insert into tenant_memberships (account_id, tenant_id, role) values (${org.id}, ${tenant!.id}, 'org')
@@ -396,7 +397,7 @@ describe('the slug of a deleted tenant', () => {
 
   it('stays free when the tenant left it by a change before the deletion', async () => {
     const tenant = await createTenant()
-    const next = `tenant-${unique()}`
+    const next = testTenantSlug(SLUG_PREFIX)
     await migrator`update tenants set slug = ${next} where id = ${tenant.id}`
     await migrator`delete from tenants where id = ${tenant.id}`
 
@@ -511,8 +512,8 @@ describe('the slug of a deleted tenant', () => {
       const other = postgres(migrationUrl(), { max: 1, onnotice: () => {} })
       try {
         for (const statement of [
-          `insert into tenants (slug, name) values ('tenant-${unique()}', 'New')`,
-          `update tenants set slug = 'tenant-${unique()}' where id = '${tenant.id}'`,
+          `insert into tenants (slug, name) values ('${testTenantSlug(SLUG_PREFIX)}', 'New')`,
+          `update tenants set slug = '${testTenantSlug(SLUG_PREFIX)}' where id = '${tenant.id}'`,
         ]) {
           await expect(
             other.begin(`isolation level ${level}`, (sql) => sql.unsafe(statement)),

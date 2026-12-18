@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { accounts, createTenant, type Database, tenants } from '@opos/db'
 import { providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { inArray, sql } from 'drizzle-orm'
+import { SLUG_PREFIX } from './slugs'
 import { apiEnv } from './stack'
 
 // The tenant a scenario works on: its own slug, created with createTenant as an admin creates one,
@@ -69,8 +71,8 @@ export class TenantFactory {
   constructor(private readonly db: Database) {}
 
   async create(input: TenantInput) {
-    const slug = `e2e-${randomUUID().slice(0, 8)}`
-    const name = input.name ?? `Convention ${slug.slice(4)}`
+    const slug = testTenantSlug(SLUG_PREFIX)
+    const name = input.name ?? `Convention ${slug.slice(SLUG_PREFIX.length + 1)}`
     const { id } = await createTenant(this.db, { slug, name, ...input })
     this.created.push(id)
     return { id, slug, name }

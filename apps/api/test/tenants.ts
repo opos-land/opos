@@ -9,9 +9,11 @@ import {
   type Transaction,
 } from '@opos/db'
 import { providerAccountOf, seal, sealingKey } from '@opos/db/sealed'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { inArray, sql } from 'drizzle-orm'
 import { loadEnv } from '../src/config/env'
 import { createAccount, signIn } from './auth'
+import { SLUG_PREFIXES } from './slugs'
 
 // Tenants, editions and memberships for API tests, written as postgres.
 
@@ -42,7 +44,7 @@ export async function addVerifiedFactor(accountId: string, status = 'verified') 
 /** A tenant of its own, headed by `head` or by a new account. */
 export async function tenantWithHead(defaultLocale?: string, { head }: { head?: Member } = {}) {
   head ??= await member()
-  const slug = `api-${randomUUID().slice(0, 8)}`
+  const slug = testTenantSlug(SLUG_PREFIXES.tenant)
   const { id } = await createTenant(db, {
     slug,
     name: `Tenant ${slug}`,

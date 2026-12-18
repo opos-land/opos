@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto'
 import { deleteTenant, suspendTenant } from '@opos/db'
+import { testTenantSlug } from '@opos/db/test-slugs'
 import { type Page } from '@playwright/test'
 import { type AccountWithTwoFactor, expect, test } from '../fixtures'
 import { removeFactors } from '../fixtures/auth-admin'
+import { SLUG_PREFIX } from '../fixtures/slugs'
 import { turnOnTwoFactor } from '../fixtures/two-factor'
 import {
   adminUrl,
@@ -19,7 +20,7 @@ import {
 // password and a code and runs the conventions from it. Every scenario makes its own admin,
 // accounts and conventions, and only reads the seed.
 
-const freshSlug = () => `e2e-${randomUUID().slice(0, 8)}`
+const freshSlug = () => testTenantSlug(SLUG_PREFIX)
 
 /** Opens a convention's page from the list. */
 async function openConvention(page: Page, name: string) {

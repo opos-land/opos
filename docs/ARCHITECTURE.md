@@ -221,7 +221,7 @@ case in [verify.test.ts](../packages/db/test/verify.test.ts);
 | 11  | A scanner works only inside its tenant and edition                                                                          | the transaction of the tenant its token named; every query filters on that tenant, and a scan reads the orders of the scanner's edition alone                                                                                                 |
 | 12  | `accounts.mfaEnabledAt` is set exactly while a verified factor exists                                                       | the trigger on `auth.mfa_factors`, locking the account row                                                                                                                                                                                    |
 | 13  | A tenant is deleted only while suspended                                                                                    | the statement that deletes it judges the suspension itself                                                                                                                                                                                    |
-| 14  | The slug of a deleted tenant is never a tenant's again; the seed alone frees the slugs of its demo tenants                  | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
+| 14  | The slug of a deleted tenant is never a tenant's again; the seed and a local test run free the slugs of their own tenants   | triggers of `tenants`: one retires the slug with the tenant, one refuses it after the unique index, and any slug above READ COMMITTED, where it could not see one retired since                                                               |
 | 15  | An order holds at most one ticket                                                                                           | a partial unique index ([0083](adr/0083-hold-at-most-one-ticket-in-an-order.md))                                                                                                                                                              |
 | 16  | What an order names is never deleted from under it: its edition, what it sold, what its ticket holder answered and accepted | foreign keys that do not cascade ([0048](adr/0048-keep-what-an-order-names-with-foreign-keys-that-do-not-cascade.md))                                                                                                                         |
 | 17  | No ticket type allows an age band its edition blocks                                                                        | blocking a band and adding or changing a ticket type are writes, which read the other's rows only once they hold the tenant's write lock                                                                                                      |
@@ -812,7 +812,10 @@ the three frontends, the portal's on a mobile viewport, each scenario checking t
 
 The seed follows the schema and is idempotent: [seed.test.ts](../packages/db/test/seed.test.ts)
 fails when a second run changes a row count. Tests share no data: an e2e scenario makes its own
-tenant and accounts and only reads the seed.
+tenant and accounts and only reads the seed. A test tenant's slug carries its suite's prefix, and
+before a local run each suite frees the retired slugs of its own prefixes that are older than any
+test
+([0186](adr/0186-free-the-retired-slugs-of-the-test-tenants-before-a-local-run.md)).
 
 ## CI
 

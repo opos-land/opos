@@ -260,7 +260,7 @@ export class PaymentsController {
    * The notification's reading stands where the provider adds nothing, and for now where it does
    * not answer, which is then refused for the provider to repeat it: on an attempt that holds no
    * failure yet, so that it never puts an older wording over the reason a payment gave
-   * (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). A convention suspended
+   * (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md). A convention suspended
    * meanwhile records none: answers why, as for a notification not taken.
    */
   private async failed(

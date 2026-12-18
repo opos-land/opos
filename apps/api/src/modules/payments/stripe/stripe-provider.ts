@@ -310,7 +310,7 @@ export class StripeProvider implements PaymentProviderModule {
   /**
    * The failure a payment holds, read at the pinned version: an endpoint words its events at its
    * own, which may tell less, as one before 2026-09-30.endive words every refused BLIK code
-   * `generic_decline` (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). Stripe
+   * `generic_decline` (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md). Stripe
    * clears the error once the payment changes, as when the buyer tries again: a payment that moved
    * on since has no failure, and one with no error, another attempt's or one Stripe does not know
    * adds nothing to the event.

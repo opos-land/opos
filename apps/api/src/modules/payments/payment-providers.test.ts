@@ -443,7 +443,7 @@ describe('a payment asked of a provider', () => {
   })
 
   // A failure a provider's notification told is asked of its payment where the module reads one
-  // there (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md); one that reads none
+  // there (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md); one that reads none
   // adds nothing to what the notification told.
   it('asks a failure of the payment where the module reads one, and adds nothing where it does not', async () => {
     const failure = { reason: 'wrong-code', code: 'code_invalid', message: null } as const

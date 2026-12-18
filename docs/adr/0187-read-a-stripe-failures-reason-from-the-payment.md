@@ -1,6 +1,6 @@
-# 0186. Read a Stripe failure's reason from the payment, not from its event
+# 0187. Read a Stripe failure's reason from the payment, not from its event
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-17
 
 ## Context

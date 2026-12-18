@@ -1212,7 +1212,7 @@ describe('a failed payment Stripe reports', () => {
     },
   )
 
-  // docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md: an endpoint before
+  // docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md: an endpoint before
   // 2026-09-30.endive words every refused BLIK code `generic_decline`, and the payment read at the
   // pinned version tells the code as it is.
   it('fails the attempt with the reason its payment holds, whatever the version of the event', async () => {

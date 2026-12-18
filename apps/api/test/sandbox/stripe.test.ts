@@ -107,7 +107,7 @@ async function decided(id: string, seconds = 100) {
 /**
  * What the module records of a failure: its event names the payment, and the module reads the
  * failure the payment holds at the pinned version, as it does for an event of an endpoint at any
- * version (docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md). The event here
+ * version (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md). The event here
  * carries the payment's identifier and metadata alone, so nothing of the answer comes from it.
  */
 async function failureOf(attempt: AttemptOf, payment: Payment) {

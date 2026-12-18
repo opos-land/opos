@@ -365,7 +365,7 @@ describe('read', () => {
   })
 })
 
-// docs/adr/0186-read-a-stripe-failures-reason-from-the-payment.md: an endpoint words its events at
+// docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md: an endpoint words its events at
 // its own version, and one before 2026-09-30.endive words every refused BLIK code
 // `generic_decline`. The payment, read at the pinned version, tells the failure as it is.
 describe('failure', () => {

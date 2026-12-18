@@ -932,6 +932,28 @@ describe('the result of an order', () => {
     })
   })
 
+  // The payment the page tells of is the one that sent the order to review: one confirmed after
+  // it was not needed, and its money stays with the buyer (docs/specs/0004-checkout-and-orders.md,
+  // R4 and Y10).
+  it('says where the money of the payment under review is, not of one that came after it', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const [review, after] = [await s.started(placed), await s.started(placed)]
+    await pay(review, { amountMinor: 1 }).expect(200)
+    await pay(after).expect(200)
+
+    expect(await s.attempts()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: review, money_with: 'convention' }),
+        expect.objectContaining({ id: after, money_with: 'buyer' }),
+      ]),
+    )
+    expect(await body(s, placed)).toMatchObject({
+      status: 'needs-review',
+      moneyWith: fake().moneyWith('convention'),
+    })
+  })
+
   it('says expired once the hold ended with no payment', async () => {
     const s = await shop()
     const placed = await s.place()

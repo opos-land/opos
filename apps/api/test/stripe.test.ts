@@ -13,6 +13,7 @@ import { loadEnv } from '../src/config/env'
 import { STAND_IN_TOKEN } from '../src/modules/checkout/bot-check'
 import { OrderEmailsOutbox } from '../src/modules/checkout/order-emails.service'
 import { OrderExpiry } from '../src/modules/checkout/order-expiry.service'
+import { PaymentProviders } from '../src/modules/payments/payment-providers'
 import { STRIPE_VERSION } from '../src/modules/payments/stripe/client'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, session, signIn, testEmail } from './auth'
@@ -32,10 +33,12 @@ import {
   makeShopReady,
   member,
   openShop,
+  restore,
   setColumn,
   setPublished,
   storedProviderAccount,
   storedRows,
+  suspend,
   tenantWithHead,
 } from './tenants'
 
@@ -651,6 +654,81 @@ describe('a notification of Stripe', () => {
     expect(await s.attempts()).toEqual(before)
     expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
     expect(stripe.received.filter((call) => call.path.includes('pi_elsewhere'))).toEqual([])
+  })
+
+  // A suspended convention takes no payment, and its attempt answers as one this API does not
+  // hold: Stripe is answered well, for the endpoint of an account two conventions share serves
+  // both, and Stripe would otherwise repeat the event and turn the endpoint off for the other.
+  // Nothing is lost: once the convention is restored, the expiry finds the payment at Stripe.
+  const SUSPENDED =
+    'POST /payments/stripe/notifications: The notification was not taken: the convention of its attempt is suspended'
+  const endHold = (orderId: string) =>
+    setColumn('orders', orderId, 'hold_ends_at', new Date(Date.now() - MINUTE).toISOString())
+
+  it('of a suspended convention’s attempt is answered, asks Stripe nothing, and is found once it is restored', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const event = stripe.pay(attemptId, 'card')
+    await suspend(s.t.id)
+    const asked = stripe.received.length
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await s.notify(event).expect(200)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([SUSPENDED])
+    } finally {
+      warn.mockRestore()
+    }
+    expect(stripe.received.slice(asked)).toEqual([])
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+    expect(await s.attempts()).toMatchObject([{ status: 'started', confirmed_at: null }])
+
+    await restore(s.t.id)
+    await endHold(placed.orderId)
+    await app.get(OrderExpiry).run(new Date(), { tenantId: s.t.id })
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(captures(stripe.paymentOf(attemptId)!.id)).toHaveLength(1)
+  })
+
+  // Suspended once the card was captured and before the order is decided: the money is with the
+  // convention, and the expiry finds the payment taken once the convention is restored.
+  it('of an attempt whose convention is suspended while it is confirmed is answered, and found once it is restored', async () => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const providers = app.get(PaymentProviders)
+    const settle = providers.settle.bind(providers)
+    const settling = vi
+      .spyOn(providers, 'settle')
+      .mockImplementationOnce(async (...args: Parameters<typeof settle>) => {
+        const answer = await settle(...args)
+        await suspend(s.t.id)
+        return answer
+      })
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await s.notify(stripe.pay(attemptId, 'card')).expect(200)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([SUSPENDED])
+    } finally {
+      warn.mockRestore()
+      settling.mockRestore()
+    }
+    const payment = stripe.paymentOf(attemptId)!
+    expect(captures(payment.id)).toHaveLength(1)
+    expect(await s.stored(placed)).toMatchObject({ status: 'awaiting-payment' })
+    expect(await s.attempts()).toMatchObject([{ status: 'started', confirmed_at: null }])
+
+    await restore(s.t.id)
+    await endHold(placed.orderId)
+    await app.get(OrderExpiry).run(new Date(), { tenantId: s.t.id })
+
+    expect(await s.stored(placed)).toMatchObject({ status: 'paid' })
+    expect(captures(payment.id)).toHaveLength(1)
   })
 
   it('is taken at the address of its provider alone', async () => {

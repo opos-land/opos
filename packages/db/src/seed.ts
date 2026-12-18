@@ -3049,6 +3049,10 @@ async function seedOrder(
       paidAt: confirmed ? settledAt : null,
       confirmedAt: confirmed ? settledAt : null,
       moneyWith: attempt.status === 'paid' ? 'convention' : confirmed ? 'buyer' : null,
+      // The demo orders in review and declined went there by their one payment.
+      sentToReview:
+        attempt.status === 'paid' &&
+        (order.status === 'needs-review' || order.status === 'declined'),
       providerReference: reference,
       information: reference ? { transaction: reference } : null,
       failureReason: attempt.failureReason ?? null,

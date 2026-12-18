@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { inOrder } from '../../common/database/in-order'
 import { orderUnavailable } from '../checkout/checkout.errors'
 import { OrderSettlement } from '../checkout/order-settlement.service'
 import { OrdersRepository } from '../checkout/orders.repository'
@@ -77,20 +78,31 @@ export class OrderSettling {
 
   /**
    * Declines an order in "Needs review": it holds nothing and never gets a QR code. The buyer is
-   * told that the payment was declined and where the money is.
+   * told that the payment that sent it to review was declined and where its money is.
    */
   async decline(editionId: string, orderId: string, reason: string, at = new Date()) {
     const order = await this.managed.locked(editionId, orderId)
     if (order.status !== 'needs-review') throw notInReview()
     await this.lockLimits(order)
-    await this.managed.change(order, {
-      status: 'declined',
-      holds: false,
-      holdEndsAt: null,
-      declinedAt: at,
-      declineReason: reason,
-    })
-    if (order.email) await this.orders.queueEmail(this.of(order), 'order-declined', order.email)
+    // The payments are read with the change, which their read does not wait for.
+    const [, attempts] = await inOrder(
+      this.managed.change(order, {
+        status: 'declined',
+        holds: false,
+        holdEndsAt: null,
+        declinedAt: at,
+        declineReason: reason,
+      }),
+      order.email ? this.payments.attempts(order.tenantId, order.id) : [],
+    )
+    if (order.email) {
+      await this.orders.queueEmail(
+        this.of(order),
+        'order-declined',
+        order.email,
+        attempts.find((attempt) => attempt.sentToReview)?.id,
+      )
+    }
   }
 
   /** Locks the limits the order's lines touch, and answers what those lines take. */

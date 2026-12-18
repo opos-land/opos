@@ -171,7 +171,7 @@ export class PaymentAttempts {
         isUuid(orderId) ? this.sellers.ofOrders(tenant.id, theOrder(orderId)) : () => null,
       )
       const last = attempts.at(-1)
-      const confirmed = attempts.findLast((attempt) => attempt.moneyWith !== null)
+      const reviewed = attempts.find((attempt) => attempt.sentToReview)
       return {
         number: order.number,
         status: order.status,
@@ -185,9 +185,10 @@ export class PaymentAttempts {
           order.status === 'awaiting-payment' && last?.status === 'failed'
             ? last.failureReason
             : null,
+        // Of the payment that sent the order to review, not of one the order did not need.
         moneyWith:
-          order.status === 'needs-review' && confirmed?.moneyWith
-            ? (this.providers.moneyWith(confirmed.provider, confirmed.moneyWith) ?? null)
+          order.status === 'needs-review' && reviewed?.moneyWith
+            ? (this.providers.moneyWith(reviewed.provider, reviewed.moneyWith) ?? null)
             : null,
         editionSlug: order.editionSlug,
         seller: sellerOf(order),

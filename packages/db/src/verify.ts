@@ -497,6 +497,8 @@ const appUpdates = [
   'payment_attempts.failure_message',
   'payment_attempts.information',
   'payment_attempts.rechecked_at',
+  // The payment that sent its order to review, marked in the transaction that sends it there.
+  'payment_attempts.sent_to_review',
   'fake_provider_attempts.payment',
   'fake_provider_attempts.refused_at',
   'order_emails.sent_at',

@@ -72,6 +72,18 @@ export const suspendedAsNotFound =
     throw error
   }
 
+/**
+ * For a route that answers well what it does not take, as the one address of a provider's
+ * notifications does: the refusal of a suspended tenant becomes the reason given, which a
+ * suspended convention's attempt is not taken for. Anything else is thrown on as it is.
+ */
+export const suspendedAsReason =
+  (reason: string) =>
+  (error: unknown): string => {
+    if (error instanceof ApiError && error.code === 'tenant.suspended') return reason
+    throw error
+  }
+
 /** The request did not come from the panel or the portal. */
 export const originDenied = () =>
   new ApiError(

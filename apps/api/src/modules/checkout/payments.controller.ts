@@ -5,7 +5,7 @@ import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
 import { inOrder } from '../../common/database/in-order'
-import { ApiError, notFound, suspendedAsNotFound } from '../../common/errors/api-error'
+import { notFound, suspendedAsNotFound, suspendedAsReason } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
 import { type Credentials, type Delivery } from '../payments/provider'
@@ -19,12 +19,7 @@ import { modeOf, PaymentsRepository } from './payments.repository'
  * Why a notification of a suspended convention's attempt is not taken: a suspended tenant takes no
  * payment, and its attempt answers as one this API does not hold.
  */
-const suspendedAsReason = (error: unknown): string => {
-  if (error instanceof ApiError && error.code === 'tenant.suspended') {
-    return 'the convention of its attempt is suspended'
-  }
-  throw error
-}
+const suspended = suspendedAsReason('the convention of its attempt is suspended')
 
 /** A request to the one address of a provider's notifications, with the bytes it came with. */
 interface NotificationRequest {
@@ -211,11 +206,11 @@ export class PaymentsController {
         if (read.kind === 'failure') await this.payments.fail(attempt.id, read)
         return read
       })
-      .catch(suspendedAsReason)
+      .catch(suspended)
     if (typeof notification === 'string') return notification
     if (notification.kind !== 'payment') return undefined
     return this.confirmations
       .take(tenantId, address.attemptId, notification.payment)
-      .then(() => undefined, suspendedAsReason)
+      .then(() => undefined, suspended)
   }
 }

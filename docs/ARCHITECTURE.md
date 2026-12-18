@@ -942,7 +942,13 @@ steps of [adding a feature](#adding-a-feature).
   confirmation is taken in three steps, a transaction that locks the order and decides, the
   module's call, a transaction that writes the outcome, and the order is paid only in the last
   ([0047](adr/0047-take-a-payment-in-three-steps-around-the-providers-call.md)); a repeat changes
-  nothing, and another amount than the total never pays the order. Przelewy24 and Stripe are the
+  nothing, and another amount than the total never pays the order. A failure is recorded as its
+  notification tells it, unless the notification names the provider's payment: the module then
+  reads the failure the payment holds, between two transactions as for a confirmation, a payment
+  that moved on since records none, and one the provider did not answer about is refused as
+  unavailable, for the provider to repeat it, its attempt keeping the notification's reason only
+  while it holds no failure yet
+  ([0187](adr/0187-read-a-stripe-failures-reason-from-the-payment.md)). Przelewy24 and Stripe are the
   real providers, loaded everywhere ([0054](adr/0054-take-the-first-payments-through-przelewy24.md),
   [0183](adr/0183-take-payments-through-stripe-beside-przelewy24.md)): their modules hold no table
   and find a payment by the attempt's identifier or by the reference the provider gave its start,

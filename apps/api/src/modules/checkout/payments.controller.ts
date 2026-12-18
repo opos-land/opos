@@ -1,6 +1,6 @@
 import { Controller, HttpCode, Logger, Param, Post, Req } from '@nestjs/common'
 import { SkipThrottle } from '@nestjs/throttler'
-import { contract, RESULT_TOKEN_HEADER } from '@opos/contract'
+import { contract, type PaymentProvider, RESULT_TOKEN_HEADER } from '@opos/contract'
 import { Implement, implement } from '@orpc/nest'
 import { TenantContextService } from '../../common/als/tenant-context.service'
 import { GlobalDbService } from '../../common/database/global-db.service'
@@ -8,12 +8,33 @@ import { inOrder } from '../../common/database/in-order'
 import { notFound, suspendedAsNotFound, suspendedAsReason } from '../../common/errors/api-error'
 import { RouteRateLimiter } from '../../common/rate-limit/route-rate-limit'
 import { CredentialsVault, PaymentProviders } from '../payments/payment-providers'
-import { type Credentials, type Delivery } from '../payments/provider'
+import {
+  type AttemptOf,
+  type Credentials,
+  type Delivery,
+  type Failure,
+  type Notification,
+} from '../payments/provider'
 import { PublicConvention } from '../public/public-convention'
 import { providerUnavailable } from '../shop/shop.errors'
 import { PaymentAttempts } from './payment-attempts.service'
 import { attemptOf, PaymentConfirmations } from './payment-confirmations.service'
-import { modeOf, PaymentsRepository } from './payments.repository'
+import { FAILABLE, modeOf, PaymentsRepository } from './payments.repository'
+
+/** A failure to ask of the provider's payment, outside the transaction its notification was read in. */
+interface FailureToAsk {
+  provider: PaymentProvider
+  credentials: Credentials
+  attempt: AttemptOf
+  providerReference: string
+  told: Failure
+}
+
+/**
+ * A notification read in its tenant's transaction, with the failure still to ask of its provider;
+ * or why it was not taken.
+ */
+type Taken = string | { read: Notification; ask?: FailureToAsk }
 
 /**
  * Why a notification of a suspended convention's attempt is not taken: a suspended tenant takes no
@@ -163,8 +184,8 @@ export class PaymentsController {
     const found = await this.global.paymentAttempt(address.attemptId)
     if (!found || found.provider !== address.provider) return unknown
     const { tenantId } = found
-    const notification = await this.context
-      .withTenant(tenantId, async () => {
+    const taken = await this.context
+      .withTenant(tenantId, async (): Promise<Taken> => {
         // The attempt, its order and the account the order is paid into are read together, by
         // the attempt's identifier, which the cross-tenant lookup found a valid one. The test
         // account judges a test order's notifications, the real one any other's.
@@ -203,14 +224,64 @@ export class PaymentsController {
         if (!read) {
           return 'its signature does not hold under the account of its attempt, or it is not of its attempt'
         }
-        if (read.kind === 'failure') await this.payments.fail(attempt.id, read)
-        return read
+        if (read.kind !== 'failure') return { read }
+        const told = { reason: read.reason, code: read.code, message: read.message }
+        if (read.providerReference === undefined) {
+          await this.payments.fail(attempt.id, told)
+          return { read }
+        }
+        // An attempt confirmed or ended records no failure: its provider is not asked.
+        if (!(FAILABLE as readonly string[]).includes(attempt.status)) return { read }
+        const ask = {
+          provider: attempt.provider,
+          credentials,
+          attempt: attemptOf(order, attempt),
+          providerReference: read.providerReference,
+          told,
+        }
+        return { read, ask }
       })
       .catch(suspended)
-    if (typeof notification === 'string') return notification
+    if (typeof taken === 'string') return taken
+    const notification = taken.read
+    if (taken.ask) {
+      const skipped = await this.failed(tenantId, address.attemptId, taken.ask)
+      if (skipped) return skipped
+    }
     if (notification.kind !== 'payment') return undefined
     return this.confirmations
       .take(tenantId, address.attemptId, notification.payment)
       .then(() => undefined, suspended)
+  }
+
+  /**
+   * Records a failure its provider's payment may tell better than its notification: asked outside
+   * every transaction, and written in the tenant's own. A payment that moved on since records none.
+   * The notification's reading stands where the provider adds nothing, and for now where it does
+   * not answer, which is then refused for the provider to repeat it: on an attempt that holds no
+   * failure yet, so that it never puts an older wording over the reason a payment gave
+   * (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md). A convention suspended
+   * meanwhile records none: answers why, as for a notification not taken.
+   */
+  private async failed(
+    tenantId: string,
+    attemptId: string,
+    ask: FailureToAsk,
+  ): Promise<string | undefined> {
+    const answer = await this.providers.failure(
+      ask.provider,
+      ask.credentials,
+      ask.attempt,
+      ask.providerReference,
+    )
+    if (answer.outcome === 'moved-on') return undefined
+    const failure = answer.outcome === 'failed' ? answer.failure : ask.told
+    const over = answer.outcome === 'unavailable' ? (['started'] as const) : FAILABLE
+    const skipped = await this.context
+      .withTenant(tenantId, () => this.payments.fail(attemptId, failure, over))
+      .then(() => undefined, suspended)
+    if (skipped) return skipped
+    if (answer.outcome === 'unavailable') throw providerUnavailable(answer.reason)
+    return undefined
   }
 }

@@ -359,7 +359,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   answers every `uuid`, so a handler compares the two as they are: the contract names it through
   `uuid` or, where a handler answers `404` for one that is no uuid, `textId` of
   [common.ts](../packages/contract/src/common.ts), never through `z.uuid()` or plain text
-  ([0184](adr/0184-give-every-identifier-a-request-names-in-small-letters.md)).
+  ([0188](adr/0188-give-every-identifier-a-request-names-in-small-letters.md)).
 - A tenant request is one transaction: an exception or a status of `300` or more rolls it back, and
   the response waits for the commit
   ([0007](adr/0007-run-each-tenant-request-in-one-transaction.md)).

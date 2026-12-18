@@ -1,4 +1,4 @@
-# 0184. Give every identifier a request names in small letters
+# 0188. Give every identifier a request names in small letters
 
 - Status: Accepted
 - Date: 2026-12-16

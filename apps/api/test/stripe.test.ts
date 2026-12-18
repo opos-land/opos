@@ -1304,6 +1304,46 @@ describe('a failed payment Stripe reports', () => {
     ])
   })
 
+  // A convention suspended while its payment is read takes no failure: Stripe is answered well, as
+  // for any notification of a suspended convention, also when it could not be asked, for a repeat
+  // would find the convention suspended alike.
+  it.each([
+    ['its payment is read', undefined],
+    ['Stripe is out of reach', 500],
+  ])('of a convention suspended while %s is answered and records nothing', async (_, answers) => {
+    const s = await shop()
+    const placed = await s.place()
+    const attemptId = await s.started(placed)
+    const providers = app.get(PaymentProviders)
+    const failure = providers.failure.bind(providers)
+    const reading = vi
+      .spyOn(providers, 'failure')
+      .mockImplementationOnce(async (...args: Parameters<typeof failure>) => {
+        const answer = await failure(...args)
+        await suspend(s.t.id)
+        return answer
+      })
+    stripe.paymentReadAnswers = answers
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+
+    try {
+      await s
+        .notify(stripe.fail(attemptId, { code: 'card_declined', declineCode: 'do_not_honor' }))
+        .expect(200)
+
+      expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+        'POST /payments/stripe/notifications: The notification was not taken: the convention of its attempt is suspended',
+      ])
+    } finally {
+      warn.mockRestore()
+      reading.mockRestore()
+    }
+    expect(reads(stripe.paymentOf(attemptId)!.id)).toHaveLength(1)
+    expect(await s.attempts()).toMatchObject([
+      { status: 'started', failure_reason: null, failure_code: null },
+    ])
+  })
+
   // Stripe clears the error once the buyer tries again: a failure that comes after the payment
   // went through, but before it is confirmed, fails nothing.
   it('records no failure whose payment went through since, and the payment then pays the order', async () => {

@@ -18,6 +18,7 @@ import { ids, offer } from './offer.fixture'
 const api = vi.hoisted(() => ({
   offer: vi.fn(),
   place: vi.fn(),
+  botCheck: vi.fn(),
   mine: vi.fn(),
   quote: vi.fn(),
   start: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock('../api/shop', () => ({
   offerOptions: () => ({ queryKey: ['offer'], queryFn: api.offer }),
   offerKey: () => ['offer'],
   placeOrder: api.place,
+  passBotCheck: api.botCheck,
   myOrdersOptions: (slug: string) => ({
     queryKey: ['my-orders', slug],
     queryFn: () => api.mine(slug) as unknown,
@@ -156,6 +158,8 @@ beforeEach(() => {
   window.sessionStorage.clear()
   useSession.setState({ status: 'ready', account: null })
   api.offer.mockReset().mockResolvedValue(offer())
+  let solved = 0
+  api.botCheck.mockReset().mockImplementation(() => Promise.resolve(`solved-${++solved}`))
   api.place.mockReset().mockResolvedValue({
     orderId: 'order-1',
     number: 'ABCDEFGHJK',
@@ -1033,6 +1037,8 @@ describe('CheckoutPage', () => {
       consents: [{ consentId: ids.terms, documentVersionId: ids.termsVersion }],
       providerConsentAccepted: true,
       expectedTotalMinor: 12000,
+      // The challenge the API issued, solved in the browser before the order is sent.
+      botCheckToken: 'solved-1',
     })
     expect(api.start).toHaveBeenCalledWith(at, 'order-1', 'token-1', false)
     // The order is placed: the checkout is forgotten, and its result page opens with the token.
@@ -1148,12 +1154,17 @@ describe('CheckoutPage', () => {
     expect(first).toBe(begun.placementKey)
     expect(second).toMatch(/^[0-9a-f-]{36}$/)
     expect(second).not.toBe(first)
-    // The same order, as the Summary shows it.
+    // The same order, as the Summary shows it, with a bot check of its own: a solution is spent
+    // by the try it was sent with.
     const [sent, again] = api.place.mock.calls.map((call) => ({
       ...(call[1] as object),
       placementKey: null,
+      botCheckToken: null,
     }))
     expect(again).toEqual(sent)
+    expect(
+      api.place.mock.calls.map((call) => (call[1] as { botCheckToken: string }).botCheckToken),
+    ).toEqual(['solved-1', 'solved-2'])
     expect(api.notify).not.toHaveBeenCalled()
     // The order is placed: the checkout is forgotten, with the key it was placed with.
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
@@ -2016,6 +2027,27 @@ describe('CheckoutPage', () => {
 
     await waitFor(() => expect(api.notify).toHaveBeenCalledWith(failed))
     expect(screen.getByRole('heading', { name: 'Summary', level: 2 })).toBeDefined()
+    press('Order and pay')
+    await waitFor(() => expect(api.leave).toHaveBeenCalled())
+    // The second try solves a challenge of its own.
+    expect(api.place.mock.calls[1]?.[1]).toMatchObject({ botCheckToken: 'solved-2' })
+  })
+
+  it('places nothing when no challenge of the bot check could be had, and lets the buyer try again', async () => {
+    const lost = new Error('Failed to fetch')
+    api.botCheck.mockRejectedValueOnce(lost)
+    saveDraft(
+      'convention-a',
+      '2027',
+      kept({ step: 'summary', consents: [termsAccepted], providerConsent: true }),
+    )
+    view()
+    await stepHeading('Summary')
+
+    press('Order and pay')
+
+    await waitFor(() => expect(api.notify).toHaveBeenCalledWith(lost))
+    expect(api.place).not.toHaveBeenCalled()
     press('Order and pay')
     await waitFor(() => expect(api.leave).toHaveBeenCalled())
   })

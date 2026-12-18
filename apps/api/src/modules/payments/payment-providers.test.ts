@@ -442,7 +442,45 @@ describe('a payment asked of a provider', () => {
     expect(none.moneyWith('fake', 'buyer')).toBeUndefined()
   })
 
-  it.each(['start', 'settle', 'refuse', 'state', 'information'] as const)(
+  // A failure a provider's notification told is asked of its payment where the module reads one
+  // there (docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md); one that reads none
+  // adds nothing to what the notification told.
+  it('asks a failure of the payment where the module reads one, and adds nothing where it does not', async () => {
+    const failure = { reason: 'wrong-code', code: 'code_invalid', message: null } as const
+    const reading = Object.assign(new FakeProvider(), {
+      failure: (_: unknown, of: { id: string }, reference: string) =>
+        Promise.resolve(
+          of.id === 'a1' && reference === 'pay-1'
+            ? { outcome: 'failed' as const, failure }
+            : { outcome: 'as-told' as const },
+        ),
+    })
+    const there = new PaymentProviders(new Map([['fake', reading]]), LOCAL)
+
+    expect(await outside(() => there.failure('fake', demo, attempt, 'pay-1'))).toEqual({
+      outcome: 'failed',
+      failure,
+    })
+    expect(await outside(() => providers.failure('fake', demo, attempt, 'pay-1'))).toEqual({
+      outcome: 'as-told',
+    })
+  })
+
+  it('answers a failure asked of a module that throws, or of no module, as out of reach', async () => {
+    const throwing = Object.assign(new FakeProvider(), {
+      failure: () => Promise.reject(new Error('sent secret-key to the provider')),
+    })
+    const there = new PaymentProviders(new Map([['fake', throwing]]), LOCAL)
+
+    const answer = await outside(() => there.failure('fake', demo, attempt, 'pay-1'))
+    expect(answer).toMatchObject({ outcome: 'unavailable' })
+    expect(JSON.stringify(answer)).not.toContain('secret-key')
+    expect(await outside(() => none.failure('fake', demo, attempt, 'pay-1'))).toMatchObject({
+      outcome: 'unavailable',
+    })
+  })
+
+  it.each(['start', 'settle', 'refuse', 'state', 'information', 'failure'] as const)(
     'refuses to %s inside a transaction',
     async (call) => {
       const inside = () =>
@@ -453,6 +491,7 @@ describe('a payment asked of a provider', () => {
         refuse: () => providers.refuse('fake', demo, attempt, payment),
         state: () => providers.state('fake', demo, attempt),
         information: () => providers.information('fake', demo, attempt, payment),
+        failure: () => providers.failure('fake', demo, attempt, 'pay-1'),
       }[call]
 
       await expect(

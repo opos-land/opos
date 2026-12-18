@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { delivered, StripeStandIn, stripeKey } from '../../../../test/stripe-stand-in'
 import { type AttemptOf, type StartRequest } from '../provider'
-import { StripeClient } from './client'
+import { STRIPE_VERSION, StripeClient } from './client'
 import { StripeProvider } from './stripe-provider'
 
 // The module behind the port (docs/specs/0032-stripe.md), each operation against the stand-in
@@ -22,6 +22,7 @@ afterEach(() => {
   stripe.captureDown = false
   stripe.cancelDown = false
   stripe.captureAnswersStatus = undefined
+  stripe.paymentReadAnswers = undefined
 })
 
 afterAll(() => stripe.close())
@@ -294,7 +295,9 @@ describe('read', () => {
     expect(provider.read(credentials, currency, body, false, sent)).toBeUndefined()
   })
 
-  it('reads a failed payment as a failure, with the decline code before the error code', async () => {
+  // The failure is asked of the payment the event names (failure, below): read here, with no
+  // call, is what the event tells, which stands where the payment adds nothing.
+  it('reads a failed payment as a failure of the payment it names, with the decline code before the error code', async () => {
     const { credentials, attempt } = await started()
     const event = stripe.fail(attempt.id, {
       code: 'card_declined',
@@ -302,12 +305,31 @@ describe('read', () => {
       message: 'Your card has insufficient funds.',
     })
     const { body, delivery: sent } = delivery(event, credentials.webhookSecret)
+    const calls = stripe.received.length
 
     expect(provider.read(credentials, attempt, body, false, sent)).toEqual({
       kind: 'failure',
       reason: 'insufficient-funds',
       code: 'insufficient_funds',
       message: 'Your card has insufficient funds.',
+      providerReference: stripe.paymentOf(attempt.id)!.id,
+    })
+    expect(stripe.received).toHaveLength(calls)
+  })
+
+  it('names no payment of a failure whose object has no identifier of a payment', async () => {
+    const { credentials, attempt } = await started()
+    const event = stripe.fail(attempt.id, { code: 'card_declined', declineCode: 'do_not_honor' })
+    const { body, delivery: sent } = delivery(
+      { ...event, data: { object: { ...event.data.object, id: 'ch_not_a_payment' } } },
+      credentials.webhookSecret,
+    )
+
+    expect(provider.read(credentials, attempt, body, false, sent)).toEqual({
+      kind: 'failure',
+      reason: 'declined',
+      code: 'do_not_honor',
+      message: 'Your card was declined.',
     })
   })
 
@@ -327,6 +349,7 @@ describe('read', () => {
       reason: 'timed-out',
       code: 'payment_method_provider_timeout',
       message: 'The customer did not approve the payment in time.',
+      providerReference: stripe.paymentOf(attempt.id)!.id,
     })
   })
 
@@ -339,6 +362,133 @@ describe('read', () => {
     const { body, delivery: sent } = delivery(event, credentials.webhookSecret)
 
     expect(provider.read(credentials, attempt, body, false, sent)).toEqual({ kind: 'nothing' })
+  })
+})
+
+// docs/adr/0187-read-a-stripe-failures-reason-from-the-payment.md: an endpoint words its events at
+// its own version, and one before 2026-09-30.endive words every refused BLIK code
+// `generic_decline`. The payment, read at the pinned version, tells the failure as it is.
+describe('failure', () => {
+  /** An attempt whose payment failed, and the payment's identifier its event names. */
+  async function failed(failure: Parameters<StripeStandIn['fail']>[1]) {
+    const { credentials, attempt } = await started()
+    stripe.fail(attempt.id, failure)
+    return { credentials, attempt, payment: stripe.paymentOf(attempt.id)!.id }
+  }
+
+  it('reads the failure the payment holds at the pinned version, not the event’s older wording', async () => {
+    const { credentials, attempt, payment } = await failed({
+      code: 'payment_method_invalid_parameter',
+      declineCode: 'code_invalid',
+      olderDeclineCode: 'generic_decline',
+      message: 'The BLIK code is invalid.',
+    })
+
+    expect(await provider.failure(credentials, attempt, payment)).toEqual({
+      outcome: 'failed',
+      failure: { reason: 'wrong-code', code: 'code_invalid', message: 'The BLIK code is invalid.' },
+    })
+    const [read] = stripe.calls('GET', `/v1/payment_intents/${payment}`)
+    expect(read!.headers['stripe-version']).toBe(STRIPE_VERSION)
+  })
+
+  it('reads a payment that timed out by its error code, whatever its decline code', async () => {
+    const { credentials, attempt, payment } = await failed({
+      code: 'payment_method_provider_timeout',
+      declineCode: 'generic_decline',
+      message: 'The customer did not approve the payment in time.',
+    })
+
+    expect(await provider.failure(credentials, attempt, payment)).toMatchObject({
+      outcome: 'failed',
+      failure: { reason: 'timed-out', code: 'payment_method_provider_timeout' },
+    })
+  })
+
+  it('answers nothing of the card the payment’s error tells of', async () => {
+    const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
+
+    const answer = JSON.stringify(await provider.failure(credentials, attempt, payment))
+    for (const detail of ['pm_standin', 'last4', 'exp_month', 'visa']) {
+      expect(answer).not.toContain(detail)
+    }
+  })
+
+  // Stripe clears the error once the payment changes, as when the buyer tries again on the
+  // session's page: what comes of the new try is notified on its own.
+  it('answers moved on for a payment that went through since, is being taken, or is tried again', async () => {
+    const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
+    stripe.pay(attempt.id, 'card', NOW)
+    const movedOn = { outcome: 'moved-on' }
+
+    expect(await provider.failure(credentials, attempt, payment)).toEqual(movedOn)
+    for (const status of ['processing', 'succeeded', 'requires_action', 'requires_confirmation']) {
+      stripe.payment(payment)!.status = status as never
+      expect(await provider.failure(credentials, attempt, payment), status).toEqual(movedOn)
+    }
+  })
+
+  // A session that ran out cancels its payment: an error it still holds is the failure.
+  it('reads the failure a canceled payment still holds', async () => {
+    const { credentials, attempt, payment } = await failed({
+      code: 'payment_method_invalid_parameter',
+      declineCode: 'code_invalid',
+      olderDeclineCode: 'generic_decline',
+    })
+    stripe.payment(payment)!.status = 'canceled'
+
+    expect(await provider.failure(credentials, attempt, payment)).toMatchObject({
+      outcome: 'failed',
+      failure: { reason: 'wrong-code', code: 'code_invalid' },
+    })
+  })
+
+  it('adds nothing for a payment with no error, of another attempt, or not Stripe’s', async () => {
+    const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
+    const other = await started(credentials)
+
+    expect(await provider.failure(credentials, other.attempt, payment)).toEqual({
+      outcome: 'as-told',
+    })
+    expect(await provider.failure(credentials, attempt, 'pi_unknown')).toEqual({
+      outcome: 'as-told',
+    })
+    const calls = stripe.received.length
+    expect(await provider.failure(credentials, attempt, 'ch_not_a_payment')).toEqual({
+      outcome: 'as-told',
+    })
+    expect(stripe.received).toHaveLength(calls)
+    delete stripe.payment(payment)!.lastError
+    expect(await provider.failure(credentials, attempt, payment)).toEqual({ outcome: 'as-told' })
+  })
+
+  it.each([401, 403, 429, 500])(
+    'is unavailable while a payment read answers %i',
+    async (status) => {
+      const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
+      stripe.paymentReadAnswers = status
+
+      expect(await provider.failure(credentials, attempt, payment)).toEqual({
+        outcome: 'unavailable',
+        reason: `Stripe answered ${status} to payment_intents`,
+      })
+    },
+  )
+
+  it('is unavailable while Stripe is, and for a key Stripe forgot', async () => {
+    const { credentials, attempt, payment } = await failed({ code: 'card_declined' })
+    stripe.down = true
+
+    expect(await provider.failure(credentials, attempt, payment)).toEqual({
+      outcome: 'unavailable',
+      reason: 'Stripe answered 503 to payment_intents',
+    })
+    stripe.down = false
+    stripe.forget(credentials.apiKey)
+    expect(await provider.failure(credentials, attempt, payment)).toEqual({
+      outcome: 'unavailable',
+      reason: 'Stripe answered 401 to payment_intents',
+    })
   })
 })
 

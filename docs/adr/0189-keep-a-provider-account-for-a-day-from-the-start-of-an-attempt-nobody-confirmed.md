@@ -1,6 +1,6 @@
 # 0189. Keep a provider account for a day from the start of an attempt nobody confirmed
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-16
 
 ## Context

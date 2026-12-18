@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { level, tenantRoute, timestamp } from './common'
+import { level, tenantRoute, timestamp, uuid, textId } from './common'
 import { memberAccountSchema } from './tenants'
 
 /**
@@ -9,7 +9,7 @@ import { memberAccountSchema } from './tenants'
 export const editionSlug = z.string().regex(/^[a-z0-9-]{1,40}$/)
 
 export const editionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   slug: z.string(),
   name: z.string(),
   startsAt: timestamp,
@@ -52,7 +52,7 @@ export const updateEditionSchema = editionFields
   .refine(endsAfterStart, endsAfterStartIssue)
 
 export const editionMemberSchema = z.object({
-  tenantMembershipId: z.uuid(),
+  tenantMembershipId: uuid(),
   account: memberAccountSchema,
   programAccess: level,
   websiteContentAccess: level,
@@ -71,9 +71,9 @@ export const editionAccessSchema = z
   })
   .strict()
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 const editionMember = z.object({
-  params: z.object({ editionId: z.string(), tenantMembershipId: z.string() }),
+  params: z.object({ editionId: textId(), tenantMembershipId: textId() }),
 })
 
 export const editionsContract = {

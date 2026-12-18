@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid } from './common'
 import { consentRoutes, documentRoutes, editionShopRoutes } from './edition-shop'
 
 // What a convention sets before an edition sells anything (docs/specs/0002-shop-setup.md): the
@@ -74,7 +74,7 @@ export const providerAccountSchema = z.object({
   provider: z.enum(PAYMENT_PROVIDERS),
   connectedAt: timestamp,
   /** Names this account: a replacement of it, even in the same moment, has another. */
-  version: z.uuid(),
+  version: uuid(),
   ready: z.boolean(),
   missing: z.array(z.string()),
   /**
@@ -93,7 +93,7 @@ export const providerAccountSchema = z.object({
  */
 export const putActivationSchema = z.strictObject({
   confirmed: z.boolean(),
-  version: z.uuid(),
+  version: uuid(),
 })
 
 export type ProviderAccount = z.infer<typeof providerAccountSchema>

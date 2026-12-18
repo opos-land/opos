@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid, textId } from './common'
 import { plainLine, plainText } from './text'
 
 // An edition's questions (docs/specs/0019-edition-faq.md): one list the organizers write and
@@ -14,7 +14,7 @@ export const MAX_ANSWER_LENGTH = 2000
 
 /** A question as the panel shows it, a hidden one too. */
 export const questionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   question: z.string(),
   answer: z.string(),
   /** Its place among the edition's questions, which a change of place names. */
@@ -43,8 +43,8 @@ export const updateQuestionSchema = z
 
 export type UpdateQuestion = z.infer<typeof updateQuestionSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
-const question = z.object({ params: z.object({ editionId: z.string(), questionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
+const question = z.object({ params: z.object({ editionId: textId(), questionId: textId() }) })
 
 export const questionsContract = {
   list: tenantRoute

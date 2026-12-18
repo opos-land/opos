@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid } from './common'
 import { type FileType, uploadedFileSchema } from './files'
 
 /** The types a logo is taken in: images alone, among those the storage keeps. */
@@ -26,7 +26,7 @@ export type LogoVariant = (typeof LOGO_VARIANTS)[number]
  * loads.
  */
 export const logoSchema = z.object({
-  fileId: z.uuid(),
+  fileId: uuid(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 })

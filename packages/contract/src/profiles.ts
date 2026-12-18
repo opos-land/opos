@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { emailSchema } from './auth'
-import { accountRoute, timestamp } from './common'
+import { accountRoute, timestamp, uuid } from './common'
 import { type FileType, uploadedFileSchema } from './files'
 import { isPlainLine, plainLine, plainText } from './text'
 
@@ -104,7 +104,7 @@ export const profileHeldSchema = z.object({
  * An avatar in an answer: the identifier of its file, which its address holds. Every variant is a
  * square, so a page keeps its place with no width and height.
  */
-export const avatarSchema = z.object({ fileId: z.uuid() })
+export const avatarSchema = z.object({ fileId: uuid() })
 
 export type Avatar = z.infer<typeof avatarSchema>
 
@@ -125,7 +125,7 @@ export const profileTakedownSchema = z.object({
  * is null while the profile is not published.
  */
 export const myProfileSchema = profileHeldSchema.extend({
-  profileId: z.uuid().nullable(),
+  profileId: uuid().nullable(),
   published: z.boolean(),
   avatar: avatarSchema.nullable(),
   takedown: profileTakedownSchema.nullable(),
@@ -141,7 +141,7 @@ export const putAvatarSchema = z.strictObject({ file: uploadedFileSchema })
  * published its profile (docs/adr/0071-let-anyone-read-the-profile-an-account-published.md).
  */
 export const publicProfileSchema = profileHeldSchema.extend({
-  profileId: z.uuid(),
+  profileId: uuid(),
   publicName: z.string().nullable(),
   avatar: avatarSchema.nullable(),
 })

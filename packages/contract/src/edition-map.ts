@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute } from './common'
+import { tenantRoute, uuid, textId } from './common'
 import { editionSchema } from './editions'
 import { plainLine, plainText } from './text'
 
@@ -105,7 +105,7 @@ const position = z.number().int().positive()
 
 /** A travel option as the panel shows it. */
 export const travelOptionSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   kind: z.enum(TRAVEL_OPTION_KINDS),
   name: z.string(),
   lines: z.array(z.string()),
@@ -157,7 +157,7 @@ export type UpdateTravelOption = z.infer<typeof updateTravelOptionSchema>
 
 /** A spot as the panel shows it. */
 export const spotSchema = z.object({
-  id: z.uuid(),
+  id: uuid(),
   kind: z.enum(SPOT_KINDS),
   name: z.string(),
   description: z.string().nullable(),
@@ -184,11 +184,11 @@ export const updateSpotSchema = z.union([createSpotSchema, z.strictObject({ posi
 
 export type UpdateSpot = z.infer<typeof updateSpotSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 const travelOption = z.object({
-  params: z.object({ editionId: z.string(), travelOptionId: z.string() }),
+  params: z.object({ editionId: textId(), travelOptionId: textId() }),
 })
-const spot = z.object({ params: z.object({ editionId: z.string(), spotId: z.string() }) })
+const spot = z.object({ params: z.object({ editionId: textId(), spotId: textId() }) })
 
 export const venueContract = {
   set: tenantRoute

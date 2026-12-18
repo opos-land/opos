@@ -12,6 +12,21 @@ export type ApiError = z.infer<typeof errorSchema>
 
 export const level = z.enum(['none', 'read', 'write'])
 
+/**
+ * An identifier, given in small letters whatever the case it was sent in: Postgres answers every
+ * `uuid` so, and a handler compares what a request names with what the database answered. The
+ * contract names every identifier through it, never through `z.uuid()`.
+ */
+export const uuid = () => z.uuid().toLowerCase()
+
+/**
+ * An identifier in a route's address, or one a body names a row by, that the contract refuses
+ * nothing of: a handler answers `404` for one that is no uuid (docs/ARCHITECTURE.md,
+ * Permissions). It is given in small letters, as `uuid` is: an identifier of our own alone, never
+ * one of another service, whose case may carry meaning.
+ */
+export const textId = () => z.string().toLowerCase()
+
 /** A date-time with an offset that `Date` can read; zod alone accepts offsets such as `+99:00`. */
 export const timestamp = z.iso
   .datetime({ offset: true })

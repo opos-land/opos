@@ -300,6 +300,24 @@ describe('a placed order', () => {
     }
   })
 
+  // An identifier is one whatever the case of its letters; the database answers it in lowercase.
+  it('is placed of a cart named in capitals as of the same cart named in small letters', async () => {
+    const s = await shop()
+    const workshop = await addAddOn(s.t.id, s.edition, { amountMinor: 4000 })
+    const pin = await addMerchandiseItem(s.t.id, s.edition, { stock: 5 })
+    await offerWith(s.t.id, s.edition, s.standard, { addOnIds: [workshop], itemIds: [pin.id] })
+    const cart = {
+      ticket: { ticketTypeId: s.standard.toUpperCase() },
+      addOnIds: [workshop.toUpperCase()],
+      items: [{ variantId: pin.variantId.toUpperCase(), quantity: 1 }],
+    }
+
+    await s.place({ cart, expectedTotalMinor: 19000 }).expect(201)
+
+    const lines = await storedRows('order_lines', s.t.id)
+    expect(lines.map((line) => line.kind).sort()).toEqual(['add_on', 'merchandise', 'ticket'])
+  })
+
   // Nobody has to be named: the address is all an order needs of its buyer.
   it('is placed with no name of the ticket holder, left out or blank', async () => {
     const s = await shop()

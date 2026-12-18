@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { offerSchema } from './checkout'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, textId } from './common'
 import {
   publicEditionSchema,
   publicGettingThereSchema,
@@ -24,7 +24,7 @@ export const previewEditionSchema = publicEditionSchema.extend({
 
 export type PreviewEdition = z.infer<typeof previewEditionSchema>
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 
 /**
  * The shop's offer as its orgs see it before it opens, made at a moment they choose

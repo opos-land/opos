@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { offerSchema } from './checkout'
-import { publicRoute, timestamp } from './common'
+import { publicRoute, timestamp, textId } from './common'
 import {
   publicEditionSchema,
   publicGettingThereSchema,
@@ -19,7 +19,7 @@ export const verificationTokenSchema = z.string().min(20).max(200)
 
 const token = z.object({ body: z.strictObject({ token: verificationTokenSchema }) })
 const file = z.object({
-  params: z.object({ fileId: z.string(), variant: z.string() }),
+  params: z.object({ fileId: textId(), variant: z.string() }),
   body: z.strictObject({ token: verificationTokenSchema }),
 })
 

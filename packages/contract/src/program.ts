@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { tenantRoute, timestamp } from './common'
+import { tenantRoute, timestamp, uuid, textId } from './common'
 import { endsAfterStart, endsAfterStartIssue } from './editions'
 import { memberAccountSchema } from './tenants'
 
@@ -9,8 +9,8 @@ export const MAX_SPEAKERS = 10
 export const MAX_PROGRAM_ITEMS = 1000
 
 export const programItemSchema = z.object({
-  id: z.uuid(),
-  editionId: z.uuid(),
+  id: uuid(),
+  editionId: uuid(),
   title: z.string(),
   description: z.string().nullable(),
   startsAt: timestamp,
@@ -44,9 +44,9 @@ export const putSpeakersSchema = z
   .object({ emails: z.array(z.email().max(254)).max(MAX_SPEAKERS) })
   .strict()
 
-const edition = z.object({ params: z.object({ editionId: z.string() }) })
+const edition = z.object({ params: z.object({ editionId: textId() }) })
 const programItem = z.object({
-  params: z.object({ editionId: z.string(), programItemId: z.string() }),
+  params: z.object({ editionId: textId(), programItemId: textId() }),
 })
 
 export const programContract = {

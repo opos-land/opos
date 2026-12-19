@@ -414,7 +414,7 @@ msgstr "Parking"
 
 #: src/features/shop/components/ticket-type-notice.tsx
 msgid "Caution"
-msgstr "Ostrzeżenie"
+msgstr "Ważne ostrzeżenie"
 
 #: src/features/profile/components/profile-summary.tsx
 msgid "Change your profile"
@@ -2179,7 +2179,7 @@ msgstr "Użyj kodu z aplikacji"
 
 #: src/features/shop/components/ticket-type-notice.tsx
 msgid "Warning"
-msgstr "Uwaga"
+msgstr "Ostrzeżenie"
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "We cannot open this order"

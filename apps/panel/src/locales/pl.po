@@ -786,7 +786,7 @@ msgstr "Parking"
 
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Caution"
-msgstr "Ostrzeżenie"
+msgstr "Ważne ostrzeżenie"
 
 #: src/features/orders/components/order-changes.tsx
 msgid "Change the email"
@@ -5596,7 +5596,7 @@ msgstr "Dojście pieszo"
 
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Warning"
-msgstr "Uwaga"
+msgstr "Ostrzeżenie"
 
 #: src/shared/ui/messages.tsx
 msgid "We could not find what you are looking for."

@@ -283,6 +283,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   of the portal starts to call it, never before; `apps/api/src/common/http/portal-origin.test.ts`
   names every marked route, and `apps/portal/src/app/api-routes.test.ts` refuses a call of the
   portal to a route without the mark.
+- **The tunnel to the error tracker**, `POST /errors/{app}`, is the one route outside the contract
+  each application's origin reaches, its own path alone: the portal `/errors/portal`, the panel
+  `/errors/panel`, the admin application `/errors/admin`. It is answered before the rules above
+  and below, none of which it needs: it reads no cookie and no `Authorization`, so it acts as no
+  one, takes the SDK's `text/plain` envelope up to 200 KiB, forwards only its events, scrubbed, and
+  answers the browser nothing of what the tracker said
+  ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
@@ -442,7 +449,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   routes a scanner calls under its token skip the default limit, which the scanners and the
   visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
-  client IP address under a limit of their own. The counters live in the memory of each API process.
+  client IP address under a limit of their own, and so does the frontends' tunnel to the error
+  tracker. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.

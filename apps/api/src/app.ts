@@ -16,6 +16,7 @@ import { type Env } from './config/env'
 import { uploadAdmission } from './modules/files/upload-admission'
 import { servedFileSlots } from './modules/files/served-files'
 import { uploadBodyParser } from './modules/files/upload-body'
+import { errorTunnel } from './modules/errors/tunnel'
 
 /** Options for creating the application, in main.ts and in the tests alike. */
 export const APP_OPTIONS = {
@@ -40,6 +41,9 @@ export async function configureApp(app: NestExpressApplication, env: Env) {
     res.vary('Origin')
     next()
   })
+  // The frontends' tunnel to the error tracker, answered before the rules of the API's routes,
+  // which it needs none of: it reads no session and takes the SDK's text envelope.
+  app.use(errorTunnel(env, app.get(RouteRateLimiter)))
   // These read the headers alone, so they refuse a request before any body is read.
   app.use(requireJsonBody)
   app.use(requireOriginForSession(env))

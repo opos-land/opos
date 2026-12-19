@@ -103,4 +103,14 @@ describe('PrivacyPage', () => {
     expect(page).toContain('keeps no IP address in its access logs')
     expect(page).toContain('sets no cookie')
   })
+
+  it('says what an error report holds, what is taken out of it, where it stays and for how long', () => {
+    const page = text()
+
+    expect(page).toContain('what failed, where in the code of OPOS and in which version')
+    expect(page).toContain('takes out email addresses and anything that looks like a password')
+    expect(page).toContain('stay in our infrastructure in the EU')
+    expect(page).toContain('by email and in its Discord channel, which name the error alone')
+    expect(page).toContain('kept for 14 days')
+  })
 })

@@ -65,3 +65,22 @@ export function NotFoundView() {
     </section>
   )
 }
+
+/** What a screen that failed to draw shows in its place; the error is reported before. */
+export function ErrorView() {
+  const { t } = useLingui()
+  useScreenTitle(t`Something went wrong`)
+  return (
+    <section className="flex flex-col items-start gap-3 py-8">
+      <h1 className="text-2xl font-semibold">
+        <Trans>Something went wrong</Trans>
+      </h1>
+      <p className="text-muted-foreground">
+        <Trans>This page could not be shown because of an error on our side.</Trans>
+      </p>
+      <Button variant="outline" onClick={() => window.location.reload()}>
+        <Trans>Reload the page</Trans>
+      </Button>
+    </section>
+  )
+}

@@ -613,6 +613,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the maps of the
   portal and the panel, which their Content-Security-Policy admits and the admin application's
   does not ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
+- An error is no tracker: a production build of each application reports what nothing caught and
+  what a screen threw, which the root route's error view shows in the page's place, to the API's
+  tunnel alone, never to the tracker's address, with no trail of what came before, no page address
+  and nothing of the account ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 
 ## Localization
 

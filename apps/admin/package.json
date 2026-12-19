@@ -25,6 +25,7 @@
     "@orpc/contract": "catalog:",
     "@orpc/openapi-client": "catalog:",
     "@orpc/tanstack-query": "catalog:",
+    "@sentry/react": "catalog:",
     "@tanstack/react-query": "^5.104.4",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",

@@ -89,13 +89,56 @@ describe('watchForNewVersion', () => {
     expect(onNewVersion).toHaveBeenCalledOnce()
   })
 
-  it('takes the first commit it learns as the page own, when the first request fails', async () => {
+  it("takes the first commit it learns as the page's own, when the first request fails", async () => {
     const { fetch } = server(null, 'abc123', 'abc123')
     const onNewVersion = vi.fn()
     watchForNewVersion({ onNewVersion, fetch, every: 1000 })
 
     await settle()
     await vi.advanceTimersByTimeAsync(3000)
+
+    expect(onNewVersion).not.toHaveBeenCalled()
+  })
+
+  it('sends no second request while one is out', async () => {
+    let answer: (response: Response) => void = () => {}
+    const fetch = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    )
+    watchForNewVersion({ onNewVersion: vi.fn(), fetch, every: 1000 })
+
+    showTab('visible')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(fetch).toHaveBeenCalledOnce()
+
+    answer(new Response(null, { headers: { 'x-opos-commit': 'abc123' } }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells nothing of an answer that comes after it was stopped', async () => {
+    let answer: (response: Response) => void = () => {}
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { headers: { 'x-opos-commit': 'abc123' } }))
+      .mockImplementation(
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve
+          }),
+      )
+    const onNewVersion = vi.fn()
+    const stop = watchForNewVersion({ onNewVersion, fetch, every: 1000 })
+    await settle()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetch).toHaveBeenCalledTimes(2)
+
+    stop()
+    answer(new Response(null, { headers: { 'x-opos-commit': 'def456' } }))
+    await settle()
 
     expect(onNewVersion).not.toHaveBeenCalled()
   })
@@ -167,6 +210,22 @@ describe('reloadOnStaleChunk', () => {
     failChunk()
 
     expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('still reloads where the browser keeps nothing for the page', () => {
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const reload = vi.fn()
+    remove = reloadOnStaleChunk({ reload, now: () => 1_000_000 })
+
+    try {
+      failChunk()
+    } finally {
+      blocked.mockRestore()
+    }
+
+    expect(reload).toHaveBeenCalledOnce()
   })
 
   it('never reloads the scanner', () => {

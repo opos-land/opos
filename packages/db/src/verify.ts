@@ -382,6 +382,8 @@ const appUpdates = [
   'ticket_types.name',
   'ticket_types.short_description',
   'ticket_types.long_description',
+  'ticket_types.notice',
+  'ticket_types.notice_kind',
   'ticket_types.capacity',
   'ticket_types.sale_starts_at',
   'ticket_types.sale_ends_at',

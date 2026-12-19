@@ -166,6 +166,8 @@ interface SeedTicketType {
   name: string
   shortDescription: string
   longDescription: string
+  /** The notice checkout shows of it (docs/specs/0033-ticket-type-notice.md). */
+  notice?: { text: string; kind: 'info' | 'warning' | 'caution' }
   capacity?: number
   ageBands: AgeBand[]
   discountsExcluded?: boolean
@@ -629,6 +631,10 @@ const DEMO_CATALOG: SeedCatalog = {
       name: 'Standardowy',
       shortDescription: 'Wszystkie trzy dni konwentu.',
       longDescription: 'Wstęp na każdy punkt programu, do sali gier i na stoiska wystawców.',
+      notice: {
+        text: 'Jeżeli zgłosiłxś punkty programu, wstrzymaj się proszę z zakupem. Po przyjęciu twojego punktu dostaniesz wiadomość z **kodem zniżkowym**.',
+        kind: 'warning',
+      },
       capacity: 800,
       ageBands: ['teen', 'adult', 'senior'],
       tiers: [
@@ -2524,6 +2530,8 @@ async function seedCatalog(
     const values = {
       shortDescription: type.shortDescription,
       longDescription: type.longDescription,
+      notice: type.notice?.text ?? '',
+      noticeKind: type.notice?.kind ?? 'info',
       capacity: type.capacity ?? null,
       saleStartsAt: dayFromNow(-90),
       saleEndsAt: edition.endsAt,

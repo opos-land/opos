@@ -66,6 +66,9 @@ catalogs:
     '@sentry/react':
       specifier: ^11.27.0
       version: 11.27.0
+    '@sentry/vite-plugin':
+      specifier: ^11.27.0
+      version: 11.27.0
     '@types/node':
       specifier: ^24.0.0
       version: 24.19.2
@@ -144,6 +147,9 @@ importers:
       prettier:
         specifier: ^3.10.1
         version: 3.10.1
+      sentry:
+        specifier: 0.50.0
+        version: 0.50.0
       turbo:
         specifier: ^2.11.14
         version: 2.11.14
@@ -244,6 +250,9 @@ importers:
       '@opos/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@sentry/vite-plugin':
+        specifier: 'catalog:'
+        version: 11.27.0
       '@tailwindcss/node':
         specifier: ^4.3.5
         version: 4.3.5
@@ -546,6 +555,9 @@ importers:
       '@opos/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@sentry/vite-plugin':
+        specifier: 'catalog:'
+        version: 11.27.0
       '@tailwindcss/node':
         specifier: ^4.3.5
         version: 4.3.5
@@ -709,6 +721,9 @@ importers:
       '@opos/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@sentry/vite-plugin':
+        specifier: 'catalog:'
+        version: 11.27.0
       '@tailwindcss/node':
         specifier: ^4.3.5
         version: 4.3.5
@@ -2901,6 +2916,10 @@ packages:
 
   '@sentry/server-utils@11.27.0':
     resolution: {integrity: sha512-FEEO30qQ9LmlJyVEuiLBsVAW59/KNBprnS8WZ12BuAr6LFpm1CrNPCl0PYR2cqnu4RL2esQ9tbKoCDQIPDfhIQ==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/vite-plugin@11.27.0':
+    resolution: {integrity: sha512-Emi0U3WV3XeVrhigsBmD/0ncQRZNoUOFeLX+UiQ5OwPNbMYVCgcz0xGkGVKts3ASEVuLCr0ScKUDLm/79iGICw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@shadcn/registry@0.3.1':
@@ -9021,6 +9040,13 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.27.0
+
+  '@sentry/vite-plugin@11.27.0':
+    dependencies:
+      '@sentry/bundler-plugins': 11.27.0
+    transitivePeerDependencies:
+      - rollup
+      - webpack
 
   '@shadcn/registry@0.3.1(supports-color@7.2.0)':
     dependencies:

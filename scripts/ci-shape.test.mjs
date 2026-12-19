@@ -1203,6 +1203,8 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.match(devRelease, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // The head image is cut from the portal's own build, which takes the panel's address too.
   assert.match(devRelease, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // A frontend's errors are filed under the commit its bundle was built from.
+  assert.match(devRelease, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|release-webhook/)
@@ -1318,6 +1320,8 @@ test('the production release builds every image of the release from the commit, 
   assert.match(release, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // The head image is cut from the portal's own build, which takes the panel's address too.
   assert.match(release, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // A frontend's errors are filed under the commit its bundle was built from.
+  assert.match(release, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })

@@ -617,6 +617,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   what a screen threw, which the root route's error view shows in the page's place, to the API's
   tunnel alone, never to the tracker's address, with no trail of what came before, no page address
   and nothing of the account ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
+  The build writes a debug ID into each bundle and its source map and sends nothing to Sentry; no
+  application serves a map, which reaches the tracker from inside the cluster
+  ([0195](adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
 
 ## Localization
 

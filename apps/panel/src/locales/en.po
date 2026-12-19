@@ -181,6 +181,10 @@ msgstr "A new edition starts inactive and unpublished."
 msgid "A new order link"
 msgstr "A new order link"
 
+#: src/app/new-version-notice.tsx
+msgid "A new version of the panel is out."
+msgstr "A new version of the panel is out."
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
 msgstr "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
@@ -3360,6 +3364,14 @@ msgstr "Recorded by organizers"
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Recovery code"
 msgstr "Recovery code"
+
+#: src/app/new-version-notice.tsx
+msgid "Refresh"
+msgstr "Refresh"
+
+#: src/app/new-version-notice.tsx
+msgid "Refresh the page to use it."
+msgstr "Refresh the page to use it."
 
 #: src/features/orders/model/labels.ts
 msgctxt "payment attempt status"

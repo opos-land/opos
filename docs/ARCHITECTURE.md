@@ -667,6 +667,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   balancer and two replicas of every service, one on each node, so a node lost leaves every host
   answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
+- Production is watched from outside its provider: Gatus in Dev's cluster probes its hosts and
+  takes a heartbeat that production's Cockpit pushes every minute, and production's Cockpit
+  probes Gatus back, as a warning, since Dev has no availability promise
+  ([0191](adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them

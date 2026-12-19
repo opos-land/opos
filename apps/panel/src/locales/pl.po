@@ -3366,7 +3366,7 @@ msgstr "Odśwież"
 
 #: src/app/new-version-notice.tsx
 msgid "Refresh the page to use it."
-msgstr "Odśwież stronę, aby z niej korzystać."
+msgstr "Odśwież stronę, aby korzystać z nowej wersji."
 
 #: src/features/orders/model/labels.ts
 msgctxt "payment attempt status"

@@ -28,6 +28,7 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
+    "@sentry/node": "^11.27.0",
     "@supabase/auth-js": "^2.120.0",
     "drizzle-orm": "catalog:",
     "express": "^5.2.1",

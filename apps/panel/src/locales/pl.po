@@ -181,6 +181,10 @@ msgstr "Nowa edycja jest na początku nieaktywna i nieopublikowana."
 msgid "A new order link"
 msgstr "Nowy link do zamówienia"
 
+#: src/app/new-version-notice.tsx
+msgid "A new version of the panel is out."
+msgstr "Jest nowa wersja panelu."
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
 msgstr "Kod parowania działa raz i jest pokazywany raz, więc kodu, z którym ten skaner został włączony, nie da się pokazać ponownie. Aby używać skanera ponownie na tym samym albo na innym telefonie, nadaj mu nowy kod."
@@ -3355,6 +3359,14 @@ msgstr "Zapisane przez organizatorów"
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Recovery code"
 msgstr "Kod odzyskiwania"
+
+#: src/app/new-version-notice.tsx
+msgid "Refresh"
+msgstr "Odśwież"
+
+#: src/app/new-version-notice.tsx
+msgid "Refresh the page to use it."
+msgstr "Odśwież stronę, aby korzystać z nowej wersji."
 
 #: src/features/orders/model/labels.ts
 msgctxt "payment attempt status"

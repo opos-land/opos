@@ -79,6 +79,7 @@ import {
 import { AccountTheme } from '../features/theme'
 import { useSession } from '../shared/lib/session'
 import { NotFoundView, SidebarProvider, TooltipProvider } from '../shared/ui'
+import { NewVersionNotice } from './new-version-notice'
 
 /**
  * Pages for a signed-in member, with the permission store filled. Each frames itself in the
@@ -101,7 +102,7 @@ function SignedIn() {
 
 /**
  * Every screen, with `MfaGate` leading the sign-in pages of a pending session to `/auth/mfa`, in
- * the signed-in account's theme on any page.
+ * the signed-in account's theme on any page, told when a new version of the panel is out.
  */
 function Root() {
   const account = useSession((state) => state.account)
@@ -109,6 +110,7 @@ function Root() {
     <>
       {account && <AccountTheme />}
       <MfaGate />
+      <NewVersionNotice />
       <Outlet />
     </>
   )

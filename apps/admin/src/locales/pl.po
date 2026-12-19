@@ -469,6 +469,10 @@ msgstr "Opublikowany"
 msgid "Reason"
 msgstr "Powód"
 
+#: src/shared/ui/messages.tsx
+msgid "Reload the page"
+msgstr "Odśwież stronę"
+
 #: src/features/profiles/pages/profile-page.tsx
 msgid "Reports"
 msgstr "Zgłoszenia"
@@ -559,6 +563,10 @@ msgstr "Zaloguj się do administracji OPOS"
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Sign out"
 msgstr "Wyloguj się"
+
+#: src/shared/ui/messages.tsx
+msgid "Something went wrong"
+msgstr "Coś poszło nie tak"
 
 #: src/features/conventions/pages/conventions-page.tsx
 #: src/features/profiles/pages/profile-page.tsx
@@ -771,6 +779,10 @@ msgstr "To konto nie ma nazwy publicznej."
 #: src/shared/ui/irreversible-action.tsx
 msgid "This action cannot be undone."
 msgstr "Tej operacji nie można cofnąć."
+
+#: src/shared/ui/messages.tsx
+msgid "This page could not be shown because of an error on our side."
+msgstr "Nie udało się wyświetlić tej strony z powodu błędu po naszej stronie."
 
 #: src/features/conventions/pages/new-convention-page.tsx
 msgid "Time zone"

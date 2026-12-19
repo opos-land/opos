@@ -754,6 +754,10 @@ msgctxt "a spot"
 msgid "Entrance"
 msgstr "Entrance"
 
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Errors"
+msgstr "Errors"
+
 #: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/components/shop-view.tsx
 msgid "Every price is a gross amount."
@@ -1472,6 +1476,10 @@ msgstr "Register or tax number"
 msgid "Regular price"
 msgstr "Regular price"
 
+#: src/shared/ui/messages.tsx
+msgid "Reload the page"
+msgstr "Reload the page"
+
 #: src/features/shop/components/merch-step.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -1691,6 +1699,10 @@ msgstr "Sleeping room"
 #: src/features/shop/components/ticket-state.tsx
 msgid "Sold out"
 msgstr "Sold out"
+
+#: src/shared/ui/messages.tsx
+msgid "Something went wrong"
+msgstr "Something went wrong"
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Something you chose is no longer available. Go back to its step and change it."
@@ -1978,6 +1990,10 @@ msgstr "This only tells the convention how many to expect: no place is reserved.
 #: src/features/shop/pages/result-page.tsx
 msgid "This order is closed. If you have questions, contact the convention."
 msgstr "This order is closed. If you have questions, contact the convention."
+
+#: src/shared/ui/messages.tsx
+msgid "This page could not be shown because of an error on our side."
+msgstr "This page could not be shown because of an error on our side."
 
 #: src/features/verification/components/verification-notice.tsx
 msgid "This page is shown for verification. The shop does not sell yet, and nothing can be ordered."
@@ -2271,6 +2287,10 @@ msgstr "What your profile holds"
 #: src/features/conventions/components/edition-view.tsx
 msgid "When"
 msgstr "When"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key; it holds no cookie, nothing you typed into a form and nothing of your account. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days; the team learns of a new error by email and in its Discord channel, which name the error alone. We use them on our legitimate interest in keeping the platform working."
+msgstr "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key; it holds no cookie, nothing you typed into a form and nothing of your account. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days; the team learns of a new error by email and in its Discord channel, which name the error alone. We use them on our legitimate interest in keeping the platform working."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."

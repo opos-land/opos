@@ -3,7 +3,7 @@ import { ORPCError } from '@orpc/client'
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { renderWithProviders } from '../../../test/render'
-import { ErrorMessage, NotFoundView } from './messages'
+import { ErrorMessage, ErrorView, NotFoundView } from './messages'
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
@@ -41,5 +41,13 @@ describe('NotFoundView', () => {
     renderWithProviders(<NotFoundView />)
 
     expect(document.title).toBe('Page not found · OPOS')
+  })
+
+  it('tells that a screen failed to draw and offers to reload the page', () => {
+    renderWithProviders(<ErrorView />)
+
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
+    expect(document.title).toBe('Something went wrong · OPOS')
   })
 })

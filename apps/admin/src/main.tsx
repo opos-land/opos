@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { Providers } from './app/providers'
 import { router } from './app/router'
+import { onUncaughtError, startErrorTracking } from './shared/lib/error-tracking'
 import { loadLocale, signedOutLocale } from './shared/lib/i18n'
 import { startSession } from './shared/lib/session'
 import { applyTheme, signedOutTheme } from './shared/lib/theme'
 import './styles.css'
 
+// Errors go to the error tracker through the API, in a production build only.
+startErrorTracking()
 // The theme chosen in this browser, else the system's, until a signed-in account's is known
 // (AccountTheme).
 applyTheme(signedOutTheme())
@@ -15,7 +18,7 @@ applyTheme(signedOutTheme())
 // pages show a loading view until it is.
 void startSession()
 void loadLocale(signedOutLocale()).then(() => {
-  createRoot(document.getElementById('root')!).render(
+  createRoot(document.getElementById('root')!, { onUncaughtError }).render(
     <StrictMode>
       <Providers>
         <RouterProvider router={router} />

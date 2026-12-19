@@ -80,6 +80,7 @@ import { AccountTheme } from '../features/theme'
 import { useSession } from '../shared/lib/session'
 import { NotFoundView, SidebarProvider, TooltipProvider } from '../shared/ui'
 import { NewVersionNotice } from './new-version-notice'
+import { RouteError } from './route-error'
 
 /**
  * Pages for a signed-in member, with the permission store filled. Each frames itself in the
@@ -121,6 +122,7 @@ function Root() {
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },

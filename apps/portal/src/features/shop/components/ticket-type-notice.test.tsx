@@ -32,16 +32,17 @@ afterEach(cleanup)
 // docs/specs/0033-ticket-type-notice.md, N3 to N5.
 describe('TicketTypeNotice', () => {
   it.each([
-    ['info', 'Information', 'info'],
-    ['warning', 'Warning', 'warning'],
-    ['caution', 'Caution', 'report'],
+    ['info', 'Information', 'info', 'info'],
+    ['warning', 'Warning', 'warning', 'warning'],
+    ['caution', 'Caution', 'report', 'destructive'],
   ] as const)(
-    'draws a notice of the kind %s as a note named "%s", with its icon',
-    (kind, name, icon) => {
+    'draws a notice of the kind %s as a note named "%s", with its icon and colour',
+    (kind, name, icon, colour) => {
       view('Wait with **buying** it.', kind)
 
       const note = screen.getByRole('note', { name })
       expect(note.querySelector('svg path')!.getAttribute('d')).toBe(shipped(icon))
+      expect(note.className).toContain(`bg-${colour}/10`)
       expect(within(note).getByText('buying').tagName).toBe('STRONG')
       expect(within(note).queryByText(name)).toBeNull()
     },

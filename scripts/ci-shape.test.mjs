@@ -1200,7 +1200,7 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.match(devRelease, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
-  assert.doesNotMatch(env + stack, /COOLIFY|coolify|webhook/)
+  assert.doesNotMatch(env + stack, /COOLIFY|coolify|release-webhook/)
 })
 
 test("OpenTofu gives the check of Stripe's answers the sandbox's key, in an environment of develop alone", () => {

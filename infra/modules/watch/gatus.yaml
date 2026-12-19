@@ -1,0 +1,138 @@
+# The outside watcher's one configuration
+# (docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md):
+# Gatus, in Dev's cluster at another provider than production's, probes production's hosts and takes
+# the heartbeat that production's Cockpit pushes through its alert manager. The module mounts this
+# file as it stands; a secret reaches it only through a variable the Deployment sets from a Secret.
+#
+# Every endpoint sends its alerts to Discord. Gatus sends no mail: no sender outside Scaleway
+# exists yet (infra/README.md, The watcher).
+
+storage:
+  type: memory
+
+alerting:
+  discord:
+    webhook-url: ${DISCORD_WEBHOOK_URL}
+    default-alert:
+      description: >-
+        Production is watched from outside. Look at Cockpit's Grafana for production's own view,
+        and at infra/README.md, The watcher, for what each endpoint means.
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+
+# The same targets as Alloy's probes in production (infra/modules/cluster-addons/alloy.alloy), each
+# checked every minute; an alert needs three misses in a row, three minutes
+endpoints:
+  - name: portal
+    group: https
+    url: https://opos.land
+    interval: 1m
+    conditions:
+      - '[STATUS] == 200'
+      - '[RESPONSE_TIME] < 3000'
+      - '[CERTIFICATE_EXPIRATION] > 336h'
+    alerts:
+      - type: discord
+  - name: panel
+    group: https
+    url: https://panel.opos.land
+    interval: 1m
+    conditions:
+      - '[STATUS] == 200'
+      - '[RESPONSE_TIME] < 3000'
+      - '[CERTIFICATE_EXPIRATION] > 336h'
+    alerts:
+      - type: discord
+  - name: admin
+    group: https
+    url: https://admin.opos.land
+    interval: 1m
+    conditions:
+      - '[STATUS] == 200'
+      - '[RESPONSE_TIME] < 3000'
+      - '[CERTIFICATE_EXPIRATION] > 336h'
+    alerts:
+      - type: discord
+  - name: api
+    group: https
+    url: https://api.opos.land/health
+    interval: 1m
+    conditions:
+      - '[STATUS] == 200'
+      - '[RESPONSE_TIME] < 3000'
+      - '[CERTIFICATE_EXPIRATION] > 336h'
+    alerts:
+      - type: discord
+
+  # Each name is asked of one of Cloudflare's authoritative servers for the zone, which answers
+  # whatever resolvers cache. Gatus adds port 53 to the host name itself, so no address is written
+  # here: a change of the server's address needs no change of this file.
+  - name: portal
+    group: dns
+    url: maya.ns.cloudflare.com
+    dns:
+      query-type: A
+      query-name: opos.land
+    interval: 1m
+    conditions:
+      - '[DNS_RCODE] == NOERROR'
+      - '[BODY] == pat(*.*.*.*)'
+    alerts:
+      - type: discord
+  - name: panel
+    group: dns
+    url: maya.ns.cloudflare.com
+    dns:
+      query-type: A
+      query-name: panel.opos.land
+    interval: 1m
+    conditions:
+      - '[DNS_RCODE] == NOERROR'
+      - '[BODY] == pat(*.*.*.*)'
+    alerts:
+      - type: discord
+  - name: admin
+    group: dns
+    url: maya.ns.cloudflare.com
+    dns:
+      query-type: A
+      query-name: admin.opos.land
+    interval: 1m
+    conditions:
+      - '[DNS_RCODE] == NOERROR'
+      - '[BODY] == pat(*.*.*.*)'
+    alerts:
+      - type: discord
+  - name: api
+    group: dns
+    url: maya.ns.cloudflare.com
+    dns:
+      query-type: A
+      query-name: api.opos.land
+    interval: 1m
+    conditions:
+      - '[DNS_RCODE] == NOERROR'
+      - '[BODY] == pat(*.*.*.*)'
+    alerts:
+      - type: discord
+
+# Production's Cockpit always fires the Heartbeat rule, and its alert manager pushes the result here
+# every minute (scripts/cockpit-alert-manager.mjs). The key of the endpoint,
+# production_cockpit-heartbeat, is the path the script posts to. Gatus checks on a fixed grid of the
+# interval, not from the last push, so a heartbeat missing for the whole of an interval fails the
+# next check: between five and ten minutes after the last push, and the failure alerts at once. It
+# means production's Cockpit, or its route to Dev, is down.
+external-endpoints:
+  - name: cockpit-heartbeat
+    group: production
+    token: ${HEARTBEAT_TOKEN}
+    heartbeat:
+      interval: 5m
+    alerts:
+      - type: discord
+        failure-threshold: 1
+        description: >-
+          Production's Cockpit has not pushed its heartbeat for at least five minutes: its alert
+          manager, its rules or the route to this watcher is down, and no alert of production may
+          reach anyone.

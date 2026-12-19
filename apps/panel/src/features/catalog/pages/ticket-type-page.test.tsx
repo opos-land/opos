@@ -160,6 +160,7 @@ describe('a new ticket type', () => {
     expect(screen.getByRole('textbox', { name: 'Short description' })).toBeDefined()
     expect(screen.getByRole('textbox', { name: 'Notice', description: FORMATTING })).toBeDefined()
     expect(screen.getByLabelText<HTMLSelectElement>('Kind of the notice').value).toBe('info')
+    expect(field('Notice').maxLength).toBe(500)
     expect(field('Name').value).toBe('')
     expect(screen.queryByLabelText(/^Price/)).toBeNull()
   })

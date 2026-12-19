@@ -331,6 +331,26 @@ describe('a placed order', () => {
     await s.place({ holderName: 'n'.repeat(201) }).expect(400)
   })
 
+  // docs/specs/0033-ticket-type-notice.md, N7 and N8: the notice informs and blocks nothing.
+  it('is placed for a ticket type with a notice as for one without, and a change of it keeps the order', async () => {
+    const s = await shop({
+      notice: 'Wait if you submitted a programme item.',
+      noticeKind: 'caution',
+    })
+
+    await s.place().expect(201)
+    const before = await s.orders()
+    expect(before).toHaveLength(1)
+    await request(app.getHttpServer())
+      .patch(`/editions/${s.edition}/ticket-types/${s.standard}`)
+      .use(session(s.t.head.token))
+      .set('X-Tenant-Slug', s.t.slug)
+      .send({ notice: '', noticeKind: 'info' })
+      .expect(200)
+
+    expect(await s.orders()).toEqual(before)
+  })
+
   it('has a number of its own each time', async () => {
     const s = await shop()
     const numbers = new Set<string>()

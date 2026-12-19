@@ -268,6 +268,7 @@ describe('a ticket type', () => {
       await c.as('post', '/ticket-types', { ...standard, notice: 'n'.repeat(500) }).expect(201),
     )
     await c.as('patch', `/ticket-types/${made.id}`, { notice: 'n'.repeat(501) }).expect(400)
+    await c.as('patch', `/ticket-types/${made.id}`, { noticeKind: 'tip' }).expect(400)
   })
 
   it('takes each list as a whole: a new one replaces the old, an empty one clears it', async () => {

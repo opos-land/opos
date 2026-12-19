@@ -153,6 +153,8 @@ unit "cockpit" {
     # The watcher outside production, which the heartbeat reaches, and the token it is sent under
     watcher_url            = local.cockpit.watcher_url
     heartbeat_token_secret = local.cockpit.heartbeat_token_secret
+    # Its number, whose raise puts the token's read off until the apply
+    heartbeat_token_version = local.generated[local.cockpit.heartbeat_token_secret]
   }
 
   autoinclude {

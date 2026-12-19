@@ -403,21 +403,21 @@ minute, and neither the mail nor Discord ever sees it
 ([0191](../docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md)). Cockpit's Alerts
 list the rules under Custom.
 
-| Check, after the first release                      | Expect                                                                                |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `curl -sI https://api.opos.land/health`             | `200`, and `X-Opos-Commit` the released commit                                        |
-| the portal, the panel and the admin application     | a certificate of Let's Encrypt, and the application                                   |
-| a request with a forged `X-Forwarded-For`           | the rate limit counts the request's own address                                       |
-| `kubectl drain` of one node                         | every host keeps answering                                                            |
-| a sign-up on the portal                             | the confirmation mail arrives, SPF and DKIM passing                                   |
-| an uploaded image and a variant of it               | both answer                                                                           |
-| the `backup` CronJob after six hours                | a new `.dump.age` in the bucket, and its copy on Dev's server                         |
-| the `backup-files` CronJob after a day              | a new `-files.tar.age` in the bucket, and its copy on Dev's server                    |
-| Cockpit's dashboards                                | OPOS home and OPOS pods' logs, and a test alert at the operators' address             |
-| Cockpit's alerts                                    | the rules of `modules/cockpit/rules` under Custom, none firing                        |
-| each metric a rule reads, in Grafana's Explore      | a series of its job in the metrics source                                             |
-| silence Heartbeat in Cockpit's Grafana              | a Discord alert from Gatus within 10 minutes, resolved once the silence ends          |
-| scale the Deployment `watch` of `watch` on Dev to 0 | production mails "The outside watcher on Dev does not answer" within about 10 minutes |
+| Check, after the first release                      | Expect                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`             | `200`, and `X-Opos-Commit` the released commit                                                    |
+| the portal, the panel and the admin application     | a certificate of Let's Encrypt, and the application                                               |
+| a request with a forged `X-Forwarded-For`           | the rate limit counts the request's own address                                                   |
+| `kubectl drain` of one node                         | every host keeps answering                                                                        |
+| a sign-up on the portal                             | the confirmation mail arrives, SPF and DKIM passing                                               |
+| an uploaded image and a variant of it               | both answer                                                                                       |
+| the `backup` CronJob after six hours                | a new `.dump.age` in the bucket, and its copy on Dev's server                                     |
+| the `backup-files` CronJob after a day              | a new `-files.tar.age` in the bucket, and its copy on Dev's server                                |
+| Cockpit's dashboards                                | OPOS home and OPOS pods' logs, and a test alert at the operators' address                         |
+| Cockpit's alerts                                    | the rules of `modules/cockpit/rules` under Custom, none firing but `Heartbeat`, which always does |
+| each metric a rule reads, in Grafana's Explore      | a series of its job in the metrics source                                                         |
+| silence Heartbeat in Cockpit's Grafana              | a Discord alert from Gatus within 10 minutes, resolved once the silence ends                      |
+| scale the Deployment `watch` of `watch` on Dev to 0 | production mails "The outside watcher on Dev does not answer" within about 10 minutes             |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

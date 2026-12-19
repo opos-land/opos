@@ -349,7 +349,12 @@ describe("the rules' way to Cockpit", () => {
     assert.match(sync, /SCW_SECRET_KEY = var\.operator_secret_key/)
     assert.match(sync, /scaleway_cockpit_source\.metrics\.url\} \/prometheus\/config\/v1\/rules /)
     assert.match(sync, /scaleway_cockpit_source\.logs\.url\} \/loki\/api\/v1\/rules /)
-    assert.match(sync, /depends_on = \[scaleway_cockpit_alert_manager\.this\]/)
+    // After the receivers: the heartbeat, which always fires, never meets a configuration without
+    // its own route, which would mail it every minute
+    assert.match(
+      sync,
+      /depends_on = \[scaleway_cockpit_alert_manager\.this, terraform_data\.alert_manager\]/,
+    )
   })
 
   it('replace the namespace of the rules as a whole, so that a removed group goes too', () => {
@@ -443,6 +448,18 @@ describe("the rules' way to Cockpit", () => {
     const token = cockpit.match(/data "scaleway_secret_version" "heartbeat" \{[\s\S]*?\n\}/)?.[0]
     assert.ok(token)
     assert.match(token, /secret_name = var\.heartbeat_token_secret/)
+    // A raised number puts the read off until the apply, once the secrets unit has rotated it, as
+    // the github unit's secrets are read; a plan would read the token it replaces
+    assert.match(token, /depends_on = \[terraform_data\.heartbeat_token\]/)
+    assert.match(
+      cockpit,
+      /resource "terraform_data" "heartbeat_token" \{\s*input = tostring\(var\.heartbeat_token_version\)\s*\}/,
+    )
+    assert.match(unit, /heartbeat_token_version += values\.heartbeat_token_version/)
+    assert.match(
+      stack,
+      /heartbeat_token_version += local\.generated\[local\.cockpit\.heartbeat_token_secret\]/,
+    )
     const sync = cockpit.match(/resource "terraform_data" "alert_manager" \{[\s\S]*?\n\}/)?.[0]
     assert.match(sync, /var\.watcher_url/)
     assert.match(sync, /sha256\(data\.scaleway_secret_version\.heartbeat\.data\)/)

@@ -97,7 +97,9 @@ resource "terraform_data" "rules" {
     }
   }
 
-  depends_on = [scaleway_cockpit_alert_manager.this]
+  # After the receivers: the heartbeat, which always fires, never meets a configuration without its
+  # own route, which would mail it every minute
+  depends_on = [scaleway_cockpit_alert_manager.this, terraform_data.alert_manager]
 }
 
 # The webhook of the Discord channel the critical alerts reach beside the mail, an entered secret in
@@ -109,11 +111,19 @@ data "scaleway_secret_version" "discord" {
 }
 
 # The token the heartbeat reaches the outside watcher under, a secret production generates and an
-# operator copies into Dev's, where the watcher reads it
+# operator copies into Dev's, where the watcher reads it. A new or raised number has a change
+# planned here, which puts off reading the token until the apply, once the secrets unit has rotated
+# it, as the github unit reads its secrets; otherwise a plan would read the token it replaces.
+resource "terraform_data" "heartbeat_token" {
+  input = tostring(var.heartbeat_token_version)
+}
+
 data "scaleway_secret_version" "heartbeat" {
   project_id  = var.project_id
   secret_name = var.heartbeat_token_secret
   revision    = "latest_enabled"
+
+  depends_on = [terraform_data.heartbeat_token]
 }
 
 moved {

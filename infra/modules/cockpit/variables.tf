@@ -63,6 +63,11 @@ variable "heartbeat_token_secret" {
   type        = string
 }
 
+variable "heartbeat_token_version" {
+  description = "The number of the generated heartbeat token in env.yaml, raised to replace it"
+  type        = number
+}
+
 variable "scripts_dir" {
   description = "The repository's scripts directory, which holds the script that adds Discord and the watcher to the alert manager"
   type        = string

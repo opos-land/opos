@@ -1,57 +1,68 @@
 import { matchPath } from 'react-router'
 
-// A panel left open across a deployment runs the build it started with. The server that serves the
-// panel names the commit it deploys in a header of every answer (infra/docker/Caddyfile), which
-// the page compares with the one it started with; and a part of the old build the page loads late
-// is gone from the new deployment, so the page reloads to the new build instead of breaking.
+// A panel left open across a deployment runs the build it started with. Every build names its
+// entry script, whose file name carries the build's hash, in index.html: the page compares the
+// one it runs with the one the server's index.html names now. And a part of the old build the
+// page loads late is gone from the new deployment, so the page reloads to the new build instead of
+// breaking.
 
-const COMMIT_HEADER = 'x-opos-commit'
+const ENTRY = 'script[type="module"][src]'
 const CHECK_EVERY = 5 * 60_000
 const RELOADED_KEY = 'opos.panel.stale-chunk-reload'
 // A part still missing this soon after the reload for it is not the old build's: the error shows.
 const RELOAD_AGAIN_AFTER = 30_000
 
+const entryOf = (document: Document) => document.querySelector(ENTRY)?.getAttribute('src') ?? null
+
+/** The entry script of the build the page runs; `null` in a page without one. */
+export const ownEntry = () => entryOf(document)
+
 /**
- * The commit the panel's server deploys now; `null` where it names none: the dev server, a
- * failed request.
+ * The entry script the server's index.html names now; `null` where it names none or the request
+ * fails. The document is revalidated with the server, which answers 304 with no body while the
+ * deployment is the same.
  */
-export async function deployedCommit(fetch: typeof globalThis.fetch = globalThis.fetch) {
+export async function deployedEntry(fetch: typeof globalThis.fetch = globalThis.fetch) {
   try {
-    const response = await fetch('/', { method: 'HEAD', cache: 'no-store' })
-    const commit = response.headers.get(COMMIT_HEADER)
-    return response.ok && commit && commit !== 'unknown' ? commit : null
+    const response = await fetch('/', { cache: 'no-cache' })
+    if (!response.ok) return null
+    return entryOf(new DOMParser().parseFromString(await response.text(), 'text/html'))
   } catch {
     return null
   }
 }
 
 export interface WatchOptions {
-  /** Called once, when the server deploys another commit than the page started with. */
+  /** Called once, when the server deploys another build than the page runs. */
   onNewVersion: () => void
+  /** The page's own entry script; with none, nothing is watched. */
+  own?: string | null
   fetch?: typeof globalThis.fetch
   every?: number
 }
 
 /**
- * Asks for the deployed commit now, every few minutes and whenever the tab is shown again; the
- * first commit it learns is the page's own. Gives back the function that stops it.
+ * Asks for the deployed build now, every few minutes and whenever the tab is shown again. Gives
+ * back the function that stops it.
  */
-export function watchForNewVersion({ onNewVersion, fetch, every = CHECK_EVERY }: WatchOptions) {
-  let own: string | null = null
+export function watchForNewVersion({
+  onNewVersion,
+  own = ownEntry(),
+  fetch,
+  every = CHECK_EVERY,
+}: WatchOptions) {
+  if (own === null) return () => {}
   let stopped = false
   let asking = false
 
   const check = async () => {
     if (asking) return
     asking = true
-    const commit = await deployedCommit(fetch)
+    const entry = await deployedEntry(fetch)
     asking = false
-    if (stopped || commit === null) return
-    if (own === null) own = commit
-    else if (commit !== own) {
-      stop()
-      onNewVersion()
-    }
+    if (stopped || entry === null || entry === own) return
+    stop()
+    onNewVersion()
   }
   const onVisibility = () => {
     if (document.visibilityState === 'visible') void check()

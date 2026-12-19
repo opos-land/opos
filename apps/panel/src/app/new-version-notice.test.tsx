@@ -7,17 +7,17 @@ import { renderWithProviders } from '../../test/render'
 import { toast, Toaster } from '../shared/ui'
 import { NewVersionNotice } from './new-version-notice'
 
-/** The server deploys `abc123` when the page starts, then `def456`. */
+const page = (build: string) =>
+  `<!doctype html><html><head><script type="module" src="/assets/index-${build}.js"></script></head></html>`
+
+/** The page runs build A; the server deploys A when the page starts, then B. */
 function deployLater() {
-  const commits = ['abc123', 'def456']
+  document.head.innerHTML = '<script type="module" src="/assets/index-A.js"></script>'
+  const builds = ['A', 'B']
   vi.stubGlobal(
     'fetch',
     vi.fn(() =>
-      Promise.resolve(
-        new Response(null, {
-          headers: { 'x-opos-commit': commits.length > 1 ? commits.shift()! : commits[0]! },
-        }),
-      ),
+      Promise.resolve(new Response(page(builds.length > 1 ? builds.shift()! : builds[0]!))),
     ),
   )
 }
@@ -54,6 +54,7 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  document.head.innerHTML = ''
 })
 
 describe('NewVersionNotice', () => {

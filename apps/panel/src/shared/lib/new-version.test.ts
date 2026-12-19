@@ -1,18 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { deployedCommit, reloadOnStaleChunk, watchForNewVersion } from './new-version'
+import { deployedEntry, ownEntry, reloadOnStaleChunk, watchForNewVersion } from './new-version'
 
-const answer = (commit: string | null, status = 200) =>
-  new Response(null, { status, headers: commit === null ? {} : { 'x-opos-commit': commit } })
+/** The document of a build whose entry script is `index-<build>.js`, as Vite writes it. */
+const page = (build: string) =>
+  `<!doctype html><html><head><script type="module" crossorigin src="/assets/index-${build}.js"></script></head><body><div id="root"></div></body></html>`
 
-/** A fetch answering each request with the next commit, and the last one once they run out. */
-function server(...commits: (string | null)[]) {
+const OWN = '/assets/index-A.js'
+
+/** A fetch answering each request with the document of the next build, and of the last one once they run out; `null` fails it with the document of a build Z. */
+function server(...builds: (string | null)[]) {
   const requests: { input: unknown; init: RequestInit | undefined }[] = []
   const fetch = vi.fn((input: unknown, init?: RequestInit) => {
     requests.push({ input, init })
-    const commit = commits.length > 1 ? commits.shift()! : commits[0]!
-    return Promise.resolve(answer(commit))
+    const build = builds.length > 1 ? builds.shift()! : builds[0]!
+    return Promise.resolve(
+      build === null ? new Response(page('Z'), { status: 502 }) : new Response(page(build)),
+    )
   })
   return { fetch: fetch as unknown as typeof globalThis.fetch, requests }
+}
+
+/** A fetch whose second and later requests wait until the test answers them with a build. */
+function slowServer() {
+  let answer: (build: string) => void = () => {}
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(
+    () =>
+      new Promise<Response>((resolve) => {
+        answer = (build) => resolve(new Response(page(build)))
+      }),
+  )
+  return { fetch, answer: (build: string) => answer(build) }
 }
 
 /** Lets the pending checks finish. */
@@ -23,19 +40,36 @@ function showTab(state: 'visible' | 'hidden') {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
-describe('deployedCommit', () => {
-  it('asks the page itself, past every cache, for the commit its server deploys', async () => {
-    const { fetch, requests } = server('abc123')
-
-    expect(await deployedCommit(fetch)).toBe('abc123')
-    expect(requests).toEqual([{ input: '/', init: { method: 'HEAD', cache: 'no-store' } }])
+describe('ownEntry', () => {
+  afterEach(() => {
+    document.head.innerHTML = ''
   })
 
-  it('knows no commit where the server names none, names an unknown one, fails or is not there', async () => {
-    expect(await deployedCommit(server(null).fetch)).toBeNull()
-    expect(await deployedCommit(server('unknown').fetch)).toBeNull()
-    expect(await deployedCommit(() => Promise.resolve(answer('abc123', 502)))).toBeNull()
-    expect(await deployedCommit(() => Promise.reject(new TypeError('offline')))).toBeNull()
+  it('reads the entry script of the build the page runs', () => {
+    document.head.innerHTML = '<script type="module" crossorigin src="/assets/index-A.js"></script>'
+
+    expect(ownEntry()).toBe(OWN)
+  })
+
+  it('knows none in a page without one', () => {
+    expect(ownEntry()).toBeNull()
+  })
+})
+
+describe('deployedEntry', () => {
+  it("reads the entry script of the deployed build from the page's document, revalidated with the server", async () => {
+    const { fetch, requests } = server('B')
+
+    expect(await deployedEntry(fetch)).toBe('/assets/index-B.js')
+    expect(requests).toEqual([{ input: '/', init: { cache: 'no-cache' } }])
+  })
+
+  it('knows none where the document names none, the server fails or is not there', async () => {
+    expect(
+      await deployedEntry(() => Promise.resolve(new Response('<p>maintenance</p>'))),
+    ).toBeNull()
+    expect(await deployedEntry(server(null).fetch)).toBeNull()
+    expect(await deployedEntry(() => Promise.reject(new TypeError('offline')))).toBeNull()
   })
 })
 
@@ -49,10 +83,10 @@ describe('watchForNewVersion', () => {
     showTab('visible')
   })
 
-  it('says nothing while the server deploys the commit the page started with', async () => {
-    const { fetch, requests } = server('abc123')
+  it('says nothing while the server deploys the build the page runs', async () => {
+    const { fetch, requests } = server('A')
     const onNewVersion = vi.fn()
-    const stop = watchForNewVersion({ onNewVersion, fetch, every: 1000 })
+    const stop = watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
 
     await settle()
     await vi.advanceTimersByTimeAsync(3000)
@@ -62,10 +96,10 @@ describe('watchForNewVersion', () => {
     expect(onNewVersion).not.toHaveBeenCalled()
   })
 
-  it('tells once that another commit is deployed, and then stops asking', async () => {
-    const { fetch, requests } = server('abc123', 'abc123', 'def456')
+  it('tells once that another build is deployed, and then stops asking', async () => {
+    const { fetch, requests } = server('A', 'A', 'B')
     const onNewVersion = vi.fn()
-    watchForNewVersion({ onNewVersion, fetch, every: 1000 })
+    watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
 
     await settle()
     await vi.advanceTimersByTimeAsync(5000)
@@ -74,10 +108,31 @@ describe('watchForNewVersion', () => {
     expect(requests).toHaveLength(3)
   })
 
-  it('asks again as soon as the tab is shown, not while it is hidden', async () => {
-    const { fetch, requests } = server('abc123', 'def456')
+  it('tells at the first answer when the build was replaced before it', async () => {
+    const { fetch } = server('B')
     const onNewVersion = vi.fn()
-    watchForNewVersion({ onNewVersion, fetch, every: 60_000 })
+    watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
+
+    await settle()
+
+    expect(onNewVersion).toHaveBeenCalledOnce()
+  })
+
+  it('takes a failed request for no news', async () => {
+    const { fetch } = server(null, 'A')
+    const onNewVersion = vi.fn()
+    watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
+
+    await settle()
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(onNewVersion).not.toHaveBeenCalled()
+  })
+
+  it('asks again as soon as the tab is shown, not while it is hidden', async () => {
+    const { fetch, requests } = server('A', 'B')
+    const onNewVersion = vi.fn()
+    watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 60_000 })
     await settle()
 
     showTab('hidden')
@@ -89,64 +144,35 @@ describe('watchForNewVersion', () => {
     expect(onNewVersion).toHaveBeenCalledOnce()
   })
 
-  it("takes the first commit it learns as the page's own, when the first request fails", async () => {
-    const { fetch } = server(null, 'abc123', 'abc123')
-    const onNewVersion = vi.fn()
-    watchForNewVersion({ onNewVersion, fetch, every: 1000 })
-
-    await settle()
-    await vi.advanceTimersByTimeAsync(3000)
-
-    expect(onNewVersion).not.toHaveBeenCalled()
-  })
-
   it('sends no second request while one is out', async () => {
-    let answer: (response: Response) => void = () => {}
-    const fetch = vi.fn(
-      () =>
-        new Promise<Response>((resolve) => {
-          answer = resolve
-        }),
-    )
-    watchForNewVersion({ onNewVersion: vi.fn(), fetch, every: 1000 })
+    const { fetch, answer } = slowServer()
+    watchForNewVersion({ onNewVersion: vi.fn(), own: OWN, fetch, every: 1000 })
 
     showTab('visible')
     await vi.advanceTimersByTimeAsync(3000)
     expect(fetch).toHaveBeenCalledOnce()
 
-    answer(new Response(null, { headers: { 'x-opos-commit': 'abc123' } }))
+    answer('A')
     await vi.advanceTimersByTimeAsync(1000)
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it('tells nothing of an answer that comes after it was stopped', async () => {
-    let answer: (response: Response) => void = () => {}
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(new Response(null, { headers: { 'x-opos-commit': 'abc123' } }))
-      .mockImplementation(
-        () =>
-          new Promise<Response>((resolve) => {
-            answer = resolve
-          }),
-      )
+    const { fetch, answer } = slowServer()
     const onNewVersion = vi.fn()
-    const stop = watchForNewVersion({ onNewVersion, fetch, every: 1000 })
-    await settle()
-    await vi.advanceTimersByTimeAsync(1000)
-    expect(fetch).toHaveBeenCalledTimes(2)
+    const stop = watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
 
     stop()
-    answer(new Response(null, { headers: { 'x-opos-commit': 'def456' } }))
+    answer('B')
     await settle()
 
     expect(onNewVersion).not.toHaveBeenCalled()
   })
 
   it('asks nothing more once stopped', async () => {
-    const { fetch, requests } = server('abc123', 'def456')
+    const { fetch, requests } = server('A', 'B')
     const onNewVersion = vi.fn()
-    const stop = watchForNewVersion({ onNewVersion, fetch, every: 1000 })
+    const stop = watchForNewVersion({ onNewVersion, own: OWN, fetch, every: 1000 })
     await settle()
 
     stop()
@@ -155,6 +181,17 @@ describe('watchForNewVersion', () => {
     await settle()
 
     expect(requests).toHaveLength(1)
+    expect(onNewVersion).not.toHaveBeenCalled()
+  })
+
+  it('asks nothing where the page knows no build of its own', async () => {
+    const { fetch, requests } = server('B')
+    const onNewVersion = vi.fn()
+    watchForNewVersion({ onNewVersion, own: null, fetch, every: 1000 })
+
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(requests).toHaveLength(0)
     expect(onNewVersion).not.toHaveBeenCalled()
   })
 })

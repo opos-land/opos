@@ -108,23 +108,40 @@ data "scaleway_secret_version" "discord" {
   revision    = "latest_enabled"
 }
 
-# Adds Discord to the configuration Scaleway writes into the alert manager from its contact points,
-# with the operator's own key, as the rules are sent. Scaleway writes that configuration again,
-# without Discord, when the contact points change: they are among the triggers.
-resource "terraform_data" "discord" {
+# The token the heartbeat reaches the outside watcher under, a secret production generates and an
+# operator copies into Dev's, where the watcher reads it
+data "scaleway_secret_version" "heartbeat" {
+  project_id  = var.project_id
+  secret_name = var.heartbeat_token_secret
+  revision    = "latest_enabled"
+}
+
+moved {
+  from = terraform_data.discord
+  to   = terraform_data.alert_manager
+}
+
+# Adds Discord and the outside watcher to the configuration Scaleway writes into the alert manager
+# from its contact points, with the operator's own key, as the rules are sent. Scaleway writes that
+# configuration again, without them, when the contact points change: they are among the triggers.
+resource "terraform_data" "alert_manager" {
   triggers_replace = [
     scaleway_cockpit_alert_manager.this.id,
     sha256(jsonencode(local.alert_emails)),
     sha256(data.scaleway_secret_version.discord.data),
-    filesha256("${var.scripts_dir}/cockpit-discord.mjs"),
+    var.watcher_url,
+    sha256(data.scaleway_secret_version.heartbeat.data),
+    filesha256("${var.scripts_dir}/cockpit-alert-manager.mjs"),
   ]
 
   provisioner "local-exec" {
-    command = "node ${var.scripts_dir}/cockpit-discord.mjs ${scaleway_cockpit_alert_manager.this.alert_manager_url}"
+    command = "node ${var.scripts_dir}/cockpit-alert-manager.mjs ${scaleway_cockpit_alert_manager.this.alert_manager_url}"
 
     environment = {
       SCW_SECRET_KEY      = var.operator_secret_key
       DISCORD_WEBHOOK_URL = base64decode(data.scaleway_secret_version.discord.data)
+      WATCHER_URL         = var.watcher_url
+      HEARTBEAT_TOKEN     = base64decode(data.scaleway_secret_version.heartbeat.data)
     }
   }
 

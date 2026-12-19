@@ -10,7 +10,7 @@ rules:
   - alert: ProductionDown
     expr: >-
       label_replace(count_over_time((kube_deployment_status_replicas_available{job="kube-state-metrics", namespace="opos", deployment="api"} < 1)[2m:1m]) >= 2, "problem", "No replica of the API is ready", "", "")
-      or label_replace(count_over_time((probe_success{job="hosts"} == 0)[3m:1m]) >= 3, "problem", "A host does not answer at its address", "", "")
+      or label_replace(count_over_time((probe_success{job="hosts", site!="watch"} == 0)[3m:1m]) >= 3, "problem", "A host does not answer at its address", "", "")
       or label_replace(count_over_time((kube_node_status_condition{job="kube-state-metrics", condition="Ready", status="true"} == 0)[10m:1m]) >= 10, "problem", "A node is not ready", "", "")
       or label_replace(count_over_time((up{job="supabase"} == 0 or pg_up{job="supabase"} == 0)[5m:1m]) >= 5, "problem", "Supabase's metrics do not answer, or Postgres is down", "", "")
       or label_replace(kube_job_status_failed{job="kube-state-metrics", namespace="opos"} > 0 and on (namespace, job_name) time() - kube_job_status_start_time{job="kube-state-metrics", namespace="opos"} < 6 * 3600, "problem", "A job failed", "", "")
@@ -44,6 +44,7 @@ rules:
       or label_replace(count_over_time((sum(pg_stat_database_num_backends{job="supabase"}) / max(max_connections_connection_count{job="supabase"}) > 0.8)[10m:1m]) >= 10, "problem", "Postgres holds over 80% of the connections it allows", "", "")
       or label_replace(count_over_time((pg_database_size_bytes{job="supabase", datname="postgres"} > 400e6 or node_filesystem_avail_bytes{job="supabase", mountpoint="/data"} / node_filesystem_size_bytes{job="supabase", mountpoint="/data"} < 0.2 or node_memory_MemAvailable_bytes{job="supabase"} / node_memory_MemTotal_bytes{job="supabase"} < 0.1)[15m:1m]) >= 15, "problem", "Supabase nears the database size of its plan, the end of its disk or of its memory", "", "")
       or label_replace(max(pg_stat_activity_xact_runtime{job="supabase"}) > 900, "problem", "A transaction has run for over 15 minutes", "", "")
+      or label_replace(count_over_time((probe_success{job="hosts", site="watch"} == 0)[10m:1m]) >= 10, "problem", "The outside watcher on Dev does not answer", "", "")
     for: 1m
     labels:
       severity: warning
@@ -58,5 +59,5 @@ rules:
       display_name: Production is at risk
       display_description: >-
         Production still answers but degrades: a replica missing, a container restarting, memory,
-        disk or connections running short, an Argo CD sync, a certificate near its end or a long
-        transaction. Past 400 MB of database, upgrade production's Supabase organisation to Pro.
+        disk or connections running short, an Argo CD sync, a certificate near its end, a long
+        transaction or the outside watcher on Dev, which waits for the heartbeat, not answering. Past 400 MB of database, upgrade production's Supabase organisation to Pro.

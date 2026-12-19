@@ -1,3 +1,5 @@
+import { matchPath } from 'react-router'
+
 // A panel left open across a deployment runs the build it started with. The server that serves the
 // panel names the commit it deploys in a header of every answer (infra/docker/Caddyfile), which
 // the page compares with the one it started with; and a part of the old build the page loads late
@@ -74,11 +76,13 @@ function readReloaded() {
   }
 }
 
+/** Whether the time of the reload is kept for the page that comes after it. */
 function writeReloaded(time: number) {
   try {
     window.sessionStorage.setItem(RELOADED_KEY, String(time))
+    return true
   } catch {
-    // Nothing to remember it in: the next missing part reloads again.
+    return false
   }
 }
 
@@ -89,18 +93,19 @@ export interface StaleChunkOptions {
 
 /**
  * Reloads the page when Vite fails to load a part of the build (`vite:preloadError`), once in a
- * while, and never on the scanner, which is not interrupted. Gives back the function that removes
- * the listener.
+ * while, and never on the scanner, which is not interrupted. Where the browser cannot keep the
+ * time of the reload for the next page, which could then reload again at once, the error shows.
+ * Gives back the function that removes the listener.
  */
 export function reloadOnStaleChunk({
   reload = () => window.location.reload(),
   now = Date.now,
 }: StaleChunkOptions = {}) {
   const onError = (event: Event) => {
-    if (window.location.pathname === '/scanner') return
+    if (matchPath('/scanner', window.location.pathname)) return
     const time = now()
     if (time - readReloaded() < RELOAD_AGAIN_AFTER) return
-    writeReloaded(time)
+    if (!writeReloaded(time)) return
     event.preventDefault()
     reload()
   }

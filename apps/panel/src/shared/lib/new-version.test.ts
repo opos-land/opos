@@ -212,24 +212,26 @@ describe('reloadOnStaleChunk', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
-  it('still reloads where the browser keeps nothing for the page', () => {
+  it('lets the error through where the browser cannot remember the reload for the next page', () => {
     const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError')
     })
     const reload = vi.fn()
     remove = reloadOnStaleChunk({ reload, now: () => 1_000_000 })
 
+    let event: Event
     try {
-      failChunk()
+      event = failChunk()
     } finally {
       blocked.mockRestore()
     }
 
-    expect(reload).toHaveBeenCalledOnce()
+    expect(reload).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
   })
 
-  it('never reloads the scanner', () => {
-    window.history.replaceState(null, '', '/scanner')
+  it.each(['/scanner', '/scanner/', '/SCANNER'])('never reloads the scanner at %s', (path) => {
+    window.history.replaceState(null, '', path)
     const reload = vi.fn()
     remove = reloadOnStaleChunk({ reload, now: () => 1_000_000 })
 
@@ -237,5 +239,15 @@ describe('reloadOnStaleChunk', () => {
 
     expect(reload).not.toHaveBeenCalled()
     expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('reloads a page whose address only starts like the scanner', () => {
+    window.history.replaceState(null, '', '/scanners')
+    const reload = vi.fn()
+    remove = reloadOnStaleChunk({ reload, now: () => 1_000_000 })
+
+    failChunk()
+
+    expect(reload).toHaveBeenCalledOnce()
   })
 })

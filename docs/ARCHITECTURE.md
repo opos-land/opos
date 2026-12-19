@@ -786,7 +786,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
-  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)).
+  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)). Beside the
+  permissive ones it holds FSL-1.1-Apache-2.0, which forbids only a use competing with its
+  licensor's product ([0194](adr/0194-allow-dependencies-under-fsl-1-1-apache-2-0.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
   dependencies, the actions, the compose images and the OpenTofu providers weekly to `develop`, each
   ecosystem waiting the same 7 days as `minimumReleaseAge`; a group gathers only packages that move

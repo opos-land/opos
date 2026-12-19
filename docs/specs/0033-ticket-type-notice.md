@@ -2,7 +2,7 @@
 
 - Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
-- Decisions:
+- Decisions: [0191](../adr/0191-give-a-ticket-type-a-notice-of-a-fixed-kind-that-checkout-shows.md)
 
 ## Goal
 

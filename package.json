@@ -69,6 +69,7 @@
     "eslint": "catalog:",
     "lefthook": "^2.3.2",
     "prettier": "^3.10.1",
+    "sentry": "0.50.0",
     "turbo": "^2.11.14",
     "yaml": "^2.9.1"
   }

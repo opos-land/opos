@@ -24,7 +24,7 @@ build() {
   docker build --quiet -f infra/docker/Dockerfile "$@" . >/dev/null
 }
 
-echo "Building the api, the tools, the backup, the panel, the portal with the server beside it and the admin application"
+echo "Building the api, the tools, the backup, the panel, the portal with the server beside it, the admin application and the upload of their source maps"
 build --target api -t opos-api:check
 build --target tools -t opos-tools:check
 build --target backup -t opos-backup:check
@@ -35,6 +35,7 @@ for app in panel portal admin; do
 done
 build --target head --build-arg APP=portal --build-arg VITE_API_URL="$api_url" \
   --build-arg VITE_PANEL_URL=https://opos-control.invalid -t opos-portal-head:check
+build --target sourcemaps -t opos-sourcemaps:check
 
 # Without its environment the API stops at the validation, past every import of the bundle
 echo "Starting the api without its environment"
@@ -120,6 +121,41 @@ if [ "$status" != 404 ]; then
   echo "A missing built file answered $status, not 404" >&2
   exit 1
 fi
+
+# The bundle carries the debug ID the error tracker matches its map by; the map is not served, and
+# waits outside what Caddy serves for the sourcemaps Job, with the same ID
+script=$(curl -fsS "http://$portal_at/" | grep -o '/assets/index-[A-Za-z0-9_-]*\.js' | head -n 1)
+debug_id=$(curl -fsS "http://$portal_at$script" | grep -o 'debugId=[0-9a-f-]*' | head -n 1 | cut -d= -f2)
+if [ -z "$debug_id" ]; then
+  echo "The portal's bundle $script carries no debug ID" >&2
+  exit 1
+fi
+status=$(curl -s -o /dev/null -w '%{http_code}' "http://$portal_at$script.map")
+if [ "$status" != 404 ]; then
+  echo "The source map of $script answered $status, not 404" >&2
+  exit 1
+fi
+if ! docker run --rm opos-portal:check sh -c "grep -q '\"debug_id\":\"$debug_id\"' /maps$script.map"; then
+  echo "The portal's image holds no map of $script with its debug ID under /maps" >&2
+  exit 1
+fi
+if docker run --rm opos-portal:check sh -c 'find /srv -name "*.map" | grep -q .'; then
+  echo "The portal's image serves a source map from /srv" >&2
+  exit 1
+fi
+
+# The upload holds Sentry's command-line tool at the lockfile's version, and refuses to start
+# without the error tracker
+echo "Running the upload of the source maps without its environment"
+expected=$(sed -n 's/^ *"sentry": "\([0-9.]*\)",*$/\1/p' package.json)
+log=$(docker run --rm opos-sourcemaps:check sh -c 'node /opt/sentry/dist/bin.cjs --version; sourcemaps' 2>&1 || true)
+for line in "^$expected\$" 'sourcemaps needs SENTRY_URL'; do
+  if ! grep -q "$line" <<<"$log"; then
+    echo "$log" >&2
+    echo "The upload of the source maps did not show $line" >&2
+    exit 1
+  fi
+done
 
 # With a password, as on Dev, every path but the health check asks for it, and the hash Caddy
 # checks against was made from it

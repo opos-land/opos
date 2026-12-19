@@ -13,6 +13,7 @@
 #   docker build -f infra/docker/Dockerfile --target head \
 #     --build-arg APP=portal --build-arg VITE_API_URL=https://api.example.org \
 #     --build-arg VITE_PANEL_URL=https://panel.example.org .
+#   docker build -f infra/docker/Dockerfile --target sourcemaps .
 #
 # Each image holds one part of the workspace, cut out by `turbo prune`, and runs as a user without
 # privileges. compose.yaml beside this file puts them together into one deployment.
@@ -137,6 +138,8 @@ ARG APP
 ARG VITE_API_URL
 ARG VITE_PORTAL_URL
 ARG VITE_PANEL_URL
+# The commit the release builds, the release the application's errors are filed under
+ARG VITE_COMMIT
 COPY --from=prune-web /repo/out/json/ ./
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts
@@ -144,7 +147,7 @@ COPY --from=prune-web /repo/out/full/ ./
 RUN test -n "$VITE_API_URL" && { test "$APP" != panel || test -n "$VITE_PORTAL_URL"; } && \
     { test "$APP" != portal || test -n "$VITE_PANEL_URL"; } && \
     VITE_API_URL="$VITE_API_URL" VITE_PORTAL_URL="$VITE_PORTAL_URL" VITE_PANEL_URL="$VITE_PANEL_URL" \
-    pnpm turbo run build --filter="@opos/$APP"
+    VITE_COMMIT="$VITE_COMMIT" pnpm turbo run build --filter="@opos/$APP"
 
 FROM ${CADDY_IMAGE} AS web
 ARG APP
@@ -155,7 +158,11 @@ ENV API_ORIGIN=${VITE_API_URL}
 ENV APP=${APP}
 COPY infra/docker/Caddyfile /etc/caddy/Caddyfile
 COPY --chmod=0755 infra/docker/web.sh /usr/local/bin/web
-COPY --from=build-web /repo/apps/${APP}/dist /srv
+COPY --exclude=**/*.map --from=build-web /repo/apps/${APP}/dist /srv
+# The source maps of the same build, outside what Caddy serves: the sourcemaps Job copies them from
+# here and uploads them to the error tracker
+# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)
+COPY --from=build-web /repo/apps/${APP}/dist/assets/*.map /maps/assets/
 USER nobody
 EXPOSE 8080
 # The one path basic auth leaves open
@@ -180,3 +187,21 @@ EXPOSE 8081
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/healthz`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "--enable-source-maps", "main.js"]
+
+# --- the upload of the frontends' source maps ------------------------------------------------
+
+# Sentry's command-line tool at the version of the lockfile, which the sourcemaps Job runs after
+# each sync to upload the maps the web images hold to the error tracker
+# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md). Node and the tool
+# alone: the maps come from the web images of the same release, and the tool sends nothing to
+# Sentry.
+FROM source AS cli-sourcemaps
+RUN cp -RL node_modules/sentry /opt/sentry
+
+FROM ${NODE_IMAGE} AS sourcemaps
+ENV SENTRY_CLI_NO_TELEMETRY=1 \
+    DO_NOT_TRACK=1
+COPY --from=cli-sourcemaps /opt/sentry /opt/sentry
+COPY --chmod=0755 infra/docker/sourcemaps.sh /usr/local/bin/sourcemaps
+USER node
+CMD ["sourcemaps"]

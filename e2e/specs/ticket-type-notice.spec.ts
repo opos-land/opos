@@ -14,8 +14,6 @@ import {
 
 const NOTICE = 'If you submitted a programme item, wait with buying it.'
 
-test.use({ viewport: { width: 360, height: 800 } })
-
 test(
   'an org sets a warning on a ticket type, and checkout shows it before the ticket holder',
   { tag: '@mobile' },
@@ -49,5 +47,38 @@ test(
     const box = page.getByRole('note', { name: 'Warning' })
     await expect(box).toContainText(NOTICE)
     await expectAccessible(page)
+  },
+)
+
+// The shop meets WCAG 2.1 AA in both themes (docs/PRODUCT.md, 8): each kind of box, in each.
+test(
+  'a visitor reads a notice of every kind in checkout, in the light and the dark theme',
+  { tag: '@mobile' },
+  async ({ page, accounts, tenants }) => {
+    const { tenant, edition } = await selling(tenants, accounts)
+    const kinds = [
+      { name: 'Information', kind: 'info' },
+      { name: 'Warning', kind: 'warning' },
+      { name: 'Caution', kind: 'caution' },
+    ] as const
+    for (const [index, { name, kind }] of kinds.entries()) {
+      const id = await tenants.addTicketType(tenant.id, edition.id, {
+        name,
+        priceMinor: 5000,
+        bands: ['adult'],
+        position: index + 2,
+        notice: { text: `${NOTICE} (${kind})`, kind },
+      })
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop/checkout?ticketType=${id}`))
+        // The checkout remembers that the visitor goes on without an account.
+        if (index === 0 && colorScheme === 'light') {
+          await page.getByRole('button', { name: 'Continue without an account' }).click()
+        }
+        await expect(page.getByRole('note', { name })).toContainText(`${NOTICE} (${kind})`)
+        await expectAccessible(page)
+      }
+    }
   },
 )

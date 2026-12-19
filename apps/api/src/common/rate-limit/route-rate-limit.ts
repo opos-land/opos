@@ -115,6 +115,11 @@ export const ROUTE_RATE_LIMITS = {
   scannerRefusals: { limit: 300, ttl: 3_600_000 },
   /** A report of a profile, per client address: each one may be an email to an address it names. */
   profileReports: { limit: 10, ttl: 3_600_000 },
+  /**
+   * `POST /errors/{app}`, the frontends' tunnel to the error tracker, per client address, in place
+   * of the default limit: a page that fails in a loop sends as fast as it fails.
+   */
+  errorReports: { limit: 60, ttl: 60_000 },
 } satisfies Record<string, RateLimit>
 
 export type RouteRateLimitName = keyof typeof ROUTE_RATE_LIMITS

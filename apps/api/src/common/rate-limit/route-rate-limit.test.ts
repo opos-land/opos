@@ -224,6 +224,7 @@ describe('RouteRateLimiter', () => {
       scannerHandOuts: { limit: 6000, ttl: 3_600_000 },
       scannerRefusals: { limit: 300, ttl: 3_600_000 },
       profileReports: { limit: 10, ttl: 3_600_000 },
+      errorReports: { limit: 60, ttl: 60_000 },
     })
   })
 })

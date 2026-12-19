@@ -1,6 +1,6 @@
 # Ticket type notice
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the domain owner of tickets ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
 - Decisions:
 
@@ -8,7 +8,7 @@
 
 Sometimes a ticket type needs to tell its buyers something before they buy it, and a buyer who
 misses it ends up with an order they did not want. For example, a speaker who has submitted a
-programme item should wait to buy an accreditation, because once the item is accepted they get a
+programme item should wait to buy a ticket, because once the item is accepted they get a
 discount code for it. Today an org can only put such a warning into the long description, where it
 reads as one more paragraph.
 
@@ -49,8 +49,9 @@ A notice for the whole edition is a separate feature and not part of this spec.
 
 The contract only gains fields, so the change does not break it.
 
-- **Theme:** `packages/theme/src/theme.css` gains `info` and `warning` tokens, each a colour with
-  its foreground, in light and dark, beside `destructive`, which caution takes.
+- **Theme:** `packages/theme/src/theme.css` gains `info` and `warning` tokens, in light and dark,
+  beside `destructive`, which caution takes. The box paints its kind's colour on its border and
+  icon over a tint of it, and the notice's text in the foreground.
 - **Portal, `shared/ui`:** `Alert` gains `info` and `warning` variants beside its `destructive`
   one, styled through those tokens.
 - **Portal, checkout:** a `TicketTypeNotice` that draws the notice as the `Alert` of its kind, with
@@ -82,8 +83,8 @@ notice (N6).
   name for a screen reader and its formatting, above the long description (N3–N5). A ticket type
   with an empty notice shows no box, and the lists show none (N6). `Alert`'s variants pass the
   accessibility check of the shop in light and dark.
-- Panel: the form saves, shows and clears the notice and its kind, and shows the error of a notice
-  that is too long.
+- Panel: the form saves, shows and changes the notice and its kind, and its field takes at most
+  500 characters, as the descriptions' fields take theirs.
 - e2e: an org sets a warning notice in the panel, and checkout shows it.
 
 ## Out of scope

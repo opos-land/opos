@@ -25,6 +25,8 @@ const ticketType = (values: Partial<TicketType> = {}): TicketType => ({
   name: 'Standard',
   shortDescription: '',
   longDescription: '',
+  notice: '',
+  noticeKind: 'info',
   capacity: null,
   saleStartsAt: '2027-01-01T00:00:00.000Z',
   saleEndsAt: '2027-06-01T00:00:00.000Z',

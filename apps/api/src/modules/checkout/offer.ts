@@ -117,6 +117,8 @@ export function offeredTicketType(
     name: type.name,
     shortDescription: type.shortDescription,
     longDescription: type.longDescription,
+    notice: type.notice,
+    noticeKind: type.noticeKind,
     perks: type.perks,
     ageBands: type.ageBands,
     discountsExcluded: type.discountsExcluded,

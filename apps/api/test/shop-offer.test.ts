@@ -185,6 +185,8 @@ describe('the offer of a shop', () => {
       name: 'Standard',
       ageBands: ['teen', 'adult'],
       discountsExcluded: true,
+      notice: 'Wait if you submitted a programme item.',
+      noticeKind: 'warning',
       tiers: [
         { amountMinor: 12000, startsAt: PAST, endsAt: '2098-01-01T00:00:00Z' },
         { amountMinor: 15000, startsAt: '2098-01-01T00:00:00Z', endsAt: FUTURE },
@@ -204,6 +206,8 @@ describe('the offer of a shop', () => {
         name: 'Standard',
         shortDescription: '',
         longDescription: '',
+        notice: 'Wait if you submitted a programme item.',
+        noticeKind: 'warning',
         state: 'on-sale',
         priceMinor: 12000,
         supporterPrices: [20000],

@@ -110,6 +110,8 @@ describe('a ticket type', () => {
       'longDescription',
       'merchandiseItemIds',
       'name',
+      'notice',
+      'noticeKind',
       'perks',
       'position',
       'saleEndsAt',

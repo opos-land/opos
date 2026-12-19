@@ -65,6 +65,8 @@ export const offer = (changes: Partial<Offer> = {}): Offer => ({
       name: 'Standard',
       shortDescription: 'All three days.',
       longDescription: 'Entry to every programme item.',
+      notice: '',
+      noticeKind: 'info',
       state: 'on-sale',
       priceMinor: 12000,
       supporterPrices: [],

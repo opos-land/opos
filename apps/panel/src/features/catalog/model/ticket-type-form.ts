@@ -2,6 +2,7 @@ import {
   AGE_BANDS,
   type AgeBand,
   type CreateTicketType,
+  type NoticeKind,
   tiersOverlap,
   type TicketType,
 } from '@opos/contract'
@@ -19,6 +20,9 @@ export interface TicketTypeFields {
   name: string
   shortDescription: string
   longDescription: string
+  /** What checkout says of it in a box of its kind; empty for none. */
+  notice: string
+  noticeKind: NoticeKind
   /** Empty while the ticket type is not limited. */
   capacity: string
   saleStartsAt: string
@@ -37,6 +41,8 @@ export const EMPTY_TICKET_TYPE: TicketTypeFields = {
   name: '',
   shortDescription: '',
   longDescription: '',
+  notice: '',
+  noticeKind: 'info',
   capacity: '',
   saleStartsAt: '',
   saleEndsAt: '',
@@ -117,6 +123,8 @@ export function ticketTypeBody(
       name,
       shortDescription: fields.shortDescription.trim(),
       longDescription: fields.longDescription.trim(),
+      notice: fields.notice.trim(),
+      noticeKind: fields.noticeKind,
       capacity,
       saleStartsAt,
       saleEndsAt,
@@ -144,6 +152,8 @@ export function ticketTypeFields(
     name: type.name,
     shortDescription: type.shortDescription,
     longDescription: type.longDescription,
+    notice: type.notice,
+    noticeKind: type.noticeKind,
     capacity: type.capacity === null ? '' : String(type.capacity),
     saleStartsAt: toInputTime(type.saleStartsAt),
     saleEndsAt: toInputTime(type.saleEndsAt),

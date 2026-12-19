@@ -47,6 +47,17 @@ export const AGE_BANDS = ['child', 'teen', 'adult', 'senior'] as const
 
 export type AgeBand = (typeof AGE_BANDS)[number]
 
+/**
+ * The kinds of a ticket type's notice, which give the box checkout shows it in its colour and icon
+ * (docs/specs/0033-ticket-type-notice.md).
+ */
+export const NOTICE_KINDS = ['info', 'warning', 'caution'] as const
+
+export type NoticeKind = (typeof NOTICE_KINDS)[number]
+
+/** The most characters a ticket type's notice holds. */
+export const MAX_NOTICE_LENGTH = 500
+
 /** A price tier: the price of a ticket type from one moment until another, which it excludes. */
 export const priceTierSchema = z.object({
   amountMinor: z.number().int(),
@@ -94,6 +105,9 @@ export const ticketTypeSchema = z.object({
   name: z.string(),
   shortDescription: z.string(),
   longDescription: z.string(),
+  /** What checkout says of it in a box of its own; empty for none. */
+  notice: z.string(),
+  noticeKind: z.enum(NOTICE_KINDS),
   /** Null while the ticket type is not limited. */
   capacity: z.number().int().nullable(),
   saleStartsAt: timestamp,
@@ -123,6 +137,8 @@ const ticketTypeFields = {
   name,
   shortDescription: z.string().trim().max(300),
   longDescription: z.string().trim().max(5000),
+  notice: z.string().trim().max(MAX_NOTICE_LENGTH),
+  noticeKind: z.enum(NOTICE_KINDS),
   capacity: z.number().int().min(0).max(1_000_000).nullable(),
   saleStartsAt: timestamp,
   saleEndsAt: timestamp,
@@ -163,6 +179,8 @@ export const createTicketTypeSchema = z
   .partial({
     shortDescription: true,
     longDescription: true,
+    notice: true,
+    noticeKind: true,
     capacity: true,
     discountsExcluded: true,
     shownOutsideSaleWindow: true,

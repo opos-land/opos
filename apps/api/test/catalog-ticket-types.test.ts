@@ -97,6 +97,8 @@ describe('a ticket type', () => {
       name: 'Standard',
       shortDescription: '',
       longDescription: '',
+      notice: '',
+      noticeKind: 'info',
       capacity: null,
       saleStartsAt: standard.saleStartsAt,
       saleEndsAt: standard.saleEndsAt,
@@ -233,6 +235,39 @@ describe('a ticket type', () => {
     expect(
       ticketType(await c.as('patch', `/ticket-types/${made.id}`, { capacity: null })).capacity,
     ).toBeNull()
+  })
+
+  // The notice checkout shows of it (docs/specs/0033-ticket-type-notice.md, N1 and N2).
+  it('keeps a notice of the kind its org chose, which a change sets and clears', async () => {
+    const c = await convention()
+    const notice = 'Wait with buying it if you **submitted** a programme item.'
+    const made = ticketType(
+      await c
+        .as('post', '/ticket-types', { ...standard, notice: ` ${notice} `, noticeKind: 'warning' })
+        .expect(201),
+    )
+    expect(made).toMatchObject({ notice, noticeKind: 'warning' })
+
+    const changed = await c
+      .as('patch', `/ticket-types/${made.id}`, { noticeKind: 'caution' })
+      .expect(200)
+    expect(changed.body).toEqual({ ...made, noticeKind: 'caution' })
+
+    const cleared = await c
+      .as('patch', `/ticket-types/${made.id}`, { notice: '', noticeKind: 'info' })
+      .expect(200)
+    expect(ticketType(cleared)).toMatchObject({ notice: '', noticeKind: 'info' })
+  })
+
+  it('refuses a notice over 500 characters and a kind it does not know', async () => {
+    const c = await convention()
+
+    await c.as('post', '/ticket-types', { ...standard, notice: 'n'.repeat(501) }).expect(400)
+    await c.as('post', '/ticket-types', { ...standard, noticeKind: 'tip' }).expect(400)
+    const made = ticketType(
+      await c.as('post', '/ticket-types', { ...standard, notice: 'n'.repeat(500) }).expect(201),
+    )
+    await c.as('patch', `/ticket-types/${made.id}`, { notice: 'n'.repeat(501) }).expect(400)
   })
 
   it('takes each list as a whole: a new one replaces the old, an empty one clears it', async () => {

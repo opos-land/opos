@@ -90,6 +90,8 @@ describe('ShopPage', () => {
     const standard = (await screen.findByRole('heading', { name: 'Standard' })).closest('li')!
     expect(document.title).toBe('Shop · OPOS')
     expect(within(standard).getByText('All three days.')).toBeDefined()
+    // Its notice waits for the checkout (docs/specs/0033-ticket-type-notice.md, N6).
+    expect(screen.queryByRole('note')).toBeNull()
     // A gross amount with its currency.
     expect(within(standard).getByText(/120[.,]00/).textContent).toMatch(/PLN|zł/)
     expect(

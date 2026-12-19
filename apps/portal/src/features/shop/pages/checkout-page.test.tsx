@@ -791,6 +791,29 @@ describe('CheckoutPage', () => {
     expect(within(about).getByText('A bag').tagName).toBe('LI')
   })
 
+  // docs/specs/0033-ticket-type-notice.md, N3 to N5.
+  it('shows the notice of the ticket type in a box of its kind, above its description', async () => {
+    view()
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    const about = screen.getByRole('region', { name: 'Standard' })
+    const notice = within(about).getByRole('note', { name: 'Warning' })
+    expect(notice.querySelector('svg')).not.toBeNull()
+    expect(within(notice).getByText('submitted').tagName).toBe('STRONG')
+    expect(within(notice).queryByRole('heading')).toBeNull()
+    const description = within(about).getByText('Entry to every programme item.')
+    expect(notice.compareDocumentPosition(description)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('shows no box for a ticket type with no notice', async () => {
+    view(`?ticketType=${ids.supporter}`)
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
   it('files each item of merchandise on a card under its price, its pictures opening large', async () => {
     const files = (n: number) => ({
       fileId: `0198c1a0-0000-7000-8000-00000000010${n}`,

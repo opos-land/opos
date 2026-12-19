@@ -10,6 +10,13 @@ const alertVariants = cva(
         default: 'bg-card text-card-foreground',
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
+        // The boxes of a notice (docs/specs/0033-ticket-type-notice.md): the kind's colour on its
+        // border and icon over its tint, the text in the foreground.
+        info: 'border-info/40 bg-info/10 *:data-[slot=alert-description]:text-foreground *:[svg]:text-info',
+        warning:
+          'border-warning/40 bg-warning/10 *:data-[slot=alert-description]:text-foreground *:[svg]:text-warning',
+        caution:
+          'border-destructive/40 bg-destructive/10 *:data-[slot=alert-description]:text-foreground *:[svg]:text-destructive',
       },
     },
     defaultVariants: {

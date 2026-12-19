@@ -73,6 +73,8 @@ describe('theme.css', () => {
     expect(compiler.build(['text-primary'])).toMatch(
       /\.text-primary\s*{\s*color: var\(--primary-text\)/,
     )
+    expect(compiler.build(['text-info'])).toMatch(/\.text-info\s*{\s*color: var\(--info\)/)
+    expect(compiler.build(['text-warning'])).toMatch(/\.text-warning\s*{\s*color: var\(--warning\)/)
 
     const block = (selector: string) =>
       Object.fromEntries(
@@ -151,6 +153,17 @@ describe('theme.css', () => {
       ['destructive-foreground', 'destructive/90'],
       ['destructive', 'destructive/20'],
       ['destructive', 'destructive/30', 'dark'],
+      // The box of a notice: its colour as the icon on its tint, the notice's text in the foreground
+      // (docs/specs/0033-ticket-type-notice.md).
+      ['info', 'background'],
+      ['info', 'card'],
+      ['info', 'info/10'],
+      ['foreground', 'info/10'],
+      ['warning', 'background'],
+      ['warning', 'card'],
+      ['warning', 'warning/10'],
+      ['foreground', 'warning/10'],
+      ['foreground', 'destructive/10'],
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],

@@ -2,7 +2,8 @@
 # (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md):
 # one Gatus, configured by gatus.yaml alone. Only two paths reach it from the Internet: its health
 # check, which production's Cockpit probes, and the push of production's heartbeat, which Gatus
-# guards with the token. Its page is not routed: an operator opens it with kubectl port-forward.
+# guards with the token. Its page is not routed, though reached inside the shared cluster: an
+# operator opens it with kubectl port-forward.
 #
 # The config is a mounted file and Gatus reads it once, so a new file or a new secret restarts it.
 

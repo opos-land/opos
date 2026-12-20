@@ -118,7 +118,7 @@ endpoints:
       - type: discord
 
 # Production's Cockpit always fires the Heartbeat rule, and its alert manager pushes the result here
-# every minute (scripts/cockpit-alert-manager.mjs). The key of the endpoint,
+# about every two minutes (scripts/cockpit-alert-manager.mjs). The key of the endpoint,
 # production_cockpit-heartbeat, is the path the script posts to. Gatus checks on a fixed grid of the
 # interval, not from the last push, so a heartbeat missing for the whole of an interval fails the
 # next check: between five and ten minutes after the last push, and the failure alerts at once. It

@@ -17,7 +17,9 @@ export const HEARTBEAT_RECEIVER = 'opos-heartbeat'
 
 // The watcher's endpoint for the heartbeat, an external endpoint of its group "production" named
 // "cockpit-heartbeat", which infra/modules/watch/gatus.yaml holds. The heartbeat rule always
-// fires, and this route repeats it every minute, far inside the interval the watcher waits for
+// fires, and this route repeats it about every two minutes, far inside the interval the watcher
+// waits for: the alert manager stamps a notification when its post ends, so a repeat as long as
+// the group interval skips every other flush
 export const HEARTBEAT_PATH = '/api/v1/endpoints/production_cockpit-heartbeat/external'
 export const HEARTBEAT_REPEAT_INTERVAL = '1m'
 

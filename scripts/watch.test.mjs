@@ -147,11 +147,14 @@ describe("the watcher takes production's heartbeat", () => {
       { route: { receiver: 'default' }, receivers: [] },
       { discord: 'https://discord.example/webhook', heartbeat: { url: 'https://w', token: 't' } },
     ).route.routes
-    // Gatus checks on a fixed grid of its interval, not from the last push, so a missed heartbeat
-    // fails the check between one and two intervals after it: the interval is half the wait
+    // The alert manager stamps a notification when its post ends, so with a repeat as long as the
+    // group interval it skips every other flush and posts every two intervals. Gatus checks on a
+    // fixed grid of its interval, not from the last push, so a missed heartbeat fails the check
+    // between one and two intervals after it: the interval is half the wait
+    assert.ok(minutes(HEARTBEAT_REPEAT_INTERVAL) >= minutes(route.group_interval))
     assert.ok(
       minutes(external[0].heartbeat.interval) >
-        Math.max(minutes(route.group_interval), minutes(HEARTBEAT_REPEAT_INTERVAL)) +
+        2 * Math.max(minutes(route.group_interval), minutes(HEARTBEAT_REPEAT_INTERVAL)) +
           minutes(rule.for),
     )
     assert.ok(minutes(external[0].heartbeat.interval) <= 5)
@@ -209,7 +212,12 @@ describe("the watcher's image and unit", () => {
   })
 
   it('reads the namespace the managers make, and mounts the file at the path Gatus is told', () => {
-    assert.equal(dev.watch.namespace, 'watch')
+    // The namespace is the module's own default, as the cache's is: the environment does not name it
+    assert.equal(dev.watch.namespace, undefined)
+    assert.match(
+      read('infra/modules/watch/variables.tf'),
+      /variable "namespace" \{[^}]*default\s+=\s+"watch"/,
+    )
     const path = main.match(/name\s+=\s+"GATUS_CONFIG_PATH"\s+value\s+=\s+"([^"]+)"/)?.[1]
     assert.ok(path)
     assert.match(main, /file\("\$\{path\.module\}\/gatus\.yaml"\)/)

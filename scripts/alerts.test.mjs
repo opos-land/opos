@@ -448,6 +448,8 @@ describe("the rules' way to Cockpit", () => {
     const token = cockpit.match(/data "scaleway_secret_version" "heartbeat" \{[\s\S]*?\n\}/)?.[0]
     assert.ok(token)
     assert.match(token, /secret_name = var\.heartbeat_token_secret/)
+    // In the project's region, the provider's, as the other secrets are; Cockpit's is the cluster's
+    assert.doesNotMatch(token, /region/)
     // A raised number puts the read off until the apply, once the secrets unit has rotated it, as
     // the github unit's secrets are read; a plan would read the token it replaces
     assert.match(token, /depends_on = \[terraform_data\.heartbeat_token\]/)

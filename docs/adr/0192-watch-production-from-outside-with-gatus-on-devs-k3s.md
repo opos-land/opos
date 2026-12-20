@@ -23,10 +23,10 @@ providers it has, and its one mail sender today is Scaleway's Transactional Emai
   same names asked of one of Cloudflare's authoritative servers for the zone. Its alerts go to the
   operators' Discord channel, by a webhook of its own entered as a secret.
 - Production's Cockpit always fires a rule named Heartbeat. Its alert manager, configured by
-  `scripts/cockpit-alert-manager.mjs`, pushes it every minute to an external endpoint of Gatus,
-  `production_cockpit-heartbeat`, which fails and alerts within five to ten minutes of the last
-  push, since Gatus checks on a fixed grid of its five-minute interval. That proves the rules, the
-  alert manager and the route to Dev together, which a probe of Cockpit's API would not.
+  `scripts/cockpit-alert-manager.mjs`, pushes it about every two minutes to an external endpoint
+  of Gatus, `production_cockpit-heartbeat`, which fails and alerts within five to ten minutes of
+  the last push, since Gatus checks on a fixed grid of its five-minute interval. That proves the
+  rules, the alert manager and the route to Dev together, which a probe of Cockpit's API would not.
 - The heartbeat token is a generated secret of production, `heartbeat-token`; an operator of both
   environments copies it into Dev, as the backups' read key is copied
   ([BACKUPS.md](../../infra/BACKUPS.md)). It travels in an `Authorization` header, never in the
@@ -35,8 +35,9 @@ providers it has, and its one mail sender today is Scaleway's Transactional Emai
   does not answer", beside the ten-minute branch of the rule `ProductionAtRisk`, so that a dead
   watcher does not go unseen. It is a warning because Dev has no availability promise.
 - Only `/health` and the push path are routed, at `watch.dev.opos.land`; Gatus's page, which lists
-  every endpoint with its response times, is read through `kubectl port-forward`, so it is open to
-  the operators alone.
+  every endpoint with its response times, is read through `kubectl port-forward`. It is not routed
+  from outside the cluster; a workload of the shared cluster still reaches it, which it may, since
+  it shows probes of public hosts and no secret.
 
 ## Alternatives
 

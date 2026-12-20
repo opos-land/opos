@@ -13,6 +13,7 @@ import {
 import { AccountTheme } from '../features/theme'
 import { useSession } from '../shared/lib/session'
 import { NotFoundView } from '../shared/ui'
+import { RouteError } from './route-error'
 
 /**
  * The screens behind sign-in. The frame, with its sign-out, is there for every signed-in account;
@@ -50,6 +51,7 @@ function Root() {
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/auth/mfa', element: <MfaPage /> },

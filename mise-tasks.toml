@@ -298,3 +298,16 @@ description = "Write the kubeconfig of an environment's cluster, for kubectl by 
 run = "pnpm tool:kubeconfig"
 raw_args = true
 raw = true
+
+["errors"]
+description = "List the error tracker's open issues of an environment, or show one: <environment> [issue <id>]"
+run = "pnpm errors"
+raw_args = true
+raw = true
+
+["tool:errors"]
+description = "Open the error tracker of an environment by a port-forward and print its password: <environment>"
+run = "pnpm tool:errors"
+raw_args = true
+raw = true
+hide = true

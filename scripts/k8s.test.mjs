@@ -6,7 +6,9 @@
 // catcher, and leaves production's backups to production
 // (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -46,6 +48,9 @@ const containerOf = (resource) => {
 }
 const variables = (resource) =>
   new Map(containerOf(resource).env.map((entry) => [entry.name, entry]))
+
+/** The workloads that run an image pinned by its digest here, not one of the release. */
+const PINNED = new Set(['imgproxy', 'errors'])
 
 /** The workload of each part of a deployment, by its kind and name. */
 const WORKLOADS = {
@@ -185,7 +190,7 @@ describe('the manifests of production', () => {
 
   it('run every other workload from an image of the release, named and tagged by the release', () => {
     for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
-      if (resource.metadata.name === 'imgproxy') continue
+      if (PINNED.has(resource.metadata.name)) continue
       assert.match(containerOf(resource).image, /^opos-[a-z-]+$/, resource.metadata.name)
     }
   })
@@ -265,6 +270,7 @@ describe('the manifests of production', () => {
     const overlay = parse(read(`${OVERLAY}/kustomization.yaml`))
     for (const deployment of of('Deployment')) {
       const { name } = deployment.metadata
+      if (name === 'errors') continue
       const replicas = overlay.replicas.find((entry) => entry.name === name)
       assert.equal(replicas?.count, 2, name)
       const [spread] = podOf(deployment).spec.topologySpreadConstraints
@@ -491,7 +497,7 @@ describe('the manifests of production', () => {
 
   it('pull the images with the key that pulls alone', () => {
     for (const resource of [...of('Deployment'), ...of('Job'), ...of('CronJob')]) {
-      if (resource.metadata.name === 'imgproxy') continue
+      if (PINNED.has(resource.metadata.name)) continue
       assert.deepEqual(
         podOf(resource).spec.imagePullSecrets,
         [{ name: 'registry' }],
@@ -804,6 +810,251 @@ describe('the manifests of Dev', () => {
 })
 
 // The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
+// docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md,
+// docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md
+describe('the error tracker', () => {
+  const tracker = named('Deployment', 'errors')
+  const pod = podOf(tracker).spec
+  const [provision] = pod.initContainers
+  const given = variables(tracker)
+  const provisionGiven = new Map(provision.env.map((entry) => [entry.name, entry]))
+  const kustomization = parse(read(`${BASE}/kustomization.yaml`))
+  const devKustomization = parse(read('infra/k8s/overlays/dev/kustomization.yaml'))
+  const devEnv = parse(read('infra/live/dev/env.yaml'))
+  /** The projects the setup makes, by id, which the DSNs of the API name. */
+  const projects = Object.fromEntries(
+    [
+      ...read(`${BASE}/errors/provision.py`)
+        .match(/^PROJECTS = \{([^}]*)\}$/m)[1]
+        .matchAll(/(\d+): '([a-z]+)'/g),
+    ].map(([, id, name]) => [name, id]),
+  )
+
+  it('runs one pod of a pinned image, which leaves its volume before the next one mounts it', () => {
+    const { image } = containerOf(tracker)
+    assert.match(image, /^bugsink\/bugsink:[\d.]+@sha256:[0-9a-f]{64}$/)
+    assert.equal(provision.image, image)
+    assert.equal(tracker.spec.replicas, 1)
+    assert.deepEqual(tracker.spec.strategy, { type: 'Recreate' })
+    for (const overlay of [parse(read(`${OVERLAY}/kustomization.yaml`)), devKustomization]) {
+      assert.equal(overlay.replicas.find((entry) => entry.name === 'errors')?.count, 1)
+    }
+    // A budget that keeps the one pod would stop its node from ever draining
+    assert.ok(!of('PodDisruptionBudget').some((pdb) => pdb.metadata.name === 'errors'))
+    assert.equal(pod.securityContext.runAsUser, 14237)
+    assert.equal(pod.securityContext.fsGroup, 14237)
+  })
+
+  it('keeps its database on a volume Argo CD never deletes or prunes', () => {
+    const claim = named('PersistentVolumeClaim', 'errors')
+    assert.equal(
+      claim.metadata.annotations['argocd.argoproj.io/sync-options'],
+      'Delete=false,Prune=false',
+    )
+    assert.deepEqual(claim.spec.accessModes, ['ReadWriteOnce'])
+    const data = pod.volumes.find((volume) => volume.persistentVolumeClaim)
+    assert.equal(data.persistentVolumeClaim.claimName, 'errors')
+    for (const container of [provision, containerOf(tracker)]) {
+      assert.ok(
+        container.volumeMounts.some(
+          (mount) => mount.name === data.name && mount.mountPath === '/data',
+        ),
+        container.name,
+      )
+    }
+  })
+
+  it('sets itself up from its script and starts from its own, both made into a ConfigMap', () => {
+    const generator = kustomization.configMapGenerator.find((entry) => entry.name === 'errors')
+    assert.deepEqual(generator.files.sort(), [
+      'errors/provision.py',
+      'errors/retention.sh',
+      'errors/start.sh',
+    ])
+    assert.match(
+      provision.command.join(' '),
+      /bugsink-manage migrate && bugsink-manage shell < \/opos\/provision\.py/,
+    )
+    assert.deepEqual(containerOf(tracker).command, ['sh', '/opos/start.sh'])
+    const scripts = pod.volumes.find((volume) => volume.configMap?.name === 'errors')
+    assert.ok(scripts)
+    // The image's own start, with two web workers beside its two background workers
+    const start = read(`${BASE}/errors/start.sh`)
+    assert.match(start, /gunicorn --config gunicorn\.docker\.conf\.py [^\n]*--workers=2/)
+    assert.equal(given.get('SNAPPEA_NUM_WORKERS')?.value, '2')
+    assert.match(start, /'\|\|\|' bugsink-runsnappea '\|\|\|' sh \/opos\/retention\.sh/)
+  })
+
+  // One pass of the daily retention, as infra/docker/check.sh runs it on the pinned image, against
+  // a bugsink-manage that writes down what it is asked and fails the call FAIL names
+  const retentionPass = (fail = '') => {
+    const dir = mkdtempSync(join(tmpdir(), 'opos-retention-'))
+    try {
+      writeFileSync(
+        join(dir, 'bugsink-manage'),
+        '#!/bin/sh\necho "$*" >> "$CALLS"\n[ "$*" != "$FAIL" ]\n',
+        { mode: 0o755 },
+      )
+      const pass = spawnSync('sh', [join(ROOT, BASE, 'errors/retention.sh'), 'once'], {
+        env: {
+          PATH: `${dir}:${process.env.PATH}`,
+          CALLS: join(dir, 'calls'),
+          FAIL: fail,
+          MAX_EVENT_AGE_DAYS: '14',
+        },
+        encoding: 'utf8',
+        timeout: 10_000,
+      })
+      return { ...pass, calls: readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  it('keeps events, the issues left without one and source maps 14 days', () => {
+    assert.equal(given.get('MAX_EVENT_AGE_DAYS')?.value, '14')
+    const pass = retentionPass()
+    assert.equal(pass.status, 0, pass.stderr)
+    // A vacuum with no task named runs every one but the issues left without an event, the old
+    // events among them, at MAX_EVENT_AGE_DAYS
+    assert.deepEqual(pass.calls, [
+      'vacuum --file-max-days 14',
+      'vacuum --orphaned-issues --orphaned-issue-max-days 14',
+    ])
+  })
+
+  it('runs the rest of a pass when a part fails, and ends failing, naming the part', () => {
+    const pass = retentionPass('vacuum --file-max-days 14')
+    assert.equal(pass.status, 1)
+    assert.equal(pass.calls.length, 2)
+    assert.match(pass.stderr, /retention: vacuuming events and files failed/)
+  })
+
+  it('takes no one but its one account, and tells nobody of itself', () => {
+    assert.equal(given.get('USER_REGISTRATION')?.value, 'CB_NOBODY')
+    assert.equal(given.get('PHONEHOME')?.value, 'False')
+    assert.equal(provisionGiven.get('ERRORS_ADMIN_EMAIL')?.value, env.operators.email)
+    // Its mail goes through the API's relay: at most 60 an hour, whatever a stranger sends
+    assert.equal(given.get('MAX_EMAILS_PER_HOUR')?.value, '60')
+    // Alerts reach Discord alone of the hosts outside
+    assert.equal(given.get('ALERTS_WEBHOOK_OUTBOUND_MODE')?.value, 'allowlist_only')
+    assert.equal(given.get('ALERTS_WEBHOOK_ALLOW_LIST')?.value, 'discord.com')
+  })
+
+  it('answers the API and the upload of the maps alone, at no host', () => {
+    const policies = of('NetworkPolicy').filter(
+      (policy) => policy.spec.podSelector.matchLabels?.['app.kubernetes.io/name'] === 'errors',
+    )
+    assert.deepEqual(
+      policies.flatMap((policy) => policy.spec.ingress),
+      [
+        {
+          from: [
+            { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'api' } } },
+            { podSelector: { matchLabels: { 'app.kubernetes.io/name': 'sourcemaps' } } },
+          ],
+          ports: [{ port: 8000 }],
+        },
+      ],
+    )
+    const backends = of('Ingress').flatMap((ingress) =>
+      ingress.spec.rules.flatMap((rule) =>
+        rule.http.paths.map((path) => path.backend.service.name),
+      ),
+    )
+    assert.ok(!backends.includes('errors'))
+    // The health checks ask as the port-forward does, a host Django admits
+    for (const probe of [containerOf(tracker).readinessProbe, containerOf(tracker).livenessProbe]) {
+      assert.deepEqual(probe.httpGet.httpHeaders, [{ name: 'Host', value: 'localhost' }])
+    }
+    assert.equal(given.get('ALLOWED_HOSTS')?.value, 'errors,localhost')
+  })
+
+  it("gives the API a project's DSN for itself and each frontend, from the key alone", () => {
+    const api = variables(named('Deployment', 'api'))
+    assert.deepEqual(api.get('ERRORS_KEY')?.valueFrom, {
+      secretKeyRef: { name: 'api', key: 'ERRORS_KEY' },
+    })
+    assert.deepEqual(Object.keys(projects).sort(), ['admin', 'api', 'panel', 'portal'])
+    for (const [name, id] of Object.entries(projects)) {
+      assert.equal(
+        api.get(`ERRORS_DSN_${name.toUpperCase()}`)?.value,
+        `http://$(ERRORS_KEY)@errors:8000/${id}`,
+        name,
+      )
+    }
+    // The API's key is the tracker's, made the same way
+    const external = named('ExternalSecret', 'api')
+    const errors = named('ExternalSecret', 'errors')
+    assert.equal(
+      external.spec.target.template.data.ERRORS_KEY,
+      errors.spec.target.template.data.ERRORS_KEY,
+    )
+    assert.equal(
+      errors.spec.target.template.data.ERRORS_KEY,
+      '{{ .errorsKey | sha256sum | trunc 32 }}',
+    )
+  })
+
+  it('reads every secret it uses from Secret Manager, the webhook of the alerts where there is one', () => {
+    for (const [, entry] of [...given, ...provisionGiven]) {
+      const ref = entry.valueFrom?.secretKeyRef
+      if (!ref) continue
+      assert.ok(remoteNames.has(ref.name), `errors reads ${ref.name}, which nothing makes`)
+      assert.equal(Boolean(ref.optional), ref.name === 'errors-discord', ref.name)
+    }
+    assert.deepEqual(remoteNames.get('errors-discord'), [env.cockpit.discord_webhook_secret])
+    assert.ok(!given.has('ERRORS_DISCORD_WEBHOOK'), 'only the setup reads the webhook')
+    // Dev has no channel of its own: its overlay leaves the webhook out
+    const deleted = devKustomization.patches
+      .map(({ patch }) => parse(patch))
+      .filter((doc) => doc.$patch === 'delete')
+      .map((doc) => `${doc.kind}/${doc.metadata.name}`)
+    assert.ok(deleted.includes('ExternalSecret/errors-discord'))
+    for (const name of [
+      'errors-key',
+      'errors-upload-token',
+      'errors-read-token',
+      'errors-secret-key',
+      'errors-admin-password',
+    ]) {
+      assert.equal(env.secrets.generated[name], 1, name)
+      assert.equal(devEnv.secrets.generated[name], 1, name)
+    }
+  })
+
+  it('uploads the maps of each web image of the release after a sync, with a token that only uploads', () => {
+    const job = named('Job', 'sourcemaps')
+    assert.equal(job.metadata.annotations['argocd.argoproj.io/hook'], 'PostSync')
+    assert.equal(
+      job.metadata.annotations['argocd.argoproj.io/hook-delete-policy'],
+      'BeforeHookCreation',
+    )
+    const spec = podOf(job).spec
+    assert.equal(containerOf(job).image, 'opos-sourcemaps')
+    assert.deepEqual(
+      spec.initContainers.map((container) => container.image),
+      ['opos-portal', 'opos-panel', 'opos-admin'],
+    )
+    for (const container of spec.initContainers) {
+      const app = container.image.replace(/^opos-/, '')
+      assert.match(
+        container.command.join(' '),
+        new RegExp(`/maps/assets/\\*\\.map /out/${app}/$`),
+        app,
+      )
+    }
+    const uploader = variables(job)
+    assert.equal(uploader.get('SENTRY_URL')?.value, 'http://errors:8000')
+    // The tracker sends the tool's chunks back to the address the tool reached it at
+    assert.equal(given.get('UPLOAD_BASE_URL')?.value, uploader.get('SENTRY_URL').value)
+    assert.deepEqual(uploader.get('SENTRY_AUTH_TOKEN')?.valueFrom, {
+      secretKeyRef: { name: 'sourcemaps', key: 'ERRORS_UPLOAD_TOKEN' },
+    })
+    assert.deepEqual(remoteNames.get('sourcemaps'), ['errors-upload-token'])
+  })
+})
+
 describe("production's logs", () => {
   it("keep Cockpit's source, token and alerts in the cluster's region", () => {
     const unit = stack.match(/unit "cockpit" \{[\s\S]*?\n\}/)[0]
@@ -1013,7 +1264,13 @@ describe("Argo CD's projects", () => {
     ])
     assert.deepEqual(spec.clusterResourceWhitelist, [])
     const all = [...resources, ...manifests('infra/k8s/overlays/dev')]
-    const used = [...new Set(all.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`))].sort()
+    // The ConfigMaps the base's generator makes
+    const generated = parse(read(`${BASE}/kustomization.yaml`)).configMapGenerator?.length
+      ? ['/ConfigMap']
+      : []
+    const used = [
+      ...new Set([...all.map((r) => `${groupOf(r.apiVersion)}/${r.kind}`), ...generated]),
+    ].sort()
     assert.deepEqual(kinds(spec.namespaceResourceWhitelist), used)
     // Nothing a release applies grants rights or runs as another identity
     for (const kind of ['Role', 'RoleBinding', 'ServiceAccount', 'Secret']) {

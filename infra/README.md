@@ -23,13 +23,15 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
-[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs), `tool:kubeconfig`
+[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs), `errors`
+[scripts/errors.mjs](../scripts/errors.mjs) and `tool:errors`
+[scripts/tool-errors.mjs](../scripts/tool-errors.mjs); each also runs as `pnpm <name>`
 where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
-secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
+secret:check, recovery:copy or destroy, nor secret:get, tool:argo or tool:errors, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +54,8 @@ secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a DNS record made by hand before the unit wrote it                                                                                                                                                                                                                                       |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; it refuses Dev, whose Argo CD is the shared cluster's                                                                                                                                                                                                       |
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
+| `mise run errors <environment> [command]`                    | reads the error tracker through a port-forward, with the token that may only read: the open issues of every project, `issue <id>` one of them, `events <id>` its latest event with its release and its stack; `--json` prints what the tracker answered                                                                                                                 |
+| `mise run tool:errors <environment>`                         | hidden; prints the password of the error tracker's account and opens its web view through a port-forward on `http://localhost:8000`, until Ctrl-C                                                                                                                                                                                                                       |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights, then checks what External Secrets may read                                                                                                                                                                                                                                                         |
@@ -302,17 +306,20 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   production.
 - **`kubectl` by hand.** `mise run tool:kubeconfig dev` writes the kubeconfig and prints the `ssh`
   command of the tunnel; keep it open in another shell while `kubectl` runs.
+- **Errors.** Dev runs its own error tracker, as production does ([The error tracker](#the-error-tracker));
+  its alerts reach Mailpit alone.
 
-| Check, after the first release                  | Expect                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| the log of the `database-steps` Job             | the roles, the migrations, the verification and the seed passed |
-| `https://api.dev.opos.land/health`              | `200`, without basic auth, and `X-Opos-Commit` the commit       |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, basic auth, then the app        |
-| a sign-up on the portal                         | the confirmation mail in `https://mail.dev.opos.land`           |
-| the `imgproxy` and `portal-head` Deployments    | available                                                       |
-| `https://watch.dev.opos.land/health`            | `200`, without basic auth                                       |
-| the source of an edition's page on the portal   | a title that names the edition, and `og:title` in its head      |
-| the `release` job of a push to `develop`        | "Dev runs" and the commit                                       |
+| Check, after the first release                   | Expect                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| the log of the `database-steps` Job              | the roles, the migrations, the verification and the seed passed |
+| `https://api.dev.opos.land/health`               | `200`, without basic auth, and `X-Opos-Commit` the commit       |
+| the portal, the panel and the admin application  | a certificate of Let's Encrypt, basic auth, then the app        |
+| a sign-up on the portal                          | the confirmation mail in `https://mail.dev.opos.land`           |
+| the `imgproxy` and `portal-head` Deployments     | available                                                       |
+| `https://watch.dev.opos.land/health`             | `200`, without basic auth                                       |
+| the source of an edition's page on the portal    | a title that names the edition, and `og:title` in its head      |
+| the `release` job of a push to `develop`         | "Dev runs" and the commit                                       |
+| the `errors` Deployment and the `sourcemaps` Job | available, and the Job succeeded after the sync                 |
 
 The API and the database steps reach the project through Supavisor's session mode, over IPv4
 ([0115](../docs/adr/0115-reach-postgres-through-supavisors-session-mode-with-verified-tls.md)). If
@@ -445,6 +452,51 @@ list the rules under Custom.
   `mise run deploy:admin:grant production <email>`. It runs `pnpm db:admin:grant` in a Job made
   from the pod of the last release's database steps, prints its log and deletes it.
   `deploy:admin:revoke` takes the role away the same way.
+
+## The error tracker
+
+Each environment runs Bugsink, the `errors` workload of [k8s/base/errors.yaml](k8s/base/errors.yaml):
+the API sends it its own unexpected errors and forwards the frontends', and after each sync the
+`sourcemaps` Job uploads the source maps the web images hold beside what they serve
+([0193](../docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md),
+[0196](../docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)). One pod
+keeps its SQLite database on a 5 GiB volume, block storage in production and the node's disk on
+Dev, which Argo CD never deletes and which has no backup; it keeps events, the issues left without
+one and the maps 14 days. No host routes to it, and only the API and the Job reach it.
+
+- **Its setup** runs at every start of the pod, from `k8s/base/errors/provision.py`: one account,
+  the operators' address, whose password is the secret `errors-admin-password`; the projects
+  `api`, `portal`, `panel` and `admin`, whose key is `errors-key`; a token that may only upload maps,
+  `errors-upload-token`, and one that may only read issues, events and projects,
+  `errors-read-token`; and in production the Discord alert of each project, to the channel of
+  `alert-discord-webhook`. A new issue alerts of the API alone, as anyone can open one in a
+  frontend's project through the tunnel; read those with `mise run errors`. Anything else, made by
+  hand in its web view, goes at the next start.
+  Rotate a value by raising its number in `env.yaml` and applying `secrets`; the pod takes it at
+  its next rollout.
+- **Before the first release that holds it**, in each environment: apply `secrets`, which makes its
+  five values; have an administrator apply `shared`, which lets External Secrets read them; and
+  apply `cluster-config`, whose project of a release admits its ConfigMap and its volume. On Dev,
+  ask the cluster's managers for room for a 5 GiB volume on the node's disk.
+- **Its issues** are read through the cluster's API alone, under the operator's own key:
+  `mise run errors <environment>` lists the open ones, `issue <id>` shows one and `events <id>` its
+  latest event with the release and the source's frames, with the token that may only read and
+  prints nothing secret. **Its web view**: `mise run tool:errors <environment>` prints the
+  password of its account, the operators' address, and opens it through a port-forward on
+  `http://localhost:8000`, where the links of its alerts open.
+- **A new version of Bugsink** changes the image's digest in `k8s/base/errors.yaml`; run
+  `mise run infra:images`, which sets the new image up twice and checks which projects alert, sends
+  it an error, uploads the portal's maps to it, reads the issue back and keeps it 14 days, and
+  checks that `k8s/base/errors/start.sh` still starts it as its image does.
+
+| Check, after the first release with it                   | Expect                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| the log of the `provision` container of the `errors` pod | `provision: 4 projects, 2 tokens, Discord on` (`off` on Dev)                                |
+| the `sourcemaps` Job                                     | succeeded, each frontend's maps uploaded                                                    |
+| `curl` to `errors:8000` from a pod other than the API    | no answer                                                                                   |
+| an error thrown in the panel's console on a bundle frame | an issue of `panel` with the release and the source's frames                                |
+| an unexpected error of the API                           | an issue of `api` under its route, with the release                                         |
+| a new issue                                              | a mail at the operators' address (Mailpit on Dev), and in production in the Discord channel |
 
 ## The repository on GitHub
 

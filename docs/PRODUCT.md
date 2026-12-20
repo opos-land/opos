@@ -614,6 +614,13 @@ it, no place, time, device or copyright field
 ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md)). A file
 goes with what it was uploaded for, with its edition, its convention or its account; a removed one
 can be recovered by the operators for three months, and from a backup for up to six. Emails reach the mail provider only over an encrypted connection.
+**Error reports are scrubbed of personal data**: the errors of the API and of every
+application's pages go to an error tracker inside each environment's own cluster, the pages' through
+the API, with email addresses, tokens, cookies, headers, request bodies and the values of a failed
+or refused query taken out, though an error's own message may still quote a value; reports are
+kept 14 days and only the operators read them, told of a new error by email and in their Discord
+channel, outside the EU, with the error's name and message; the privacy policy says so
+([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 There are no tracking or advertising cookies; the sign-in cookie is
 strictly necessary. **A tracker runs only with the visitor's consent**: analytics, advertising or any
 other tool the portal does not strictly need, allowed or refused per category in the consent banner

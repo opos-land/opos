@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { IMAGES } from './release-pin.mjs'
 import { REQUIRED } from './release-checks.mjs'
 
 // The shape of the workflows and of the ruleset, read as text: a workflow is YAML and the root has
@@ -1203,6 +1208,8 @@ test('OpenTofu gives the Dev release its registry key, its registry and its bran
   assert.match(devRelease, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // The head image is cut from the portal's own build, which takes the panel's address too.
   assert.match(devRelease, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // A frontend's errors are filed under the commit its bundle was built from.
+  assert.match(devRelease, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
   const env = read('../infra/live/dev/env.yaml')
   assert.match(env, /^release:\n {2}branch: release\/dev\n {2}path: dev\n/m)
   assert.doesNotMatch(env + stack, /COOLIFY|coolify|release-webhook/)
@@ -1305,7 +1312,7 @@ test('the production release signs in to the registry with the key on stdin, nev
 
 test('the production release builds every image of the release from the commit, with no cache', () => {
   const release = job('release', productionRelease)
-  for (const target of ['api', 'tools', 'backup', 'head']) {
+  for (const target of ['api', 'tools', 'backup', 'head', 'sourcemaps']) {
     assert.match(release, new RegExp(`--target ${target}\\b`), target)
   }
   assert.match(release, /for app in portal panel admin; do/)
@@ -1318,8 +1325,56 @@ test('the production release builds every image of the release from the commit, 
   assert.match(release, /--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
   // The head image is cut from the portal's own build, which takes the panel's address too.
   assert.match(release, /--target head [^\n]*\\\n +--build-arg VITE_PANEL_URL="\$PANEL_URL"/)
+  // A frontend's errors are filed under the commit its bundle was built from.
+  assert.match(release, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
+})
+
+// Every image the release pins is pushed by both releases
+test('the releases push every image the release pins', () => {
+  for (const workflow of [devRelease, productionRelease]) {
+    const pushed = [...workflow.matchAll(/^ +push "?(opos-[a-z$-]+)"? --target/gm)].flatMap(
+      ([, image]) =>
+        image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
+    )
+    assert.deepEqual(pushed.sort(), [...IMAGES].sort())
+  }
+})
+
+// A rollback finds the images the commit's own manifests run, which an earlier commit may hold
+// fewer of than this workflow knows, such as one from before the error tracker's source maps
+test("a rollback finds each image the commit's own manifests run, and no other", () => {
+  const step = job('release', productionRelease)
+    .split(/^ {6}- /m)
+    .find((part) => part.startsWith('name: find the images of an earlier commit'))
+  const listed = step?.match(/^ {10}(images=\$\(.*\))$/m)?.[1]
+  assert.ok(listed, 'the step lists the images into $images')
+  assert.match(step, /^ {10}for image in \$images; do\n {12}if ! docker manifest inspect/m)
+  const images = (cwd) =>
+    execFileSync('bash', ['-c', `set -euo pipefail; ${listed}; echo $images`], { cwd })
+      .toString()
+      .trim()
+      .split(/\s+/)
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  assert.deepEqual(images(root).sort(), [...IMAGES].sort())
+  // A commit whose manifests run no Job of source maps
+  const earlier = mkdtempSync(join(tmpdir(), 'opos-rollback-'))
+  try {
+    const base = join(root, 'infra/k8s/base')
+    mkdirSync(join(earlier, 'infra/k8s/base'), { recursive: true })
+    for (const name of readdirSync(base).filter((name) => name.endsWith('.yaml'))) {
+      if (name !== 'sourcemaps.yaml') {
+        copyFileSync(join(base, name), join(earlier, 'infra/k8s/base', name))
+      }
+    }
+    assert.deepEqual(
+      images(earlier).sort(),
+      IMAGES.filter((image) => image !== 'opos-sourcemaps').sort(),
+    )
+  } finally {
+    rmSync(earlier, { recursive: true, force: true })
+  }
 })
 
 test('the production release writes release/production alone, with the application of the commit', () => {

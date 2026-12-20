@@ -51,6 +51,10 @@ const SENSITIVE_KEY =
 const URL_TAIL = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\s?#"'<>]*)(?:[?#][^\s"'<>)]*)?/gi
 /** An address's user and password, between its scheme and its host. */
 const USERINFO = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/?#"'<>@]{1,256}@/gi
+/** The value Postgres quotes when it cannot take it, which may be what a person typed. */
+const REFUSED_INPUT =
+  /\b(invalid input (?:syntax|value) for [^:\n]{1,128}: )"[^\n]{0,512}"(?=$|\s)/gm
+const OUT_OF_RANGE = /\bvalue "[^\n]{0,512}?" (is out of range for )/g
 /** What Postgres says of a unique key that already exists: its value may be a person's. */
 const KEY_VALUE = /\bKey \(([^()\n]{1,128})\)=\([^\n]{0,512}?\)(?= already exists|$|\s)/g
 /** The same for an address that is a path alone, standing where a word starts. */
@@ -109,7 +113,9 @@ function scrubText(raw: string): string {
       .replace(JWT, REDACTED)
       .replace(BEARER, `$1 ${REDACTED}`)
       .replace(ASSIGNMENT, `$1$2${REDACTED}`)
-      .replace(KEY_VALUE, `Key ($1)=(${REDACTED})`),
+      .replace(KEY_VALUE, `Key ($1)=(${REDACTED})`)
+      .replace(REFUSED_INPUT, `$1"${REDACTED}"`)
+      .replace(OUT_OF_RANGE, `value "${REDACTED}" $1`),
   ).replace(OPAQUE, REDACTED)
   return text === cut ? scrubbed : scrubbed + TRUNCATED
 }

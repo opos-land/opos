@@ -293,6 +293,13 @@ raw_args = true
 raw = true
 hide = true
 
+["tool:gatus"]
+description = "Open the outside watcher's page, Gatus, of an environment by a port-forward: <environment>"
+run = "pnpm tool:gatus"
+raw_args = true
+raw = true
+hide = true
+
 ["tool:kubeconfig"]
 description = "Write the kubeconfig of an environment's cluster, for kubectl by hand: <environment>"
 run = "pnpm tool:kubeconfig"

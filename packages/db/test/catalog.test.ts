@@ -230,7 +230,7 @@ describe('ticket_types.notice', () => {
     await inTenant(
       at.tenant,
       (sql) => sql`
-        update ticket_types set notice = 'Wstrzymaj się z zakupem.', notice_kind = 'warning'
+        update ticket_types set notice = 'Wait with buying it.', notice_kind = 'warning'
         where edition_id = ${at.edition}
       `,
     )

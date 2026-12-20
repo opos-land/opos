@@ -632,7 +632,7 @@ const DEMO_CATALOG: SeedCatalog = {
       shortDescription: 'Wszystkie trzy dni konwentu.',
       longDescription: 'Wstęp na każdy punkt programu, do sali gier i na stoiska wystawców.',
       notice: {
-        text: 'Jeżeli zgłosiłxś punkty programu, wstrzymaj się proszę z zakupem. Po przyjęciu twojego punktu dostaniesz wiadomość z **kodem zniżkowym**.',
+        text: 'Jeżeli zgłosiłxś punkty programu, wstrzymaj się proszę z zakupem. Po przyjęciu twojego punktu dostaniesz wiadomość z **kodem rabatowym**.',
         kind: 'warning',
       },
       capacity: 800,

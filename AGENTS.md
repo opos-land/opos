@@ -148,6 +148,12 @@ A public issue, commit, PR or document may link an internal issue but never rest
 filed in the wrong place is transferred, not copied; once its weakness is fixed and released, the
 fix's PR may say what it closed.
 
+A weakness in the code an open PR adds or changes is not an issue: it is a review comment on the
+lines it is about, and the PR merges only once its branch fixes it or the team accepts the risk,
+which then becomes an internal issue. An internal issue is for a weakness in code merged into
+`develop` or `main`, or in an environment's infrastructure, even when a PR's review finds it
+([0197](docs/adr/0197-report-a-weakness-of-unmerged-code-on-its-pull-request.md)).
+
 Someone outside the organisation reports a vulnerability privately, through the channels
 [SECURITY.md](SECURITY.md) names: its reporter is answered there, and its work goes into an
 internal issue like any other weakness's

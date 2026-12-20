@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from '../config/env'
-import { reportError, startErrorTracking } from './error-tracking'
+import { onUncaughtError, reportError, startErrorTracking } from './error-tracking'
 
 vi.mock('@sentry/react', async (original) => ({
   ...(await original<typeof Sentry>()),
@@ -53,5 +53,16 @@ describe('reportError', () => {
     const error = new Error('The screen broke')
     reportError(error)
     expect(Sentry.captureException).toHaveBeenCalledWith(error)
+  })
+})
+
+describe('onUncaughtError', () => {
+  // It stands in for React's own handler, which logs what it could not render
+  it('still logs what React could not render to the console', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = new Error('The providers broke')
+    onUncaughtError(error, { componentStack: '\n    at Providers' })
+    expect(logged).toHaveBeenCalledWith(error, '\n    at Providers')
+    logged.mockRestore()
   })
 })

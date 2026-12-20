@@ -42,6 +42,7 @@ test(
     await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop`))
     await expect(page.getByRole('link', { name: 'Choose Standard' })).toBeVisible()
     await expect(page.getByText(NOTICE)).toBeHidden()
+    await expectAccessible(page)
     await page.getByRole('link', { name: 'Choose Standard' }).click()
 
     // Checkout's first step shows it in its box, named for its kind. The org is signed in on the
@@ -77,7 +78,10 @@ test(
         await page.goto(portalUrl(`/${tenant.slug}/${edition.slug}/shop/checkout?ticketType=${id}`))
         // The checkout remembers that the visitor goes on without an account.
         if (index === 0 && colorScheme === 'light') {
-          await page.getByRole('button', { name: 'Continue without an account' }).click()
+          const goOn = page.getByRole('button', { name: 'Continue without an account' })
+          await expect(goOn).toBeVisible()
+          await expectAccessible(page)
+          await goOn.click()
         }
         const box = page.getByRole('note', { name })
         await expect(box).toContainText(`${NOTICE} (${kind})`)

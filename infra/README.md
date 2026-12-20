@@ -23,13 +23,15 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs) and `tool:kubeconfig`
-[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs); each also runs as `pnpm <name>`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs), `tool:kubeconfig`
+[scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs), `errors`
+[scripts/errors.mjs](../scripts/errors.mjs) and `tool:errors`
+[scripts/tool-errors.mjs](../scripts/tool-errors.mjs); each also runs as `pnpm <name>`
 where mise's tools are on the path, and mise installs every tool they drive
 ([0070](../docs/adr/0070-run-the-deploy-commands-as-node-scripts.md)). Read the plan before every
 apply. An agent never runs a
 command that changes anything, bootstrap, access:grant, access:revoke, apply, import, secret:set,
-secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print a secret.
+secret:check, recovery:copy or destroy, nor secret:get, tool:argo or tool:errors, which print a secret.
 
 | Command                                                      | Does                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +54,8 @@ secret:check, recovery:copy or destroy, nor secret:get or tool:argo, which print
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a DNS record made by hand before the unit wrote it                                                                                                                                                                                                                                       |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; it refuses Dev, whose Argo CD is the shared cluster's                                                                                                                                                                                                       |
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
+| `mise run errors <environment> [command]`                    | reads the error tracker through a port-forward, with the token that may only read: the open issues of every project, `issue <id>` one of them, `events <id>` its latest event with its release and its stack; `--json` prints what the tracker answered                                                                                                                 |
+| `mise run tool:errors <environment>`                         | hidden; prints the password of the error tracker's account and opens its web view through a port-forward on `http://localhost:8000`, until Ctrl-C                                                                                                                                                                                                                       |
 | **As an administrator of the Scaleway organisation**         |                                                                                                                                                                                                                                                                                                                                                                         |
 | `mise run deploy:bootstrap <environment>`                    | makes the state's bucket and passphrase and the project of the bucket of uploaded files, and registers the domain                                                                                                                                                                                                                                                       |
 | `mise run deploy:apply <environment> shared`                 | makes the group of the people who run the commands, with its rights, then checks what External Secrets may read                                                                                                                                                                                                                                                         |
@@ -472,10 +476,12 @@ one and the maps 14 days. No host routes to it, and only the API and the Job rea
   five values; have an administrator apply `shared`, which lets External Secrets read them; and
   apply `cluster-config`, whose project of a release admits its ConfigMap and its volume. On Dev,
   ask the cluster's managers for room for a 5 GiB volume on the node's disk.
-- **Its web view** is reached through the cluster's API alone: with `mise run tool:kubeconfig
-  <environment>`, `kubectl -n opos port-forward svc/errors 8000` and `http://localhost:8000`, as
-  the operators' address with the password of `errors-admin-password`. The links of its alerts
-  open there.
+- **Its issues** are read through the cluster's API alone, under the operator's own key:
+  `mise run errors <environment>` lists the open ones, `issue <id>` shows one and `events <id>` its
+  latest event with the release and the source's frames, with the token that may only read and
+  prints nothing secret. **Its web view**: `mise run tool:errors <environment>` prints the
+  password of its account, the operators' address, and opens it through a port-forward on
+  `http://localhost:8000`, where the links of its alerts open.
 - **A new version of Bugsink** changes the image's digest in `k8s/base/errors.yaml`; run
   `mise run infra:images`, which sets the new image up twice, sends it an error, uploads the
   portal's maps to it and reads the issue back, and checks that `k8s/base/errors/start.sh` still

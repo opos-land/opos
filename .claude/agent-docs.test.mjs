@@ -238,6 +238,9 @@ test('settings deny the real .env files, printing a secret and the Supabase MCP 
     'Bash(mise run tool:argo:*)',
     'Bash(pnpm tool:argo:*)',
     'Bash(node scripts/tool-argo.mjs:*)',
+    'Bash(mise run tool:errors:*)',
+    'Bash(pnpm tool:errors:*)',
+    'Bash(node scripts/tool-errors.mjs:*)',
     'mcp__plugin_supabase_supabase',
     'mcp__supabase',
   ])

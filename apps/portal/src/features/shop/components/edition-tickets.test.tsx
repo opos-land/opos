@@ -50,6 +50,7 @@ describe('EditionTickets', () => {
     expect(standard.getByText('Includes: A badge with your name')).toBeDefined()
     // Its notice waits for the checkout (docs/specs/0033-ticket-type-notice.md, N6).
     expect(screen.queryByRole('note')).toBeNull()
+    expect(document.body.textContent).not.toContain('Wait with buying it')
     expect(standard.getByRole('link', { name: 'Choose Standard' }).getAttribute('href')).toBe(
       `/convention-a/2027/shop/checkout?ticketType=${ids.standard}`,
     )

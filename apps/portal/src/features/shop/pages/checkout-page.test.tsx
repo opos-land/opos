@@ -806,6 +806,32 @@ describe('CheckoutPage', () => {
     expect(notice.compareDocumentPosition(description)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it('shows the section of a ticket type whose notice is all it has to say', async () => {
+    api.offer.mockResolvedValue(
+      offer({
+        ticketTypes: offer().ticketTypes.map((type) =>
+          type.id === ids.standard
+            ? {
+                ...type,
+                longDescription: '',
+                perks: [],
+                supporterPrices: [],
+                discountsExcluded: false,
+              }
+            : type,
+        ),
+      }),
+    )
+    view()
+    await stepHeading('Ticket holder')
+    press('Continue without an account')
+
+    const about = screen.getByRole('region', { name: 'Standard' })
+    expect(within(about).getByRole('note', { name: 'Warning' }).textContent).toBe(
+      'Wait with buying it if you submitted a programme item.',
+    )
+  })
+
   it('shows no box for a ticket type with no notice', async () => {
     view(`?ticketType=${ids.supporter}`)
     await stepHeading('Ticket holder')

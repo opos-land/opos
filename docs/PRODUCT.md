@@ -617,8 +617,9 @@ can be recovered by the operators for three months, and from a backup for up to 
 **Error reports are scrubbed of personal data**: the errors of the API and of every
 application's pages go to an error tracker inside each environment's own cluster, the pages' through
 the API, with email addresses, tokens, cookies, headers, request bodies and the values of a failed
-query taken out; reports are kept 14 days and only the operators read them, told of a new error by email and in their Discord
-channel with its name alone; the privacy policy says so
+or refused query taken out, though an error's own message may still quote a value; reports are
+kept 14 days and only the operators read them, told of a new error by email and in their Discord
+channel, outside the EU, with the error's name and message; the privacy policy says so
 ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
 There are no tracking or advertising cookies; the sign-in cookie is
 strictly necessary. **A tracker runs only with the visitor's consent**: analytics, advertising or any

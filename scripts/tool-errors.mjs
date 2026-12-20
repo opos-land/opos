@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openTunnel } from './cluster-tunnel.mjs'
 import { PORT, forwardTracker, reachCluster, secretValue } from './errors.mjs'
-import { opener } from './tool-argo.mjs'
+import { opener } from './port-forward.mjs'
 import { environments, failure, runTool } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')

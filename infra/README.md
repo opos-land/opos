@@ -23,7 +23,8 @@ The deployed environments, described in OpenTofu units that Terragrunt runs. The
 
 The deploy commands run [scripts/deploy.mjs](../scripts/deploy.mjs), `infra:graph`
 [scripts/infra-graph.mjs](../scripts/infra-graph.mjs), `tool:argo`
-[scripts/tool-argo.mjs](../scripts/tool-argo.mjs), `tool:kubeconfig`
+[scripts/tool-argo.mjs](../scripts/tool-argo.mjs), `tool:gatus`
+[scripts/tool-gatus.mjs](../scripts/tool-gatus.mjs), `tool:kubeconfig`
 [scripts/tool-kubeconfig.mjs](../scripts/tool-kubeconfig.mjs), `errors`
 [scripts/errors.mjs](../scripts/errors.mjs) and `tool:errors`
 [scripts/tool-errors.mjs](../scripts/tool-errors.mjs); each also runs as `pnpm <name>`
@@ -53,6 +54,7 @@ secret:check, recovery:copy or destroy, nor secret:get, tool:argo or tool:errors
 | `mise run deploy:destroy <environment> <unit>`               | destroys one unit, after showing its plan and asking                                                                                                                                                                                                                                                                                                                    |
 | `mise run deploy:import <environment> <unit> <address> <id>` | hidden; takes an object that exists but no state holds into a unit's state, as a DNS record made by hand before the unit wrote it                                                                                                                                                                                                                                       |
 | `mise run tool:argo <environment>`                           | hidden; prints the admin's password of Argo CD and opens its web view through a port-forward, until Ctrl-C; it refuses Dev, whose Argo CD is the shared cluster's                                                                                                                                                                                                       |
+| `mise run tool:gatus <environment>`                          | hidden; opens the outside watcher's page, Gatus, through a port-forward at `http://localhost:8081`, until Ctrl-C; Dev's alone runs one                                                                                                                                                                                                                                  |
 | `mise run tool:kubeconfig <environment>`                     | writes the kubeconfig of the environment's cluster to `infra/live/<environment>/.kubeconfig.yaml`, for `kubectl` by hand, and prints the `export KUBECONFIG=` that points at it; for Dev also the `ssh` command of the tunnel to keep open while `kubectl` runs                                                                                                         |
 | `mise run errors <environment> [command]`                    | reads the error tracker through a port-forward, with the token that may only read: the open issues of every project, `issue <id>` one of them, `events <id>` its latest event with its release and its stack; `--json` prints what the tracker answered                                                                                                                 |
 | `mise run tool:errors <environment>`                         | hidden; prints the password of the error tracker's account and opens its web view through a port-forward on `http://localhost:8000`, until Ctrl-C                                                                                                                                                                                                                       |
@@ -261,9 +263,8 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   ([406](https://github.com/opos-land/opos/issues/406)).
   Only `https://watch.dev.opos.land/health` and the heartbeat's push path are routed; the rest of
   Gatus, the probes of public hosts with their response times, no secret, is not routed but is
-  reached inside the shared cluster. An operator reads the page through the tunnel of
-  `tool:kubeconfig dev`: `kubectl -n watch port-forward deploy/watch 8080:8080`, then
-  `http://localhost:8080`. The unit waits for two secrets with a value, and a whole apply of Dev
+  reached inside the shared cluster. An operator opens the page with
+  `mise run tool:gatus dev`, which keeps its tunnel until Ctrl-C. The unit waits for two secrets with a value, and a whole apply of Dev
   stops at it until both are entered. In order:
   1. `mise run deploy:apply dev secrets`, which makes the two secrets the unit reads, empty.
   2. `watch-discord-webhook`: a webhook made in Discord for the alert channel,

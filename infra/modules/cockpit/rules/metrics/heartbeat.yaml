@@ -1,0 +1,22 @@
+# The heartbeat the outside watcher waits for
+# (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md).
+# It fires always: Cockpit's alert manager sends it to the watcher alone, which alerts when it
+# stops coming, since a failure of the rulers, the alert manager or Cockpit itself raises no alert
+# of its own. Its severity is matched by no route but the heartbeat's, which comes first in the
+# alert manager's configuration (scripts/cockpit-alert-manager.mjs).
+name: heartbeat
+interval: 1m
+rules:
+  - alert: Heartbeat
+    expr: vector(1)
+    for: 1m
+    labels:
+      severity: heartbeat
+      # Production's project, as the other rules name it
+      project_id: 0568c142-f302-425e-ab8e-e6d327469430
+    annotations:
+      summary: Production's heartbeat
+      description: >-
+        This alert always fires and goes to the outside watcher alone, never to Discord or the
+        mail. Its silence there means production's own alerting is down: the rulers, the alert
+        manager or Cockpit.

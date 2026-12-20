@@ -135,9 +135,9 @@ The steps for Dev; another environment follows them with its own names.
      `cluster.ipv4` to it, IPv4 alone; nothing else reaches the VM's port 6443.
    - cert-manager with the ClusterIssuer `letsencrypt`, External Secrets in the namespace
      `cluster.external_secrets_namespace` and Argo CD in `cluster.argo_cd_namespace`.
-   - OPOS's namespaces, `opos`, `turbo-cache` and `backups`, which its managers make and keep:
-     OPOS's units read them and never make or delete one. Their pods meet Pod Security's
-     `restricted` level, which the managers enforce on all three.
+   - OPOS's namespaces, `opos`, `turbo-cache`, `backups` and `watch`, which its managers make and
+     keep: OPOS's units read them and never make or delete one. Their pods meet Pod Security's
+     `restricted` level, which the managers enforce on all four.
    - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
    - The names OPOS writes left to it: the ClusterSecretStore `scaleway`, the Secret
      `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and `release` and
@@ -229,6 +229,7 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
 | api     | `https://api.dev.opos.land`   |
 | admin   | `https://admin.dev.opos.land` |
 | mail    | `https://mail.dev.opos.land`  |
+| watch   | `https://watch.dev.opos.land` |
 
 - **Files.** The API keeps uploaded files in the bucket of the `files` unit, `files.bucket` in
   `env.yaml`, in a project of its own; its key may read, write and delete objects there and
@@ -243,6 +244,32 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
 - **Mail.** Dev's mail never leaves the cluster: the API sends it to Mailpit, the `mail` workload of
   Dev's overlay, whose inbox is at its address. The `mail` unit still keeps the domain's records
   for a deployment that sends.
+- **The watcher.** Gatus, in the namespace `watch`, watches production from outside, at another
+  provider than the one production runs at
+  ([0192](../docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)). It asks
+  every minute for the portal, the panel, the admin application and the API over https, checking
+  status, response time and certificate, and for the same names from one of Cloudflare's
+  authoritative servers; three misses in a row alert. It also takes the heartbeat that
+  production's Cockpit pushes about every two minutes: a gap of five to ten minutes without one
+  alerts at once. Alerts go to Discord; no mail, because no sender outside Scaleway exists yet
+  ([406](https://github.com/opos-land/opos/issues/406)).
+  Only `https://watch.dev.opos.land/health` and the heartbeat's push path are routed; the rest of
+  Gatus, the probes of public hosts with their response times, no secret, is not routed but is
+  reached inside the shared cluster. An operator reads the page through the tunnel of
+  `tool:kubeconfig dev`: `kubectl -n watch port-forward deploy/watch 8080:8080`, then
+  `http://localhost:8080`. The unit waits for two secrets with a value, and a whole apply of Dev
+  stops at it until both are entered. In order:
+  1. `mise run deploy:apply production secrets`, which generates `heartbeat-token`, and
+     `mise run deploy:apply dev secrets`, which makes the two secrets the unit reads.
+  2. `watch-discord-webhook`: a webhook made in Discord for the alert channel,
+     `mise run deploy:secret:set dev watch-discord-webhook`.
+  3. `heartbeat-token`: production's. An operator of both environments copies it by hand, as
+     [BACKUPS.md](BACKUPS.md) copies the backups' key:
+     `mise run deploy:secret:get production heartbeat-token`, then
+     `mise run deploy:secret:set dev heartbeat-token`.
+  4. `mise run deploy:apply dev records watch`, the name `watch.dev.opos.land` and Gatus.
+  5. Once `/health` answers, `mise run deploy:apply production cockpit cluster-addons`: the alert
+     manager pushes to `cockpit.watcher_url`, and Alloy probes the watcher back.
 - **Basic auth.** The portal, the panel, the admin application and the mail's inbox ask for the
   user `opos` and the value of the secret `basic-auth-password`:
   `mise run deploy:secret:get dev basic-auth-password`. Rotate it by raising its number in
@@ -279,6 +306,7 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
 | the portal, the panel and the admin application | a certificate of Let's Encrypt, basic auth, then the app        |
 | a sign-up on the portal                         | the confirmation mail in `https://mail.dev.opos.land`           |
 | the `imgproxy` and `portal-head` Deployments    | available                                                       |
+| `https://watch.dev.opos.land/health`            | `200`, without basic auth                                       |
 | the source of an edition's page on the portal   | a title that names the edition, and `og:title` in its head      |
 | the `release` job of a push to `develop`        | "Dev runs" and the commit                                       |
 
@@ -308,7 +336,8 @@ never by an agent:
    `google-client-secret`, `backups-identity` with its public key ([BACKUPS.md](BACKUPS.md)), and
    `alert-emails`, the addresses the alerts reach beside the operators', and
    `alert-discord-webhook`, the webhook of the Discord channel the critical ones reach; both with
-   `--echo`.
+   `--echo`. The secret `heartbeat-token` is generated by that apply; Dev's step enters it there
+   ([The deployment](#the-deployment), the watcher).
 4. **Supabase.** A Free project in `eu-central-1`, in an organisation of its own owned by the
    operators ([SUPABASE.md](SUPABASE.md)); its reference and its session pooler's host into
    `supabase`. The Google client is a production one, with the consent screen published.
@@ -365,7 +394,7 @@ The alerts reach by mail the operators' address and those entered into `alert-em
 commas or lines; a person's address is entered there, never written into the repository, and the
 cockpit unit's next apply sends to a changed list. The critical ones also reach the Discord
 channel whose webhook is entered into `alert-discord-webhook`: the cockpit unit adds it to the
-configuration Scaleway writes into the alert manager, with `scripts/cockpit-discord.mjs`, after
+configuration Scaleway writes into the alert manager, with `scripts/cockpit-alert-manager.mjs`, after
 each change of the mail's addresses, which Scaleway answers by writing that configuration again
 ([0157](../docs/adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)):
 OPOS's rules in `modules/cockpit/rules`, one group a file, which the cockpit unit sends to the rulers of the
@@ -374,22 +403,27 @@ what the agent in the namespace `alloy` keeps, by name, of the job it scrapes; a
 into the agent's keep rule of its job in `modules/cluster-addons/alloy.alloy` in the same change,
 and `scripts/alerts.test.mjs` fails until it does. Each rule and each sample are billed, a rule
 whatever it holds: a new problem is a branch of the rule of its severity, named in its `problem`
-label, never a rule of its own, and Scaleway's alerts stay off. Cockpit's Alerts list the rules
-under Custom.
+label, never a rule of its own, and Scaleway's alerts stay off. The one rule of its own is
+`Heartbeat`, which always fires: the alert manager sends it to the watcher on Dev alone, every
+minute, and neither the mail nor Discord ever sees it
+([0192](../docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)). Cockpit's Alerts
+list the rules under Custom.
 
-| Check, after the first release                  | Expect                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------- |
-| `curl -sI https://api.opos.land/health`         | `200`, and `X-Opos-Commit` the released commit                            |
-| the portal, the panel and the admin application | a certificate of Let's Encrypt, and the application                       |
-| a request with a forged `X-Forwarded-For`       | the rate limit counts the request's own address                           |
-| `kubectl drain` of one node                     | every host keeps answering                                                |
-| a sign-up on the portal                         | the confirmation mail arrives, SPF and DKIM passing                       |
-| an uploaded image and a variant of it           | both answer                                                               |
-| the `backup` CronJob after six hours            | a new `.dump.age` in the bucket, and its copy on Dev's server             |
-| the `backup-files` CronJob after a day          | a new `-files.tar.age` in the bucket, and its copy on Dev's server        |
-| Cockpit's dashboards                            | OPOS home and OPOS pods' logs, and a test alert at the operators' address |
-| Cockpit's alerts                                | the rules of `modules/cockpit/rules` under Custom, none firing            |
-| each metric a rule reads, in Grafana's Explore  | a series of its job in the metrics source                                 |
+| Check, after the first release                      | Expect                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `curl -sI https://api.opos.land/health`             | `200`, and `X-Opos-Commit` the released commit                                                    |
+| the portal, the panel and the admin application     | a certificate of Let's Encrypt, and the application                                               |
+| a request with a forged `X-Forwarded-For`           | the rate limit counts the request's own address                                                   |
+| `kubectl drain` of one node                         | every host keeps answering                                                                        |
+| a sign-up on the portal                             | the confirmation mail arrives, SPF and DKIM passing                                               |
+| an uploaded image and a variant of it               | both answer                                                                                       |
+| the `backup` CronJob after six hours                | a new `.dump.age` in the bucket, and its copy on Dev's server                                     |
+| the `backup-files` CronJob after a day              | a new `-files.tar.age` in the bucket, and its copy on Dev's server                                |
+| Cockpit's dashboards                                | OPOS home and OPOS pods' logs, and a test alert at the operators' address                         |
+| Cockpit's alerts                                    | the rules of `modules/cockpit/rules` under Custom, none firing but `Heartbeat`, which always does |
+| each metric a rule reads, in Grafana's Explore      | a series of its job in the metrics source                                                         |
+| silence Heartbeat in Cockpit's Grafana              | a Discord alert from Gatus within 10 minutes, resolved once the silence ends                      |
+| scale the Deployment `watch` of `watch` on Dev to 0 | production mails "The outside watcher on Dev does not answer" within about 10 minutes             |
 
 - **A release** is CI's ([0120](../docs/adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md)).
   The `release-production` workflow, started by hand on `main`, releases the head again, or, given

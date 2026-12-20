@@ -171,9 +171,14 @@ function fakeTools(state = {}) {
       case 'config unset default-region':
         return { status: 0, stdout: '' }
       case `iam api-key get`:
+        // The key nested under APIKey, beside the bearer's kind, as scw 2.65.2 prints it
         return world.expiresAt === null
           ? { status: 1, stdout: '' }
-          : ok({ expires_at: world.expiresAt })
+          : ok({
+              APIKey: { access_key: world.accessKey, expires_at: world.expiresAt },
+              entity_type: 'owner',
+              policies: null,
+            })
       case 'object bucket get':
         return { status: world.buckets.has(words[3]) ? 0 : 1, stdout: '' }
       case 'object bucket create':

@@ -1,4 +1,4 @@
-import { Body, Controller, Module, Post } from '@nestjs/common'
+import { Body, Controller, Module, Post, Res } from '@nestjs/common'
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import * as Sentry from '@sentry/node'
 import { once } from 'node:events'
@@ -16,6 +16,11 @@ const COMMIT = 'afcc435f75d2b50ee45b1e9cc353302cfead1dbc'
 const KEY = 'ab'.repeat(16)
 const EMAIL = 'jan.kowalski@example.com'
 const JWT = 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJlLXZhbHVlLWhlcmU'
+
+interface StartedResponse {
+  status(code: number): unknown
+  write(chunk: string): boolean
+}
 
 /** A handler that fails as an unforeseen bug would, with a person's address in its message. */
 @Controller('error-tracking-test')
@@ -37,6 +42,24 @@ class FailingController {
     )
   }
 
+  /** Starts the response, then fails: an error after the response began. */
+  @Post('late')
+  late(@Res() res: StartedResponse) {
+    res.status(200)
+    res.write('{"partial":')
+    throw new Error('Late failure')
+  }
+
+  /** The error Nest's own second reply throws once a response is out already. */
+  @Post('headers-sent')
+  headersSent(@Res() res: StartedResponse) {
+    res.status(200)
+    res.write('{"partial":')
+    throw Object.assign(new Error('Cannot set headers after they are sent'), {
+      code: 'ERR_HTTP_HEADERS_SENT',
+    })
+  }
+
   @Post('refused')
   refused() {
     throw new ApiError(400, 'request.invalid', 'Refused.')
@@ -49,7 +72,7 @@ class FailingModule {}
 /** The tracker: every envelope it is sent, as text. */
 let tracker: Server
 let received: { path: string; body: string }[] = []
-let app: NestExpressApplication
+let app: NestExpressApplication | undefined
 
 /** The events of the envelopes received: each item is a header line, then its payload. */
 const events = () =>
@@ -84,15 +107,18 @@ beforeEach(() => {
 })
 
 afterAll(async () => {
-  await app.close()
-  await Sentry.close(2000)
+  try {
+    await app?.close()
+  } finally {
+    await Sentry.close(2000)
+  }
   tracker.close()
 })
 
 describe('error tracking of the API', () => {
   it('sends an unexpected error with its stack and release, and nothing personal', async () => {
     const panel = loadEnv().PANEL_URL
-    await request(app.getHttpServer())
+    await request(app!.getHttpServer())
       .post('/error-tracking-test/bug?token=secret-in-query')
       .set('Origin', panel)
       .set('Cookie', `opos_access=${JWT}`)
@@ -116,8 +142,29 @@ describe('error tracking of the API', () => {
   })
 
   it('sends no error the API expects, and no refusal', async () => {
-    await request(app.getHttpServer()).post('/error-tracking-test/expected').expect(503)
-    await request(app.getHttpServer()).post('/error-tracking-test/refused').expect(400)
+    await request(app!.getHttpServer()).post('/error-tracking-test/expected').expect(503)
+    await request(app!.getHttpServer()).post('/error-tracking-test/refused').expect(400)
+    await Sentry.flush(2000)
+    expect(events()).toEqual([])
+  })
+
+  it('sends an error thrown after the response has started', async () => {
+    // The filter destroys the socket, so the client sees the connection break.
+    await request(app!.getHttpServer())
+      .post('/error-tracking-test/late')
+      .catch(() => undefined)
+    await Sentry.flush(2000)
+
+    expect(received).toHaveLength(1)
+    const [event] = events() as [Sentry.Event]
+    expect(event.tags).toMatchObject({ route: 'POST /error-tracking-test/late' })
+    expect(event.exception?.values?.[0]?.value).toBe('Late failure')
+  })
+
+  it('sends no ERR_HTTP_HEADERS_SENT, which Nest throws replying after the response', async () => {
+    await request(app!.getHttpServer())
+      .post('/error-tracking-test/headers-sent')
+      .catch(() => undefined)
     await Sentry.flush(2000)
     expect(events()).toEqual([])
   })

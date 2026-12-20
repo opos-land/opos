@@ -259,17 +259,19 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   `tool:kubeconfig dev`: `kubectl -n watch port-forward deploy/watch 8080:8080`, then
   `http://localhost:8080`. The unit waits for two secrets with a value, and a whole apply of Dev
   stops at it until both are entered. In order:
-  1. `mise run deploy:apply production secrets`, which generates `heartbeat-token`, and
-     `mise run deploy:apply dev secrets`, which makes the two secrets the unit reads.
+  1. `mise run deploy:apply dev secrets`, which makes the two secrets the unit reads, empty.
   2. `watch-discord-webhook`: a webhook made in Discord for the alert channel,
      `mise run deploy:secret:set dev watch-discord-webhook`.
-  3. `heartbeat-token`: production's. An operator of both environments copies it by hand, as
-     [BACKUPS.md](BACKUPS.md) copies the backups' key:
-     `mise run deploy:secret:get production heartbeat-token`, then
+  3. `mise run deploy:apply production secrets`, which generates production's `heartbeat-token`.
+  4. `heartbeat-token`: production's value under the same name, as Dev holds a copy of
+     production's backups key ([BACKUPS.md](BACKUPS.md)). An operator of both environments copies
+     it by hand: `mise run deploy:secret:get production heartbeat-token`, then
      `mise run deploy:secret:set dev heartbeat-token`.
-  4. `mise run deploy:apply dev records watch`, the name `watch.dev.opos.land` and Gatus.
-  5. Once `/health` answers, `mise run deploy:apply production cockpit cluster-addons`: the alert
-     manager pushes to `cockpit.watcher_url`, and Alloy probes the watcher back.
+  5. `mise run deploy:apply dev records`, the name `watch.dev.opos.land`, then
+     `mise run deploy:apply dev watch`.
+  6. Once `https://watch.dev.opos.land/health` answers, `mise run deploy:apply production cockpit`,
+     whose alert manager then pushes to `cockpit.watcher_url`, then
+     `mise run deploy:apply production cluster-addons`, whose Alloy probes the watcher back.
 - **Basic auth.** The portal, the panel, the admin application and the mail's inbox ask for the
   user `opos` and the value of the secret `basic-auth-password`:
   `mise run deploy:secret:get dev basic-auth-password`. Rotate it by raising its number in

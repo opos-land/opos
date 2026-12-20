@@ -34,7 +34,9 @@ export function TicketTypeNotice({ notice, kind }: { notice: string; kind: Notic
   return (
     <Alert role="note" aria-label={names[kind]} variant={kind}>
       <KindIcon className="size-5" />
-      <AlertDescription className="text-body">
+      {/* The description may shrink below its longest word, so that a long link wraps in the box
+          rather than widening it, and FormattedText alone spaces its paragraphs. */}
+      <AlertDescription className="min-w-0 text-body [&_p:not(:last-child)]:mb-0">
         <FormattedText text={notice} />
       </AlertDescription>
     </Alert>

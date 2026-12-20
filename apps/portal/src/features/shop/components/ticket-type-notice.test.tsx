@@ -1,10 +1,10 @@
 import { i18n } from '@lingui/core'
-import { I18nProvider } from '@lingui/react'
 import { type NoticeKind } from '@opos/contract'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { renderWithProviders } from '../../../../test/render'
 import { TicketTypeNotice } from './ticket-type-notice'
 
 /** The path of a Material Symbol as the icon set ships it. */
@@ -17,11 +17,7 @@ const shipped = (name: string) =>
   )![1]
 
 const view = (notice: string, kind: NoticeKind) =>
-  render(
-    <I18nProvider i18n={i18n}>
-      <TicketTypeNotice notice={notice} kind={kind} />
-    </I18nProvider>,
-  )
+  renderWithProviders(<TicketTypeNotice notice={notice} kind={kind} />)
 
 beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })

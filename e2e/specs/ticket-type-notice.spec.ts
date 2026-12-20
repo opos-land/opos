@@ -13,6 +13,9 @@ import {
 // long description, and the shop's lists do not.
 
 const NOTICE = 'If you submitted a programme item, wait with buying it.'
+/** A link longer than a phone's screen is wide, which the box wraps rather than scrolls. */
+const LINK =
+  'https://example.com/programme/submissions/accepted-programme-items-receive-a-discount-code'
 
 test(
   'an org sets a warning on a ticket type, and checkout shows it before the ticket holder',
@@ -67,7 +70,7 @@ test(
         priceMinor: 5000,
         bands: ['adult'],
         position: index + 2,
-        notice: { text: `${NOTICE} (${kind})`, kind },
+        notice: { text: `${NOTICE} (${kind})\n\nThe code comes from ${LINK}`, kind },
       })
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
@@ -76,7 +79,15 @@ test(
         if (index === 0 && colorScheme === 'light') {
           await page.getByRole('button', { name: 'Continue without an account' }).click()
         }
-        await expect(page.getByRole('note', { name })).toContainText(`${NOTICE} (${kind})`)
+        const box = page.getByRole('note', { name })
+        await expect(box).toContainText(`${NOTICE} (${kind})`)
+        // The long link wraps within the box, and its paragraphs are spaced as any formatted text.
+        const [link, edge] = await Promise.all([
+          box.getByRole('link').boundingBox(),
+          box.boundingBox(),
+        ])
+        expect(link!.x + link!.width).toBeLessThanOrEqual(edge!.x + edge!.width)
+        await expect(box.getByRole('paragraph').first()).toHaveCSS('margin-bottom', '0px')
         await expectAccessible(page)
       }
     }

@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { ADD_ON_KINDS, AGE_BANDS, MAX_CUSTOM_FIELD_ANSWER, MAX_CUSTOM_FIELDS } from './catalog'
+import {
+  ADD_ON_KINDS,
+  AGE_BANDS,
+  MAX_CUSTOM_FIELD_ANSWER,
+  MAX_CUSTOM_FIELDS,
+  NOTICE_KINDS,
+} from './catalog'
 import { publicRoute, tenantRoute, timestamp, uuid, textId } from './common'
 import {
   ageBandSettingsSchema,
@@ -144,6 +150,8 @@ export const offerSchema = z.object({
       name: z.string(),
       shortDescription: z.string(),
       longDescription: z.string(),
+      notice: z.string(),
+      noticeKind: z.enum(NOTICE_KINDS),
       state: z.enum(TICKET_TYPE_STATES),
       /** The price in force; null while the ticket type is not on sale. */
       priceMinor: z.number().int().nullable(),

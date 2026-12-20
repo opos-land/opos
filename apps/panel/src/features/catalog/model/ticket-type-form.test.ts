@@ -29,6 +29,8 @@ describe('the form of a ticket type', () => {
         name: 'Standard',
         shortDescription: '',
         longDescription: '',
+        notice: '',
+        noticeKind: 'info',
         capacity: null,
         saleStartsAt: '2027-01-01T10:00:00.000+02:00',
         saleEndsAt: '2027-06-01T10:00:00.000+02:00',
@@ -41,6 +43,14 @@ describe('the form of a ticket type', () => {
         addOnIds: [],
         merchandiseItemIds: [],
       },
+    })
+  })
+
+  it('reads a notice trimmed, with its kind', () => {
+    expect(
+      read(fields({ notice: ' Wait if you submitted a programme item. ', noticeKind: 'caution' })),
+    ).toMatchObject({
+      body: { notice: 'Wait if you submitted a programme item.', noticeKind: 'caution' },
     })
   })
 
@@ -155,6 +165,8 @@ describe('the form of a ticket type', () => {
           name: 'Standard',
           shortDescription: 'Three days.',
           longDescription: '',
+          notice: 'Wait if you submitted a programme item.',
+          noticeKind: 'warning',
           capacity: 800,
           saleStartsAt: '2027-01-01T08:00:00.000Z',
           saleEndsAt: '2027-06-01T08:00:00.000Z',
@@ -181,6 +193,8 @@ describe('the form of a ticket type', () => {
       name: 'Standard',
       shortDescription: 'Three days.',
       longDescription: '',
+      notice: 'Wait if you submitted a programme item.',
+      noticeKind: 'warning',
       capacity: '800',
       saleStartsAt: '2027-01-01T08:00',
       saleEndsAt: '2027-06-01T08:00',

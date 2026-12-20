@@ -56,6 +56,8 @@ const standard = {
   name: 'Standard',
   shortDescription: 'Three days.',
   longDescription: '',
+  notice: 'Wait if you submitted a programme item.',
+  noticeKind: 'warning',
   capacity: 800,
   saleStartsAt: '2027-01-01T08:00:00.000Z',
   saleEndsAt: '2027-06-01T08:00:00.000Z',
@@ -156,6 +158,9 @@ describe('a new ticket type', () => {
       screen.queryByRole('textbox', { name: 'Short description', description: FORMATTING }),
     ).toBeNull()
     expect(screen.getByRole('textbox', { name: 'Short description' })).toBeDefined()
+    expect(screen.getByRole('textbox', { name: 'Notice', description: FORMATTING })).toBeDefined()
+    expect(screen.getByLabelText<HTMLSelectElement>('Kind of the notice').value).toBe('info')
+    expect(field('Notice').maxLength).toBe(500)
     expect(field('Name').value).toBe('')
     expect(screen.queryByLabelText(/^Price/)).toBeNull()
   })
@@ -213,6 +218,8 @@ describe('a new ticket type', () => {
     pasteDate('Sale starts', '2027-01-01T10:00')
     pasteDate('Sale ends', '2027-06-01T10:00')
     type('Capacity', '100')
+    type('Notice', ' Wait if you **submitted** a programme item. ')
+    fireEvent.change(screen.getByLabelText('Kind of the notice'), { target: { value: 'caution' } })
     fireEvent.click(box('Child'))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
     type(/^Price \(/, '400')
@@ -234,6 +241,8 @@ describe('a new ticket type', () => {
         name: 'Supporter',
         shortDescription: '',
         longDescription: '',
+        notice: 'Wait if you **submitted** a programme item.',
+        noticeKind: 'caution',
         capacity: 100,
         saleStartsAt: '2027-01-01T10:00:00.000Z',
         saleEndsAt: '2027-06-01T10:00:00.000Z',
@@ -309,6 +318,24 @@ describe('a ticket type that exists', () => {
     expect(['Sleeping room', 'Workshop', 'T-shirt'].map(ticked)).toEqual([true, false, false])
   })
 
+  // docs/specs/0033-ticket-type-notice.md
+  it('fills the notice and its kind, and saves a change of either', async () => {
+    view('type-1')
+    await waitFor(() =>
+      expect(field('Notice').value).toBe('Wait if you submitted a programme item.'),
+    )
+    expect(screen.getByLabelText<HTMLSelectElement>('Kind of the notice').value).toBe('warning')
+
+    type('Notice', 'Speakers get a discount code.')
+    fireEvent.change(screen.getByLabelText('Kind of the notice'), { target: { value: 'info' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save the ticket type' }))
+
+    await waitFor(() => expect(updateType).toHaveBeenCalledTimes(1))
+    expect(updateType.mock.calls[0]![0]).toMatchObject({
+      body: { notice: 'Speakers get a discount code.', noticeKind: 'info' },
+    })
+  })
+
   it('is saved with its lists as they stand in the form', async () => {
     view('type-1')
     await waitFor(() => expect(field('Name').value).toBe('Standard'))
@@ -323,6 +350,8 @@ describe('a ticket type that exists', () => {
       params: { editionId: 'edition-2026', ticketTypeId: 'type-1' },
       body: {
         name: 'Regular',
+        notice: 'Wait if you submitted a programme item.',
+        noticeKind: 'warning',
         capacity: 800,
         ageBands: ['teen', 'adult'],
         tiers: [],

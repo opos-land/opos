@@ -18,6 +18,7 @@ import locationOn from '@material-symbols/svg-400/rounded/location_on.svg?raw'
 import medicalServices from '@material-symbols/svg-400/rounded/medical_services.svg?raw'
 import nearMe from '@material-symbols/svg-400/rounded/near_me.svg?raw'
 import person from '@material-symbols/svg-400/rounded/person.svg?raw'
+import report from '@material-symbols/svg-400/rounded/report.svg?raw'
 import restaurant from '@material-symbols/svg-400/rounded/restaurant.svg?raw'
 import route from '@material-symbols/svg-400/rounded/route.svg?raw'
 import schedule from '@material-symbols/svg-400/rounded/schedule.svg?raw'
@@ -25,6 +26,7 @@ import subway from '@material-symbols/svg-400/rounded/subway.svg?raw'
 import today from '@material-symbols/svg-400/rounded/today.svg?raw'
 import train from '@material-symbols/svg-400/rounded/train.svg?raw'
 import tram from '@material-symbols/svg-400/rounded/tram.svg?raw'
+import warning from '@material-symbols/svg-400/rounded/warning.svg?raw'
 import { cn } from 'cn'
 import type { ComponentProps } from 'react'
 
@@ -75,6 +77,7 @@ export const LocationIcon = symbol(locationOn)
 export const FirstAidIcon = symbol(medicalServices)
 export const NavigateIcon = symbol(nearMe)
 export const PersonIcon = symbol(person)
+export const CautionIcon = symbol(report)
 export const FoodIcon = symbol(restaurant)
 export const RouteIcon = symbol(route)
 export const TimeIcon = symbol(schedule)
@@ -82,3 +85,4 @@ export const MetroIcon = symbol(subway)
 export const DateIcon = symbol(today)
 export const TrainIcon = symbol(train)
 export const TramIcon = symbol(tram)
+export const WarningIcon = symbol(warning)

@@ -552,6 +552,8 @@ export async function addTicketType(
     saleEndsAt?: string
     shownOutsideSaleWindow?: boolean
     discountsExcluded?: boolean
+    notice?: string
+    noticeKind?: 'info' | 'warning' | 'caution'
     ageBands?: ('child' | 'teen' | 'adult' | 'senior')[]
     /** Its tiers, in place of the one over its whole sale window. */
     tiers?: { amountMinor: number; startsAt: string; endsAt: string }[]
@@ -566,11 +568,12 @@ export async function addTicketType(
     insert into ticket_types
       (tenant_id, edition_id, name, capacity, sale_starts_at, sale_ends_at, allows_child,
         allows_teen, allows_adult, allows_senior, discounts_excluded, shown_outside_sale_window,
-        position, hidden_at)
+        notice, notice_kind, position, hidden_at)
     values (${tenantId}, ${editionId}, ${values.name ?? 'Ticket type'}, ${values.capacity ?? null},
       ${saleStartsAt}, ${saleEndsAt}, ${bands.includes('child')}, ${bands.includes('teen')},
       ${bands.includes('adult')}, ${bands.includes('senior')}, ${values.discountsExcluded ?? false},
-      ${values.shownOutsideSaleWindow ?? false}, ${lastPlace('ticket_types', editionId)},
+      ${values.shownOutsideSaleWindow ?? false}, ${values.notice ?? ''},
+      ${values.noticeKind ?? 'info'}, ${lastPlace('ticket_types', editionId)},
       ${values.hidden ? sql`now()` : null})
     returning id
   `)

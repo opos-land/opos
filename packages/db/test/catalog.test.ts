@@ -200,6 +200,43 @@ describe('ticket_types', () => {
   })
 })
 
+// The notice checkout shows of a ticket type (docs/specs/0033-ticket-type-notice.md).
+describe('ticket_types.notice', () => {
+  it('starts empty, as information', async () => {
+    const id = await ticketType(await place())
+
+    const [row] = await migrator`select notice, notice_kind from ticket_types where id = ${id}`
+    expect(row).toEqual({ notice: '', notice_kind: 'info' })
+  })
+
+  it.each([
+    ['a notice over 500 characters', { notice: 'n'.repeat(501) }, /ticket_types_notice/],
+    ['a kind it does not know', { notice_kind: 'tip' }, /notice_kind/],
+  ])('refuses %s', async (_, values, constraint) => {
+    await expect(ticketType(await place(), values)).rejects.toThrow(constraint)
+  })
+
+  it('takes 500 characters and every kind', async () => {
+    const at = await place()
+    for (const kind of ['info', 'warning', 'caution']) {
+      await ticketType(at, { notice: 'n'.repeat(500), notice_kind: kind })
+    }
+  })
+
+  it('is changed by the application role', async () => {
+    const at = await place()
+    await ticketType(at)
+
+    await inTenant(
+      at.tenant,
+      (sql) => sql`
+        update ticket_types set notice = 'Wait with buying it.', notice_kind = 'warning'
+        where edition_id = ${at.edition}
+      `,
+    )
+  })
+})
+
 describe('ticket_type_price_tiers', () => {
   it('keeps the windows of one ticket type apart, and lets them touch', async () => {
     const at = await place()

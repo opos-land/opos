@@ -319,16 +319,18 @@ export class TenantFactory {
       bands: readonly ('child' | 'teen' | 'adult' | 'senior')[]
       merchandiseItemIds?: readonly string[]
       position?: number
+      /** What checkout says of it in a box of its kind (docs/specs/0033-ticket-type-notice.md). */
+      notice?: { text: string; kind: 'info' | 'warning' | 'caution' }
     },
   ) {
     const at = sql`${tenantId}, ${editionId}`
     const allows = (band: string) => (input.bands as readonly string[]).includes(band)
     const [ticketType] = await this.db.execute<{ id: string }>(sql`
       insert into ticket_types (tenant_id, edition_id, name, sale_starts_at, sale_ends_at,
-        allows_child, allows_teen, allows_adult, allows_senior, position)
+        allows_child, allows_teen, allows_adult, allows_senior, notice, notice_kind, position)
       values (${at}, ${input.name}, now() - interval '30 days', now() + interval '30 days',
         ${allows('child')}, ${allows('teen')}, ${allows('adult')}, ${allows('senior')},
-        ${input.position ?? 2})
+        ${input.notice?.text ?? ''}, ${input.notice?.kind ?? 'info'}, ${input.position ?? 2})
       returning id
     `)
     await this.db.execute(sql`

@@ -73,6 +73,8 @@ describe('theme.css', () => {
     expect(compiler.build(['text-primary'])).toMatch(
       /\.text-primary\s*{\s*color: var\(--primary-text\)/,
     )
+    expect(compiler.build(['text-info'])).toMatch(/\.text-info\s*{\s*color: var\(--info\)/)
+    expect(compiler.build(['text-warning'])).toMatch(/\.text-warning\s*{\s*color: var\(--warning\)/)
 
     const block = (selector: string) =>
       Object.fromEntries(
@@ -113,14 +115,16 @@ describe('theme.css', () => {
 
     /**
      * The relative luminance of a token, or of `token/percent`: the token at that opacity over the
-     * background, as a utility such as `hover:bg-primary/80` paints it.
+     * background, as a utility such as `hover:bg-primary/80` paints it, or over another surface
+     * named after an `@`, as `info/10@card`.
      */
     const luminance = (tokens: Record<string, string>, surface: string) => {
-      const [name = '', percent] = surface.split('/')
+      const [paint = '', below = 'background'] = surface.split('@')
+      const [name = '', percent] = paint.split('/')
       let rgb = linear(tokens, name)
       if (percent !== undefined) {
         const alpha = Number(percent) / 100
-        const under = linear(tokens, 'background')
+        const under = linear(tokens, below)
         rgb = rgb.map((u, i) => decode(alpha * encode(u) + (1 - alpha) * encode(under[i] ?? 0)))
       }
       const [r = 0, g = 0, b = 0] = rgb
@@ -151,6 +155,21 @@ describe('theme.css', () => {
       ['destructive-foreground', 'destructive/90'],
       ['destructive', 'destructive/20'],
       ['destructive', 'destructive/30', 'dark'],
+      // The box of a notice, its tint over the card checkout puts it on: its colour as the icon, the
+      // notice's text in the foreground and its links in theirs (docs/specs/0033-ticket-type-notice.md).
+      ['info', 'background'],
+      ['info', 'card'],
+      ['info', 'info/10@card'],
+      ['foreground', 'info/10@card'],
+      ['primary-text', 'info/10@card'],
+      ['warning', 'background'],
+      ['warning', 'card'],
+      ['warning', 'warning/10@card'],
+      ['foreground', 'warning/10@card'],
+      ['primary-text', 'warning/10@card'],
+      ['destructive', 'destructive/10@card'],
+      ['foreground', 'destructive/10@card'],
+      ['primary-text', 'destructive/10@card'],
       ['sidebar-foreground', 'sidebar'],
       ['sidebar-primary-foreground', 'sidebar-primary'],
       ['sidebar-accent-foreground', 'sidebar-accent'],

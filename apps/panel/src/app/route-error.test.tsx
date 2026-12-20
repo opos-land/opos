@@ -12,7 +12,10 @@ beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 function Broken(): never {
   throw new Error('The screen broke')
@@ -25,6 +28,7 @@ describe('RouteError', () => {
       { path: '/', element: <Broken />, errorElement: <RouteError /> },
     ])
 
+    // The helper's wrapper holds a router of its own, which this test's RouterProvider cannot nest in
     render(
       <I18nProvider i18n={i18n}>
         <RouterProvider router={router} />

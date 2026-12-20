@@ -3,7 +3,7 @@ import { normalizeIp } from '@nestjs/throttler'
 import { type Event } from '@sentry/node'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { ApiError } from '../../common/errors/api-error'
-import { scrubEvent } from '../../common/errors/scrub'
+import { keptField, scrubEvent, scrubValue } from '../../common/errors/scrub'
 import {
   APPLICATIONS,
   type Application,
@@ -63,7 +63,9 @@ function forwarded(envelope: Envelope, dsn: string, environment: string): Envelo
   if (items.length === 0) return null
   const header: Record<string, unknown> = { dsn }
   for (const field of HEADER_FIELDS) {
-    if (envelope.header[field] !== undefined) header[field] = envelope.header[field]
+    const value = envelope.header[field]
+    const kept = field === 'sdk' ? scrubValue(value) : keptField(value)
+    if (kept !== undefined) header[field] = kept
   }
   return { header, items }
 }

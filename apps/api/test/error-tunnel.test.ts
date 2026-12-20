@@ -295,6 +295,23 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await app.close()
   })
 
+  it("keeps the envelope header's id and time only as short words, and scrubs its sdk", async () => {
+    const app = await tunnel()
+    const body = envelope([[{ type: 'event' }, browserEvent]]).split('\n')
+    body[0] = JSON.stringify({
+      event_id: { a: EMAIL },
+      sent_at: 'x'.repeat(100_000),
+      sdk: { name: 'sentry.javascript.react', version: EMAIL },
+    })
+    await send(app, '/errors/panel', env.PANEL_URL, body.join('\n')).expect(200)
+    const header = JSON.parse(received[0]?.body.split('\n')[0] ?? '{}') as Record<string, unknown>
+    expect(header).toEqual({
+      dsn: dsn(3),
+      sdk: { name: 'sentry.javascript.react', version: '[redacted]' },
+    })
+    await app.close()
+  })
+
   it('leaves a preflight to the API, which the SDK never needs: text/plain is a simple request', async () => {
     const app = await tunnel()
     const res = await request(app.getHttpServer())

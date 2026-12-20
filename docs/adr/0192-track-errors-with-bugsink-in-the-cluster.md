@@ -40,13 +40,16 @@ connections are the quotas production runs out of first.
   and at most 1,000 per project: Bugsink drops the oldest past the count on its own, and its
   container runs `bugsink-manage vacuum` daily beside the server for the age, of the events, of the
   issues left without one and of the source maps.
-- **Alerts.** A new issue, a regression and an unmuted issue mail the operators' address, and on
-  production also reach the Discord channel of the critical alerts. An alert names the issue, its
-  error's type and scrubbed message, and links its page in the web view, which only the port-forward
-  opens. A message may still quote a value a person typed that no rule recognises, and Discord is
-  outside the EU: the privacy policy says both. Bugsink checks that a webhook is a well-formed
-  address that resolves to a global one, when sent as when saved, and follows no redirect, and it
-  sends to Discord's host alone.
+- **Alerts.** A new issue of the API, and a regression and an unmuted issue of any project, mail the
+  operators' address, and on production also reach the Discord channel of the critical alerts; a new
+  issue of a frontend alerts no one, as anyone can open one through the tunnel
+  ([0193](0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)), and the operators read
+  those with `mise run errors`. Bugsink sends at most 60 mails an hour, through the API's relay. An
+  alert names the issue, its error's type and scrubbed message, and links its page in the web view,
+  which only the port-forward opens. A message may still quote a value a person typed that no rule
+  recognises, and Discord is outside the EU: the privacy policy says both. Bugsink checks that a
+  webhook is a well-formed address that resolves to a global one, when sent as when saved, and
+  follows no redirect, and it sends to Discord's host alone.
 - **State is disposable.** Events are not backed up; losing the volume loses only past errors,
   and the script sets up everything else again at the next start.
 - **Dev** runs its own Bugsink, made the same way from the same manifests; its alert mails reach

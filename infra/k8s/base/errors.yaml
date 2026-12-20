@@ -95,6 +95,10 @@ spec:
               value: 'False'
             - name: USER_REGISTRATION
               value: CB_NOBODY
+            # Its mail goes through the API's relay: a cap of its own, so that what a stranger sends
+            # through the tunnel cannot use up the attendees' mail
+            - name: MAX_EMAILS_PER_HOUR
+              value: '60'
             - name: SNAPPEA_NUM_WORKERS
               value: '2'
             - name: MAX_EVENT_AGE_DAYS

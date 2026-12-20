@@ -49,12 +49,14 @@ function ingestOf(dsn: string) {
 function forwarded(envelope: Envelope, dsn: string, environment: string): Envelope | null {
   const items = envelope.items.flatMap(({ header, payload }) => {
     if (header.type !== 'event') return []
-    let event: Event
+    let parsed: unknown
     try {
-      event = JSON.parse(payload.toString('utf8')) as Event
+      parsed = JSON.parse(payload.toString('utf8'))
     } catch {
       return []
     }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return []
+    const event = parsed as Event
     const scrubbed = { ...scrubEvent(event), environment }
     return [{ header: { type: 'event' }, payload: Buffer.from(JSON.stringify(scrubbed), 'utf8') }]
   })
@@ -83,7 +85,12 @@ export function errorTunnel(env: Env, limiter: Pick<RouteRateLimiter, 'consume'>
       next()
       return
     }
-    void handle(req, res, match[1] ?? '')
+    const name = match[1] ?? ''
+    handle(req, res, name).catch((error: unknown) => {
+      logger.warn(`POST /errors/${name}: the tunnel failed: ${(error as Error | undefined)?.name}`)
+      if (!res.headersSent) refuse(res, 400, 'request.invalid', 'An error report could not be read')
+      else res.end()
+    })
   }
 
   async function handle(req: Request, res: Response, name: string) {
@@ -93,13 +100,13 @@ export function errorTunnel(env: Env, limiter: Pick<RouteRateLimiter, 'consume'>
       refuse(res, 404, 'request.not-found', 'No such application')
       return
     }
-    const from = applicationFromOrigin(req.headers.origin, env)
-    if (from !== null && from !== app) {
+    // The SDK always sends its application's own Origin on its cross-origin POST.
+    if (applicationFromOrigin(req.headers.origin, env) !== app) {
       refuse(res, 403, 'request.origin-denied', 'An application reports its own errors alone')
       return
     }
     // Simple CORS, without credentials: the browser sends no cookie, and none is read.
-    if (from !== null) res.setHeader('Access-Control-Allow-Origin', String(req.headers.origin))
+    res.setHeader('Access-Control-Allow-Origin', String(req.headers.origin))
     try {
       await limiter.consume('errorReports', `ip:${normalizeIp(String(req.ip))}`)
     } catch (error) {

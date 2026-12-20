@@ -10,44 +10,96 @@ import { type Event } from '@sentry/node'
 
 const REDACTED = '[redacted]'
 
-/** Fields that identify the event or the code, never a person: kept as they are. */
+/** Fields that identify the event, never a person: kept as they are. */
 const KEPT = new Set([
   'event_id',
-  'release',
-  'dist',
-  'environment',
   'timestamp',
   'start_timestamp',
   'platform',
   'level',
   'type',
-  'sdk',
-  'debug_meta',
-  'fingerprint',
+  'environment',
 ])
+
+/** The release is the commit the image was built from; a frontend's own value is not trusted. */
+const COMMIT = /^[0-9a-f]{7,40}$/i
+
+/**
+ * The longest text the scrubber reads. A message, a stack line or an SQL statement seldom passes
+ * 2 KB; 8 KB keeps all of that whole while bounding the work a text can cost, since the tunnel
+ * admits events of up to 200 KB from anyone and the scrubber runs on the API's thread.
+ */
+const MAX_TEXT = 8192
+const TRUNCATED = '…[truncated]'
 
 /** A key whose value is a secret or a person's, whatever it holds. */
 const SENSITIVE_KEY =
   /^(password|passwd|secret|.*_secret|token|.*_token|api[_-]?key|authorization|cookies?|e-?mail)$/i
 
+/*
+ * Every pattern below is linear in the text: a quantifier is bounded or cannot fail after it
+ * starts, so no text makes the engine backtrack over the same characters again and again.
+ */
+
 /** An address's query and fragment, which may carry a token or an email address. */
-const URL_TAIL = /(\b[a-z][\w+.-]*:\/\/[^\s?#"'<>]*)[?#][^\s"'<>]*/gi
-const JWT = /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g
-const BEARER = /\b(Bearer|Basic)\s+[^\s"',;]+/gi
+const URL_TAIL = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\s?#"'<>]*)(?:[?#][^\s"'<>)]*)?/gi
+/** The same for an address that is a path alone, standing where a word starts. */
+const PATH_TAIL = /(?<=^|[\s"'(<=])(\/[^\s?#"'<>]*)(?:[?#][^\s"'<>)]*)?/g
+const JWT = /\beyJ[\w-]*(?:\.[\w-]+){0,2}/g
+const BEARER = /\b(Bearer|Basic)\s{1,16}[^\s"',;]+/gi
 const ASSIGNMENT =
-  /\b(password|passwd|secret|token|api[_-]?key|authorization)(["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s"',;]+)/gi
-const EMAIL = /[^\s@<>"'(),;:[\]]+@[^\s@<>"'(),;:[\]]+\.[a-z]{2,}/gi
+  /\b(password|passwd|secret|token|api[_-]?key|authorization)(["']?\s{0,16}[:=]\s{0,16})("[^"]*"|'[^']*'|[^\s"',;]+)/gi
 /** A run of letters and digits long enough to be a key or a hash; a UUID's dashes break it. */
 const OPAQUE = /\b[A-Za-z0-9_]{32,}\b/g
 
-function scrubText(text: string): string {
-  return text
-    .replace(URL_TAIL, '$1')
-    .replace(JWT, REDACTED)
-    .replace(BEARER, `$1 ${REDACTED}`)
-    .replace(ASSIGNMENT, `$1$2${REDACTED}`)
-    .replace(EMAIL, REDACTED)
-    .replace(OPAQUE, REDACTED)
+/** What an email address's local part and domain are made of. */
+const LOCAL_CHAR = /[^\s@<>"'(),;:[\]]/
+const LOCAL_MAX = 64
+const DOMAIN = /(?:[\w-]{1,63}\.){1,8}[a-z]{2,63}/iy
+
+/** Email addresses, found from each `@` outwards so that no start is tried twice. */
+function redactEmails(text: string): string {
+  let at = text.indexOf('@')
+  if (at === -1) return text
+  let out = ''
+  let done = 0
+  while (at !== -1) {
+    let start = at
+    while (start > done && at - start < LOCAL_MAX && LOCAL_CHAR.test(text.charAt(start - 1)))
+      start--
+    DOMAIN.lastIndex = at + 1
+    const domain = start < at ? DOMAIN.exec(text) : null
+    if (domain) {
+      out += text.slice(done, start) + REDACTED
+      done = at + 1 + domain[0].length
+      at = text.indexOf('@', done)
+    } else {
+      at = text.indexOf('@', at + 1)
+    }
+  }
+  return out + text.slice(done)
+}
+
+/** drizzle-orm puts every bound value after the statement: names, phones, free text. */
+function cutQueryParams(text: string): string {
+  const query = text.indexOf('Failed query:')
+  if (query === -1) return text
+  const params = text.indexOf('\nparams:', query)
+  return params === -1 ? text : `${text.slice(0, params)}\nparams: ${REDACTED}`
+}
+
+function scrubText(raw: string): string {
+  const cut = cutQueryParams(raw)
+  const text = cut.length > MAX_TEXT ? cut.slice(0, MAX_TEXT) : cut
+  const scrubbed = redactEmails(
+    text
+      .replace(URL_TAIL, '$1')
+      .replace(PATH_TAIL, '$1')
+      .replace(JWT, REDACTED)
+      .replace(BEARER, `$1 ${REDACTED}`)
+      .replace(ASSIGNMENT, `$1$2${REDACTED}`),
+  ).replace(OPAQUE, REDACTED)
+  return text === cut ? scrubbed : scrubbed + TRUNCATED
 }
 
 function scrubValue(value: unknown): unknown {
@@ -75,6 +127,10 @@ export function scrubEvent<T extends Event>(event: T): T {
         ...(typeof url === 'string' ? { url: scrubText(url) } : {}),
         ...(typeof method === 'string' ? { method } : {}),
       }
+      continue
+    }
+    if (key === 'release') {
+      if (typeof value === 'string' && COMMIT.test(value)) scrubbed.release = value
       continue
     }
     scrubbed[key] = KEPT.has(key) ? value : scrubValue(value)

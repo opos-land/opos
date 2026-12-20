@@ -34,11 +34,12 @@ connections are the quotas production runs out of first.
   API, the portal, the panel and the admin application at fixed ids, a token that only uploads
   source maps, a token that only reads issues, events and projects, and, where a webhook is given,
   a Discord alert on each project. Anything else it finds, it removes.
-- **What it keeps.** Events are scrubbed of email addresses, tokens, request bodies, cookies and
-  headers by the API, before it sends its own and as it forwards the browser's. They are kept 14
-  days, as long as the pods' logs, and at most 1,000 per project: Bugsink drops the oldest past the
-  count on its own, and its container runs `bugsink-manage vacuum` daily beside the server for the
-  age, of the events, of the issues left without one and of the source maps.
+- **What it keeps.** Events are scrubbed of email addresses, tokens, request bodies, cookies,
+  headers, the query of an address and the values of a failed query by the API, before it sends
+  its own and as it forwards the browser's. They are kept 14 days, as long as the pods' logs, and
+  at most 1,000 per project: Bugsink drops the oldest past the count on its own, and its container
+  runs `bugsink-manage vacuum` daily beside the server for the age, of the events, of the issues
+  left without one and of the source maps.
 - **Alerts.** A new issue, a regression and an unmuted issue mail the operators' address, and on
   production also reach the Discord channel of the critical alerts. An alert names the issue, its
   error's type and scrubbed message, and links its page in the web view, which only the

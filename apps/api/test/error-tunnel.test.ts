@@ -161,14 +161,15 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await send(app, '/errors/api', undefined, envelope([[{ type: 'event' }, browserEvent]])).expect(
       404,
     )
-    await send(app, '/errors/panel', undefined, 'not an envelope').expect(400)
+    await send(app, '/errors/panel', env.PANEL_URL, 'not an envelope').expect(400)
     const large = envelope([
       [{ type: 'event' }, { ...browserEvent, extra: { x: 'a'.repeat(300_000) } }],
     ])
-    await send(app, '/errors/panel', undefined, large).expect(413)
+    await send(app, '/errors/panel', env.PANEL_URL, large).expect(413)
     await request(app.getHttpServer())
       .post('/errors/panel')
       .set('Content-Type', 'text/plain')
+      .set('Origin', env.PANEL_URL)
       .set('Content-Encoding', 'gzip')
       .send('x')
       .expect(415)
@@ -181,7 +182,7 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await send(
       app,
       '/errors/panel',
-      undefined,
+      env.PANEL_URL,
       envelope([[{ type: 'session' }, { sid: 'x' }]]),
     ).expect(200)
     await app.close()
@@ -189,7 +190,7 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await send(
       off,
       '/errors/panel',
-      undefined,
+      env.PANEL_URL,
       envelope([[{ type: 'event' }, browserEvent]]),
     ).expect(204)
     await off.close()
@@ -202,7 +203,7 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await send(
       app,
       '/errors/panel',
-      undefined,
+      env.PANEL_URL,
       envelope([[{ type: 'event' }, browserEvent]]),
     ).expect(200)
     expect(received).toHaveLength(1)
@@ -212,23 +213,22 @@ describe('the tunnel of the frontends to the error tracker', () => {
   it('limits each client address apart from the default limit', async () => {
     const app = await tunnel()
     const body = envelope([[{ type: 'session' }, { sid: 'x' }]])
-    for (let i = 0; i < 60; i++) await send(app, '/errors/panel', undefined, body).expect(200)
-    const res = await send(app, '/errors/panel', undefined, body).expect(429)
+    for (let i = 0; i < 60; i++) await send(app, '/errors/panel', env.PANEL_URL, body).expect(200)
+    const res = await send(app, '/errors/panel', env.PANEL_URL, body).expect(429)
     expect(res.headers['retry-after']).toBeDefined()
     await request(app.getHttpServer()).get('/health').expect(200)
     await app.close()
   })
 
-  it('accepts a request with no Origin, as curl sends it, and sets no CORS header', async () => {
+  it('refuses a request with no Origin or a foreign one: the SDK always sends its own', async () => {
     const app = await tunnel()
-    const res = await send(
-      app,
-      '/errors/panel',
-      undefined,
-      envelope([[{ type: 'event' }, browserEvent]]),
-    ).expect(200)
-    expect(res.headers['access-control-allow-origin']).toBeUndefined()
-    expect(received).toHaveLength(1)
+    const body = envelope([[{ type: 'event' }, browserEvent]])
+    for (const origin of [undefined, 'https://evil.example', `${env.PANEL_URL}.evil.example`]) {
+      const res = await send(app, '/errors/panel', origin, body).expect(403)
+      expect(res.body).toMatchObject({ code: 'request.origin-denied' })
+      expect(res.headers['access-control-allow-origin']).toBeUndefined()
+    }
+    expect(received).toEqual([])
     await app.close()
   })
 
@@ -237,10 +237,41 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await send(
       app,
       '/errors/panel',
-      undefined,
+      env.PANEL_URL,
       envelope([[{ type: 'event' }, 'this is not json']]),
     ).expect(200)
     expect(received).toEqual([])
+    await app.close()
+  })
+
+  it('drops an event whose payload is not an object, with no unhandled rejection', async () => {
+    const rejections: unknown[] = []
+    const onRejection = (reason: unknown) => rejections.push(reason)
+    process.on('unhandledRejection', onRejection)
+    const app = await tunnel()
+    for (const payload of ['null', '42', '"x"', '[]']) {
+      await send(
+        app,
+        '/errors/panel',
+        env.PANEL_URL,
+        envelope([[{ type: 'event' }, payload]]),
+      ).expect(200)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    process.off('unhandledRejection', onRejection)
+    expect(rejections).toEqual([])
+    expect(received).toEqual([])
+    await app.close()
+  })
+
+  it('answers an envelope of 190 KB with one hostile unbroken run in good time', async () => {
+    const app = await tunnel()
+    const body = envelope([
+      [{ type: 'event' }, { ...browserEvent, message: 'a'.repeat(190_000), exception: undefined }],
+    ])
+    const started = performance.now()
+    await send(app, '/errors/panel', env.PANEL_URL, body).expect(200)
+    expect(performance.now() - started).toBeLessThan(1_000)
     await app.close()
   })
 

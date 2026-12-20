@@ -1,4 +1,4 @@
-# 0194. Allow dependencies under FSL-1.1-Apache-2.0
+# 0195. Allow dependencies under FSL-1.1-Apache-2.0
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -10,7 +10,7 @@ enters it only through a record that says why it lets OPOS keep its own licence
 ([0088](0088-allow-dependencies-only-under-listed-licences.md)).
 
 The frontends' source maps need debug IDs written into the bundles and an upload to the error
-tracker ([0195](0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
+tracker ([0196](0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
 `@sentry/vite-plugin` (MIT) does both and depends on `sentry`, Sentry's command-line tool, which
 comes under the Functional Source License 1.1 with Apache 2.0 as its future licence
 (`FSL-1.1-Apache-2.0`). So does `@sentry/cli`.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts Bugsink as its image does (its CMD, which infra/docker/check.sh compares this with), with
 # two web workers where the image would take one per CPU, beside its background workers and the
-# daily retention (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md).
+# daily retention (docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md).
 set -eu
 
 # Mail goes out as the API's does (apps/api/src/modules/mail/smtp.ts): TLS from the first byte on

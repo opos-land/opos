@@ -1,4 +1,4 @@
-# 0192. Track errors with Bugsink in the cluster
+# 0193. Track errors with Bugsink in the cluster
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -43,7 +43,7 @@ connections are the quotas production runs out of first.
 - **Alerts.** A new issue of the API, and a regression and an unmuted issue of any project, mail the
   operators' address, and on production also reach the Discord channel of the critical alerts; a new
   issue of a frontend alerts no one, as anyone can open one through the tunnel
-  ([0193](0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)), and the operators read
+  ([0194](0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)), and the operators read
   those with `mise run errors`. Bugsink sends at most 60 mails an hour, through the API's relay. An
   alert names the issue, its error's type and scrubbed message, and links its page in the web view,
   which only the port-forward opens. A message may still quote a value a person typed that no rule

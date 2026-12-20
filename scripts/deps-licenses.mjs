@@ -30,7 +30,7 @@ export const ALLOWED = [
   // Copyleft of the package's own files only, which OPOS never modifies.
   'MPL-2.0',
   // Any use but one competing with its licensor's product, Apache-2.0 two years after each
-  // release: Sentry's tooling (docs/adr/0194-allow-dependencies-under-fsl-1-1-apache-2-0.md).
+  // release: Sentry's tooling (docs/adr/0195-allow-dependencies-under-fsl-1-1-apache-2-0.md).
   'FSL-1.1-Apache-2.0',
 ]
 

@@ -620,7 +620,7 @@ the API, with email addresses, tokens, cookies, headers, request bodies and the 
 or refused query taken out, though an error's own message may still quote a value; reports are
 kept 14 days and only the operators read them, told of a new error by email and in their Discord
 channel, outside the EU, with the error's name and message; the privacy policy says so
-([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
+([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 There are no tracking or advertising cookies; the sign-in cookie is
 strictly necessary. **A tracker runs only with the visitor's consent**: analytics, advertising or any
 other tool the portal does not strictly need, allowed or refused per category in the consent banner

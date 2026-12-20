@@ -290,7 +290,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   one, answers `403` to a request whose `Origin` is missing or is not the application's own, takes
   the SDK's `text/plain` envelope up to 200 KiB, forwards only the events that are JSON objects,
   scrubbed, and answers the browser nothing of what the tracker said
-  ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
+  ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
@@ -460,7 +460,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens and
   secrets, the query of an address and the values of a failed or refused query out of its text, caps
   the length of every string it reads, and the SDK runs no instrumentation beside it
-  ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - A token that opens anything travels after the `#` of a link, in a header or in the body of a
   request, never in a path or a query, which production's ingress keeps in its access log. A page
   reads its token from after the `#` alone, and drops it from the address once it no longer needs
@@ -618,10 +618,10 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - An error is no tracker: a production build of each application reports what nothing caught and
   what a screen threw, which the root route's error view shows in the page's place, to the API's
   tunnel alone, never to the tracker's address, with no trail of what came before, no page address
-  and nothing of the account ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
+  and nothing of the account ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
   The build writes a debug ID into each bundle and its source map and sends nothing to Sentry; no
   application serves a map, which reaches the tracker from inside the cluster
-  ([0195](adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
+  ([0196](adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
 
 ## Localization
 
@@ -700,7 +700,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   opens it through the cluster's API. It sets itself up at every start from Secret Manager, with
   one account, the operators', and no other; its alerts reach the operators by mail and, in
   production, in their Discord channel
-  ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
@@ -818,7 +818,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
   decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)). Beside the
   permissive ones it holds FSL-1.1-Apache-2.0, which forbids only a use competing with its
-  licensor's product ([0194](adr/0194-allow-dependencies-under-fsl-1-1-apache-2-0.md)).
+  licensor's product ([0195](adr/0195-allow-dependencies-under-fsl-1-1-apache-2-0.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
   dependencies, the actions, the compose images and the OpenTofu providers weekly to `develop`, each
   ecosystem waiting the same 7 days as `minimumReleaseAge`; a group gathers only packages that move

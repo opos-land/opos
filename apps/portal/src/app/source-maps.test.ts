@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 // The build writes a debug ID into each bundle and its map, which the error tracker matches a
 // stack trace by, and sends nothing to Sentry: no upload, no release, no telemetry
-// (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md).
+// (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md).
 
 const root = join(import.meta.dirname, '../..')
 const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, undefined, root)

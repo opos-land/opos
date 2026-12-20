@@ -1,4 +1,4 @@
-# 0193. Send the frontends' errors through a tunnel on the API
+# 0194. Send the frontends' errors through a tunnel on the API
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -6,7 +6,7 @@
 ## Context
 
 The portal, the panel and the admin application report their errors to the error tracker
-([0192](0192-track-errors-with-bugsink-in-the-cluster.md)), which no host routes to. The frontends
+([0193](0193-track-errors-with-bugsink-in-the-cluster.md)), which no host routes to. The frontends
 talk to the API alone ([0004](0004-make-the-api-the-only-backend-with-the-session-in-cookies.md)),
 their CSP lets them connect to their own origin, the API's and the maps' tiles, and the portal
 loads nothing from another origin outside the consent banner

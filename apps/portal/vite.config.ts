@@ -32,7 +32,7 @@ export default defineConfig(({ command, mode }) => {
       securityTxtFile(),
       // A debug ID in each bundle and its map, which the error tracker matches a stack trace by.
       // The maps are uploaded from inside the cluster, never from a build, and nothing goes to
-      // Sentry (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md).
+      // Sentry (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md).
       sentryVitePlugin({
         telemetry: false,
         sourcemaps: { upload: false },

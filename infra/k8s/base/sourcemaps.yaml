@@ -1,5 +1,5 @@
 # Uploads the frontends' source maps to the error tracker after each sync
-# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md). Each web image of the
+# (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md). Each web image of the
 # release keeps the maps of its own build under /maps, which it never serves: an init container of
 # that image copies its bundles and maps into the Job's scratch space, and the upload sends each
 # frontend's to its project with a token that may only upload. A failed upload fails the sync's

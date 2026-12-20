@@ -25,7 +25,7 @@ describe('allows', () => {
     it(`refuses ${JSON.stringify(id)}`, () => assert.equal(allows(id), false))
   }
 
-  it("allows FSL-1.1-Apache-2.0, the licence of Sentry's tooling (docs/adr/0194)", () => {
+  it("allows FSL-1.1-Apache-2.0, the licence of Sentry's tooling (docs/adr/0195)", () => {
     assert.equal(allows('FSL-1.1-Apache-2.0'), true)
   })
 

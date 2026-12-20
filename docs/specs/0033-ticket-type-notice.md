@@ -52,8 +52,9 @@ The contract only gains fields, so the change does not break it.
 - **Theme:** `packages/theme/src/theme.css` gains `info` and `warning` tokens, in light and dark,
   beside `destructive`, which caution takes. The box paints its kind's colour on its border and
   icon over a tint of it, and the notice's text in the foreground.
-- **Portal, `shared/ui`:** `Alert` gains `info` and `warning` variants beside its `destructive`
-  one, styled through those tokens.
+- **Portal, `shared/ui`:** `Alert` gains a variant for each kind, `info`, `warning` and `caution`,
+  beside its `destructive` one: the first two styled through those tokens, `caution` through
+  `destructive`.
 - **Portal, checkout:** a `TicketTypeNotice` that draws the notice as the `Alert` of its kind, with
   the kind's icon from Material Symbols (`info`, `warning`, `report`) and the notice rendered by
   `FormattedText`. It stands in the ticket type's section of the first step, above the long

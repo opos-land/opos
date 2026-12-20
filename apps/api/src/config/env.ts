@@ -92,7 +92,7 @@ const envSchema = z
     IMGPROXY_SALT: hexKey,
     IMGPROXY_BUCKET_ENDPOINT: optionalUrl,
     // The error tracker's DSN of each project, the API's own and each frontend's, which the API
-    // sends to inside the cluster (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md).
+    // sends to inside the cluster (docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md).
     // Unset, as on a developer's machine, nothing is sent.
     ERRORS_DSN_API: optionalUrl,
     ERRORS_DSN_PORTAL: optionalUrl,

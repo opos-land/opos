@@ -1,5 +1,5 @@
 # Sets up the error tracker from the values of its environment, at every start, before it serves
-# (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md). Bugsink makes its projects' keys and
+# (docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md). Bugsink makes its projects' keys and
 # its tokens only in its web view; this script writes them from Secret Manager instead, through
 # Bugsink's own models, so nothing is set by hand and a volume made anew comes back the same.
 # What it names is all there is: one account, one team, the four projects, two tokens and, where

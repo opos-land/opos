@@ -1,7 +1,7 @@
 #!/bin/sh
 # Keeps what the error tracker holds MAX_EVENT_AGE_DAYS: once a day it deletes the older events,
 # the issues left without an event that long and the source maps no event read that long, which
-# Bugsink does only when asked (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md). A vacuum
+# Bugsink does only when asked (docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md). A vacuum
 # that names no task runs every one but the issues left without an event, the old events at
 # MAX_EVENT_AGE_DAYS among them. The first run waits for the start to have migrated the database. A
 # failed part is told and the rest still runs; the pass is retried the next day. With `once` it runs

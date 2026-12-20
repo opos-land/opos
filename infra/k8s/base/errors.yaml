@@ -1,4 +1,4 @@
-# The error tracker (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md): Bugsink, at the
+# The error tracker (docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md): Bugsink, at the
 # image pinned here, with its SQLite database on a volume of its own. The API sends it its own
 # errors and forwards the frontends'; the sourcemaps Job uploads the frontends' source maps. No
 # host routes to it, and only those two reach it: an operator opens it through the cluster's API

@@ -161,7 +161,7 @@ COPY --chmod=0755 infra/docker/web.sh /usr/local/bin/web
 COPY --exclude=**/*.map --from=build-web /repo/apps/${APP}/dist /srv
 # The source maps of the same build, outside what Caddy serves: the sourcemaps Job copies them from
 # here and uploads them to the error tracker
-# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)
+# (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)
 COPY --from=build-web /repo/apps/${APP}/dist/assets/*.map /maps/assets/
 USER nobody
 EXPOSE 8080
@@ -192,7 +192,7 @@ CMD ["node", "--enable-source-maps", "main.js"]
 
 # Sentry's command-line tool at the version of the lockfile, which the sourcemaps Job runs after
 # each sync to upload the maps the web images hold to the error tracker
-# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md). Node and the tool
+# (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md). Node and the tool
 # alone: the maps come from the web images of the same release, and the tool sends nothing to
 # Sentry.
 FROM source AS cli-sourcemaps

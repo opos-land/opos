@@ -807,8 +807,8 @@ describe('the manifests of Dev', () => {
 })
 
 // The log agent pushes to Cockpit's Loki where Scaleway keeps the cluster's own logs and alerts
-// docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md,
-// docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md
+// docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md,
+// docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md
 describe('the error tracker', () => {
   const tracker = named('Deployment', 'errors')
   const pod = podOf(tracker).spec

@@ -1,4 +1,4 @@
-# 0195. Upload the frontends' source maps from inside the cluster
+# 0196. Upload the frontends' source maps from inside the cluster
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -6,7 +6,7 @@
 ## Context
 
 A stack trace from a minified bundle names `index-3f2a.js:1:48213`. The error tracker
-([0192](0192-track-errors-with-bugsink-in-the-cluster.md)) resolves it to the source with the
+([0193](0193-track-errors-with-bugsink-in-the-cluster.md)) resolves it to the source with the
 bundle's source map, matched by a debug ID written into the bundle and its map when it is built,
 and uploaded to it with Sentry's command-line tool.
 

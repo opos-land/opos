@@ -458,8 +458,8 @@ list the rules under Custom.
 Each environment runs Bugsink, the `errors` workload of [k8s/base/errors.yaml](k8s/base/errors.yaml):
 the API sends it its own unexpected errors and forwards the frontends', and after each sync the
 `sourcemaps` Job uploads the source maps the web images hold beside what they serve
-([0192](../docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md),
-[0195](../docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md)). One pod
+([0193](../docs/adr/0193-track-errors-with-bugsink-in-the-cluster.md),
+[0196](../docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)). One pod
 keeps its SQLite database on a 5 GiB volume, block storage in production and the node's disk on
 Dev, which Argo CD never deletes and which has no backup; it keeps events, the issues left without
 one and the maps 14 days. No host routes to it, and only the API and the Job reach it.

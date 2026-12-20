@@ -73,7 +73,7 @@ function forwarded(envelope: Envelope, dsn: string, environment: string): Envelo
 /**
  * `POST /errors/{app}`: the tunnel the portal, the panel and the admin application send their
  * errors through to the error tracker
- * (docs/adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md). It is answered here,
+ * (docs/adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md). It is answered here,
  * before the rules of the API's routes, none of which it needs: it reads no cookie and no
  * `Authorization` and acts as no one, takes the SDK's `text/plain` envelope, and answers the
  * browser nothing of what the tracker said. An application's origin reaches its own path alone;

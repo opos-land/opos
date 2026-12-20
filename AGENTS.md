@@ -61,7 +61,7 @@ the way it is, lives beside the documents
 user brings a meeting note, carry each decision into what it affects, as the target state; where the
 note is ambiguous or contradicts itself, ask before writing. The note itself never enters the
 repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead. The one
-exception is the business that runs OPOS, which the privacy policy names from
+exception is the business that runs OPOS, which the privacy policy and the terms name from
 [operator.ts](apps/portal/src/features/landing/operator.ts)
 ([0198](docs/adr/0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 

@@ -19,8 +19,9 @@ legal person.
 
 ## Decision
 
-- The privacy policy names the business that runs OPOS: the person, the name of the business as
-  registered, its address and its NIP, beside the contact address every page already gives.
+- The privacy policy and the platform's terms name the business that runs OPOS: the person, the
+  name of the business as registered, its address and its NIP, beside the contact address every
+  page already gives.
 - Those details live in one module of the portal, `operator.ts` of its landing feature, written as
   registered and never translated; a page that needs them imports them from there.
 - This is the one exception to 0027: the documents, the records, the specs and the briefs keep
@@ -40,4 +41,5 @@ legal person.
 - A change of the business that runs OPOS, or of its address, is a change of the portal's code and
   of this record's successor.
 - AGENTS.md names this exception beside CONTRIBUTORS.md.
-- The platform's terms can name the same business from the same module.
+- The platform's terms name the same business from the same module, as the Electronic Services Act
+  asks of a service provider (Art. 5).

@@ -34,6 +34,8 @@ class PatientClient extends StripeClient {
 
 const client = new PatientClient()
 const provider = new StripeProvider({ client })
+/** The same module with its clock stopped at 1970: a time it took from its clock is decades off. */
+const stopped = new StripeProvider({ client, now: () => new Date(0) })
 // The signing secret is ours alone: a failure's event is signed here, as Stripe would sign it.
 const credentials = { apiKey: key, webhookSecret: `whsec_${randomBytes(24).toString('hex')}` }
 
@@ -169,7 +171,8 @@ describe('a Stripe sandbox, read by the module', () => {
       capture_method: 'manual',
     })
     await confirm(id, { payment_method: 'pm_card_visa' })
-    const state = await provider.state(credentials, attempt)
+    // Read through the stopped clock, so a time taken from the module's clock fails below
+    const state = await stopped.state(credentials, attempt)
     expect(state).toMatchObject({
       state: 'paid',
       payment: { paidAmountMinor: AMOUNT, providerReference: id },

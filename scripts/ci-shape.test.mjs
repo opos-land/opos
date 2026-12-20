@@ -1077,7 +1077,12 @@ test("the check of Stripe's answers runs weekly and by hand, never on a pull req
 
 test("the check of Stripe's answers takes the sandbox's key through its environment, into its own step alone", () => {
   const check = job('check', stripeSandbox)
-  assert.match(check, /^ {4}environment: stripe-sandbox$/m)
+  // A run on another branch is refused by the environment, which admits develop alone: it is not
+  // started, so it fails nothing and reports nothing. The environment records no deployment.
+  assert.match(
+    check,
+    /^ {4}if: github\.ref == 'refs\/heads\/develop'\n {4}runs-on: ubuntu-latest\n(?: {4}# .*\n)+ {4}environment:\n {6}name: stripe-sandbox\n {6}deployment: false\n/m,
+  )
   assert.match(check, /persist-credentials: false/)
   assert.match(
     check,

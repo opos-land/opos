@@ -218,4 +218,60 @@ describe('the tunnel of the frontends to the error tracker', () => {
     await request(app.getHttpServer()).get('/health').expect(200)
     await app.close()
   })
+
+  it('accepts a request with no Origin, as curl sends it, and sets no CORS header', async () => {
+    const app = await tunnel()
+    const res = await send(
+      app,
+      '/errors/panel',
+      undefined,
+      envelope([[{ type: 'event' }, browserEvent]]),
+    ).expect(200)
+    expect(res.headers['access-control-allow-origin']).toBeUndefined()
+    expect(received).toHaveLength(1)
+    await app.close()
+  })
+
+  it('drops an event whose payload is no JSON, answering as for any other envelope', async () => {
+    const app = await tunnel()
+    await send(
+      app,
+      '/errors/panel',
+      undefined,
+      envelope([[{ type: 'event' }, 'this is not json']]),
+    ).expect(200)
+    expect(received).toEqual([])
+    await app.close()
+  })
+
+  it('treats a trailing slash as the same path', async () => {
+    const app = await tunnel()
+    await send(
+      app,
+      '/errors/panel/',
+      env.PANEL_URL,
+      envelope([[{ type: 'event' }, browserEvent]]),
+    ).expect(200)
+    expect(received.map(({ path }) => path)).toEqual(['/api/3/envelope/'])
+    await app.close()
+  })
+
+  it('leaves a request that is not a POST to the API, which has no such route', async () => {
+    const app = await tunnel()
+    const res = await request(app.getHttpServer()).get('/errors/panel').expect(404)
+    expect(res.headers['access-control-allow-origin']).toBeUndefined()
+    expect(received).toEqual([])
+    await app.close()
+  })
+
+  it('leaves a preflight to the API, which the SDK never needs: text/plain is a simple request', async () => {
+    const app = await tunnel()
+    const res = await request(app.getHttpServer())
+      .options('/errors/panel')
+      .set('Origin', env.PANEL_URL)
+      .set('Access-Control-Request-Method', 'POST')
+    expect(res.status).toBe(204)
+    expect(received).toEqual([])
+    await app.close()
+  })
 })

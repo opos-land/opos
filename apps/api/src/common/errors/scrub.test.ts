@@ -102,4 +102,40 @@ describe('scrubEvent', () => {
       },
     })
   })
+
+  it('keeps a sensitive key whose value is null or undefined as it is', () => {
+    const event = scrubEvent({ extra: { password: null, token: undefined, secret: 'x' } })
+    expect(event.extra).toEqual({ password: null, token: undefined, secret: '[redacted]' })
+  })
+
+  it('keeps a request with no url as a method alone', () => {
+    expect(scrubEvent({ request: { method: 'GET', data: 'x' } }).request).toEqual({ method: 'GET' })
+    expect(scrubEvent({ request: {} }).request).toEqual({})
+  })
+
+  it('redacts Basic credentials like Bearer ones', () => {
+    const event = scrubEvent({ message: 'sent Basic dXNlcjpwYXNz and basic QWxhZGRpbjpvcGVu' })
+    expect(event.message).toBe('sent Basic [redacted] and basic [redacted]')
+  })
+
+  it('redacts an assignment whose value is quoted', () => {
+    const event = scrubEvent({
+      message: 'password: "hunter two" and password=\'hunter three\' and "token":"abc"',
+    })
+    expect(event.message).toBe(
+      'password: [redacted] and password=[redacted] and "token":[redacted]',
+    )
+  })
+
+  it('passes the fields that name the event or the code through unscrubbed, by intent', () => {
+    const sdk = { name: 'sentry.javascript.node', version: 'jan@example.com' }
+    const fingerprint = ['jan@example.com', 'x'.repeat(40)]
+    const event = scrubEvent({ sdk, fingerprint, level: 'error', platform: 'node' })
+    expect(event).toEqual({ sdk, fingerprint, level: 'error', platform: 'node' })
+  })
+
+  it('redacts an opaque run at 32 characters and keeps one of 31', () => {
+    const event = scrubEvent({ message: `${'a'.repeat(32)} ${'a'.repeat(31)}` })
+    expect(event.message).toBe(`[redacted] ${'a'.repeat(31)}`)
+  })
 })

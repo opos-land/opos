@@ -157,10 +157,6 @@ msgid "A report of a profile: until twelve months after it was closed, or until 
 msgstr "A report of a profile: until twelve months after it was closed, or until the account whose profile it was about is deleted."
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "A review shows your name, or “anonymous” if you choose so; anonymity holds towards everyone, organizers included. Its comment is public or visible only to the speakers of the programme item, as you choose."
-#~ msgstr "A review shows your name, or “anonymous” if you choose so; anonymity holds towards everyone, organizers included. Its comment is public or visible only to the speakers of the programme item, as you choose."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "A review shows your public name, or “anonymous” if you choose so. Anonymity holds towards organizers, speakers and other users: only the administrators of OPOS check who wrote it, when a report needs it. Its comment is public or visible only to the speakers of the programme item, as you choose."
 msgstr "A review shows your public name, or “anonymous” if you choose so. Anonymity holds towards organizers, speakers and other users: only the administrators of OPOS check who wrote it, when a report needs it. Its comment is public or visible only to the speakers of the programme item, as you choose."
 
@@ -357,8 +353,8 @@ msgid "Back to the shop"
 msgstr "Back to the shop"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for 90 days, so data you delete leaves them at the latest after that."
-msgstr "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for 90 days, so data you delete leaves them at the latest after that."
+msgid "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for up to six months, so data you delete leaves them at the latest after that."
+msgstr "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for up to six months, so data you delete leaves them at the latest after that."
 
 #: src/features/shop/components/shop-view.tsx
 msgid "bank transfer"
@@ -621,10 +617,6 @@ msgstr "Dark"
 msgid "Dark theme"
 msgstr "Dark theme"
 
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
-#~ msgstr "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
-
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
 msgstr "Declined"
@@ -716,10 +708,6 @@ msgstr "Emails do not match."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Emails leave the platform for Scaleway’s Transactional Email only over an encrypted connection."
 msgstr "Emails leave the platform for Scaleway’s Transactional Email only over an encrypted connection."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Emails leave the platform for the mail provider only over an encrypted connection."
-#~ msgstr "Emails leave the platform for the mail provider only over an encrypted connection."
 
 #: src/features/conventions/components/edition-key-dates.tsx
 msgid "Ends at {end}"
@@ -1342,10 +1330,6 @@ msgstr "Order number: <0>{number}</0>"
 #: src/app/layout.tsx
 msgid "Orders"
 msgstr "Orders"
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
-#~ msgstr "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: we keep them on the conventions’ behalf for at least five years from the end of their edition, and they stay after the account with the same email address is deleted."
@@ -2342,10 +2326,6 @@ msgid "under {teenFromAge}"
 msgstr "under {teenFromAge}"
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
-#~ msgstr "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "Under the GDPR you have the right:"
 msgstr "Under the GDPR you have the right:"
 
@@ -2501,16 +2481,8 @@ msgid "When you buy tickets: the email address given with the order, the ticket 
 msgstr "When you buy tickets: the email address given with the order, the ticket holder’s name, as the buyer gives it, and age band, the answers to the edition’s custom fields, the consents accepted, what the order holds and what its emails said. Payment details stay with the convention’s payment provider; OPOS keeps only the amount, the time and the provider’s reference of the payment."
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
-#~ msgstr "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "When you help organize a convention: your membership in its team and your permissions."
 msgstr "When you help organize a convention: your membership in its team and your permissions."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "When you open OPOS, the server records in its logs your IP address, the date and time, the address you asked for and the response code. The logs serve only to find errors and to guard against abuse, such as attacks on sign-in, and we keep them for 14 days. Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address. Those records stay until you delete your account."
-#~ msgstr "When you open OPOS, the server records in its logs your IP address, the date and time, the address you asked for and the response code. The logs serve only to find errors and to guard against abuse, such as attacks on sign-in, and we keep them for 14 days. Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address. Those records stay until you delete your account."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you open OPOS, the server records in its logs your IP address, the date and time, the web address you asked for and the response code. The logs serve only to find errors and to guard against abuse, such as attacks on sign-in, and we keep them for 14 days. Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address. Those records stay until you delete your account."

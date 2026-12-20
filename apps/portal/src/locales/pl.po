@@ -157,10 +157,6 @@ msgid "A report of a profile: until twelve months after it was closed, or until 
 msgstr "Zgłoszenie profilu: do dwunastu miesięcy po jego zamknięciu albo do usunięcia konta, którego profilu dotyczyło."
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "A review shows your name, or “anonymous” if you choose so; anonymity holds towards everyone, organizers included. Its comment is public or visible only to the speakers of the programme item, as you choose."
-#~ msgstr "Opinia pokazuje twoje imię i nazwisko albo „anonimowo”, jeśli tak wybierzesz; anonimowość obowiązuje wobec wszystkich, także organizatorów. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "A review shows your public name, or “anonymous” if you choose so. Anonymity holds towards organizers, speakers and other users: only the administrators of OPOS check who wrote it, when a report needs it. Its comment is public or visible only to the speakers of the programme item, as you choose."
 msgstr "Opinia pokazuje twoją nazwę publiczną albo „anonimowo”, jeśli tak wybierzesz. Anonimowość obowiązuje wobec organizatorów, prelegentów i innych użytkowników: to, kto napisał opinię, sprawdzają tylko administratorzy OPOS, gdy wymaga tego zgłoszenie. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru."
 
@@ -299,7 +295,7 @@ msgstr "Analityka"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Answering the messages sent to {CONTACT_EMAIL}: point (f): our legitimate interest in handling your matter."
-msgstr "Odpowiedzi na wiadomości wysłane na {CONTACT_EMAIL}: lit. f: nasz prawnie uzasadniony interes, czyli obsługa twojej sprawy."
+msgstr "Odpowiadanie na wiadomości wysłane na {CONTACT_EMAIL}: lit. f: nasz prawnie uzasadniony interes, czyli obsługa twojej sprawy."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "Anyone may report a published profile, from its page. The administrators of OPOS read every report and decide whether the profile stays."
@@ -357,8 +353,8 @@ msgid "Back to the shop"
 msgstr "Wróć do sklepu"
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for 90 days, so data you delete leaves them at the latest after that."
-msgstr "Kopie zapasowe bazy danych i przesłanych plików zawierają dane osobowe. Są szyfrowane i przechowywane przez 90 dni, więc dane, które usuniesz, znikają z nich najpóźniej po tym czasie."
+msgid "Backups of the database and of the uploaded files contain personal data. They are encrypted and kept for up to six months, so data you delete leaves them at the latest after that."
+msgstr "Kopie zapasowe bazy danych i przesłanych plików zawierają dane osobowe. Są szyfrowane i przechowywane najwyżej przez sześć miesięcy, więc dane, które usuniesz, znikają z nich najpóźniej po tym czasie."
 
 #: src/features/shop/components/shop-view.tsx
 msgid "bank transfer"
@@ -621,10 +617,6 @@ msgstr "Ciemny"
 msgid "Dark theme"
 msgstr "Ciemny motyw"
 
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Database backups contain personal data. They are encrypted and kept under the same rules as the data itself."
-#~ msgstr "Kopie zapasowe bazy danych zawierają dane osobowe. Są szyfrowane i przechowywane na tych samych zasadach co same dane."
-
 #: src/features/shop/pages/result-page.tsx
 msgid "Declined"
 msgstr "Odrzucone"
@@ -716,10 +708,6 @@ msgstr "Adresy e-mail nie są takie same."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Emails leave the platform for Scaleway’s Transactional Email only over an encrypted connection."
 msgstr "Wiadomości e-mail trafiają z platformy do usługi Transactional Email firmy Scaleway wyłącznie przez szyfrowane połączenie."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Emails leave the platform for the mail provider only over an encrypted connection."
-#~ msgstr "Wiadomości e-mail trafiają z platformy do dostawcy poczty wyłącznie przez szyfrowane połączenie."
 
 #: src/features/conventions/components/edition-key-dates.tsx
 msgid "Ends at {end}"
@@ -1344,10 +1332,6 @@ msgid "Orders"
 msgstr "Zamówienia"
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Orders are the conventions’ sales records: they stay after the account with the same email address is deleted."
-#~ msgstr "Zamówienia są dokumentacją sprzedaży konwentów: zostają po usunięciu konta z tym samym adresem e-mail."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "Orders are the conventions’ sales records: we keep them on the conventions’ behalf for at least five years from the end of their edition, and they stay after the account with the same email address is deleted."
 msgstr "Zamówienia są dokumentacją sprzedaży konwentów: przechowujemy je w imieniu konwentów przez co najmniej pięć lat od zakończenia ich edycji i zostają po usunięciu konta z tym samym adresem e-mail."
 
@@ -1689,7 +1673,7 @@ msgstr "Scaleway SAS (Francja), na którego serwerach w UE działa OPOS: przecho
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Scaleway, Supabase and OVH process the data only on our instructions, under data processing agreements. Google, the payment providers, OpenFreeMap and Discord are separate controllers of their data."
-msgstr "Scaleway, Supabase i OVH przetwarzają dane wyłącznie na nasze polecenie, na podstawie umów powierzenia przetwarzania danych. Google, operatorzy płatności, OpenFreeMap i Discord są osobnymi administratorami swoich danych."
+msgstr "Scaleway, Supabase i OVH przetwarzają dane wyłącznie na nasze polecenie, na podstawie umów powierzenia przetwarzania danych. Google, dostawcy płatności, OpenFreeMap i Discord są osobnymi administratorami swoich danych."
 
 #: src/features/account/components/two-factor-card.tsx
 msgid "Scan the QR code with an authenticator app, or type the secret into it. Then enter the six-digit code the app shows."
@@ -1921,7 +1905,7 @@ msgstr "konwentów, w zakresie opisanym w sekcji „Kto je widzi”;"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "the conventions’ payment providers, when you pay for an order;"
-msgstr "operatorów płatności konwentów, gdy płacisz za zamówienie;"
+msgstr "dostawców płatności konwentów, gdy płacisz za zamówienie;"
 
 #: src/features/shop/components/summary-step.tsx
 msgid "The document has changed. Read it and accept this again."
@@ -1974,7 +1958,7 @@ msgstr "Płatność się nie powiodła."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The payment goes through the payment provider the convention chose: Przelewy24 or Stripe. You give your card or account details to the provider directly. The provider is a separate controller of that data, under its own privacy policy."
-msgstr "Płatność obsługuje operator płatności wybrany przez konwent: Przelewy24 albo Stripe. Dane karty albo rachunku podajesz bezpośrednio jemu. Operator jest osobnym administratorem tych danych i stosuje własną politykę prywatności."
+msgstr "Płatność obsługuje dostawca płatności wybrany przez konwent: Przelewy24 albo Stripe. Dane karty albo rachunku podajesz bezpośrednio jemu. Dostawca jest osobnym administratorem tych danych i stosuje własną politykę prywatności."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "The payment provider cannot take an email address as long as your account’s, so this account cannot pay here. Sign out and order with a shorter email address."
@@ -2342,10 +2326,6 @@ msgid "under {teenFromAge}"
 msgstr "poniżej {teenFromAge, plural, one {# roku} other {# lat}}"
 
 #: src/features/landing/pages/privacy-page.tsx
-#~ msgid "Under the GDPR you have the right to access your data, to correct it, to have it deleted, to restrict or object to its processing, and to lodge a complaint with the supervisory authority; in Poland that is the President of the Personal Data Protection Office (UODO). You correct your public name and your first and last name, and delete your account yourself, in the account settings."
-#~ msgstr "Na podstawie RODO masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania lub wniesienia sprzeciwu wobec niego, a także prawo wniesienia skargi do organu nadzorczego; w Polsce jest nim Prezes Urzędu Ochrony Danych Osobowych (UODO). Nazwę publiczną, imię i nazwisko poprawiasz, a konto usuwasz samodzielnie w ustawieniach konta."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "Under the GDPR you have the right:"
 msgstr "Na podstawie RODO masz prawo:"
 
@@ -2498,19 +2478,11 @@ msgstr "Gdy kupujesz akredytację, umowę zawierasz z konwentem, a nie z OPOS, a
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy tickets: the email address given with the order, the ticket holder’s name, as the buyer gives it, and age band, the answers to the edition’s custom fields, the consents accepted, what the order holds and what its emails said. Payment details stay with the convention’s payment provider; OPOS keeps only the amount, the time and the provider’s reference of the payment."
-msgstr "Gdy kupujesz akredytacje: adres e-mail podany w zamówieniu, imię posiadacza akredytacji w formie podanej przez kupującego i jego przedział wiekowy, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody, zawartość zamówienia i treść wysłanych do niego wiadomości e-mail. Dane płatności zostają u operatora płatności konwentu; OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez operatora."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
-#~ msgstr "Gdy kupujesz akredytacje: adres e-mail, imię i nazwisko podane w zamówieniu oraz akredytacje, które ono obejmuje. Dane płatności zostają u operatora płatności konwentu; OPOS przechowuje tylko identyfikator płatności nadany przez operatora."
+msgstr "Gdy kupujesz akredytacje: adres e-mail podany w zamówieniu, imię posiadacza akredytacji w formie podanej przez kupującego i jego przedział wiekowy, odpowiedzi w polach dodatkowych edycji, zaakceptowane zgody, zawartość zamówienia i treść wysłanych do niego wiadomości e-mail. Dane płatności zostają u dostawcy płatności konwentu; OPOS przechowuje tylko kwotę, czas i identyfikator płatności nadany przez dostawcę."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you help organize a convention: your membership in its team and your permissions."
 msgstr "Gdy współorganizujesz konwent: twoje członkostwo w jego zespole i twoje uprawnienia."
-
-#: src/features/landing/pages/privacy-page.tsx
-#~ msgid "When you open OPOS, the server records in its logs your IP address, the date and time, the address you asked for and the response code. The logs serve only to find errors and to guard against abuse, such as attacks on sign-in, and we keep them for 14 days. Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address. Those records stay until you delete your account."
-#~ msgstr "Gdy otwierasz OPOS, serwer zapisuje w logach twój adres IP, datę i godzinę, adres internetowy, który otwierasz, i kod odpowiedzi. Logi służą wyłącznie do diagnozowania błędów i ochrony przed nadużyciami, na przykład atakami na logowanie, a przechowujemy je przez 14 dni. Nasz serwis logowania zapisuje każde logowanie i każdą zmianę twoich metod logowania razem z twoim adresem e-mail oraz, jeśli go zna, twoim adresem IP. Te zapisy zostają do usunięcia twojego konta."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you open OPOS, the server records in its logs your IP address, the date and time, the web address you asked for and the response code. The logs serve only to find errors and to guard against abuse, such as attacks on sign-in, and we keep them for 14 days. Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address. Those records stay until you delete your account."
@@ -2552,7 +2524,7 @@ msgstr "Komu przekazujemy dane"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Whoever orders should tell the ticket holder that their data goes to the convention and to OPOS, and may show them this policy. The ticket holder, or for a child a parent or guardian, may use the rights above: writing to the convention or to {CONTACT_EMAIL} is enough."
-msgstr "Zamawiający powinien poinformować posiadacza akredytacji, że jego dane trafiają do konwentu i do OPOS, i może pokazać mu tę politykę. Posiadacz akredytacji, a w przypadku dziecka jego rodzic lub opiekun, może skorzystać z praw opisanych wyżej: wystarczy napisać do konwentu albo na {CONTACT_EMAIL}."
+msgstr "Kupujący powinien poinformować posiadacza akredytacji, że jego dane trafiają do konwentu i do OPOS, i może pokazać mu tę politykę. Posiadacz akredytacji, a w przypadku dziecka jego rodzic lub opiekun, może skorzystać z praw opisanych wyżej: wystarczy napisać do konwentu albo na {CONTACT_EMAIL}."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "Why are you reporting it?"

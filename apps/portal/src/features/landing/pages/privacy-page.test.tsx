@@ -134,8 +134,9 @@ describe('PrivacyPage', () => {
     expect(page).toContain('the controller of the data of an order is the convention that sells')
     expect(page).toContain('on the convention’s behalf and on its instructions')
     expect(page).toContain('named on every page of its shop and in the emails of the order')
-    expect(page).toContain('Przelewy24')
-    expect(page).toContain('Stripe')
+    expect(page).toContain(
+      'The payment goes through the payment provider the convention chose: Przelewy24 or Stripe.',
+    )
     expect(page).toContain('a separate controller of that data')
   })
 
@@ -207,7 +208,7 @@ describe('PrivacyPage', () => {
     const page = text()
 
     expect(page).toContain('for at least five years from the end of their edition')
-    expect(page).toContain('They are encrypted and kept for 90 days')
+    expect(page).toContain('They are encrypted and kept for up to six months')
     expect(page).not.toContain('kept under the same rules as the data itself')
     expect(page).toContain(
       'Messages sent to contact@opos.land: until the matter is closed, then at most 12 months',
@@ -244,7 +245,7 @@ describe('PrivacyPage', () => {
     expect(page).toContain('a parent or guardian')
   })
 
-  it('says from when the policy is in force', () => {
-    expect(text()).toContain('This policy is in force from')
+  it('says from when the policy is in force, as a date in the reader’s language', () => {
+    expect(text()).toContain('This policy is in force from December 21, 2026.')
   })
 })

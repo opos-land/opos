@@ -403,8 +403,8 @@ export function PrivacyPage() {
           <li>
             <Trans>
               Backups of the database and of the uploaded files contain personal data. They are
-              encrypted and kept for 90 days, so data you delete leaves them at the latest after
-              that.
+              encrypted and kept for up to six months, so data you delete leaves them at the latest
+              after that.
             </Trans>
           </li>
           <li>

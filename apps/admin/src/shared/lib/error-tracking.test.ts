@@ -1,11 +1,12 @@
 import * as Sentry from '@sentry/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from '../config/env'
-import { startErrorTracking } from './error-tracking'
+import { reportError, startErrorTracking } from './error-tracking'
 
 vi.mock('@sentry/react', async (original) => ({
   ...(await original<typeof Sentry>()),
   init: vi.fn(),
+  captureException: vi.fn(),
 }))
 
 describe('startErrorTracking', () => {
@@ -31,11 +32,26 @@ describe('startErrorTracking', () => {
         urlQueryParams: false,
       },
     })
-    expect(options?.integrations).toHaveLength(4)
+    // Only these four run; a fifth (breadcrumbs, browser tracing, replay) needs a decision
+    const integrations = (options?.integrations as { name: string }[]).map(({ name }) => name)
+    expect(integrations.sort()).toEqual([
+      'BrowserApiErrors',
+      'Dedupe',
+      'GlobalHandlers',
+      'LinkedErrors',
+    ])
   })
 
   it('starts nothing outside a production build', () => {
     expect(startErrorTracking(false)).toBe(false)
     expect(Sentry.init).not.toHaveBeenCalled()
+  })
+})
+
+describe('reportError', () => {
+  it('hands the error to the SDK', () => {
+    const error = new Error('The screen broke')
+    reportError(error)
+    expect(Sentry.captureException).toHaveBeenCalledWith(error)
   })
 })

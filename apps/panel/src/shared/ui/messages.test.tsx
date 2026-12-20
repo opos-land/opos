@@ -1,7 +1,8 @@
 import { i18n } from '@lingui/core'
 import { ORPCError } from '@orpc/client'
 import { cleanup, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../test/render'
 import { ErrorMessage, ErrorView, NoPermissionView, NotFoundView } from './messages'
 
@@ -9,7 +10,10 @@ beforeAll(() => {
   i18n.loadAndActivate({ locale: 'en', messages: {} })
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const renderError = (error: unknown) => renderWithProviders(<ErrorMessage error={error} />)
 
@@ -55,5 +59,17 @@ describe('screens that stand in for a page', () => {
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
     expect(document.title).toBe('Something went wrong · OPOS panel')
+  })
+})
+
+describe('ErrorView reload', () => {
+  it('reloads the page when the button is pressed', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    renderWithProviders(<ErrorView />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reload the page' }))
+
+    expect(reload).toHaveBeenCalledOnce()
   })
 })

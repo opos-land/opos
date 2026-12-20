@@ -793,9 +793,10 @@ describe('CheckoutPage', () => {
 
   // docs/specs/0033-ticket-type-notice.md, N3 to N5.
   it('shows the notice of the ticket type in a box of its kind, above its description', async () => {
+    const user = userEvent.setup()
     view()
     await stepHeading('Ticket holder')
-    press('Continue without an account')
+    await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
 
     const about = screen.getByRole('region', { name: 'Standard' })
     const notice = within(about).getByRole('note', { name: 'Warning' })
@@ -822,9 +823,10 @@ describe('CheckoutPage', () => {
         ),
       }),
     )
+    const user = userEvent.setup()
     view()
     await stepHeading('Ticket holder')
-    press('Continue without an account')
+    await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
 
     const about = screen.getByRole('region', { name: 'Standard' })
     expect(within(about).getByRole('note', { name: 'Warning' }).textContent).toBe(
@@ -833,9 +835,10 @@ describe('CheckoutPage', () => {
   })
 
   it('shows no box for a ticket type with no notice', async () => {
+    const user = userEvent.setup()
     view(`?ticketType=${ids.supporter}`)
     await stepHeading('Ticket holder')
-    press('Continue without an account')
+    await user.click(screen.getByRole('button', { name: 'Continue without an account' }))
 
     expect(screen.queryByRole('note')).toBeNull()
   })

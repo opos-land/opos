@@ -48,5 +48,10 @@ export function reportError(error: unknown): void {
   Sentry.captureException(error)
 }
 
-/** Reports what React could not render, given to `createRoot`. */
-export const onUncaughtError = Sentry.reactErrorHandler()
+/**
+ * Reports what React could not render, given to `createRoot`; it takes the place of React's own
+ * handler, so it logs the error to the console as that one would.
+ */
+export const onUncaughtError = Sentry.reactErrorHandler((error, errorInfo) => {
+  console.error(error, errorInfo.componentStack)
+})

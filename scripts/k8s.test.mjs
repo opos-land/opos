@@ -6,7 +6,9 @@
 // catcher, and leaves production's backups to production
 // (docs/adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md).
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -880,14 +882,49 @@ describe('the error tracker', () => {
     assert.match(start, /'\|\|\|' bugsink-runsnappea '\|\|\|' sh \/opos\/retention\.sh/)
   })
 
+  // One pass of the daily retention, as infra/docker/check.sh runs it on the pinned image, against
+  // a bugsink-manage that writes down what it is asked and fails the call FAIL names
+  const retentionPass = (fail = '') => {
+    const dir = mkdtempSync(join(tmpdir(), 'opos-retention-'))
+    try {
+      writeFileSync(
+        join(dir, 'bugsink-manage'),
+        '#!/bin/sh\necho "$*" >> "$CALLS"\n[ "$*" != "$FAIL" ]\n',
+        { mode: 0o755 },
+      )
+      const pass = spawnSync('sh', [join(ROOT, BASE, 'errors/retention.sh'), 'once'], {
+        env: {
+          PATH: `${dir}:${process.env.PATH}`,
+          CALLS: join(dir, 'calls'),
+          FAIL: fail,
+          MAX_EVENT_AGE_DAYS: '14',
+        },
+        encoding: 'utf8',
+        timeout: 10_000,
+      })
+      return { ...pass, calls: readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
   it('keeps events, the issues left without one and source maps 14 days', () => {
     assert.equal(given.get('MAX_EVENT_AGE_DAYS')?.value, '14')
-    const retention = read(`${BASE}/errors/retention.sh`)
-    assert.match(retention, /bugsink-manage vacuum --file-max-days "\$MAX_EVENT_AGE_DAYS"/)
-    assert.match(
-      retention,
-      /bugsink-manage vacuum --orphaned-issues --orphaned-issue-max-days "\$MAX_EVENT_AGE_DAYS"/,
-    )
+    const pass = retentionPass()
+    assert.equal(pass.status, 0, pass.stderr)
+    // A vacuum with no task named runs every one but the issues left without an event, the old
+    // events among them, at MAX_EVENT_AGE_DAYS
+    assert.deepEqual(pass.calls, [
+      'vacuum --file-max-days 14',
+      'vacuum --orphaned-issues --orphaned-issue-max-days 14',
+    ])
+  })
+
+  it('runs the rest of a pass when a part fails, and ends failing, naming the part', () => {
+    const pass = retentionPass('vacuum --file-max-days 14')
+    assert.equal(pass.status, 1)
+    assert.equal(pass.calls.length, 2)
+    assert.match(pass.stderr, /retention: vacuuming events and files failed/)
   })
 
   it('takes no one but its one account, and tells nobody of itself', () => {

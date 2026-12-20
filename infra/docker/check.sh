@@ -405,4 +405,40 @@ if [ "$status" != 403 ]; then
   exit 1
 fi
 
-echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, takes an error, the portal's source maps and a read"
+# The daily retention, one pass of it in the pod as the cluster runs it: the error, made 13 days old,
+# stays, and made 15 days old goes, its issue with it
+echo "Keeping the error tracker's errors 14 days"
+age_errors() {
+  docker exec "$errors" bugsink-manage shell -c "
+from datetime import timedelta
+from django.utils import timezone
+from events.models import Event
+from issues.models import Issue
+then = timezone.now() - timedelta(days=$1)
+Event.objects.update(digested_at=then, ingested_at=then)
+Issue.objects.update(first_seen=then, last_seen=then)" >/dev/null 2>&1
+}
+kept_errors() {
+  local issues
+  issues=$(curl -fsS -H "Host: errors:8000" -H "Authorization: Bearer $read_token" \
+    "http://$errors_at/api/canonical/0/issues/?project=2") || return 1
+  grep -c 'The images check failed on purpose' <<<"$issues" || true
+}
+for age in 13 15; do
+  age_errors "$age"
+  if ! log=$(docker exec "$errors" sh /opos/retention.sh once 2>&1); then
+    echo "$log" >&2
+    echo "The error tracker's retention failed" >&2
+    exit 1
+  fi
+  if ! kept=$(kept_errors); then
+    echo "The token that reads did not list the issues after the retention" >&2
+    exit 1
+  fi
+  if { [ "$age" = 13 ] && [ "$kept" != 1 ]; } || { [ "$age" = 15 ] && [ "$kept" != 0 ]; }; then
+    echo "The error tracker's retention kept $kept errors $age days old" >&2
+    exit 1
+  fi
+done
+
+echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, takes an error, the portal's source maps and a read, and keeps an error 14 days"

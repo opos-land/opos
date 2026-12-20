@@ -287,8 +287,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   each application's origin reaches, its own path alone: the portal `/errors/portal`, the panel
   `/errors/panel`, the admin application `/errors/admin`. It is answered before the rules above
   and below, none of which it needs: it reads no cookie and no `Authorization`, so it acts as no
-  one, takes the SDK's `text/plain` envelope up to 200 KiB, forwards only its events, scrubbed, and
-  answers the browser nothing of what the tracker said
+  one, answers `403` to a request whose `Origin` is missing or is not the application's own, takes
+  the SDK's `text/plain` envelope up to 200 KiB, forwards only the events that are JSON objects,
+  scrubbed, and answers the browser nothing of what the tracker said
   ([0193](adr/0193-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
@@ -457,7 +458,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
 - **An unexpected error also goes to the error tracker** under its method and path, with its stack
   and the commit of the release, and nothing else of the request: no body, cookie, header, query
   or user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens
-  and secrets out of its text, and the SDK runs no instrumentation beside it
+  and secrets, the query of an address and the values of a failed query out of its text, caps
+  the length of every string it reads, and the SDK runs no instrumentation beside it
   ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
 - A token that opens anything travels after the `#` of a link, in a header or in the body of a
   request, never in a path or a query, which production's ingress keeps in its access log. A page

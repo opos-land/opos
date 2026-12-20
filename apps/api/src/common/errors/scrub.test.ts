@@ -127,11 +127,133 @@ describe('scrubEvent', () => {
     )
   })
 
-  it('passes the fields that name the event or the code through unscrubbed, by intent', () => {
-    const sdk = { name: 'sentry.javascript.node', version: 'jan@example.com' }
-    const fingerprint = ['jan@example.com', 'x'.repeat(40)]
-    const event = scrubEvent({ sdk, fingerprint, level: 'error', platform: 'node' })
-    expect(event).toEqual({ sdk, fingerprint, level: 'error', platform: 'node' })
+  it('keeps the fields that name the event as they are and a release only if it is a commit', () => {
+    const event = scrubEvent({
+      event_id: EVENT_ID,
+      timestamp: 1_700_000_000.5,
+      start_timestamp: 1_700_000_000,
+      level: 'error',
+      platform: 'node',
+      type: 'transaction',
+      environment: 'production',
+      release: 'ABCDEF1',
+    })
+    expect(event).toEqual({
+      event_id: EVENT_ID,
+      timestamp: 1_700_000_000.5,
+      start_timestamp: 1_700_000_000,
+      level: 'error',
+      platform: 'node',
+      type: 'transaction',
+      environment: 'production',
+      release: 'ABCDEF1',
+    })
+    expect(scrubEvent({ release: 'jan@example.com' })).toEqual({})
+    expect(scrubEvent({ release: 'v1.2.3' })).toEqual({})
+    expect(scrubEvent({ release: `${COMMIT}0` })).toEqual({})
+    expect(scrubEvent({ release: 12 as unknown as string })).toEqual({})
+  })
+
+  it('scrubs dist, fingerprint and sdk like any other value', () => {
+    const event = scrubEvent({
+      dist: 'jan@example.com',
+      sdk: { name: 'sentry.javascript.node', version: 'jan@example.com' },
+      fingerprint: ['jan@example.com', 'x'.repeat(40), '{{ default }}'],
+    })
+    expect(event).toEqual({
+      dist: '[redacted]',
+      sdk: { name: 'sentry.javascript.node', version: '[redacted]' },
+      fingerprint: ['[redacted]', '[redacted]', '{{ default }}'],
+    })
+  })
+
+  it('scrubs debug_meta but keeps a debug ID, which the source maps need', () => {
+    const event = scrubEvent({
+      debug_meta: {
+        images: [
+          {
+            type: 'sourcemap',
+            debug_id: 'c0ffee00-0000-4000-8000-000000000001',
+            code_file: 'https://panel.opos.land/assets/index.js?token=abc#x',
+          },
+        ],
+      },
+    })
+    expect(event.debug_meta).toEqual({
+      images: [
+        {
+          type: 'sourcemap',
+          debug_id: 'c0ffee00-0000-4000-8000-000000000001',
+          code_file: 'https://panel.opos.land/assets/index.js',
+        },
+      ],
+    })
+  })
+
+  it('cuts the bound values off a failed query and keeps the statement', () => {
+    const failed =
+      'Failed query: insert into "orders" ("name", "phone") values ($1, $2)\nparams: Jan Kowalski,+48 600 700 800'
+    const event = scrubEvent({
+      message: failed,
+      exception: { values: [{ type: 'DrizzleQueryError', value: failed }] },
+    })
+    const expected =
+      'Failed query: insert into "orders" ("name", "phone") values ($1, $2)\nparams: [redacted]'
+    expect(event.message).toBe(expected)
+    expect(event.exception?.values?.[0]?.value).toBe(expected)
+  })
+
+  it('cuts the params of a failed query that does not open the text', () => {
+    const event = scrubEvent({
+      message: 'DrizzleQueryError: Failed query: select 1\nparams: secret words',
+    })
+    expect(event.message).toBe('DrizzleQueryError: Failed query: select 1\nparams: [redacted]')
+  })
+
+  it('cuts the query and the fragment of an address that is a path alone', () => {
+    const event = scrubEvent({
+      message:
+        'GET /auth/verify?code=123456 failed, then "/x#token" and (/a/b?c=d) and /plain/path ok',
+    })
+    expect(event.message).toBe('GET /auth/verify failed, then "/x" and (/a/b) and /plain/path ok')
+  })
+
+  it('leaves ordinary text with a question mark or a hash as it is', () => {
+    const text = 'what? C# and/or? a / b? issue #12 at 10:30?'
+    expect(scrubEvent({ message: text }).message).toBe(text)
+  })
+
+  it('truncates a long text and says so', () => {
+    const message = scrubEvent({ message: 'word '.repeat(5000) }).message ?? ''
+    expect(message.length).toBeLessThan(8300)
+    expect(message.endsWith('…[truncated]')).toBe(true)
+    expect(scrubEvent({ message: 'short' }).message).toBe('short')
+  })
+
+  it('scrubs about 200 KB of hostile text in linear time', () => {
+    const hostile = [
+      'a'.repeat(40_000),
+      'a.'.repeat(20_000),
+      'a@'.repeat(20_000),
+      `${'a'.repeat(64)}@${'a.'.repeat(4000)}`,
+      `http://${'a'.repeat(40_000)}`,
+      'a://'.repeat(10_000),
+      `password=${'a'.repeat(40_000)}`,
+      'password="'.repeat(4000),
+      `${`${'a'.repeat(31)}-`.repeat(1250)}`,
+      'eyJ-'.repeat(10_000),
+      'Bearer '.repeat(5000),
+      ' /a'.repeat(10_000),
+      `Bearer${' '.repeat(20_000)}"`,
+    ]
+    const event = {
+      message: hostile[0],
+      extra: { rest: hostile.slice(1) },
+      exception: { values: hostile.map((value) => ({ type: 'Error', value })) },
+    }
+    const started = performance.now()
+    scrubEvent(event)
+    expect(performance.now() - started).toBeLessThan(200)
   })
 
   it('redacts an opaque run at 32 characters and keeps one of 31', () => {

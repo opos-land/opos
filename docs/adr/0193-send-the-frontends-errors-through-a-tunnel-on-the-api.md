@@ -26,10 +26,12 @@ sends an envelope as `text/plain`, which the API refuses with `415`.
   the API sets the project's DSN.
 - The route is outside the contract, like the payment providers' notifications. It reads no
   cookie and no `Authorization`, so it acts as no one, and it answers the browser nothing of what
-  the tracker said.
+  the tracker said. It answers `403` to a request whose `Origin` is missing or is not its
+  application's own, since the SDK of a browser always sends one.
 - It takes `text/plain` and `application/x-sentry-envelope` up to 200 KiB, past the JSON-only
-  rule. It keeps only the envelope's `event` items, scrubs each as the API scrubs its own, and
-  forwards them. Each IP address has a limit of its own on it, apart from the default one.
+  rule. It keeps only the envelope's `event` items whose payload is a JSON object, scrubs each as
+  the API scrubs its own, and forwards them. Each IP address has a limit of its own on it, apart
+  from the default one.
 - **It is the one route outside the contract the portal's origin reaches**, and `/errors/admin` is
   added to the routes the admin application's origin reaches. The portal reaches only
   `/errors/portal`, the admin application only `/errors/admin`.

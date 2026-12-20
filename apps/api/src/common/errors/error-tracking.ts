@@ -7,7 +7,9 @@ import { scrubEvent } from './scrub'
  * the ones the exception filter logs as errors, and those that escape every request. Nothing
  * else of the SDK runs: no instrumentation of HTTP, the database or modules, no request data, no
  * trail of what came before, so an event holds the error, its stack, the route and the release.
- * Without ERRORS_DSN_API it starts nothing and every report is dropped.
+ * Without ERRORS_DSN_API it starts nothing and every report is dropped. An unhandled rejection
+ * ends the process with the tracker as without it: no listener of its own keeps Node from raising
+ * it as an uncaught exception, which the tracker reports before the process ends.
  */
 export function startErrorTracking(
   env: Pick<Env, 'ERRORS_DSN_API' | 'SOURCE_COMMIT' | 'OPOS_ENV'>,
@@ -35,7 +37,6 @@ export function startErrorTracking(
     enableRuntimeChannelInjection: false,
     integrations: [
       Sentry.onUncaughtExceptionIntegration(),
-      Sentry.onUnhandledRejectionIntegration(),
       Sentry.linkedErrorsIntegration(),
       Sentry.dedupeIntegration(),
       Sentry.contextLinesIntegration(),

@@ -246,8 +246,8 @@ rules of a migration as context after it is edited.
 the portal and the admin application the working tree changed before the agent stops, and hands
 what ESLint refuses back to it. The permissions in
 [.claude/settings.json](.claude/settings.json) deny reading the real `.env` files and the Supabase
-signing keys (the `.env.example` templates stay readable), running `deploy:secret:get` and
-`tool:argo`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
+signing keys (the `.env.example` templates stay readable), running `deploy:secret:get`,
+`tool:argo` and `tool:errors`, which print a secret, and the Supabase MCP server, which would reach the shared Dev
 and production; they ask the user before an edit of the
 settings, `.claude/agents`, `.claude/hooks`, `scripts/tests-first.mjs`, `scripts/check-migrations.mjs`,
 `scripts/bff-boundary.mjs`, `lefthook.yml`, `.github/workflows` or `.github/rulesets`.

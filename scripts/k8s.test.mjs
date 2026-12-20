@@ -786,6 +786,9 @@ describe('the manifests of Dev', () => {
           assert.equal(context.allow_privilege_escalation, false, where)
           assert.deepEqual(context.capabilities, [{ drop: ['ALL'] }], where)
           assert.equal(context.run_as_user, undefined, `${where}: run_as_user`)
+          // The provider writes false for a container's run_as_non_root it is not given, which
+          // overrides the pod's true and fails the restricted level
+          assert.equal(context.run_as_non_root, true, `${where}: run_as_non_root`)
           for (const port of container.port ?? []) {
             assert.ok(!port.host_port && !port.host_ip, where)
           }

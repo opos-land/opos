@@ -60,7 +60,10 @@ the way it is, lives beside the documents
 **Meeting decisions take precedence** over the documents, this file and the configuration. When the
 user brings a meeting note, carry each decision into what it affects, as the target state; where the
 note is ambiguous or contradicts itself, ask before writing. The note itself never enters the
-repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead.
+repository, and personal names only in [CONTRIBUTORS.md](CONTRIBUTORS.md): roles instead. The one
+exception is the business that runs OPOS, which the privacy policy names from
+[operator.ts](apps/portal/src/features/landing/operator.ts)
+([0198](docs/adr/0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)).
 
 **Business rules come from the domain owner.** Each module's rules are set by its domain owner
 ([PRODUCT.md 7](docs/PRODUCT.md#7-modules)). A module still waiting for its owner — today reviews

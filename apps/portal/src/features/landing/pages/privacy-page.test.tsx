@@ -116,4 +116,135 @@ describe('PrivacyPage', () => {
     )
     expect(page).toContain('kept for 14 days')
   })
+
+  // GDPR Art. 13(1)(a): who the controller is and how to reach them.
+  it('names the controller with their business, address and NIP, and where to write', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'The controller of your account’s data and of what you do on the platform is Jakub Neumann, who runs a business as Jakub Neumann Yavi, ul. Kazimierza Morawskiego 5 lok. 127, 30-102 Kraków, NIP 6772248186.',
+    )
+    expect(page).toContain('Write to contact@opos.land about your personal data.')
+  })
+
+  // docs/PRODUCT.md, 10: the convention controls the data of its orders, OPOS processes it.
+  it('says the convention controls the data of its orders and OPOS processes it on its behalf', () => {
+    const page = text()
+
+    expect(page).toContain('the controller of the data of an order is the convention that sells')
+    expect(page).toContain('on the convention’s behalf and on its instructions')
+    expect(page).toContain('named on every page of its shop and in the emails of the order')
+    expect(page).toContain('Przelewy24')
+    expect(page).toContain('Stripe')
+    expect(page).toContain('a separate controller of that data')
+  })
+
+  // docs/PRODUCT.md, 10: what an order keeps.
+  it('lists what an order holds, a ticket holder’s name as given, not a first and last name', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'the email address given with the order, the ticket holder’s name, as the buyer gives it, and age band, the answers to the edition’s custom fields, the consents accepted',
+    )
+    expect(page).not.toContain('first name and last name given with the order')
+  })
+
+  // GDPR Art. 13(1)(c) and (2)(e).
+  it('gives each purpose its legal basis and says what is required for what', () => {
+    const page = text()
+
+    expect(page).toContain('Article 6(1) of the GDPR')
+    expect(page).toContain('point (b): the contract, which is the platform’s terms')
+    expect(page).toContain('point (c)')
+    expect(page).toContain('point (f): our legitimate interest')
+    expect(page).toContain(
+      'Without an email address and a public name you cannot create an account',
+    )
+  })
+
+  // GDPR Art. 13(1)(e).
+  it('names who receives the data and on what terms', () => {
+    const page = text()
+
+    expect(page).toContain('We do not sell your data and do not pass it to advertisers.')
+    expect(page).toContain('Scaleway SAS, France')
+    expect(page).toContain('Supabase, in its data centre in Frankfurt')
+    expect(page).toContain('OVH SAS, France')
+    expect(page).toContain('Discord, when the team is told of a new error')
+    expect(page).toContain(
+      'Scaleway, Supabase and OVH process the data only on our instructions, under data processing agreements.',
+    )
+    expect(page).toContain(
+      'Emails leave the platform for Scaleway’s Transactional Email only over an encrypted connection.',
+    )
+  })
+
+  // GDPR Art. 13(1)(f).
+  it('says what leaves the EEA, to whom and on what basis', () => {
+    const page = text()
+
+    expect(page).toContain('in the United States and Singapore')
+    expect(page).toContain('standard contractual clauses')
+    expect(page).toContain('Google LLC in the United States')
+    expect(page).toContain('Discord Inc. in the United States')
+    expect(page).toContain('EU-US Data Privacy Framework')
+  })
+
+  it('says what the server logs record, why and for how long, and what the sign-in records keep', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'your IP address, the date and time, the web address you asked for and the response code',
+    )
+    expect(page).toContain('Server logs: 14 days.')
+    expect(page).toContain(
+      'Our sign-in service records each sign-in and each change of your sign-in methods with your email address and, where it has one, your IP address.',
+    )
+  })
+
+  // docs/PRODUCT.md, 10, and docs/adr/0082: how long orders, backups and messages stay.
+  it('says how long orders, backups and messages stay', () => {
+    const page = text()
+
+    expect(page).toContain('for at least five years from the end of their edition')
+    expect(page).toContain('They are encrypted and kept for 90 days')
+    expect(page).not.toContain('kept under the same rules as the data itself')
+    expect(page).toContain(
+      'Messages sent to contact@opos.land: until the matter is closed, then at most 12 months',
+    )
+  })
+
+  // GDPR Art. 13(2)(b), (d) and (f).
+  it('lists every right, how to use it, and the supervisory authority', () => {
+    const page = text()
+
+    expect(page).toContain('to receive the data we process under a contract')
+    expect(page).toContain('to object to processing based on our legitimate interest')
+    expect(page).toContain('We answer within a month.')
+    expect(page).toContain('We make no automated decisions about you and do not profile you.')
+    expect(page).toContain('ul. Stawki 2, 00-193 Warszawa')
+  })
+
+  // A review is named by its public name; only the administrators of OPOS learn an anonymous author.
+  it('says a review shows the public name, and who may learn an anonymous author', () => {
+    const page = text()
+
+    expect(page).toContain('A review shows your public name, or “anonymous” if you choose so')
+    expect(page).toContain(
+      'only the administrators of OPOS check who wrote it, when a report needs it',
+    )
+    expect(page).not.toContain('anonymity holds towards everyone')
+  })
+
+  // GDPR Art. 14: a ticket holder's data does not come from the ticket holder.
+  it('tells a ticket holder ordered for by someone else how to use their rights', () => {
+    const page = text()
+
+    expect(page).toContain('An account is for a person of 16 or older.')
+    expect(page).toContain('a parent or guardian')
+  })
+
+  it('says from when the policy is in force', () => {
+    expect(text()).toContain('This policy is in force from')
+  })
 })

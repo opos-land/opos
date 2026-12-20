@@ -569,6 +569,14 @@ the amount, the time and the provider's number of the transaction, and nothing o
 account. Of an email of an order it keeps what the email said as it went out, for as long as the
 order, without the QR code and the order link.
 
+**A convention controls the data of its orders**; the business that runs OPOS controls the rest, an
+account and what it does on the platform, and processes the data of orders on each convention's
+behalf and on its instructions
+([0199](adr/0199-let-a-convention-control-the-data-of-its-orders.md)). The privacy policy names that
+business ([0198](adr/0198-name-the-business-that-runs-opos-in-its-privacy-policy.md)), the legal
+basis of each purpose, the services that process the data and what leaves the European Economic
+Area.
+
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the
 role over first.
@@ -605,7 +613,7 @@ remove an entry, and an entry outlives the convention and the accounts it names
 
 Supabase hosts the database and sign-in in the EU on our behalf. Production data never leaves
 production: Dev holds demo data and the team's own accounts. Backups of the database and of the uploaded
-files are encrypted; our own copies are kept up to six months, one of them on Dev's server, which
+files are encrypted; our own copies are kept up to three months, one of them on Dev's server, which
 holds no key to open it. **Uploaded files stay in the EU behind OPOS**, in an encrypted bucket of
 each environment that no browser reaches
 ([0041](adr/0041-keep-uploaded-files-in-an-s3-bucket-behind-the-api.md)): only inert types, a PDF
@@ -613,7 +621,7 @@ or a picture, each checked against its content. A picture is kept without what a
 it, no place, time, device or copyright field
 ([0042](adr/0042-keep-a-cleaned-master-of-an-image-and-make-its-variants-in-imgproxy.md)). A file
 goes with what it was uploaded for, with its edition, its convention or its account; a removed one
-can be recovered by the operators for three months, and from a backup for up to six. Emails reach the mail provider only over an encrypted connection.
+can be recovered by the operators for three months, from the bucket or from a backup. Emails reach the mail provider only over an encrypted connection.
 **Error reports are scrubbed of personal data**: the errors of the API and of every
 application's pages go to an error tracker inside each environment's own cluster, the pages' through
 the API, with email addresses, tokens, cookies, headers, request bodies and the values of a failed

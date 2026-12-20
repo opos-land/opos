@@ -257,6 +257,20 @@ describe('scrubEvent', () => {
     expect(performance.now() - started).toBeLessThan(1000)
   })
 
+  // The cut drops the word it splits, at most 640 characters of it; on a text of no space a search
+  // tried from every place of the cut took about 10 ms a text
+  it('cuts many long texts without a space in linear time, dropping the word the cut splits', () => {
+    const texts = Array.from({ length: 200 }, (_, at) => `${at} ${'-'.repeat(8192)}`)
+    const started = performance.now()
+    const event = scrubEvent({ extra: { texts } })
+    expect(performance.now() - started).toBeLessThan(500)
+    const cut = (event.extra?.texts as string[] | undefined)?.[0]
+    expect(cut).toBe(`0 ${'-'.repeat(8190 - 640)}…[truncated]`)
+    expect(scrubEvent({ message: `${'word '.repeat(1638)}split-word-here` }).message).toBe(
+      `${'word '.repeat(1638)}…[truncated]`,
+    )
+  })
+
   it('redacts an opaque run at 32 characters and keeps one of 31', () => {
     const event = scrubEvent({ message: `${'a'.repeat(32)} ${'a'.repeat(31)}` })
     expect(event.message).toBe(`[redacted] ${'a'.repeat(31)}`)

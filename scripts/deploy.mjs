@@ -638,7 +638,8 @@ export async function deploy({
       ],
       { env: vars },
     )
-    return (key.status === 0 && JSON.parse(key.stdout).expires_at) || ''
+    // scw prints the key nested under APIKey, beside the bearer's kind and policies
+    return (key.status === 0 && JSON.parse(key.stdout).APIKey?.expires_at) || ''
   }
 
   /**

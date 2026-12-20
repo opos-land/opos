@@ -32,7 +32,7 @@ const COMMIT = /^[0-9a-f]{7,40}$/i
 const MAX_TEXT = 8192
 const TRUNCATED = '…[truncated]'
 /** The longest word a cut may split, an email address among them; it goes with the cut. */
-const SPLIT_WORD = /\S{1,640}$/
+const SPLIT_WORD_MAX = 640
 /** Deeper than any event nests: what lies below is redacted rather than walked. */
 const MAX_DEPTH = 32
 /** A field that names the event is a number or a short word, an id, a level or a time. */
@@ -102,9 +102,20 @@ function cutQueryParams(text: string): string {
   return params === -1 ? text : `${text.slice(0, params)}\nparams: ${REDACTED}`
 }
 
+/**
+ * The text cut short without the word the cut split, at most SPLIT_WORD_MAX characters of it,
+ * found by walking back from the end: a search tried from every place of the cut is quadratic.
+ */
+function withoutSplitWord(cut: string): string {
+  const stop = Math.max(0, cut.length - SPLIT_WORD_MAX)
+  let end = cut.length
+  while (end > stop && !/\s/.test(cut[end - 1]!)) end--
+  return cut.slice(0, end)
+}
+
 function scrubText(raw: string): string {
   const cut = cutQueryParams(raw)
-  const text = cut.length > MAX_TEXT ? cut.slice(0, MAX_TEXT).replace(SPLIT_WORD, '') : cut
+  const text = cut.length > MAX_TEXT ? withoutSplitWord(cut.slice(0, MAX_TEXT)) : cut
   const scrubbed = redactEmails(
     text
       .replace(USERINFO, `$1${REDACTED}@`)

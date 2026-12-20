@@ -456,9 +456,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
 - **An unexpected error also goes to the error tracker** under its method and path, with its stack
-  and the commit of the release, and nothing else of the request: no body, cookie, header, query
-  or user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens
-  and secrets, the query of an address and the values of a failed query out of its text, caps
+  and the commit of the release, and nothing else of the request: no body, cookie, header, query or
+  user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens and
+  secrets, the query of an address and the values of a failed or refused query out of its text, caps
   the length of every string it reads, and the SDK runs no instrumentation beside it
   ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
 - A token that opens anything travels after the `#` of a link, in a header or in the body of a

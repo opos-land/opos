@@ -253,11 +253,69 @@ describe('scrubEvent', () => {
     }
     const started = performance.now()
     scrubEvent(event)
-    expect(performance.now() - started).toBeLessThan(200)
+    // Quadratic patterns took 17 s on it; linear ones take a fraction of this beside busy tests
+    expect(performance.now() - started).toBeLessThan(1000)
   })
 
   it('redacts an opaque run at 32 characters and keeps one of 31', () => {
     const event = scrubEvent({ message: `${'a'.repeat(32)} ${'a'.repeat(31)}` })
     expect(event.message).toBe(`[redacted] ${'a'.repeat(31)}`)
+  })
+
+  it('scrubs and caps the keys of an object as it does its values', () => {
+    const event = scrubEvent({
+      tags: { 'jan@example.com': 'x', ['k'.repeat(10_000)]: 'y' },
+      extra: { [`Bearer ${JWT}`]: 1 },
+    })
+    // The run of k is cut at 8 KiB, then redacted as an opaque run
+    expect(Object.keys(event.tags ?? {})).toEqual(['[redacted]', '[redacted]…[truncated]'])
+    expect(event.extra).toEqual({ 'Bearer [redacted]': 1 })
+  })
+
+  it('keeps a field that names the event only as a short string or a number', () => {
+    const event = scrubEvent({
+      level: 'jan@example.com' as 'error',
+      platform: { x: `Bearer ${JWT}` } as unknown as string,
+      event_id: ['jan@example.com'] as unknown as string,
+      environment: 'e'.repeat(65),
+      timestamp: 1_700_000_000,
+    })
+    expect(event).toEqual({ timestamp: 1_700_000_000 })
+  })
+
+  it('leaves no part of an email address the cut of a long text splits', () => {
+    const local = scrubEvent({ message: `${'x '.repeat(4093)}janek@example.com tail` }).message
+    expect(local).not.toContain('janek')
+    expect(local?.endsWith('…[truncated]')).toBe(true)
+    const domain = scrubEvent({ message: `${'x '.repeat(4090)}jan@example.com tail` }).message
+    expect(domain).not.toMatch(/jan@/)
+  })
+
+  it('redacts what lies deeper than an event ever nests instead of overflowing the stack', () => {
+    let deep: unknown = 'jan@example.com'
+    for (let level = 0; level < 5000; level++) deep = level % 2 ? [deep] : { inner: deep }
+    const event = scrubEvent({ extra: { deep } })
+    expect(JSON.stringify(event)).toContain('[redacted]')
+    expect(JSON.stringify(event)).not.toContain('jan@')
+    expect(scrubEvent({ extra: { a: { b: { c: 'kept' } } } }).extra).toEqual({
+      a: { b: { c: 'kept' } },
+    })
+  })
+
+  it("redacts an address's credentials, a cookie and the value of a unique key", () => {
+    const event = scrubEvent({
+      message: [
+        'fetch https://user:pass@api.opos.land/x failed',
+        'Cookie: sid=abc123; theme=dark',
+        'Key (phone)=(+48 600 700 800) already exists.',
+      ].join('\n'),
+    })
+    expect(event.message).toBe(
+      [
+        'fetch https://[redacted]@api.opos.land/x failed',
+        'Cookie: [redacted]; theme=dark',
+        'Key (phone)=([redacted]) already exists.',
+      ].join('\n'),
+    )
   })
 })

@@ -31,6 +31,12 @@ const COMMIT = /^[0-9a-f]{7,40}$/i
  */
 const MAX_TEXT = 8192
 const TRUNCATED = '…[truncated]'
+/** The longest word a cut may split, an email address among them; it goes with the cut. */
+const SPLIT_WORD = /\S{1,640}$/
+/** Deeper than any event nests: what lies below is redacted rather than walked. */
+const MAX_DEPTH = 32
+/** A field that names the event is a number or a short word, an id, a level or a time. */
+const KEPT_WORD = /^[\w.:+-]{1,64}$/
 
 /** A key whose value is a secret or a person's, whatever it holds. */
 const SENSITIVE_KEY =
@@ -43,12 +49,16 @@ const SENSITIVE_KEY =
 
 /** An address's query and fragment, which may carry a token or an email address. */
 const URL_TAIL = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\s?#"'<>]*)(?:[?#][^\s"'<>)]*)?/gi
+/** An address's user and password, between its scheme and its host. */
+const USERINFO = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/?#"'<>@]{1,256}@/gi
+/** What Postgres says of a unique key that already exists: its value may be a person's. */
+const KEY_VALUE = /\bKey \(([^()\n]{1,128})\)=\([^\n]{0,512}?\)(?= already exists|$|\s)/g
 /** The same for an address that is a path alone, standing where a word starts. */
 const PATH_TAIL = /(?<=^|[\s"'(<=])(\/[^\s?#"'<>]*)(?:[?#][^\s"'<>)]*)?/g
 const JWT = /\beyJ[\w-]*(?:\.[\w-]+){0,2}/g
 const BEARER = /\b(Bearer|Basic)\s{1,16}[^\s"',;]+/gi
 const ASSIGNMENT =
-  /\b(password|passwd|secret|token|api[_-]?key|authorization)(["']?\s{0,16}[:=]\s{0,16})("[^"]*"|'[^']*'|[^\s"',;]+)/gi
+  /\b(password|passwd|secret|token|api[_-]?key|authorization|cookie)(["']?\s{0,16}[:=]\s{0,16})("[^"]*"|'[^']*'|[^\s"',;]+)/gi
 /** A run of letters and digits long enough to be a key or a hash; a UUID's dashes break it. */
 const OPAQUE = /\b[A-Za-z0-9_]{32,}\b/g
 
@@ -90,30 +100,39 @@ function cutQueryParams(text: string): string {
 
 function scrubText(raw: string): string {
   const cut = cutQueryParams(raw)
-  const text = cut.length > MAX_TEXT ? cut.slice(0, MAX_TEXT) : cut
+  const text = cut.length > MAX_TEXT ? cut.slice(0, MAX_TEXT).replace(SPLIT_WORD, '') : cut
   const scrubbed = redactEmails(
     text
+      .replace(USERINFO, `$1${REDACTED}@`)
       .replace(URL_TAIL, '$1')
       .replace(PATH_TAIL, '$1')
       .replace(JWT, REDACTED)
       .replace(BEARER, `$1 ${REDACTED}`)
-      .replace(ASSIGNMENT, `$1$2${REDACTED}`),
+      .replace(ASSIGNMENT, `$1$2${REDACTED}`)
+      .replace(KEY_VALUE, `Key ($1)=(${REDACTED})`),
   ).replace(OPAQUE, REDACTED)
   return text === cut ? scrubbed : scrubbed + TRUNCATED
 }
 
-function scrubValue(value: unknown): unknown {
+/** Any value of an event, its keys scrubbed as its texts are. */
+export function scrubValue(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') return scrubText(value)
-  if (Array.isArray(value)) return value.map(scrubValue)
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, inner]) => [
-        key,
-        SENSITIVE_KEY.test(key) && inner != null ? REDACTED : scrubValue(inner),
-      ]),
-    )
-  }
-  return value
+  if (value === null || typeof value !== 'object') return value
+  if (depth >= MAX_DEPTH) return REDACTED
+  if (Array.isArray(value)) return value.map((inner: unknown) => scrubValue(inner, depth + 1))
+  return Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => [
+      scrubText(key),
+      SENSITIVE_KEY.test(key) && inner != null ? REDACTED : scrubValue(inner, depth + 1),
+    ]),
+  )
+}
+
+/** A field that names the event as it may be kept, or undefined. */
+export function keptField(value: unknown): string | number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && KEPT_WORD.test(value)) return value
+  return undefined
 }
 
 /** The event as the tracker may keep it. */
@@ -133,7 +152,12 @@ export function scrubEvent<T extends Event>(event: T): T {
       if (typeof value === 'string' && COMMIT.test(value)) scrubbed.release = value
       continue
     }
-    scrubbed[key] = KEPT.has(key) ? value : scrubValue(value)
+    if (KEPT.has(key)) {
+      const kept = keptField(value)
+      if (kept !== undefined) scrubbed[key] = kept
+      continue
+    }
+    scrubbed[key] = scrubValue(value)
   }
   return scrubbed as T
 }

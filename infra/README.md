@@ -144,7 +144,8 @@ The steps for Dev; another environment follows them with its own names.
    - OPOS's namespaces, `opos`, `turbo-cache`, `backups` and `watch`, which its managers make and
      keep: OPOS's units read them and never make or delete one. Their pods meet Pod Security's
      `restricted` level, which the managers enforce on all four.
-   - k3s's local volumes, with room for `cache.volume_size` and `backups_pull.volume_size`.
+   - k3s's local volumes, with room for `cache.volume_size`, `backups_pull.volume_size` and the
+     error tracker's 5 GiB.
    - The names OPOS writes left to it: the ClusterSecretStore `scaleway`, the Secret
      `scaleway-secret-manager` beside External Secrets, the AppProjects `opos` and `release` and
      the Application `release`. The cluster's own rules admit them only as OPOS's units write
@@ -477,8 +478,7 @@ one and the maps 14 days. No host routes to it, and only the API and the Job rea
   its next rollout.
 - **Before the first release that holds it**, in each environment: apply `secrets`, which makes its
   five values; have an administrator apply `shared`, which lets External Secrets read them; and
-  apply `cluster-config`, whose project of a release admits its ConfigMap and its volume. On Dev,
-  ask the cluster's managers for room for a 5 GiB volume on the node's disk.
+  apply `cluster-config`, whose project of a release admits its ConfigMap and its volume.
 - **Its issues** are read through the cluster's API alone, under the operator's own key:
   `mise run errors <environment>` lists the open ones, `issue <id>` shows one and `events <id>` its
   latest event with the release and the source's frames, with the token that may only read and

@@ -160,8 +160,10 @@ The steps for Dev; another environment follows them with its own names.
    The deploy commands open the tunnel to the API themselves for the units that reach the
    cluster, and close it when they end.
 
-8. Apply the rest. The `github` unit needs your GitHub account to administer the repository. The
-   `mail` unit waits until Scaleway has validated the domain's records, up to an hour.
+8. Apply the rest. The `github` unit needs your GitHub account to administer the repository, and
+   the key of the Stripe sandbox of CI entered first ([Secrets](#secrets)): it fails while
+   `stripe-sandbox-key` has no value. The `mail` unit waits until Scaleway has validated the
+   domain's records, up to an hour.
 
    An apply plans the units, asks and applies exactly those plans. A plan for an apply takes no
    mocked outputs, so a unit plans only once the units it reads are applied: without a unit named,
@@ -487,8 +489,10 @@ secrets:
 - **The Stripe sandbox of CI:** Stripe makes a sandbox and its keys in its Dashboard alone. Make a
   sandbox with Poland as its country and card and BLIK turned on, and in it a restricted key with
   write on Checkout Sessions and PaymentIntents and read on Charges and Balance, the Stripe
-  module's own. Enter it with `mise run deploy:secret:set dev stripe-sandbox-key`, then apply the
-  `github` unit, which writes it into the environment `stripe-sandbox` of the weekly check
+  module's own. Apply the `secrets` unit if the secret is not made yet
+  (`mise run deploy:apply dev secrets`), enter the key with
+  `mise run deploy:secret:set dev stripe-sandbox-key`, then apply the `github` unit, which writes
+  it into the environment `stripe-sandbox` of the weekly check
   (`.github/workflows/stripe-sandbox.yml`). Rotate it as any entered secret.
 - **Rotate a generated secret:** raise its number, then apply.
 

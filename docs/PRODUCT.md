@@ -638,8 +638,7 @@ attendees' data, and the admin application run none
 maps of the portal and the panel come from OpenFreeMap with no consent asked: it sets no cookie
 and keeps no IP address in its access logs, and the privacy policy names it
 ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)). **The privacy policy
-and the platform's terms ship with the MVP**, after a legal review, in every
-interface language.
+and the platform's terms ship with the MVP**, in every interface language.
 
 ---
 

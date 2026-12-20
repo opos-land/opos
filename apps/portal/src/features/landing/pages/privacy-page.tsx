@@ -1,7 +1,3 @@
-// PENDING LEGAL REVIEW. This privacy policy is written from PRODUCT.md 10 and the GDPR's Art. 13
-// and 14, and has not been reviewed by a lawyer: a legal review approves the text in both
-// languages.
-
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CONTACT_EMAIL } from '@opos/contract'
 import { type ReactNode } from 'react'

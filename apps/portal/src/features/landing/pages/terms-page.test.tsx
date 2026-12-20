@@ -71,4 +71,97 @@ describe('TermsPage', () => {
     expect(page).toContain('ask for a review')
     expect(page).toContain(CONTACT_EMAIL)
   })
+
+  // The Electronic Services Act, Art. 5: who provides the service.
+  it('names who runs OPOS, with the business, its address and NIP', () => {
+    expect(text()).toContain(
+      'OPOS is run by Jakub Neumann, who runs a business as Jakub Neumann Yavi, ul. Kazimierza Morawskiego 5 lok. 127, 30-102 Kraków, NIP 6772248186.',
+    )
+  })
+
+  // The Consumer Rights Act, Art. 12a: the main parameters of the ranking.
+  it('says what OPOS offers, that it is free, and how the list of editions is ordered', () => {
+    const page = text()
+
+    expect(page).toContain('One account works at every convention that uses it.')
+    expect(page).toContain('An account and the use of OPOS are free.')
+    expect(page).toContain(
+      'The list shows the coming editions by the day they start, the earliest first, and past ones by the day they ended, the latest first.',
+    )
+    expect(page).toContain('Conventions do not pay for a higher place on the list.')
+  })
+
+  // The Electronic Services Act, Art. 8: how the contract is entered and ended.
+  it('says how the contract is entered and ended, and when OPOS may end it', () => {
+    const page = text()
+
+    expect(page).toContain('you enter a contract with OPOS for an indefinite period')
+    expect(page).toContain('Deleting it ends the contract. The tickets you bought stay valid.')
+    expect(page).toContain('with 30 days’ notice, when it closes the platform')
+    expect(page).toContain('at once, when you break these terms seriously or repeatedly')
+  })
+
+  it('says what a device needs to use OPOS', () => {
+    expect(text()).toContain('with JavaScript and cookies turned on')
+  })
+
+  it('says the contract of a ticket is with the convention, and who answers for what', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'OPOS provides the platform where it happens and is not a party to that contract.',
+    )
+    expect(page).toContain('whether the organizer is a business')
+    expect(page).toContain('the convention’s terms of sale')
+    expect(page).toContain('the law on consumer rights does not apply')
+    expect(page).toContain('complaints about how the platform works')
+  })
+
+  // Regulation (EU) 2022/2065, Art. 16 and 18.
+  it('says who may report unlawful content, how, and what a report holds', () => {
+    const page = text()
+
+    expect(page).toContain('also hold in reviews and their comments')
+    expect(page).toContain(
+      `A review, a comment and anything else you report by email to ${CONTACT_EMAIL}.`,
+    )
+    expect(page).toContain(
+      'a statement that you believe in good faith that the report is accurate and complete',
+    )
+    expect(page).toContain('we tell the police or the prosecutor')
+  })
+
+  // Regulation (EU) 2022/2065, Art. 17.
+  it('says what the email of an administrator’s decision holds', () => {
+    const page = text()
+
+    expect(page).toContain('They may hide a review or its comment')
+    expect(page).toContain('including whether it followed a report')
+    expect(page).toContain('you may also pursue your rights in court')
+  })
+
+  it('says how a complaint is made and answered, and which go to the convention', () => {
+    const page = text()
+
+    expect(page).toContain('We answer by email within 14 days of receiving the complaint.')
+    expect(page).toContain(
+      'Complaints about tickets, merchandise and payments are handled by the convention',
+    )
+  })
+
+  // Regulation (EU) 2022/2065, Art. 11 and 12.
+  it('names the point of contact for users and authorities, and its languages', () => {
+    const page = text()
+
+    expect(page).toContain('our point of contact for users and for the authorities')
+    expect(page).toContain('We write in Polish and in English.')
+  })
+
+  it('says how the terms change, which law applies and from when they are in force', () => {
+    const page = text()
+
+    expect(page).toContain('We may change these terms for an important reason')
+    expect(page).toContain('The contract is governed by Polish law.')
+    expect(page).toContain('These terms are in force from December 21, 2026.')
+  })
 })

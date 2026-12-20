@@ -137,6 +137,10 @@ msgid "A page for the convention and for each edition: when and where it takes p
 msgstr "Strona konwentu i każdej edycji: kiedy i gdzie się odbywa, dojazd i jej sklep."
 
 #: src/features/landing/pages/terms-page.tsx
+msgid "A person decides, never a program. Whatever you ask of us, you may also pursue your rights in court."
+msgstr "Decyduje człowiek, nigdy program. Niezależnie od odwołania do nas możesz dochodzić swoich praw przed sądem."
+
+#: src/features/landing/pages/terms-page.tsx
 msgid "A profile and a public name are your own. They hold no picture, name or identity of someone else."
 msgstr "Profil i nazwa publiczna są twoje własne. Nie zawierają cudzego zdjęcia, cudzego imienia i nazwiska ani cudzej tożsamości."
 
@@ -156,6 +160,10 @@ msgstr "Opublikowany profil czyta każdy, bez logowania: twoją nazwę publiczn�
 msgid "A report of a profile: until twelve months after it was closed, or until the account whose profile it was about is deleted."
 msgstr "Zgłoszenie profilu: do dwunastu miesięcy po jego zamknięciu albo do usunięcia konta, którego profilu dotyczyło."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "A report of unlawful content holds:"
+msgstr "Zgłoszenie treści bezprawnej zawiera:"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "A review shows your public name, or “anonymous” if you choose so. Anonymity holds towards organizers, speakers and other users: only the administrators of OPOS check who wrote it, when a report needs it. Its comment is public or visible only to the speakers of the programme item, as you choose."
 msgstr "Opinia pokazuje twoją nazwę publiczną albo „anonimowo”, jeśli tak wybierzesz. Anonimowość obowiązuje wobec organizatorów, prelegentów i innych użytkowników: to, kto napisał opinię, sprawdzają tylko administratorzy OPOS, gdy wymaga tego zgłoszenie. Komentarz do niej jest publiczny albo widoczny tylko dla prelegentów punktu programu, zależnie od twojego wyboru."
@@ -163,6 +171,10 @@ msgstr "Opinia pokazuje twoją nazwę publiczną albo „anonimowo”, jeśli ta
 #: src/features/landing/pages/organizers-page.tsx
 msgid "A shop that works on a phone, with the order’s QR code sent by email."
 msgstr "Sklep, który działa na telefonie, z kodem QR zamówienia wysyłanym e-mailem."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "a statement that you believe in good faith that the report is accurate and complete."
+msgstr "oświadczenie, że w dobrej wierze uważasz zgłoszenie za dokładne i kompletne."
 
 #: src/features/shop/components/holder-step.tsx
 msgid "A supporter price is a higher price you choose to support the convention."
@@ -257,6 +269,10 @@ msgstr "Już zamówione."
 msgid "Already ordered. You can order it again."
 msgstr "Już zamówione. Możesz zamówić ponownie."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "An account and the use of OPOS are free. You pay only for tickets, and you pay the convention, not OPOS."
+msgstr "Konto i korzystanie z OPOS są bezpłatne. Płacisz tylko za akredytacje, i to konwentowi, nie OPOS."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "An account is for a person of 16 or older. Anyone may order a ticket for someone else, a younger person included, and gives the ticket holder’s name, as they choose, and age band in the order."
 msgstr "Konto może założyć osoba, która ukończyła 16 lat. Każdy może zamówić akredytację dla kogoś innego, także dla osoby młodszej, i podaje wtedy w zamówieniu imię posiadacza akredytacji, w wybranej przez siebie formie, oraz jego przedział wiekowy."
@@ -298,12 +314,16 @@ msgid "Answering the messages sent to {CONTACT_EMAIL}: point (f): our legitimate
 msgstr "Odpowiadanie na wiadomości wysłane na {CONTACT_EMAIL}: lit. f: nasz prawnie uzasadniony interes, czyli obsługa twojej sprawy."
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "Anyone may report a published profile, from its page. The administrators of OPOS read every report and decide whether the profile stays."
-msgstr "Każdy może zgłosić opublikowany profil, z jego strony. Administratorzy OPOS czytają każde zgłoszenie i decydują, czy profil zostaje."
+msgid "Anyone, with no account too, may report content on OPOS they consider unlawful or against these terms. Anyone may report a published profile, from its page. A review, a comment and anything else you report by email to {CONTACT_EMAIL}."
+msgstr "Każdy, także bez konta, może zgłosić treść na OPOS, którą uważa za bezprawną albo niezgodną z tym regulaminem. Opublikowany profil zgłosisz z jego strony. Opinię, komentarz i każdą inną treść zgłosisz e-mailem na {CONTACT_EMAIL}."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Apply the code"
 msgstr "Zastosuj kod"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "as a member of a convention’s team, run the convention in the organizers’ panel."
+msgstr "jako członek zespołu konwentu: prowadzić konwent w panelu organizatora."
 
 #: src/features/profile/components/takedown-notice.tsx
 msgid "Ask for a review"
@@ -312,6 +332,10 @@ msgstr "Poproś o sprawdzenie"
 #: src/features/auth/components/choose-password-form.tsx
 msgid "At least 8 characters."
 msgstr "Co najmniej 8 znaków."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "at once, when you break these terms seriously or repeatedly, despite an earlier takedown of your profile or clearing of your public name, or when you use OPOS for something unlawful."
+msgstr "ze skutkiem natychmiastowym, gdy poważnie albo uporczywie naruszasz ten regulamin, mimo wcześniejszego zdjęcia profilu albo wyczyszczenia nazwy publicznej, albo gdy używasz OPOS do działań niezgodnych z prawem."
 
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "Avatar"
@@ -360,10 +384,22 @@ msgstr "Kopie zapasowe bazy danych i przesłanych plików zawierają dane osobow
 msgid "bank transfer"
 msgstr "przelew bankowy"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Before you place an order, you see:"
+msgstr "Przed złożeniem zamówienia zobaczysz:"
+
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a travel option"
 msgid "Bike racks"
 msgstr "Stojaki rowerowe"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "browse the coming conventions and find those near you, with no account too;"
+msgstr "przeglądać nadchodzące konwenty i szukać tych w pobliżu, także bez konta;"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Browsing OPOS without an account, you use it under these terms until you close the page. By creating an account, you enter a contract with OPOS for an indefinite period."
+msgstr "Przeglądając OPOS bez konta, korzystasz z niego na tych zasadach do chwili zamknięcia strony. Zakładając konto, zawierasz z OPOS umowę na czas nieokreślony."
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -388,6 +424,10 @@ msgctxt "page title"
 msgid "Buy more"
 msgstr "Dokupowanie do zamówienia"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "buy tickets for conventions and receive them by email;"
+msgstr "kupować akredytacje na konwenty i odbierać je e-mailem;"
+
 #: src/features/shop/components/steps-nav.tsx
 msgid "Buyer"
 msgstr "Kupujący"
@@ -397,6 +437,7 @@ msgid "Buyers place their order here once the shop is open to them. Nothing can 
 msgstr "Tu kupujący złożą zamówienie, gdy sklep będzie dla nich dostępny. Teraz niczego nie można zamówić."
 
 #: src/features/landing/pages/privacy-page.tsx
+#: src/features/landing/pages/terms-page.tsx
 msgid "Buying tickets"
 msgstr "Zakupy akredytacji"
 
@@ -443,6 +484,10 @@ msgstr "Zmień swój profil"
 #: src/features/landing/pages/terms-page.tsx
 msgid "Change your profile and ask for a review on its page, or write to {CONTACT_EMAIL} and say why."
 msgstr "Zmień profil i poproś o sprawdzenie na jego stronie albo napisz na {CONTACT_EMAIL} i podaj powód."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Changes to these terms and the law that applies"
+msgstr "Zmiany regulaminu i prawo właściwe"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Changes to this policy"
@@ -539,6 +584,14 @@ msgstr "Nadchodzące"
 msgid "Coming editions"
 msgstr "Nadchodzące edycje"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Complaints"
+msgstr "Reklamacje"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Complaints about tickets, merchandise and payments are handled by the convention, under its terms of sale. If you send one to us, we pass it on to the organizer and tell you so."
+msgstr "Reklamacje akredytacji, towarów i płatności rozpatruje konwent, zgodnie ze swoim regulaminem sprzedaży. Jeśli wyślesz taką reklamację do nas, przekażemy ją organizatorowi i powiemy ci o tym."
+
 #: src/features/account/components/reauthenticate-form.tsx
 msgid "Confirm"
 msgstr "Potwierdź"
@@ -604,6 +657,10 @@ msgstr "Liczenie odwiedzin i sprawdzanie, jak używane są strony, aby ulepszać
 #: src/server/routes.ts
 msgid "Create an account"
 msgstr "Załóż konto"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "create an account and keep a profile;"
+msgstr "założyć konto i prowadzić profil;"
 
 #: src/features/consent/components/consent-banner.tsx
 msgid "Customize"
@@ -679,8 +736,8 @@ msgid "Each purpose rests on Article 6(1) of the GDPR:"
 msgstr "Każdy cel przetwarzania ma podstawę w art. 6 ust. 1 RODO:"
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "Each time they write to you by email: what was done, which rule of these terms it rests on and how to contest it. A person decides, never a program."
-msgstr "Za każdym razem piszą do ciebie e-mail: co zrobiono, na jakiej zasadzie tego regulaminu i jak się odwołać. Decyduje człowiek, nigdy program."
+msgid "Each time they write to you by email, saying:"
+msgstr "Za każdym razem piszą do ciebie e-mail, w którym podają:"
 
 #: src/features/landing/components/period-timeline.tsx
 msgid "Editions"
@@ -780,6 +837,10 @@ msgstr "Podaj hasło."
 #: src/features/shop/components/order-lines.tsx
 msgid "Entered {when}"
 msgstr "Wejście: {when}"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Entering and ending the contract"
+msgstr "Zawarcie i rozwiązanie umowy"
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -939,6 +1000,14 @@ msgstr "Jak OPOS postępuje z twoimi danymi osobowymi, opisuje <0>polityka prywa
 msgid "How OPOS handles your personal data."
 msgstr "Jak OPOS postępuje z twoimi danymi osobowymi."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "How to contest an administrator’s decision is in “If you do not agree with a decision”."
+msgstr "Odwołanie od decyzji administratorów opisuje sekcja „Jeśli nie zgadzasz się z decyzją”."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "how to contest it."
+msgstr "jak się odwołać."
+
 #: src/features/landing/pages/organizers-page.tsx
 msgid "How to join OPOS"
 msgstr "Jak dołączyć do OPOS"
@@ -955,6 +1024,14 @@ msgstr "Wiem, że posiadacz akredytacji przynosi na konwent zgodę opiekuna na p
 msgid "If an account uses {sentTo}, we sent it a link to set a new password. The link works once, for one hour."
 msgstr "Jeśli adres e-mail {sentTo} należy do konta, wysłaliśmy na niego link do ustawienia nowego hasła. Link działa jeden raz, przez godzinę."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "If OPOS does not work as these terms describe, write to {CONTACT_EMAIL}. Give the email address of your account, if you have one, say what happened and what you expect. We answer by email within 14 days of receiving the complaint."
+msgstr "Jeśli OPOS nie działa tak, jak opisuje ten regulamin, napisz na {CONTACT_EMAIL}. Podaj adres e-mail swojego konta, jeśli je masz, opisz, co się stało, i napisz, czego oczekujesz. Odpowiemy e-mailem w ciągu 14 dni od otrzymania reklamacji."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "If the organizer is not a business, for example an association that runs no business activity, the law on consumer rights does not apply to your contract with it."
+msgstr "Jeśli organizator nie jest przedsiębiorcą, na przykład jest stowarzyszeniem, które nie prowadzi działalności gospodarczej, przepisy o prawach konsumenta nie mają zastosowania do zawartej z nim umowy."
+
 #: src/features/shop/pages/order-link-page.tsx
 msgid "If this link belonged to an order, a new link is on its way to the email address of that order."
 msgstr "Jeśli ten link należał do zamówienia, nowy link jest już w drodze na adres e-mail tego zamówienia."
@@ -962,6 +1039,10 @@ msgstr "Jeśli ten link należał do zamówienia, nowy link jest już w drodze n
 #: src/features/landing/pages/terms-page.tsx
 msgid "If you do not agree with a decision"
 msgstr "Jeśli nie zgadzasz się z decyzją"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "If you give an email address, we confirm that the report arrived. The administrators of OPOS read every report and decide what follows. We tell who reported and the author of the content of the decision."
+msgstr "Jeśli podasz adres e-mail, potwierdzimy otrzymanie zgłoszenia. Każde zgłoszenie czytają administratorzy OPOS i decydują, co dalej. O decyzji informujemy zgłaszającego i autora treści."
 
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "If you give an email address, we write to it twice: that your report arrived, and what was decided. Only the administrators see it, and it is removed with the report. We keep nothing else about you."
@@ -1269,6 +1350,10 @@ msgstr "OpenFreeMap, gdy wczytuje się mapa;"
 msgid "OPOS"
 msgstr "OPOS"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "OPOS is a platform for conventions. One account works at every convention that uses it. On OPOS you may:"
+msgstr "OPOS to platforma konwentów. Jedno konto działa na wszystkich konwentach, które z niej korzystają. Na OPOS możesz:"
+
 #: src/features/landing/pages/organizers-page.tsx
 #: src/server/routes.ts
 msgid "OPOS is free for conventions: your team runs its editions and ticket sales in one panel, and your attendees find them in the portal, on a phone too."
@@ -1278,6 +1363,14 @@ msgstr "OPOS jest bezpłatny dla konwentów: twój zespół prowadzi edycje i sp
 msgid "OPOS is free for conventions."
 msgstr "OPOS jest bezpłatny dla konwentów."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "OPOS is run by {person}, who runs a business as {business}, {street}, {city}, NIP {nip}. Write to us at {CONTACT_EMAIL}."
+msgstr "OPOS prowadzi {person}, prowadzący działalność gospodarczą pod firmą {business}, {street}, {city}, NIP {nip}. Napiszesz do nas na {CONTACT_EMAIL}."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "OPOS may end the contract:"
+msgstr "OPOS może rozwiązać umowę:"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "OPOS uses no tracking or advertising cookies. Your sign-in session is kept in cookies that your browser sends to OPOS alone, which no script of the page can read. Signing out removes them."
 msgstr "OPOS nie używa śledzących ani reklamowych plików cookie. Twoja sesja logowania jest przechowywana w plikach cookie, które przeglądarka wysyła wyłącznie do OPOS i których nie odczyta żaden skrypt strony. Wylogowanie je usuwa."
@@ -1285,6 +1378,10 @@ msgstr "OPOS nie używa śledzących ani reklamowych plików cookie. Twoja sesja
 #: src/features/consent/components/consent-banner.tsx
 msgid "OPOS works without them. With your consent, it would also use:"
 msgstr "OPOS działa bez nich. Za twoją zgodą będzie też używać tych narzędzi:"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "OPOS: the platform working, placing and recording the order, sending the tickets by email on the convention’s behalf; complaints about how the platform works."
+msgstr "OPOS: działanie platformy, złożenie i zapisanie zamówienia, wysłanie akredytacji e-mailem w imieniu konwentu; reklamacje dotyczące działania platformy."
 
 #: src/features/consent/components/consent-banner.tsx
 msgid "Optional tools"
@@ -1618,6 +1715,14 @@ msgstr "Zgłoszenia"
 msgid "Reset your password"
 msgstr "Zresetuj hasło"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "review programme items;"
+msgstr "wystawiać opinie punktom programu;"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Reviews and their comments"
+msgstr "Opinie i komentarze do nich"
+
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a travel option"
 msgid "Route"
@@ -1773,6 +1878,10 @@ msgstr "Zaloguj się"
 msgid "Sign out"
 msgstr "Wyloguj się"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "sign up for editions of conventions, put together your schedule and like programme items;"
+msgstr "zapisywać się na edycje konwentów, układać swój plan i polubić punkty programu;"
+
 #: src/features/account/pages/account-page.tsx
 msgid "Signed in as {email}"
 msgstr "Zalogowano jako {email}"
@@ -1857,6 +1966,10 @@ msgstr "Przełącz na {freeName}"
 msgid "Take me there"
 msgstr "Prowadź mnie"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Technical requirements"
+msgstr "Wymagania techniczne"
+
 #: src/features/shop/model/age-bands.ts
 msgid "Teen"
 msgstr "Nastolatek"
@@ -1895,9 +2008,25 @@ msgstr "Zmiany zostały zapisane."
 msgid "The code was wrong."
 msgstr "Kod był błędny."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "The contract is governed by Polish law. If you are a consumer, that does not take from you the protection that the mandatory law of the country you live in gives you. Disputes go to the court that the general rules of law name."
+msgstr "Umowa podlega prawu polskiemu. Jeśli jesteś konsumentem, nie pozbawia cię to ochrony, jaką dają ci bezwzględnie obowiązujące przepisy państwa, w którym mieszkasz. Spory rozpatruje sąd właściwy według przepisów ogólnych."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The controller of your account’s data and of what you do on the platform is {person}, who runs a business as {business}, {street}, {city}, NIP {nip}. Write to {CONTACT_EMAIL} about your personal data."
 msgstr "Administratorem danych twojego konta i tego, co robisz na platformie, jest {person}, prowadzący działalność gospodarczą pod firmą {business}, {street}, {city}, NIP {nip}. W sprawach dotyczących danych osobowych pisz na {CONTACT_EMAIL}."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "The convention: carrying out the contract, the ticket, entry to the convention and merchandise; prices, refunds, withdrawal from the contract, complaints about tickets and merchandise; sales documents."
+msgstr "Konwent: wykonanie umowy, akredytacja, wstęp na konwent i towary; ceny, zwroty, odstąpienie od umowy, reklamacje akredytacji i towarów; dokumenty sprzedaży."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "The convention’s payment provider: taking the payment and returning it on the convention’s instructions."
+msgstr "Dostawca płatności konwentu: przyjęcie płatności i jej zwrot na polecenie konwentu."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "the convention’s terms of sale: the prices and the rules of refunds, withdrawal from the contract and complaints."
+msgstr "regulamin sprzedaży konwentu: ceny oraz zasady zwrotów, odstąpienia od umowy i reklamacji."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "the conventions, as “Who sees it” says;"
@@ -1919,6 +2048,10 @@ msgstr "Wiadomości e-mail, których wymaga twoje konto: lit. b: umowa."
 msgid "The exception is the data of orders: the controller of the data of an order is the convention that sells its tickets, as “Buying tickets” says."
 msgstr "Wyjątkiem są dane z zamówień: administratorem danych zamówienia jest konwent, który sprzedaje akredytacje, jak opisuje sekcja „Zakupy akredytacji”."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "the facts and circumstances the decision rests on, including whether it followed a report;"
+msgstr "fakty i okoliczności, na których oparli decyzję, w tym czy wynika ona ze zgłoszenia;"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The hash of a recovery code you have used: as a record, until you delete the account."
 msgstr "Skrót kodu odzyskiwania, który został użyty: jako zapis, do usunięcia konta."
@@ -1931,6 +2064,10 @@ msgstr "Język interfejsu został zapisany."
 #: src/features/theme/components/theme-toggle.tsx
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "The list shows the coming editions by the day they start, the earliest first, and past ones by the day they ended, the latest first. Conventions do not pay for a higher place on the list."
+msgstr "Lista pokazuje nadchodzące edycje według dnia rozpoczęcia, od najbliższej, a minione według dnia zakończenia, od ostatniej. Konwenty nie płacą za wyższe miejsce na liście."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."
@@ -2001,6 +2138,10 @@ msgid "The QR code will be sent to your account’s email address: <0>{accountEm
 msgstr "Kod QR wyślemy na adres e-mail twojego konta: <0>{accountEmail}</0>"
 
 #: src/features/landing/pages/terms-page.tsx
+msgid "The rules for your public name, avatar and profile also hold in reviews and their comments. A review is about the programme item. It holds no one else’s data and nothing offensive, hateful or unlawful, no spam and no advertising."
+msgstr "Zasady dotyczące nazwy publicznej, awatara i profilu obowiązują też w opiniach i komentarzach do nich. Opinia dotyczy punktu programu. Nie zawiera danych innych osób ani niczego obraźliwego, nienawistnego czy bezprawnego, spamu ani reklamy."
+
+#: src/features/landing/pages/terms-page.tsx
 msgid "The rules of using OPOS. By creating an account you accept them."
 msgstr "Zasady korzystania z OPOS. Zakładając konto, akceptujesz je."
 
@@ -2055,6 +2196,10 @@ msgstr "Kwota zamówienia zmieniła się na {0}. Sprawdź ją i złóż zamówie
 msgid "The venue"
 msgstr "Miejsce"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "the web address of the page with the content, or another way to find it;"
+msgstr "adres internetowy strony z tą treścią albo inne wskazanie, gdzie jej szukać;"
+
 #: src/features/account/pages/account-page.tsx
 msgid "Theme"
 msgstr "Motyw"
@@ -2064,12 +2209,24 @@ msgid "There was not enough money to pay."
 msgstr "Zabrakło środków na płatność."
 
 #: src/features/landing/pages/terms-page.tsx
+msgid "These terms are in force from {inForceFrom}."
+msgstr "Regulamin obowiązuje od {inForceFrom}."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "These terms are on this page, free of charge. You may save or print them."
+msgstr "Regulamin jest bezpłatnie dostępny na tej stronie. Możesz go zapisać albo wydrukować."
+
+#: src/features/landing/pages/terms-page.tsx
 msgid "They change nothing else of what a profile says."
 msgstr "Niczego więcej w treści profilu nie zmieniają."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "They may clear the public name of an account. You may enter a public name again that keeps these rules."
 msgstr "Mogą wyczyścić nazwę publiczną konta. Możesz wpisać ją ponownie, zgodnie z tymi zasadami."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "They may hide a review or its comment, if it is unlawful or against these terms."
+msgstr "Mogą ukryć opinię albo komentarz do niej, jeśli są bezprawne albo niezgodne z tym regulaminem."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "They may take a profile down: it stops being public, its avatar is removed and it cannot be published until they restore it."
@@ -2202,6 +2359,10 @@ msgstr "Sprzedaż akredytacji: rodzaje akredytacji z progami cenowymi, dodatki, 
 msgid "Tickets"
 msgstr "Akredytacje"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Tickets are sold by the convention, not by OPOS. When you buy one, your contract is with the convention’s organizer named in the edition’s shop. OPOS provides the platform where it happens and is not a party to that contract."
+msgstr "Akredytacje sprzedaje konwent, nie OPOS. Kupując akredytację, zawierasz umowę z organizatorem konwentu wskazanym w sklepie edycji. OPOS udostępnia platformę, na której do tego dochodzi, i nie jest stroną tej umowy."
+
 #: src/features/landing/pages/landing-page.tsx
 msgid "Tickets at hand"
 msgstr "Akredytacje pod ręką"
@@ -2241,6 +2402,10 @@ msgstr "ograniczenia ich przetwarzania;"
 #: src/features/landing/pages/privacy-page.tsx
 msgid "To run your account and sign you in; to let conventions sell you tickets, send them to you and check them at the venue; to keep your edition sign-ups, your personal schedule and your reviews; and to send the emails your account needs: email address confirmation, password reset, the notice that two-factor authentication is turned off, tickets and invitations to a convention’s team."
 msgstr "Aby prowadzić twoje konto i umożliwiać logowanie; aby konwenty mogły sprzedawać ci akredytacje, wysyłać je i sprawdzać na miejscu; aby przechowywać twoje zapisy na edycje, twój plan i twoje opinie; oraz aby wysyłać wiadomości e-mail, których wymaga twoje konto: potwierdzenie adresu e-mail, reset hasła, powiadomienie o wyłączeniu uwierzytelniania dwuskładnikowego, akredytacje i zaproszenia do zespołu konwentu."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "To use OPOS you need a device with internet access and a current version of a browser, such as Chrome, Firefox, Safari or Edge, with JavaScript and cookies turned on. To create an account and receive tickets you need an email address. For two-factor authentication you need an authenticator app."
+msgstr "Do korzystania z OPOS potrzebujesz urządzenia z dostępem do internetu i aktualnej wersji przeglądarki, na przykład Chrome, Firefox, Safari lub Edge, z włączonym JavaScriptem i plikami cookie. Do założenia konta i odbioru akredytacji potrzebujesz adresu e-mail. Do uwierzytelniania dwuskładnikowego potrzebujesz aplikacji uwierzytelniającej."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Too much time has passed since you opened the link. Ask for a new one."
@@ -2397,6 +2562,10 @@ msgstr "Dane przechowujemy w Europejskim Obszarze Gospodarczym. Poza niego trafi
 msgid "We make no automated decisions about you and do not profile you. A person always decides whether a profile is taken down."
 msgstr "Nie podejmujemy wobec ciebie decyzji w sposób zautomatyzowany i nie profilujemy cię. O zdjęciu profilu zawsze decyduje człowiek."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "We may change these terms for an important reason: a change of the law, a feature of OPOS added or withdrawn, or the need to protect the safety of users. We publish the changed terms on this page with the day they apply from. If you do not agree with a change, you may delete your account. A change does not apply to orders placed before it."
+msgstr "Regulamin możemy zmienić z ważnej przyczyny: zmiany przepisów, wprowadzenia albo wycofania funkcji OPOS lub potrzeby ochrony bezpieczeństwa użytkowników. Zmieniony regulamin publikujemy na tej stronie z datą, od której obowiązuje. Jeśli nie zgadzasz się ze zmianą, możesz usunąć konto. Zmiana nie dotyczy zamówień złożonych przed nią."
+
 #: src/features/auth/pages/register-page.tsx
 msgid "We sent a confirmation link to {sentTo}. Open it to confirm your email address and choose your password. The link works for one hour."
 msgstr "Wysłaliśmy link potwierdzający na {sentTo}. Otwórz go, aby potwierdzić adres e-mail i wybrać hasło. Link działa przez godzinę."
@@ -2425,6 +2594,10 @@ msgstr "Wyślemy ci link do ustawienia nowego hasła."
 msgid "What has been sold counts as it stands now."
 msgstr "To, co już sprzedano, liczy się według stanu na teraz."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "What OPOS is"
+msgstr "Czym jest OPOS"
+
 #: src/features/profile/pages/report-profile-page.tsx
 msgid "What should we know? (optional)"
 msgstr "Co powinniśmy wiedzieć? (opcjonalnie)"
@@ -2438,6 +2611,10 @@ msgstr "Co mogą zrobić administratorzy"
 #: src/features/shop/components/order-lines.tsx
 msgid "What the order holds"
 msgstr "Co zawiera zamówienie"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "what was done and what it concerns;"
+msgstr "co zrobiono i czego to dotyczy;"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "What we store"
@@ -2468,9 +2645,17 @@ msgstr "Kiedy"
 msgid "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key. A report holds no cookie, no form or request you sent and nothing of your account, though the message of an error may quote a value it failed on, such as one typed into a field. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days. The team learns of a new error by email and in its channel on Discord, a service outside the EU; both name the error and quote its message. We use them on our legitimate interest in keeping the platform working."
 msgstr "Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych przez ciebie formularzy, zapytań ani niczego z twojego konta, choć komunikat błędu może przytoczyć wartość, na której błąd wystąpił, na przykład wpisaną w pole. Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "When content points to a crime that threatens the life or safety of people, we tell the police or the prosecutor."
+msgstr "Gdy treść wskazuje na przestępstwo zagrażające życiu lub bezpieczeństwu osób, informujemy o tym policję albo prokuraturę."
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When the team is told of a new error, its name and message reach Discord Inc. in the United States, under the same EU-US Data Privacy Framework."
 msgstr "Gdy zespół dostaje powiadomienie o nowym błędzie, jego nazwa i komunikat trafiają do Discord Inc. w Stanach Zjednoczonych, na tej samej podstawie: EU-US Data Privacy Framework."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "When we end the contract, we write to you by email: what we did, on what grounds and how to contest it. As with the administrators’ other decisions, a person decides."
+msgstr "Gdy rozwiązujemy umowę, piszemy do ciebie e-mail: co zrobiliśmy, na jakiej podstawie i jak się odwołać. Tak jak przy innych decyzjach administratorów, decyduje człowiek."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy a ticket, your contract is with the convention, not with OPOS, and the controller of the data of the order is the convention, whose seller’s details are named on every page of its shop and in the emails of the order. That covers everything an order holds, as “What we store” lists. OPOS stores and processes this data on the convention’s behalf and on its instructions."
@@ -2501,6 +2686,18 @@ msgstr "Gdzie"
 msgid "Where the edition takes place, how to get there and what you find on site."
 msgstr "Gdzie odbywa się edycja, jak tam dojechać i co znajdziesz na miejscu."
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "whether the organizer is a business;"
+msgstr "czy organizator jest przedsiębiorcą;"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "whether they found the content unlawful, and on what legal ground, or against these terms, and which rule of these terms;"
+msgstr "czy treść uznali za bezprawną, i na jakiej podstawie prawnej, czy za niezgodną z regulaminem, i z którą jego zasadą;"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "Who answers for what:"
+msgstr "Kto za co odpowiada:"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Who controls your data"
 msgstr "Kto jest administratorem danych"
@@ -2510,6 +2707,10 @@ msgstr "Kto jest administratorem danych"
 msgid "Who made the map"
 msgstr "Autorzy mapy"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "Who runs OPOS"
+msgstr "Kto prowadzi OPOS"
+
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Who sees it"
 msgstr "Kto je widzi"
@@ -2517,6 +2718,10 @@ msgstr "Kto je widzi"
 #: src/features/profile/pages/my-profile-page.tsx
 msgid "Who sees your profile"
 msgstr "Kto widzi twój profil"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "who the organizer is and how to reach them;"
+msgstr "kto jest organizatorem i jak się z nim skontaktować;"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Who we pass it to"
@@ -2534,13 +2739,21 @@ msgstr "Dlaczego go zgłaszasz?"
 msgid "Why we store it"
 msgstr "Po co je przechowujemy"
 
+#: src/features/landing/pages/terms-page.tsx
+msgid "why you consider it unlawful;"
+msgstr "wyjaśnienie, dlaczego uważasz ją za bezprawną;"
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "with 30 days’ notice, when it closes the platform;"
+msgstr "z zachowaniem 30 dni wypowiedzenia, gdy kończy działanie platformy;"
+
 #: src/features/profile/components/publication.tsx
 msgid "Withdraw the profile"
 msgstr "Wycofaj profil"
 
 #: src/features/landing/pages/terms-page.tsx
-msgid "Write to the people who run OPOS at {CONTACT_EMAIL}."
-msgstr "Do osób prowadzących OPOS napiszesz na {CONTACT_EMAIL}."
+msgid "Write to the people who run OPOS at {CONTACT_EMAIL}. It is our point of contact for users and for the authorities of the Member States of the European Union, the European Commission and the European Board for Digital Services. We write in Polish and in English."
+msgstr "Do osób prowadzących OPOS napiszesz na {CONTACT_EMAIL}. To nasz punkt kontaktowy dla użytkowników oraz dla organów państw członkowskich Unii Europejskiej, Komisji Europejskiej i Europejskiej Rady ds. Usług Cyfrowych. Piszemy po polsku i po angielsku."
 
 #: src/features/landing/pages/organizers-page.tsx
 msgid "Write to us"
@@ -2573,6 +2786,10 @@ msgstr "Ponownie potwierdzono, że to ty. Usuń konto w ciągu 5 minut."
 #: src/features/landing/pages/privacy-page.tsx
 msgid "You correct your public name and your first and last name, and delete your account, yourself in the account settings. For anything else write to {CONTACT_EMAIL}, best from the email address of your account. We answer within a month. If we are not sure it is you who writes, we ask you to confirm it. About the data of an order you may also write to the convention."
 msgstr "Nazwę publiczną oraz imię i nazwisko poprawiasz, a konto usuwasz samodzielnie w ustawieniach konta. W pozostałych sprawach napisz na {CONTACT_EMAIL}, najlepiej z adresu e-mail przypisanego do konta. Odpowiemy w ciągu miesiąca. Jeśli nie będziemy pewni, że piszesz ty, poprosimy o potwierdzenie tożsamości. W sprawie danych z zamówienia możesz też napisać do konwentu."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "You delete your account at any time, free and without giving a reason, in the account settings. Deleting it ends the contract. The tickets you bought stay valid. The last head organizer of a convention first hands that role over to someone else."
+msgstr "Konto usuwasz w każdej chwili, bez kosztów i bez podawania przyczyny, w ustawieniach konta. Usunięcie kończy umowę. Kupione akredytacje pozostają ważne. Ostatni główny organizator konwentu najpierw przekazuje tę rolę komuś innemu."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
@@ -2642,6 +2859,10 @@ msgstr "Twój adres e-mail (opcjonalnie)"
 #: src/features/auth/components/choose-password-form.tsx
 msgid "Your email address {email} is confirmed. Choose the password you will sign in with."
 msgstr "Twój adres e-mail {email} jest potwierdzony. Wybierz hasło, którym będziesz się logować."
+
+#: src/features/landing/pages/terms-page.tsx
+msgid "your first and last name and your email address, unless you report content related to the sexual abuse of children;"
+msgstr "twoje imię i nazwisko oraz adres e-mail, chyba że zgłaszasz treści związane z wykorzystywaniem seksualnym dzieci;"
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "Your membership in a convention’s team and your permissions: point (b): the contract."

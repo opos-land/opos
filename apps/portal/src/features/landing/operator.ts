@@ -14,3 +14,6 @@ export const OPERATOR = {
 
 /** The day the privacy policy in its current wording came into force. */
 export const PRIVACY_POLICY_IN_FORCE_FROM = '2026-12-21'
+
+/** The day the platform's terms in their current wording came into force. */
+export const TERMS_IN_FORCE_FROM = '2026-12-21'

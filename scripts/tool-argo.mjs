@@ -6,10 +6,11 @@
 // initial password of Argo CD's admin, opens the port-forward and, once it is up, the default
 // browser; Ctrl-C closes both.
 
-import { spawn, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openTunnel } from './cluster-tunnel.mjs'
+import { nodeForward, portForward } from './port-forward.mjs'
 import { addOnsShared, environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,12 +19,6 @@ const URL = `http://localhost:${PORT}`
 // The Helm release of Argo CD in the cluster-addons module: its namespace and its server's Service
 const NAMESPACE = 'argocd'
 const SERVICE = 'svc/argo-cd-argocd-server'
-
-/** The command that opens `url` in the default browser; under WSL the browser is Windows'. */
-export function opener(url, { env, platform }) {
-  if (env.WSL_DISTRO_NAME || platform === 'win32') return ['explorer.exe', [url]]
-  return [platform === 'darwin' ? 'open' : 'xdg-open', [url]]
-}
 
 /**
  * Opens Argo CD of the environment named in `args` and keeps its tunnel until it closes; the exit
@@ -36,9 +31,7 @@ export async function main(
     root = ROOT,
     env = process.env,
     run = runTool,
-    /* node:coverage ignore next 2 */
-    forward = (file, words, options) =>
-      spawn(file, words, { ...options, stdio: ['ignore', 'pipe', 'inherit'] }),
+    forward = nodeForward,
     sshTunnel = openTunnel,
     open = spawnSync,
     platform = process.platform,
@@ -114,24 +107,19 @@ export async function main(
     log(`kubectl for its cluster: KUBECONFIG=${kubeconfig} kubectl ...`)
     log('Ctrl-C closes the tunnel.')
 
-    const forwarding = forward('kubectl', [...kubectl, 'port-forward', SERVICE, `${PORT}:80`], {
-      env: vars,
-    })
-    let opened = false
-    forwarding.stdout.setEncoding('utf8')
-    forwarding.stdout.on('data', (chunk) => {
-      print(chunk)
-      if (opened || !chunk.includes('Forwarding from')) return
-      opened = true
-      const [command, commandArgs] = opener(URL, { env, platform })
-      // Only a command that did not start failed: explorer.exe exits with 1 when it opened the page
-      const result = open(command, commandArgs, { stdio: 'ignore' })
-      if (result.error)
-        error(`tool:argo could not open a browser (${result.error.message}): open ${URL} yourself.`)
-    })
-    const code = await new Promise((resolve) => forwarding.on('close', (status) => resolve(status)))
+    const code = await portForward(
+      {
+        kubectl,
+        target: SERVICE,
+        port: PORT,
+        targetPort: 80,
+        url: URL,
+        command: 'tool:argo',
+      },
+      { env, vars, forward, open, platform, print, error },
+    )
     ssh?.close()
-    return code ?? 1
+    return code
   } catch (stopped) {
     ssh?.close()
     error(stopped.message)

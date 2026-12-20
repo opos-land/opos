@@ -931,6 +931,8 @@ describe('the error tracker', () => {
     assert.equal(given.get('USER_REGISTRATION')?.value, 'CB_NOBODY')
     assert.equal(given.get('PHONEHOME')?.value, 'False')
     assert.equal(provisionGiven.get('ERRORS_ADMIN_EMAIL')?.value, env.operators.email)
+    // Its mail goes through the API's relay: at most 60 an hour, whatever a stranger sends
+    assert.equal(given.get('MAX_EMAILS_PER_HOUR')?.value, '60')
     // Alerts reach Discord alone of the hosts outside
     assert.equal(given.get('ALERTS_WEBHOOK_OUTBOUND_MODE')?.value, 'allowlist_only')
     assert.equal(given.get('ALERTS_WEBHOOK_ALLOW_LIST')?.value, 'discord.com')

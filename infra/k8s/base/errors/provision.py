@@ -23,6 +23,11 @@ from teams.models import Team, TeamMembership, TeamRole
 # The projects, at fixed ids: the API builds each one's DSN from its id
 # (infra/k8s/base/api.yaml)
 PROJECTS = {1: 'api', 2: 'portal', 3: 'panel', 4: 'admin'}
+# The projects a new issue alerts of: the API's alone, which no stranger can send to. Anyone can
+# open an issue in a frontend's project through the API's tunnel, and an alert for each would flood
+# the operators' mail and Discord; those are read with `mise run errors`. Every project alerts of a
+# regression and of an unmuting, which only the operators' own resolving and muting make possible
+NEW_ISSUE_ALERTS = {'api'}
 # Events kept of each project at most; the age limit is MAX_EVENT_AGE_DAYS
 RETENTION_EVENT_COUNT = 1000
 TEAM = 'opos'
@@ -78,7 +83,7 @@ with transaction.atomic():
                 'sentry_key': key,
                 'is_deleted': False,
                 'retention_max_event_count': RETENTION_EVENT_COUNT,
-                'alert_on_new_issue': True,
+                'alert_on_new_issue': name in NEW_ISSUE_ALERTS,
                 'alert_on_regression': True,
                 'alert_on_unmute': True,
             },

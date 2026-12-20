@@ -344,6 +344,17 @@ if [ "${setups[0]}" != "provision: 4 projects, 2 tokens, Discord off" ] ||
   echo "The error tracker's setup did not end the same twice" >&2
   exit 1
 fi
+# A new issue alerts of the API alone, which no stranger can send to; anyone can open one in a
+# frontend's project through the tunnel. Each project alerts of a regression and of an unmuting
+alerts=$(docker run --rm "${tracker_env[@]}" --entrypoint bugsink-manage "$tracker" shell -c "
+from projects.models import Project
+print('alerts:', *(f'{p.slug}={p.alert_on_new_issue:d}{p.alert_on_regression:d}{p.alert_on_unmute:d}'
+  for p in Project.objects.filter(is_deleted=False).order_by('id')))" 2>&1 | grep '^alerts:' || true)
+if [ "$alerts" != "alerts: api=111 portal=011 panel=011 admin=011" ]; then
+  echo "$alerts" >&2
+  echo "The error tracker's projects alert otherwise than the setup means them to" >&2
+  exit 1
+fi
 
 echo "Starting the error tracker as its pod does"
 docker network create "$errors_network" >/dev/null
@@ -441,4 +452,4 @@ for age in 13 15; do
   fi
 done
 
-echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, takes an error, the portal's source maps and a read, and keeps an error 14 days"
+echo "The images build, the api resolves its imports, the tools run past pnpm's check, the backup holds its tools, the frontends serve their routes with their commit, behind basic auth when asked, and the portal's pages come with their head, or without it when the server beside the portal is gone; the error tracker sets itself up twice the same, alerts of the API's new issues alone, takes an error, the portal's source maps and a read, and keeps an error 14 days"

@@ -469,7 +469,9 @@ one and the maps 14 days. No host routes to it, and only the API and the Job rea
   `api`, `portal`, `panel` and `admin`, whose key is `errors-key`; a token that may only upload maps,
   `errors-upload-token`, and one that may only read issues, events and projects,
   `errors-read-token`; and in production the Discord alert of each project, to the channel of
-  `alert-discord-webhook`. Anything else, made by hand in its web view, goes at the next start.
+  `alert-discord-webhook`. A new issue alerts of the API alone, as anyone can open one in a
+  frontend's project through the tunnel; read those with `mise run errors`. Anything else, made by
+  hand in its web view, goes at the next start.
   Rotate a value by raising its number in `env.yaml` and applying `secrets`; the pod takes it at
   its next rollout.
 - **Before the first release that holds it**, in each environment: apply `secrets`, which makes its
@@ -483,9 +485,9 @@ one and the maps 14 days. No host routes to it, and only the API and the Job rea
   password of its account, the operators' address, and opens it through a port-forward on
   `http://localhost:8000`, where the links of its alerts open.
 - **A new version of Bugsink** changes the image's digest in `k8s/base/errors.yaml`; run
-  `mise run infra:images`, which sets the new image up twice, sends it an error, uploads the
-  portal's maps to it and reads the issue back, and checks that `k8s/base/errors/start.sh` still
-  starts it as its image does.
+  `mise run infra:images`, which sets the new image up twice and checks which projects alert, sends
+  it an error, uploads the portal's maps to it, reads the issue back and keeps it 14 days, and
+  checks that `k8s/base/errors/start.sh` still starts it as its image does.
 
 | Check, after the first release with it                   | Expect                                                                                      |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

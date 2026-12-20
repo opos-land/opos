@@ -52,5 +52,7 @@ sends an envelope as `text/plain`, which the API refuses with `415`.
 - What 0161 guards holds: a flaw in a page of the portal reaches through this route only the
   tracker, as no one, and writes there only scrubbed events.
 - Anyone can post an event to the tunnel, as to any tracker's public DSN. What bounds the noise is
-  the per-address limit, the size limit and the tracker's own quotas per project.
+  the per-address limit, the size limit and the tracker's own quotas per project. Since anyone can
+  open an issue in a frontend's project, a new issue there alerts no one: the operators read them
+  with `mise run errors`, and only the API's new issues, a regression and an unmuting alert them.
 - Without the tracker's DSNs, as on a developer's machine, the route answers and forwards nothing.

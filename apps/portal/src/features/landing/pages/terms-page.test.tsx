@@ -164,4 +164,72 @@ describe('TermsPage', () => {
     expect(page).toContain('The contract is governed by Polish law.')
     expect(page).toContain('These terms are in force from December 21, 2026.')
   })
+
+  it('heads each part the law asks for', () => {
+    text()
+
+    for (const name of [
+      'Who runs OPOS',
+      'What OPOS is',
+      'Entering and ending the contract',
+      'Technical requirements',
+      'Buying tickets',
+      'Reviews and their comments',
+      'Reports',
+      'Complaints',
+      'Contact',
+      'Changes to these terms and the law that applies',
+    ]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
+    }
+  })
+
+  it('links the privacy policy', () => {
+    text()
+
+    expect(screen.getByRole('link', { name: 'privacy policy' }).getAttribute('href')).toBe(
+      '/privacy',
+    )
+  })
+
+  it('says that browsing is under the terms, and that the last head organizer hands the role over', () => {
+    const page = text()
+
+    expect(page).toContain('you use it under these terms until you close the page')
+    expect(page).toContain('The last head organizer of a convention first hands that role over')
+  })
+
+  it('says that ending the contract is told by email, with its grounds, decided by a person', () => {
+    expect(text()).toContain(
+      'When we end the contract, we write to you by email: what we did, on what grounds and how to contest it.',
+    )
+  })
+
+  it('says the buyer sees who the organizer is and how to reach them', () => {
+    expect(text()).toContain('who the organizer is and how to reach them')
+  })
+
+  it('says what a review may hold', () => {
+    expect(text()).toContain('A review is about the programme item. It holds no one else’s data')
+  })
+
+  // Regulation (EU) 2022/2065, Art. 16(4) and (5).
+  it('says a report is confirmed, and who learns of the decision', () => {
+    const page = text()
+
+    expect(page).toContain('If you give an email address, we confirm that the report arrived.')
+    expect(page).toContain('We tell who reported and the author of the content of the decision.')
+  })
+
+  it('says a person decides, never a program', () => {
+    expect(text()).toContain('A person decides, never a program.')
+  })
+
+  it('says the terms are free to save, and what a change leaves the user and past orders', () => {
+    const page = text()
+
+    expect(page).toContain('You may save or print them.')
+    expect(page).toContain('If you do not agree with a change, you may delete your account.')
+    expect(page).toContain('A change does not apply to orders placed before it.')
+  })
 })

@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { linkClass, Page } from '../../../shared/ui'
 import { OPERATOR, PRIVACY_POLICY_IN_FORCE_FROM } from '../operator'
+import { formatInForceFrom } from '../in-force'
 
 function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -23,10 +24,7 @@ export function PrivacyPage() {
   const { t, i18n } = useLingui()
   usePageTitle(t`Privacy policy`)
   const { person, business, street, city, nip } = OPERATOR
-  const inForceFrom = i18n.date(new Date(`${PRIVACY_POLICY_IN_FORCE_FROM}T12:00:00Z`), {
-    dateStyle: 'long',
-    timeZone: 'Europe/Warsaw',
-  })
+  const inForceFrom = formatInForceFrom(i18n, PRIVACY_POLICY_IN_FORCE_FROM)
   return (
     <Page
       title={<Trans>Privacy policy</Trans>}

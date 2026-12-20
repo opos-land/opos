@@ -1880,7 +1880,7 @@ msgstr "Wyloguj się"
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "sign up for editions of conventions, put together your schedule and like programme items;"
-msgstr "zapisywać się na edycje konwentów, układać swój plan i polubić punkty programu;"
+msgstr "zapisywać się na edycje konwentów, układać swój plan i dawać polubienia punktom programu;"
 
 #: src/features/account/pages/account-page.tsx
 msgid "Signed in as {email}"
@@ -2067,7 +2067,7 @@ msgstr "Motyw interfejsu został zapisany."
 
 #: src/features/landing/pages/terms-page.tsx
 msgid "The list shows the coming editions by the day they start, the earliest first, and past ones by the day they ended, the latest first. Conventions do not pay for a higher place on the list."
-msgstr "Lista pokazuje nadchodzące edycje według dnia rozpoczęcia, od najbliższej, a minione według dnia zakończenia, od ostatniej. Konwenty nie płacą za wyższe miejsce na liście."
+msgstr "Lista pokazuje nadchodzące edycje według dnia rozpoczęcia, od najbliższej, a minione według dnia zakończenia, od najpóźniej zakończonej. Konwenty nie płacą za wyższe miejsce na liście."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "The maps of the portal, on the home page and on an edition’s page, and the map in the panel on which organizers set the way to their venue are drawn from the tiles of OpenFreeMap, a service of Hyperknot Software Kft. in Hungary. When a map loads, your browser asks OpenFreeMap for them, which hands it your IP address and what your browser says of itself, as any website you open does. OpenFreeMap sets no cookie and keeps no IP address in its access logs; its error logs keep one for 7 days, and for at most 30 during a security incident. We use it on our legitimate interest in showing you where the conventions take place and in letting organizers set it. How OpenFreeMap handles the data is in <0>its privacy policy</0>."

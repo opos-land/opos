@@ -6,6 +6,7 @@ import { PRIVACY_PATH } from '../../../shared/config/routes'
 import { usePageTitle } from '../../../shared/lib/page-title'
 import { linkClass, Page } from '../../../shared/ui'
 import { OPERATOR, TERMS_IN_FORCE_FROM } from '../operator'
+import { formatInForceFrom } from '../in-force'
 
 function Part({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -31,10 +32,7 @@ export function TermsPage() {
   const { t, i18n } = useLingui()
   usePageTitle(t`Terms`)
   const { person, business, street, city, nip } = OPERATOR
-  const inForceFrom = i18n.date(new Date(`${TERMS_IN_FORCE_FROM}T12:00:00Z`), {
-    dateStyle: 'long',
-    timeZone: 'Europe/Warsaw',
-  })
+  const inForceFrom = formatInForceFrom(i18n, TERMS_IN_FORCE_FROM)
   return (
     <Page
       title={<Trans>Terms</Trans>}

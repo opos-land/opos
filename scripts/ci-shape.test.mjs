@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { IMAGES } from './release-pin.mjs'
 import { REQUIRED } from './release-checks.mjs'
 
@@ -1327,8 +1331,8 @@ test('the production release builds every image of the release from the commit, 
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
 })
 
-// Every image the release pins is pushed by both releases, and a rollback finds each of its commit
-test('the releases push every image the release pins, and a rollback finds each one', () => {
+// Every image the release pins is pushed by both releases
+test('the releases push every image the release pins', () => {
   for (const workflow of [devRelease, productionRelease]) {
     const pushed = [...workflow.matchAll(/^ +push "?(opos-[a-z$-]+)"? --target/gm)].flatMap(
       ([, image]) =>
@@ -1336,10 +1340,41 @@ test('the releases push every image the release pins, and a rollback finds each 
     )
     assert.deepEqual(pushed.sort(), [...IMAGES].sort())
   }
-  const found = productionRelease.match(
-    /^ {10}for image in ([a-z -]+); do\n {12}if ! docker manifest inspect/m,
-  )
-  assert.deepEqual(found?.[1].split(' ').sort(), [...IMAGES].sort())
+})
+
+// A rollback finds the images the commit's own manifests run, which an earlier commit may hold
+// fewer of than this workflow knows, such as one from before the error tracker's source maps
+test("a rollback finds each image the commit's own manifests run, and no other", () => {
+  const step = job('release', productionRelease)
+    .split(/^ {6}- /m)
+    .find((part) => part.startsWith('name: find the images of an earlier commit'))
+  const listed = step?.match(/^ {10}(images=\$\(.*\))$/m)?.[1]
+  assert.ok(listed, 'the step lists the images into $images')
+  assert.match(step, /^ {10}for image in \$images; do\n {12}if ! docker manifest inspect/m)
+  const images = (cwd) =>
+    execFileSync('bash', ['-c', `set -euo pipefail; ${listed}; echo $images`], { cwd })
+      .toString()
+      .trim()
+      .split(/\s+/)
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  assert.deepEqual(images(root).sort(), [...IMAGES].sort())
+  // A commit whose manifests run no Job of source maps
+  const earlier = mkdtempSync(join(tmpdir(), 'opos-rollback-'))
+  try {
+    const base = join(root, 'infra/k8s/base')
+    mkdirSync(join(earlier, 'infra/k8s/base'), { recursive: true })
+    for (const name of readdirSync(base).filter((name) => name.endsWith('.yaml'))) {
+      if (name !== 'sourcemaps.yaml') {
+        copyFileSync(join(base, name), join(earlier, 'infra/k8s/base', name))
+      }
+    }
+    assert.deepEqual(
+      images(earlier).sort(),
+      IMAGES.filter((image) => image !== 'opos-sourcemaps').sort(),
+    )
+  } finally {
+    rmSync(earlier, { recursive: true, force: true })
+  }
 })
 
 test('the production release writes release/production alone, with the application of the commit', () => {

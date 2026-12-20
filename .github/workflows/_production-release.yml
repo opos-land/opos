@@ -125,7 +125,10 @@ jobs:
         if: env.SKIP != 'true' && !inputs.build
         shell: bash
         run: |
-          for image in opos-api opos-tools opos-backup opos-portal opos-panel opos-admin opos-portal-head opos-sourcemaps; do
+          # The images the commit's own manifests run, which release-pin.mjs pins: an earlier commit
+          # may run fewer than this workflow knows, such as one from before the error tracker
+          images=$(grep -hoE '^ +image: opos-[a-z-]+$' infra/k8s/base/*.yaml | sed 's/^ *image: //' | sort -u)
+          for image in $images; do
             if ! docker manifest inspect "$REGISTRY/$image:$COMMIT" >/dev/null; then
               echo "::error::$COMMIT has no image $image in the registry: release it with build"
               exit 1

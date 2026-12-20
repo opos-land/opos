@@ -219,7 +219,9 @@ describe('a new ticket type', () => {
     pasteDate('Sale starts', '2027-01-01T10:00')
     pasteDate('Sale ends', '2027-06-01T10:00')
     type('Capacity', '100')
-    await user.type(field('Notice'), ' Wait if you **submitted** a programme item. ')
+    // Pasted, not typed: a key at a time renders the whole form once a key and outlasts the timeout on a busy runner.
+    await user.click(field('Notice'))
+    await user.paste(' Wait if you **submitted** a programme item. ')
     await user.selectOptions(screen.getByLabelText('Kind of the notice'), 'Caution')
     fireEvent.click(box('Child'))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
@@ -329,7 +331,7 @@ describe('a ticket type that exists', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Kind of the notice').value).toBe('warning')
 
     await user.clear(field('Notice'))
-    await user.type(field('Notice'), 'Speakers get a discount code.')
+    await user.paste('Speakers get a discount code.')
     await user.selectOptions(screen.getByLabelText('Kind of the notice'), 'Information')
     await user.click(screen.getByRole('button', { name: 'Save the ticket type' }))
 

@@ -318,4 +318,22 @@ describe('scrubEvent', () => {
       ].join('\n'),
     )
   })
+
+  // Postgres quotes the value it could not take, which may be what a person typed
+  it('redacts the value Postgres quotes when it refuses one', () => {
+    const event = scrubEvent({
+      message: [
+        'invalid input syntax for type uuid: "Jan Kowalski"',
+        'invalid input value for enum ticket_state: "Anna "Nowak""',
+        'value "600700800600" is out of range for type integer',
+      ].join('\n'),
+    })
+    expect(event.message).toBe(
+      [
+        'invalid input syntax for type uuid: "[redacted]"',
+        'invalid input value for enum ticket_state: "[redacted]"',
+        'value "[redacted]" is out of range for type integer',
+      ].join('\n'),
+    )
+  })
 })

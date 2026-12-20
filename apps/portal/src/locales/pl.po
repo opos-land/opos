@@ -754,6 +754,10 @@ msgctxt "a spot"
 msgid "Entrance"
 msgstr "Wejście"
 
+#: src/features/landing/pages/privacy-page.tsx
+msgid "Errors"
+msgstr "Błędy"
+
 #: src/features/shop/components/edition-tickets.tsx
 #: src/features/shop/components/shop-view.tsx
 msgid "Every price is a gross amount."
@@ -1472,6 +1476,10 @@ msgstr "Numer rejestrowy lub podatkowy"
 msgid "Regular price"
 msgstr "Cena podstawowa"
 
+#: src/shared/ui/messages.tsx
+msgid "Reload the page"
+msgstr "Odśwież stronę"
+
 #: src/features/shop/components/merch-step.tsx
 msgid "Remove"
 msgstr "Usuń"
@@ -1691,6 +1699,10 @@ msgstr "Sala noclegowa"
 #: src/features/shop/components/ticket-state.tsx
 msgid "Sold out"
 msgstr "Wyprzedane"
+
+#: src/shared/ui/messages.tsx
+msgid "Something went wrong"
+msgstr "Coś poszło nie tak"
 
 #: src/features/shop/pages/checkout-page.tsx
 msgid "Something you chose is no longer available. Go back to its step and change it."
@@ -1978,6 +1990,10 @@ msgstr "To tylko informacja dla konwentu, ilu osób się spodziewać: nie rezerw
 #: src/features/shop/pages/result-page.tsx
 msgid "This order is closed. If you have questions, contact the convention."
 msgstr "To zamówienie jest zamknięte. W razie pytań skontaktuj się z konwentem."
+
+#: src/shared/ui/messages.tsx
+msgid "This page could not be shown because of an error on our side."
+msgstr "Nie udało się wyświetlić tej strony z powodu błędu po naszej stronie."
 
 #: src/features/verification/components/verification-notice.tsx
 msgid "This page is shown for verification. The shop does not sell yet, and nothing can be ordered."
@@ -2271,6 +2287,10 @@ msgstr "Zawartość profilu"
 #: src/features/conventions/components/edition-view.tsx
 msgid "When"
 msgstr "Kiedy"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key. A report holds no cookie, no form or request you sent and nothing of your account, though the message of an error may quote a value it failed on, such as one typed into a field. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days. The team learns of a new error by email and in its channel on Discord, a service outside the EU; both name the error and quote its message. We use them on our legitimate interest in keeping the platform working."
+msgstr "Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych przez ciebie formularzy, zapytań ani niczego z twojego konta, choć komunikat błędu może przytoczyć wartość, na której błąd wystąpił, na przykład wpisaną w pole. Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy."
 
 #: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."

@@ -283,6 +283,14 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   of the portal starts to call it, never before; `apps/api/src/common/http/portal-origin.test.ts`
   names every marked route, and `apps/portal/src/app/api-routes.test.ts` refuses a call of the
   portal to a route without the mark.
+- **The tunnel to the error tracker**, `POST /errors/{app}`, is the one route outside the contract
+  each application's origin reaches, its own path alone: the portal `/errors/portal`, the panel
+  `/errors/panel`, the admin application `/errors/admin`. It is answered before the rules above
+  and below, none of which it needs: it reads no cookie and no `Authorization`, so it acts as no
+  one, answers `403` to a request whose `Origin` is missing or is not the application's own, takes
+  the SDK's `text/plain` envelope up to 200 KiB, forwards only the events that are JSON objects,
+  scrubbed, and answers the browser nothing of what the tracker said
+  ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
 - Only the API calls Supabase Auth, with the secret key and the visitor's IP address in
   `Sb-Forwarded-For`; a refusal reaches the browser as a code `auth.<error_code>`, never as its
   text. Its emails go through a signed hook to the API, which renders them.
@@ -442,10 +450,17 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   routes a scanner calls under its token skip the default limit, which the scanners and the
   visitors behind one IP address would share. So do the routes that take a payment provider's notifications, which a
   provider sends for every convention from a few IP addresses: they count against the
-  client IP address under a limit of their own. The counters live in the memory of each API process.
+  client IP address under a limit of their own, and so does the frontends' tunnel to the error
+  tracker. The counters live in the memory of each API process.
 - A log line written on purpose names no token, password or email address; an unexpected error is
   logged whole, never sent in the body. A warning about an error a request ended with names the
   request's method and path, never its query.
+- **An unexpected error also goes to the error tracker** under its method and path, with its stack
+  and the commit of the release, and nothing else of the request: no body, cookie, header, query or
+  user. Every event passes one scrubber, `scrubEvent`, which also takes email addresses, tokens and
+  secrets, the query of an address and the values of a failed or refused query out of its text, caps
+  the length of every string it reads, and the SDK runs no instrumentation beside it
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - A token that opens anything travels after the `#` of a link, in a header or in the body of a
   request, never in a path or a query, which production's ingress keeps in its access log. A page
   reads its token from after the `#` alone, and drops it from the address once it no longer needs
@@ -600,6 +615,13 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   origin a page asks with no consent is `tiles.openfreemap.org`, for the tiles of the maps of the
   portal and the panel, which their Content-Security-Policy admits and the admin application's
   does not ([0129](adr/0129-draw-the-maps-of-the-portal-and-the-panel-on-openfreemaps-tiles.md)).
+- An error is no tracker: a production build of each application reports what nothing caught and
+  what a screen threw, which the root route's error view shows in the page's place, to the API's
+  tunnel alone, never to the tracker's address, with no trail of what came before, no page address
+  and nothing of the account ([0194](adr/0194-send-the-frontends-errors-through-a-tunnel-on-the-api.md)).
+  The build writes a debug ID into each bundle and its source map and sends nothing to Sentry; no
+  application serves a map, which reaches the tracker from inside the cluster
+  ([0196](adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md)).
 
 ## Localization
 
@@ -664,13 +686,21 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   never exposed: an operator reaches it through an SSH tunnel through the server, which the
   `deploy:*` and `tool:*` commands open
   ([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). Production runs in a Kapsule cluster of its own: two nodes behind a load
-  balancer and two replicas of every service, one on each node, so a node lost leaves every host
-  answering. It never shares a server with Dev
+  balancer and two replicas of every service but the error tracker, one on each node, so a node
+  lost leaves every host answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
 - Production is watched from outside its provider: Gatus in Dev's cluster probes its hosts and
   takes a heartbeat that production's Cockpit pushes about every two minutes, and production's
   Cockpit probes Gatus back, as a warning, since Dev has no availability promise
   ([0192](adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)).
+- Each environment runs its own error tracker, Bugsink, in its cluster: one pod, with its database
+  on a volume of its own that has no backup, keeping events, the issues left without one and the
+  source maps 14 days. No host routes to it; the API, which sends its own errors and forwards the
+  frontends', and the Job that uploads the frontends' source maps alone reach it, and an operator
+  opens it through the cluster's API. It sets itself up at every start from Secret Manager, with
+  one account, the operators', and no other; its alerts reach the operators by mail and, in
+  production, in their Discord channel
+  ([0193](adr/0193-track-errors-with-bugsink-in-the-cluster.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them
@@ -786,7 +816,9 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   [deps-licenses.mjs](../scripts/deps-licenses.mjs), so none asks more of OPOS than its own licence
   allows; a package naming no licence fails. `pnpm deps:licenses` checks it in the `static` job and
   in lefthook `pre-commit` when the lockfile is staged, and a licence enters the list only through a
-  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)).
+  decision record ([0088](adr/0088-allow-dependencies-only-under-listed-licences.md)). Beside the
+  permissive ones it holds FSL-1.1-Apache-2.0, which forbids only a use competing with its
+  licensor's product ([0195](adr/0195-allow-dependencies-under-fsl-1-1-apache-2-0.md)).
 - Dependabot ([dependabot.yml](../.github/dependabot.yml)) proposes the updates of the npm
   dependencies, the actions, the compose images and the OpenTofu providers weekly to `develop`, each
   ecosystem waiting the same 7 days as `minimumReleaseAge`; a group gathers only packages that move

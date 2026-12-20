@@ -19,6 +19,7 @@ export const IMAGES = [
   'opos-panel',
   'opos-admin',
   'opos-portal-head',
+  'opos-sourcemaps',
 ]
 
 /** The environments released so, each with the branch it runs and how it is released again. */

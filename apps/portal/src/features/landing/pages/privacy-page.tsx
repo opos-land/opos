@@ -225,6 +225,23 @@ export function PrivacyPage() {
         </p>
       </Part>
 
+      <Part title={<Trans>Errors</Trans>}>
+        <p>
+          <Trans>
+            When a page of OPOS or the server behind it fails, the error is reported to us: what
+            failed, where in the code of OPOS and in which version. The report of a page goes
+            through our server, which takes out email addresses and anything that looks like a
+            password, a token or a key. A report holds no cookie, no form or request you sent and
+            nothing of your account, though the message of an error may quote a value it failed on,
+            such as one typed into a field. Error reports stay in our infrastructure in the EU, only
+            the team that runs OPOS reads them, and they are kept for 14 days. The team learns of a
+            new error by email and in its channel on Discord, a service outside the EU; both name
+            the error and quote its message. We use them on our legitimate interest in keeping the
+            platform working.
+          </Trans>
+        </p>
+      </Part>
+
       <Part title={<Trans>Your rights</Trans>}>
         <p>
           <Trans>

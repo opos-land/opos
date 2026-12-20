@@ -44,12 +44,13 @@ The applications share no UI package yet, and some files are copies of each othe
 account screens (`two-factor-card`, `reauthenticate-form`, `email-only-form`, `sign-in-form`,
 `choose-password-form`, `confirm-page`, `mfa-page`, `require-session`, `theme-toggle`,
 `language-switcher`, `account-locale`, `account-theme`), the session code of `src/shared/lib`
-(`session`, `session-store`, `api-fetch`, `errors`, `notify`, `theme`, `i18n`), and the
-compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, and the `logo`
-of the panel and the portal with its drawings, `logo.svg` and `logo-white.svg`.
+(`session`, `session-store`, `api-fetch`, `errors`, `notify`, `theme`, `i18n`) and its
+`error-tracking`, the root route's `route-error` and the build's `source-maps.test` of `src/app`,
+and the compositions `irreversible-action`, `toast`, `form-field`, `messages`, `link-row`, and the
+`logo` of the panel and the portal with its drawings, `logo.svg` and `logo-white.svg`.
 
 - Before changing one of them, find its copies:
-  `ls apps/*/src/features/*/components/<name>.tsx apps/*/src/features/*/pages/<name>.tsx apps/*/src/shared/*/<name>.ts*`
+  `ls apps/*/src/features/*/components/<name>.tsx apps/*/src/features/*/pages/<name>.tsx apps/*/src/shared/*/<name>.ts* apps/*/src/app/<name>.ts*`
   and compare them with `diff`.
 - A fix or a change of behaviour lands in every copy in the same commit, with the test of each copy;
   where the copies differ on purpose (a layout, a link class, the application's name), keep that

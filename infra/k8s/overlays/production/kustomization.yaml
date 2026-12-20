@@ -19,6 +19,9 @@ replicas:
     count: 2
   - name: portal-head
     count: 2
+  # The error tracker keeps its database on a volume one pod mounts
+  - name: errors
+    count: 1
 patches:
   - target:
       kind: Ingress

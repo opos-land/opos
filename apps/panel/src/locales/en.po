@@ -3402,6 +3402,10 @@ msgstr "Refused: the order did not need it"
 msgid "Register or tax number"
 msgstr "Register or tax number"
 
+#: src/shared/ui/messages.tsx
+msgid "Reload the page"
+msgstr "Reload the page"
+
 #: src/features/orders/model/labels.ts
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Reminder before the edition"
@@ -4019,6 +4023,10 @@ msgstr "Sold"
 #: src/features/team/pages/invite-page.tsx
 msgid "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
 msgstr "Someone with a confirmed account joins at once; anyone else gets a link valid for 7 days. You cannot grant more than you hold yourself."
+
+#: src/shared/ui/messages.tsx
+msgid "Something went wrong"
+msgstr "Something went wrong"
 
 #: src/features/edition-map/pages/map-page.tsx
 #: src/features/edition-map/pages/new-spot-page.tsx
@@ -5193,6 +5201,10 @@ msgstr "This looks like a QR code with a mistake in it: a QR code has 32 charact
 #: src/features/orders/components/order-changes.tsx
 msgid "This order needs review"
 msgstr "This order needs review"
+
+#: src/shared/ui/messages.tsx
+msgid "This page could not be shown because of an error on our side."
+msgstr "This page could not be shown because of an error on our side."
 
 #: src/features/scanner/pages/scanner-page.tsx
 msgid "This phone is no scanner yet. Open the pairing link an organizer shows you in the panel, or read its QR code with the camera."

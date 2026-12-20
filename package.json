@@ -58,6 +58,8 @@
     "tool:argo": "node scripts/tool-argo.mjs",
     "tool:gatus": "node scripts/tool-gatus.mjs",
     "tool:kubeconfig": "node scripts/tool-kubeconfig.mjs",
+    "tool:errors": "node scripts/tool-errors.mjs",
+    "errors": "node scripts/errors.mjs",
     "stack:init": "node scripts/stack-init.mjs",
     "stack:up": "supabase start && docker compose -p opos-local --env-file apps/api/.env -f infra/local/compose.yaml up -d --wait",
     "stack:down": "docker compose -p opos-local --env-file apps/api/.env -f infra/local/compose.yaml down && supabase stop",
@@ -70,6 +72,7 @@
     "eslint": "catalog:",
     "lefthook": "^2.3.2",
     "prettier": "^3.10.1",
+    "sentry": "0.50.0",
     "turbo": "^2.11.14",
     "yaml": "^2.9.1"
   }

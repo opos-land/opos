@@ -15,7 +15,7 @@ import { nodeForward, portForward } from './port-forward.mjs'
 import { environments, runTool, writeKubeconfig } from './tool-kubeconfig.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-// Beside tool:argo's 8080
+// Beside tool:argo's 8080 and tool:errors' 8000
 const PORT = 8081
 const URL = `http://localhost:${PORT}`
 // The namespace, the Deployment and the port of infra/modules/watch

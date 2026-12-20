@@ -1,4 +1,5 @@
 import { lingui } from '@lingui/vite-plugin'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
@@ -29,6 +30,14 @@ export default defineConfig(({ command, mode }) => {
       svgr(),
       tailwindcss(),
       securityTxtFile(),
+      // A debug ID in each bundle and its map, which the error tracker matches a stack trace by.
+      // The maps are uploaded from inside the cluster, never from a build, and nothing goes to
+      // Sentry (docs/adr/0196-upload-the-frontends-source-maps-from-inside-the-cluster.md).
+      sentryVitePlugin({
+        telemetry: false,
+        sourcemaps: { upload: false },
+        release: { inject: false, create: false, finalize: false },
+      }),
       ...head,
     ],
     // `@/` from tsconfig.json: the import alias of the shadcn/ui components.

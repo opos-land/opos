@@ -92,6 +92,8 @@ jobs:
           done
           push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL" \
             --build-arg VITE_PANEL_URL="$PANEL_URL"
+          # Sentry's command-line tool, which uploads the maps the frontends' images hold
+          push opos-sourcemaps --target sourcemaps
 
   pin:
     needs: [images]

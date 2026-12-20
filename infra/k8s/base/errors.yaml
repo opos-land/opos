@@ -1,0 +1,187 @@
+# The error tracker (docs/adr/0192-track-errors-with-bugsink-in-the-cluster.md): Bugsink, at the
+# image pinned here, with its SQLite database on a volume of its own. The API sends it its own
+# errors and forwards the frontends'; the sourcemaps Job uploads the frontends' source maps. No
+# host routes to it, and only those two reach it: an operator opens it through the cluster's API
+# (mise run errors, mise run tool:errors). One pod, which leaves the volume before the next one
+# mounts it, and no budget, so a drained node waits for nothing. Its events are disposable and kept
+# no backup of.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: errors
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: errors
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: errors
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 14237
+        runAsGroup: 14237
+        fsGroup: 14237
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The schema, then the account, the projects, their keys, the tokens and the alerts, from
+        # Secret Manager, at every start (errors/provision.py)
+        - name: provision
+          image: bugsink/bugsink:2.7.3@sha256:661e8796ae4f6e505d22ca8205bc7ad77214a5e9a18c820299e0f1aa4dc6b1ad
+          command: [sh, -c, 'bugsink-manage migrate && bugsink-manage shell < /opos/provision.py']
+          env:
+            - name: SECRET_KEY
+              valueFrom: { secretKeyRef: { name: errors, key: SECRET_KEY } }
+            # The operators' address of infra/live/production/env.yaml, the one account and the
+            # address its alerts go to
+            - name: ERRORS_ADMIN_EMAIL
+              value: admin@opos.land
+            - name: ERRORS_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: errors, key: ERRORS_ADMIN_PASSWORD } }
+            - name: ERRORS_KEY
+              valueFrom: { secretKeyRef: { name: errors, key: ERRORS_KEY } }
+            - name: ERRORS_UPLOAD_TOKEN
+              valueFrom: { secretKeyRef: { name: errors, key: ERRORS_UPLOAD_TOKEN } }
+            - name: ERRORS_READ_TOKEN
+              valueFrom: { secretKeyRef: { name: errors, key: ERRORS_READ_TOKEN } }
+            # The Discord channel of the operators' alerts, where the environment has one
+            - name: ERRORS_DISCORD_WEBHOOK
+              valueFrom:
+                secretKeyRef: { name: errors-discord, key: ERRORS_DISCORD_WEBHOOK, optional: true }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: scripts
+              mountPath: /opos
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      containers:
+        - name: errors
+          image: bugsink/bugsink:2.7.3@sha256:661e8796ae4f6e505d22ca8205bc7ad77214a5e9a18c820299e0f1aa4dc6b1ad
+          command: [sh, /opos/start.sh]
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: SECRET_KEY
+              valueFrom: { secretKeyRef: { name: errors, key: SECRET_KEY } }
+            # The address an operator opens it at, through kubectl port-forward, which the links of
+            # its alerts name
+            - name: BASE_URL
+              value: http://localhost:8000
+            # The API and the upload ask for errors:8000, the port-forward for localhost
+            - name: ALLOWED_HOSTS
+              value: errors,localhost
+            # Where it tells Sentry's command-line tool to send the maps' chunks: the address the
+            # tool reached it at, which the tool refuses to leave
+            - name: UPLOAD_BASE_URL
+              value: http://errors:8000
+            - name: SITE_TITLE
+              value: OPOS errors
+            - name: PHONEHOME
+              value: 'False'
+            - name: USER_REGISTRATION
+              value: CB_NOBODY
+            - name: SNAPPEA_NUM_WORKERS
+              value: '2'
+            - name: MAX_EVENT_AGE_DAYS
+              value: '14'
+            # Alerts reach Discord alone of the hosts outside
+            - name: ALERTS_WEBHOOK_OUTBOUND_MODE
+              value: allowlist_only
+            - name: ALERTS_WEBHOOK_ALLOW_LIST
+              value: discord.com
+            # Its alerts go out through the API's relay; start.sh picks the TLS of the port
+            - name: EMAIL_HOST
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: SMTP_HOST } }
+            - name: EMAIL_PORT
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: SMTP_PORT } }
+            - name: EMAIL_HOST_USER
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: SMTP_USER } }
+            - name: EMAIL_HOST_PASSWORD
+              valueFrom: { secretKeyRef: { name: errors, key: SMTP_PASS } }
+            - name: DEFAULT_FROM_EMAIL
+              valueFrom: { configMapKeyRef: { name: opos-environment, key: MAIL_FROM } }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: scripts
+              mountPath: /opos
+          # Asked as the port-forward asks, for a host it admits
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          # Two web workers and two background workers measured about 200 MiB; the limit leaves
+          # room for the daily retention and an upload of maps
+          resources:
+            requests:
+              cpu: 100m
+              memory: 320Mi
+            limits:
+              memory: 640Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: errors
+        - name: scripts
+          configMap:
+            name: errors
+---
+# Its database, on the cluster's default storage: block storage on Kapsule, the node's disk on Dev's
+# k3s. Argo CD never deletes or prunes it, so a change of the manifests keeps the events
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: errors
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: errors
+spec:
+  selector:
+    app.kubernetes.io/name: errors
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -124,6 +124,18 @@ spec:
               valueFrom: { secretKeyRef: { name: api, key: IMGPROXY_KEY } }
             - name: IMGPROXY_SALT
               valueFrom: { secretKeyRef: { name: api, key: IMGPROXY_SALT } }
+            # The error tracker's project of the API and of each frontend, whose errors the API
+            # forwards, at the ids errors/provision.py gives them
+            - name: ERRORS_KEY
+              valueFrom: { secretKeyRef: { name: api, key: ERRORS_KEY } }
+            - name: ERRORS_DSN_API
+              value: http://$(ERRORS_KEY)@errors:8000/1
+            - name: ERRORS_DSN_PORTAL
+              value: http://$(ERRORS_KEY)@errors:8000/2
+            - name: ERRORS_DSN_PANEL
+              value: http://$(ERRORS_KEY)@errors:8000/3
+            - name: ERRORS_DSN_ADMIN
+              value: http://$(ERRORS_KEY)@errors:8000/4
           # Ready while it reaches the database; alive while it answers at all, so an outage of the
           # database takes it out of the load balancer without restarting it
           readinessProbe:

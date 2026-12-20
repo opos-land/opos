@@ -4,8 +4,11 @@ import {
   type CreateTicketType,
   MAX_PERKS,
   MAX_PRICE_TIERS,
+  MAX_NOTICE_LENGTH,
   MAX_SUPPORTER_PRICES,
   type MerchandiseItem,
+  NOTICE_KINDS,
+  type NoticeKind,
 } from '@opos/contract'
 import { type ReactNode, useState } from 'react'
 import {
@@ -73,6 +76,11 @@ export function TicketTypeForm({
   onSubmit: (body: Required<CreateTicketType>) => void
 }) {
   const { t } = useLingui()
+  const noticeKinds: Record<NoticeKind, string> = {
+    info: t`Information`,
+    warning: t`Warning`,
+    caution: t`Caution`,
+  }
   const money = useMoney()
   const time = useTenantTime()
   const [fields, setFields] = useState(initial)
@@ -140,6 +148,40 @@ export function TicketTypeForm({
               value={fields.longDescription}
               onChange={(event) => set({ longDescription: event.target.value })}
             />
+          )}
+        </FormField>
+        <FormField
+          label={t`Notice`}
+          hint={
+            <>
+              {t`Shown in a box of its own above the long description, at the first step of the checkout, up to 500 characters. Leave it empty for none.`}{' '}
+              <FormattingHint />
+            </>
+          }
+        >
+          {(control) => (
+            <Textarea
+              {...control}
+              rows={3}
+              maxLength={MAX_NOTICE_LENGTH}
+              value={fields.notice}
+              onChange={(event) => set({ notice: event.target.value })}
+            />
+          )}
+        </FormField>
+        <FormField label={t`Kind of the notice`} hint={t`Gives the box its colour and icon.`}>
+          {(control) => (
+            <NativeSelect
+              {...control}
+              value={fields.noticeKind}
+              onChange={(event) => set({ noticeKind: event.target.value as NoticeKind })}
+            >
+              {NOTICE_KINDS.map((kind) => (
+                <NativeSelectOption key={kind} value={kind}>
+                  {noticeKinds[kind]}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           )}
         </FormField>
       </FieldSet>

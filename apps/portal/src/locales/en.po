@@ -412,6 +412,10 @@ msgctxt "a travel option"
 msgid "Car park"
 msgstr "Car park"
 
+#: src/features/shop/components/ticket-type-notice.tsx
+msgid "Caution"
+msgstr "Caution"
+
 #: src/features/profile/components/profile-summary.tsx
 msgid "Change your profile"
 msgstr "Change your profile"
@@ -939,6 +943,10 @@ msgstr "In your order: {0}"
 #: src/features/shop/components/edition-tickets.tsx
 msgid "Includes: {perks}"
 msgstr "Includes: {perks}"
+
+#: src/features/shop/components/ticket-type-notice.tsx
+msgid "Information"
+msgstr "Information"
 
 #: src/features/conventions/components/place-kinds.tsx
 msgctxt "a spot"
@@ -2168,6 +2176,10 @@ msgstr "Use at most 72 bytes; some characters count for more than one."
 #: src/features/auth/pages/mfa-page.tsx
 msgid "Use the code of the app"
 msgstr "Use the code of the app"
+
+#: src/features/shop/components/ticket-type-notice.tsx
+msgid "Warning"
+msgstr "Warning"
 
 #: src/features/shop/pages/order-link-page.tsx
 msgid "We cannot open this order"

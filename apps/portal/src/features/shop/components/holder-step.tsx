@@ -23,6 +23,7 @@ import {
 } from '../model/age-bands'
 import { answerField, type Draft, type FieldIssue, ticketTypeOf } from '../model/checkout'
 import { BandNotice } from './band-notice'
+import { TicketTypeNotice } from './ticket-type-notice'
 
 /** The button that takes a free ticket type in place of the paid one, named after it (A8). */
 function SwitchTo({ name: freeName, onClick }: { name: string; onClick: () => void }) {
@@ -109,7 +110,8 @@ export function HolderStep({
   const card = 'gap-5 p-4 text-body lg:gap-6 lg:p-5'
   const aboutType =
     type &&
-    (type.longDescription !== '' ||
+    (type.notice !== '' ||
+      type.longDescription !== '' ||
       type.perks.length > 0 ||
       type.discountsExcluded ||
       (type.priceMinor !== null && type.supporterPrices.length > 0))
@@ -118,6 +120,7 @@ export function HolderStep({
     <div className="flex flex-col gap-7 lg:gap-8">
       {type && aboutType && (
         <Section level={3} title={type.name} className={card}>
+          <TicketTypeNotice notice={type.notice} kind={type.noticeKind} />
           {type.longDescription && <FormattedText text={type.longDescription} />}
           {type.perks.length > 0 && (
             <ul className="list-disc pl-5">

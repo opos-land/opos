@@ -4,10 +4,13 @@ import { RouterProvider } from 'react-router'
 import { Providers } from './app/providers'
 import { router } from './app/router'
 import { loadLocale, signedOutLocale } from './shared/lib/i18n'
+import { reloadOnStaleChunk } from './shared/lib/new-version'
 import { startSession } from './shared/lib/session'
 import { applyTheme, signedOutTheme } from './shared/lib/theme'
 import './styles.css'
 
+// A part of the build gone with a deployment since the page loaded reloads it to the new build.
+reloadOnStaleChunk()
 // The theme chosen in this browser, else the system's, until a signed-in account's is known
 // (AccountTheme).
 applyTheme(signedOutTheme())

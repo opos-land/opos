@@ -8,6 +8,7 @@
 locals {
   env      = yamldecode(file("env.yaml"))
   cache    = local.env.cache
+  watch    = local.env.watch
   mail     = local.env.mail
   files    = local.env.files
   supabase = local.env.supabase
@@ -115,7 +116,7 @@ unit "records" {
 
   values = {
     zone   = local.site
-    labels = ["", "panel", "api", "admin", "mail", trimsuffix(local.cache.host_rw, ".${local.site}"), trimsuffix(local.cache.host_ro, ".${local.site}")]
+    labels = ["", "panel", "api", "admin", "mail", trimsuffix(local.cache.host_rw, ".${local.site}"), trimsuffix(local.cache.host_ro, ".${local.site}"), trimsuffix(local.watch.host, ".${local.site}")]
     ipv4   = local.cluster.ipv4
     ipv6   = try(local.cluster.ipv6, null)
   }
@@ -249,6 +250,29 @@ unit "cache" {
   }
 
   # The tokens are read from the secrets; the ingress controller and the issuer are the cluster's
+  autoinclude {
+    dependencies {
+      paths = [unit.secrets.path, unit.cluster-config.path]
+    }
+  }
+}
+
+# The outside watcher of production: Gatus, with its one config file
+unit "watch" {
+  source = "../../units/watch"
+  path   = "watch"
+
+  values = {
+    image                  = local.watch.image
+    host                   = local.watch.host
+    heartbeat_token_secret = local.watch.heartbeat_token_secret
+    discord_webhook_secret = local.watch.discord_webhook_secret
+    ingress_class          = local.ingress_class
+    issuer                 = local.issuer
+  }
+
+  # The token and the webhook are read from the secrets; the ingress controller and the issuer are
+  # the cluster's
   autoinclude {
     dependencies {
       paths = [unit.secrets.path, unit.cluster-config.path]

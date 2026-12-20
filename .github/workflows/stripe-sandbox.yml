@@ -21,9 +21,15 @@ env:
 
 jobs:
   check:
+    # The environment admits develop alone: a run by hand on another branch starts nothing, rather
+    # than failing at the environment and reporting a difference it never checked
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-    # The sandbox's restricted key, which OpenTofu writes (infra/live/dev/terragrunt.stack.hcl)
-    environment: stripe-sandbox
+    # The sandbox's restricted key, which OpenTofu writes (infra/live/dev/terragrunt.stack.hcl);
+    # entered for its secret alone, so it records no deployment
+    environment:
+      name: stripe-sandbox
+      deployment: false
     concurrency:
       group: stripe-sandbox
       cancel-in-progress: false

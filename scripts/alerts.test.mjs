@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parse, parseAllDocuments } from 'yaml'
+import { withReceivers } from './cockpit-alert-manager.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(join(ROOT, path), 'utf8')
@@ -30,11 +31,15 @@ const groups = (kind) =>
   readdirSync(join(ROOT, COCKPIT, 'rules', kind))
     .filter((name) => name.endsWith('.yaml'))
     .map((name) => ({ file: name, ...parse(read(`${COCKPIT}/rules/${kind}/${name}`)) }))
-const metricGroups = groups('metrics')
+const allMetricGroups = groups('metrics')
+// The heartbeat group is no alert of production's: it fires always, for the outside watcher alone
+const heartbeatGroups = allMetricGroups.filter((group) => group.name === 'heartbeat')
+const metricGroups = allMetricGroups.filter((group) => group.name !== 'heartbeat')
 const logGroups = groups('logs')
 const rules = (list) => list.flatMap((group) => group.rules.map((rule) => ({ group, ...rule })))
 const metricRules = rules(metricGroups)
 const logRules = rules(logGroups)
+const heartbeatRules = rules(heartbeatGroups)
 
 /** Each selector of a PromQL expression: the metric's name and its matchers. */
 const selectors = (expr) =>
@@ -76,9 +81,9 @@ describe("production's alert rules", () => {
   it('parse as rule groups, each within what a group of Cockpit holds', () => {
     assert.ok(metricGroups.length > 0)
     assert.ok(logGroups.length > 0)
-    const names = [...metricGroups, ...logGroups].map((group) => group.name)
+    const names = [...allMetricGroups, ...logGroups].map((group) => group.name)
     assert.equal(new Set(names).size, names.length)
-    for (const group of [...metricGroups, ...logGroups]) {
+    for (const group of [...allMetricGroups, ...logGroups]) {
       assert.equal(group.file, `${group.name}.yaml`)
       assert.equal(group.interval, '1m', group.name)
       assert.ok(group.rules.length > 0 && group.rules.length <= 20, group.name)
@@ -99,6 +104,38 @@ describe("production's alert rules", () => {
       logRules.map((rule) => rule.alert),
       ['ProductionLogs'],
     )
+  })
+
+  // The watcher outside production waits for it: the alert manager sends it to the watcher alone,
+  // and its silence means production's own alerting is down (docs/adr/0157, and the heartbeat's
+  // route in scripts/cockpit-alert-manager.mjs)
+  it("fire a heartbeat always, which no route but the watcher's takes", () => {
+    assert.deepEqual(
+      heartbeatRules.map((rule) => [rule.group.name, rule.alert, rule.expr, rule.for]),
+      [['heartbeat', 'Heartbeat', 'vector(1)', '1m']],
+    )
+    const [rule] = heartbeatRules
+    assert.equal(rule.labels.severity, 'heartbeat')
+    assert.equal(rule.labels.project_id, env.scaleway.project_id)
+    // Discord's route takes severity="critical" and the mail's takes the rest by default, which
+    // the heartbeat's own route, first and with no continue, never lets reach them
+    assert.ok(!['critical', 'warning'].includes(rule.labels.severity))
+    assert.match(rule.annotations.description, /production's own alerting is down/)
+    assert.match(rule.annotations.description, /watcher/)
+  })
+
+  // The route matches the rule by its name alone, written in the script: a rename of either side
+  // would send the heartbeat down the mail's route every minute and never to the watcher
+  it("is the alert the alert manager's first route takes, and takes alone", () => {
+    const [rule] = heartbeatRules
+    const { route } = withReceivers(
+      { route: { receiver: 'default' }, receivers: [{ name: 'default' }] },
+      { discord: 'https://discord.example/webhook', heartbeat: { url: 'https://w', token: 't' } },
+    )
+    assert.deepEqual(route.routes[0].matchers, [`alertname="${rule.alert}"`])
+    // It is the first route and never continues, so no other route sees the alert
+    assert.equal(route.routes[0].receiver, 'opos-heartbeat')
+    assert.equal('continue' in route.routes[0], false)
   })
 
   it('name every problem in the label the mail shows', () => {
@@ -200,6 +237,24 @@ describe("production's alert rules", () => {
     }
   })
 
+  // The watcher answers to Cockpit's probes too: its silence is a warning, since production itself
+  // still answers, and it is no host of production that is down
+  it("tell when the outside watcher does not answer, a warning and no host of production's", () => {
+    assert.match(
+      branch('A host does not answer at its address'),
+      /probe_success\{job="hosts", site!="watch"\} == 0/,
+    )
+    const watcher = branch('The outside watcher on Dev does not answer')
+    assert.match(watcher, /probe_success\{job="hosts", site="watch"\} == 0/)
+    assert.match(watcher, /\[10m:1m\]\) >= 10/)
+    assert.equal(
+      metricRules.find((rule) => rule.expr.includes('The outside watcher on Dev')).alert,
+      'ProductionAtRisk',
+    )
+    const atRisk = metricRules.find((rule) => rule.alert === 'ProductionAtRisk')
+    assert.match(atRisk.annotations.display_description, /outside watcher/)
+  })
+
   // docs/specs/0020-production-deployment.md, O2
   it('tell when the API is not ready, a container restarts over and over or Argo CD fails', () => {
     assert.match(branch('No replica of the API is ready'), /deployment="api"/)
@@ -294,7 +349,12 @@ describe("the rules' way to Cockpit", () => {
     assert.match(sync, /SCW_SECRET_KEY = var\.operator_secret_key/)
     assert.match(sync, /scaleway_cockpit_source\.metrics\.url\} \/prometheus\/config\/v1\/rules /)
     assert.match(sync, /scaleway_cockpit_source\.logs\.url\} \/loki\/api\/v1\/rules /)
-    assert.match(sync, /depends_on = \[scaleway_cockpit_alert_manager\.this\]/)
+    // After the receivers: the heartbeat, which always fires, never meets a configuration without
+    // its own route, which would mail it every minute
+    assert.match(
+      sync,
+      /depends_on = \[scaleway_cockpit_alert_manager\.this, terraform_data\.alert_manager\]/,
+    )
   })
 
   it('replace the namespace of the rules as a whole, so that a removed group goes too', () => {
@@ -349,16 +409,16 @@ describe("the rules' way to Cockpit", () => {
     assert.ok(webhook)
     assert.match(webhook, /secret_name = var\.discord_webhook_secret/)
     assert.doesNotMatch(webhook, /region/)
-    const sync = cockpit.match(/resource "terraform_data" "discord" \{[\s\S]*?\n\}/)?.[0]
+    const sync = cockpit.match(/resource "terraform_data" "alert_manager" \{[\s\S]*?\n\}/)?.[0]
     assert.ok(sync)
     // Scaleway writes the configuration again when the contact points change, without Discord
     assert.match(sync, /scaleway_cockpit_alert_manager\.this\.id/)
     assert.match(sync, /sha256\(jsonencode\(local\.alert_emails\)\)/)
     assert.match(sync, /sha256\(data\.scaleway_secret_version\.discord\.data\)/)
-    assert.match(sync, /filesha256\("\$\{var\.scripts_dir\}\/cockpit-discord\.mjs"\)/)
+    assert.match(sync, /filesha256\("\$\{var\.scripts_dir\}\/cockpit-alert-manager\.mjs"\)/)
     assert.match(
       sync,
-      /node \$\{var\.scripts_dir\}\/cockpit-discord\.mjs \$\{scaleway_cockpit_alert_manager\.this\.alert_manager_url\}/,
+      /node \$\{var\.scripts_dir\}\/cockpit-alert-manager\.mjs \$\{scaleway_cockpit_alert_manager\.this\.alert_manager_url\}/,
     )
     assert.match(sync, /SCW_SECRET_KEY += var\.operator_secret_key/)
     assert.match(
@@ -366,6 +426,63 @@ describe("the rules' way to Cockpit", () => {
       /DISCORD_WEBHOOK_URL += base64decode\(data\.scaleway_secret_version\.discord\.data\)/,
     )
     assert.match(sync, /depends_on = \[scaleway_cockpit_alert_manager\.this\]/)
+    // The resource was the Discord script's alone: its state moves with the rename
+    assert.match(
+      cockpit,
+      /moved \{\s*from = terraform_data\.discord\s*to += terraform_data\.alert_manager\s*\}/,
+    )
+  })
+
+  // The heartbeat reaches the watcher outside production under a token production generates and an
+  // operator copies into Dev; the cockpit unit reads it from the operator's run, never the cluster
+  it("send the heartbeat to the outside watcher under a token production's Secret Manager holds", () => {
+    assert.equal(env.cockpit.watcher_url, 'https://watch.dev.opos.land')
+    assert.equal(env.cockpit.heartbeat_token_secret, 'heartbeat-token')
+    assert.equal(env.secrets.generated['heartbeat-token'], 1)
+    assert.ok(!env.external_secrets.workload_secret_names.includes('heartbeat-token'))
+    assert.match(stack, /watcher_url += local\.cockpit\.watcher_url/)
+    assert.match(stack, /heartbeat_token_secret += local\.cockpit\.heartbeat_token_secret/)
+    const unit = read('infra/units/cockpit/terragrunt.hcl')
+    assert.match(unit, /watcher_url += values\.watcher_url/)
+    assert.match(unit, /heartbeat_token_secret += values\.heartbeat_token_secret/)
+    const token = cockpit.match(/data "scaleway_secret_version" "heartbeat" \{[\s\S]*?\n\}/)?.[0]
+    assert.ok(token)
+    assert.match(token, /secret_name = var\.heartbeat_token_secret/)
+    // In the project's region, the provider's, as the other secrets are; Cockpit's is the cluster's
+    assert.doesNotMatch(token, /region/)
+    // A raised number puts the read off until the apply, once the secrets unit has rotated it, as
+    // the github unit's secrets are read; a plan would read the token it replaces
+    assert.match(token, /depends_on = \[terraform_data\.heartbeat_token\]/)
+    assert.match(
+      cockpit,
+      /resource "terraform_data" "heartbeat_token" \{\s*input = tostring\(var\.heartbeat_token_version\)\s*\}/,
+    )
+    assert.match(unit, /heartbeat_token_version += values\.heartbeat_token_version/)
+    assert.match(
+      stack,
+      /heartbeat_token_version += local\.generated\[local\.cockpit\.heartbeat_token_secret\]/,
+    )
+    const sync = cockpit.match(/resource "terraform_data" "alert_manager" \{[\s\S]*?\n\}/)?.[0]
+    assert.match(sync, /var\.watcher_url/)
+    assert.match(sync, /sha256\(data\.scaleway_secret_version\.heartbeat\.data\)/)
+    assert.match(sync, /WATCHER_URL += var\.watcher_url/)
+    assert.match(
+      sync,
+      /HEARTBEAT_TOKEN += base64decode\(data\.scaleway_secret_version\.heartbeat\.data\)/,
+    )
+    const variables = read(`${COCKPIT}/variables.tf`)
+    assert.match(
+      variables,
+      /variable "watcher_url" \{[\s\S]*?startswith\(var\.watcher_url, "https:\/\/"\)/,
+    )
+    assert.match(variables, /variable "heartbeat_token_secret"/)
+    // The token is generated by the secrets unit, which the first apply of the cockpit unit
+    // must wait for, or the secret version it reads would not exist
+    const block = stack.match(/^unit "cockpit" \{\n[\s\S]*?\n\}$/m)?.[0] ?? ''
+    assert.match(
+      block,
+      /autoinclude \{\s+(?:#.*\n\s+)*dependencies \{\s+paths = \[unit\.secrets\.path\]/,
+    )
   })
 })
 
@@ -396,6 +513,8 @@ describe("the agent's metrics", () => {
       ['portal', 'local.url.portal'],
       ['panel', 'local.url.panel'],
       ['admin', 'local.url.admin'],
+      // The outside watcher on Dev, whose own check the watcher's heartbeat is the other half of
+      ['watch', '"${local.cockpit.watcher_url}/health"'],
     ]) {
       assert.match(hosts, new RegExp(`${site} += ${url.replace(/[$.{}/]/g, '\\$&')}`), site)
     }

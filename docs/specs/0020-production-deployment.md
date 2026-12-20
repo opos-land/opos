@@ -10,7 +10,8 @@
   [0120](../adr/0120-release-production-as-images-of-ci-that-argo-cd-deploys-from-a-pin-branch.md),
   [0121](../adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md),
   [0122](../adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md),
-  [0157](../adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md)
+  [0157](../adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md),
+  [0192](../adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)
 - Brief: [0003 Production hosting: Cloud Run against Kapsule](../briefs/0003-production-hosting.md)
 
 ## Goal
@@ -83,8 +84,9 @@ replace them: E2, E4, C2–C4, S1–S4, F1–F2 and K1–K4.
 | O2  | An alert reaches the operators by mail when the API is not ready, a host does not answer at its address or its certificate nears its end, a pod restarts over and over or runs out of memory, a node runs short of memory or disk, a job fails, a sync of Argo CD fails, a backup is late (B4) or the metrics stop arriving. |
 | O3  | Every answer of the API and of the frontends names the released commit in `X-Opos-Commit`.                                                                                                                                                                                                                                   |
 | O4  | An alert reaches the operators by mail when Supabase or its Postgres does not answer, Postgres holds most of the connections it allows, Supavisor or Postgres refuses a connection, the database nears the size of its plan, the project's disk or memory runs short, or a transaction runs over 15 minutes.                 |
-| O5  | Cockpit bills each rule and each sample: three rules hold every alert, each naming its problem, Scaleway's own alerts stay off, and each metric pushed is one a rule reads.                                                                                                                                                  |
+| O5  | Cockpit bills each rule and each sample: three rules hold every alert, each naming its problem, and a fourth, the heartbeat of O7, alerts no one, Scaleway's own alerts stay off, and each metric pushed is one a rule reads.                                                                                                |
 | O6  | A critical alert also reaches the operators' Discord channel, whose webhook is entered as a secret is.                                                                                                                                                                                                                       |
+| O7  | Production is watched from outside Scaleway: a watcher on Dev probes its hosts and takes a heartbeat from Cockpit, alerting Discord when a host fails or the heartbeat stops, and Cockpit warns the operators by mail when the watcher does not answer.                                                                      |
 
 ## Shape
 

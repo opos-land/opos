@@ -727,7 +727,7 @@ describe('the manifests of Dev', () => {
 
   // The cluster's managers make OPOS's namespaces and keep them: the units read them alone
   it("make none of the namespaces of Dev's shared cluster, and read each one", () => {
-    for (const module of ['cluster-tenant', 'turbo-cache', 'backups-pull']) {
+    for (const module of ['cluster-tenant', 'turbo-cache', 'backups-pull', 'watch']) {
       const main = read(`infra/modules/${module}/main.tf`)
       assert.doesNotMatch(main, /^resource "kubernetes_namespace_v1"/m, module)
       assert.match(main, /^data "kubernetes_namespace_v1" "\w+" \{$/m, module)
@@ -738,7 +738,7 @@ describe('the manifests of Dev', () => {
   // as its image's own user, who owns what its volume already holds: app in the cache's image,
   // rclone in the backup pull's
   it("keep the pods OPOS's units run in Dev's namespaces to the restricted level", async () => {
-    const users = { 'turbo-cache': 1001, 'backups-pull': 1009 }
+    const users = { 'turbo-cache': 1001, 'backups-pull': 1009, watch: 65534 }
     const allowedVolumes = new Set(['config_map', 'empty_dir', 'persistent_volume_claim', 'secret'])
     for (const [module, user] of Object.entries(users)) {
       const { resource } = await parseHcl('main.tf', read(`infra/modules/${module}/main.tf`))
@@ -786,6 +786,9 @@ describe('the manifests of Dev', () => {
           assert.equal(context.allow_privilege_escalation, false, where)
           assert.deepEqual(context.capabilities, [{ drop: ['ALL'] }], where)
           assert.equal(context.run_as_user, undefined, `${where}: run_as_user`)
+          // The provider writes false for a container's run_as_non_root it is not given, which
+          // overrides the pod's true and fails the restricted level
+          assert.equal(context.run_as_non_root, true, `${where}: run_as_non_root`)
           for (const port of container.port ?? []) {
             assert.ok(!port.host_port && !port.host_ip, where)
           }

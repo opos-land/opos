@@ -11,8 +11,11 @@ reviews:
   high_level_summary: true
   high_level_summary_in_walkthrough: true
   in_progress_fortune: false
+  # CodeRabbit reviews a PR only when asked, with `@coderabbitai review` in a comment: never on its
+  # own when a PR opens, nor again on each push.
   auto_review:
-    enabled: true
+    enabled: false
+    auto_incremental_review: false
     drafts: false
     # Review the PRs of a stack too, which target a working branch named like a commit
     # (AGENTS.md, Commits), never a release into main.

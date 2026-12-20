@@ -97,7 +97,9 @@ resource "terraform_data" "rules" {
     }
   }
 
-  depends_on = [scaleway_cockpit_alert_manager.this]
+  # After the receivers: the heartbeat, which always fires, never meets a configuration without its
+  # own route, which would mail it every minute
+  depends_on = [scaleway_cockpit_alert_manager.this, terraform_data.alert_manager]
 }
 
 # The webhook of the Discord channel the critical alerts reach beside the mail, an entered secret in
@@ -108,23 +110,48 @@ data "scaleway_secret_version" "discord" {
   revision    = "latest_enabled"
 }
 
-# Adds Discord to the configuration Scaleway writes into the alert manager from its contact points,
-# with the operator's own key, as the rules are sent. Scaleway writes that configuration again,
-# without Discord, when the contact points change: they are among the triggers.
-resource "terraform_data" "discord" {
+# The token the heartbeat reaches the outside watcher under, a secret production generates and an
+# operator copies into Dev's, where the watcher reads it. A new or raised number has a change
+# planned here, which puts off reading the token until the apply, once the secrets unit has rotated
+# it, as the github unit reads its secrets; otherwise a plan would read the token it replaces.
+resource "terraform_data" "heartbeat_token" {
+  input = tostring(var.heartbeat_token_version)
+}
+
+data "scaleway_secret_version" "heartbeat" {
+  project_id  = var.project_id
+  secret_name = var.heartbeat_token_secret
+  revision    = "latest_enabled"
+
+  depends_on = [terraform_data.heartbeat_token]
+}
+
+moved {
+  from = terraform_data.discord
+  to   = terraform_data.alert_manager
+}
+
+# Adds Discord and the outside watcher to the configuration Scaleway writes into the alert manager
+# from its contact points, with the operator's own key, as the rules are sent. Scaleway writes that
+# configuration again, without them, when the contact points change: they are among the triggers.
+resource "terraform_data" "alert_manager" {
   triggers_replace = [
     scaleway_cockpit_alert_manager.this.id,
     sha256(jsonencode(local.alert_emails)),
     sha256(data.scaleway_secret_version.discord.data),
-    filesha256("${var.scripts_dir}/cockpit-discord.mjs"),
+    var.watcher_url,
+    sha256(data.scaleway_secret_version.heartbeat.data),
+    filesha256("${var.scripts_dir}/cockpit-alert-manager.mjs"),
   ]
 
   provisioner "local-exec" {
-    command = "node ${var.scripts_dir}/cockpit-discord.mjs ${scaleway_cockpit_alert_manager.this.alert_manager_url}"
+    command = "node ${var.scripts_dir}/cockpit-alert-manager.mjs ${scaleway_cockpit_alert_manager.this.alert_manager_url}"
 
     environment = {
       SCW_SECRET_KEY      = var.operator_secret_key
       DISCORD_WEBHOOK_URL = base64decode(data.scaleway_secret_version.discord.data)
+      WATCHER_URL         = var.watcher_url
+      HEARTBEAT_TOKEN     = base64decode(data.scaleway_secret_version.heartbeat.data)
     }
   }
 

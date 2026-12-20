@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  pgEnum,
   pgTable,
   primaryKey,
   text,
@@ -16,6 +17,9 @@ import { addOns } from './add-ons'
 import { id, timestamps } from './columns'
 import { editions } from './editions'
 import { merchandiseItems } from './merchandise'
+
+/** The kind of a ticket type's notice, which gives its box its colour and icon. */
+export const noticeKind = pgEnum('notice_kind', ['info', 'warning', 'caution'])
 
 /**
  * A ticket type of an edition (docs/specs/0003-catalog.md): what it is called, when it sells, how
@@ -31,6 +35,9 @@ export const ticketTypes = pgTable(
     name: text().notNull(),
     shortDescription: text().notNull().default(''),
     longDescription: text().notNull().default(''),
+    /** What checkout says of it in a box of its own (docs/specs/0033-ticket-type-notice.md). */
+    notice: text().notNull().default(''),
+    noticeKind: noticeKind().notNull().default('info'),
     /** Empty while the ticket type is not limited. */
     capacity: integer(),
     saleStartsAt: timestamp({ withTimezone: true }).notNull(),
@@ -59,6 +66,7 @@ export const ticketTypes = pgTable(
     check('ticket_types_name', sql`char_length(btrim(${t.name})) between 1 and 100`),
     check('ticket_types_short_description', sql`char_length(${t.shortDescription}) <= 300`),
     check('ticket_types_long_description', sql`char_length(${t.longDescription}) <= 5000`),
+    check('ticket_types_notice', sql`char_length(${t.notice}) <= 500`),
     check('ticket_types_capacity', sql`${t.capacity} >= 0`),
     check('ticket_types_sale_window', sql`${t.saleEndsAt} > ${t.saleStartsAt}`),
     check(

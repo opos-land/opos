@@ -181,6 +181,10 @@ msgstr "A new edition starts inactive and unpublished."
 msgid "A new order link"
 msgstr "A new order link"
 
+#: src/app/new-version-notice.tsx
+msgid "A new version of the panel is out."
+msgstr "A new version of the panel is out."
+
 #: src/features/scanner/pages/edition-scanner-page.tsx
 msgid "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
 msgstr "A pairing code works once and is shown once, so the code this scanner was enabled with cannot be shown again. To use the scanner on a phone again, or on another one, give it a new code."
@@ -779,6 +783,10 @@ msgstr "Capacity"
 msgctxt "a travel option"
 msgid "Car park"
 msgstr "Car park"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Caution"
+msgstr "Caution"
 
 #: src/features/orders/components/order-changes.tsx
 msgid "Change the email"
@@ -1809,6 +1817,10 @@ msgstr "Give every axis a name and at least one value, and use each name and eac
 msgid "Give every tier a price and both moments, the second later than the first."
 msgstr "Give every tier a price and both moments, the second later than the first."
 
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Gives the box its colour and icon."
+msgstr "Gives the box its colour and icon."
+
 #: src/features/auth/pages/confirm-page.tsx
 #: src/features/auth/pages/invitation-page.tsx
 msgid "Go to sign-in"
@@ -2005,6 +2017,10 @@ msgstr "In test mode, the organizers who read the tickets order in the shop in t
 msgid "In the convention's time zone, {zone}."
 msgstr "In the convention's time zone, {zone}."
 
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Information"
+msgstr "Information"
+
 #: src/features/edition-map/components/kinds.tsx
 msgctxt "a spot"
 msgid "Information"
@@ -2140,6 +2156,10 @@ msgstr "Kind"
 msgctxt "a document"
 msgid "Kind"
 msgstr "Kind"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Kind of the notice"
+msgstr "Kind of the notice"
 
 #: src/features/language/components/language-switcher.tsx
 msgid "Language"
@@ -2743,6 +2763,10 @@ msgstr "Note"
 #: src/features/edition-map/pages/map-page.tsx
 msgid "Note on getting there"
 msgstr "Note on getting there"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Notice"
+msgstr "Notice"
 
 #: src/features/orders/model/labels.ts
 msgid "Notice to the old email"
@@ -3361,6 +3385,14 @@ msgstr "Recorded by organizers"
 msgid "Recovery code"
 msgstr "Recovery code"
 
+#: src/app/new-version-notice.tsx
+msgid "Refresh"
+msgstr "Refresh"
+
+#: src/app/new-version-notice.tsx
+msgid "Refresh the page to use it."
+msgstr "Refresh the page to use it."
+
 #: src/features/orders/model/labels.ts
 msgctxt "payment attempt status"
 msgid "Refused: the order did not need it"
@@ -3891,6 +3923,10 @@ msgstr "Shown at the first step of the checkout, up to 5000 characters."
 #: src/features/catalog/components/ticket-type-form.tsx
 msgid "Shown beside the name in the shop, up to 300 characters."
 msgstr "Shown beside the name in the shop, up to 300 characters."
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Shown in a box of its own above the long description, at the first step of the checkout, up to 500 characters. Leave it empty for none."
+msgstr "Shown in a box of its own above the long description, at the first step of the checkout, up to 500 characters. Leave it empty for none."
 
 #: src/features/shop/pages/edition-shop-page.tsx
 msgid "Shown in place of products while the shop is closed or nothing is on sale, up to 1000 characters. Leave it empty for the shop’s own short notice."
@@ -5562,6 +5598,10 @@ msgstr "Walk"
 #: src/features/edition-map/components/travel-option-form.tsx
 msgid "Walk to the venue"
 msgstr "Walk to the venue"
+
+#: src/features/catalog/components/ticket-type-form.tsx
+msgid "Warning"
+msgstr "Warning"
 
 #: src/shared/ui/messages.tsx
 msgid "We could not find what you are looking for."

@@ -33,6 +33,8 @@ const columns = {
   name: ticketTypes.name,
   shortDescription: ticketTypes.shortDescription,
   longDescription: ticketTypes.longDescription,
+  notice: ticketTypes.notice,
+  noticeKind: ticketTypes.noticeKind,
   capacity: ticketTypes.capacity,
   saleStartsAt: ticketTypes.saleStartsAt,
   saleEndsAt: ticketTypes.saleEndsAt,

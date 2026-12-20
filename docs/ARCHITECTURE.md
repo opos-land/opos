@@ -684,13 +684,21 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   never exposed: an operator reaches it through an SSH tunnel through the server, which the
   `deploy:*` and `tool:*` commands open
   ([0158](adr/0158-host-dev-in-a-k3s-vm-on-the-teams-proxmox-server.md)). Production runs in a Kapsule cluster of its own: two nodes behind a load
-  balancer and two replicas of every service, one on each node, so a node lost leaves every host
-  answering. It never shares a server with Dev
+  balancer and two replicas of every service but the error tracker, one on each node, so a node
+  lost leaves every host answering. It never shares a server with Dev
   ([0119](adr/0119-host-production-on-kapsule-with-the-shared-control-plane-and-two-nodes-behind-a-load-balancer.md)).
 - Production is watched from outside its provider: Gatus in Dev's cluster probes its hosts and
   takes a heartbeat that production's Cockpit pushes about every two minutes, and production's
   Cockpit probes Gatus back, as a warning, since Dev has no availability promise
   ([0192](adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)).
+- Each environment runs its own error tracker, Bugsink, in its cluster: one pod, with its database
+  on a volume of its own that has no backup, keeping events, the issues left without one and the
+  source maps 14 days. No host routes to it; the API, which sends its own errors and forwards the
+  frontends', and the Job that uploads the frontends' source maps alone reach it, and an operator
+  opens it through the cluster's API. It sets itself up at every start from Secret Manager, with
+  one account, the operators', and no other; its alerts reach the operators by mail and, in
+  production, in their Discord channel
+  ([0192](adr/0192-track-errors-with-bugsink-in-the-cluster.md)).
 - Dev's domains sit in a zone delegated from `opos.land`: no credential that changes Dev's
   records reaches production's. Production's OpenTofu writes the records of `opos.land` at
   Cloudflare, DNS only, the delegation of `dev` among them

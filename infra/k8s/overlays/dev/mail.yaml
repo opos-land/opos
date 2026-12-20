@@ -97,7 +97,7 @@ spec:
             backend:
               service: { name: mail, port: { name: http } }
 ---
-# The inbox page from the ingress controller, the mail from the API
+# The inbox page from the ingress controller, the mail from the API and the error tracker's alerts
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -118,5 +118,11 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api
+      ports:
+        - port: 1025
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: errors
       ports:
         - port: 1025

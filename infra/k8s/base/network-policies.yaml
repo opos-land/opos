@@ -1,6 +1,6 @@
 # Nothing reaches a pod of OPOS's namespace but what calls it: the ingress controller the hosts'
-# workloads and cert-manager's solvers, the API imgproxy, the portal its head server, and the head
-# server the API. Outbound traffic is free: the database, the bucket, the relay and the providers
+# workloads and cert-manager's solvers, the API imgproxy, the portal its head server, the head
+# server the API, and the API and the upload of the source maps the error tracker. Outbound traffic is free: the database, the bucket, the relay and the providers
 # are outside the cluster.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -102,6 +102,28 @@ spec:
               app.kubernetes.io/name: api
       ports:
         - port: 8080
+---
+# The error tracker, from the API, which sends its own errors and forwards the frontends', and the
+# upload of the source maps; an operator reaches it through the cluster's API, past this
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: errors-from-api-and-sourcemaps
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: errors
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sourcemaps
+      ports:
+        - port: 8000
 ---
 # The head server, from the portal alone
 apiVersion: networking.k8s.io/v1

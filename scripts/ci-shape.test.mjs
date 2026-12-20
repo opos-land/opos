@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { IMAGES } from './release-pin.mjs'
 import { REQUIRED } from './release-checks.mjs'
 
 // The shape of the workflows and of the ruleset, read as text: a workflow is YAML and the root has
@@ -1302,7 +1303,7 @@ test('the production release signs in to the registry with the key on stdin, nev
 
 test('the production release builds every image of the release from the commit, with no cache', () => {
   const release = job('release', productionRelease)
-  for (const target of ['api', 'tools', 'backup', 'head']) {
+  for (const target of ['api', 'tools', 'backup', 'head', 'sourcemaps']) {
     assert.match(release, new RegExp(`--target ${target}\\b`), target)
   }
   assert.match(release, /for app in portal panel admin; do/)
@@ -1319,6 +1320,21 @@ test('the production release builds every image of the release from the commit, 
   assert.match(release, /--target web [^\n]*\\\n[^\n]*\\\n +--build-arg VITE_COMMIT="\$COMMIT"/)
   assert.match(release, /docker build --no-cache --pull/)
   assert.match(release, /-t "\$REGISTRY\/\$image:\$COMMIT"/)
+})
+
+// Every image the release pins is pushed by both releases, and a rollback finds each of its commit
+test('the releases push every image the release pins, and a rollback finds each one', () => {
+  for (const workflow of [devRelease, productionRelease]) {
+    const pushed = [...workflow.matchAll(/^ +push "?(opos-[a-z$-]+)"? --target/gm)].flatMap(
+      ([, image]) =>
+        image === 'opos-$app' ? ['opos-portal', 'opos-panel', 'opos-admin'] : [image],
+    )
+    assert.deepEqual(pushed.sort(), [...IMAGES].sort())
+  }
+  const found = productionRelease.match(
+    /^ {10}for image in ([a-z -]+); do\n {12}if ! docker manifest inspect/m,
+  )
+  assert.deepEqual(found?.[1].split(' ').sort(), [...IMAGES].sort())
 })
 
 test('the production release writes release/production alone, with the application of the commit', () => {

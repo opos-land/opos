@@ -1,0 +1,110 @@
+# Uploads the frontends' source maps to the error tracker after each sync
+# (docs/adr/0195-upload-the-frontends-source-maps-from-inside-the-cluster.md). Each web image of the
+# release keeps the maps of its own build under /maps, which it never serves: an init container of
+# that image copies its bundles and maps into the Job's scratch space, and the upload sends each
+# frontend's to its project with a token that may only upload. A failed upload fails the sync's
+# hook and leaves the release running; its errors show minified frames until the next one.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sourcemaps
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sourcemaps
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: portal
+          image: opos-portal
+          command:
+            [sh, -c, 'mkdir /out/portal && cp /srv/assets/*.js /maps/assets/*.map /out/portal/']
+          volumeMounts:
+            - name: maps
+              mountPath: /out
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        - name: panel
+          image: opos-panel
+          command:
+            [sh, -c, 'mkdir /out/panel && cp /srv/assets/*.js /maps/assets/*.map /out/panel/']
+          volumeMounts:
+            - name: maps
+              mountPath: /out
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        - name: admin
+          image: opos-admin
+          command:
+            [sh, -c, 'mkdir /out/admin && cp /srv/assets/*.js /maps/assets/*.map /out/admin/']
+          volumeMounts:
+            - name: maps
+              mountPath: /out
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      containers:
+        - name: sourcemaps
+          image: opos-sourcemaps
+          env:
+            - name: MAPS
+              value: /maps
+            - name: SENTRY_URL
+              value: http://errors:8000
+            - name: SENTRY_AUTH_TOKEN
+              valueFrom: { secretKeyRef: { name: sourcemaps, key: ERRORS_UPLOAD_TOKEN } }
+          volumeMounts:
+            - name: maps
+              mountPath: /maps
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: maps
+          emptyDir:
+            sizeLimit: 512Mi

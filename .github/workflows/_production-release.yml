@@ -118,12 +118,14 @@ jobs:
           done
           push opos-portal-head --target head --build-arg APP=portal --build-arg VITE_API_URL="$API_URL" \
             --build-arg VITE_PANEL_URL="$PANEL_URL"
+          # Sentry's command-line tool, which uploads the maps the frontends' images hold
+          push opos-sourcemaps --target sourcemaps
 
       - name: find the images of an earlier commit
         if: env.SKIP != 'true' && !inputs.build
         shell: bash
         run: |
-          for image in opos-api opos-tools opos-backup opos-portal opos-panel opos-admin opos-portal-head; do
+          for image in opos-api opos-tools opos-backup opos-portal opos-panel opos-admin opos-portal-head opos-sourcemaps; do
             if ! docker manifest inspect "$REGISTRY/$image:$COMMIT" >/dev/null; then
               echo "::error::$COMMIT has no image $image in the registry: release it with build"
               exit 1

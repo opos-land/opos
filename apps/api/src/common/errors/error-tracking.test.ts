@@ -55,13 +55,32 @@ describe('startErrorTracking', () => {
     startErrorTracking(env)
     const options = vi.mocked(Sentry.init).mock.calls[0]![0]!
     const names = (options.integrations as { name: string }[]).map(({ name }) => name)
-    expect(names).toEqual([
-      'OnUncaughtException',
-      'OnUnhandledRejection',
-      'LinkedErrors',
-      'Dedupe',
-      'ContextLines',
-    ])
+    expect(names).toEqual(['OnUncaughtException', 'LinkedErrors', 'Dedupe', 'ContextLines'])
+  })
+
+  // A listener of unhandledRejection would keep Node from ending the process, as it does without
+  // the tracker: Node raises the rejection as an uncaught exception instead, which the tracker
+  // reports before it ends the process
+  it('leaves an unhandled rejection to end the process, as it does without the tracker', () => {
+    startErrorTracking(env)
+    const options = vi.mocked(Sentry.init).mock.calls[0]![0]!
+    const rejection = process.listeners('unhandledRejection')
+    const exception = process.listeners('uncaughtException')
+    const client = { getOptions: () => ({}) }
+    try {
+      for (const integration of options.integrations as { setup?: (client: unknown) => void }[]) {
+        integration.setup?.(client)
+      }
+      expect(process.listeners('unhandledRejection')).toEqual(rejection)
+      expect(process.listeners('uncaughtException')).toHaveLength(exception.length + 1)
+    } finally {
+      for (const listener of process.listeners('uncaughtException')) {
+        if (!exception.includes(listener)) process.off('uncaughtException', listener)
+      }
+      for (const listener of process.listeners('unhandledRejection')) {
+        if (!rejection.includes(listener)) process.off('unhandledRejection', listener)
+      }
+    }
   })
 
   it('scrubs every event before it is sent', () => {

@@ -211,6 +211,7 @@ describe('a new ticket type', () => {
   })
 
   it('is added with its sale window, a tier, a supporter price, a perk and what it offers', async () => {
+    const user = userEvent.setup()
     view()
     await screen.findByLabelText('Name')
 
@@ -218,8 +219,8 @@ describe('a new ticket type', () => {
     pasteDate('Sale starts', '2027-01-01T10:00')
     pasteDate('Sale ends', '2027-06-01T10:00')
     type('Capacity', '100')
-    type('Notice', ' Wait if you **submitted** a programme item. ')
-    fireEvent.change(screen.getByLabelText('Kind of the notice'), { target: { value: 'caution' } })
+    await user.type(field('Notice'), ' Wait if you **submitted** a programme item. ')
+    await user.selectOptions(screen.getByLabelText('Kind of the notice'), 'Caution')
     fireEvent.click(box('Child'))
     fireEvent.click(screen.getByRole('button', { name: 'Add a price tier' }))
     type(/^Price \(/, '400')
@@ -320,15 +321,17 @@ describe('a ticket type that exists', () => {
 
   // docs/specs/0033-ticket-type-notice.md
   it('fills the notice and its kind, and saves a change of either', async () => {
+    const user = userEvent.setup()
     view('type-1')
     await waitFor(() =>
       expect(field('Notice').value).toBe('Wait if you submitted a programme item.'),
     )
     expect(screen.getByLabelText<HTMLSelectElement>('Kind of the notice').value).toBe('warning')
 
-    type('Notice', 'Speakers get a discount code.')
-    fireEvent.change(screen.getByLabelText('Kind of the notice'), { target: { value: 'info' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save the ticket type' }))
+    await user.clear(field('Notice'))
+    await user.type(field('Notice'), 'Speakers get a discount code.')
+    await user.selectOptions(screen.getByLabelText('Kind of the notice'), 'Information')
+    await user.click(screen.getByRole('button', { name: 'Save the ticket type' }))
 
     await waitFor(() => expect(updateType).toHaveBeenCalledTimes(1))
     expect(updateType.mock.calls[0]![0]).toMatchObject({

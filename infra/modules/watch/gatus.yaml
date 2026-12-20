@@ -1,5 +1,5 @@
 # The outside watcher's one configuration
-# (docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md):
+# (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md):
 # Gatus, in Dev's cluster at another provider than production's, probes production's hosts and takes
 # the heartbeat that production's Cockpit pushes through its alert manager. The module mounts this
 # file as it stands; a secret reaches it only through a variable the Deployment sets from a Secret.

@@ -1,4 +1,4 @@
-// The outside watcher (docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md): Gatus
+// The outside watcher (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md): Gatus
 // in Dev's cluster probes production's hosts from another provider and takes the heartbeat that
 // production's Cockpit pushes through its alert manager. Everything it does is in one YAML file the
 // module mounts, so these tests read that file against production's settings, the script that

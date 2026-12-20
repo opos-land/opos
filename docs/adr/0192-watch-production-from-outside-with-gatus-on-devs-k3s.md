@@ -1,4 +1,4 @@
-# 0191. Watch production from outside with Gatus on Dev's k3s
+# 0192. Watch production from outside with Gatus on Dev's k3s
 
 - Status: Accepted
 - Date: 2026-12-19

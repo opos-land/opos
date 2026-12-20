@@ -246,7 +246,7 @@ backups' copy there. Argo CD deploys the workloads of [k8s](k8s) through the ove
   for a deployment that sends.
 - **The watcher.** Gatus, in the namespace `watch`, watches production from outside, at another
   provider than the one production runs at
-  ([0191](../docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md)). It asks
+  ([0192](../docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)). It asks
   every minute for the portal, the panel, the admin application and the API over https, checking
   status, response time and certificate, and for the same names from one of Cloudflare's
   authoritative servers; three misses in a row alert. It also takes the heartbeat that
@@ -400,7 +400,7 @@ whatever it holds: a new problem is a branch of the rule of its severity, named 
 label, never a rule of its own, and Scaleway's alerts stay off. The one rule of its own is
 `Heartbeat`, which always fires: the alert manager sends it to the watcher on Dev alone, every
 minute, and neither the mail nor Discord ever sees it
-([0191](../docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md)). Cockpit's Alerts
+([0192](../docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)). Cockpit's Alerts
 list the rules under Custom.
 
 | Check, after the first release                      | Expect                                                                                            |

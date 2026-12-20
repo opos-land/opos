@@ -1,5 +1,5 @@
 # The heartbeat the outside watcher waits for
-# (docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md).
+# (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md).
 # It fires always: Cockpit's alert manager sends it to the watcher alone, which alerts when it
 # stops coming, since a failure of the rulers, the alert manager or Cockpit itself raises no alert
 # of its own. Its severity is matched by no route but the heartbeat's, which comes first in the

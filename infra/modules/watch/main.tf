@@ -1,5 +1,5 @@
 # The outside watcher in Dev's cluster
-# (docs/adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md):
+# (docs/adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md):
 # one Gatus, configured by gatus.yaml alone. Only two paths reach it from the Internet: its health
 # check, which production's Cockpit probes, and the push of production's heartbeat, which Gatus
 # guards with the token. Its page is not routed: an operator opens it with kubectl port-forward.

@@ -11,7 +11,7 @@
   [0121](../adr/0121-keep-every-secret-in-scaleway-secret-manager-and-read-productions-into-its-cluster-through-external-secrets.md),
   [0122](../adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md),
   [0157](../adr/0157-alert-on-production-from-metrics-and-logs-pushed-to-cockpit.md),
-  [0191](../adr/0191-watch-production-from-outside-with-gatus-on-devs-k3s.md)
+  [0192](../adr/0192-watch-production-from-outside-with-gatus-on-devs-k3s.md)
 - Brief: [0003 Production hosting: Cloud Run against Kapsule](../briefs/0003-production-hosting.md)
 
 ## Goal

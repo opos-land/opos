@@ -191,13 +191,13 @@ importers:
         version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/tanstack-query':
         specifier: 'catalog:'
-        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.104.4)
+        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.7)
       '@sentry/react':
         specifier: 'catalog:'
         version: 11.27.0(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.104.4
-        version: 5.104.4(@types/react@19.3.3)(react@19.3.1)
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -478,13 +478,13 @@ importers:
         version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/tanstack-query':
         specifier: 'catalog:'
-        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.104.4)
+        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.7)
       '@sentry/react':
         specifier: 'catalog:'
         version: 11.27.0(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.104.4
-        version: 5.104.4(@types/react@19.3.3)(react@19.3.1)
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -647,13 +647,13 @@ importers:
         version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/tanstack-query':
         specifier: 'catalog:'
-        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.104.4)
+        version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.7)
       '@sentry/react':
         specifier: 'catalog:'
         version: 11.27.0(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.104.4
-        version: 5.104.4(@types/react@19.3.3)(react@19.3.1)
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -3145,11 +3145,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.104.4':
-    resolution: {integrity: sha512-nU4Yrb8Sjn0DeVb7PKG9uiepNavys3yoxy1FX0hViY4/P6Ng/mBje2SMl7i9812rtyHKtHyqiaC/td6GkI8StA==}
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
-  '@tanstack/react-query@5.104.4':
-    resolution: {integrity: sha512-YD5QkvUNy8Ey3LbOy2vwL97JjoYycwDv++cWAibTe+9BLYvl3c09XpYp5dZ2VcxcguwoDhGF+utYJYb79RB36w==}
+  '@tanstack/react-query@5.108.7':
+    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -8731,11 +8731,11 @@ snapshots:
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/tanstack-query@1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.104.4)':
+  '@orpc/tanstack-query@1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.7)':
     dependencies:
       '@orpc/client': 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/shared': 1.17.3(@opentelemetry/api@1.10.0)
-      '@tanstack/query-core': 5.104.4
+      '@tanstack/query-core': 5.108.7
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -9273,11 +9273,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  '@tanstack/query-core@5.104.4': {}
+  '@tanstack/query-core@5.108.7': {}
 
-  '@tanstack/react-query@5.104.4(@types/react@19.3.3)(react@19.3.1)':
+  '@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.104.4
+      '@tanstack/query-core': 5.108.7
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.3

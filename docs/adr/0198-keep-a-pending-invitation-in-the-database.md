@@ -53,7 +53,9 @@ A pending invitation is a row of its convention
   enters a log or a read across tenants.
 - The clearing job is one more query across tenants: identifiers alone.
 - Removing a member stops the invitations they sent, and the modal of the removal says so.
-- Accepting, withdrawing, sending again and removing the sender meet on the same rows, so each locks
-  the sender's membership before the invitation.
+- Accepting, withdrawing, sending again, adding the address to the team and removing the sender meet
+  on the same rows. Whatever locks both the sender's membership and the invitation locks the
+  membership first, and whatever ends an invitation by a new membership deletes the invitation
+  first.
 - The path of the old tokens is removed in a change of its own, no sooner than 7 days after the
   release that brings this one to production.

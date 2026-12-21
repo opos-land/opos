@@ -268,7 +268,8 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   stands only while its sender could still send it. Its link carries the tenant and its identifier
   alone, and what it grants is read from its row, which is never updated: sent again, it is a new
   row ([0198](adr/0198-keep-a-pending-invitation-in-the-database.md)). Whatever locks both locks the
-  sender's membership before the invitation.
+  sender's membership before the invitation, and a new membership is added after the invitation of
+  its address is deleted.
 
 ## Sessions and sign-in
 

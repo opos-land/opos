@@ -1307,8 +1307,8 @@ msgid "This edition sells no tickets to the age band you chose. Read the convent
 msgstr "Ta edycja nie sprzedaje akredytacji wybranemu przedziałowi wiekowemu. Przeczytaj komunikat konwentu."
 
 #: src/errors.ts
-msgid "This email address already has an invitation. You can send it again or withdraw it on the team screen."
-msgstr "Na ten adres e-mail wysłano już zaproszenie. Możesz wysłać je ponownie albo cofnąć na stronie zespołu."
+msgid "This email address already has an invitation. You will find it on the team page."
+msgstr "Na ten adres e-mail wysłano już zaproszenie. Znajdziesz je na stronie zespołu."
 
 #: src/errors.ts
 msgid "This email address already has orders waiting for payment. Pay one of them or wait until it expires."

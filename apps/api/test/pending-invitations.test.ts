@@ -1,7 +1,8 @@
 import { type NestExpressApplication } from '@nestjs/platform-express'
 import { type PendingInvitation } from '@opos/contract'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GlobalDbService } from '../src/common/database/global-db.service'
 import { ROUTE_RATE_LIMITS } from '../src/common/rate-limit/route-rate-limit'
 import { loadEnv } from '../src/config/env'
 import {
@@ -9,6 +10,8 @@ import {
   KEPT_AFTER_EXPIRY_MS,
 } from '../src/modules/tenants/invitation-clearing.service'
 import { invitationKey, signInvitationLink } from '../src/modules/tenants/invitation-token'
+import { InvitationsRepository } from '../src/modules/tenants/invitations.repository'
+import { MembersRepository } from '../src/modules/tenants/members.repository'
 import { createApp } from './app'
 import { createAccount, deleteCreatedAccounts, session, signIn, testEmail } from './auth'
 import { signInvitation } from './legacy-invitation'
@@ -25,9 +28,12 @@ import {
   holdOpen,
   member,
   type Member,
+  openTransaction,
+  restore,
   sleep,
   storedMembership,
   storedRows,
+  suspend,
   tenantWithHead,
 } from './tenants'
 
@@ -288,12 +294,48 @@ describe('withdrawing an invitation', () => {
   })
 })
 
+describe('a sender who leaves the team while the request runs', () => {
+  // The invitation is read by one statement and its sender by the next; the cascade of a removal
+  // committed between them has taken both.
+  const leaving = () => {
+    const members = app.get(MembersRepository)
+    const find = members.find.bind(members)
+    return vi
+      .spyOn(members, 'find')
+      .mockImplementation((id) => (id === writerId ? Promise.resolve(undefined) : find(id)))
+  }
+
+  it('takes their invitation off the list', async () => {
+    await addInvitation(t.id, writerId, { email: newAddress() })
+    const find = leaving()
+
+    const invitations = await listed().finally(() => find.mockRestore())
+
+    expect(invitations).toEqual([])
+  })
+
+  it('leaves their address free for another invitation', async () => {
+    const email = newAddress()
+    await addInvitation(t.id, writerId, { email })
+    const find = leaving()
+
+    const res = await invite(head, { email }).then((answer) => answer)
+    find.mockRestore()
+
+    expect(res.status).toBe(201)
+    expect(await listed()).toMatchObject([{ email, sentBy: { id: headId } }])
+    await waitForMail(email)
+  })
+})
+
 describe('sending an invitation again', () => {
   it('sends a new link with the same access, and ends the old one', async () => {
     const email = newAddress()
+    const expiresAt = new Date(Date.now() + 30 * DAY).toISOString()
     await invite(head, {
       email,
       settingsAccess: 'read',
+      expiresAt,
       editions: [{ editionId: edition, ...none, ticketsAccess: 'read' }],
     }).expect(201)
     const [old] = await tokensSentTo(email)
@@ -307,6 +349,7 @@ describe('sending an invitation again', () => {
     expect(after).toMatchObject({
       email,
       settingsAccess: 'read',
+      expiresAt,
       editions: [{ editionId: edition, ...none, ticketsAccess: 'read' }],
       sentBy: { id: writerId },
     })
@@ -318,10 +361,24 @@ describe('sending an invitation again', () => {
       code: 'invitation.revoked',
     })
     await accept(newest, invitee.token).expect(201)
-    expect(await storedMembership(t.id, invitee.id)).toMatchObject({
+    const joined = await storedMembership(t.id, invitee.id)
+    expect(joined).toMatchObject({
       settingsAccess: 'read',
       editions: [{ editionId: edition, ticketsAccess: 'read' }],
     })
+    expect(new Date(joined!.expiresAt!).toISOString()).toBe(expiresAt)
+  })
+
+  it('refuses an org whose own access ends before what the invitation grants', async () => {
+    const leaving = await member()
+    await addOrg(t.id, leaving, { settings: 'write', expiresAt: new Date(Date.now() + DAY) })
+    const id = await addInvitation(t.id, headId, { email: newAddress() })
+    const before = await storedRows('invitations', t.id)
+
+    expect((await resend(leaving, id).expect(403)).body).toMatchObject({
+      code: 'member.expiry-after-own',
+    })
+    expect(await storedRows('invitations', t.id)).toEqual(before)
   })
 
   it('takes an invitation over from a sender who may no longer send it, and revives an expired one', async () => {
@@ -439,6 +496,52 @@ describe('accepting an invitation that is kept', () => {
     expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
   })
 
+  it.each([
+    ['sending again', resend],
+    ['withdrawal', withdraw],
+  ])('leaves nothing to a %s that waits for it', async (_, write) => {
+    const id = await addInvitation(t.id, headId, { email: newAddress() })
+    // What an acceptance does to the row, held open.
+    const commit = await holdOpen((sql) => sql`delete from invitations where id = ${id}`)
+
+    let settled = false
+    const pending = write(head, id)
+      .then((res) => res)
+      .finally(() => (settled = true))
+    await sleep(500)
+    const waited = !settled
+    await commit()
+
+    const res = await pending
+    expect(waited, 'the write waits for the acceptance').toBe(true)
+    expect(res.status).toBe(404)
+    expect(await storedRows('invitations', t.id)).toEqual([])
+  })
+
+  it('goes on beside an org who adds its address, now an account, to the team', async () => {
+    const email = newAddress()
+    const id = await addInvitation(t.id, headId, { email })
+    const invitee = await registered(email)
+    // An acceptance in its own order: the invitation first, then the membership.
+    const acceptance = await openTransaction()
+    await acceptance.sql`delete from invitations where id = ${id}`
+
+    const adding = invite(writer, { email }).then((res) => res)
+    await sleep(500)
+    const joined = await acceptance.sql`
+      insert into tenant_memberships (account_id, tenant_id, role)
+      values (${invitee.id}, ${t.id}, 'org')`.then(
+      () => 'joined',
+      (error: unknown) => String(error),
+    )
+    await (joined === 'joined' ? acceptance.commit() : acceptance.rollback())
+
+    const res = await adding
+    expect(joined).toBe('joined')
+    expect(res.status).toBe(409)
+    expect(res.body).toMatchObject({ code: 'member.exists' })
+  })
+
   it('takes a link sent before invitations were kept, and drops the kept one of its address', async () => {
     const email = newAddress()
     const invitee = await registered(email)
@@ -465,6 +568,10 @@ describe('accepting an invitation that is kept', () => {
 
     expect(await storedMembership(t.id, invitee.id)).toMatchObject({ settingsAccess: 'read' })
     expect(await listed()).toEqual([])
+    for (const res of [await preview(token), await accept(token, invitee.token)]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toMatchObject({ code: 'invitation.used' })
+    }
   })
 })
 
@@ -489,6 +596,43 @@ describe('clearing expired invitations', () => {
     expect((await storedRows('invitations', t.id)).map((row) => row.id).sort()).toEqual(
       [kept, pending].sort(),
     )
+  })
+
+  const longExpired = () => ({
+    email: newAddress(),
+    validUntil: new Date(Date.now() - 31 * DAY),
+  })
+
+  it('passes a suspended convention by, and clears its own once it is restored', async () => {
+    await addInvitation(t.id, headId, longExpired())
+    const run = () => app.get(InvitationClearing).run(new Date(), { tenantId: t.id })
+
+    await suspend(t.id)
+    const found = await app
+      .get(GlobalDbService)
+      .invitationsExpired(new Date(Date.now() - 30 * DAY), { tenantId: t.id })
+    const meanwhile = await run()
+    await restore(t.id)
+
+    expect(found).toEqual([])
+    expect(meanwhile).toBe(0)
+    expect(await run()).toBe(1)
+  })
+
+  it('goes on past the invitations it failed to delete', async () => {
+    await addInvitation(t.id, headId, longExpired())
+    await addInvitation(t.id, headId, longExpired())
+    const clear = vi
+      .spyOn(app.get(InvitationsRepository), 'clear')
+      .mockRejectedValueOnce(new Error('the transaction failed'))
+
+    const cleared = await app
+      .get(InvitationClearing)
+      .run(new Date(), { tenantId: t.id, limit: 1 })
+      .finally(() => clear.mockRestore())
+
+    expect(cleared).toBe(1)
+    expect(await storedRows('invitations', t.id)).toHaveLength(1)
   })
 })
 

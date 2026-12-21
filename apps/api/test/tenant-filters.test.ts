@@ -650,16 +650,19 @@ describe('the reads of an invitation', () => {
     const [sender] = await storedRows('tenant_memberships', b.id)
     const sent = await addInvitation(b.id, String(sender!.id), { email, editions: [editionOfB] })
 
-    const [found, byEmail, listed, removed] = await withoutRls(a.id, async (tx) => [
+    const [found, byEmail, listed, removed, cleared] = await withoutRls(a.id, async (tx) => [
       await invitations(tx).pending(sent),
       await invitations(tx).pendingFor(email),
       await invitations(tx).list(),
       await invitations(tx).remove(sent),
+      await invitations(tx).clear([sent], new Date(Date.now() + 365 * 24 * 3600 * 1000)),
+      await invitations(tx).removeFor(email),
     ])
     expect(found).toBeUndefined()
     expect(byEmail).toBeUndefined()
     expect(listed).toEqual([])
     expect(removed).toBe(false)
+    expect(cleared).toBe(0)
     expect((await withoutRls(b.id, (tx) => invitations(tx).pending(sent)))?.email).toBe(email)
   })
 })

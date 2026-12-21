@@ -123,8 +123,9 @@ export class InvitationsService {
     const account = await this.invitations.confirmedAccount(email)
     if (account) {
       if (await this.invitations.isMember(account.id)) throw memberExists()
-      const id = await this.invitations.addMember(tenant.id, account.id, grant)
+      // Before the membership, the order of an acceptance: the two would block each other otherwise.
       await this.invitations.removeFor(email)
+      const id = await this.invitations.addMember(tenant.id, account.id, grant)
       // After the commit, so the call that may read the sign-up locale holds no transaction.
       this.context.afterCommit(async () =>
         this.mail.sendLinkEmail({
@@ -139,8 +140,8 @@ export class InvitationsService {
 
     const earlier = await this.invitations.pendingFor(email)
     if (earlier) {
-      const [{ state }] = await this.described([earlier])
-      if (state === 'pending') throw alreadyPending()
+      const [standing] = await this.described([earlier])
+      if (standing?.state === 'pending') throw alreadyPending()
       await this.invitations.remove(earlier.id)
     }
     const { validUntil } = await this.send(email, grant, actor)
@@ -169,7 +170,8 @@ export class InvitationsService {
     // Accepted since it was read.
     if (!(await this.invitations.remove(id))) throw notFound('invitation')
     const sent = await this.send(email, grant, actor)
-    return (await this.described([(await this.invitations.pending(sent.id))!]))[0]
+    // The actor's membership is locked, so the invitation they just sent has its sender.
+    return (await this.described([(await this.invitations.pending(sent.id))!]))[0]!
   }
 
   /**
@@ -213,17 +215,19 @@ export class InvitationsService {
       : this.access.editionRows(actor.id)
   }
 
-  /** The invitations as the team reads them, each with its sender and where it stands. */
-  private async described(kept: [KeptInvitation]): Promise<[PendingInvitation]>
-  private async described(kept: KeptInvitation[]): Promise<PendingInvitation[]>
+  /**
+   * The invitations as the team reads them, each with its sender and where it stands. A sender
+   * removed since the invitations were read has taken theirs along: those are left out.
+   */
   private async described(kept: KeptInvitation[]): Promise<PendingInvitation[]> {
     const senders = new Map<string, Awaited<ReturnType<InvitationsService['sender']>>>()
     for (const { sentBy } of kept) {
       if (!senders.has(sentBy)) senders.set(sentBy, await this.sender(sentBy))
     }
     const now = new Date()
-    return kept.map(({ id, email, grant, sentBy, sentAt, validUntil }) => {
-      const sender = senders.get(sentBy)!
+    return kept.flatMap(({ id, email, grant, sentBy, sentAt, validUntil }) => {
+      const sender = senders.get(sentBy)
+      if (!sender) return []
       return {
         id,
         email,
@@ -238,10 +242,10 @@ export class InvitationsService {
     })
   }
 
-  /** The account of a sender, and whether they could send an invitation of `grant` now. */
+  /** The account of a sender still in the team, and whether they could send `grant` now. */
   private async sender(membershipId: string) {
-    // The foreign key keeps an invitation's sender in the team: removed, they take it along.
-    const { account } = (await this.members.find(membershipId))!
+    const member = await this.members.find(membershipId)
+    if (!member) return undefined
     const actor = await currentActor(this.members, membershipId).catch(orRefused)
     const editions = actor && (await this.editionsOf(actor))
     const maySend = (grant: InvitationGrant) => {
@@ -253,7 +257,7 @@ export class InvitationsService {
         return orRefused(error) ?? false
       }
     }
-    return { account, maySend }
+    return { account: member.account, maySend }
   }
 
   /**

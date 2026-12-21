@@ -137,6 +137,17 @@ describe('a token sent before invitations were kept', () => {
           .setAudience('opos:invitation')
           .setExpirationTime('1h'),
       ),
+      // A link of a kept invitation, but for the tenant that keeps it.
+      ...(await Promise.all(
+        [{}, { tenantId: 'x' }].map((named) =>
+          sign(
+            new SignJWT(named)
+              .setJti(randomUUID())
+              .setAudience('opos:invitation')
+              .setExpirationTime('1h'),
+          ),
+        ),
+      )),
       'not-a-token',
     ]) {
       expect(await code(verifyInvitation(token, key))).toBe('invitation.invalid')

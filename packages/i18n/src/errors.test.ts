@@ -204,7 +204,7 @@ describe('errorMessage', () => {
     ],
     [
       'invitation.pending',
-      'Na ten adres e-mail wysłano już zaproszenie. Możesz wysłać je ponownie albo cofnąć na stronie zespołu.',
+      'Na ten adres e-mail wysłano już zaproszenie. Znajdziesz je na stronie zespołu.',
     ],
     [
       'scanner.ended',

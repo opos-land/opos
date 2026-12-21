@@ -274,8 +274,12 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "An avatar is public from the moment you upload it, whether or not your profile is published."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires."
-msgstr "An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires."
+msgid "An invitation to a convention’s team is seen only by the organizers who may view that team."
+msgstr "An invitation to a convention’s team is seen only by the organizers who may view that team."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
+msgstr "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -614,8 +618,8 @@ msgid "Deleting your account"
 msgstr "Deleting your account"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
-msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -2293,6 +2297,10 @@ msgid "When a page of OPOS or the server behind it fails, the error is reported 
 msgstr "When a page of OPOS or the server behind it fails, the error is reported to us: what failed, where in the code of OPOS and in which version. The report of a page goes through our server, which takes out email addresses and anything that looks like a password, a token or a key. A report holds no cookie, no form or request you sent and nothing of your account, though the message of an error may quote a value it failed on, such as one typed into a field. Error reports stay in our infrastructure in the EU, only the team that runs OPOS reads them, and they are kept for 14 days. The team learns of a new error by email and in its channel on Discord, a service outside the EU; both name the error and quote its message. We use them on our legitimate interest in keeping the platform working."
 
 #: src/features/landing/pages/privacy-page.tsx
+msgid "When you are invited to a convention’s team: your email address and the permissions offered to you."
+msgstr "When you are invited to a convention’s team: your email address and the permissions offered to you."
+
+#: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
 msgstr "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
 
@@ -2367,8 +2375,8 @@ msgid "You confirmed it is you again. Delete the account within 5 minutes."
 msgstr "You confirmed it is you again. Delete the account within 5 minutes."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
-msgstr "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
+msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
+msgstr "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
 
 #: src/features/shop/pages/my-orders-page.tsx
 msgid "You have no orders yet."

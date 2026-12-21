@@ -72,6 +72,12 @@ export function PrivacyPage() {
               When you help organize a convention: your membership in its team and your permissions.
             </Trans>
           </li>
+          <li>
+            <Trans>
+              When you are invited to a convention’s team: your email address and the permissions
+              offered to you.
+            </Trans>
+          </li>
         </Points>
       </Part>
 
@@ -93,6 +99,12 @@ export function PrivacyPage() {
             <Trans>
               A convention sees the sign-ups for its editions and the orders placed for them.
               Conventions are isolated from each other: none of them sees another one’s data.
+            </Trans>
+          </li>
+          <li>
+            <Trans>
+              An invitation to a convention’s team is seen only by the organizers who may view that
+              team.
             </Trans>
           </li>
           <li>
@@ -165,8 +177,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <Trans>
-              An invitation to a convention’s team, with the email address it was sent to: until it
-              is accepted or withdrawn, or 30 days after it expires.
+              An invitation to a convention’s team, with the email address it was sent to and the
+              permissions it offers: until it is accepted or withdrawn, or 30 days after it expires.
             </Trans>
           </li>
           <li>
@@ -184,8 +196,9 @@ export function PrivacyPage() {
             You delete your account yourself in the account settings, after confirming it is you:
             with your password or with Google, again. Your sign-in methods, sessions, two-factor
             authentication with its recovery codes, your profile with its avatar, likes, reviews,
-            edition sign-ups and memberships in convention teams go with it. The last head organizer
-            of a convention hands that role over first, so the convention keeps an owner.
+            edition sign-ups, memberships in convention teams and the invitations you sent that
+            nobody has accepted yet go with it. The last head organizer of a convention hands that
+            role over first, so the convention keeps an owner.
           </Trans>
         </p>
       </Part>

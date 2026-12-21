@@ -47,8 +47,23 @@ describe('PrivacyPage', () => {
   // docs/specs/0034-pending-invitations.md, I1 and I8.
   it('says how long an invitation to a team keeps the address it went to', () => {
     expect(text()).toContain(
-      'An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires.',
+      'An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires.',
     )
+  })
+
+  it('says that a team keeps whom it invited, and who sees it', () => {
+    const page = text()
+
+    expect(page).toContain(
+      'When you are invited to a convention’s team: your email address and the permissions offered to you.',
+    )
+    expect(page).toContain(
+      'An invitation to a convention’s team is seen only by the organizers who may view that team.',
+    )
+  })
+
+  it('lists the invitations you sent among what goes with a deleted account', () => {
+    expect(text()).toContain('the invitations you sent that nobody has accepted yet go with it')
   })
 
   // docs/specs/0016-public-profile.md, M6.

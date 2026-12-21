@@ -274,8 +274,12 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój profil jest opublikowany."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires."
-msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni."
+msgid "An invitation to a convention’s team is seen only by the organizers who may view that team."
+msgstr "Zaproszenie do zespołu konwentu widzą tylko ci organizatorzy, którzy mają wgląd w ten zespół."
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
+msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano, i uprawnieniami, które daje: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."
@@ -614,8 +618,8 @@ msgid "Deleting your account"
 msgstr "Usunięcie konta"
 
 #: src/features/account/components/delete-account.tsx
-msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups and memberships in convention teams go with it. Orders placed with your email address stay with the conventions as their sales records."
-msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
+msgid "Deleting your account cannot be undone. Your likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. Orders placed with your email address stay with the conventions as their sales records."
+msgstr "Usunięcia konta nie można cofnąć. Razem z nim znikają twoje polubienia, opinie, zapisy na edycje, członkostwa w zespołach konwentów i wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął. Zamówienia złożone na twój adres e-mail zostają w konwentach jako ich dokumentacja sprzedaży."
 
 #: src/features/shop/components/summary-step.tsx
 msgid "Discount"
@@ -2293,6 +2297,10 @@ msgid "When a page of OPOS or the server behind it fails, the error is reported 
 msgstr "Gdy strona OPOS albo serwer za nią zawiedzie, błąd jest nam zgłaszany: co zawiodło, w którym miejscu kodu OPOS i w której wersji. Zgłoszenie ze strony przechodzi przez nasz serwer, który usuwa z niego adresy e-mail i wszystko, co wygląda na hasło, token lub klucz. Zgłoszenie nie zawiera plików cookie, wysłanych przez ciebie formularzy, zapytań ani niczego z twojego konta, choć komunikat błędu może przytoczyć wartość, na której błąd wystąpił, na przykład wpisaną w pole. Zgłoszenia błędów pozostają w naszej infrastrukturze w UE, czyta je tylko zespół prowadzący OPOS i są przechowywane przez 14 dni. O nowym błędzie zespół dowiaduje się e-mailem i na swoim kanale w Discordzie, usłudze spoza UE; oba podają nazwę błędu i przytaczają jego komunikat. Korzystamy z nich na podstawie naszego prawnie uzasadnionego interesu, jakim jest utrzymanie działania platformy."
 
 #: src/features/landing/pages/privacy-page.tsx
+msgid "When you are invited to a convention’s team: your email address and the permissions offered to you."
+msgstr "Gdy ktoś zaprasza cię do zespołu konwentu: twój adres e-mail i uprawnienia, które masz dostać."
+
+#: src/features/landing/pages/privacy-page.tsx
 msgid "When you buy tickets: the email address, first name and last name given with the order, and the tickets in it. Payment details stay with the convention’s payment provider; OPOS keeps only the provider’s reference of the payment."
 msgstr "Gdy kupujesz akredytacje: adres e-mail, imię i nazwisko podane w zamówieniu oraz akredytacje, które ono obejmuje. Dane płatności zostają u operatora płatności konwentu; OPOS przechowuje tylko identyfikator płatności nadany przez operatora."
 
@@ -2367,8 +2375,8 @@ msgid "You confirmed it is you again. Delete the account within 5 minutes."
 msgstr "Ponownie potwierdzono, że to ty. Usuń konto w ciągu 5 minut."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups and memberships in convention teams go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
-msgstr "Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje i członkostwa w zespołach konwentów. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela."
+msgid "You delete your account yourself in the account settings, after confirming it is you: with your password or with Google, again. Your sign-in methods, sessions, two-factor authentication with its recovery codes, your profile with its avatar, likes, reviews, edition sign-ups, memberships in convention teams and the invitations you sent that nobody has accepted yet go with it. The last head organizer of a convention hands that role over first, so the convention keeps an owner."
+msgstr "Konto usuwasz samodzielnie w ustawieniach konta, po ponownym potwierdzeniu, że to ty: hasłem albo przez Google. Razem z nim znikają twoje metody logowania, sesje, uwierzytelnianie dwuskładnikowe wraz z kodami odzyskiwania, twój profil z awatarem, polubienia, opinie, zapisy na edycje, członkostwa w zespołach konwentów i wysłane przez ciebie zaproszenia, których nikt jeszcze nie przyjął. Ostatni główny organizator konwentu najpierw przekazuje tę rolę, aby konwent nie został bez właściciela."
 
 #: src/features/shop/pages/my-orders-page.tsx
 msgid "You have no orders yet."

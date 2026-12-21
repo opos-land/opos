@@ -1,8 +1,8 @@
 # Pending invitations
 
-- Status: Accepted
+- Status: Implemented
 - Domain owner: the team, as the owner of the core ([CONTRIBUTORS.md](../../CONTRIBUTORS.md))
-- Decisions: a record comes with the code: keep a pending invitation in the database
+- Decisions: [0198](../adr/0198-keep-a-pending-invitation-in-the-database.md)
 
 ## Goal
 
@@ -78,7 +78,8 @@ resumed, or go with it.
 ### Screens
 
 - **Team:** a section "Invitations" under the members, for whoever reads the team, shown while there
-  is one. A table: address, role, the three permissions, sender, valid until, and the state. A row
+  is one. A table: address with the sender under it, role, the three permissions, valid until, and the
+  state. A row
   has no page of its own, since an invitation is never changed; it holds "Send again" and
   "Withdraw", each only where the org may press it. "Withdraw" asks first in a modal.
 - **Access to an edition:** a section "Invited" under the organizers, read only: the invitations that
@@ -99,7 +100,8 @@ one.
 
 ## Tenant isolation and permissions
 
-- Both tables are under forced RLS with `tenant_isolation`; `opos_app` selects, inserts and deletes.
+- Both tables are under forced RLS with `tenant_isolation`; `opos_app` selects and inserts in both,
+  and deletes from `invitations` alone: its editions go by the cascade.
 - One cross-tenant query more: the job of I8 reads the identifiers and tenants of the invitations
   expired for 30 days, of tenants not suspended. Its bound is the API's own job, and its columns
   join `globalReads`; the address is not among them.

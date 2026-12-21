@@ -211,8 +211,10 @@ convention sends up to 20 an hour.
 ([0198](adr/0198-keep-a-pending-invitation-in-the-database.md)). Whoever reads the convention's team
 sees whom it invited, with what access, by whom and until when, and in an edition the invitations
 that open it. An email address has one invitation in a convention at a time. An org with settings
-write access withdraws anyone's, a head's only as a head, and its link stops working at once; an org
-who could send it now sends it again, becomes its sender, and only the newest link works.
+write access withdraws anyone's, and its link stops working at once. A head's only a head ends: an
+org neither withdraws it nor adds its email address to the team with another access while it is
+pending. An org who could send an invitation now sends it again, becomes its sender, and only the
+newest link works.
 
 ---
 
@@ -576,9 +578,10 @@ the amount, the time and the provider's number of the transaction, and nothing o
 account. Of an email of an order it keeps what the email said as it went out, for as long as the
 order, without the QR code and the order link.
 
-Of a person invited to a convention's team it keeps the email address and the access offered, which
-only that team's readers see, until the invitation is accepted or withdrawn, or for 30 days after it
-expires; a suspended convention keeps its invitations until it is restored or deleted.
+Of a person invited to a convention's team it keeps the email address and the access offered, until
+the invitation is accepted or withdrawn, or for 30 days after it expires; a suspended convention
+keeps its invitations until it is restored or deleted. Only that team's readers see them, and
+whoever opens the invitation's link sees the email address.
 
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the

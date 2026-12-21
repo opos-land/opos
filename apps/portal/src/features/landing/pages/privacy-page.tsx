@@ -103,8 +103,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <Trans>
-              An invitation to a convention’s team is seen only by the organizers who may view that
-              team.
+              The organizers who may view a convention’s team see its invitations. Whoever opens the
+              link of an invitation sees the email address it was sent to.
             </Trans>
           </li>
           <li>

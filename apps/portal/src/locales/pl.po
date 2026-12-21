@@ -274,10 +274,6 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój profil jest opublikowany."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team is seen only by the organizers who may view that team."
-msgstr "Zaproszenie do zespołu konwentu widzą tylko ci organizatorzy, którzy mają wgląd w ten zespół."
-
-#: src/features/landing/pages/privacy-page.tsx
 msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted."
 msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano, i uprawnieniami, które daje: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu."
 
@@ -1819,6 +1815,10 @@ msgstr "Oferta jest pokazana według stanu na {moment}."
 #: src/features/shop/pages/result-page.tsx
 msgid "The order expired"
 msgstr "Zamówienie wygasło"
+
+#: src/features/landing/pages/privacy-page.tsx
+msgid "The organizers who may view a convention’s team see its invitations. Whoever opens the link of an invitation sees the email address it was sent to."
+msgstr "Zaproszenia do zespołu konwentu widzą organizatorzy, którzy mają wgląd w ten zespół. Kto otworzy link z zaproszenia, zobaczy adres e-mail, na który je wysłano."
 
 #: src/features/auth/components/choose-password-form.tsx
 msgid "The passwords differ."

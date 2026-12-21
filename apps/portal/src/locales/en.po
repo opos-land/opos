@@ -278,8 +278,8 @@ msgid "An invitation to a convention’s team is seen only by the organizers who
 msgstr "An invitation to a convention’s team is seen only by the organizers who may view that team."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
-msgstr "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
+msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted."
+msgstr "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."

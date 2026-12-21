@@ -108,7 +108,7 @@ one.
 - The write routes run under the tenant's write lock, and sending again passes anti-escalation as
   sending does, on the locked membership of the org who sends.
 - The invited address is personal data of a person without an account: only the team's readers see
-  it, and it never enters a log.
+  it.
 
 ## Tests
 

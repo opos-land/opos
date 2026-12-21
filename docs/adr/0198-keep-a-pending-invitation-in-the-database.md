@@ -49,8 +49,8 @@ A pending invitation is a row of its convention
 ## Consequences
 
 - OPOS keeps the email address of a person who has no account and did not ask for one. The privacy
-  policy says so and for how long, only the readers of the convention's team see it, and it never
-  enters a log or a read across tenants.
+  policy says so and for how long, only the readers of the convention's team see it, and no read across
+  tenants returns it. A suspended convention's invitations stay until it is restored or deleted.
 - The clearing job is one more query across tenants: identifiers alone.
 - Removing a member stops the invitations they sent, and the modal of the removal says so.
 - Accepting, withdrawing, sending again, adding the address to the team and removing the sender meet

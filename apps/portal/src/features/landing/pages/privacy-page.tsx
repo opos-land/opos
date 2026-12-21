@@ -179,6 +179,8 @@ export function PrivacyPage() {
             <Trans>
               An invitation to a convention’s team, with the email address it was sent to and the
               permissions it offers: until it is accepted or withdrawn, or 30 days after it expires.
+              An invitation of a suspended convention may stay longer: until the convention is
+              restored or deleted.
             </Trans>
           </li>
           <li>

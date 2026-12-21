@@ -278,8 +278,8 @@ msgid "An invitation to a convention’s team is seen only by the organizers who
 msgstr "Zaproszenie do zespołu konwentu widzą tylko ci organizatorzy, którzy mają wgląd w ten zespół."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires."
-msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano, i uprawnieniami, które daje: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni."
+msgid "An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted."
+msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano, i uprawnieniami, które daje: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni. Zaproszenie zawieszonego konwentu może zostać dłużej: do przywrócenia albo usunięcia konwentu."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."

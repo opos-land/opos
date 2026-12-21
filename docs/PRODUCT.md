@@ -578,7 +578,7 @@ order, without the QR code and the order link.
 
 Of a person invited to a convention's team it keeps the email address and the access offered, which
 only that team's readers see, until the invitation is accepted or withdrawn, or for 30 days after it
-expires.
+expires; a suspended convention keeps its invitations until it is restored or deleted.
 
 **Account deletion is self-service**, after a fresh sign-in, and takes likes, reviews, memberships
 and registrations with it, and the profile, its avatar and the reports of it. Orders stay as the convention's sales records; a last head hands the

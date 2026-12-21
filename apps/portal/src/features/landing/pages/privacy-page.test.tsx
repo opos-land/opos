@@ -47,7 +47,7 @@ describe('PrivacyPage', () => {
   // docs/specs/0034-pending-invitations.md, I1 and I8.
   it('says how long an invitation to a team keeps the address it went to', () => {
     expect(text()).toContain(
-      'An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires.',
+      'An invitation to a convention’s team, with the email address it was sent to and the permissions it offers: until it is accepted or withdrawn, or 30 days after it expires. An invitation of a suspended convention may stay longer: until the convention is restored or deleted.',
     )
   })
 

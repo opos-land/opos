@@ -421,6 +421,32 @@ describe('sending an invitation again', () => {
     expect(await listed()).toHaveLength(1)
   })
 
+  it('answers 410 when that access ends while it waits, and keeps the invitation', async () => {
+    const soon = new Date(Date.now() + 2000)
+    const id = await addInvitation(t.id, headId, {
+      email: newAddress(),
+      expiresAt: soon,
+      validUntil: soon,
+    })
+    // A removal of the row that is given up in the end.
+    const removal = await openTransaction()
+    await removal.sql`delete from invitations where id = ${id}`
+
+    let settled = false
+    const pending = resend(head, id)
+      .then((res) => res)
+      .finally(() => (settled = true))
+    await sleep(soon.getTime() - Date.now() + 200)
+    const waited = !settled
+    await removal.rollback()
+
+    const res = await pending
+    expect(waited, 'the resend waits for the removal').toBe(true)
+    expect(res.status).toBe(410)
+    expect(res.body).toMatchObject({ code: 'invitation.expired' })
+    expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])
+  })
+
   it('counts to the invitations an hour of the convention', async () => {
     const id = await addInvitation(t.id, headId, { email: newAddress() })
     // Each one is refused after it counts, so no email goes out.

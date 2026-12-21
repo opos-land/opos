@@ -166,9 +166,10 @@ export class InvitationsService {
     if (!invitation) throw notFound('invitation')
     const { email, grant } = invitation
     assertMayInvite(actor, await this.editionsOf(actor), grant)
-    if (grant.expiresAt && grant.expiresAt <= new Date()) throw invitationExpired()
     // Accepted since it was read.
     if (!(await this.invitations.remove(id))) throw notFound('invitation')
+    // After the removal, whose wait may outlast that access; the refusal rolls it back.
+    if (grant.expiresAt && grant.expiresAt <= new Date()) throw invitationExpired()
     const sent = await this.send(email, grant, actor)
     // The actor's membership is locked, so the invitation they just sent has its sender.
     return (await this.described([(await this.invitations.pending(sent.id))!]))[0]!

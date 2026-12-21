@@ -32,6 +32,7 @@ vi.mock('../../tenants', async () => {
     membershipsKey: () => ['memberships'],
   }
 })
+vi.mock('../api/invitations', () => ({ invitationsKey: () => ['invitations'] }))
 vi.mock('../api/members', () => ({
   membersOptions: () => ({ queryKey: ['members'], queryFn: list }),
   membersKey: () => ['members'],
@@ -187,6 +188,9 @@ describe('MemberPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Remove from the team' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Remove Tom Baker from the team?' })
     expect(dialog.textContent).toContain('Coming back takes a new invitation.')
+    expect(dialog.textContent).toContain(
+      'The invitations they sent that nobody has accepted yet stop working.',
+    )
     expect(dialog.textContent).toContain('This action cannot be undone.')
     expect(remove).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: 'Remove from the team' }))

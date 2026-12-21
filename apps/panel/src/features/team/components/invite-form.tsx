@@ -23,6 +23,7 @@ import {
 } from '../../../shared/ui'
 import { useEditions } from '../../editions'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
+import { invitationsKey } from '../api/invitations'
 import { inviteMemberOptions, membersKey } from '../api/members'
 import { invitationNotice } from '../model/invitation'
 import { LevelSelect } from './level-select'
@@ -91,6 +92,7 @@ export function InviteForm() {
     onSuccess: async () => {
       form.reset(blank())
       await queryClient.invalidateQueries({ queryKey: membersKey(api) })
+      await queryClient.invalidateQueries({ queryKey: invitationsKey(api) })
     },
   })
 

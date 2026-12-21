@@ -14,14 +14,8 @@ import {
 } from '../../../shared/ui'
 import { useCurrentTenant, useTenantTime } from '../../tenants'
 import { canManage, memberName } from '../model/member'
+import { LevelText } from './level-text'
 import { BrandingLabel, SettingsLabel, ShopLabel } from './permission-labels'
-
-function LevelText({ member, level }: { member: Member; level: Member['settingsAccess'] }) {
-  if (member.role === 'head') return <Trans>Full access</Trans>
-  if (level === 'write') return <Trans>Write</Trans>
-  if (level === 'read') return <Trans>Read</Trans>
-  return <Trans>No access</Trans>
-}
 
 /**
  * The team, one row per membership. Where the panel offers a change (`canManage`), the whole row
@@ -93,13 +87,13 @@ export function MembersTable({
                 {member.role === 'head' ? <Trans>Head organizer</Trans> : <Trans>Organizer</Trans>}
               </TableCell>
               <TableCell>
-                <LevelText member={member} level={member.settingsAccess} />
+                <LevelText role={member.role} level={member.settingsAccess} />
               </TableCell>
               <TableCell>
-                <LevelText member={member} level={member.brandingAccess} />
+                <LevelText role={member.role} level={member.brandingAccess} />
               </TableCell>
               <TableCell>
-                <LevelText member={member} level={member.shopConfigAccess} />
+                <LevelText role={member.role} level={member.shopConfigAccess} />
               </TableCell>
               <TableCell>
                 {member.expiresAt ? time.format(member.expiresAt) : <Trans>No end date</Trans>}

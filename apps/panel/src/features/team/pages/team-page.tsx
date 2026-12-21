@@ -14,6 +14,7 @@ import {
 } from '../../../shared/ui'
 import { atLeast, RequireAccess, useCurrentTenant } from '../../tenants'
 import { membersOptions } from '../api/members'
+import { InvitationsSection } from '../components/invitations-section'
 import { MembersTable } from '../components/members-table'
 
 /** The convention's team; a member with `settings=write` invites and opens the members to change. */
@@ -52,6 +53,7 @@ export function TeamPage() {
           <MembersTable members={members.data} accountId={accountId} />
         )}
       </Section>
+      <InvitationsSection />
     </RequireAccess>
   )
 }

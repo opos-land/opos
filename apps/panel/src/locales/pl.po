@@ -76,8 +76,8 @@ msgid "{name} has verified this shop’s web address and activated the account"
 msgstr "{name} zweryfikował adres internetowy tego sklepu i aktywował konto"
 
 #: src/features/team/components/remove-member.tsx
-msgid "{name} loses access to the convention at once. Coming back takes a new invitation."
-msgstr "{name} od razu straci dostęp do konwentu. Powrót do zespołu wymaga nowego zaproszenia."
+msgid "{name} loses access to the convention at once. Coming back takes a new invitation. The invitations they sent that nobody has accepted yet stop working."
+msgstr "{name} od razu straci dostęp do konwentu. Powrót do zespołu wymaga nowego zaproszenia. Wysłane przez tę osobę zaproszenia, których nikt jeszcze nie przyjął, przestaną działać."
 
 #: src/features/catalog/components/variants-editor.tsx
 msgid "{name}: exists"
@@ -317,6 +317,7 @@ msgstr "Konto"
 #: src/features/orders/components/order-lines.tsx
 #: src/features/partners/pages/partners-page.tsx
 #: src/features/shop/pages/edition-documents-page.tsx
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/pages/edition-access-page.tsx
 msgid "Actions"
 msgstr "Działania"
@@ -1395,6 +1396,8 @@ msgstr "Edycje"
 #: src/features/orders/pages/emails-page.tsx
 #: src/features/orders/pages/order-page.tsx
 #: src/features/orders/pages/orders-page.tsx
+#: src/features/team/components/edition-invitations.tsx
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 msgid "Email"
 msgstr "E-mail"
@@ -1714,6 +1717,11 @@ msgstr "Istnieje"
 msgid "expired"
 msgstr "wygasł"
 
+#: src/features/team/components/invitation-validity.tsx
+msgctxt "an invitation"
+msgid "expired"
+msgstr "wygasło"
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Expired"
@@ -1795,7 +1803,7 @@ msgstr "Od dostawcy płatności"
 msgid "From the provider:"
 msgstr "Od dostawcy:"
 
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Full access"
 msgstr "Pełny dostęp"
 
@@ -1845,6 +1853,7 @@ msgstr "Wydano {when}, skaner: {by}"
 msgid "Handed out {when} in the panel"
 msgstr "Wydano {when} w panelu"
 
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/team/components/members-table.tsx
@@ -2034,6 +2043,10 @@ msgstr "Motyw interfejsu"
 msgid "Invitation"
 msgstr "Zaproszenie"
 
+#: src/features/team/components/invitations-section.tsx
+msgid "Invitations"
+msgstr "Zaproszenia"
+
 #: src/features/team/components/invite-form.tsx
 msgid "Invite"
 msgstr "Zaproś"
@@ -2042,6 +2055,11 @@ msgstr "Zaproś"
 #: src/features/team/pages/team-page.tsx
 msgid "Invite to the team"
 msgstr "Zaproś do zespołu"
+
+#: src/features/team/components/edition-invitations.tsx
+msgctxt "organizers invited to an edition"
+msgid "Invited"
+msgstr "Zaproszeni"
 
 #: src/features/shop/components/verification-link-section.tsx
 msgid "Issue a new link"
@@ -2111,6 +2129,10 @@ msgstr "Jego plik zostanie usunięty razem z nim."
 msgctxt "a size chart"
 msgid "Its file is deleted with it."
 msgstr "Jej plik zostanie usunięty razem z nią."
+
+#: src/features/team/components/invitations-section.tsx
+msgid "Its link stops working at once, and {email} gets no message about it."
+msgstr "Link z zaproszenia od razu przestanie działać, a na {email} nie wyślemy o tym wiadomości."
 
 #: src/features/catalog/pages/ticket-type-page.tsx
 msgid "Its price tiers, supporter prices and perks go with it."
@@ -2620,7 +2642,7 @@ msgid "Next page"
 msgstr "Następna strona"
 
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "No access"
 msgstr "Brak dostępu"
 
@@ -2745,6 +2767,11 @@ msgstr "Nieważny"
 msgctxt "a discount code"
 msgid "Not valid yet"
 msgstr "Jeszcze nieważny"
+
+#: src/features/team/components/invitation-validity.tsx
+msgctxt "an invitation"
+msgid "not working"
+msgstr "nie działa"
 
 #: src/features/orders/components/order-lines.tsx
 msgid "Not yet"
@@ -2952,6 +2979,7 @@ msgstr "Zamówienia do wyjaśnienia"
 msgid "Orders the scanner handed out last"
 msgstr "Zamówienia ostatnio wydane przez skaner"
 
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/team/components/members-table.tsx
@@ -3331,7 +3359,7 @@ msgid "Queued"
 msgstr "Dodano do kolejki"
 
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Read"
 msgstr "Odczyt"
 
@@ -3592,6 +3620,7 @@ msgstr "Cofnąć dostęp skanera {name}?"
 msgid "Revoked"
 msgstr "Dostęp cofnięty"
 
+#: src/features/team/components/invitations-section.tsx
 #: src/features/team/components/invite-form.tsx
 #: src/features/team/components/member-form.tsx
 #: src/features/team/components/members-table.tsx
@@ -3815,6 +3844,11 @@ msgstr "Wyślij nowy link"
 msgid "Send a password link"
 msgstr "Wyślij link do ustawienia hasła"
 
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Send again"
+msgstr "Wyślij ponownie"
+
 #: src/features/auth/pages/forgot-password-page.tsx
 msgid "Send the link"
 msgstr "Wyślij link"
@@ -3828,6 +3862,11 @@ msgstr "Senior"
 #: src/features/orders/pages/order-page.tsx
 msgid "Sent"
 msgstr "Wysłano"
+
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Sent by: {sender}"
+msgstr "Wysłane przez: {sender}"
 
 #: src/features/shop/pages/edition-documents-page.tsx
 msgctxt "a consent"
@@ -4499,6 +4538,14 @@ msgstr "Język interfejsu został zapisany."
 msgid "The interface theme is saved."
 msgstr "Motyw interfejsu został zapisany."
 
+#: src/features/team/components/invitations-section.tsx
+msgid "The invitation for {email} is withdrawn."
+msgstr "Zaproszenie dla {email} zostało wycofane."
+
+#: src/features/team/components/invitations-section.tsx
+msgid "The invitation has gone to {email} again. Only its newest link works."
+msgstr "Zaproszenie zostało ponownie wysłane na {email}. Działa tylko najnowszy link."
+
 #: src/features/auth/pages/invitation-page.tsx
 msgid "The invitation is for {email} and is valid until {validUntil}."
 msgstr "Zaproszenie jest dla {email} i jest ważne do {validUntil}."
@@ -5139,6 +5186,10 @@ msgstr "Nie ma jeszcze żadnej edycji."
 msgid "There was not enough money to pay."
 msgstr "Zabrakło środków na płatność."
 
+#: src/features/team/components/edition-invitations.tsx
+msgid "They get this access once they accept. An invitation is sent again or withdrawn on <0>the team page</0>."
+msgstr "Dostaną ten dostęp, gdy przyjmą zaproszenie. Zaproszenie można wysłać ponownie albo wycofać na <0>stronie zespołu</0>."
+
 #. Follows what the action does, in the modal that confirms it; 'This action' is the action confirmed.
 #: src/shared/ui/irreversible-action.tsx
 msgid "This action cannot be undone."
@@ -5528,6 +5579,12 @@ msgstr "Ważny od"
 msgid "Valid until"
 msgstr "Ważny do"
 
+#: src/features/team/components/edition-invitations.tsx
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Valid until"
+msgstr "Ważne do"
+
 #: src/features/discounts/pages/discount-codes-page.tsx
 msgctxt "a discount code"
 msgid "Value"
@@ -5775,6 +5832,10 @@ msgstr "Autorzy mapy"
 msgid "Whoever holds the verification link sees the edition’s page and walks the shop to its Summary with no sign-in, though the shop is not open. Hand it to whoever verifies the shop, such as the payment provider. It orders nothing."
 msgstr "Każdy, kto ma link weryfikacyjny, widzi stronę edycji i przechodzi przez sklep aż do Podsumowania bez logowania, choć sklep nie jest otwarty. Przekaż go temu, kto weryfikuje sklep, na przykład dostawcy płatności. Nic się przez niego nie zamawia."
 
+#: src/features/team/components/invitation-validity.tsx
+msgid "Whoever sent it can no longer grant this access."
+msgstr "Osoba, która je wysłała, nie może już przyznać tego dostępu."
+
 #: src/features/shop/components/verification-link-section.tsx
 msgid "Whoever was handed the link loses it, and no screen brings it back."
 msgstr "Każdy, komu przekazano link, traci do niego dostęp, a żaden ekran go nie przywróci."
@@ -5787,8 +5848,17 @@ msgstr "U kupującego"
 msgid "With the convention"
 msgstr "U konwentu"
 
+#: src/features/team/components/invitations-section.tsx
+msgctxt "an invitation"
+msgid "Withdraw"
+msgstr "Wycofaj"
+
+#: src/features/team/components/invitations-section.tsx
+msgid "Withdraw the invitation for {email}?"
+msgstr "Wycofać zaproszenie dla {email}?"
+
 #: src/features/team/components/level-select.tsx
-#: src/features/team/components/members-table.tsx
+#: src/features/team/components/level-text.tsx
 msgid "Write"
 msgstr "Zapis"
 

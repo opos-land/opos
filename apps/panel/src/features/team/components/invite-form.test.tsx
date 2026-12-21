@@ -15,6 +15,7 @@ vi.mock('../../tenants', async () =>
     time: { format: String, fromInput: () => null },
   }),
 )
+vi.mock('../api/invitations', () => ({ invitationsKey: () => ['invitations'] }))
 vi.mock('../api/members', () => ({
   inviteMemberOptions: () => ({ mutationFn: invite }),
   membersKey: () => ['members'],
@@ -97,5 +98,17 @@ describe('InviteForm', () => {
         editions: [],
       },
     })
+  })
+
+  it('has the list of invitations read anew once one is sent', async () => {
+    const user = userEvent.setup()
+    setEditions([])
+    const { client } = renderWithProviders(<InviteForm />)
+    client.setQueryData(['invitations'], [])
+
+    await user.type(screen.getByLabelText('Email'), 'new@x.test')
+    await user.click(screen.getByRole('button', { name: 'Invite' }))
+
+    await vi.waitFor(() => expect(client.getQueryState(['invitations'])?.isInvalidated).toBe(true))
   })
 })

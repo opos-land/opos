@@ -1,5 +1,5 @@
 import { i18n } from '@lingui/core'
-import { type EditionMember, type Member } from '@opos/contract'
+import { type EditionMember, type Member, type PendingInvitation } from '@opos/contract'
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
@@ -12,6 +12,7 @@ import { EditionAccessPage } from './edition-access-page'
 const members = vi.hoisted(() => vi.fn())
 const editionMembers = vi.hoisted(() => vi.fn())
 const putEditionMember = vi.hoisted(() => vi.fn())
+const invited = vi.hoisted(() => vi.fn())
 
 vi.mock('../../editions', () => ({ useEditionBySlug: vi.fn() }))
 vi.mock('../../tenants', async () => {
@@ -30,6 +31,11 @@ vi.mock('../api/members', () => ({
   editionMembersKey: () => ['edition-members'],
   putEditionMemberOptions: () => ({ mutationFn: putEditionMember }),
   removeEditionMemberOptions: () => ({ mutationFn: vi.fn() }),
+}))
+
+vi.mock('../api/invitations', () => ({
+  invitationsOptions: () => ({ queryKey: ['invitations'], queryFn: invited }),
+  invitationsKey: () => ['invitations'],
 }))
 
 const none = { settingsAccess: 'none', brandingAccess: 'none', shopConfigAccess: 'none' } as const
@@ -79,6 +85,7 @@ beforeEach(() => {
   members.mockResolvedValue([head, named, anonymous])
   editionMembers.mockReset()
   editionMembers.mockResolvedValue([access])
+  invited.mockReset().mockResolvedValue([])
   putEditionMember.mockReset().mockResolvedValue(access)
   vi.mocked(useEditionBySlug).mockReturnValue({
     edition: { id: 'edition-1', name: 'Convention A 2027', slug: '2027' },
@@ -143,5 +150,70 @@ describe('EditionAccessPage', () => {
 
     const item = (await screen.findByText(/Hanna Head/)).closest('li')
     expect(item?.textContent).toContain('Public name: Hanna H.')
+  })
+})
+
+describe('the invitations to an edition', () => {
+  const noEdition = {
+    programAccess: 'none',
+    websiteContentAccess: 'none',
+    editionPageAccess: 'none',
+    ticketsAccess: 'none',
+  } as const
+  const sent = (email: string, values: Partial<PendingInvitation>): PendingInvitation => ({
+    id: `i-${email}`,
+    email,
+    role: 'org',
+    ...none,
+    expiresAt: null,
+    editions: [],
+    sentBy: { id: head.id, account: head.account },
+    sentAt: '2026-01-01T00:00:00.000Z',
+    validUntil: '2099-01-08T00:00:00.000Z',
+    state: 'pending',
+    ...values,
+  })
+
+  it('show those that open this edition, with the access here and a way to the team', async () => {
+    invited.mockResolvedValue([
+      sent('gate@x.test', {
+        editions: [{ editionId: 'edition-1', ...noEdition, ticketsAccess: 'write' }],
+      }),
+      sent('chief@x.test', { role: 'head', state: 'expired' }),
+      sent('elsewhere@x.test', {
+        editions: [{ editionId: 'edition-2', ...noEdition, ticketsAccess: 'write' }],
+      }),
+      sent('nothing@x.test', { editions: [{ editionId: 'edition-1', ...noEdition }] }),
+    ])
+    view()
+
+    const section = await screen.findByRole('region', { name: 'Invited' })
+    const rows = within(section).getAllByRole('row').slice(1)
+    expect(rows.map((element) => within(element).getByRole('rowheader').textContent)).toEqual([
+      'gate@x.test',
+      'chief@x.test',
+    ])
+    expect(
+      within(rows[0]!)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['No access', 'Write', 'at 2099-01-08T00:00:00.000Z'])
+    expect(
+      within(rows[1]!)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Full access', 'Full access', 'at 2099-01-08T00:00:00.000Zexpired'])
+    expect(within(section).queryAllByRole('button')).toEqual([])
+    expect(within(section).getByRole('link', { name: 'the team page' }).getAttribute('href')).toBe(
+      '/convention-a/settings/team',
+    )
+  })
+
+  it('are not shown while none opens it', async () => {
+    view()
+    await row(/Tom Baker/)
+    await vi.waitFor(() => expect(invited).toHaveBeenCalled())
+
+    expect(screen.queryByRole('region', { name: 'Invited' })).toBeNull()
   })
 })

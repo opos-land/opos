@@ -103,9 +103,10 @@ export class InvitationsService {
 
   /**
    * `POST /tenants/current/members`, inside the tenant transaction. A known account with a
-   * confirmed email joins at once and gets a notification; any other address gets the link to
-   * accept, once: while its invitation is pending another is refused, and one that no longer
-   * stands is replaced. Both emails go out after the commit.
+   * confirmed email joins at once and gets a notification, unless that would end an invitation
+   * the actor may not withdraw; any other address gets the link to accept, once: while its
+   * invitation is pending another is refused, and one that no longer stands is replaced. Both
+   * emails go out after the commit.
    */
   async invite(body: InviteMember): Promise<InvitationOutcome> {
     const tenant = this.context.tenant()
@@ -123,6 +124,8 @@ export class InvitationsService {
     const account = await this.invitations.confirmedAccount(email)
     if (account) {
       if (await this.invitations.isMember(account.id)) throw memberExists()
+      const pending = await this.standing(await this.invitations.pendingFor(email))
+      if (pending?.role === 'head' && actor.role !== 'head') throw alreadyPending()
       // Before the membership, the order of an acceptance: the two would block each other otherwise.
       await this.invitations.removeFor(email)
       const id = await this.invitations.addMember(tenant.id, account.id, grant)
@@ -140,12 +143,17 @@ export class InvitationsService {
 
     const earlier = await this.invitations.pendingFor(email)
     if (earlier) {
-      const [standing] = await this.described([earlier])
-      if (standing?.state === 'pending') throw alreadyPending()
+      if (await this.standing(earlier)) throw alreadyPending()
       await this.invitations.remove(earlier.id)
     }
     const { validUntil } = await this.send(email, grant, actor)
     return { outcome: 'invited', email, validUntil: validUntil.toISOString() }
+  }
+
+  /** The invitation while its link works: not one expired, or that its sender may no longer send. */
+  private async standing(invitation?: KeptInvitation): Promise<PendingInvitation | undefined> {
+    const [found] = invitation ? await this.described([invitation]) : []
+    return found?.state === 'pending' ? found : undefined
   }
 
   /** `GET /tenants/current/invitations`: those not yet accepted, the newest first. */

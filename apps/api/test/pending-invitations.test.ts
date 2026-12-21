@@ -13,6 +13,7 @@ import { invitationKey, signInvitationLink } from '../src/modules/tenants/invita
 import { InvitationsRepository } from '../src/modules/tenants/invitations.repository'
 import { MembersRepository } from '../src/modules/tenants/members.repository'
 import { createApp } from './app'
+import { untilBlocked } from './write-races'
 import { createAccount, deleteCreatedAccounts, session, signIn, testEmail } from './auth'
 import { signInvitation } from './legacy-invitation'
 import { deleteMail, fragmentOf, invitationLinkIn, waitForMail } from './mailpit'
@@ -328,6 +329,37 @@ describe('a sender who leaves the team while the request runs', () => {
   })
 })
 
+describe("a head's invitation whose address has an account now", () => {
+  it('is not taken away by an org who adds the address with another access', async () => {
+    const email = newAddress()
+    const id = await addInvitation(t.id, headId, { email, role: 'head' })
+    const invitee = await registered(email)
+
+    expect((await invite(writer, { email }).expect(409)).body).toMatchObject({
+      code: 'invitation.pending',
+    })
+    expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])
+    expect(await storedMembership(t.id, invitee.id)).toBeUndefined()
+
+    // A head could withdraw it, so they add the address at once.
+    expect((await invite(head, { email }).expect(201)).body).toMatchObject({ outcome: 'added' })
+    expect(await storedRows('invitations', t.id)).toEqual([])
+  })
+
+  it('holds no org back once it has expired', async () => {
+    const email = newAddress()
+    await addInvitation(t.id, headId, {
+      email,
+      role: 'head',
+      validUntil: new Date(Date.now() - 1000),
+    })
+    await registered(email)
+
+    expect((await invite(writer, { email }).expect(201)).body).toMatchObject({ outcome: 'added' })
+    expect(await storedRows('invitations', t.id)).toEqual([])
+  })
+})
+
 describe('sending an invitation again', () => {
   it('sends a new link with the same access, and ends the old one', async () => {
     const email = newAddress()
@@ -432,16 +464,14 @@ describe('sending an invitation again', () => {
     const removal = await openTransaction()
     await removal.sql`delete from invitations where id = ${id}`
 
-    let settled = false
-    const pending = resend(head, id)
-      .then((res) => res)
-      .finally(() => (settled = true))
+    const pending = resend(head, id).then((res) => res)
+    const waited = await untilBlocked(removal.sql, pending, 'row', soon.getTime() - Date.now())
+    const intime = Date.now() < soon.getTime()
     await sleep(soon.getTime() - Date.now() + 200)
-    const waited = !settled
     await removal.rollback()
 
     const res = await pending
-    expect(waited, 'the resend waits for the removal').toBe(true)
+    expect(waited && intime, 'the resend waits for the removal before the access ends').toBe(true)
     expect(res.status).toBe(410)
     expect(res.body).toMatchObject({ code: 'invitation.expired' })
     expect((await storedRows('invitations', t.id)).map((row) => row.id)).toEqual([id])

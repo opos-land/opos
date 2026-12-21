@@ -44,6 +44,13 @@ describe('PrivacyPage', () => {
     expect(text()).toContain('two-factor authentication with its recovery codes')
   })
 
+  // docs/specs/0034-pending-invitations.md, I1 and I8.
+  it('says how long an invitation to a team keeps the address it went to', () => {
+    expect(text()).toContain(
+      'An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires.',
+    )
+  })
+
   // docs/specs/0016-public-profile.md, M6.
   it('says what a profile holds and that the account publishes it', () => {
     const page = text()

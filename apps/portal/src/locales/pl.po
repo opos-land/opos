@@ -274,8 +274,8 @@ msgid "An avatar is public from the moment you upload it, whether or not your pr
 msgstr "Awatar jest publiczny od chwili wgrania, niezależnie od tego, czy twój profil jest opublikowany."
 
 #: src/features/landing/pages/privacy-page.tsx
-msgid "An invitation to a convention’s team stores nothing until it is accepted: the invited email address travels only in the link sent to it."
-msgstr "Zaproszenie do zespołu konwentu niczego nie zapisuje, dopóki nie zostanie przyjęte: zaproszony adres e-mail jest zawarty wyłącznie w wysłanym na niego linku."
+msgid "An invitation to a convention’s team, with the email address it was sent to: until it is accepted or withdrawn, or 30 days after it expires."
+msgstr "Zaproszenie do zespołu konwentu wraz z adresem e-mail, na który je wysłano: do jego przyjęcia albo wycofania, a jeśli wygaśnie – jeszcze przez 30 dni."
 
 #: src/features/shop/pages/result-page.tsx
 msgid "An organizer will get in touch with you. You do not need to pay again."

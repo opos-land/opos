@@ -165,8 +165,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <Trans>
-              An invitation to a convention’s team stores nothing until it is accepted: the invited
-              email address travels only in the link sent to it.
+              An invitation to a convention’s team, with the email address it was sent to: until it
+              is accepted or withdrawn, or 30 days after it expires.
             </Trans>
           </li>
           <li>

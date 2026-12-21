@@ -343,7 +343,7 @@ never by an agent:
 2. **Cloudflare.** In the dashboard of `opos.land`, make an API token with, for the zone `opos.land`
    alone, Zone Read, DNS Edit, Zone Settings Edit and Email Routing Rules Edit, and, for its account
    alone, Email Routing Addresses Edit and Workers Scripts Edit, and nothing else
-   ([0200](../docs/adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md));
+   ([0198](../docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md));
    write the zone's id into `cloudflare.zone_id`. Cloudflare issues a token by hand alone.
 3. **Operators.** As in Dev's steps 4 and 5: `deploy:apply production shared` by the administrator,
    `deploy:access:grant`, then `deploy:apply production secrets`, and each entered secret:
@@ -530,7 +530,7 @@ the same way:
 `gh api --method PUT repos/opos-land/opos/private-vulnerability-reporting`; `security@opos.land`,
 its second, reaches the operators as every address of the zone does, through the `dns` unit's
 Email Routing
-([0200](../docs/adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
+([0198](../docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
 
 ## Secrets
 

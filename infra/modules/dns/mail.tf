@@ -1,7 +1,7 @@
 # The zone's inbound mail: Cloudflare's Email Routing receives the mail of every address of the
 # zone, and its catch-all hands each message to the Worker of forward.mjs, which forwards it to every
 # destination entered into a secret, the operators'
-# (docs/adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md).
+# (docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md).
 # Email Routing writes and locks its own records, its MX and its DKIM key, so this unit names none
 # of them; the zone's one SPF record, in main.tf, names Email Routing among its senders.
 

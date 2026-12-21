@@ -1,4 +1,4 @@
-# 0200. Route every address of `opos.land` to the operators through an Email Worker
+# 0198. Route every address of `opos.land` to the operators through an Email Worker
 
 - Status: Accepted
 - Date: 2026-12-20

@@ -1,6 +1,6 @@
 # For the units that write the records of a zone at Cloudflare and its inbound mail, beside root.hcl
 # (docs/adr/0122-write-the-records-of-opos-land-at-cloudflare-from-productions-opentofu.md,
-# docs/adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md). The
+# docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md). The
 # token may edit the zone's DNS and Email Routing, and the destinations and Workers of its account,
 # and nothing else; it is read from Secret Manager for the length of a run and never reaches the
 # state. It reaches the whole zone and its account, so only production's project holds it.

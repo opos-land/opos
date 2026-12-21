@@ -1,7 +1,7 @@
 // The Email Worker that every address of the zone reaches through Email Routing's catch-all: it
 // forwards each message to every destination in FORWARD_TO, since a rule of Email Routing forwards
 // to one address alone
-// (docs/adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md).
+// (docs/adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md).
 // Cloudflare deploys it as one module with no imports, so it holds nothing else.
 
 /** The addresses in `list`, split by commas or lines, trimmed, the blank and repeated dropped. */

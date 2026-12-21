@@ -708,7 +708,7 @@ The model is in [PRODUCT.md](PRODUCT.md#5-roles-and-permissions), the decision i
   Every address of `opos.land` reaches the operators: Cloudflare's Email Routing hands its mail to
   a Worker that forwards it to each of their addresses, which a secret holds and the repository
   never names
-  ([0200](adr/0200-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
+  ([0198](adr/0198-route-every-address-of-opos-land-to-the-operators-through-an-email-worker.md)).
 - Every name under `opos.land`, Dev's included, serves https alone with a valid certificate: every
   host answers with HSTS that includes the subdomains. Production's ingress controller writes the
   security headers of every host over the workloads', and the frontends send the same on Dev
